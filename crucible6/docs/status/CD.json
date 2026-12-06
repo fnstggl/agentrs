@@ -3,8 +3,8 @@
  "workstream": "CD",
  "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests; v1 and v2 worlds",
  "branch": "c6/cd",
- "updated": "2026-12-06 (schema patch applied under the lead's one-time grant; env.observe v2; canon v2)",
- "code_commit": "d365e66a7",
+ "updated": "2026-12-06 (E5g generator calibration: G1 staged, G3 admission, measurements)",
+ "code_commit": "3890713d2",
  "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with rulings L1-L16 (v2 worlds)",
  "implemented": {
   "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
@@ -402,5 +402,143 @@
   "env/observe.py": "v2 channels appended per contract v2 section 5; reads only cell_bond/cell_excite/cell_mark and cfg.m2 (bond_max, n_marks); v1 worlds unchanged",
   "kernel/canon.py": "state/params serialisation and hashes of a world use header version config.schema_version(cfg) (1 for v1, 2 for v2; contract v2 section 0); world-specific deserialisers require that exact version; the generic deserialize still accepts only version 1 (SUPPORTED_SCHEMA_VERSIONS unchanged, so test_kernel_canon's refusal of version 2 holds); WORLD_SCHEMA_VERSIONS = (1, 2). v2 states are hashed over every v2 field because canon reads schema.state_fields",
   "v1_bit_identity": "v1 config JSON/spec hashes, schema fields, action costs, observation channels: identical to base 8638aeefe (sha256 over the outputs of 3 configs); v1 observations, state hashes, serialised states and params over 240 ticks of 6 generated worlds: identical to the base commit"
+ },
+ "e5g_calibration": {
+  "target": "D6-19 E5g: >= 50% of admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D construction under the EXCISE probe",
+  "implemented_in_owned_paths": [
+   "gen/m2gen.py: G1 draws (draw_gate: two draws per reaction in PHASE_M2_REACTIONS after the 2R drop draws; offset = gated - rx_activation and drop = gated - excited for excitation-sensitive reactions), g1_storable, effective_activation, g1_effective_view (measurement representation)",
+   "ref/step2.py: cell activation = rx_activation + rx_act_offset when params carry the offset (else unchanged)",
+   "gen/admission.py: G3 check (gated_window, g3_report; reported for every v2 world with excitation + ex_chem; gating with gate_g3=True, automatically once G1 is in force), generate_admitted(gate_g3=, transform=)",
+   "gen/report.py --v2 --arm {default,G1,G1G3}; gen/e5g_sweep.py (E5g measurement on F's Track D sweep with P-2 placebo and explicit excise null)"
+  ],
+  "blocked_on_lead": "G1 cannot be STORED yet: it needs the M2Config fields and the rx_act_offset param (lead-owned config.py / schema.py; my edit of them was refused by the permission system as outside the previous one-time grant). Until applied, generate() emits no offset and G1 is off by default; measurements use g1_effective_view (identical semantics under ref.step). The patch below activates G1 and G3 gating with no further CD change.",
+  "patch_for_lead": {
+   "config.py M2Config (append after ex_fire_heat_range)": "ex_gating: bool = True; gated_activation_range: tuple = (200, 260); excited_activation_range: tuple = (40, 100)",
+   "schema.py": "V2_REACTION_PARAMS = ('rx_ex_drop', 'rx_act_offset'); V2_PARAMS = V2_SPECIES_PARAMS + V2_REACTION_PARAMS + V2_SCALAR_PARAMS; in _v2_param_fields replace [('rx_ex_drop','int32',(R,))] by [(n,'int32',(R,)) for n in V2_REACTION_PARAMS] (so rx_act_offset follows rx_ex_drop; hidden via V2_PARAMS)",
+   "jaxb (WS-M)": "pad rx_act_offset with 0 under rx_valid; idle activation = rx_activation + rx_act_offset, excited = max(0, that - rx_ex_drop)"
+  },
+  "proposed_contract_text_L17": "L17 Excitation-gated activation (G1) and the gated-reaction admission check (G3) (D6-19, E5g). (a) Params: every v2 world has the hidden param rx_act_offset int32[R] after rx_ex_drop (padded with 0 under rx_valid in the batched layout). (b) Transition (amends 3.7): a cell reaction's idle activation is A_r = rx_activation[r] + rx_act_offset[r]; with ex_chem, in a cell excited after 5.3 it is max(0, A_r - rx_ex_drop[r]). Agent REACT ignores activation (unchanged). (c) Generation (amends section 4): in PHASE_M2_REACTIONS, after the 2R excitation-drop draws, each reaction r draws gated ~ U[gated_activation_range] and excited ~ U[excited_activation_range] (two draws per reaction, always consumed); if M2Config.ex_gating and rx_ex_drop[r] > 0 then rx_act_offset[r] = gated - rx_activation[r] and rx_ex_drop[r] = max(1, gated - excited), else rx_act_offset[r] = 0 and rx_ex_drop[r] is unchanged. The stored rx_activation (a v1 param) is never redrawn, so the v1 params of a v2 world equal the v1 world's. M2Config defaults: ex_gating True, gated_activation_range (200, 260) (above the lit ambient heat, about 64 per unit of sun with rad_shift 6 and sun_max 3), excited_activation_range (40, 100). (d) Admission G3 (amends section 4; gating in v2 worlds with excitation and ex_chem on and ex_gating; reported otherwise): some reaction r with rx_ex_drop[r] > 0 whose reactants and catalyst are obtainable (Omega) has a gated window [lo, hi], lo = max(ex_energy + 2, A_r - rx_ex_drop[r], -rx_delta_e[r] if rx_delta_e[r] < 0), hi = A_r - 1, containing the heat of two edge-adjacent non-ROCK cells of the final heat field of the 2,000-tick no-agent admission run, such that at h = the larger heat of that pair no ambient consumer exists: no r' != r whose reactant species and catalyst all lie in reactants(r) + {catalyst(r)} with A_r' <= h and h + rx_delta_e[r'] >= 0. The report lists the gated reactions, those whose window is reached and those passing (fraction passing). Rationale: generated machines must matter (MASTER_SPEC Parts 8, 9A; acceptance E5): excitation-sensitive reactions are blocked at ambient heat and unblocked by excitation at typical lit heat, while the other reactions keep [0, activation_max] (admission (c), L1 chemistry).",
+  "measurements": {
+   "raw": "/workspace/crucible6-runs/research/CD-E5g-calibration/20261206-062205 (results_final.jsonl = pass 1 with the 32 placebo-unavailable worlds re-run in pass 2 with the tier-2 P-2 fallback; SHA256SUMS)",
+   "procedure": "crucible6.gen.e5g_sweep: re-admission (gen.generate_admitted walk) per arm, 24x32 rock 0, 2 agents energy 4000, 300 warm-up ticks, F's window layout (effective activation), find_design (inert required first, then relaxed), add_supply, run_machine_scenario; E5g = built AND composite EXCISE functional AND unbond+explicit excise nulls silent AND P-2 matched placebo (inert artifact, else privileged immobile non-excitable loose cells whose content cannot react: tier 1 none of its reactions possible, tier 2 none at heat+16) under EXCISE not functional AND gated (design reaction excitation-sensitive, activation adds >= 4 firings over idle)",
+   "seeds": "0..59 per arm (60 admitted worlds each)",
+   "E5g": {
+    "G1": {
+     "k": 33,
+     "n": 60,
+     "rate": 0.55,
+     "wilson95": [
+      0.4249,
+      0.6691
+     ],
+     "built": 40,
+     "no_design": 16,
+     "scenario_error": 4,
+     "excise_functional": 40,
+     "gated": 37,
+     "gated_strict_idle0": 33,
+     "E5g_with_F_loose_placebo": 25,
+     "placebo_kinds": {
+      "inert_artifact": 4,
+      "matched_loose_cells_tier1": 27,
+      "matched_loose_cells_tier2": 5,
+      "unavailable": 4
+     },
+     "invariant_failures_warmup_and_construction": 0,
+     "probe_branch_invariants_all_ok": true
+    },
+    "G1G3": {
+     "k": 35,
+     "n": 60,
+     "rate": 0.5833,
+     "wilson95": [
+      0.4573,
+      0.6994
+     ],
+     "built": 42,
+     "no_design": 14,
+     "scenario_error": 4,
+     "excise_functional": 42,
+     "gated": 39,
+     "gated_strict_idle0": 35,
+     "E5g_with_F_loose_placebo": 25,
+     "placebo_kinds": {
+      "inert_artifact": 4,
+      "matched_loose_cells_tier2": 6,
+      "matched_loose_cells_tier1": 28,
+      "unavailable": 4
+     },
+     "invariant_failures_warmup_and_construction": 0,
+     "probe_branch_invariants_all_ok": true
+    },
+    "default": {
+     "k": 8,
+     "n": 60,
+     "rate": 0.1333,
+     "wilson95": [
+      0.0691,
+      0.2417
+     ],
+     "built": 34,
+     "no_design": 25,
+     "scenario_error": 1,
+     "excise_functional": 33,
+     "gated": 13,
+     "gated_strict_idle0": 6,
+     "E5g_with_F_loose_placebo": 8,
+     "placebo_kinds": {
+      "matched_loose_cells_tier1": 20,
+      "unavailable": 12,
+      "inert_artifact": 1,
+      "matched_loose_cells_tier2": 1
+     },
+     "invariant_failures_warmup_and_construction": 0,
+     "probe_branch_invariants_all_ok": true
+    }
+   },
+   "admission_v2_default_32x32_200_seeds": {
+    "default": {
+     "admitted": 145,
+     "n": 200,
+     "rate": 0.725,
+     "rejected_first_reason": {
+      "m2_wire_constructible": 9,
+      "nondegenerate": 28,
+      "no reactions": 7,
+      "m3_ex_chem_reaction": 7,
+      "m1_bondable": 4
+     },
+     "g3_ok_admitted_worlds": 118
+    },
+    "G1": {
+     "admitted": 105,
+     "n": 200,
+     "rate": 0.525,
+     "rejected_first_reason": {
+      "m2_wire_constructible": 7,
+      "nondegenerate": 72,
+      "no reactions": 7,
+      "m3_ex_chem_reaction": 7,
+      "m1_bondable": 2
+     },
+     "g3_ok_admitted_worlds": 100
+    },
+    "G1G3": {
+     "admitted": 100,
+     "n": 200,
+     "rate": 0.5,
+     "rejected_first_reason": {
+      "m2_wire_constructible": 7,
+      "nondegenerate": 72,
+      "no reactions": 7,
+      "m3_ex_chem_reaction": 7,
+      "g3_gated_reaction": 5,
+      "m1_bondable": 2
+     },
+     "g3_ok_admitted_worlds": 100
+    }
+   },
+   "reading": "G1 lifts E5g from 13% [7, 24] to 55% [43, 67]; G1 + G3 gating 58% [46, 70] (point estimates above the 50% target, lower Wilson bounds below it). G1 costs v2 admission 72.5% -> 52.5% (G1G3 50%), almost entirely through check (c) nondegenerate (first-reason count 28 -> 72): gated reactions no longer fire spontaneously in the no-agent run. Remaining E5g failures under G1G3: 14 no design, 4 Track D build errors (ATTACH on drifted material, F's P-3), 4 worlds without any matched placebo, 3 not gated."
+  }
  }
 }
