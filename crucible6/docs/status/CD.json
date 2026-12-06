@@ -1648,5 +1648,173 @@
    "Track D shows the level affords a channel benefit to scripted controllers; it is not evidence that learners communicate",
    "pools for EL: gen.m3levels.build_pool(train_seeds(n) | validation_seeds(n), n, workers=8) returns params and states; EL's WorldPool wrapper can take them as its _select does"
   ]
+ },
+ "n15_identifiability": {
+  "assignment": "N15 / V4-9 (coordinator): extend the N13 gate's trial library (ATTACH bonded configurations, neighbour-cell loading, excitation, ...) with learner actions only and within T_id / E_id; re-measure gate and full admission rates for the three M4 families on fresh development seeds; M4-thermal unchanged or better; soundness kept. Branch c6/cd6 from origin/feat e15d42339; CPUs 40-47",
+  "code_commit": "b8ad55a49",
+  "library": {
+   "part_1": "the N13 library in its original order with the N13 plans (tested action for action): site x preheat x regulator (2 units in L) x spark",
+   "part_2_appended": "only for the quantities some candidate program (target or alternative) reads: neighbour-cell loading (2 / 5 units of a neighbour-sum species into NB = L + left, reached by TURN_L, MOVE, TURN_R from P and back); a bonded configuration (a high-affinity species into NB, the kit into L, ATTACH L-NB twice) when bonds are read and the bond layer is on; excitation (an excitable species in L then ACTIVATE L, or in NB then ACTIVATE NB) when excitation is read and on; neighbour heating (12 APPLY_HEAT into NB) when neighbour heat is read; own-cell amounts 1 / 5 (3 / 8 at site 0); heat profiles for every family (preheat 4 / 12 / 30, a fast ramp, cooling)",
+   "bench_site": "the first N13 lab site whose NB is an empty non-ROCK non-source cell and whose access cell P + left is passable; otherwise a dedicated bench site is appended (the N13 sites keep their indices)",
+   "selection": "unchanged N13 first-fit within T_id = 192 ticks (4 trials of 48) and E_id = 1200 energy; only alternatives not yet separated are simulated per trial (same decisions, fewer runs). Because part 1 is the N13 library in order, a world N13 admitted is admitted with the same selection (monotone)",
+   "actions": "learner actions only: WAIT, MOVE, TURN_L/R, RELEASE, APPLY_HEAT, ATTACH, ACTIVATE, MEASURE (tested on every library trial of every family); every trial is 48 ticks; the kit stays within carry_cap",
+   "soundness": "alternatives unchanged: skeleton-matched, non-degenerate, distinct at the exact level, never equivalent to the target or to each other on the v2.1 probe bank (re-tested on the part-2-admitted worlds); the selected trials are re-run in the tests and separate every alternative",
+   "hygiene": "reports carry counts and trial kinds only: selected trials are {index, kind, separated} (the N13 reports carried the regulator species index; now dropped); Track D re-runs rebuild the library from params"
+  },
+  "measurement": {
+   "seeds": "fresh development seeds gen.families4.dev_seeds(family, 48, 'gate-dev/v2') = sha256('crucible6/m4/gate-dev/v2/<family>/<i>')[:4] LE, top bit clear (never used before; never sealed)",
+   "per_family": {
+    "M4-thermal": {
+     "gate_n15": {
+      "k": 28,
+      "n": 48,
+      "p": 0.583,
+      "wilson95": [
+       0.443,
+       0.712
+      ]
+     },
+     "gate_n13_same_seeds": {
+      "k": 23,
+      "n": 48,
+      "p": 0.479,
+      "wilson95": [
+       0.345,
+       0.617
+      ]
+     },
+     "worlds_n13_passed_n15_failed": 0,
+     "worlds_gained": 5,
+     "full_admission_n15": {
+      "k": 16,
+      "n": 48,
+      "p": 0.333,
+      "wilson95": [
+       0.217,
+       0.475
+      ]
+     },
+     "admission_rejections": {
+      "identifiable": 10,
+      "nondegenerate": 21,
+      "observable_consequence": 3,
+      "no reactions": 1,
+      "well_formed": 1,
+      "stable": 1,
+      "intervention_opportunity": 2,
+      "m1_bondable": 1
+     },
+     "selected_trial_kinds": {
+      "base": 59,
+      "cooling": 4,
+      "neighbour_heat": 1
+     },
+     "trials_tried_mean_per_target": 15.1
+    },
+    "M4-regulatory": {
+     "gate_n15": {
+      "k": 22,
+      "n": 48,
+      "p": 0.458,
+      "wilson95": [
+       0.326,
+       0.597
+      ]
+     },
+     "gate_n13_same_seeds": {
+      "k": 6,
+      "n": 48,
+      "p": 0.125,
+      "wilson95": [
+       0.059,
+       0.247
+      ]
+     },
+     "worlds_n13_passed_n15_failed": 0,
+     "worlds_gained": 16,
+     "full_admission_n15": {
+      "k": 7,
+      "n": 48,
+      "p": 0.146,
+      "wilson95": [
+       0.072,
+       0.272
+      ]
+     },
+     "admission_rejections": {
+      "nondegenerate": 32,
+      "no reactions": 4,
+      "well_formed": 4,
+      "stable": 4,
+      "intervention_opportunity": 5,
+      "observable_consequence": 6,
+      "identifiable": 9
+     },
+     "selected_trial_kinds": {
+      "base": 34,
+      "regulator": 26,
+      "neighbour_load": 26,
+      "lab_amount": 8
+     },
+     "trials_tried_mean_per_target": 85.5
+    },
+    "M4-mixed": {
+     "gate_n15": {
+      "k": 24,
+      "n": 48,
+      "p": 0.5,
+      "wilson95": [
+       0.364,
+       0.636
+      ]
+     },
+     "gate_n13_same_seeds": {
+      "k": 12,
+      "n": 48,
+      "p": 0.25,
+      "wilson95": [
+       0.149,
+       0.388
+      ]
+     },
+     "worlds_n13_passed_n15_failed": 0,
+     "worlds_gained": 12,
+     "full_admission_n15": {
+      "k": 11,
+      "n": 48,
+      "p": 0.229,
+      "wilson95": [
+       0.133,
+       0.365
+      ]
+     },
+     "admission_rejections": {
+      "identifiable": 10,
+      "m2_wire_constructible": 10,
+      "nondegenerate": 20,
+      "no reactions": 2,
+      "well_formed": 2,
+      "stable": 2,
+      "intervention_opportunity": 2,
+      "observable_consequence": 2,
+      "m1_bondable": 1,
+      "m3_ex_chem_reaction": 1
+     },
+     "selected_trial_kinds": {
+      "base": 35,
+      "bonded_neighbour": 11,
+      "base_spark": 9,
+      "regulator_spark": 5,
+      "neighbour_load": 12,
+      "regulator": 14,
+      "lab_amount": 1,
+      "lab_amount_spark": 1
+     },
+     "trials_tried_mean_per_target": 66.3
+    }
+   },
+   "reproduce": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 40-47 /workspace/venvs/crucible/bin/python -m crucible6.gen.identify --n 48 --workers 8 --out <file>  (N13 numbers: the same seeds on a copy of feat e15d42339)"
+  },
+  "tests": "tests/test_gen_identify_n15.py 9 (part 1 = the N13 library and plans action for action, part 2 covers every quantity read, learner actions only and 48-tick trials for every library trial of every family, neighbour and bonded plans build what they say, selected trials re-run and separate all 4 alternatives with counts-only reports and bank-equivalence excluded) + test_ref_v4_trackd / test_gen_v4 still pass (31 passed); full suite at b8ad55a49 (-n 7, CPUs 40-47): 1055 passed, 27 skipped, 8 xfailed, 1 failed = test_learn_pop learning test (C6-TEST-1, load-sensitive; passes alone)"
  }
 }
