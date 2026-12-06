@@ -59,10 +59,16 @@ def train_seeds(n: int = N_TRAIN_WORLDS) -> list[int]:
     return [TRAIN_SEED_BASE + i for i in range(n)]
 
 
-def eval_seeds(n: int = N_EVAL_WORLDS, salt: str | None = None) -> list[int]:
+PILOT_SALT = "pilot-validation-v1"      # pilots evaluate on their own validation worlds, never on the sealed set
+
+
+def eval_seeds(n: int = N_EVAL_WORLDS, salt: str | None = None, pilot: bool = False) -> list[int]:
     """Sealed evaluation world seeds: sha256(salt, i) with the top bit set (never in the training range). With the
     salt held only by the orchestrator (env CRUCIBLE6_L1_EVAL_SALT) the list is not derivable from the repository;
-    without it a public default salt is used and the registry says so."""
+    without it a public default salt is used and the registry says so. Pilots use PILOT_SALT (a validation set
+    disjoint in practice from any private-salt sealed set; checked at run time)."""
+    if pilot:
+        salt = PILOT_SALT
     salt = salt if salt is not None else os.environ.get(EVAL_SALT_ENV, "public-default-v1")
     out, i = [], 0
     while len(out) < n:

@@ -81,11 +81,57 @@ def analyze(data: dict, metrics=C.METRICS, controls=C.CONTROLS) -> dict:
     return out
 
 
+def _window_mean(rows, key):
+    """Episode-weighted mean of a per-rollout episode statistic over rows (rows without ended episodes skipped)."""
+    w = [(r[key], r["episodes"]) for r in rows if r.get(key) is not None and r.get("episodes", 0) > 0]
+    return float(sum(v * n for v, n in w) / sum(n for _, n in w)) if w else None
+
+
+def _action_fracs(rows, cfg=C.CFG):
+    from crucible6 import schema
+    h = np.sum([r["action_hist"] for r in rows], axis=0)
+    h = h / max(h.sum(), 1)
+    K = cfg.chemistry.n_species
+    return {"wait": float(h[schema.A_WAIT]), "move": float(h[schema.A_MOVE]),
+            "turn": float(h[schema.A_TURN_L] + h[schema.A_TURN_R]), "grasp": float(h[4:4 + K].sum()),
+            "release": float(h[4 + K:4 + 2 * K].sum()), "react": float(h[schema.a_react(cfg)]),
+            "apply_heat": float(h[schema.a_heat(cfg)]), "emit": float(h[schema.a_emit(cfg, 0):].sum())}
+
+
+def curve_summary(run_dir, n_points: int = 10, keys=("ep_len", "ep_energy_in", "ep_react_ok", "ep_energy_net",
+                                                     "ep_return")) -> dict:
+    """Training-curve read-out: episode-weighted means over n_points equal windows of updates, per seed, plus the
+    controls' training-world statistics (same rollout schedule)."""
+    d = Path(run_dir)
+    out = {}
+    for f in sorted(d.glob("seed*/curve.json")):
+        rows = json.loads(f.read_text())
+        n = len(rows)
+        pts = []
+        for i in range(n_points):
+            win = rows[i * n // n_points:(i + 1) * n // n_points]
+            pt = {"agent_steps_end": win[-1]["agent_steps"], "entropy": float(np.mean([r["entropy"] for r in win]))}
+            pt.update({k: _window_mean(win, k) for k in keys})
+            pt["actions"] = _action_fracs(win)
+            pts.append(pt)
+        out[f.parent.name] = pts
+    cc = d / "control_curves.json"
+    if cc.exists():
+        ctrl = json.loads(cc.read_text())
+        out["controls_training_worlds"] = {name: dict({k: _window_mean(rows, k) for k in keys},
+                                                      actions=_action_fracs(rows)) for name, rows in ctrl.items()}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--curves", action="store_true", help="print the training-curve read-out instead")
     a = ap.parse_args()
+    if a.curves:
+        print(json.dumps({r: curve_summary(r) for r in a.runs}, indent=1))
+        return
     res = analyze(load(a.runs))
     txt = json.dumps(res, indent=1)
     if a.out:

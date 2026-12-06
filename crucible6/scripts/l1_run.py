@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--pilot", action="store_true", help="label the run as a pilot (not the registered experiment)")
     ap.add_argument("--control-rollouts", type=int, default=8)
     ap.add_argument("--devices", type=int, default=1, help="XLA host devices for data-parallel training (pmap)")
+    ap.add_argument("--allow-public-salt", action="store_true")
     a = ap.parse_args()
 
     commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
@@ -166,7 +167,10 @@ def main():
     n_updates = max(1, -(-a.agent_steps // steps_per_update))
     n_updates = -(-n_updates // a.chunk) * a.chunk
     hp = PPOHParams(**hp_base, anneal_updates=n_updates)
-    tr_seeds, ev_seeds = C.train_seeds(a.n_train_worlds), C.eval_seeds(a.n_eval_worlds)
+    if not a.pilot and C.salt_is_public() and not a.allow_public_salt:
+        raise SystemExit(f"registered runs need the orchestrator's private salt in ${C.EVAL_SALT_ENV} "
+                         "(or --allow-public-salt, recorded in the manifest)")
+    tr_seeds, ev_seeds = C.train_seeds(a.n_train_worlds), C.eval_seeds(a.n_eval_worlds, pilot=a.pilot)
     manifest = {
         "experiment": C.EXPERIMENT_ID, "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
         "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": C.MODE,
@@ -175,7 +179,8 @@ def main():
                    "agent_steps_per_seed": n_updates * steps_per_update},
         "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
         "eval_world_seeds": {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
-                             "salt_public": C.salt_is_public()},
+                             "set": "pilot validation (not the sealed set)" if a.pilot else "sealed",
+                             "salt_public": True if a.pilot else C.salt_is_public()},
         "eval_episodes": a.eval_episodes, "devices": a.devices, "versions": versions(), "hardware": hardware(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
     }
