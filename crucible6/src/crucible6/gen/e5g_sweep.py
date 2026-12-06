@@ -22,8 +22,9 @@ no inert material), supply piles, run_machine_scenario. Success criteria (all fr
   null_ok             the unbond null removal and an explicitly run EXCISE null removal show no divergence
   placebo_ok_P2       F's proposal P-2: the matched inert artifact (the bonded inert pile) under EXCISE is not
                       functional; in worlds without an inert bondable material, an equal-size set of loose cells
-                      chosen privileged so that their content cannot react (no reaction's reactants and catalyst
-                      are all present), holds only immobile species and is not excitable, under EXCISE, is not
+                      chosen privileged (immobile species only, not excitable) whose content cannot react -- tier 1:
+                      no reaction's reactants and catalyst are all present; tier 2 (P-2's wording): no reaction
+                      applicable to the content has idle activation <= cell heat + 16 -- under EXCISE, is not
                       functional (no such set: the criterion fails)
   placebo_ok_loose    F's original loose-matter excise placebo is not functional (reported)
   gated               the design reaction is excitation-sensitive and activation adds >= 4 firings over the idle
@@ -63,14 +64,22 @@ def admitted_world(seed: int, arm: str):
     return cfg, params, state0, rep, used
 
 
-def matched_loose_placebo(state, F: np.ndarray, params: dict) -> np.ndarray:
-    """P-2 fallback (privileged): equal-size set of loose cells (matter, no bond, no mark, outside F, no agent) whose
-    content cannot react (no reaction has all its reactants and its catalyst present), holds only immobile species
-    and is not excitable; farthest from F and the agents first. Fewer (possibly 0) cells if not enough exist."""
+HEAT_MARGIN = 16
+
+
+def matched_loose_placebo(state, F: np.ndarray, params: dict, tier: int = 1) -> np.ndarray:
+    """P-2 fallback (privileged): equal-size set of loose cells (matter, no bond, no mark, outside F, no agent) that
+    hold only immobile species, are not excitable and whose content cannot react: tier 1 no reaction has all its
+    reactants and catalyst present; tier 2 every reaction applicable to the content has idle activation
+    (rx_activation + rx_act_offset) above the cell's heat + HEAT_MARGIN. Farthest from F and the agents first; fewer
+    (possibly 0) cells if not enough exist."""
     from ..artifacts.probe import loose_matter_placebo
+    from .m2gen import effective_activation
     m = np.asarray(state["cell_matter"], np.int64)
+    heat = np.asarray(state["cell_heat"], np.int64)
     reac = np.asarray(params["rx_reactants"], np.int64)
     cat = np.asarray(params["rx_catalyst"])
+    act = effective_activation(params)
     mob = np.asarray(params["species_mobility"]) > 0
     sat = np.minimum(m, 3)
     exv = sat @ np.asarray(params["species_excit"], np.int64)
@@ -79,6 +88,8 @@ def matched_loose_placebo(state, F: np.ndarray, params: dict) -> np.ndarray:
         can = np.all(m >= reac[r], axis=-1)
         if cat[r] != -1:
             can &= m[:, :, cat[r]] >= 1
+        if tier >= 2:
+            can &= act[r] <= heat + HEAT_MARGIN
         ok &= ~can
     ok &= ~np.any((m > 0) & mob, axis=-1)
     ok &= exv < int(params["ex_min"])
@@ -162,12 +173,13 @@ def run(job) -> dict:
     null_ok = (all(v is None for v in unb["null"]["first_divergence"].values()) and
                all(v is None for v in exc_null["first_divergence"].values()))
     if pile_exc is None:
-        Fp = matched_loose_placebo(S0, F, P)
-        if int(Fp.sum()) == int(F.sum()) and int(F.sum()) > 0:
-            pile_exc = pr.compact(pr.run_branches(be, S0, Fp, "excise", hz, seq))
-            out["placebo_P2_kind"] = "matched_loose_cells"
-        else:
-            out["placebo_P2_kind"] = "unavailable"
+        out["placebo_P2_kind"] = "unavailable"
+        for tier in (1, 2):
+            Fp = matched_loose_placebo(S0, F, P, tier)
+            if int(Fp.sum()) == int(F.sum()) and int(F.sum()) > 0:
+                pile_exc = pr.compact(pr.run_branches(be, S0, Fp, "excise", hz, seq))
+                out["placebo_P2_kind"] = f"matched_loose_cells_tier{tier}"
+                break
     else:
         out["placebo_P2_kind"] = "inert_artifact"
     branch_inv = all(all(x["invariants"].get(k, True) for k in ("factual", "counterfactual"))
@@ -225,11 +237,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", default="default,G1G3")
     ap.add_argument("--seeds", default="0:50")
+    ap.add_argument("--jobs", default=None, help="explicit seed:arm list (comma separated) instead of --arms/--seeds")
     ap.add_argument("--procs", type=int, default=15)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     lo, hi = (int(x) for x in args.seeds.split(":"))
     jobs = [(s, arm) for arm in args.arms.split(",") for s in range(lo, hi)]
+    if args.jobs:
+        jobs = [(int(j.split(":")[0]), j.split(":")[1]) for j in args.jobs.split(",")]
     rows = []
     with Pool(args.procs) as pool:
         for row in pool.imap_unordered(run, jobs):
