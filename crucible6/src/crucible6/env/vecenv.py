@@ -106,7 +106,8 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         info = {"valid": alive_prev, "ep_done": ep_done, "world_done": world_done,
                 "ep_return": acc["ret"], "ep_len": acc["len"],
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
-                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"]}
+                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
+                "chem_step": react_ok * (den + chem_offset)}           # this tick's chemical energy (diagnostics)
         # world resets from the pool (optimistic: indexing, no generation)
         k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
         new_idx = es["order"][(es["next"] + k) % P]
@@ -191,7 +192,8 @@ class _RefVecEnv:
         info = {"valid": alive_prev, "ep_done": done & alive_prev, "world_done": world_done,
                 "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
                 "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
-                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy()}
+                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy(),
+                "chem_step": (react_ok * (den + float(cfg.basal_cost + cfg.react_cost))).astype(np.float32)}
         self.state = nxt
         for b in range(B):
             if world_done[b]:

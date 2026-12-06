@@ -55,7 +55,11 @@ def main():
     ap.add_argument("--updates", type=int, default=30)
     ap.add_argument("--devices", type=int, default=4)
     ap.add_argument("--out", default="/workspace/crucible6-runs/ladder/sanity.json")
+    ap.add_argument("--only-E", action="store_true", help="run only check E (chemical-energy designer reward)")
+    ap.add_argument("--e-updates", type=int, default=190)
     a = ap.parse_args()
+    if a.only_E:
+        return check_e(a)
     cfg = C.CFG
     vf = {n: i for i, n in enumerate(schema.obs_vec_fields(cfg))}
     la0, ok_i = vf["last_action_0"], vf["last_ok"]
@@ -120,6 +124,35 @@ def main():
     print("D", json.dumps(out["D_advantage_scaling"]), flush=True)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     json.dump(out, open(a.out, "w"), indent=1)
+
+
+def check_e(a):
+    """E: level-0 worlds, reward = this tick's NET chemical energy / 16 (designer reward without upkeep or action
+    costs). If PPO learns targeted grasp -> REACT here but not under the viability signal, the viability failure is
+    the cost structure (WAIT attractor), not credit assignment or perception."""
+    tr0, va0 = ladder_pools.pools(0)
+    cfg0 = tr0.cfg
+    hp = PPOHParams(**C.PPO, anneal_updates=a.e_updates)
+    E = VecEnv(cfg0, "jax", n_worlds=64 // a.devices, mode=C.MODE, pool=tr0, horizon=C.HORIZON)
+    fe = with_reward(E.functional(), lambda act, obs, info: info["chem_step"] / 16.0)
+    L = PPORNN(cfg0, 0, hp=hp)
+    ls, _, curve = FusedTrainer(fe, L, chunk=10, n_devices=a.devices).run(
+        L.init(), a.e_updates, jax.random.PRNGKey(1), jax.random.PRNGKey(2),
+        log=lambda r: print(f"E update {r['update']} chem {r.get('ep_chem_net')} len {r.get('ep_len')} "
+                            f"react {r.get('ep_react_ok')} ent {r['entropy']:.3f}", flush=True))
+    from crucible6.learn.train import make_evaluator
+    from l1_run import WaitOnly, evaluate_policy, summarize
+    fev = VecEnv(cfg0, "jax", n_worlds=len(va0), mode=C.MODE, pool=va0, horizon=C.HORIZON,
+                 order="sequential").functional()
+    res = {"trained_chem_reward": summarize(evaluate_policy(make_evaluator(fev, L, C.HORIZON), ls["params"], 2, 1000)),
+           "wait_only": summarize(evaluate_policy(make_evaluator(fev, WaitOnly(cfg0, 0), C.HORIZON), {}, 1, 0))}
+    rows = [{k: r.get(k) for k in ("update", "agent_steps", "ep_chem_net", "ep_len", "ep_react_ok", "entropy")}
+            for r in curve]
+    out = {"check": "E: level-0 worlds, reward = net chemical energy per tick / 16 (diagnostic)", "eval_validation": res,
+           "curve": rows}
+    print("E eval", json.dumps({k: {m: round(v[m], 2) for m in ("ep_chem_net", "ep_len", "ep_react_ok")}
+                                for k, v in res.items()}), flush=True)
+    json.dump(out, open("/workspace/crucible6-runs/ladder/sanity_E.json", "w"), indent=1)
 
 
 if __name__ == "__main__":
