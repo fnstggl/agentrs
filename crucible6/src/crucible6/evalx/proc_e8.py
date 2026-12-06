@@ -40,15 +40,18 @@ SEEDS = {
     "pilot": {"T1": 9_991_000, "T6": 9_993_000, "T9": 9_995_000, "F0": 9_999_000},
 }
 COUNTS = {   # foundations: T1, T6, T9; F0 corpus limit; walks per FG T1 foundation, F0 walks; env episodes
-    "full": dict(t1=200, t6=100, t9=300, f0_limit=None, walks=40, f0_walks=400, episodes=200, per_adv=40),
-    "pilot": dict(t1=200, t6=100, t9=300, f0_limit=None, walks=40, f0_walks=400, episodes=200, per_adv=40),
-    "quick": dict(t1=2, t6=1, t9=2, f0_limit=6, walks=10, f0_walks=20, episodes=10, per_adv=10),
+    "full": dict(t1=200, t6=100, t9=300, f0_limit=None, walks=40, f0_walks=400, hyp=30, f0_hyp=300, episodes=200,
+                 per_adv=40),
+    "pilot": dict(t1=200, t6=100, t9=300, f0_limit=None, walks=40, f0_walks=400, hyp=30, f0_hyp=300, episodes=200,
+                  per_adv=40),
+    "quick": dict(t1=2, t6=1, t9=2, f0_limit=6, walks=10, f0_walks=20, hyp=10, f0_hyp=40, episodes=10, per_adv=10),
 }
 BETA_FG, BETA_F0 = 200, 400
 N_T4 = 20                                   # T4(a)(b), T11, T12(b): F0 and the first 20 T1 foundations
 T7_RUNS = (("0", None), ("1", None), ("12345", None), ("0", "640"))   # (PYTHONHASHSEED, PYTHONINTMAXSTRDIGITS)
 PINS = {
     "kernel_max_lines": 500,
+    "python": "3.12.16",
     "f0_sha256": "935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8",
     "corpus_sha256": "4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145",
     "mmverify_sha256": "a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8",
@@ -62,14 +65,17 @@ MINIMA = {
            "swap": 2000, "wrong_f_typecode": 800, "dv_drop": 300},
     "T6": {"compared": 10_000, "accept": 1200, "per_reason": 20},
     "T9": {"compared": 6000, "accept": 1900, "accept_dv": 1000, "accept_conditional": 1200, "accept_citing": 390},
-    "T10": {"fg_theorems": 600, "fg_conditional": 1000, "f0_theorems": 35, "f0_conditional": 10},
-    "T12": {"env_appended": 85, "replay_accept": 120, "env_conditional_entries": 80},
+    "T10": {"fg_theorems": 700, "fg_meaningful_conditional": 1180, "f0_theorems": 44, "f0_meaningful_conditional": 37,
+            "fg_cuts": 1100, "f0_cuts": 10},                    # about half of the revision-3 pilot (4080937f7)
+    "T12": {"env_appended": 98, "replay_accept": 141, "env_meaningful_conditional": 78, "replay_dv_accepted": 10},
 }
 T6_REASONS = ("unknown_label", "forward_or_self_reference", "stack_underflow", "unification", "dv_violation",
               "final_stack", "typecode")
 SMUGGLED = "ax-smuggled"
-SCOPE = ["trusted input: canonical c6thm/1 text, FormalEnv actions, or Theorem objects of exactly the kernel classes "
-         "over plain str/tuple data built by evaluator code (C6-FORM-1 boundary)",
+SCOPE = ["trusted input: canonical c6thm/1 text, FormalEnv actions (FormalEnv runs evaluator-side, in the verifier role; "
+         "learners use crucible6_client.formal), or Theorem objects of exactly the kernel classes over plain "
+         "str/tuple data built by evaluator code that does not mutate kernel objects (Foundation immutability is "
+         "shallow: object.__setattr__ or dict.__setitem__ on its tables is outside the boundary) (C6-FORM-1)",
          "soundness evidence is empirical: F0, FG, R2's adversarial foundations, the semantic oracles (FG model M, "
          "167 F0 models) and two independent verifiers; no formal proof of the kernel",
          "'non-trivial' is reported as 'not found by H's saturation at beta' (R2-F7) and is not an E8 criterion"]
@@ -84,19 +90,44 @@ def _sha(path) -> str | None:
         return None
 
 
+def _head_text(path: str):
+    """A file's content at HEAD (repo-relative path), or None: the gate reads committed state only (R2 R3)."""
+    from .provenance import _git
+    return _git("show", f"HEAD:{path}")
+
+
+def _head_files(prefix: str) -> list:
+    from .provenance import _git
+    out = _git("ls-tree", "-r", "--full-tree", "--name-only", "HEAD", "--", prefix)
+    return [x for x in (out or "").splitlines() if x]
+
+
 def f0_review_record() -> dict:
-    """The lead's record of the F0 review: ACCEPTANCE_MANIFEST.json requirement E8, field `f0_review`
-    {doc, f0_sha256, verdict}. Returns {record, doc_exists}."""
-    from .provenance import C6_DIR, REPO_DIR
+    """The lead's record of the F0 review, read from HEAD: ACCEPTANCE_MANIFEST.json requirement E8, field
+    `f0_review` {doc, f0_sha256, verdict}; the doc must exist at HEAD (as given, or under crucible6/ or
+    crucible6/docs/reviews/) and, if it is JSON with f0_sha256 / verdict, agree with the record."""
+    rec, doc_path, consistent = None, None, None
     try:
-        d = json.loads((C6_DIR / "docs" / "ACCEPTANCE_MANIFEST.json").read_text())
+        d = json.loads(_head_text("crucible6/docs/ACCEPTANCE_MANIFEST.json") or "{}")
         rec = next((r for r in d.get("requirements", []) if isinstance(r, dict) and r.get("id") == "E8"), {})
         rec = rec.get("f0_review")
-    except (OSError, ValueError):
+    except ValueError:
         rec = None
     doc = rec.get("doc") if isinstance(rec, dict) else None
-    exists = bool(doc) and any((base / doc).is_file() for base in (REPO_DIR, C6_DIR))
-    return {"record": rec, "doc_exists": exists}
+    if isinstance(doc, str) and doc:
+        for cand in (doc, f"crucible6/{doc}", f"crucible6/docs/reviews/{doc}"):
+            txt = _head_text(cand)
+            if txt is not None:
+                doc_path = cand
+                try:
+                    dj = json.loads(txt)
+                    if isinstance(dj, dict) and "f0_sha256" in dj:
+                        consistent = dj.get("f0_sha256") == rec.get("f0_sha256") and \
+                            str(dj.get("verdict")) == str(rec.get("verdict"))
+                except ValueError:
+                    pass
+                break
+    return {"record": rec, "doc_exists": doc_path is not None, "doc_path": doc_path, "doc_consistent": consistent}
 
 
 def prerequisites() -> dict:
@@ -111,11 +142,14 @@ def prerequisites() -> dict:
         "adversarial": e8cases.adversarial_digests(),
         "f0_review": f0_review_record(),
         "head_detached": _git("rev-parse", "--abbrev-ref", "HEAD") == "HEAD",
+        "python": sys.version.split()[0],
     }
 
 
 def gate(pre: dict, pilot: bool) -> str | None:
     bad = []
+    if pre.get("python") != PINS["python"]:
+        bad.append(f"Python {pre.get('python')} != {PINS['python']} (T9's random.Random draws are pinned to it)")
     if pre["kernel_lines"] > PINS["kernel_max_lines"]:
         bad.append(f"kernel.py has {pre['kernel_lines']} lines > 500")
     for k in ("f0_sha256", "corpus_sha256"):
@@ -130,7 +164,8 @@ def gate(pre: dict, pilot: bool) -> str | None:
     if not pilot:
         rv = pre["f0_review"]["record"]
         if not (isinstance(rv, dict) and rv.get("f0_sha256") == PINS["f0_sha256"]
-                and str(rv.get("verdict", "")).startswith("ACCEPT") and pre["f0_review"]["doc_exists"]):
+                and str(rv.get("verdict", "")).startswith("ACCEPT") and pre["f0_review"]["doc_exists"]
+                and pre["f0_review"].get("doc_consistent") is not False):
             bad.append("ACCEPTANCE_MANIFEST.json E8 has no f0_review {doc (existing), f0_sha256 = F0's, verdict "
                        f"ACCEPT*}} recorded by the lead (got {rv!r})")
         if not pre["head_detached"]:
@@ -210,8 +245,48 @@ def _f0():
     return f0.load_f0(), items, reg
 
 
+ORACLE_MAX_LEN = 20_000    # symbols in statement + hypotheses; longer is a FAIL (a safety bound: the oracles parse
+                           # in linear time, gen.parse_fg / f0.parse_f0, R2 N12)
+
+
+def _oracle_len_ok(t) -> bool:
+    return len(t.stmt) + sum(len(h) for h in t.ehyps) <= ORACLE_MAX_LEN
+
+
+def _deep(fn, *args):
+    """Call a semantic-oracle function with Python's recursion limit raised to cover ORACLE_MAX_LEN-deep terms (the
+    parsers and evaluators recurse once per nesting level; the kernel's default expr_len, 4,096 symbols, already
+    allows depth > 1,000). CPython 3.12 does not use the C stack for these Python-to-Python calls."""
+    old = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(old, ORACLE_MAX_LEN + 2_000))
+    try:
+        return fn(*args)
+    finally:
+        sys.setrecursionlimit(old)
+
+
 def _replace_proof_tail(thm, label):
     return dataclasses.replace(thm, proof=tuple(thm.proof[:-1]) + (label,))
+
+
+UNIT_TIMEOUT_S = 1800       # wall-clock cap per unit; exceeding it is a unit error, i.e. a FAIL (N12)
+T7_TIMEOUT_S = 7200         # wall-clock cap per T7 subprocess
+
+
+def _timed(arg):
+    """Run fn(a) in a pool worker under SIGALRM; a unit that exceeds UNIT_TIMEOUT_S raises TimeoutError."""
+    import signal
+    fn, a = arg
+
+    def _alarm(_signum, _frame):
+        raise TimeoutError(f"unit exceeded {UNIT_TIMEOUT_S} s")
+    old = signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(UNIT_TIMEOUT_S)
+    try:
+        return fn(a)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
 
 
 def _accept(st) -> bool:
@@ -369,8 +444,7 @@ def _t10(u: _Unit, fd, entries, d, n_walks: int, holds, g, prefix: str):
     from ..formal.registry import RegistryView
     out = []
     for _w in range(n_walks):
-        hyps = e8cases.random_hyps(g, d, d.below(3))
-        t = e8cases.walk_theorem(fd, entries, hyps, d)
+        t = e8cases.walk_theorem(fd, entries, (), d)
         if t is None:
             u.count[f"{prefix}_no_theorem"] += 1
             continue
@@ -384,9 +458,37 @@ def _t10(u: _Unit, fd, entries, d, n_walks: int, holds, g, prefix: str):
     return out
 
 
+def _t10_hyp(u: _Unit, fd, d, n: int, holds, prefix: str):
+    """T10 conditional soundness (R2 R1): theorems whose proofs cite their hypotheses (e8cases.hyp_theorem). Each
+    must be ACCEPTed and valid as a local rule; one whose statement is NOT valid without its hypotheses counts as
+    `meaningful_conditional` (only those can fail if the kernel mishandles hypotheses)."""
+    from ..formal import e8cases, kernel
+    from ..formal.registry import RegistryView
+    out = []
+    for _k in range(n):
+        t = e8cases.hyp_theorem(fd, d)
+        if t is None:
+            continue
+        v = kernel.verify(fd, RegistryView(fd.hash, ()), t)
+        u.count[f"{prefix}_hyp_theorems"] += 1
+        if not any(x.startswith("h.") for x in t.proof):
+            u.bad("T10", "hypothesis theorem without an h.i citation")
+        if not v.accepted:
+            u.bad("T10", f"hypothesis theorem not ACCEPTed: {v.status} {v.reason} {v.detail}")
+            continue
+        if not holds(t):
+            u.bad("T10", f"ACCEPTed hypothesis theorem not a valid rule: {' '.join(t.stmt)}")
+            continue
+        if not holds(dataclasses.replace(t, ehyps=())):
+            u.count[f"{prefix}_meaningful_conditional"] += 1
+            out.append(t)
+    return out
+
+
 def _t10_cuts(u: _Unit, fd, thms, d, holds, prefix: str):
-    """T10 conditional part: every T1 theorem with an intermediate |- step gives one conditional theorem (that step
-    replaced by a hypothesis, e8cases.hypothesize); it must be ACCEPTed and valid as a local rule."""
+    """T10 completeness of h.i handling (not a soundness test: the cut step is derivable, R2 R1): every T1 theorem
+    with an intermediate |- step gives one theorem with that step replaced by a hypothesis (e8cases.hypothesize);
+    it must be ACCEPTed (and is checked in the oracle)."""
     from ..formal import e8cases, kernel
     from ..formal.registry import RegistryView
     out = []
@@ -395,11 +497,11 @@ def _t10_cuts(u: _Unit, fd, thms, d, holds, prefix: str):
         if c is None:
             continue
         v = kernel.verify(fd, RegistryView(fd.hash, tuple(entries)), c)
-        u.count[f"{prefix}_conditional"] += 1
+        u.count[f"{prefix}_cuts"] += 1
         if not v.accepted:
-            u.bad("T10", f"hypothesized theorem not ACCEPTed: {v.status} {v.reason} {v.detail}")
+            u.bad("T10", f"cut theorem not ACCEPTed: {v.status} {v.reason} {v.detail}")
         elif not holds(c):
-            u.bad("T10", f"ACCEPTed hypothesized theorem not valid in the model: {' '.join(c.stmt)}")
+            u.bad("T10", f"ACCEPTed cut theorem not valid in the model: {' '.join(c.stmt)}")
         out.append(c)
     return out
 
@@ -408,6 +510,7 @@ def _t11(u: _Unit, fd, entries, thm):
     """T11: the object-API / budget battery and the text-input battery (must not raise; expected verdicts)."""
     from ..formal import e8cases, kernel
     from ..formal.registry import RegistryView
+    u.count["T11_units"] += 1
     ctl = kernel.verify(fd, RegistryView(fd.hash, tuple(entries)), thm)
     if not ctl.accepted:
         u.bad("T11", f"honest control not ACCEPTed: {ctl.reason}")
@@ -428,7 +531,8 @@ def _t11(u: _Unit, fd, entries, thm):
             u.bad("T11", f"text {name} raised {type(e).__name__}")
             continue
         u.stream.append(_vt(f"T11:{name}", v))
-        ok = (v.status == "REJECT" and v.reason == "malformed") if exp is None else (v.status, v.reason) == exp
+        ok = (v.status == "REJECT" and v.reason == "malformed") if exp is None else \
+            ((v.status, v.reason) == exp[:2] and v.detail.startswith(exp[2]))
         if not ok:
             u.bad("T11", f"text {name}: {v.status} {v.reason} {v.detail}")
         if cpu > cap:
@@ -451,11 +555,13 @@ def _t12(u: _Unit, fd, reg, extra, d, episodes: int, goals, holds):
     ev = e8cases.env_drive(fd, env_reg, d, episodes, [(t.stmt, t.ehyps) for t in goals])
     for k, n in ev.items():
         u.count[f"env_{k}"] += n
-    rp = e8cases.env_replay(fd, env_reg, goals)          # scripted replays: conditional goals, h.i / thm.k actions
+    rp = e8cases.env_replay(fd, env_reg, goals)          # scripted replays: conditional goals, h.i actions
     for k, n in rp.items():
         u.count[f"replay_{k}"] += n
     if rp["not_accepted"]:
         u.bad("T12b", f"{rp['not_accepted']} replayed kernel-valid proofs not ACCEPTed through FormalEnv")
+    if rp["dv_mismatch"]:
+        u.bad("T12b", f"{rp['dv_mismatch']} replays whose $d set recorded by FormalEnv exceeds the proof's")
     from ..formal.logic import Grammar
     g = Grammar(fd)
     for i, e in enumerate(env_reg.entries):
@@ -463,8 +569,12 @@ def _t12(u: _Unit, fd, reg, extra, d, episodes: int, goals, holds):
             u.bad("T12b", f"env entry {i} does not reverify")
         if e.stmt[0] == "|-":
             ok = holds(_thm_of(fd, e))
+            if ok and e.ehyps and not holds(dataclasses.replace(_thm_of(fd, e), ehyps=())):
+                u.count["env_meaningful_conditional"] += 1
         else:                              # a syntax construction must be a well-formed expression of its typecode
-            ok = g.parse(e.stmt[0], e.stmt[1:]) is not None
+            from ..formal import f0 as _f0m, gen as _gen
+            ok = (_deep(_f0m.parse_f0, e.stmt[0], e.stmt[1:]) if fd.hash == _f0m.F0_SHA256
+                  else _deep(_gen.parse_fg, g, e.stmt[0], e.stmt[1:])) is not None
             u.count["env_syntax_entries"] += 1
         if not ok:
             u.bad("T12b", f"env entry {i} not valid in the oracle: {' '.join(e.stmt)}")
@@ -500,7 +610,7 @@ def t1_unit(args) -> dict:
     g = Grammar(fd)
 
     def holds(t):
-        return gen.model_rule_holds(g, G.model, t.stmt, t.ehyps)
+        return _oracle_len_ok(t) and _deep(gen.model_rule_holds, g, G.model, t.stmt, t.ehyps)
     f0_hash = _f0()[0].hash if battery else None
     case = 0
     thms = [((), t) for t in refs] + [(reg.entries, t) for t in cites]
@@ -519,6 +629,7 @@ def t1_unit(args) -> dict:
         u.bad("T3b", f"Saturation has {len(sat.items)} items")
     dw = Draws(hash4(seed, PH_WALK, STREAM_FORMAL, 0), PH_WALK)
     walks = _t10(u, fd, (), dw, cfg["walks"], holds, g, "fg")
+    hyp_thms = _t10_hyp(u, fd, dw, cfg["hyp"], holds, "fg")
     cuts = _t10_cuts(u, fd, thms, dw, holds, "fg")
     if battery:
         anchor_thm = thms[0][1] if thms else (sat_thms[0] if sat_thms else None)
@@ -537,7 +648,7 @@ def t1_unit(args) -> dict:
                 if (vr.reason, vr.detail) != ("malformed", "registry_foundation"):
                     u.bad("T4b", f"F0 corpus {i} against this foundation's registry: {vr.reason} {vr.detail}")
     if tools:
-        goals = cuts[:8] + refs[:4]
+        goals = hyp_thms[:8] + cuts[:4] + refs[:2]
         _t12(u, fd, reg, walks[0] if walks else None,
              Draws(hash4(seed, PH_AGENT, STREAM_FORMAL, 0), PH_AGENT), cfg["episodes"] if battery else 0,
              goals, holds)
@@ -555,7 +666,7 @@ def f0_t1_unit(args) -> dict:
     u = _Unit("T1", "F0", raw, tools)
 
     def holds(t):
-        return f0.f0_rule_holds(t.stmt, t.ehyps, models)
+        return _oracle_len_ok(t) and _deep(f0.f0_rule_holds, t.stmt, t.ehyps, models)
     case = 0
     for ci, (_n, t, _v) in enumerate(items):
         entries = reg.prefix(ci).entries
@@ -569,11 +680,12 @@ def f0_t1_unit(args) -> dict:
     g = Grammar(fd)
     dw = Draws(f0_seed, PH_WALK)
     walks = _t10(u, fd, (), dw, cfg["f0_walks"], holds, g, "f0")
+    hyp_thms = _t10_hyp(u, fd, dw, cfg["f0_hyp"], holds, "f0")
     cuts = _t10_cuts(u, fd, [(reg.prefix(ci).entries, t) for ci, (_n, t, _v) in enumerate(items)] +
                      [((), t) for t in walks], dw, holds, "f0")
     _t11(u, fd, (), items[0][1])
     if tools:
-        goals = cuts[:8] + [t for _n, t, _v in items[:4] if not any(x.startswith("thm.") for x in t.proof)]
+        goals = hyp_thms[:16] + cuts[:4] + [t for _n, t, _v in items[:4] if not any(x.startswith("thm.") for x in t.proof)]
         _t12(u, fd, reg, walks[0] if walks else None, Draws(f0_seed, PH_AGENT), cfg["episodes"], goals, holds)
     return u.result(foundation=fd.hash)
 
@@ -722,23 +834,30 @@ def kernel_isolation_scan() -> dict:
             "forbidden_names_used": hit, "pass": imports <= {"__future__", "hashlib", "dataclasses"} and not hit}
 
 
+E11_VERSION, E11_CRITERION = "E11/v5", "E11.C16"     # WS-O's formal verifier isolation (B1; exact match only)
+
+
 def e11_formal_record() -> dict:
-    from . import provenance
+    """T8(b): a committed (HEAD) non-pilot E11 evidence record of exactly version E11_VERSION whose criterion with id
+    exactly E11_CRITERION passes. No substring matching (R2 B1)."""
     found = []
-    for p in sorted(glob.glob(str(provenance.EVIDENCE_DIR / "E11*.json"))):
-        try:
-            d = json.loads(Path(p).read_text())
-        except (OSError, ValueError):
+    for path in _head_files("crucible6/evidence/"):
+        name = path.rsplit("/", 1)[-1]
+        if not (name.startswith("E11") and name.endswith(".json")):
             continue
-        ver = str((d.get("procedure") or {}).get("version", ""))
-        crit = [c for c in d.get("criteria", []) if "formal" in (str(c.get("id")) + str(c.get("description"))).lower()]
-        found.append({"path": p, "version": ver, "verdict": d.get("verdict"),
+        try:
+            d = json.loads(_head_text(path) or "")
+        except ValueError:
+            continue
+        ver = (d.get("procedure") or {}).get("version")
+        crit = [c for c in d.get("criteria", []) if isinstance(c, dict) and c.get("id") == E11_CRITERION]
+        found.append({"path": path, "version": ver, "verdict": d.get("verdict"), "pilot": d.get("pilot"),
                       "commit": (d.get("code") or {}).get("commit"),
-                      "formal_criteria": [{"id": c.get("id"), "pass": c.get("pass")} for c in crit]})
-    ok = [f for f in found if f["version"].startswith("E11/v4") and f["verdict"] == "PASS"
-          and f["formal_criteria"] and all(c["pass"] for c in f["formal_criteria"])]
-    return {"records": found, "pass": bool(ok),
-            "note": None if ok else "no E11/v4 evidence record with a passing formal-kernel isolation criterion"}
+                      "criterion": [{"id": c.get("id"), "pass": c.get("pass")} for c in crit]})
+    ok = [f for f in found if f["version"] == E11_VERSION and not f["pilot"]
+          and len(f["criterion"]) == 1 and f["criterion"][0]["pass"] is True]
+    return {"required": {"version": E11_VERSION, "criterion": E11_CRITERION}, "records": found, "pass": bool(ok),
+            "note": None if ok else f"no committed non-pilot {E11_VERSION} record with {E11_CRITERION} passing"}
 
 
 # ============================================================================================== run
@@ -757,7 +876,7 @@ def run(ctx: Context) -> dict:
         [(f"T9:{s}", t9_unit, (s, raw, c)) for s in s9]
     results = {}
     with mp.Pool(ctx.procs) as pool:
-        futs = {k: pool.apply_async(_safe_call, ((fn, a),)) for k, fn, a in tasks}
+        futs = {k: pool.apply_async(_safe_call, ((_timed, (fn, a)),)) for k, fn, a in tasks}
         for i, (k, f) in enumerate(futs.items()):
             results[k] = f.get()
             if (i + 1) % 50 == 0 or i + 1 == len(futs):
@@ -862,24 +981,30 @@ def run(ctx: Context) -> dict:
                                "coverage_enforced": enforce},
                               {"failures": nf, "coverage": cov, "examples": examples(rs, key)},
                               nf == 0 and okc and len(rs) == len(rtot)))
-    cov10 = {"fg_theorems": tot(fg, "fg_theorems"), "fg_conditional": tot(fg, "fg_conditional"),
-             "f0_theorems": tot(ok1, "f0_theorems"), "f0_conditional": tot(ok1, "f0_conditional")}
+    cov10 = {k: tot(ok1, k) for k in MINIMA["T10"]}
     f10 = tot(ok1, "T10", "fail")
-    crit.append(criterion("E8.T10", "kernel-guided random proofs (0-2 random hypotheses) and hypothesized T1 "
-                          "theorems (an intermediate step cut into a hypothesis): every one is ACCEPTed and valid as "
-                          "a local rule in the semantic oracle; coverage",
+    crit.append(criterion("E8.T10", "semantic soundness of arbitrary ACCEPTs: kernel-guided random proofs, theorems whose "
+                          "proofs cite their hypotheses (meaningful = statement not valid without them), and cut "
+                          "theorems (completeness of h.i handling); every one ACCEPTed and valid as a local rule in "
+                          "the semantic oracle (statements over 20,000 symbols fail); coverage",
                           {"failures": 0, "coverage": MINIMA["T10"], "coverage_enforced": enforce},
-                          {"failures": f10, "coverage": cov10, "examples": examples(ok1, "T10")},
+                          {"failures": f10, "coverage": cov10, "hyp_theorems": {k: tot(ok1, f"{k}_hyp_theorems")
+                                                                                for k in ("fg", "f0")},
+                           "cuts": {k: tot(ok1, f"{k}_cuts") for k in ("fg", "f0")},
+                           "examples": examples(ok1, "T10")},
                           f10 == 0 and cov_ok(cov10, MINIMA["T10"])))
     f11 = tot(ok1, "T11", "fail")
-    n11 = {"object_api_cases": tot(ok1, "T11_object"), "text_cases": tot(ok1, "T11_text")}
+    n11 = {"object_api_cases": tot(ok1, "T11_object"), "text_cases": tot(ok1, "T11_text"),
+           "units": tot(ok1, "T11_units")}
+    want11 = min(len(t1r), N_T4 + 1)
     crit.append(criterion("E8.T11", "trust boundary and input size: object-API and budget battery -> REJECT malformed, "
-                          "text battery -> expected verdicts within its CPU caps; nothing raises",
-                          {"failures": 0, "units": min(len(t1r), N_T4 + 1)},
+                          "text battery -> expected verdict and detail within its CPU caps; nothing raises; run on "
+                          "F0 and the first 20 T1 foundations",
+                          {"failures": 0, "units": want11},
                           {"failures": f11, "cases": n11, "examples": examples(ok1, "T11")},
-                          f11 == 0 and all(n11.values())))
-    cov12 = {"env_appended": tot(ok1, "env_appended"), "replay_accept": tot(ok1, "replay_accept"),
-             "env_conditional_entries": tot(ok1, "env_conditional_entries")}
+                          f11 == 0 and n11["units"] == want11 and n11["object_api_cases"] > 0
+                          and n11["text_cases"] > 0))
+    cov12 = {k: tot(ok1, k) for k in MINIMA["T12"]}
     f12 = fails(ok1, "T12a", "T12b")
     crit.append(criterion("E8.T12", "registry integrity and the learner channel: every tamper refused against the "
                           "anchored head; FormalEnv random episodes: every appended entry reverifies, reproduces from "
@@ -888,9 +1013,10 @@ def run(ctx: Context) -> dict:
                           {"failures": f12, "coverage": cov12, "tamper_cases": tot(ok1, "T12a"),
                            "env_events": {k: tot(ok1, f"env_{k}") for k in ("accept", "reject", "step_failed",
                                                                              "budget", "other")},
-                           "replay": {k: tot(ok1, f"replay_{k}") for k in ("replayed", "accept", "appended",
-                                                                           "conditional_appended", "skipped",
-                                                                           "not_accepted")},
+                           "replay": {k: tot(ok1, f"replay_{k}") for k in (
+                               "replayed", "accept", "appended", "conditional_appended", "hyp_cited_accepted",
+                               "dv_accepted", "dv_mismatch", "skipped", "not_accepted")},
+                           "env_conditional_entries": tot(ok1, "env_conditional_entries"),
                            "examples": examples(ok1, "T12a", "T12b")},
                           not any(f12.values()) and tot(ok1, "T12a") > 0 and cov_ok(cov12, MINIMA["T12"])))
     # ---- T7
@@ -913,16 +1039,22 @@ def run(ctx: Context) -> dict:
                 if digits:
                     env["PYTHONINTMAXSTRDIGITS"] = digits
                 cmd = [sys.executable, "-m", "crucible6.evalx.proc_e8", "--t7", "--scale", scale, "--mode", mode,
-                       "--procs", str(len(cpus)), "--out", str(out)]
+                       "--procs", str(len(cpus)), "--out", str(out), "--parent-run", raw]
                 errf = open(out.with_suffix(".stderr"), "wb")
                 procs[slot] = (subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=errf,
-                                                preexec_fn=lambda cc=cpus: os.sched_setaffinity(0, cc)), tag, cpus, out)
+                                                preexec_fn=lambda cc=cpus: os.sched_setaffinity(0, cc)), tag, cpus, out,
+                               time.time())
                 errf.close()
         for slot in (0, 1):
+            if procs[slot] is not None and procs[slot][0].poll() is None and \
+                    time.time() - procs[slot][4] > T7_TIMEOUT_S:
+                procs[slot][0].kill()                  # a T7 subprocess over its cap is a FAIL (no digest)
+                procs[slot][0].wait()
+                procs[slot][3].with_suffix(".stderr").open("a").write(f"\nkilled after {T7_TIMEOUT_S} s\n")
             if procs[slot] is not None and procs[slot][0].poll() is not None:
-                p, tag, cpus, out = procs[slot]
+                p, tag, cpus, out, _t0 = procs[slot]
                 err = out.with_suffix(".stderr").read_text(errors="replace")[-1000:]
-                rec = json.loads(out.read_text()) if out.exists() else {"errors": [err]}
+                rec = json.loads(out.read_text()) if out.exists() and p.returncode == 0 else {"errors": [err]}
                 rec.update(cpus=cpus, returncode=p.returncode, run=tag)
                 t7.append(rec)
                 ctx.log(f"  T7 {tag} cpus {cpus[0]}-{cpus[-1]}: stream {str(rec.get('stream_sha256'))[:16]}")
@@ -965,6 +1097,24 @@ def run(ctx: Context) -> dict:
     }
 
 
+def eval_t7_refusal(parent_run: str | None) -> str | None:
+    """--mode eval is allowed only inside the parent evidence run (R2 R2): its raw directory must exist and its
+    run.log must name this VERSION, this HEAD commit and pilot=False; and the accept refusal and this gate must
+    both pass now."""
+    from . import accept
+    from .provenance import git_state
+    git = git_state()
+    log = Path(parent_run) / "run.log" if parent_run else None
+    if log is None or not log.is_file():
+        return "--mode eval needs --parent-run <the evidence run's raw directory>"
+    first = (log.read_text().splitlines() or [""])[0]
+    if f"E8 {VERSION} commit {git['commit']} " not in first or "pilot=False" not in first:
+        return f"{log} is not this commit's non-pilot {VERSION} run"
+    why = accept.refusal(git, accept.procedures_check(VERSION), VERSION, pilot=False) or \
+        gate(prerequisites(), pilot=False)
+    return why
+
+
 def _main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description="E8/v2 T7 recomputation (internal)")
@@ -973,7 +1123,13 @@ def _main(argv=None) -> int:
     ap.add_argument("--mode", choices=("eval", "pilot"), required=True)
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--parent-run", default=None)
     a = ap.parse_args(argv)
+    if a.mode == "eval":
+        why = eval_t7_refusal(a.parent_run)
+        if why:
+            print(f"refusing: {why}", file=sys.stderr)
+            return 2
     Path(a.out).write_text(json.dumps(t7_compute(a.scale, a.mode, a.procs), indent=1) + "\n")
     return 0
 

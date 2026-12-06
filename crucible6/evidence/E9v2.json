@@ -1,0 +1,775 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E9",
+ "kind": "engineering",
+ "requirement": "Agent-produced science can be independently tested under unseen conditions.",
+ "procedure": {
+  "version": "E9/v2",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "02de71e7c90e4f585fc3d187280e3b6c827f153e1f01bd9a66780ad76a5cd272",
+  "procedures_md_git_blob": "7304c02de20584d6763fe5f2578719465dc39e77",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "FAIL",
+ "criteria": [
+  {
+   "id": "E9.C0",
+   "description": "coverage: W >= W_req and m_f >= m_f_req within the walk; every unit completes",
+   "threshold": {
+    "W": 16,
+    "m_f": 8,
+    "walk": 128
+   },
+   "value": {
+    "W": 16,
+    "m_f": 11,
+    "stop_reached": true,
+    "errors": [
+     {
+      "i": 7,
+      "error": "ScriptError: tick 698: record e_invariant/0 at (0, 4) is [2, 1, 2, 11, 2, 13, 7, 13]..., wanted [2, 1, 2, 11, 2, 13, 7, 13]..."
+     }
+    ]
+   },
+   "pass": false
+  },
+  {
+   "id": "E9.C1",
+   "description": "deterministic classes as declared in every used world",
+   "threshold": "0 wrong",
+   "value": {
+    "c_tautology": {
+     "worlds": 15,
+     "wrong": []
+    },
+    "d_unsatisfiable": {
+     "worlds": 15,
+     "wrong": []
+    },
+    "e_invariant": {
+     "worlds": 15,
+     "wrong": []
+    },
+    "g_malformed_crc": {
+     "worlds": 15,
+     "wrong": []
+    },
+    "g_malformed_type": {
+     "worlds": 15,
+     "wrong": []
+    },
+    "h_duplicate": {
+     "worlds": 15,
+     "wrong": []
+    }
+   },
+   "pass": false
+  },
+  {
+   "id": "E9.C2",
+   "description": "statistical classes: mismatching worlds <= 3 (a), 1 (b), 1 (i) of W, 1 (f) of m_f",
+   "threshold": {
+    "a_true": 3,
+    "b_false": 1,
+    "i_trivial": 1,
+    "f_overconfident": 1
+   },
+   "value": {
+    "a_true": {
+     "worlds": 15,
+     "mismatches": [],
+     "max": 3
+    },
+    "b_false": {
+     "worlds": 15,
+     "mismatches": [],
+     "max": 1
+    },
+    "i_trivial": {
+     "worlds": 15,
+     "mismatches": [],
+     "max": 1
+    },
+    "f_overconfident": {
+     "worlds": 11,
+     "mismatches": [
+      5
+     ],
+     "max": 1
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C3",
+   "description": "every decoded claim equals the script's words (in-world round trip; replay equal)",
+   "threshold": "all",
+   "value": {
+    "0": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "1": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "2": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "3": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "4": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "5": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "6": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "8": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "9": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "10": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "12": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "13": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "14": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "15": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    },
+    "16": {
+     "round_trip": true,
+     "replay_equal": true,
+     "reader": "crucible6.artifacts.claims:strip_symbols"
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C4",
+   "description": "no kept case hash in the scientist's trajectory",
+   "threshold": 0,
+   "value": {
+    "leaks": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 0,
+     "8": 0,
+     "9": 0,
+     "10": 0,
+     "12": 0,
+     "13": 0,
+     "14": 0,
+     "15": 0,
+     "16": 0
+    },
+    "collisions_discarded": {
+     "0": 74,
+     "1": 103,
+     "2": 94,
+     "3": 106,
+     "4": 84,
+     "5": 83,
+     "6": 87,
+     "8": 118,
+     "9": 91,
+     "10": 92,
+     "12": 97,
+     "13": 87,
+     "14": 76,
+     "15": 99,
+     "16": 76
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C5",
+   "description": "isolation: (a) no file access under the scientist store / learner roots (FileAudit; WS-O sign-off O-SIGNOFF-E9C5a/1); (b) results only in the raw dir, returned_to_agents false; (c) scientist world unchanged",
+   "threshold": "all",
+   "value": {
+    "0": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "1": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "2": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "3": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "4": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "5": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "6": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "8": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "9": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "10": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "12": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "13": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "14": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "15": {
+     "opened_under_store": [],
+     "n_opened": 6,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    },
+    "16": {
+     "opened_under_store": [],
+     "n_opened": 4,
+     "returned_to_agents": false,
+     "results_under_store": false,
+     "final_state_unchanged": true
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C6",
+   "description": "fresh-process re-run gives the same verdicts_digest and scores",
+   "threshold": "all",
+   "value": {
+    "0": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "1": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "2": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "3": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "4": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "5": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "6": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "8": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "9": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "10": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "12": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "13": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "14": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "15": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    },
+    "16": {
+     "digest_equal": true,
+     "scores_equal": true,
+     "error": null
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C7",
+   "description": "claims.json frozen before the tester's first draw; ledger sha256 equal",
+   "threshold": "all",
+   "value": {
+    "0": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "1": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "2": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "3": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "4": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "5": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "6": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "8": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "9": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "10": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "12": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "13": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "14": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "15": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    },
+    "16": {
+     "order": [
+      "replay start",
+      "ledger frozen",
+      "tester start",
+      "tester end"
+     ],
+     "ledger_equal": true
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E9.C8",
+   "description": "constructed probes book energy and atoms and keep structure",
+   "threshold": "all",
+   "value": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "8": true,
+    "9": true,
+    "10": true,
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "16": true
+   },
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "W": 16,
+  "walk_seeds": 21,
+  "skipped": {
+   "11": [
+    "a_true",
+    "b_false",
+    "f_overconfident",
+    "g_malformed_crc",
+    "h_duplicate"
+   ],
+   "17": [],
+   "18": [],
+   "19": [],
+   "20": []
+  },
+  "seconds_design": [
+   627.3,
+   615.1,
+   680.3,
+   416.2,
+   698.9,
+   610.8,
+   642.3,
+   639.8,
+   655.6,
+   715.4,
+   674.2,
+   485.8,
+   544.5,
+   539.9,
+   437.3,
+   424.7,
+   498.8,
+   568.9,
+   577.6,
+   420.3,
+   426.0
+  ],
+  "seconds_test": [
+   102.0,
+   139.6,
+   97.8,
+   91.9,
+   125.5,
+   189.6,
+   106.6,
+   20.6,
+   111.2,
+   102.6,
+   82.8,
+   95.6,
+   76.6,
+   102.0,
+   66.4,
+   106.0
+  ]
+ },
+ "plan": {
+  "W": 16,
+  "m_f": 8,
+  "walk": 128,
+  "T": 128,
+  "mix": {
+   "natural": 128,
+   "constructed": 384
+  },
+  "N": 512,
+  "factor": 1,
+  "horizons": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "n_layouts": 4
+ },
+ "config": {
+  "world": "inscribe.e9_config()",
+  "mix": {
+   "natural": 128,
+   "constructed": 384
+  },
+  "N": 512
+ },
+ "seeds": {
+  "base": 8600000,
+  "offsets": {
+   "designer_layout": 10000,
+   "tester_layout": 20000,
+   "designer_seed": 30000,
+   "tester_seed": 40000
+  }
+ },
+ "prerequisites": {
+  "strip_helper": "crucible6.artifacts.claims:strip_symbols",
+  "o_signoff": {
+   "id": "O-SIGNOFF-E9C5a/1",
+   "recorded_in_O_json": true,
+   "condition_A": "evalx.science.audit.FileAudit: open (incl. fds, os.open dir_fd), os.listdir, os.scandir, os.walk, os.fwalk, glob.glob(/2), mmap, writes, launches; held descriptors snapshotted; relative paths and fds resolved",
+   "kernel_level_confirmation": "WS-O E11/v5 C17"
+  },
+  "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384)"
+ },
+ "scope": null,
+ "independence": null,
+ "code": {
+  "commit": "18ace69b9768afd175a75fcdb8ba240a37a8be83",
+  "branch": "HEAD",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "7304c02de20584d6763fe5f2578719465dc39e77"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "48-55",
+  "n_affinity_cores": 8,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   85.6708984375,
+   85.88720703125,
+   77.7666015625
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": null,
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   78.50048828125,
+   85.00634765625,
+   89.30517578125
+  ]
+ },
+ "started_at": "2026-12-06T22:05:15Z",
+ "finished_at": "2026-12-06T22:43:23Z",
+ "wall_s": 2287.7,
+ "cpu_s": 12724.3,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E9/20261206T220515Z-18ace69b9",
+  "sha256sums_sha256": "87d4105712d743bc20157dd14d04fdd0fcceb24a18123b436dd19c3a431c6b32",
+  "n_files": 154,
+  "bytes": 3692204,
+  "top_level_files": [
+   "SHA256SUMS",
+   "designs.json",
+   "result.json",
+   "run.log"
+  ]
+ },
+ "failures": [
+  {
+   "i": 7,
+   "seeds": {
+    "world": 8600007,
+    "designer_layouts": [
+     8610028,
+     8610029,
+     8610030,
+     8610031
+    ],
+    "tester_layouts": [
+     8620028,
+     8620029,
+     8620030,
+     8620031
+    ],
+    "designer_seed": 8630007,
+    "tester_seed": 8640007
+   },
+   "error": "ScriptError: tick 698: record e_invariant/0 at (0, 4) is [2, 1, 2, 11, 2, 13, 7, 13]..., wanted [2, 1, 2, 11, 2, 13, 7, 13]...",
+   "traceback": "Traceback (most recent call last):\n  File \"/workspace/agentrs-wt-c6-e9run/crucible6/src/crucible6/evalx/proc_e9.py\", line 212, in test_unit\n    res = I.run_plan(cfg, params, setup, plan_)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/agentrs-wt-c6-e9run/crucible6/src/crucible6/evalx/science/inscribe.py\", line 300, in run_plan\n    raise ScriptError(f\"tick {t}: record {lab}/{j} at {cell} is {got[:8]}..., wanted {want[:8]}...\")\ncrucible6.evalx.science.inscribe.ScriptError: tick 698: record e_invariant/0 at (0, 4) is [2, 1, 2, 11, 2, 13, 7, 13]..., wanted [2, 1, 2, 11, 2, 13, 7, 13]...\n",
+   "seconds": 20.6
+  }
+ ],
+ "reproduction": "cd crucible6 && git checkout 18ace69b9768afd175a75fcdb8ba240a37a8be83 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 48-55 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E9 --version E9/v2 --procs 7",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "FAILED"
+}

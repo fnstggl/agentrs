@@ -72,7 +72,7 @@ def alpha_key(fd: Foundation, stmt, ehyps=(), dv=()):
         if s in fd.var_index and s not in ren:
             tc = fd.sort[s]
             cnt[tc] = cnt.get(tc, 0) + 1
-            ren[s] = f"{tc}#{cnt[tc]}"
+            ren[s] = ("#var", tc, cnt[tc])              # a tuple never equals a symbol (R2 N5)
         return ren.get(s, s)
     k_stmt = tuple(r(s) for s in stmt)
     k_e = tuple(tuple(r(s) for s in e) for e in ehyps)
@@ -152,6 +152,13 @@ class Registry:
         return v, idx
 
     def submit_text(self, text: str, budget: Budget = Budget(), submitter: str = "", tick: int = 0):
+        """As kernel.verify_text: malformed budget/text -> REJECT; text longer than budget.text_len -> UNKNOWN."""
+        if type(budget) is not Budget or not budget.ok():
+            return Verdict("REJECT", "malformed", "budget"), None
+        if type(text) is not str:
+            return Verdict("REJECT", "malformed", "text"), None
+        if len(text) > budget.text_len:
+            return Verdict("UNKNOWN", "text_len", f"len={len(text)}"), None
         try:
             thm = kernel.parse_theorem(text)
         except kernel.FormalError as e:

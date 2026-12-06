@@ -360,3 +360,17 @@ exact-copy audit of 5/32 keys. Gating preconditions: no v4 world to learners bef
 verifier per isolated learner or arm; no hostile learner talks to the verifier or tester before E11/v6. E8.T8(b)'s use of
 C16 (integrity) is valid. The E9/v2 evidence run waits for the C6-SCI-1 fix.
 
+## D6-41 E9/v2 FAILED; E8/v2 rev 3 registered (2026-12-06)
+The registered E9/v2 run (feat 18ace69b9, dedicated detached worktree, evaluation seeds, full scale) FAILED: C0 requires
+every unit to complete, and world 7's scripted scientist raised a ScriptError at tick 698 (a record not written as
+intended); C1 failed only because world 7 produced no verdicts. C2-C8 passed and every deterministic verdict class was
+correct in the other 15 worlds. The result stands; WS-N diagnoses world 7, and any fix is a post-result change requiring
+E9/v3 with fresh seeds, a complete rerun and independent review. E8/v2 rev 3 (WS-H, after WS-R2's pre-registration
+review) is registered verbatim (section sha256 08077787...) before any evaluation-seed run.
+
+## D6-42 Ruling N18: N15 restriction lifted; F's record readings adopted (2026-12-06)
+CD's part-2 trial library (neighbour loading, ATTACH-bonded configurations, ACTIVATE excitation) raises the
+identifiability-gate pass rates on fresh development seeds to thermal 28/48, regulatory 22/48, mixed 24/48 without losing
+any world the old gate admitted. All three families may be used for L2/L4 validation pilots (still gated by D6-40).
+WS-F's record readings F4-1..F4-6 adopted (MEASURE is not record use).
+

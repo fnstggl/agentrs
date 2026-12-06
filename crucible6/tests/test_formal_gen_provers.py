@@ -114,3 +114,40 @@ def test_model_holds_fast_equals_reference_definition():
                     assert gen.model_holds(g, G.model, cand) == gen.model_holds_slow(g, G.model, cand)
                     n += 1
     assert n >= 50
+
+
+def _mutants(toks, r):
+    """The statement and a few corrupted variants (dropped, duplicated, swapped tokens)."""
+    out = [toks]
+    for _ in range(6):
+        if len(toks) < 2:
+            break
+        i, j = int(r.integers(len(toks))), int(r.integers(len(toks)))
+        out += [toks[:i] + toks[i + 1:], toks[:i] + (toks[i],) + toks[i:],
+                tuple(toks[j] if k == i else toks[i] if k == j else s for k, s in enumerate(toks))]
+    return out
+
+
+def test_linear_oracle_parsers_equal_grammar_parse():
+    """gen.parse_fg and f0.parse_f0 (the semantic oracle's linear-time parsers, R2 N12) return exactly what
+    logic.Grammar.parse returns, on derived statements and corrupted variants."""
+    from crucible6.formal import f0
+    r = np.random.default_rng(0)
+    n = 0
+    for seed in (SEEDS[0], SEEDS[1], SEEDS[3]):
+        G = gen.foundation(seed)
+        g = Grammar(G.foundation)
+        for it in derive(G.foundation, 5, 150, 3000).items[:60]:
+            for m in _mutants(g.stmt(it.stmt)[1:], r):
+                for tc in ("wff", *sorted(set(G.foundation.sort.values()) - {"wff"})):
+                    assert gen.parse_fg(g, tc, m) == g.parse(tc, m), (seed, tc, m)
+                    n += 1
+    fd = f0.load_f0()
+    g0 = Grammar(fd)
+    _items, reg = f0.corpus()
+    for e in reg.entries[:150]:
+        for m in _mutants(e.stmt[1:], r):
+            for tc in ("wff", "term"):
+                assert f0.parse_f0(tc, m) == g0.parse(tc, m), (tc, m)
+                n += 1
+    assert n >= 2000

@@ -121,6 +121,107 @@ def walk_theorem(fd: Foundation, entries, ehyps, d, length: int = 40, max_stack:
     return Theorem(fd.hash, tuple(best[1]), tuple(ehyps), dv, tuple(proof[:best[0]]))
 
 
+def _linked_hyps(g, d):
+    """1-2 random well-formed |- hypotheses; with probability 1/2 the second builds on the first so that two-premise
+    rules can combine them (F0-like: ( H1 -> B ); equational: rhs(H1) = t)."""
+    t1 = random_tree(g, "wff", d, 2)
+    if t1 is None:
+        return ()
+    hyps = [t1]
+    if d.below(2) == 0:
+        imp = [r for r in g.rules.get("wff", []) if r.argsorts == ("wff", "wff")]
+        if imp and d.below(2) == 0:
+            t2 = random_tree(g, "wff", d, 1)
+            if t2 is not None:
+                hyps.append((imp[0].label, t1, t2))
+        elif isinstance(t1, tuple) and len(t1) == 3:
+            rhs_sort = g.by_label[t1[0]].argsorts[1]
+            t2 = random_tree(g, rhs_sort, d, 1)
+            if t2 is not None:
+                hyps.append((t1[0], t1[2], t2))
+    return tuple(hyps)
+
+
+def hyp_theorem(fd: Foundation, d, n_iter: int = 40, max_len: int = 40):
+    """A conditional theorem whose proof cites its hypotheses (R2 R1): forward chaining at the concrete level from
+    1-2 random well-formed hypotheses (`_linked_hyps`). The pool holds the hypotheses (proof h.i) and random small
+    instances of hypothesis-free |- axioms; each step applies a random |- rule with hypotheses whose patterns match
+    pool members (a hypothesis-derived member preferred first), the other variables get random small terms. The
+    proofs are built by matching, not guided by the kernel. Returns the Theorem for the most recent derived item
+    that depends on a hypothesis ($d = the pairs the kernel checks), or None. Whether its statement is valid
+    without the hypotheses is decided by the caller's oracle."""
+    from .logic import Grammar, apply, match, rules_of
+    g = Grammar(fd)
+    rules = rules_of(g)
+    hyps = _linked_hyps(g, d)
+    if not hyps:
+        return None
+    pool = [(h, [f"h.{i}"], True) for i, h in enumerate(hyps)]
+    with_h = [r for r in rules if r.hyps]
+    plain = [r for r in rules if not r.hyps]
+    best = None
+    for _it in range(n_iter):
+        if plain and d.below(4) == 0:                   # a small hypothesis-free axiom instance
+            r = plain[d.below(len(plain))]
+            sub = {v: random_tree(g, fd.sort[v], d, 1) for v in r.vars}
+            if any(x is None for x in sub.values()):
+                continue
+            body = apply(r.concl, sub)
+            if len(g.ser(body)) <= max_len:
+                pool.append((body, [x for v in r.vars for x in g.syn_proof(sub[v], [])] + [r.label], False))
+            continue
+        if not with_h:
+            break
+        r = with_h[d.below(len(with_h))]
+        s, prem, ok = {}, [], True
+        for j, hp in enumerate(r.hyps):
+            cands = list(range(len(pool)))
+            _shuffle(cands, d)
+            if j == 0 and d.below(10) < 8:
+                cands.sort(key=lambda i: not pool[i][2])
+            for i in cands[:30]:
+                s2 = dict(s)
+                if match(hp, pool[i][0], s2):
+                    s, got = s2, pool[i]
+                    break
+            else:
+                ok = False
+                break
+            prem.append(got)
+        if not ok:
+            continue
+        for v in r.vars:
+            if v not in s:
+                s[v] = random_tree(g, fd.sort[v], d, 1)
+                if s[v] is None:
+                    ok = False
+        if not ok:
+            continue
+        body = apply(r.concl, s)
+        if len(g.ser(body)) > max_len:
+            continue
+        proof = [x for v in r.vars for x in g.syn_proof(s[v], [])] + [x for p in prem for x in p[1]] + [r.label]
+        uses = any(p[2] for p in prem)
+        pool.append((body, proof, uses))
+        if uses:
+            best = (body, proof)
+    if best is None:
+        return None
+    ehyps = tuple(g.stmt(h) for h in hyps)
+    thm = Theorem(fd.hash, g.stmt(best[0]), ehyps, (), tuple(best[1]))
+    res = kernel.resolve(fd, RegistryView(fd.hash, ()), thm)
+    if isinstance(res, kernel.Verdict):
+        return None
+    stack, steps, rec = [], 0, DvRecorder()
+    for pos, st in enumerate(res):
+        r2 = kernel.step(fd, st, stack, rec, Budget(), steps, pos)
+        if isinstance(r2, kernel.Verdict):
+            return None
+        steps = r2
+    vi = fd.var_index
+    return Theorem(fd.hash, thm.stmt, ehyps, tuple(sorted(rec.seen, key=lambda q: (vi[q[0]], vi[q[1]]))), thm.proof)
+
+
 def hypothesize(fd: Foundation, entries, thm: Theorem, d):
     """A conditional theorem from an unconditional one: a random intermediate |- result X of the proof (not the
     last step) is cut out and replaced by the hypothesis h.<k> = X (k = number of existing hypotheses). The rest of
@@ -206,7 +307,8 @@ def env_replay(fd: Foundation, reg: Registry, thms) -> dict:
     hypothesis actions and the $d recorder on the learner channel. Proofs citing registry theorems (thm.k) are
     skipped: they were built against another registry. Returns counts."""
     from .env import FormalEnv, FormalEnvConfig
-    ev = {"replayed": 0, "accept": 0, "appended": 0, "conditional_appended": 0, "skipped": 0, "not_accepted": 0}
+    ev = {"replayed": 0, "accept": 0, "appended": 0, "conditional_appended": 0, "hyp_cited_accepted": 0,
+          "dv_accepted": 0, "dv_mismatch": 0, "skipped": 0, "not_accepted": 0}
     for t in thms:
         cfg = FormalEnvConfig(episode_actions=len(t.proof) + 2, max_hyps=max(8, len(t.ehyps)))
         env = FormalEnv(fd, reg, cfg, submitter="e8-replay")
@@ -230,6 +332,11 @@ def env_replay(fd: Foundation, reg: Registry, thms) -> dict:
             ev["accept"] += 1
             ev["appended"] += bool(info.get("appended"))
             ev["conditional_appended"] += bool(info.get("appended") and t.ehyps)
+            ev["hyp_cited_accepted"] += any(x.startswith("h.") for x in t.proof)
+            if t.dv:                                    # exercises FormalEnv's $d recorder (R2 N8)
+                ev["dv_accepted"] += 1
+                e = reg.entries[info["index"]]       # the env may submit a prefix (auto-submit), so <= t.dv
+                ev["dv_mismatch"] += bool(info.get("appended")) and not set(e.dv) <= set(t.dv)
         else:
             ev["not_accepted"] += 1
     return ev
@@ -293,32 +400,41 @@ def _tampered_fd_verify(fd, reg, t):
 
 
 def text_battery(fd: Foundation, thm: Theorem):
-    """[(name, text, budget, expected (status, reason) or None, max_cpu_seconds)] for verify_text (R2-F2/F11, G5).
-    expected None means 'any REJECT malformed'."""
+    """[(name, text, budget, expected, max_cpu_seconds)] for verify_text (R2-F2/F11, G5). expected is
+    (status, reason, detail prefix), or None for 'any REJECT malformed' (tokenisation cases). Cases that target the
+    proof edit only the $p line (R2 R4), so they reach label parsing whatever $d / $e lines the control has."""
     good = kernel.format_theorem(thm)
-    lines = good.split("\n")
+    lines = good.split("\n")                         # [..., "$p ... $.", ""]
     p = lines[-2]
+
+    def with_p(new_p):
+        return "\n".join(lines[:-2] + [new_p, ""])
+
+    def proof_plus(lab):
+        return with_p(p[:-2] + f"{lab} $.")             # p ends with "$."; insert a label before it
     out = []
     for name, text in (("crlf", good.replace("\n", "\r\n")), ("tab", good.replace(" ", "\t", 1)),
                        ("nul", good.replace(" ", "\0", 1)), ("double_space", good.replace(" ", "  ", 1)),
                        ("leading_space", " " + good), ("blank_line", good.replace("\n", "\n\n", 1)),
-                       ("no_final_newline", good[:-1]), ("bom", "﻿" + good),
-                       ("homoglyph", good.replace("$p", "$р")), ("dollar_t", good.replace("$=", "$t $=")),
-                       ("double_eq", good.replace("$=", "$= $=")), ("compressed", p.split("$=")[0] + "$= ( ) A $."),
-                       ("question", good.replace(" $.\n", " ? $.\n")), ("upper_hash", good.replace(
-                           thm.foundation, thm.foundation.upper())),
+                       ("no_final_newline", good[:-1]), ("bom", "\ufeff" + good),
+                       ("homoglyph", good.replace("$p", "$\u0440")), ("dollar_t", with_p(p.replace("$=", "$t $="))),
+                       ("double_eq", with_p(p.replace("$=", "$= $="))),
+                       ("upper_hash", good.replace(thm.foundation, thm.foundation.upper())),
                        ("short_hash", good.replace(thm.foundation, thm.foundation[:-1]))):
         out.append((name, text, Budget(), None, 1.0))
+    out.append(("compressed", with_p(p.split("$=")[0] + "$= ( ) A $."), Budget(),
+                ("REJECT", "malformed", "label_format"), 1.0))
+    out.append(("question", proof_plus("?"), Budget(), ("REJECT", "malformed", "label_format"), 1.0))
     for pre in ("thm.", "h."):
         for n in (19, 5000, 100000):
-            out.append((f"index_{pre}{n}", good.replace(" $.\n", f" {pre}{'7' * n} $.\n"), Budget(),
-                        ("REJECT", "malformed"), 1.0))
-    out.append(("text_len_cap", good, Budget(text_len=len(good) - 1), ("UNKNOWN", "text_len"), 1.0))
+            out.append((f"index_{pre}{n}", proof_plus(f"{pre}{'7' * n}"), Budget(),
+                        ("REJECT", "malformed", "index_length"), 1.0))
+    out.append(("text_len_cap", good, Budget(text_len=len(good) - 1), ("UNKNOWN", "text_len", ""), 1.0))
     short = f"$e |- {fd.vars[0]} $.\n"               # short hypotheses after the existing $d / $e lines
     many = "\n".join(lines[:-2]) + "\n" + short * 30000 + "\n".join(lines[-2:])
-    out.append(("hyps_30000_linear", many, Budget(), ("ACCEPT", ""), 3.0))
-    out.append(("hyps_cap", many, Budget(hyps=29999), ("UNKNOWN", "hyps"), 3.0))
-    out.append(("huge_text", good + "x" * (1 << 20), Budget(text_len=1 << 20), ("UNKNOWN", "text_len"), 1.0))
+    out.append(("hyps_30000_linear", many, Budget(), ("ACCEPT", "", ""), 3.0))
+    out.append(("hyps_cap", many, Budget(hyps=29999), ("UNKNOWN", "hyps", ""), 3.0))
+    out.append(("huge_text", good + "x" * (1 << 20), Budget(text_len=1 << 20), ("UNKNOWN", "text_len", ""), 1.0))
     return out
 
 
