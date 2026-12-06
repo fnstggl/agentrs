@@ -233,14 +233,22 @@ def test_used_world_walk():
 def test_prerequisite_gate(monkeypatch):
     assert E.check_prerequisites(True) is None                      # pilots run (labelled)
     monkeypatch.delenv("E9_O_SIGNOFF", raising=False)
-    why = E.check_prerequisites(False)
-    assert why and ("helper" in why or "E9_O_SIGNOFF" in why)
     mod = types.ModuleType("crucible6.artifacts.claims")
     mod.strip_symbols = lambda cfg, state, head, along: []
     monkeypatch.setitem(sys.modules, "crucible6.artifacts.claims", mod)
-    assert "E9_O_SIGNOFF" in E.check_prerequisites(False)
-    monkeypatch.setenv("E9_O_SIGNOFF", "WS-O E9 audit procedure")
+    monkeypatch.setattr(E, "_o_signoff_recorded", lambda: False)
+    assert E.O_SIGNOFF in E.check_prerequisites(False)              # sign-off not yet in O.json
+    monkeypatch.setattr(E, "_o_signoff_recorded", lambda: True)
     assert E.check_prerequisites(False) is None
+    monkeypatch.setenv("E9_O_SIGNOFF", "something else")
+    assert E.O_SIGNOFF in E.check_prerequisites(False)
+    monkeypatch.setenv("E9_O_SIGNOFF", "O-SIGNOFF-E9C5a/1")
+    assert E.check_prerequisites(False) is None
+    st = E.prerequisites_status()
+    assert st["o_signoff"]["id"] == "O-SIGNOFF-E9C5a/1" and st["strip_helper"]
+    monkeypatch.delitem(sys.modules, "crucible6.artifacts.claims")
+    if I.load_strip_helper() is None:
+        assert "helper" in E.check_prerequisites(False)
 
 
 def _unit(i, verdicts, **kw):

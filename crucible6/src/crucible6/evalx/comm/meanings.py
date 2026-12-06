@@ -137,13 +137,14 @@ class MeaningRegistry:
 
 # ---------------------------------------------------------------------------------------------- asymmetry check
 def obs_decodability(features, meanings, folds: int = 5, ridge: float = 1e-2, n_perm: int = 20,
-                     seed: int = 0) -> dict:
+                     seed: int = 0, groups=None) -> dict:
     """Can the meaning be decoded from the LISTENER's own observation features at emission time?
 
     Held-out accuracy (k-fold) of a ridge least-squares one-vs-rest linear decoder from ``features[n, d]`` to the
     meaning (each distinct meaning tuple is one class) vs the majority-class baseline, with a permutation p-value
     (labels permuted, same folds). A meaning registered as "invisible to the listener" should give an accuracy near
-    the baseline (``decodable`` False)."""
+    the baseline (``decodable`` False). ``groups`` (world / episode of each sample): folds are whole groups and the
+    null permutes the labels at the group level (C6-COMM-1(b): correlated samples otherwise leak across folds)."""
     X = np.asarray(features, np.float64).reshape(len(features), -1)
     from .metrics import codes
     y = codes([tuple(np.asarray(z).reshape(-1).tolist()) for z in meanings])
@@ -152,7 +153,14 @@ def obs_decodability(features, meanings, folds: int = 5, ridge: float = 1e-2, n_
         return {"n": n, "classes": C, "accuracy": None, "baseline": None, "decodable": None,
                 "reason": "too few samples or a constant meaning"}
     g = np.random.default_rng(seed)
-    fold = g.permutation(n) % folds
+    if groups is None:
+        fold = g.permutation(n) % folds
+    else:
+        gc = codes(list(groups))
+        if int(gc.max()) + 1 < folds:
+            return {"n": n, "classes": C, "accuracy": None, "baseline": None, "decodable": None,
+                    "reason": f"fewer groups than folds ({int(gc.max()) + 1} < {folds})"}
+        fold = (g.permutation(int(gc.max()) + 1) % folds)[gc]
     Xb = np.hstack([X, np.ones((n, 1))])
 
     def acc(labels):
@@ -166,10 +174,13 @@ def obs_decodability(features, meanings, folds: int = 5, ridge: float = 1e-2, n_
         return hits / n
     a = acc(y)
     base = float(np.bincount(y).max() / n)
-    null = [acc(y[g.permutation(n)]) for _ in range(int(n_perm))]
-    p = float((1 + sum(v >= a for v in null)) / (1 + n_perm))
+    from .metrics import null_indices
+    perms, info = null_indices(n, n_perm, seed + 1, groups)
+    null = [acc(y[idx]) for idx in perms]
+    k = sum(v >= a for v in null)
+    p = float(k / len(null)) if info.get("exact") else float((1 + k) / (1 + len(null)))
     return {"n": n, "classes": C, "accuracy": a, "baseline": base, "null_mean": float(np.mean(null)), "p": p,
-            "decodable": bool(p < 0.05 and a > base + 0.05)}
+            "decodable": bool(p < 0.05 and a > base + 0.05), **info}
 
 
 __all__ = ["Meaning", "MeaningRegistry", "MeaningError", "obs_decodability"]

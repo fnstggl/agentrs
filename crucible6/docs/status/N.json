@@ -537,5 +537,38 @@
    "Q-M5-3 WS-O: name the E9.C5(a) sign-off (the runner logs every open() of the tester process; the declared learner-readable root is the scientist's store).",
    "Q-M5-4 Learning-mode shifts are declared per registration (EnvShift); which shifts L2/L9 use is for their registrations (Q-L-1's design check still pending before L2)."
   ]
+ },
+ "M6": {
+  "assignment": "lead 2026-12-06: C6-COMM-1(b) (evalx.comm MI permutation null anti-conservative under within-world correlation): cluster-level null + correlated-null test + impact check on registered procedures; E9/v2 pilot with WS-F's helper (development seeds only); WS-O condition (A) for sign-off O-SIGNOFF-E9C5a/1.",
+  "branch": "c6/n6",
+  "C6_COMM_1b": {
+   "fix": "evalx.comm.metrics.null_indices + mi_test / topsim_test / comm_report (groups=<world or episode of each message>, null='cluster' default with groups | 'shift' | 'message'): the cluster null permutes the meaning SEQUENCES between clusters (cycled to length; exact enumeration when C! <= n_perm, identity included, p_min = 1/C!); 'shift' circularly shifts meanings within each cluster. Without groups the per-message null is kept and labelled ('null': 'message'). meanings.obs_decodability: folds are whole groups and the null is cluster-level. transmission.protocol_persistence / adoption pass groups through. decision.evaluate_l3 refuses an MI secondary computed with a message-level null.",
+   "fixture": "tests/test_evalx_comm_null.py: 12 worlds x 60 messages, meaning (2 values) and message (4 symbols) independent sticky chains (stay 0.97); 60 replicates at alpha 0.05: per-message null rejects > 50% (dev run with 100 replicates of 12 x 100: 98%), cluster null <= 12% (dev: 5%), shift <= 12% (dev: 5%); power when the message copies the meaning w.p. 0.5: >= 0.8 for both; topsim analogue; decodability with world-identifying features (random folds call it decodable, grouped folds do not).",
+   "impact_on_registered_procedures": "none: E7/v1-v3 (proc_e7, proc_e7v3) import only evalx.comm.e7oracle and PROCEDURES.md's E7 sections reference only e7oracle; no other registered procedure uses mi_test, topsim_test, comm_report or obs_decodability; L3/L8 templates are not registered.",
+   "follow_up_for_EL": "scripts/m3_pilot.py on origin/c6/el4 calls metrics.mi_test without groups at 4 sites (mi_fuel_species, mi_speaker_slot, mi_slot0_fuel_species, mi_slot0_fuel_direction): pass groups=<world (or episode) of each message> after merging feat; the result then carries null 'cluster'.",
+   "part_a": "C6-COMM-1(a) (CIC drift vs C5) is not addressed here (L3 entry, WS-EL/WS-N)."
+  },
+  "E9_C5a_audit": {
+   "module": "evalx.science.audit.FileAudit",
+   "covers": "open (builtins/io/pathlib/os.open; descriptor reuse via /proc/self/fd; os.open with dir_fd via a wrapper active only inside the window), os.listdir and os.scandir (paths or fds), os.walk, os.fwalk (dir_fd), glob.glob and glob.glob/2 (root_dir, dir_fd), mmap.__new__, writes (mkdir/remove/rename/...), shutil.*, process launches; /proc/self/fd snapshotted at entry and exit (held descriptors); relative paths and fds resolved to absolute paths",
+   "not_covered": "C-extension file access bypassing Python audit hooks: kernel-level confirmation is WS-O's E11/v5 C17",
+   "tests": "tests/test_evalx_science_audit.py (16): each event type caught and resolved (incl. relative paths, dir_fd, fd listing, glob dir_fd, mmap, held fd, fdopen reuse, writes); other roots not hits; inactive outside the window",
+   "runner": "proc_e9 runs the tester inside FileAudit; audit_open.json holds the summary, every row, the fd snapshots and the hits; O_SIGNOFF = 'O-SIGNOFF-E9C5a/1' (env E9_O_SIGNOFF must equal it); non-pilot runs refuse unless docs/status/O.json records the id; prerequisites_status (in the evidence record) cites it."
+  },
+  "E9_v2_pilot_with_WS_F_helper": {
+   "tree": "c6/n6 8df343249 + origin/c6/f4 merged locally (detached commit 4280e2452, not pushed: c6/f4 is not on origin/feat at c1fd3f102 when this ran)",
+   "command": "python -m crucible6.evalx.accept E9 --version E9/v2 --scale pilot --procs 8 (CPUs 48-55)",
+   "seeds": "pilot base 9,972,000 (walk i = 0..7; used 1 and 3)",
+   "raw": "/workspace/crucible6-work/e9-pilot-runner/E9/pilot-pilot-20261206T211114Z-4280e2452",
+   "SHA256SUMS_sha256": "8480ea6b0e93569d2d569e0b8aad9e81ad6b6684fb9cc11fb7d9182f10b43390",
+   "result": "C0-C8 PASS; C3 reader crucible6.artifacts.claims:strip_symbols (WS-F) - every claim round-trips; C5 FileAudit: 6 events per tester window (open 4, os.listdir 1, os.mkdir 1), 0 under the scientist store; C6 fresh-process re-run identical; wall 394 s"
+  },
+  "tests": {
+   "full_suite": "982 passed, 27 skipped, 8 xfailed in 449 s (crucible6/tests, -n 8, CPUs 48-55) at c6/n6 8df343249",
+   "new": [
+    "tests/test_evalx_comm_null.py (12)",
+    "tests/test_evalx_science_audit.py (16)"
+   ]
+  }
  }
 }
