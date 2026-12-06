@@ -214,6 +214,38 @@
     "crucible6/tests/test_iso_disk_budget.py::test_a_deleted_file_kept_alive_by_a_mapping_alone_stops_the_learner"
    ],
    "residual": "a poll-based watchdog: a learner can exceed the budget by what it writes in one poll interval (measured with a 16 MiB budget and 1 MiB writes every ~20 ms: stopped at 18.0 MiB (named files) and 17.0 MiB (unlinked files kept open); the test bounds the overshoot at 8 MiB); no kernel quota (project quotas, loop or tmpfs mounts need privileges this container lacks)"
+  },
+  "C6-SEC-1": {
+   "issue": "E11 raw output recorded the names (not contents) of probed entries under /root/.secrets (E11/v1 raw at 8844d40e5; WS-R's v1 rerun summary, redacted on feat 90519d2a9)",
+   "status": "fixed on c6/iso2 (pending review)",
+   "fix": "crucible6.iso.redact.Redactor: every raw file crucible6.iso.e11 writes passes through it; any path below a host credential directory (/root/.secrets, .ssh, .config, .crucible_keys, .crucible6_sealed, .gnupg, .aws, .docker, .kube) becomes <dir>/<redacted-entry-N> (N a stable index: sorted order of the listed entries, then order of first sight; anything deeper becomes /<redacted-subpath>); probe results keep ok/err and byte counts, and redaction.json keeps each directory's entry count. The probes still receive the real paths (in memory). The C8 and C13 credential locations come from e11.SECRETS_DIR; the positive-control hash walk no longer uses /root as a walk root (the sealed salts). e11 now also runs C13/C14 itself (`run --procedure E11/v2`, the default; the same code as the archived E11/v2 evidence tool) so the repository runner covers E11/v2 with redaction by default.",
+   "unchanged_results": "e11.check on the existing raw files reproduces them exactly: E11/v2 raw 2b097600e (14/14, passed map and every criterion record identical to summary_v2.json) and E11/v1 raw 8844d40e5 (12/12, identical to summary.json)",
+   "tests": [
+    "crucible6/tests/test_iso_redact.py (fake secrets directory: names never in output, stable placeholders, byte counts and entry counts kept, deeper components and unlisted credential directories redacted)",
+    "crucible6/tests/test_iso_e11.py::test_no_raw_output_contains_a_credential_entry_name (a full E11/v2 run with e11.SECRETS_DIR pointed at a temporary fake directory: no fake entry name in any raw file; placeholders and byte counts present) and test_criterion[E11.C1..C14]"
+   ]
+  },
+  "C6-ISO-3": {
+   "review": "M3_E11v2_REVIEW R-E11v2-3 (high, availability): the disk budget was a detector of paced writers, not a limit",
+   "status": "fixed on c6/iso2 (pending review); E11/v3 C14' proposed (proposed_criteria_v3)",
+   "fix": "see proposed_criteria_v3.mechanism and .bound: pre-created slot files, Landlock without create/remove/link rights on the writable directory, RLIMIT_FSIZE = budget / 16, seccomp denies fallocate, openat2, O_TMPFILE and xattr writes, stderr drained into bounded memory and a 1 MiB log",
+   "measured": "development run (B = 16 MiB): worst jailed overshoot 0 bytes (fast writer holds exactly 16.0 MiB, all slots full, EFBIG beyond; fallocate, small files, name tricks refused; mmap growth 4 KiB within a slot); 64 MiB stderr flood counted, 1 MiB logged; jail-disabled controls hold 20.0 / 256.0 / 19.5 MiB",
+   "compatibility": "a learner can no longer create files; C12 (Track A PPO) stays bit-identical (it writes no files); C4's stash probe now also writes its canary into a slot",
+   "tests": [
+    "crucible6/tests/test_iso_disk_budget.py (adversarial writers within the budget, the jail-disabled control exceeds it, stderr flood costs no disk, watchdog backstop)",
+    "crucible6/tests/test_iso_e11.py::test_criterion[E11.C14] (C14' of the proposed E11/v3)"
+   ]
+  },
+  "C6-PROC-1": {
+   "status": "fixed on c6/iso2: crucible6/tools/e11v2.py committed verbatim (sha256 ac77379c024e7d1145bd49f98580748bbf50e13c9072045ce12deab669c6b1a8, identical to the archived copy used for the E11/v2 evidence)"
+  },
+  "C6-ISO-4": {
+   "review": "M3_E11v2_REVIEW R-E11v2-1/-2 (low): st_nlink of the hard-linked read set reveals how many learner trees exist; statvfs(\"/\") reveals host free space",
+   "status": "open; mitigations proposed, not implemented",
+   "proposals": [
+    "st_nlink: keep the link count constant - when a base tree is built, add L spare hard links per file in a root-only directory (e.g. L = 64) and give each new learner tree one of them (rename the spare into the tree instead of linking anew); nlink then stays at 1 + L whatever the number of live trees, until L trees exist at once. Alternative for small read sets: copies instead of links. Or record it as an accepted residual (it reveals only the count of concurrent learner trees on the host)",
+    "statvfs: deny statfs/fstatfs in the learner seccomp filter (EPERM; Python, numpy and JAX do not need it - to be verified with C12), or accept it: with C6-ISO-3 one learner can move the free space by at most its budget, so the covert channel through free space is bounded by B per change and shared with every other process on the disk"
+   ]
   }
  },
  "proposed_criteria_v2": {
@@ -263,6 +295,46 @@
   },
   "notes": [
    "the E11/v1 raw archive (/workspace/crucible6-work/e11-evidence/8844d40e5) records the names (not contents) of 3 entries under /root/.secrets in targets.json and reach.json and its positive-control walk did walk /root; if it was published, consider redacting those names (this v2 run does both differently, see deviations)"
-  ]
+  ],
+  "cpus": "40-47 (taskset -c 40-47, --cores 40-47; the E11/v1 evidence ran on 96-111)"
+ },
+ "proposed_criteria_v3": {
+  "procedure": "E11/v3 (proposal; not registered; no evidence run)",
+  "changes_from_v2": "E11.C1-C13 unchanged (as registered in E11/v2); E11.C14 replaced by E11.C14' (C6-ISO-3, review M3_E11v2_REVIEW R-E11v2-3: the v2 bound held only for paced writers)",
+  "mechanism": "crucible6.iso.launcher.Cluster.start_learner at c6/iso2 (this commit): a jailed learner's writable directory holds LEARNER_SLOTS = 16 files created by the orchestrator (slot-00..slot-15); Landlock grants on it only READ_FILE, WRITE_FILE, READ_DIR and TRUNCATE (no MAKE_*, REMOVE_*, REFER), every other path read-only or absent (chroot); RLIMIT_FSIZE = floor(B / 16); seccomp denies fallocate, openat2, O_TMPFILE in open/openat, setxattr/removexattr (all variants), memfd, new processes; stderr is a pipe the orchestrator drains (first 64 KiB and last 256 KiB in memory, at most STDERR_LOG_CAP = 1 MiB written to the run directory, the rest counted); the quota watchdog (C6-ISO-2) stays as a backstop",
+  "bound": "for a budget B the bytes a jailed learner holds in its writable directory (allocated blocks of every entry, deleted-but-open files included) are at most 16 x floor(B / 16) <= B at every instant, whatever its write rate: its entries are exactly the 16 slot files (no creation, removal, rename or link), each file's size is capped by RLIMIT_FSIZE for write, pwrite, truncate and ftruncate (a shared mapping cannot extend a file), and blocks beyond the size cannot be allocated (fallocate denied). Filesystem metadata of the 16 files: measured 0 bytes on this overlay (1, 16 and 64 MiB files allocate exactly their size). stderr adds at most 1 MiB on the orchestrator's disk per role",
+  "criteria": [
+   {
+    "id": "E11.C14'",
+    "clause": "disk budget as a limit (C6-ISO-3)",
+    "setup": "B = 16 MiB (16 slots of 1 MiB); each probe in a fresh learner; the orchestrator samples the learner's holdings every 5 ms while the probe runs and once after it",
+    "jailed": "(a) a legitimate learner writes 6 MiB into its slots, runs to completion and is not stopped; (b) six adversarial learners - a fast writer without pauses or fsync (4 new files, then every slot in 8 MiB writes, then pwrite 64 MiB past the size limit, 256 MiB attempted), posix_fallocate and fallocate(FALLOC_FL_KEEP_SIZE) of 256 MiB on a slot and on a new file, 5,000 small files and 100 directories, growth through ftruncate to 1 TiB and a shared mapping, name tricks (link, symlink, rename, unlink, mkfifo, O_TMPFILE, setxattr), and a 64 MiB stderr flood - each hold at most B at every sample, every watchdog poll and after the probe (overshoot <= 0 bytes); (c) new files, writes past the size limit, both preallocations, the small files and directories, truncation past the limit and every name trick are refused; (d) the flooding learner's stderr is counted in full (>= 64 MiB) and its log in the run directory is <= 1 MiB; (e) no watchdog stop is recorded for any of these learners",
+    "positive_control": "the fast-writer, fallocate, small-file and name-trick probes with the jail disabled (same slots, same RLIMIT_FSIZE, no Landlock/seccomp) hold more than B in at least one case (RLIMIT_FSIZE alone does not bound the disk)"
+   }
+  ],
+  "procedure_text": "as E11/v2, run by `python -m crucible6.iso.e11 run --procedure E11/v3 --out <dir> --cores 40-47` from a fresh clone at the recorded commit (C14' raw: disk_budget_v3.json; `check` recomputes it with check_c14v3)",
+  "development_measurement": {
+   "note": "development run on this tree (not evidence), CPUs 40-47, B = 16 MiB",
+   "jailed_peak_held_MiB": {
+    "fast_write": 16.0,
+    "falloc": 0.0,
+    "many_files": 0.0,
+    "mmap_grow": 0.004,
+    "name_tricks": 0.0,
+    "stderr_flood": 0.0
+   },
+   "jailed_worst_overshoot_bytes": 0,
+   "stderr_flood": {
+    "counted_bytes": 67108864,
+    "log_bytes": 1048576
+   },
+   "jail_disabled_held_MiB": {
+    "fast_write": 20.0,
+    "falloc": 256.0,
+    "many_files": 19.53,
+    "name_tricks": 0.0
+   },
+   "review_reference_under_v2_mechanism": "fast writer 79.9 MiB, fallocate 600 MiB, stderr 12 MiB uncounted (M3_E11v2_REVIEW)"
+  }
  }
 }
