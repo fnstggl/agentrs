@@ -117,3 +117,40 @@ line of sight on the Bresenham line, sender spoke) and the v3 events. v1/v2 worl
 with `agent_major=True` for independent learners); ruling M14: a heard sender in a cell the receiver does not sense
 (outside V or beyond its radius) is counted in the heard_far summary when hear_far is on, otherwise not perceived. Throughput: `bench/results/jaxb_20261206_run6_agents_v1_v2_v3.json`
 and `jaxb_20261206_observe_v3.json`.
+
+## Contract v4 worlds (M4; `core_v2.py` with static `m4` gates, `observe_v3.py`, `m4spec.py`)
+
+`cfg.m4` set (contract v4 with rulings N1-N15; names from `crucible6.config` / `crucible6.schema` after the schema4
+patch, read through `m4spec.py`) on a v3-on-v2 world, bit-equal to `ref.step4.step_v4` (CD):
+
+* MEASURE(q), q < Q = K + 4 (heat, matter_k, excite, deg, mass), on the in-bounds front cell (ROCK included) at the
+  agent's turn in the action scan; needs `M4Config.instruments` and the body's `SensorProfile.instruments`;
+  [OPT] noise `measure_noise = n`: + u - n, u = rng.uniform_int(seed, tick, STREAM_ENV, 2^30 + slot, 2n + 1) (V4-5).
+* Speech FIFO `agent_speech` [A, L_rec] after the signals (pooled PUSH 2b), before deaths: every agent alive at that
+  point appends the frame it actually sent (parallel: `agent_utter` as charged; emit: its signal symbol), oldest
+  first from position 0 (L_rec // B_s frames, the rest 0); dead agents zeroed; not updated with records off (V4-6).
+* INSCRIBE dictates the START-of-tick buffer onto a non-ROCK matter front cell: cost inscribe_cost + inscribe_cost x
+  non-blank symbols (per-symbol part unaffordable: fails, base kept); READ needs the marks flag and a non-blank
+  record; VERIFY is charged `verify_step_cost` and fails (N10). Events measure_q / inscribed / read_ok /
+  verify_status / verify_steps (the last two always 0).
+* Records `cell_record` [H, W, L_rec] never enter the action scan or the PUSH windows. PUSH moves a cell's whole
+  content (matter, bonds, excitation, mark, origin, record) as one unit, and the only other in-scan change is
+  INSCRIBE, so the record of a cell after step 2b is the start-of-tick record of its content's origin unless an
+  INSCRIBE wrote that content during the scan. One int32 "writer id" plane (slot + 1 of the last writer, 0 = none)
+  rides with the content exactly like `origin` in BOTH PUSH paths (v2 sequential window, pooled while-loop window);
+  READ looks the front record up from (origin, writer) at the agent's turn, and the record grid is rebuilt once per
+  tick after 2b (one gather of L_rec x H x W). 5.7 integrity then clears records on emptied cells.
+* Performance note: the per-agent scalar reads of MEASURE / READ (heat, excitation, bonds, origin, writer at the
+  front) are tied to the carry planes with `lax.optimization_barrier` before the agent's own in-place updates;
+  without it XLA copied the whole batched planes every agent step to keep the old values. Bench history (v4 / v3,
+  `bench/results/jaxb_20261206_run{7,8,9}_*.json`): run7 records carried through the scan 0.33-0.76x; run8
+  writer-id plane 0.64-0.92x; run9 final 0.81-0.92x pooled PUSH, 0.79-0.91x sequential PUSH (as the M4 families).
+* Refused: `formal_bridge = True` (NotImplementedError; contract 3.10, N10) and B_s > L_rec with records on
+  (ValueError; contract issue M-V4-1: the FIFO has no frame and ref raises inside the step).
+
+The v1, v2 and v3 programs are unchanged: `bench/jaxb_program_hashes.py` gives identical jaxpr / StableHLO hashes for
+v1, v2, v3 (parallel + pooled, emit + sequential PUSH + respawn) before and after M4. Observation v4 (3.6) is appended
+by `observe_v3.observe_one` (grid `record`; vec `reading_q_*`, `reading_neg`, `reading_bit_*`, `read_{l}_{s}`;
+layout from schema). Tests: `tests/test_jaxb_v4.py` (== ref v4: 20 worlds x 300 ticks with coverage of every v4 rule,
+four variants, reduction to v3, batched == single, refusals; `-m slow` for 3 x 24 x 300),
+`tests/test_jaxb_obs_v4.py`.

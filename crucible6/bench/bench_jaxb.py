@@ -3,6 +3,9 @@
     cd crucible6 && PYTHONPATH=src /workspace/venvs/crucible/bin/python bench/bench_jaxb.py \
         --cores 96-103 --wide-cores 96-111 [--quick] [--check] [--out bench/results/jaxb_<date>.json]
 
+With `--interleave-configs` every (config, B, chunk) is compiled first and their timed calls are interleaved, so
+config-to-config comparisons (e.g. v3 vs v4) see the same load drift on the shared host.
+
 The parent process only orchestrates: every measurement runs in a child process pinned with `taskset` to the given
 cores (`--xla_force_host_platform_device_count` must be set before jax is imported, so each device count is its
 own process). Modes (same workload in all):
@@ -54,15 +57,34 @@ for _a in (4, 16, 64):
     CONFIGS[f"v1_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP)
     CONFIGS[f"v2_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True)
     CONFIGS[f"v3_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True)
+    # v4 (M4): the v3 world plus the experiment interface with its defaults (MEASURE, records L_rec = 16, speech
+    # FIFO); uniform actions now include MEASURE(q) / INSCRIBE / READ / VERIFY
+    CONFIGS[f"v4_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True)
+    # the same v4 world driven by uniform actions over the v3 ids only (the v3 workload's action mix, e.g. the same
+    # PUSH rate): isolates the cost of carrying the v4 machinery (records in the PUSH windows, FIFO) from the mix
+    CONFIGS[f"v4v3ids_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True,
+                                           v3_ids=True)
+    # sequential (v2) PUSH instead of the pooled one, as the M4 families use (gen.families4: push_pool=False)
+    CONFIGS[f"v3seq_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3="seq")
+    CONFIGS[f"v4seq_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3="seq", m4=True)
 V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
 
 
 def make_cfg(name):
-    from crucible6.jaxb import m2spec, m3spec
+    from crucible6.jaxb import m2spec, m3spec, m4spec
     kw = dict(CONFIGS[name])
+    kw.pop("v3_ids", None)
     m2 = m2spec.M2Config() if kw.pop("m2", False) else None
-    m3 = m3spec.M3Config() if kw.pop("m3", False) else None
-    return m3spec.make_cfg(m2=m2, m3=m3, **kw)
+    m3v = kw.pop("m3", False)
+    m3 = m3spec.M3Config(push_pool=False) if m3v == "seq" else (m3spec.M3Config() if m3v else None)
+    m4 = m4spec.M4Config() if kw.pop("m4", False) else None
+    return m4spec.make_cfg(m2=m2, m3=m3, m4=m4, **kw)
+
+
+def n_action_ids(cfg_name, cfg) -> int:
+    """Uniform actions are drawn over [0, n): every id of the world, or only the v3 ids for v4v3ids configs."""
+    from crucible6 import schema
+    return schema.v3_n_actions(cfg) if CONFIGS[cfg_name].get("v3_ids") else schema.n_actions(cfg)
 
 
 def make_world(cfg, seed):
@@ -71,7 +93,7 @@ def make_world(cfg, seed):
     from crucible6 import gen
     from crucible6.jaxb import m2spec, m3spec, worlds
     if m3spec.is_v3(cfg):
-        p = gen.generate(cfg, seed)                       # v3 generator (CD)
+        p = gen.generate(cfg, seed)                       # v3 / v4 generator (CD)
         s = gen.initial_state(cfg, p, seed)
     elif m2spec.is_v2(cfg):
         p, s = worlds.stress_world_v2(cfg, seed)
@@ -118,6 +140,7 @@ def child(args) -> None:
         from jax.experimental.shard_map import shard_map
 
     D = jax.device_count()
+    jobs = []
     for cfg_name in args.configs.split(","):
         cfg = make_cfg(cfg_name)
         n_distinct = 64
@@ -138,7 +161,7 @@ def child(args) -> None:
             Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
             rng = np.random.default_rng(B)
             from crucible6.jaxb import m3spec
-            acts = rng.integers(0, m3spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
+            acts = rng.integers(0, n_action_ids(cfg_name, cfg), (T, B, cfg.n_agents)).astype(np.int32)
             Bw = m3spec.bandwidth(cfg)
             utt = (rng.integers(0, cfg.n_symbols + 1, (T, B, cfg.n_agents, Bw)).astype(np.int32) if Bw else None)
 
@@ -157,36 +180,52 @@ def child(args) -> None:
             variants = []
             for chunk_arg in args.chunks.split(","):
                 chunk = None if chunk_arg == "none" else (chunk_arg if chunk_arg == "auto" else int(chunk_arg))
-                variants.append((chunk_arg, chunk, _compile(cfg, Pd, Sd, Ad, chunk, mesh if D > 1 else None,
-                                                            shard_map, Ud)))
-            # timed calls of the variants are INTERLEAVED (v1, v2, ..., v1, v2, ...) so load drift on the shared host
-            # hits every variant alike; each variant carries its own state forward
-            states, times = {}, {name: [] for name, _, _ in variants}
-            for name, _, (compiled, _, t_first, S1) in variants:
-                states[name] = S1
-            for _ in range(args.reps):
-                for name, _, (compiled, _, _, _) in variants:
-                    t0 = time.perf_counter()
-                    states[name] = compiled(Pd, states[name], Ad) if Ud is None else \
-                        compiled(Pd, states[name], Ad, Ud)
-                    jax.block_until_ready(states[name])
-                    times[name].append(time.perf_counter() - t0)
-            for name, chunk, (compiled, t_compile, t_first, _) in variants:
-                best = min(times[name])
-                alive = float(np.asarray(states[name]["agent_alive"]).mean())
-                tps = B * T / best
-                wpc = _chunk_size(B // D, chunk, cfg, n_devices=D)
-                print(json.dumps({
-                    "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
-                    "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
-                    "chunk": name, "worlds_per_chunk": wpc, "chunked": wpc < B // D,
-                    "T_per_call": T, "reps": args.reps, "compile_s": round(t_compile, 3),
-                    "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
-                    "steady_call_s_all": [round(x, 5) for x in times[name]],
-                    "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
-                    "alive_agent_decisions_per_s_lower_bound": round(tps * cfg.n_agents * alive, 1),
-                    "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
-                }), flush=True)
+                variants.append(dict(cfg_name=cfg_name, cfg=cfg, B=B, T=T, name=chunk_arg, chunk=chunk,
+                                     args=(Pd, Sd, Ad) if Ud is None else (Pd, Sd, Ad, Ud),
+                                     comp=_compile(cfg, Pd, Sd, Ad, chunk, mesh if D > 1 else None, shard_map, Ud)))
+            if args.interleave_configs:
+                jobs += variants                     # timed after every config is compiled
+            else:
+                _time_and_emit(variants, args.reps, D)
+    if args.interleave_configs:
+        _time_and_emit(jobs, args.reps, D)
+
+
+def _time_and_emit(variants: list, reps: int, D: int) -> None:
+    """Timed calls of the variants are INTERLEAVED (v1, v2, ..., v1, v2, ...) so load drift on the shared host hits
+    every variant alike; each variant carries its own state forward. Variants are the chunk settings of one
+    (config, B), or with --interleave-configs every (config, B, chunk) of the run."""
+    import numpy as np
+    import jax
+    from crucible6.jaxb.core import _chunk_size
+    for v in variants:
+        v["state"], v["times"] = v["comp"][3], []
+    for _ in range(reps):
+        for v in variants:
+            Pd, _, Ad = v["args"][:3]
+            rest = v["args"][3:]
+            t0 = time.perf_counter()
+            v["state"] = v["comp"][0](Pd, v["state"], Ad, *rest)
+            jax.block_until_ready(v["state"])
+            v["times"].append(time.perf_counter() - t0)
+    for v in variants:
+        cfg, B, T = v["cfg"], v["B"], v["T"]
+        _, t_compile, t_first, _ = v["comp"]
+        best = min(v["times"])
+        alive = float(np.asarray(v["state"]["agent_alive"]).mean())
+        tps = B * T / best
+        wpc = _chunk_size(B // D, v["chunk"], cfg, n_devices=D)
+        print(json.dumps({
+            "config": v["cfg_name"], "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
+            "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
+            "chunk": v["name"], "worlds_per_chunk": wpc, "chunked": wpc < B // D,
+            "T_per_call": T, "reps": reps, "compile_s": round(t_compile, 3),
+            "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
+            "steady_call_s_all": [round(x, 5) for x in v["times"]],
+            "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
+            "alive_agent_decisions_per_s_lower_bound": round(tps * cfg.n_agents * alive, 1),
+            "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
+        }), flush=True)
 
 
 def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map, Ud=None):
@@ -246,7 +285,7 @@ def child_ref(args) -> None:
         for j in range(3):
             p, s = make_world(cfg, 7000 + j)
             from crucible6.jaxb import m3spec
-            acts = np.random.default_rng(j).integers(0, m3spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
+            acts = np.random.default_rng(j).integers(0, n_action_ids(cfg_name, cfg), (n, cfg.n_agents)).astype(np.int32)
             Bw = m3spec.bandwidth(cfg)
             utt = np.random.default_rng(j).integers(0, cfg.n_symbols + 1, (n, cfg.n_agents, Bw)).astype(np.int32)
             t0 = time.perf_counter()
@@ -300,6 +339,9 @@ def main(argv=None) -> None:
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--chunks", default="none,auto", help="batch_rollout chunk settings to measure")
     ap.add_argument("--quick", action="store_true", help="fewer ticks per call (smoke run)")
+    ap.add_argument("--interleave-configs", action="store_true",
+                    help="compile every (config, B, chunk) first, then interleave all their timed calls (comparisons "
+                         "between configs on a shared host)")
     ap.add_argument("--cores", default="96-103", help="narrow core set: d1 and d{n} on the same cores")
     ap.add_argument("--wide-cores", default="96-111", help="wide core set for the d{n} wide mode ('' to skip)")
     ap.add_argument("--ref-core", default="100")
@@ -317,7 +359,7 @@ def main(argv=None) -> None:
     narrow, wide = _cpu_list(args.cores), (_cpu_list(args.wide_cores) if args.wide_cores else [])
     base = ["--configs", args.configs, "--batches", args.batches, "--reps", str(args.reps),
             "--chunks", args.chunks] + \
-        (["--quick"] if args.quick else [])
+        (["--quick"] if args.quick else []) + (["--interleave-configs"] if args.interleave_configs else [])
     modes = [(f"d1_c{len(narrow)}", args.cores, 1, len(narrow)),
              (f"d{len(narrow)}_c{len(narrow)}", args.cores, len(narrow), len(narrow))]
     if wide:

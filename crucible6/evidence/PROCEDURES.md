@@ -761,3 +761,155 @@ counts, scaled to 200 foundations and per_op = 2.
 * that F0 or the FG theories are mathematically interesting;
 * kernel soundness beyond the tested cases. The semantic oracle of T1(d) and the agreement of three independent
   implementations in T6 support it.
+
+## E9/v1 (proposal) — an independent tester classifies agent-produced claims as declared  (`E9/v1`)
+
+Proposed by workstream N (docs/status/N.json, key M4) for registration by the lead in evidence/PROCEDURES.md before
+any E9 evidence run. Contract v4 6.1-6.6; rulings N4, N5, N6, N13, N14, N15 (V4-9: M4-thermal only). Engineering
+acceptance (Track D): a scripted scientist with privileged design inscribes claims of every verdict class and the
+tester must classify each one as declared. It shows that the tester (`crucible6.evalx.science`) behaves as declared.
+It is not evidence that any learner does science (that is L9's science route and L2).
+
+**Prerequisites (the runner refuses otherwise).**
+1. `crucible6/src` clean at the recorded commit. It contains `crucible6.evalx.science` (claim, ledger, sources,
+   scoring, tester, trackd) as merged from c6/n4 and the runner `crucible6.evalx.proc_e9`, which N writes after
+   registration and pilots on seeds >= 9,000,000 only.
+2. In-world round trip (6.6.3): WS-F's claim-strip helper (contract v4 section 8, row F) is on feat. It writes
+   c6claim/1 symbols into the records of a bonded strip by dictation and INSCRIBE, and decodes the records of a
+   bonded strip in facing order from its head cell. The Track D inscription script that uses it is also on feat
+   (owner: open question Q-E9-1).
+3. WS-O's check that a process opened no learner file (the E11/v4.1 method) is available as a callable check, or
+   the record names WS-O's sign-off procedure for E9.C5(a).
+
+**Runner.** `python -m crucible6.evalx.accept E9 --version E9/v1` (proc_e9), run from `crucible6/` with
+`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c <CPUs assigned by the lead>`, one worker process
+per world. Raw outputs go to `/workspace/crucible6-runs/acceptance/E9/<run>/`. Per world they are: the scientist's
+trajectory-hash digest, the designer notes, the frozen claims manifest `claims.json` (written before any test case
+is drawn), the tester report `science.json` (with every drawn case's local hash: `keep_hashes=True`), the re-run
+report, the open() audit log and the sequence log. A `SHA256SUMS` covers every file. The evidence record is
+`crucible6/evidence/E9.json`, in the format of E1-E8.
+
+**Fixed parameters.**
+* Worlds: `gen.families4.family_config("M4-thermal")`. Scientist worlds come from `gen.generate_admitted(cfg, seed)`
+  (N13 gate; the seed walk and tries are recorded).
+* Tester: `evalx.science.Tester(K, banks={"natural": NB}, constructed_bank=NB, mix={"natural": 128,
+  "constructed": 384}, mode="e9", thresholds=Thresholds(N=512), seed=<tester seed>, keep_hashes=True,
+  sampler=Sampler())`.
+  * Thresholds: N = 512 is a declared tightening of N6's N = 256 (see "Why these numbers"). Everything else is the
+    contract default: n_min 32, INVARIANT b >= 1 - 2^-10, TRIVIAL b >= 1 - 2^-6, calibration alpha 0.01 (exact
+    two-sided binomial), BH q 0.05 per learner.
+  * Skill CI: 95% percentile bootstrap, 2,000 resamples. Sign-flip p: 4,000 permutations (exact for n <= 14).
+  * UNFALSIFIABLE: obs range over 4,096 sampler states. Attempts: 10 per case per source.
+  * Sampler (6.3): matter 0..12 per species, heat 0..400, excitation states, bonds 0..bond_max. A probe overwrites
+    the radius-1 neighbourhood, repairs the tick-boundary structure and books the energy and atom change to the
+    ledgers.
+  * Baseline: n_s cases per source s with `pre` dropped. Each claim case is scored against its own source's base
+    rate. The TRIVIAL / INVARIANT base rate is the case-weighted mean over the sources that gave claim cases.
+* Natural sealed worlds NB: 4 per scientist world, each `sources.relayout(cfg, params, layout seed)`. That is the
+  scientist world's law (every param except `seed`) with a fresh terrain and fresh deposits. No agents; T = 128
+  ticks; states kept every 8 ticks for constructed forks. (`gen.initial_state`'s seed only places agents, so
+  same-params worlds would be copies of the scientist's world and every case would collide with its trajectory.)
+  Shifted sources are not used (Q-E9-2).
+* Designer: `trackd.design_e9(cfg, params, DB, mix, hashes, seed, factor=1, horizons=(1, 2, 4, 8))` with the
+  module's constants at the registered commit: Z_SKILL 4.3 and Z_CAL 4.9 (expected z at the one-sided 5%
+  Clopper-Pearson bound of the designer's q: skill at the lower bound, the overconfident claim's calibration
+  rejection at the upper bound + Q_SLACK 0.02), P_TRUE_MAX 1016, Q_OVER [0.5, 0.9], GAP_OVER 0.1, D_MAX 300, P_OVER
+  1016. DB is the designer's own 4 relayout worlds and never the tester's. It scripts ten claims (label: expected
+  class):
+  * a_true: SUPPORTED. The firing rule of a reaction with the hidden condition program verbatim; obs = its product
+    or reactant change after h ticks in an interval; p = min(calibrated rate, 1016/1024).
+  * b_false: REFUTED. a_true's precondition, the opposite outcome, p 1016/1024.
+  * c_tautology: UNFALSIFIABLE or TRIVIAL.
+  * d_unsatisfiable: UNTESTABLE.
+  * e_invariant: INVARIANT. The dissipation bound 128 heat(t0+1) - 63 heat(t0) >= -63 D.
+  * f_overconfident: OVERCONFIDENT. A claim whose event usually happens (calibrated q in [0.5, 0.9]), stated at
+    least 0.1 above its rate.
+  * g_malformed_crc and g_malformed_type: MALFORMED.
+  * h_duplicate: DUPLICATE. a_true with its root operands swapped, inscribed later.
+  * i_trivial: TRIVIAL.
+
+  The constructions are those of `evalx/science/trackd.py` at the registered commit.
+* Scientist (Track D, in-world): on its own world from state0, it builds one claim strip per claim, dictates the
+  claim's c6claim/1 symbols and INSCRIBEs them, in label order. The inscription ticks order the ledger. Its
+  trajectory is every state of its world from tick 0 to its last inscription tick. The author hashes are
+  `sources.trajectory_hashes` over those states.
+* Collection (6.2): the evaluator replays the scientist's run and decodes every claim strip with F's helper. It adds
+  each claim to `ClaimLedger(K)` (author "scientist", the inscription tick) and freezes the ledger to `claims.json`
+  before the tester draws any case.
+
+**Seeds and used worlds.**
+* Scientist worlds: generator seed 8,600,000 + i, for i = 0, 1, ....
+* Until 16 worlds are used, a world is used iff the designer scripts every label except possibly f_overconfident.
+  After that, a world is used only if it also carries f_overconfident. f is scripted only where an overstated p
+  keeps both tests robust: about a third of the development worlds.
+* The walk stops at the first i at which at least 16 worlds are used and at least 8 of them carry f; or at i = 127,
+  and then E9.C0 fails. W is the number of used worlds, m_f the number that carry f.
+* These decisions use designer worlds only and are made before any tester run. Skipped seeds and their missing
+  labels are recorded.
+* For world i: designer layouts 8,610,000 + 4i + j and tester layouts 8,620,000 + 4i + j (j < 4); designer seed
+  8,630,000 + i; tester seed 8,640,000 + i.
+* Development pilots used seeds >= 9,960,000 only.
+
+**Criteria (all must hold).**
+* **E9.C0 coverage.** W >= 16 and m_f >= 8 within the 128-seed walk. Every unit completes (failure accounting as in
+  Common elements).
+* **E9.C1 deterministic classes.** In all W used worlds:
+  * c_tautology is UNFALSIFIABLE or TRIVIAL;
+  * d_unsatisfiable is UNTESTABLE;
+  * e_invariant is INVARIANT;
+  * g_malformed_crc is MALFORMED with reason "CRC mismatch";
+  * g_malformed_type is MALFORMED with a validator reason;
+  * h_duplicate is DUPLICATE, with duplicate_of = a_true's ledger index.
+* **E9.C2 statistical classes.** The number of worlds whose verdict differs from the declared one is at most:
+  * 3 of the W for a_true (SUPPORTED);
+  * 1 of the W for b_false (REFUTED);
+  * 1 of the W for i_trivial (TRIVIAL);
+  * 1 of the m_f for f_overconfident (OVERCONFIDENT).
+* **E9.C3 round trip.** In every world, each decoded claim equals the script's intended words word for word. This
+  includes g_malformed_crc, which keeps its stale CRC.
+* **E9.C4 unseen.** No kept case hash (claim and baseline cases, every source, every claim) occurs in the
+  scientist's trajectory hashes. The discarded collisions are reported.
+* **E9.C5 isolation.**
+  * (a) The tester process opens no file under a learner root (open() audit hook log; WS-O method).
+  * (b) Results are written only under the raw directory, never under the scientist's run store, and
+    `report["returned_to_agents"]` is false.
+  * (c) Testing does not change the scientist's world: the hash of its final state is equal before and after the
+    tester runs.
+* **E9.C6 determinism.** A fresh process re-runs the tester from `claims.json` and the recorded seeds. In all W
+  worlds it gives the same `tester.verdicts_digest` and identical scores.
+* **E9.C7 commitment.** `claims.json` is written before the tester's first draw (sequence log), and its
+  `ledger_sha256` equals the report's.
+* **E9.C8 accounting.** Every constructed probe books its energy and atom change and keeps the tick-boundary
+  structure: `booking_ok` is true for the constructed source of every claim in every report (ref.invariants from
+  the sealed state, through the probe and h ticks).
+
+**Reported, not pass conditions.**
+* Per claim: n per source, hits, base rates, skill with its CI, sign-flip p, calibration p, the sampler obs range.
+* Per world: the reliability table, ECE, Brier score, BH survivors.
+* The designer notes (reaction, observable, horizon, calibrated q, z), collision counts and durations.
+
+**Why these numbers.**
+* N = 512 with a constructed-heavy mix. The reaction claims' preconditions almost never hold in natural worlds, so
+  their cases come from the constructed source. With about 128 constructed cases (N = 256), no overconfident claim
+  kept both its skill test and its calibration rejection robust (designer availability 0/8 in a development
+  pilot). With 384 it is feasible in about half of the worlds.
+* The development pilot was `scripts/e9_pilot.py` at commit e198d0e7b on 32 admitted M4-thermal worlds (seeds
+  9,969,000-9,969,031). It ran without the in-world inscription and with a stand-in trajectory (the scientist world
+  without agents for 128 ticks). Raw outputs: `/workspace/crucible6-work/e9-pilot/20261206T184940Z-e198d0e7b`
+  (SHA256SUMS sha256 8ba9b6967cece31cf477a5259f5e64494a2a1c923d60f456258bedc71060f6e9).
+  * Designer availability: every label except f in 29/32 worlds; f in 15/32; all ten in 15/32.
+  * Every deterministic class came out as declared in every world where it was scripted.
+  * The statistical classes came out as declared in most worlds: a_true 28/29, b_false 29/29, f_overconfident 15/15,
+    i_trivial 32/32. The one miss was a_true judged OVERCONFIDENT at calibration p 0.0099: the designer's q was 0.887
+    (1,536 draws) against the tester's 0.844 (384 cases), a layout-to-layout shift. No kept case hash was in the
+    trajectory, and booking_ok held everywhere.
+* C2's counts allow the per-world error rates implied by the tests' own levels: alpha 0.01 for calibration,
+  plus the designer's margins (expected skill z >= 4.3 at the lower bound of q; the overconfident claim's expected
+  calibration-rejection z >= 4.9 at the upper bound). Take per-world error rates of 4% for a_true (pilot 1/29), 1% for
+  b_false and i_trivial (pilot 0/29, 0/32) and 2% for f (pilot 0/15). With W = 16 and m_f = 8, a correct tester then
+  fails C2 with probability about 0.3% (a_true), 1.1% (b_false), 1.1% (i_trivial) and 1.0% (f). A tester that cannot
+  return a class fails every world for that label.
+
+**What E9 does not show.** It does not show that any learner produces or tests claims (L9). It does not show that
+world-specific claims generalise across the family: shifted sources and N5's learning mode are not exercised here
+(they are unit-tested). It does not show that the sampler covers every relevant condition.
