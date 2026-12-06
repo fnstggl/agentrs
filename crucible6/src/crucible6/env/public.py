@@ -31,3 +31,46 @@ def cell_solid(xp, cfg: WorldConfig, params: dict, state: dict):
     m = xp.minimum(state["cell_matter"], cfg.solid_mass).astype(xp.int32)
     mass = xp.sum(m * xp.asarray(params["species_mass"]).astype(xp.int32), axis=-1)
     return (state["cell_terrain"] == schema.TERRAIN_ROCK) | (mass >= cfg.solid_mass)
+
+
+# ------------------------------------------------------------------------------------------------- v3 sensing input
+def assay_map(xp, cfg: WorldConfig, params: dict, state: dict):
+    """int32 [H, W]: contract v3 4.3, world side (reads hidden reaction params): max(0, max over valid reactions r with
+    matter[c] >= rx_reactants[r] and (rx_catalyst[r] == -1 or matter[c, catalyst] >= 1) of rx_delta_e[r]). Padded
+    jaxb params are restricted to rx_valid (reading R10: the 4.3 formula only)."""
+    reac = xp.asarray(params["rx_reactants"]).astype(xp.int32)          # [R, K]
+    R = reac.shape[0]
+    matter = xp.asarray(state["cell_matter"]).astype(xp.int32)         # [H, W, K]
+    if R == 0:
+        return xp.zeros(matter.shape[:2], dtype=xp.int32)
+    cat = xp.asarray(params["rx_catalyst"]).astype(xp.int32)           # [R]
+    de = xp.asarray(params["rx_delta_e"]).astype(xp.int32)             # [R]
+    valid = (xp.asarray(params["rx_valid"]) != 0) if "rx_valid" in params else xp.ones((R,), dtype=bool)
+    enough = xp.all(matter[:, :, None, :] >= reac[None, None, :, :], axis=-1)            # [H, W, R]
+    K = matter.shape[-1]
+    cat_amt = matter[:, :, xp.clip(cat, 0, K - 1)]                                       # [H, W, R]
+    cat_ok = (cat[None, None, :] == -1) | (cat_amt >= 1)
+    ok = enough & cat_ok & valid[None, None, :]
+    return xp.maximum(xp.max(xp.where(ok, de[None, None, :], 0), axis=-1), 0).astype(xp.int32)
+
+
+def sensing_v3(cfg: WorldConfig, params: dict, state: dict, deliver_filter=None) -> dict:
+    """SIMULATOR-ROLE input of the v3 observation (reading R11) for one reference-backend world (numpy):
+
+    * inbox int32 [A(receiver), A(sender), B_obs] = ref.step3.inbox(cfg, params, state, deliver_filter) (3.6, M12,
+      receiver-side delivery filter of the evaluation controls);
+    * species_seen int32 [A, K] = profile_species_mask[agent_profile[a]] (hidden param; only its effect, zeroed matter
+      channels, reaches the observation);
+    * assay int32 [H, W] (world-side 4.3) when some profile has the assay sensor, else None;
+    * solid bool [H, W] (cell_solid).
+    The learner never receives this dict: it receives observe(xp, cfg, public_params(params), state, sensing=...)."""
+    import numpy as np
+    from ..ref import step3
+    m3 = cfg.m3
+    inbox = step3.inbox(cfg, params, state, deliver_filter)
+    mask = np.asarray(params["profile_species_mask"]).astype(np.int32)
+    prof = np.asarray(params["agent_profile"]).astype(np.int64)
+    has_assay = any(bool(p.assay) for p in m3.profiles)
+    return {"inbox": np.asarray(inbox, np.int32), "species_seen": mask[prof],
+            "assay": assay_map(np, cfg, params, state) if has_assay else None,
+            "solid": np.asarray(cell_solid(np, cfg, params, state))}

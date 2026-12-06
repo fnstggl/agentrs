@@ -743,7 +743,16 @@
  "m3": {
   "branch": "c6/el3",
   "worktree": "/workspace/agentrs-wt-c6-el3",
-  "phase": "1: reference env.observe v3"
+  "phase": "1: reference env.observe v3",
+  "phase1": {
+   "tests": "tests/test_env_observe_v3.py: 14 passed; full suite 619 passed, 20 skipped, 8 xfailed",
+   "files": [
+    "src/crucible6/env/observe.py",
+    "src/crucible6/env/public.py",
+    "src/crucible6/env/__init__.py",
+    "tests/test_env_observe_v3.py"
+   ]
+  }
  },
  "obs_v3_readings": {
   "R0_scope": "written from INTERFACE_CONTRACTS_v3 3.6, 4.1-4.4 and rulings M12-M14 only; WS-M's jaxb.observe_v3 not read before this implementation and its tests were committed",
@@ -754,11 +763,13 @@
   "R5_radius": "a window cell at Chebyshev distance > r_p from the observer has EVERY grid channel 0 (including terrain, blocked, out_of_bounds, signal, msg, assay) and unseen = 1; unseen = 0 everywhere else (out-of-bounds cells within r_p keep out_of_bounds = 1, unseen = 0). r_p = min(radius, view // 2), None -> view // 2 (gen.schema3.profile_radius).",
   "R6_delivery_input": "the inbox [receiver, sender, B_obs] of ref.step3.inbox(cfg, params, state, deliver_filter) is the only message input; a sender is heard by j iff inbox[j, i] has a nonzero entry; symbol s at position b iff inbox[j, i, b] == s + 1. Placement (M14): if the sender's cell is in j's SENSED window (rotated |ahead|, |right| <= r_p) -> grid msg_{b}_{s} = 1 at that cell (emit: signal_s); otherwise -> heard_{q}_{b}_{s} if hear_far is on, not perceived if off. Hearing does not depend on the agents group.",
   "R7_quadrants": "d = pos_sender - pos_receiver (world); ahead = d . DIRS[dir], right = d . DIRS[(dir + 1) % 4] of the receiver; |ahead| >= |right| -> ahead (ahead > 0) or behind (ahead < 0) (ties to ahead/behind); else right (right > 0) or left. heard value = min(count / 3, 1) where count = number of far heard senders in quadrant q whose position-b symbol is s.",
-  "R8_hear_far": "M3Config.hear_far: 'auto' -> on iff comm_range == -1 or comm_range > view // 2; 'on'/True -> on; 'off'/False -> off. M14's 'profile has hear_far' is read as: hear_far is on in the configuration AND the receiver hears at all (its profile has messages; otherwise reach excludes it). SensorProfile has no hear_far field.",
+  "R8_hear_far": "M3Config.hear_far (world level; M14 erratum 2715c9862): 'auto' -> on iff comm_range == -1 or comm_range > view // 2; 'on'/True -> on; 'off'/False -> off. A heard sender whose cell the receiver does not sense goes to heard_{q}_{b}_{s} when the world's hear_far is on, and is not perceived otherwise; delivery still requires the receiver's profile to have messages (reach).",
   "R9_vec_values": "compass_d = 1 iff own dir == d (world frame 0 N, 1 E, 2 S, 3 W) and the profile has compass; own_utter_{b}_{s} = 1 iff own agent_utter[b] == s + 1 (emit: agent_signal == s + 1); recv_energy = min(agent_recv_energy / 32, 1); recv_units = min(agent_recv_units / 4, 1); profile_p = 1 iff own profile == p.",
   "R10_assay": "assay(c) = max(0, max over valid reactions r (rx_valid when the params are jaxb-padded) with matter[c] >= rx_reactants[r] elementwise and (rx_catalyst[r] == -1 or matter[c, catalyst] >= 1) of rx_delta_e[r]); grid value log2(1 + assay) / 8 on sensed in-bounds cells of assay profiles, else 0. Only the 4.3 formula: no v2 law-expression conditions, no activation.",
   "R11_hidden_route": "observe never receives a hidden param. The SIMULATOR role builds a per-world sensing input with env.public.sensing_v3(cfg, params, state, deliver_filter=None) = {inbox [A, A, B_obs] (ref.step3.inbox), species_seen [A, K] (= profile_species_mask[agent_profile[a]]), assay [H, W] (world-side 4.3, only when some profile has assay), solid [H, W]} and passes it to observe(xp, cfg, params_public, state, sensing=...). observe applies the per-slot species mask to the grid; neither profile_species_mask nor species_seen nor the assay map is part of the observation (only their masked/sensed effect is). Learners receive only observe output.",
   "R12_voice_id": "M3Config.voice_id=True has no observation text in 4.2: observe raises NotImplementedError",
-  "R13_dead_slots": "dead slots get an observation computed from their slot as in v1/v2 (callers mask them); reach excludes dead receivers, so they hear nothing"
+  "R13_dead_slots": "dead slots get an observation computed from their slot as in v1/v2 (callers mask them); reach excludes dead receivers, so they hear nothing",
+  "R14_channel_names": "exactly the contract 4.2 names: grid unseen, msg_{b}_{s}, assay; vec compass_{0..3}, heard_{q}_{b}_{s} (q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy, recv_units, profile_{p} (local helper env.observe.grid_channels / vec_fields until the lead applies the schema diff EL-V3-1)",
+  "independence_disclosure": "written from the contract text only; jaxb/observe_v3.py not read. Before the lead's correction arrived, evalx/comm/e7oracle.py was opened once while searching for how hear_far is resolved: its function list and check_delivery (coverage counting, which counts hear_far_deliveries when distance > view // 2) were seen; its placement/decoding functions were not read"
  }
 }
