@@ -277,6 +277,103 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-30 Population activation and content choice from the fitted runtime models (2026-11-26, workstream B)
+The population's own session start (`pop.decision.session_start`, hand-set) and its log-normal rhythm are replaced by
+workstream E's runtime decision models, used only through `crucible.calibration.runtime` (RUNTIME.md; the direct
+`calibration.load` plug-in of `population/models.py` is removed): `daily_return@1` decides once per individual and
+simulated day whether it is active (batch `pop.day_active`, column `active`), `extra_sessions@1` how many sessions it
+takes (`pop.day_sessions`, column `sessions`), spread over the rest of its waking day (`pop.decision.schedule`).
+`article_open_semantic@1` (scope content_kind="article") decides which headline of a web page's slate a reader opens
+(`popweb.article_open`) and `customer_return@1` whether a buyer orders from the same shop again within 90 days (a
+repurchase intention with a wake-up; the return goes through the shop's own pages and checkout). `session_minutes@1`
+is NOT used: its minutes count KuaiRand pool videos only (median 0.06-0.2 min per session) and its contract declares
+no scale factor, so a session's length stays the individual's own log-normal (`pop.decision.session_length`), now a
+real budget that the population's web activity spends (several visits per session). Every population-table batch
+carries decision provenance; the session batch `pop.session` now covers the whole activated cohort so that a daily
+decision over individuals who do not start a session is inside its cohort (calibration.inworld). Individuals start
+with a 7-day burn-in history (`pop.decision.genesis_history`). Page utility uses the page text's intrinsic legibility
+(shared space reader model) instead of a distinct-token share, and willingness to pay is a share of the individual's
+own daily income scaled by the product page's relevance. Consequences: world hashes of population worlds change;
+`tests/test_v5_calibration_inworld.py::test_wired_world_decisions_count_and_agree_with_check_provenance` asserted that
+`pop.session`/`pop.activation` carry no provenance (no longer true; workstream E updates that line).
+
+## D-31 Class 3 redesign: strategic ventures built with ordinary tools (2026-11-26, workstream B)
+Class 3 is no longer a four-head choice of parameters for one generated "rich" site template. A strategic
+participant's policy chooses, decision after decision, one of eight venture actions (launch a site, write an
+article, put a product on sale, reprice, promote in the forum, link another venture's site, close a site, wait) with
+its topic (16 market topics of the population's corpus), length and price arguments, and carries it out with
+ordinary tools as itself; the site's content is text the participant writes (real corpus sentences, its own writing
+skill, attention spent), judged by the population's visitors. Four default policy groups share one market: A (MLP,
+REINFORCE with standardised rewards, objective profit), A0 (frozen copy of A's initial weights: the control), B (GRU,
+A2C, objective reach), C (MLP, PPO, objective profit). Decisions run inside the population's tick through
+`register_class_runtime(world, 3, ...)` (the same binding contract class 4 uses, documented there). Evaluator-side
+measurement of competition, cooperation (links between ventures), unrelated objectives and lifetime adaptation:
+`population.strategic.behaviour`.
+
+## D-32 Class 2 decides activities and trains its personal memory through time (2026-11-26, workstream B)
+The shared adaptive network takes two decisions: the activity of each session (every registered activity a
+candidate; this decision steps the personal GRU memory once per session) and the web resource to visit (with the
+current memory). Activity examples are replayed per member as sequences (backpropagation through time over up to 12
+sessions from the memory stored before the first), so the memory can learn to carry what an individual's own
+history says beyond its observation (unit test: a trait seen only in the first session is predicted later with
+memory and not without). G.7 compares the compact policies with three local language models (SmolLM2-135M,
+SmolLM2-360M, Qwen3-0.6B) zero-shot on the same held-out decisions; a comparison row is a language model that ran.
+Addendum (wave 3b continuation): the network also steps each member's memory once per simulated day at its first
+activation of the day (`pop_adaptive.review_day`, the member's morning observation, active day or not), batched over
+the members waking in the same decision round and recorded as a memory batch plus zero-weight steps of the member's
+training sequence (BPTT replays exactly the memory trajectory the member lived; unit test). Without it a member's
+recurrent state did not follow it through days without sessions, and members the fitted daily-return model kept
+offline kept the shared initial state. Whether a member browses on a day remains the fitted daily_return@1 decision.
+Gate G measures presence (G.1) from the policy's own steps per day and batching (G.3) per decision the network takes.
+Addendum 2 (wave 3b continuation, G.6 / G.n1 protocols, fixed before their first run; audit B: G.6 "change-specific
+adaptation", G.n1 "more decision types and the strategic class"): G.6's improvement on the controlled new condition
+is what the policy's learning AFTER the change does under it. At the switch each seed's world is forked; in the fork
+the learning group stops learning (`pop_adaptive.set_learning`), while the main world records the same system call
+with learning on, so both worlds have identical weights, memories, world state and random streams at the switch and
+diverge only through post-switch policy updates. The improvement is each learning-group member's phase-2 mean realised
+utility in the main world minus that in the fork (paired by member), pooled over three seeds with a bootstrap
+stratified by seed; criterion: the lower 95% bound > 0. G.n1 keeps the identical-init frozen twin comparison after
+the change (adaptation through learning against the same network without it; lowest per-seed CI bound) and reports
+the other decisions next to it: the realised utility of the sessions whose activity the class-2 policy chose, and
+class 3's policy change on its own recorded observations (first checkpoint vs now, frozen control A0 at zero).
+Addendum 3 (wave 3b continuation 3, 2026-11-27, G.6 / G.n1 condition; fixed before the gate run that uses it): the
+first run of the addendum-2 measure (unofficial, snapshot of 9d3f98b0, three seeds, 5-day phases, controlled change
+"sites": the two most visited rich sites redeployed broken, the two broken ones rich) FAILED G.6: change-specific
+improvement +0.0014, pooled 95% CI [-0.022, +0.026] over 291 members (per-seed means -0.017, +0.017, +0.006); visits to
+failing sites 0.228 with learning vs 0.204 frozen at the switch (G.n1 at the same run: +0.249, lowest per-seed CI bound
++0.208). Diagnosis: every change of that condition is per site, and a reader's own satisfaction with a site (an
+exponential average with weight 0.35-0.65 on the latest visit) and the fitted abandonment decision follow per-site
+changes for any policy, learning or not; the frozen-at-switch network reads them in its inputs, so learning after the
+change had nothing to add (its recent examples of familiar sites failing made the learning group explore slightly
+more). The measure stays unchanged (fork at the switch, learning stopped in the fork, paired by member, pooled
+stratified bootstrap, criterion lower bound > 0). The controlled condition becomes "category"
+(`experiments.adaptation(condition="category")`): the same 10 sites (topics, behaviours, links) but the 5 rich ones are
+guides and the 5 poor ones (2 broken, 2 thin, 1 spam) blogs, a category readers perceive from the title (`res.kind`, a
+candidate feature of the class-2 network); at the switch the two most visited guides are redeployed broken and every
+blog is rewritten by its operator (thin and spam blogs get new articles from the real corpus on their own topic) and
+redeployed rich. Before the change a network can learn that blogs are poor; after it, behaving well needs revising
+that learned regularity for blogs a reader has not tried since (exploration of blog suggestions, blogs on topics no
+rich guide covers), which a reader's per-site experience cannot do for a frozen policy. G.n1 and G.2/G.5/G.7 use the
+same three runs. The "sites" condition stays available (SP-3.4 uses it). No pilot of the category condition produced
+a result (one CPU probe was stopped by its own timeout before finishing); its gate run is the first.
+Addendum 4 (2026-11-27, result of the addendum-3 run; no further protocol change by workstream B): the gate run of
+the category condition (unofficial, snapshot of 5cfe1482, governed CPU slot, three seeds, 5-day phases) FAILED G.6
+again: change-specific improvement -0.0018, pooled 95% CI [-0.020, +0.016] over 304 members (per-seed means +0.0005,
++0.0001, -0.0065). Learning after the change DID change behaviour in the direction of the new condition in every seed:
+share of the learning members' phase-2 visits to the sites the switch made rich 0.357 / 0.387 / 0.489 with learning vs
+0.258 / 0.257 / 0.315 frozen at the switch; but realised utility did not rise (visit-weighted 0.494 / 0.490 / 0.490 vs
+0.502 / 0.523 / 0.521). Measured: on the first day after the switch the learning members visited the failing guides
+about three times as often (12-19% of visits vs 4-5%). Probable causes (hypotheses, not tested separately): (1) a
+broken site shows no title, so the perceived category of the formerly broken blogs that became rich and of the guides
+that failed is the same "unknown" (kind 0) until a reader fetches them again, and the first post-switch updates can
+learn from the formerly broken blogs' good visits that kind-0 candidates are good; (2) the newly rich blogs are not
+more useful to these members than the three rich guides left (interests drift towards what was read in phase 1). The other Gate G measures passed in the same run
+(G.1 256, G.2 256, G.3 174, G.5 held-out loss decrease 0.036, G.n1 lowest per-seed CI bound 0.181, G.4 3 groups / 4
+hashes). The two failed protocols are reported as failed. A next protocol would need a condition in which a reader's
+own per-site state cannot do what learning does and the change carries utility headroom (e.g. a stream of newly
+launched sites whose category predicts their quality, with every poor site perceivable as such); choosing it after two
+results is a decision for the orchestrator, not made here.
+
 ## D-81 The CAM adapters live on the AGENTRS side (2026-11-26, workstream P, RP.1, Clarification 1)
 Crucible must not import CAM; CAM may import Crucible. The 4.0 adapters, example and tests that imported `agentrs.cam2`
 / `agentrs.sl` from inside `crucible/` are moved (git history kept) to the AGENTRS side of the repository, where they

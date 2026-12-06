@@ -2011,13 +2011,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-B-2 (critical, open): No fitted calibration model is used by any population decision although FIDELITY_REGISTER.md claimed six were 
+### DEF-B-2 (critical, fixed): No fitted calibration model is used by any population decision although FIDELITY_REGISTER.md claimed six were 
 
 ```json
 {
  "area": "B_population",
+ "fixed_by": "c5c/w3b-pop (D-30): the population takes daily activation (daily_return@1), sessions per active day (extra_sessions@1), article slate opens (article_open_semantic@1) and repurchase (customer_return@1) through crucible.calibration.runtime, recorded with their provenance inside its own sessions; the calibration.load plug-in of population/models.py is removed; FIDELITY_REGISTER records population.daily_return / session_frequency / article_choice and commerce.customer_retention claim default use (probes: population.fidelity_probes, to be registered by E)",
  "id": "DEF-B-2",
  "owner": "B, E",
+ "regression_tests": "tests/test_v5_population_core.py::test_fitted_runtime_models_take_population_decisions",
  "requirements": [
   "SP-5.0",
   "SP-5.4"
@@ -2029,18 +2031,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "finding": 1,
   "section": "critical_findings (also docs/v5/audit/B_population.md, 1. Verdict)"
  },
- "status": "open",
+ "status": "fixed",
  "summary": "No fitted calibration model is used by any population decision although FIDELITY_REGISTER.md claimed six were (an unsupported claim)."
 }
 ```
 
-### DEF-B-3 (high, open): Class 3 is a 4-head categorical bandit over a scripted entrepreneur template with unstable A2C updates; it is 
+### DEF-B-3 (high, fixed): Class 3 is a 4-head categorical bandit over a scripted entrepreneur template with unstable A2C updates; it is 
 
 ```json
 {
  "area": "B_population",
+ "fixed_by": "c5c/w3b-pop (D-31): class 3 redesigned - ventures built through ordinary tools with eight composable action kinds (sites, articles the member writes, products, prices, promotion, links to other ventures, closing), four groups (REINFORCE, frozen twin, A2C with a stable learning rate, PPO; objectives profit and reach), feasibility masking, standardised advantages; decisions inside the population's sessions (class runtime 3); evaluator-side behaviour measure (competition, cooperation, objectives, lifetime policy shift)",
  "id": "DEF-B-3",
  "owner": "B, K",
+ "regression_tests": "tests/test_v5_population_core.py::test_strategic_participants_act_through_tools, ::test_policy_updates_are_recorded, tests/v5/test_gate_SP_3_2c.py, tests/v5/test_gate_G.py::test_G4_independent_strategic_groups",
  "requirements": [
   "SP-3.2c",
   "G.4"
@@ -2052,16 +2056,17 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "finding": 4,
   "section": "critical_findings (also docs/v5/audit/B_population.md, 1. Verdict)"
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Class 3 is a 4-head categorical bandit over a scripted entrepreneur template with unstable A2C updates; it is not strategic learning."
 }
 ```
 
-### DEF-B-4 (high, open): No gate test exists for B, G, SP-3.1, SP-3.3, SP-3.4 or SP-4.1.
+### DEF-B-4 (high, fixed): No gate test exists for B, G, SP-3.1, SP-3.3, SP-3.4 or SP-4.1.
 
 ```json
 {
  "area": "B_population",
+ "fixed_by": "c5c/w3b-pop: gate tests for every B-owned requirement (B.1-B.6, G.1-G.7, G.n1, SP-3.1, SP-3.2, SP-3.2c, SP-3.3, SP-3.4, SP-4.0, SP-4.1, SP-4.4), each asserting the manifest criteria on the measured values",
  "id": "DEF-B-4",
  "owner": "B",
  "qa_triage": [
@@ -2074,6 +2079,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "likely_fixed"
   }
  ],
+ "regression_tests": "tests/v5/test_gate_B.py, tests/v5/test_gate_G.py, tests/v5/test_gate_SP_3_1.py, tests/v5/test_gate_SP_3_2.py, tests/v5/test_gate_SP_3_2c.py, tests/v5/test_gate_SP_3_3.py, tests/v5/test_gate_SP_3_4.py, tests/v5/test_gate_SP_4_0.py, tests/v5/test_gate_SP_4_1.py, tests/v5/test_gate_SP_4_4.py",
  "requirements": [
   "B.1",
   "SP-3.1",
@@ -2088,7 +2094,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "finding": 2,
   "section": "critical_findings (also docs/v5/audit/B_population.md, 1. Verdict)"
  },
- "status": "open",
+ "status": "fixed",
  "summary": "No gate test exists for B, G, SP-3.1, SP-3.3, SP-3.4 or SP-4.1."
 }
 ```
@@ -2595,14 +2601,16 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-B-5 (critical, open): Class-2 learning is real (identical-init learning vs frozen: utility +0.11..+0.15, CI>0 in 3/3 seeds; held-out
+### DEF-B-5 (critical, fixed): Class-2 learning is real (identical-init learning vs frozen: utility +0.11..+0.15, CI>0 in 3/3 seeds; held-out
 
 ```json
 {
  "area": "B_population",
+ "fixed_by": "c5c/w3b-pop (D-32): class-2 networks also choose the activity of every session (which steps the personal memory once per session); activity examples are replayed per member through the GRU (backpropagation through time over up to 12 sessions), so memory can carry what the observation does not; the in-world benefit of personal state is measured in SP-3.4 (reported with its CI)",
  "id": "DEF-B-5",
  "notes": "registered by workstream P (wave 3): the B_population audit JSON was committed after the register was opened; whether the wave-2a population/semantic merge resolved it is for CORE-POP/CORE-SEM to show with gate evidence",
  "owner": "B (CORE-POP)",
+ "regression_tests": "tests/test_v5_population_core.py::test_adaptive_memory_learns_through_time, ::test_adaptive_policy_learns_from_examples",
  "requirements": [
   "B.3",
   "SP-3.2"
@@ -2613,19 +2621,21 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/B_population.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Class-2 learning is real (identical-init learning vs frozen: utility +0.11..+0.15, CI>0 in 3/3 seeds; held-out MSE halves) but limited to one decision, and personal GRU memory gives no measurable benefit."
 }
 ```
 
-### DEF-B-6 (critical, open): Content judgement is a closed 160-word bag-of-words x length/distinct-token score: a meaningless word-salad of
+### DEF-B-6 (critical, fixed): Content judgement is a closed 160-word bag-of-words x length/distinct-token score: a meaningless word-salad of
 
 ```json
 {
  "area": "B_population",
+ "fixed_by": "c5c/w3b-pop: page relevance in the shared space (MiniLM topic block, wave 2) and readable content = length x the text's intrinsic legibility (real words, function-word use, little repetition) instead of a distinct-token share; generated sites retell the real news corpus (rich/thin/offtopic), spam stays keyword lists; willingness to pay depends on the individual's income and the product page's relevance",
  "id": "DEF-B-6",
- "notes": "registered by workstream P (wave 3): the B_population audit JSON was committed after the register was opened; whether the wave-2a population/semantic merge resolved it is for CORE-POP/CORE-SEM to show with gate evidence",
+ "notes": "registered by workstream P (wave 3); remaining: the reader model is plausible, unvalidated (no fitted model of page quality); usefulness labels of generated sites (B.4) still come from the generator's behaviour",
  "owner": "B, D (CORE-SEM)",
+ "regression_tests": "tests/test_v5_population_core.py::test_reader_model_does_not_reward_keyword_stuffing",
  "requirements": [
   "SP-4.0",
   "D.1"
@@ -2636,7 +2646,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/B_population.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Content judgement is a closed 160-word bag-of-words x length/distinct-token score: a meaningless word-salad of topic words scored as well as a 'rich' article site (utility 0.099 vs 0.090, 1-day return 0.21 vs 0.18) and an agent's thin site equalled its rich site (0.152 vs 0.147)."
 }
 ```
