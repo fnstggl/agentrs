@@ -6,7 +6,7 @@
    "id": "L1-A-ppo_rnn-viability-v1",
    "acceptance": "L1",
    "track": "A",
-   "status": "REGISTERED (not yet run)",
+   "status": "COMPROMISED (recorded before any sealed result was read) - superseded by L1-A2 for the acceptance decision",
    "hypothesis": "A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or language, trained only from its own experience of the declared viability signal in generated admitted worlds, acquires elementary control: on SEALED evaluation worlds never used in training it acquires more energy per agent-episode AND survives longer than (a) a uniform random policy and (b) the same network frozen at its random initialisation, under a matched experience budget.",
    "signal": {
     "mode": "viability",
@@ -327,6 +327,19 @@
    "lead_notes": [
     "The WAIT-only Track D diagnostic shows that survival alone can be gained by inaction; L1 therefore needs BOTH co-primary metrics. A survival-only gain is reported as a weak, degenerate form of control, not as L1 passing.",
     "Pilots (1 seed, ~3.1M agent-steps): ent 0.01 and gamma 0.999 collapsed to WAIT (survival 300, energy acquired 0); ent 0.05 avoided the collapse (survival 201, energy acquired 1.92 vs random 1.44, CI including 0). Hyperparameters fixed from pilots on training/pilot-validation worlds only; the sealed set was never used."
+   ],
+   "amendments": [
+    {
+     "at": "2026-12-06T04:57:31+00:00",
+     "by": "technical lead",
+     "source": "independent review crucible6/docs/reviews/M1_REVIEW.md (c6/r b866a2381), findings R-L1-1, R-L1-2, R-L1-3",
+     "findings": [
+      "R-L1-1 critical: co-primary metric ep_energy_in (sum of positive per-tick energy changes) is gameable by cycling a reaction and its reverse with REACT; an observation-only reflex policy beats random/frozen on all four registered tests while dying in 100% of worlds (training-world demonstration by the reviewer, sealed set untouched)",
+      "R-L1-3 critical: the sealed evaluation pool was computed inside the training process (salt in its environment) and cached in plaintext in the shared pool directory; no evidence the learner read it, but the seal is broken",
+      "R-L1-2 high: decision rule has no minimum effect, no gating against the WAIT-only inaction baseline, and ignores learner-seed variation"
+     ],
+     "consequence": "L1-A runs are allowed to finish (training used only training worlds and the viability reward, which is not gameable: cycling costs energy). Their registered read-out will be reported, labelled compromised. The acceptance decision for L1 moves to L1-A2: the trained checkpoints and controls re-scored by an evaluator-role procedure on a FRESH sealed set (new salt never present in any training process) with corrected metrics and a stricter rule, registered before scoring."
+    }
    ]
   }
  ]

@@ -334,15 +334,17 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions):
     return _step_impl(cfg, params, state, actions)
 
 
-AUTO_CHUNK_CELLS = 4096     # chunk="auto": about this many grid cells per world group (1 world at 64x64, 4 at 32x32)
+AUTO_CHUNK_CELLS = 4096     # chunk="auto" with several XLA devices: ~this many cells per world group (1 world at 64x64)
 
 
 def _chunk_size(B: int, chunk, cfg: WorldConfig) -> int:
-    """Worlds per sequential group: the largest divisor of B that is <= chunk ("auto": AUTO_CHUNK_CELLS // (H * W);
-    None or >= B: no chunking). Chunking never changes results (worlds are independent); it keeps each group's
-    working set in cache, which measured 2-2.6x faster at large B (bench/results)."""
+    """Worlds per sequential group: the largest divisor of B that is <= chunk; None or >= B: no chunking.
+    "auto": no chunking on a single XLA device (XLA spreads each large op over its threads; measured chunking 1.4-2x
+    slower there), AUTO_CHUNK_CELLS // (H * W) worlds per group when several host devices share the cores (about one
+    core per device; measured up to 2.5x faster at B=1024, neutral at small B; bench/results/jaxb_20261206_run2.json).
+    Chunking never changes results (worlds are independent)."""
     if chunk == "auto":
-        chunk = max(1, AUTO_CHUNK_CELLS // (cfg.height * cfg.width))
+        chunk = None if jax.device_count() == 1 else max(1, AUTO_CHUNK_CELLS // (cfg.height * cfg.width))
     if chunk is None or chunk >= B:
         return B
     c = max(1, int(chunk))

@@ -21,10 +21,38 @@ evidence, fix commit and regression test when fixed.
   a root-owned copy of a self-contained client SDK (+ two control modules), a filtered site-packages view, and the
   host refuses to start if any jail path would expose the package or the repo.
 
-### C6-REC-3 (high, open): research/v5/hosted.HostedLearner jail still exposes the whole source tree
+### C6-REC-3 (high, FIXED): research/v5/hosted.HostedLearner jail still exposed the whole source tree
 * area: legacy isolation, crucible/src/crucible/research/v5/hosted.py (same pattern as C6-REC-2)
-* owner: WS-O (next)
+* fixed: d2d8438b9 on feat/crucible-5-recovered (DEF-O-32): shared SDK-only learner jail, one uid per hosted learner
 
-### C6-REC-4 (high, open): experience.remote.evaluate runs the learner unjailed as the evaluator's uid
+### C6-REC-4 (high, FIXED): experience.remote.evaluate ran the learner unjailed as the evaluator's uid
 * area: legacy isolation, crucible/src/crucible/experience/remote.py
-* owner: WS-O (next); Crucible 6 must not inherit this (ISOLATION_DESIGN.md)
+* fixed: d2d8438b9 on feat/crucible-5-recovered (DEF-O-33): learner runs in LearnerHost under a separate uid; fails closed
+  without the jail; before the fix the learner read the sealed salt and 529 /proc entries, after: none
+
+### C6-L1-1 (critical, open): L1 energy metric gameable by reaction/reverse cycling (review R-L1-1)
+* area: evaluation (crucible6/scripts/l1_*.py metric ep_energy_in)
+* summary: summing only positive per-tick energy changes rewards cycling A+B <-> C with REACT (+d, -d) while net
+  energy falls; an observation-only reflex passes all four L1-A tests and dies in 100% of worlds.
+* fix: L1-A2 metric = net chemical energy acquired (signed sum of the agent's own reaction energy), survival gated
+  against the WAIT-only baseline, preregistered minimum effects, seed-level variation in the bootstrap. Owner: L1-A2 evaluator.
+
+### C6-L1-2 (critical, open): sealed evaluation set computed in the training process and cached in plaintext (R-L1-3)
+* area: evaluation / isolation (l1_run.py, /workspace/crucible6-runs/pools)
+* fix: sealed pools are generated only by an evaluator-role procedure from a salt never present in a training
+  process, stored under /root/.crucible6_sealed (all processes are root today, so this is procedural until the
+  separate-uid design D6-13 is implemented); L1-A2 uses a fresh salt.
+
+### C6-E6-1 (high, open): E6 "structural novelty" was a fingerprint artefact (R-E6-1)
+* area: generator (gen) / acceptance E6
+* summary: default and out-of-distribution budgets share the same 14 reaction shapes (each side <= 2 units); the
+  fingerprint calls 48-61% of same-budget worlds "unseen". Genuine structural novelty needs the typed law-expression
+  language of MASTER_SPEC Part 6 (not built). E6 is NOT established; owner: M2 contract (law language) + WS-N.
+
+### C6-K-1..3 (medium, open): run-store bugs (review)
+* concurrent `init` at the same timestamp can overwrite a manifest; a corrupt blob is not repaired by re-checkpointing
+  the same state; a parent's resume fallback can delete history a fork depends on. Owner: WS-B.
+
+### C6-M-1 (medium, open): jaxb chunk='auto' halves single-device throughput; the cited 2-2.6x results were not committed. Owner: WS-M.
+
+### C6-REACT-1 (medium, open): REACT applies the first matching reaction; pre-empts 17.6% of exothermic reactions counted usable by admission; 70% need two different carried species. To be addressed in contract v2 (reaction choice) — owner: lead/architect.

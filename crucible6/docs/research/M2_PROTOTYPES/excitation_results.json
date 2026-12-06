@@ -1,0 +1,288 @@
+{
+ "build": {
+  "ticks": 743,
+  "elementary_actions": 743,
+  "builder_energy_spent": 2343,
+  "cells": 74,
+  "bond_units": 138,
+  "artifacts": 5,
+  "invariant_failures": 0
+ },
+ "params": {
+  "seed": "7",
+  "bond_threshold": 4,
+  "bond_melt_heat": 300,
+  "ex_min": 3,
+  "ih_min": 3,
+  "ex_threshold": 2,
+  "ex_refractory": 2,
+  "ex_energy": 2,
+  "ex_fire_heat": 250,
+  "econd_min": 99
+ },
+ "wire": {
+  "excited_ticks": {
+   "(2, 2)": [
+    0
+   ],
+   "(2, 3)": [
+    1
+   ],
+   "(2, 4)": [
+    2
+   ],
+   "(2, 5)": [
+    3
+   ],
+   "(2, 6)": [
+    4
+   ],
+   "(2, 7)": [
+    5
+   ],
+   "(2, 8)": [
+    6
+   ],
+   "(2, 9)": [
+    7
+   ],
+   "(2, 10)": [
+    8
+   ],
+   "(2, 11)": [
+    9
+   ]
+  },
+  "speed_cells_per_tick": 1.0,
+  "single_pulse_unidirectional": true,
+  "invariant_failures": 0
+ },
+ "gates": {
+  "AND": {
+   "truth_table_out": {
+    "00": 0,
+    "01": 0,
+    "10": 0,
+    "11": 1
+   },
+   "expected": {
+    "00": 0,
+    "01": 0,
+    "10": 0,
+    "11": 1
+   },
+   "correct": true
+  },
+  "OR": {
+   "truth_table_out": {
+    "00": 0,
+    "01": 1,
+    "10": 1,
+    "11": 1
+   },
+   "expected": {
+    "00": 0,
+    "01": 1,
+    "10": 1,
+    "11": 1
+   },
+   "correct": true
+  },
+  "ANDNOT": {
+   "truth_table_out": {
+    "00": 0,
+    "01": 0,
+    "10": 1,
+    "11": 0
+   },
+   "expected": {
+    "00": 0,
+    "01": 0,
+    "10": 1,
+    "11": 0
+   },
+   "correct": true
+  }
+ },
+ "latch": {
+  "ex_refractory_1": {
+   "out_pulses_before_set_0_10": 0,
+   "out_pulses_after_set_10_50": 7,
+   "out_pulses_after_reset_62_80": 0,
+   "out_pulses_after_set_80_120": 7,
+   "out_pulses_after_reset_132_150": 0,
+   "out_excited_ticks": [
+    22,
+    26,
+    30,
+    34,
+    38,
+    42,
+    46,
+    50,
+    54,
+    58,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128
+   ],
+   "set_at": [
+    10,
+    80
+   ],
+   "reset_at": [
+    50,
+    120
+   ],
+   "period": 4,
+   "invariant_failures": 0,
+   "reset_kills_ring_at_all_8_offsets": true,
+   "reset_by_offset": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true
+   },
+   "latch_works": true
+  },
+  "ex_refractory_2": {
+   "out_pulses_before_set_0_10": 0,
+   "out_pulses_after_set_10_50": 7,
+   "out_pulses_after_reset_62_80": 0,
+   "out_pulses_after_set_80_120": 7,
+   "out_pulses_after_reset_132_150": 0,
+   "out_excited_ticks": [
+    22,
+    26,
+    30,
+    34,
+    38,
+    42,
+    46,
+    50,
+    54,
+    58,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128
+   ],
+   "set_at": [
+    10,
+    80
+   ],
+   "reset_at": [
+    50,
+    120
+   ],
+   "period": 4,
+   "invariant_failures": 0,
+   "reset_kills_ring_at_all_8_offsets": true,
+   "reset_by_offset": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true
+   },
+   "latch_works": true
+  },
+  "ex_refractory_3": {
+   "out_pulses_before_set_0_10": 0,
+   "out_pulses_after_set_10_50": 1,
+   "out_pulses_after_reset_62_80": 0,
+   "out_pulses_after_set_80_120": 1,
+   "out_pulses_after_reset_132_150": 0,
+   "out_excited_ticks": [
+    22,
+    92
+   ],
+   "set_at": [
+    10,
+    80
+   ],
+   "reset_at": [
+    50,
+    120
+   ],
+   "period": null,
+   "invariant_failures": 0,
+   "reset_kills_ring_at_all_8_offsets": true,
+   "reset_by_offset": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true
+   },
+   "latch_works": false
+  }
+ },
+ "notes": "Latch geometry (2x2 ring + directional set + two-inhibitor reset) was designed for refractory period 2; other periods are run on the SAME built structure to show that the working geometry depends on a hidden, discoverable law (the ring must satisfy L >= r + 2 and the reset must cover the ring's recovery window).",
+ "artifacts_after_build": {
+  "1": {
+   "cells": 10,
+   "bond_units": 18,
+   "kind": "create",
+   "builders": {
+    "0": 18
+   }
+  },
+  "2": {
+   "cells": 14,
+   "bond_units": 24,
+   "kind": "create",
+   "builders": {
+    "0": 16
+   }
+  },
+  "4": {
+   "cells": 14,
+   "bond_units": 26,
+   "kind": "create",
+   "builders": {
+    "0": 18
+   }
+  },
+  "6": {
+   "cells": 14,
+   "bond_units": 25,
+   "kind": "create",
+   "builders": {
+    "0": 17
+   }
+  },
+  "8": {
+   "cells": 22,
+   "bond_units": 45,
+   "kind": "create",
+   "builders": {
+    "0": 21
+   }
+  }
+ },
+ "wall_s": 12.8
+}

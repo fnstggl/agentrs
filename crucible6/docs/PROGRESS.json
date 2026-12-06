@@ -1,7 +1,7 @@
 {
  "schema": "crucible6.progress/1",
  "note": "Durable orchestration state. A resumed session reads this first, then WORKSTREAMS.md, then docs/status/*.json. Update at every merge and milestone.",
- "project_status": "M0_IN_PROGRESS",
+ "project_status": "M1_IN_REVIEW_M2_IN_PROGRESS",
  "repository": {
   "remote": "https://github.com/fnstggl/agentrs",
   "recovered_branch": "feat/crucible-5-recovered",
@@ -14,7 +14,7 @@
   }
  },
  "constraints": [
-  "CPU cores 24-111 only (0-23 reserved for live CAM)",
+  "CPU: cores 0-23 reserved for live CAM and CPUs 56-79 are their hyperthread siblings: run heavy jobs only on 24-55 and 80-111 (lscpu -e verified 2026-12-06)",
   "no GPU use (0-1 live CAM, 2-3 CAM pool) until the owner grants one",
   "never touch feat/cam-* branches, /workspace/agentrs main checkout, CAM venvs or runs",
   "/workspace is NOT a persistent volume: push every coherent step"
@@ -78,28 +78,65 @@
      "merge": "a2c346d3e",
      "what": "observe/signal/VecEnv + Track A random/frozen/PPO-GRU + L1 scripts",
      "lead_verification": "169 passed/5 skipped on merged tree"
+    },
+    {
+     "branch": "c6/r",
+     "merge": "cdfba5209",
+     "what": "independent M1 review + adversarial tests (11 strict xfails = documented defects)",
+     "lead_verification": "184 passed / 5 skipped / 11 xfailed"
     }
    ],
    "running": [
-    "L1-A registered runs",
-    "WS-R skeptical M1 review (c6/r)",
-    "WS-N engineering acceptance evidence E1/E2/E6/E10/E12 (c6/n)",
-    "EL: RND intrinsic-motivation learner + proposed L1-B (c6/el)",
-    "architect: contract v2 draft for M2 (c6/arch)",
-    "WS-A Crucible 5 regression baseline (c6/a-baseline)",
-    "WS-O legacy jail fixes C6-REC-3/4 (c6/o-legacy)"
+    "L1-A training (to finish; re-scored by L1-A2)",
+    "L1-A2 corrected evaluator (c6/l1a2)",
+    "WS-N engineering evidence (c6/n)",
+    "EL RND learner + L1-B proposal (c6/el)",
+    "WS-A C5 baseline (c6/a-baseline)",
+    "B store bug fixes (c6/b)"
    ],
    "experiments": [
     {
      "id": "L1-A-ppo_rnn-viability-v1",
      "registered": "95f6d522f",
-     "status": "RUNNING",
+     "status": "RUNNING, marked COMPROMISED in the registry before any sealed result (decision moves to L1-A2)",
      "runs": [
       "/workspace/crucible6-runs/l1/L1A-reg-s012 (seeds 0-2, cores 24-39)",
       "/workspace/crucible6-runs/l1/L1A-reg-s34 (seeds 3-4, cores 40-55)"
      ],
      "pilot_finding": "plain PPO collapses to WAIT at ent 0.01 (survival by inaction, energy acquired 0); ent 0.05 avoids collapse but energy gain vs random not separable in 1-seed pilot"
     }
+   ],
+   "review_outcome": {
+    "critical": [
+     "C6-L1-1 L1 metric gameable (reaction/reverse cycling)",
+     "C6-L1-2 sealed set computed in training process and cached in plaintext"
+    ],
+    "high": [
+     "L1 rule weak (no min effect, no WAIT-only gate, seed variation ignored)",
+     "C6-E6-1 E6 novelty was a fingerprint artefact - E6 NOT established",
+     "no E criteria registered"
+    ],
+    "confirmed": [
+     "exact conservation",
+     "ref==jaxb in reachable range",
+     "integer deterministic transitions",
+     "observe never reads hidden params",
+     "frozen control exact",
+     "seed sets disjoint",
+     "kernel replay/resume robust"
+    ]
+   }
+  },
+  {
+   "id": "M2",
+   "title": "Construction and cumulative affordances",
+   "status": "IN_PROGRESS",
+   "contract": "INTERFACE_CONTRACTS_v2.md (D6-16, rulings L1-L15)",
+   "running": [
+    "CD: gen v2 + ref v2 (c6/cd)",
+    "M: jaxb v2 + chunk fix (c6/m)",
+    "D2: law-expression language v2.1 (c6/d2)",
+    "F: artifact tracker, removal probe, Track D builders for E3-E5 (c6/f)"
    ]
   }
  ],
