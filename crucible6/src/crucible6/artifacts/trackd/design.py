@@ -223,12 +223,14 @@ def _compositions(K: int, max_species: int = 2, max_units: int = 3):
 
 def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: int = 4, n_act: int = 10,
                 max_candidates: int = 400, idle_max: int | None = 0, min_gain: int = 4,
-                require_inert: bool = True) -> MachineDesign:
+                require_inert: bool = True, exclude_mobile: bool = False) -> MachineDesign:
     """Search wire materials (fewest units first), then excitation-sensitive reactions and chamber recipes, then an
     inert pile material, testing each by scratch simulation. A chamber qualifies when activation adds at least
     ``min_gain`` reactions over the idle run and (unless ``idle_max`` is None) the idle run has at most
     ``idle_max``. Without an inert material the design has ``inert_units = None`` (the scenario then uses only the
-    loose-matter placebo) unless ``require_inert``. Raises LookupError if no machine is found."""
+    loose-matter placebo) unless ``require_inert``. ``exclude_mobile`` (E5/v4): wire, chamber and inert materials
+    may not contain a mobile species (mobile units leak from unbonded cells before the agent can ATTACH them).
+    Raises LookupError if no machine is found."""
     P = backend.params
     sp = backend.spec
     K = sp.K
@@ -242,7 +244,10 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
     cat = np.asarray(P["rx_catalyst"], np.int64)
     reactants_any = set(int(k) for k in np.flatnonzero(reac.sum(0)))
     cap = int(backend.cfg.carry_cap)
+    mobile = {int(k) for k in np.flatnonzero(np.asarray(P["species_mobility"]) > 0)} if exclude_mobile else set()
     for wu in wires:
+        if set(wu) & mobile:
+            continue
         if tried["wire"] >= max_candidates:
             break
         if not bondable(P, wu, wu):
@@ -265,7 +270,7 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
                     cu[int(k)] = cu.get(int(k), 0) + sets * int(reac[r, k])
                 if cat[r] >= 0:
                     cu[int(cat[r])] = cu.get(int(cat[r]), 0) + 1
-                if sum(cu.values()) > cap or not (bondable(P, cu, cu) and bondable(P, wu, cu)):
+                if sum(cu.values()) > cap or not (bondable(P, cu, cu) and bondable(P, wu, cu)) or set(cu) & mobile:
                     continue
                 ok = False
                 for s2 in range(strength, bond_max + 1):   # the chamber's own threshold may need stronger bonds
@@ -279,7 +284,7 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
                     product = int(np.argmax(prod[r] - reac[r]))
                     for iu in sorted(_compositions(K, 1), key=lambda u: (sum(u.values()), sorted(u.items()))):
                         k = next(iter(iu))
-                        if k in reactants_any or k in wu or not bondable(P, iu, iu):
+                        if k in reactants_any or k in wu or k in mobile or not bondable(P, iu, iu):
                             continue
                         tried["inert"] += 1
                         it = inert_test(backend, state, layout, iu)

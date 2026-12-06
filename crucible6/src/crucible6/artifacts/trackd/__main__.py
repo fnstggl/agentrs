@@ -206,7 +206,8 @@ def run_generated_v4(seed: str, horizon: int, generator: str) -> dict:
     be = ref_backend(cfg, params)
     lay = info["layout"]
     try:
-        design = find_design(be, state, lay, idle_max=None, require_inert=True, max_candidates=200)
+        design = find_design(be, state, lay, idle_max=None, require_inert=True, max_candidates=200,
+                             exclude_mobile=True)
     except LookupError as e:
         return {"no_design": str(e), "world": {k: info[k] for k in ("variant", "setup", "generator", "chamber_heat")}}
     state, supply = add_supply(cfg, params, state, design, extra_inert_cells=len(lay.inert_region))
@@ -240,7 +241,7 @@ def main_e5v4(a, names) -> int:
         cfg, params, state, info = designed_world(v)
         be = ref_backend(cfg, params)
         lay = info.get("layout") or MachineLayout()
-        design = find_design(be, state, lay)
+        design = find_design(be, state, lay, exclude_mobile=True)
         res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=a.horizon,
                                    procedure="E5/v4")
         res["world"] = {"variant": v, "dev": bool(info.get("dev")), "setup": info["setup"],
