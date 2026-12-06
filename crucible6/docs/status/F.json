@@ -5,7 +5,7 @@
  "branch": "c6/f",
  "worktree": "/workspace/agentrs-wt-c6-f",
  "updated": "2026-12-06",
- "status": "E5_V4_PROPOSED_PENDING_REGISTRATION (E3/E4 confirmed with scope limits; E5 v1 rejected as recorded, v2 and v3 FAILED with valid runs)",
+ "status": "E5 PASSED under E5/v4 (valid run, pending independent review); E3/E4 confirmed with scope limits",
  "code_commit": "the c6/f commit that adds this version of F.json (git log -1 -- crucible6/docs/status/F.json); code measured = that commit",
  "merged_dependencies": [
   "feat/crucible-6-universe @ 8638aeefe (contract v2 adopted, rulings L1-L15)",
@@ -938,6 +938,39 @@
    "One construction across all designed variants (F-6), dev included.",
    "The heat margin is moderate: max chamber-site heat 91-93 vs activation 100 in dev (P3 asserts only up to the field's completion; P1 at both checkpoints catches any later thermal conversion).",
    "Generated-world construction under E5/v4's material rules is rare (0/9 dev seeds); E5g calibration (CD) remains the route to generated-world affordance."
+  ]
+ },
+ "evidence_E5v4": {
+  "record": "crucible6/evidence/E5v4.json (commit 828a566a4)",
+  "raw": "/workspace/crucible6-runs/acceptance/E5v4/20261206T071316Z-db901cb92/ (SHA256SUMS)",
+  "verdict": "PASS: E5v4.1-7 7/7; no structural or precondition assertion failed; generated (staged G1G3, pre-L17) 0/3 designs"
+ },
+ "notes_for_CD_E5g": {
+  "to": "workstream CD (E5g generator calibration, D6-19 target >= 50% of admitted generated v2 worlds)",
+  "what_the_track_d_designer_needs": {
+   "W immobile wire": "a cell composition over <= 2 species (1-3 units each), ALL species immobile (species_mobility 0), bondable to a copy of itself (2*aff >= bond_threshold), excitable (exv >= ex_min), not inhibitory (ihv < ih_min), per-cell threshold th <= bond_max (a bond can carry the pulse). Mobile units leak out of an unbonded cell before the agent can ATTACH it (generated seed 18, dev validation).",
+   "C gated chamber": "an excitation-sensitive reaction (rx_ex_drop > 0; with G1 an effective activation above the lit ambient heat) whose reactants AND catalyst are immobile, such that wire material + 6 sets of reactants (+1 catalyst) is bondable to itself and to the wire, excitable and th <= bond_max; plus G3's heat window on >= 2 adjacent warmed cells and no ambient consumer of its reactants. Products must not dissolve the chamber's bonds (aff stays >= threshold).",
+   "I inert structural material": "one species, immobile, bondable alone (2*aff(u units) >= bond_threshold for some u <= 3), NOT excitable (exv < ex_min), and NOT a reactant or catalyst of ANY reaction. E5/v4 builds its matched-placebo field (26 cells) from it; without it the E5/v4 procedure cannot run in that world.",
+   "materials budget": "E5/v4 needs ~9 wire-material units, 2 x (wire + 6 sets of reactants) for the chamber and ~31 inert units; Track D setup places supply piles, so obtainability by agents is not required for E5g (it is for L5)."
+  },
+  "measured_funnel": {
+   "worlds": "40 admitted G1G3 worlds (seeds 100-139; staged G1 view + G3-gated admission; 24x32, rock 0), law-level necessary conditions only (before any simulation)",
+   "raw": "/workspace/crucible6-runs/research/F-E5g-designer-funnel/20261206-c828a566a4/ (SHA256SUMS)",
+   "wire_any (ignoring mobility)": "40/40",
+   "W immobile wire": "25/40",
+   "C gated reaction with immobile reactants+catalyst": "22/40",
+   "C chamber law-compatible with an immobile wire": "14/40",
+   "I inert material (ignoring mobility)": "11/40",
+   "I inert immobile material": "8/40",
+   "W and C and I": "6/40 (15%): an UPPER bound on E5/v4 constructibility before heat-window and dynamics checks",
+   "why": "on average 5.35 of the 6 species are a reactant or catalyst of some reaction (K = 6, R = 8 leaves almost no reaction-free species), and 3.1 of 6 species are mobile (mobility drawn from {0, 0, 1, 2}); inert structural material is the binding constraint, then immobility."
+  },
+  "proposals": [
+   "N1 (inert structural species): guarantee at least one species that is bondable alone, not excitable, immobile and excluded from every reaction (e.g. a 'structural' species drawn by the v2 generator and excluded from the reaction-candidate draw in v2 worlds, or K raised to 8 for v2 budgets so reaction-free species occur naturally). Expected to lift I from 8/40 toward 40/40.",
+   "N2 (immobile structural materials): draw species_mobility = 0 for bondable species with high probability (e.g. 0.9; physically, glue-able matter is solid) and keep mobility for non-bondable species (products, fluids). Lifts W (25/40) and C (22/40).",
+   "N3 (G3 extension, admission): require, in addition to G3's window and no-ambient-consumer, that the gated reaction's reactants and catalyst are immobile and that some immobile wire composition plus 6 reactant sets is bondable and excitable (the C check above), and that N1's inert species exists. This makes admission equal to the law-level W and C and I conjunction, so the remaining E5g losses come only from heat windows and dynamics.",
+   "N4 (measurement): after N1-N3, run E5g with the E5/v4 code (python -m crucible6.artifacts.trackd --procedure E5v4 --variants none --generated-reported <seeds> --generator G1G3, or gen.e5g_sweep updated to procedure='E5/v4' and find_design(..., exclude_mobile=True, require_inert=True)) on >= 50 admitted seeds; the target is >= 50% meeting every E5/v4 criterion with all assertions and preconditions held.",
+   "Note: F's E5/v4 procedure requires the inert field; if CD prefers not to reserve a structural species, F can propose a v5 matched placebo built from loose non-reacting matter (exact size, strict) for generated worlds only -- but a bonded inert placebo is the stronger control."
   ]
  }
 }
