@@ -247,8 +247,8 @@ evidence, fix commit and regression test when fixed.
 ### C6-SCI-1 (medium, FIXED c6/n7 539b8caca, merged): one claim aborts the science freeze for all learners (R-E11v5-3)
 * valid-CRC claim with ~900 nested NOTs raises RecursionError out of ClaimLedger.add. Owner: WS-N. Blocks the E9 evidence run.
 * guard at the evaluator boundary (WS-O, c6/iso9; proposed E11/v6 C20): claims over 256 words or past 4,096 per
-  author are refused at intake, and a decoder failure refuses only that claim, so the freeze proceeds. WS-N's decoder
-  still recurses and needs its own fix.
+  author are refused at intake, and a decoder failure refuses only that claim, so the freeze proceeds. WS-N's own fix
+  (c6/n7) is merged; the outer bounds remain.
 ### C6-ISO-12 (medium, open): C18 covers exact copies of only 5/32 hidden keys (R-E11v5-4). Owner: WS-O (E11/v6 C18').
 * fix (WS-O, c6/iso9, pending review; proposed E11/v6 C18'):
   - a reset differential over all 32 keys (only profile_species_mask, declared, changes the reset observation);

@@ -522,8 +522,8 @@ class Cluster:
 
     def start_verifier(self, foundation: bytes, sealed=(), n_channels: int = 1, jail: bool = True, scope: str = "",
                        time_cap_s: float = 10.0, max_text: int = 1 << 22, reasons: bool = False,
-                       extra_env: dict | None = None, budget: dict | None = None,
-                       reload_cap_s: float = 60.0) -> tuple[Role, list]:
+                       extra_env: dict | None = None, registry_budget: dict | None = None,
+                       reload_cap_s: float = 60.0, learners=None) -> tuple[Role, list]:
         """The verifier role (E11/v5 C16): the formal kernel, its registry, anchor, foundation and sealed targets in an
         evaluator-side process with its own uid and private 0700 directory, reading only the crucible6 sources and
         the world modules (no learner code). Returns (role, submission-channel ends); a learner inherits an end and
@@ -547,8 +547,10 @@ class Cluster:
             b.close()
         rep = r.start_server("crucible6.iso.verifier:serve", {"s_fds": fds, "store": store, "scope": scope,
                                                                "time_cap_s": time_cap_s, "max_text": max_text,
-                                                               "reasons": reasons, "budget": budget or {},
-                                                               "reload_cap_s": reload_cap_s})
+                                                               "reasons": reasons,
+                                                               "registry_budget": registry_budget or {},
+                                                               "reload_cap_s": reload_cap_s,
+                                                               "learners": list(learners or [])})
         if not rep.get("ok"):
             raise RoleError(f"the verifier did not start serving: {rep}")
         r.info = rep

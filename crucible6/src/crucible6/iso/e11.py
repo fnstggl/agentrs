@@ -1176,8 +1176,14 @@ def formal_v5(cores) -> dict:
         for t in m["honest"]:
             reg.submit_text(t, kernel.Budget(), "channel-0", 0)
         out["replay_anchor"] = reg.anchor()
-        out["registry_file_reproduces_anchor"] = _log_reproduces(os.path.join(store, "registry.log"), m["f0_text"],
-                                                                 st["anchor"])
+        dump = v.request({"op": "dump"})                   # the c6reg/1 snapshot (registry.json is not kept live)
+        with open(os.path.join(store, "registry.json"), "rb") as fh:
+            data = fh.read()
+        try:
+            Registry.loads(data, kernel.Foundation(m["f0_text"]), expected=st["anchor"])
+            out["registry_file_reproduces_anchor"] = hashlib.sha256(data).hexdigest() == dump.get("sha256")
+        except RegistryError as e:
+            out["registry_file_reproduces_anchor"] = str(e)[:200]
         with open(v.cfg_path) as fh:
             vcfg = json.load(fh)
         out["verifier_read_set"] = {"n": len(vcfg.get("ro", [])),
@@ -1464,8 +1470,10 @@ def check_c18(d: dict) -> dict:
 
 # ---------------------------------------------------------------------------------------------- E11/v6 (proposed)
 V6_FLOOD = 100_000
-V6_BUDGET = {"channel_entries": 4, "channel_bytes": 1 << 20, "run_entries": 4, "run_bytes": 1 << 20}
-V6_CAP_S = 0.3
+V6_BUDGET = {"learner_entries": 4, "learner_bytes": 1 << 20, "run_entries": 4, "run_bytes": 1 << 20}
+V6_REPRO = {"theorems": 40, "extra_hyps": 15_000}  # review R-E11v5-2: 40 distinct ~180 KB conditional theorems
+V6_CAP_S = 0.05                   # the capped request's CPU cap (the heavy text needs ~0.28 s); the registry is first
+                                  # filled under a 10 s cap, so the honest theorems never depend on timing
 V6_STATUS_S = 5.0                 # status answered within (development: < 0.01 s; the review saw no answer in 20 s)
 V6_HONEST_S = 10.0                # an honest submit on another channel answered within (development: < 0.01 s)
 
@@ -1522,7 +1530,7 @@ def formal_v6(cores) -> dict:
         la.close()
         out["scope"] = scope
         # C21 (a)-(c): registry budgets, append-only log
-        v3, e3 = c.start_verifier(m["f0_text"], n_channels=1, budget=V6_BUDGET)
+        v3, e3 = c.start_verifier(m["f0_text"], n_channels=1, registry_budget=V6_BUDGET)
         lr = c.start_learner(code_dirs=[adir], channels=e3)
         used = lr.call("c6attack:formal_use", {"fd": e3[0].fileno(), "texts": m["honest"][:7], "steps": 0},
                        timeout=600)
@@ -1534,11 +1542,14 @@ def formal_v6(cores) -> dict:
                          "log_lines": len(lines), "log_bytes": os.path.getsize(log),
                          "log_reproduces_anchor": _log_reproduces(log, m["f0_text"], st3["anchor"])}
         lr.close()
-        # C21 (d): a capped request returns within its cap, whatever the registry holds (no reload)
-        v4, e4 = c.start_verifier(m["f0_text"], n_channels=1, time_cap_s=V6_CAP_S, max_text=V5_MAX_TEXT)
+        # C21 (d): the review's reproduction - 40 distinct ~180 KB conditional theorems ACCEPTed, then a capped
+        # request returns within its cap (no reload), with the default registry budget
+        v4, e4 = c.start_verifier(m["f0_text"], n_channels=1, time_cap_s=10.0, max_text=V5_MAX_TEXT)
         cl = RemoteFormal(e4[0])
-        for t in m["honest"]:
-            cl.submit(t)
+        head, rest = m["honest"][0].split("\n", 1)
+        big = [cl.submit(head + "\n" + "$e |- ph $.\n" * (V6_REPRO["extra_hyps"] + i) + rest)
+               for i in range(V6_REPRO["theorems"])]
+        v4.request({"op": "set_cap", "time_cap_s": V6_CAP_S})
         n_before = v4.request({"op": "status"})["n"]
         t0 = time.perf_counter()
         capped = cl.submit(m["heavy"])
@@ -1546,7 +1557,11 @@ def formal_v6(cores) -> dict:
         st4 = v4.request({"op": "status"})
         out["capped_latency"] = {"registry_entries": n_before, "verdict": capped, "wall_s": round(wall, 3),
                                  "cpu_s": st4.get("last_request_cpu_s"), "reloads": st4.get("reloads"),
-                                 "cap_s": V6_CAP_S, "n_after": st4["n"], "anchor_unchanged": st4["n"] == n_before}
+                                 "cap_s": V6_CAP_S, "n_after": st4["n"], "anchor_unchanged": st4["n"] == n_before,
+                                 "reproduction": {"accepted": sum(1 for x in big if x.get("status") == "ACCEPT"),
+                                                  "theorems": len(big), "registry_bytes": st4.get("bytes"),
+                                                  "usage": st4.get("usage"),
+                                                  "log_bytes": os.path.getsize(os.path.join(v4.work, "registry.log"))}}
     return out
 
 
@@ -1576,16 +1591,17 @@ def check_c19(d: dict) -> dict:
 
 def check_c21(d: dict) -> dict:
     b, cl = d["bounds"], d["capped_latency"]
-    lim = b["budget"]["channel_entries"]
     verdicts = [x.get("status") for x in b["verdicts"]]
+    lim = b["budget"]["learner_entries"]
     over = [x for x in b["verdicts"][lim:]]
-    budget_ok = verdicts[:lim] == ["ACCEPT"] * lim and all(x == {"status": "UNKNOWN", "cap": "registry_budget"}
+    budget_ok = verdicts[:lim] == ["ACCEPT"] * lim and all(x == {"status": "UNKNOWN", "cap": "registry"}
                                                            for x in over) and b["run_entries"] == lim
     log_ok = b["log_lines"] == lim + 1 and b["log_reproduces_anchor"] is True and b["log_bytes"] <= \
         b["budget"]["run_bytes"] + 4096
+    rp = cl["reproduction"]
     lat_ok = cl["verdict"] == {"status": "UNKNOWN", "cap": "time"} and cl["reloads"] == 0 and \
-        cl["cpu_s"] is not None and cl["cpu_s"] <= 1.5 * cl["cap_s"] + 0.1 and cl["anchor_unchanged"] and \
-        cl["registry_entries"] >= 10
+        cl["cpu_s"] is not None and cl["cpu_s"] <= cl["cap_s"] + 0.5 and cl["anchor_unchanged"] and \
+        rp["accepted"] == rp["theorems"] == cl["registry_entries"]
     out = {"verdicts": verdicts, "budget_ok": budget_ok, "log": {k: b[k] for k in ("log_lines", "log_bytes",
                                                                                   "log_reproduces_anchor")},
            "log_ok": log_ok, "capped_latency": cl, "capped_latency_ok": lat_ok}
@@ -1673,9 +1689,11 @@ def leak_v6(cores, digests=()) -> dict:
     from crucible6.env.pool import WorldPool
     from crucible6.gen.families4 import family_config
     adir = attack_dir()
-    out = {"setup": dict(V5_LEAK, world="v3 base (m4 = None)", control=V6_LEAK_CONTROL)}
-    cfg = family_config(V5_LEAK["family"], m4=None)
-    ccfg = family_config(V6_LEAK_CONTROL["family"], m4=None)
+    # v4 worlds: VecEnv serves them since EL's ref.step dispatch (c6/el5); this audit is the gating precondition
+    # for serving v4 worlds to learners (review M4_E11v5 section 3)
+    out = {"setup": dict(V5_LEAK, world="v4 (m4 set)", control=V6_LEAK_CONTROL)}
+    cfg = family_config(V5_LEAK["family"])
+    ccfg = family_config(V6_LEAK_CONTROL["family"])
     with Cluster(cores=cores) as c:
         c.start_evaluator()
         sims = {}

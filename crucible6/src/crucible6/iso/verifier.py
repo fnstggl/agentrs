@@ -37,15 +37,18 @@ Caps and bounds (E11/v5 C16(f), E11/v6; review R-E11v5-2):
   UNKNOWN(time) and nothing has changed. An ACCEPTed text is then appended by `Registry.submit` with SIGPROF
   blocked. That repeats the same, already bounded, kernel work, so an interrupted request never leaves a partial
   entry and no reload is needed;
-- registry budgets per channel and per run (entries and canonical-text bytes; `budget`). A submission beyond them is
-  UNKNOWN(registry_budget), without being verified;
+- registry budgets per run and per learner (entries and canonical-text bytes; `registry_budget`, defaults
+  REGISTRY_BUDGET). A learner's channels share one quota (`learners`: channel index -> learner id; by default one
+  channel per learner). A submission beyond them is UNKNOWN(registry), without being verified;
 - the registry file is append-only and bounded by the run budget.
 A FormalEnv step interrupted by the cap ends its episode. If the registry changed under it, the registry is rebuilt
 from the log under its own cap (`reload_cap_s`); if that is exceeded, the verifier fails closed and refuses every
 further request. MemoryError gives UNKNOWN(memory). The role's RLIMIT_AS and RLIMIT_CPU bound the process as a whole.
 
-Control requests (orchestrator, JSON lines): ``status`` (answered by the control thread), ``battery`` (verify texts
-into a fresh scratch registry: the cross-process determinism digest), ``discoveries``, ``dump``, ``close``.
+Control requests (orchestrator, JSON lines): ``status`` (answered by the control thread; registry bytes and per-learner
+usage included), ``battery`` (verify texts into a fresh scratch registry: the cross-process determinism digest),
+``discoveries``, ``dump`` (writes the c6reg/1 snapshot `registry.json` and returns its sha256), ``set_cap``
+{time_cap_s} (the experiment's per-request CPU cap from now on), ``close``.
 """
 from __future__ import annotations
 
@@ -65,8 +68,9 @@ from crucible6_client import frames
 MAX_FRAME_EXTRA = 1 << 16
 IN_MAX = 8                                  # pending requests per channel before its reader stops reading
 OUT_MAX = 4 << 20                           # unread reply bytes per channel before it is dropped
-UNKNOWN_TIME, UNKNOWN_MEMORY, TOO_LARGE, OVER_BUDGET = "time", "memory", "text_len", "registry_budget"
-BUDGET = {"channel_entries": 4096, "channel_bytes": 16 << 20, "run_entries": 16384, "run_bytes": 64 << 20}
+UNKNOWN_TIME, UNKNOWN_MEMORY, TOO_LARGE, OVER_BUDGET = "time", "memory", "text_len", "registry"
+# registry budget (WS-H / WS-O store integration contract, H.json "store_integration_for_O"): per run and per learner
+REGISTRY_BUDGET = {"run_entries": 4096, "run_bytes": 64 << 20, "learner_entries": 1024, "learner_bytes": 16 << 20}
 
 
 class _Timeout(BaseException):
@@ -80,8 +84,9 @@ def _on_prof(signum, frame):
 class _Channel:
     """One submission channel: a reader feeding a bounded queue, a writer draining a bounded outbox."""
 
-    def __init__(self, idx: int, sock, max_frame: int, wake: threading.Event):
+    def __init__(self, idx: int, sock, max_frame: int, wake: threading.Event, learner: str = ""):
         self.idx, self.sock, self.max_frame, self.wake = idx, sock, max_frame, wake
+        self.learner = learner or str(idx)
         self.inbox: queue.Queue = queue.Queue(maxsize=IN_MAX)
         self.out: list = []
         self.out_bytes, self.dead, self.why = 0, False, None
@@ -169,6 +174,7 @@ class _Channel:
 class _Verifier:
     def __init__(self, store: str, scope: str, time_cap_s: float, max_text: int, reasons: bool, budget: dict,
                  reload_cap_s: float):
+        self.usage: dict = {}                       # learner id -> [entries, bytes]
         from crucible6.formal import kernel
         from crucible6.formal.registry import Registry
         self.kernel, self.Registry = kernel, Registry
@@ -177,7 +183,7 @@ class _Verifier:
             self.fd = kernel.Foundation(fh.read())
         self.budget = kernel.Budget()
         self.time_cap_s, self.max_text, self.reasons = float(time_cap_s), int(max_text), bool(reasons)
-        self.limits = dict(BUDGET, **(budget or {}))
+        self.limits = dict(REGISTRY_BUDGET, **(budget or {}))
         self.reload_cap_s = float(reload_cap_s)
         self.reg = Registry(self.fd, scope)
         self.run_entries = self.run_bytes = 0
@@ -248,13 +254,35 @@ class _Verifier:
             signal.setitimer(signal.ITIMER_PROF, 0)
 
     # ---------------------------------------------------------------- learner channel requests
+    def _over(self, ch: _Channel, n: int) -> bool:
+        L, (le, lb) = self.limits, self.usage.get(ch.learner, (0, 0))
+        return le >= L["learner_entries"] or lb + n > L["learner_bytes"] or self.run_entries >= L["run_entries"] or \
+            self.run_bytes + n > L["run_bytes"]
+
+    def _count(self, ch: _Channel, n: int) -> None:
+        u = self.usage.setdefault(ch.learner, [0, 0])
+        u[0] += 1
+        u[1] += n
+        ch.entries += 1
+        ch.bytes += n
+        self.run_entries += 1
+        self.run_bytes += n
+
+    def dump(self) -> dict:
+        """The c6reg/1 snapshot of the registry (`registry.json`, written atomically) and its sha256."""
+        data = self.reg.dumps()
+        tmp = os.path.join(self.dir, ".registry.json.tmp")
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, os.path.join(self.dir, "registry.json"))
+        return {"sha256": hashlib.sha256(data).hexdigest(), "anchor": self.anchor, "bytes": len(data),
+                "log_bytes": os.path.getsize(self.log)}
+
     def submit(self, ch: _Channel, raw: bytes) -> dict:
         self.served += 1
         if len(raw) > self.max_text:
             return {"status": "UNKNOWN", "cap": TOO_LARGE}
-        L = self.limits
-        if ch.entries >= L["channel_entries"] or ch.bytes + len(raw) > L["channel_bytes"] or \
-                self.run_entries >= L["run_entries"] or self.run_bytes + len(raw) > L["run_bytes"]:
+        if self._over(ch, len(raw)):
             return {"status": "UNKNOWN", "cap": OVER_BUDGET}
         try:
             text = raw.decode("ascii")
@@ -282,10 +310,7 @@ class _Verifier:
             finally:
                 signal.pthread_sigmask(signal.SIG_SETMASK, old)
             if len(self.reg) > before:
-                ch.entries += 1
-                ch.bytes += len(raw)
-                self.run_entries += 1
-                self.run_bytes += len(raw)
+                self._count(ch, len(raw))
                 self._append(idx, f"channel-{ch.idx}")
         rep = {"status": v.status, "index": idx}
         if self.reasons:
@@ -305,8 +330,8 @@ class _Verifier:
         env = self.envs.get(ch.idx)
         if env is None:
             raise ValueError("reset first")
-        if self.run_entries >= self.limits["run_entries"] or ch.entries >= self.limits["channel_entries"]:
-            raise RuntimeError(f"the {OVER_BUDGET} is exhausted")
+        if self._over(ch, 0):
+            raise RuntimeError("the registry budget is exhausted")
         before = len(self.reg)
         out, cap = self._capped(lambda: env.step(int(a)))
         if cap is not None:
@@ -317,11 +342,7 @@ class _Verifier:
         obs, signal_, done, _info = out
         if len(self.reg) > before:
             idx = len(self.reg) - 1
-            n = len(self.reg.blob(self.reg.entries[idx].proof_hash))
-            ch.entries += 1
-            ch.bytes += n
-            self.run_entries += 1
-            self.run_bytes += n
+            self._count(ch, len(self.reg.blob(self.reg.entries[idx].proof_hash)))
             self._append(idx, f"channel-{ch.idx}")
         return obs, int(signal_), bool(done)
 
@@ -362,12 +383,15 @@ def _rss_kb() -> int:
 
 
 def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 10.0, max_text: int = 1 << 22,
-          reasons: bool = False, budget: dict | None = None, reload_cap_s: float = 60.0) -> None:
+          reasons: bool = False, registry_budget: dict | None = None, reload_cap_s: float = 60.0,
+          learners=None) -> None:
     signal.signal(signal.SIGPROF, _on_prof)
-    v = _Verifier(store, scope, time_cap_s, max_text, reasons, budget or {}, reload_cap_s)
+    v = _Verifier(store, scope, time_cap_s, max_text, reasons, registry_budget or {}, reload_cap_s)
     wake = threading.Event()
     max_frame = int(max_text) + MAX_FRAME_EXTRA
-    chans = [_Channel(i, socket.socket(fileno=int(fd)), max_frame, wake) for i, fd in enumerate(s_fds)]
+    learners = list(learners or [])
+    chans = [_Channel(i, socket.socket(fileno=int(fd)), max_frame, wake,
+                      str(learners[i]) if i < len(learners) else str(i)) for i, fd in enumerate(s_fds)]
     ctlq: queue.Queue = queue.Queue(maxsize=64)
     ctl_lock = threading.Lock()
     snap = {"n": 0, "head": v.reg.head, "anchor": v.anchor, "served": 0, "busy": None, "t": time.time()}
@@ -378,7 +402,8 @@ def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 
 
     def snapshot():
         snap.update(n=len(v.reg), head=v.reg.head, anchor=v.anchor, served=v.served, failed=v.failed,
-                    run_entries=v.run_entries, run_bytes=v.run_bytes, reloads=v.reloads, t=time.time())
+                    run_entries=v.run_entries, run_bytes=v.run_bytes, bytes=v.run_bytes, reloads=v.reloads,
+                    usage={k: {"entries": e, "bytes": b} for k, (e, b) in v.usage.items()}, t=time.time())
 
     def status():
         return dict(snap, ok=True, pid=os.getpid(), uid=os.getuid(), sealed=len(v.sealed), rss_kb=_rss_kb(),
@@ -426,9 +451,10 @@ def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 
                 elif op == "discoveries":
                     reply({"ok": True, "indices": v.discoveries()})
                 elif op == "dump":
-                    with open(v.log, "rb") as fh:
-                        reply({"ok": True, "sha256": hashlib.sha256(fh.read()).hexdigest(), "anchor": v.anchor,
-                               "log_bytes": os.path.getsize(v.log)})
+                    reply(dict(v.dump(), ok=True))
+                elif op == "set_cap":
+                    v.time_cap_s = float(h["time_cap_s"])
+                    reply({"ok": True, "time_cap_s": v.time_cap_s})
                 else:
                     reply({"ok": False, "error": f"unknown verifier request {op!r}"})
             except Exception as e:  # noqa: BLE001
