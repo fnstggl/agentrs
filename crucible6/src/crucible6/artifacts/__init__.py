@@ -11,6 +11,10 @@ exists. This package only reads states and events.
   acceptance E5);
 * ``lineage``   -- dependency edges and depth, reuse, lineage JSONL and tracker checkpoints (6.5, 6.6);
 * ``backends``  -- the world + transition the system runs on (ref; the M2 prototype for development only);
+* ``recordbook`` -- v4 records as artifacts: author (INSCRIBE) and reader (READ) attribution, motion with matter,
+  destruction (contract v4 3.5, 3.8); kept in ``TrackerState.book``;
+* ``claimstrip`` -- the E9 claim-strip helper: c6claim/1 claims decoded from bonded record strips or dictated symbol
+  streams through ``evalx.science``'s parser (never raises; MALFORMED) (contract v4 6.1-6.2, N17);
 * ``trackd``    -- Track D (scripted, privileged, DIAGNOSTIC) construction controllers that show the world PERMITS
   construction (E3/E4/E5). Track D output is never evidence that a learner invents (MASTER_SPEC Parts 16, 18, 25).
 """
@@ -23,3 +27,4 @@ from .probe import loose_matter_placebo, probe_with_controls, removal, run_branc
 from .lineage import (LineageLog, dependency_edges, depth, evaluate_dependencies, reuse_events,  # noqa: F401
                       reuse_summary, track_store)
 from .backends import Backend, prototype_backend, ref_backend, ref_v2_available, store_backend  # noqa: F401
+from . import claimstrip, recordbook  # noqa: F401  (v4: records as artifacts; the E9 claim-strip helper)
