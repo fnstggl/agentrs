@@ -368,13 +368,54 @@ def obs_grid_channels(cfg: WorldConfig) -> list[str]:
     m2 = getattr(cfg, "m2", None)
     if m2 is not None:                           # INTERFACE_CONTRACTS_v2 section 5 (appended)
         out += ["bond_fwd", "bond_right", "excited", "refractory"] + [f"mark_{v}" for v in range(1, m2.n_marks + 1)]
+    m3 = getattr(cfg, "m3", None)
+    if m3 is not None:                           # INTERFACE_CONTRACTS_v3 section 4.2 (appended; EL-V3-1, M15)
+        msg = ([f"msg_{b}_{s}" for b in range(int(m3.bandwidth)) for s in range(S)] if m3.channel == "parallel"
+               else [])
+        out += ["unseen"] + msg + ["assay"]
     return out
 
 
+OBS_QUADRANTS = ("ahead", "right", "behind", "left")       # contract v3 4.2 heard_{q}_{b}_{s}
+
+
+def obs_hear_far(cfg: WorldConfig) -> bool:
+    """M3Config.hear_far (a world setting, M14 erratum): "auto" -> on iff comm_range == -1 or > view // 2."""
+    m3 = getattr(cfg, "m3", None)
+    if m3 is None:
+        return False
+    h = m3.hear_far
+    if h == "auto":
+        return m3.comm_range == -1 or m3.comm_range > cfg.view // 2
+    if h in ("on", True):
+        return True
+    if h in ("off", False):
+        return False
+    raise ValueError(f"M3Config.hear_far must be 'auto', 'on' or 'off', got {h!r}")
+
+
+def obs_bandwidth(cfg: WorldConfig) -> int:
+    """B_obs of the v3 vec fields heard_* / own_utter_*: the parallel bandwidth B, or 1 in emit mode (M15)."""
+    m3 = getattr(cfg, "m3", None)
+    if m3 is None:
+        return 0
+    return int(m3.bandwidth) if m3.channel == "parallel" else 1
+
+
 def obs_vec_fields(cfg: WorldConfig) -> list[str]:
-    K = cfg.chemistry.n_species
-    return (["energy", "denergy", "last_ok", "heat_here", "carry_total"] + [f"carry_{k}" for k in range(K)] +
-            [f"last_action_{a}" for a in range(n_actions(cfg))])
+    K, S = cfg.chemistry.n_species, cfg.n_symbols
+    out = (["energy", "denergy", "last_ok", "heat_here", "carry_total"] + [f"carry_{k}" for k in range(K)] +
+           [f"last_action_{a}" for a in range(n_actions(cfg))])
+    m3 = getattr(cfg, "m3", None)
+    if m3 is not None:                           # INTERFACE_CONTRACTS_v3 section 4.2 (appended; EL-V3-1, M15)
+        Bo = obs_bandwidth(cfg)
+        out += [f"compass_{d}" for d in range(4)]
+        if obs_hear_far(cfg):
+            out += [f"heard_{q}_{b}_{s}" for q in OBS_QUADRANTS for b in range(Bo) for s in range(S)]
+        out += [f"own_utter_{b}_{s}" for b in range(Bo) for s in range(S)] + ["recv_energy", "recv_units"]
+        if m3.obs_profile_id:
+            out += [f"profile_{p}" for p in range(len(m3.profiles))]
+    return out
 
 
 def obs_shapes(cfg: WorldConfig) -> dict:

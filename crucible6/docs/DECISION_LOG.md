@@ -231,3 +231,15 @@ before either observation implementation was compared on E7 seeds.
 is the world-level M3Config.hear_far (contract section 2 table). The text now says so; the E7 oracle (c6/n
 12053623a) and jaxb.observe_v3 already use the world-level rule.
 
+## D6-28 Ruling M15 (emit-mode observation) and the v3 observation layout in schema (2026-12-06)
+The reference env.observe v3 (EL, c6/el3 367542c2e, written without reading jaxb) and jaxb.observe_v3 (M) were
+compared by the lead on played states of four v3 configurations (default; B=3 with radius-1 profiles and M14 cases;
+unlimited range with compass, assay, drawn species masks and switched-off groups; emit control), 2 worlds x 60
+ticks each, under the registered E7v2.C9 rule. The three parallel configurations agree on every channel and field
+at every tick. The emit control disagreed: EL applies delivery to agent_signal frames (signal_s shows delivered
+frames only; own signal in own_utter_0_s); M showed v1/v2 signals unfiltered and no own_utter. **Ruling M15: EL's
+reading**, because M13 already defines emit-mode heard_count by delivery, and the parallel channel shows the own
+utterance only in own_utter; a control must differ from the treatment only in the channel mechanism (action slot vs
+parallel), not in what can be heard. WS-M changes observe_v3's emit path. EL-V3-1 applied: schema.obs_grid_channels /
+obs_vec_fields append the v3 names (section 4.2 order), with schema.obs_hear_far and schema.obs_bandwidth.
+
