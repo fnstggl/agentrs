@@ -513,7 +513,7 @@ class RunStore:
             lo = int(par["tick"]) if par else (int(ck[0]["tick"]) if ck else 0)
             out.append((rid, lo, hi))
             if par:
-                rid, hi = par["run_id"], int(par["tick"])
+                rid, hi = par["run_id"], (int(par["tick"]) if hi is None else min(hi, int(par["tick"])))
             else:
                 rid = None
         return out
