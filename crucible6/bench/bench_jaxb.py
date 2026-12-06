@@ -57,16 +57,27 @@ for _a in (4, 16, 64):
     # v4 (M4): the v3 world plus the experiment interface with its defaults (MEASURE, records L_rec = 16, speech
     # FIFO); uniform actions now include MEASURE(q) / INSCRIBE / READ / VERIFY
     CONFIGS[f"v4_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True)
+    # the same v4 world driven by uniform actions over the v3 ids only (the v3 workload's action mix, e.g. the same
+    # PUSH rate): isolates the cost of carrying the v4 machinery (records in the PUSH windows, FIFO) from the mix
+    CONFIGS[f"v4v3ids_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True,
+                                           v3_ids=True)
 V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
 
 
 def make_cfg(name):
     from crucible6.jaxb import m2spec, m3spec, m4spec
     kw = dict(CONFIGS[name])
+    kw.pop("v3_ids", None)
     m2 = m2spec.M2Config() if kw.pop("m2", False) else None
     m3 = m3spec.M3Config() if kw.pop("m3", False) else None
     m4 = m4spec.M4Config() if kw.pop("m4", False) else None
     return m4spec.make_cfg(m2=m2, m3=m3, m4=m4, **kw)
+
+
+def n_action_ids(cfg_name, cfg) -> int:
+    """Uniform actions are drawn over [0, n): every id of the world, or only the v3 ids for v4v3ids configs."""
+    from crucible6 import schema
+    return schema.v3_n_actions(cfg) if CONFIGS[cfg_name].get("v3_ids") else schema.n_actions(cfg)
 
 
 def make_world(cfg, seed):
@@ -142,7 +153,7 @@ def child(args) -> None:
             Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
             rng = np.random.default_rng(B)
             from crucible6.jaxb import m3spec
-            acts = rng.integers(0, m3spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
+            acts = rng.integers(0, n_action_ids(cfg_name, cfg), (T, B, cfg.n_agents)).astype(np.int32)
             Bw = m3spec.bandwidth(cfg)
             utt = (rng.integers(0, cfg.n_symbols + 1, (T, B, cfg.n_agents, Bw)).astype(np.int32) if Bw else None)
 
@@ -250,7 +261,7 @@ def child_ref(args) -> None:
         for j in range(3):
             p, s = make_world(cfg, 7000 + j)
             from crucible6.jaxb import m3spec
-            acts = np.random.default_rng(j).integers(0, m3spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
+            acts = np.random.default_rng(j).integers(0, n_action_ids(cfg_name, cfg), (n, cfg.n_agents)).astype(np.int32)
             Bw = m3spec.bandwidth(cfg)
             utt = np.random.default_rng(j).integers(0, cfg.n_symbols + 1, (n, cfg.n_agents, Bw)).astype(np.int32)
             t0 = time.perf_counter()

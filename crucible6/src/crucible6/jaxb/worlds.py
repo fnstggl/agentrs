@@ -438,8 +438,9 @@ def stress_world_v4(cfg, seed: int, full: bool = False):
     """(params, state0) for a v4 world: the v3 stress world of the v3 base (bonded structures and heavy blocks with a
     pusher pair, so pooled and single PUSH move records; excitation, marks, conditions) plus v4 state that exercises
     the contract from tick 0: records on about 60% of the non-ROCK matter cells (every bonded cell carries one) and
-    on single units next to alive agents (a GRASP empties them, so 5.7 clears records), partly filled speech buffers for alive agents (so INSCRIBE writes symbols), and stale readings / reads (the
-    transition must reset them). v4 adds no params."""
+    on single units next to alive agents (a GRASP empties them, so 5.7 clears records), partly filled speech buffers
+    for alive agents (so INSCRIBE writes symbols), and stale readings / reads (the transition must reset them). v4
+    adds no params."""
     from . import m4spec
     base = m4spec.v3_cfg(cfg)
     p, s = stress_world_v3(base, seed, full=full)
