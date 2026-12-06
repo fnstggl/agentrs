@@ -385,8 +385,9 @@ def test_own_utter_recv_fields_and_compass():
     assert v[0, Vf["recv_units"]] == 0.5 and v[1, Vf["recv_units"]] == 1.0
     assert v[0, Vf["compass_2"]] == 1 and sum(v[0, Vf[f"compass_{d}"]] for d in range(4)) == 1
     assert sum(v[1, Vf[f"compass_{d}"]] for d in range(4)) == 0
-    assert vec_fields(cfg).index("compass_0") == len(schema.obs_vec_fields(cfg))   # appended after the base
-    assert schema.obs_vec_fields(cfg)[-1] == f"last_action_{schema.n_actions(cfg) - 1}"
+    vf = vec_fields(cfg)                                    # schema's layout since EL-V3-1 (ebcd90b68)
+    assert vf == schema.obs_vec_fields(cfg)
+    assert vf.index("compass_0") == vf.index(f"last_action_{schema.n_actions(cfg) - 1}") + 1   # appended after base
     assert schema.n_actions(cfg) == schema.base_n_actions(cfg) + cfg.chemistry.n_species + 1
 
 

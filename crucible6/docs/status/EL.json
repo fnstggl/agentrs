@@ -752,6 +752,28 @@
     "src/crucible6/env/__init__.py",
     "tests/test_env_observe_v3.py"
    ]
+  },
+  "c9": {
+   "test": "tests/test_env_observe_v3_c9.py",
+   "check": "env.observe v3 (numpy) vs jaxb.observe_v3.observe_batch on the same states: same support and |diff| <= 1e-6",
+   "states": "gen worlds played 22 ticks with ref.step3.step_v3 (random actions incl. TRANSFER_E, random utterances), snapshots at ticks 6/14/22 plus a perturbed copy (dirs, utterances, deaths, recv_*, heat); reactant sets seeded on cells so assay > 0",
+   "configs_equal": [
+    "profiles (radius, groups off, species tuple, assay, compass)",
+    "v2 base with bonds/excitation/marks off",
+    "M14 hear_far True",
+    "M14 hear_far False",
+    "M14 auto with radius 1/2",
+    "unlimited range + LOS",
+    "unlimited, no LOS, B=1",
+    "assay+compass B=4",
+    "drawn species masks",
+    "obs_profile_id False"
+   ],
+   "xfail_strict": {
+    "emit_control, emit comm_range 3": "M15 pending in jaxb (own frame at the centre cell; no own_utter field)",
+    "hear_far 'on' / 'off'": "jaxb observe_v3.hear_far tests only True/False; the strings fall to auto (env.observe follows schema.obs_hear_far). Reported to the lead"
+   },
+   "note_unreachable": "parallel mode with agent_signal > 0 (unreachable: EMIT ids fail under L12): env.observe zeroes signal_{s} as M15 states, jaxb renders agent_signal. Not tested; reported for information"
   }
  },
  "obs_v3_readings": {
@@ -769,7 +791,7 @@
   "R11_hidden_route": "observe never receives a hidden param. The SIMULATOR role builds a per-world sensing input with env.public.sensing_v3(cfg, params, state, deliver_filter=None) = {inbox [A, A, B_obs] (ref.step3.inbox), species_seen [A, K] (= profile_species_mask[agent_profile[a]]), assay [H, W] (world-side 4.3, only when some profile has assay), solid [H, W]} and passes it to observe(xp, cfg, params_public, state, sensing=...). observe applies the per-slot species mask to the grid; neither profile_species_mask nor species_seen nor the assay map is part of the observation (only their masked/sensed effect is). Learners receive only observe output.",
   "R12_voice_id": "M3Config.voice_id=True has no observation text in 4.2: observe raises NotImplementedError",
   "R13_dead_slots": "dead slots get an observation computed from their slot as in v1/v2 (callers mask them); reach excludes dead receivers, so they hear nothing",
-  "R14_channel_names": "exactly the contract 4.2 names: grid unseen, msg_{b}_{s}, assay; vec compass_{0..3}, heard_{q}_{b}_{s} (q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy, recv_units, profile_{p} (local helper env.observe.grid_channels / vec_fields until the lead applies the schema diff EL-V3-1)",
+  "R14_channel_names": "exactly the contract 4.2 names: grid unseen, msg_{b}_{s}, assay; vec compass_{0..3}, heard_{q}_{b}_{s} (q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy, recv_units, profile_{p}. Since EL-V3-1 was applied (ebcd90b68) env.observe.grid_channels / vec_fields / shapes return schema.obs_grid_channels / obs_vec_fields / obs_shapes unchanged (no local append).",
   "independence_disclosure": "written from the contract text only; jaxb/observe_v3.py not read. Before the lead's correction arrived, evalx/comm/e7oracle.py was opened once while searching for how hear_far is resolved: its function list and check_delivery (coverage counting, which counts hear_far_deliveries when distance > view // 2) were seen; its placement/decoding functions were not read"
  }
 }

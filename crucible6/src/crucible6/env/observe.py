@@ -36,7 +36,7 @@ compares them with a frozen copy of the pre-v3 code) plus the simulator-side `se
 `env.public.sensing_v3` (the ref.step3 inbox with its receiver-side delivery filter, the per-slot species visibility
 derived from the hidden profile_species_mask, the world-side assay map, solidity). The readings taken where the text
 is open are recorded in docs/status/EL.json "obs_v3_readings" (R1-R13); layout: `grid_channels(cfg)`,
-`vec_fields(cfg)`, `shapes(cfg)` (schema has no v3 observation layout yet: contract issue EL-V3-1).
+`vec_fields(cfg)`, `shapes(cfg)` return schema's layout (EL-V3-1 applied by the lead, ebcd90b68).
 """
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ def observe(xp, cfg: WorldConfig, params_public, state, solid=None, sensing=None
 
 
 # ================================================================================================ v3 (contract v3 4.2)
-QUADRANTS = ("ahead", "right", "behind", "left")
+QUADRANTS = tuple(schema.OBS_QUADRANTS)                          # ("ahead", "right", "behind", "left")
 STATE_KEYS_READ_V3 = ("agent_utter", "agent_recv_energy", "agent_recv_units")   # additionally read in v3 worlds
 
 
@@ -192,22 +192,13 @@ def _m3(cfg):
 
 
 def hear_far_on(cfg: WorldConfig) -> bool:
-    """M3Config.hear_far (reading R8): 'auto' -> on iff comm_range == -1 or comm_range > view // 2."""
-    m3 = _m3(cfg)
-    h = m3.hear_far
-    if h in ("auto",):
-        return m3.comm_range == -1 or m3.comm_range > cfg.view // 2
-    if h in ("on", True):
-        return True
-    if h in ("off", False):
-        return False
-    raise ValueError(f"M3Config.hear_far must be 'auto', 'on' or 'off', got {h!r}")
+    """M3Config.hear_far, a world setting (M14 erratum): schema.obs_hear_far."""
+    return schema.obs_hear_far(cfg)
 
 
 def obs_bandwidth(cfg: WorldConfig) -> int:
-    """B_obs (reading R2): the parallel bandwidth B, or 1 in emit mode (the emit frame is agent_signal)."""
-    m3 = _m3(cfg)
-    return int(m3.bandwidth) if m3.channel == "parallel" else 1
+    """B_obs (reading R2, ruling M15): schema.obs_bandwidth."""
+    return schema.obs_bandwidth(cfg)
 
 
 def agent_profiles(cfg: WorldConfig) -> list[int]:
@@ -221,33 +212,16 @@ def profile_radius(cfg: WorldConfig, p: int) -> int:
 
 
 def grid_channels(cfg: WorldConfig) -> list[str]:
-    """Grid channel names (v1, v2 from schema; v3 appended per reading R1; contract issue EL-V3-1)."""
-    out = list(schema.obs_grid_channels(cfg))
-    m3 = _m3(cfg)
-    if m3 is None:
-        return out
-    S = cfg.n_symbols
-    msg = ([f"msg_{b}_{s}" for b in range(int(m3.bandwidth)) for s in range(S)] if m3.channel == "parallel" else [])
-    return out + ["unseen"] + msg + ["assay"]
+    """Grid channel names: schema.obs_grid_channels (v3 names appended there since EL-V3-1 was applied)."""
+    return list(schema.obs_grid_channels(cfg))
 
 
 def vec_fields(cfg: WorldConfig) -> list[str]:
-    out = list(schema.obs_vec_fields(cfg))
-    m3 = _m3(cfg)
-    if m3 is None:
-        return out
-    S, Bo = cfg.n_symbols, obs_bandwidth(cfg)
-    out += [f"compass_{d}" for d in range(4)]
-    if hear_far_on(cfg):
-        out += [f"heard_{q}_{b}_{s}" for q in QUADRANTS for b in range(Bo) for s in range(S)]
-    out += [f"own_utter_{b}_{s}" for b in range(Bo) for s in range(S)] + ["recv_energy", "recv_units"]
-    if m3.obs_profile_id:
-        out += [f"profile_{p}" for p in range(len(m3.profiles))]
-    return out
+    return list(schema.obs_vec_fields(cfg))
 
 
 def shapes(cfg: WorldConfig) -> dict:
-    return {"grid": (cfg.view, cfg.view, len(grid_channels(cfg))), "vec": (len(vec_fields(cfg)),)}
+    return schema.obs_shapes(cfg)
 
 
 def _profile_tables(cfg: WorldConfig):
