@@ -1,25 +1,17 @@
-"""Metamath-subset proof kernel (contract v4 5.2-5.3, ruling N7). This file is the trusted base of crucible6.formal.
+"""Metamath-subset proof kernel (contract v4 5.2-5.3, rulings N7, N16): the trusted base of crucible6.formal.
 
-A **foundation** is a frozen canonical Metamath database: `$c`, `$v`, one global `$f` per variable (in `$v`
-order), and axioms (`$a`, optionally inside a `${ $}` block with `$d` pairs and `$e` hypotheses). No `$p`, no
-comments, no includes. Its identity is `sha256(canonical bytes)`; `Foundation(text)` refuses any non-canonical
-byte string (the parse is re-serialised and must be equal).
-
-A **submission** is `Theorem(foundation, stmt, ehyps, dv, proof)`. It declares nothing: no constant, variable,
-`$f` or `$a`. Its proof is an uncompressed label sequence over: foundation `$f`/`$a` labels; `h.<i>` (its own
-i-th essential hypothesis); `thm.<k>` (registry theorem k, which must satisfy k < len(registry)).
-
-`verify(foundation, registry, thm, budget) -> Verdict` runs Metamath's RPN semantics with exact integer budgets:
-a label costs 1 + len(the expression it pushes). Verdicts: ACCEPT(steps, deps, conditional), REJECT(reason) with
-reason in REASONS, UNKNOWN(cap) when a cap in Budget is exceeded (never ACCEPT then). Pure, deterministic, no I/O.
-
-Check order (it fixes which reason is reported): structure -> foundation/registry hash -> proof_len cap -> symbols,
-dv and label syntax -> typecodes -> expr_len cap on stmt/ehyps -> label resolution in proof order -> the stack
-machine (per step: underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth) -> final stack.
-
-Stricter than Metamath by design (documented in docs/status/H.json): the first symbol of a submitted statement or
-hypothesis must be a typecode of the foundation (Metamath accepts any constant); statements have >= 2 symbols;
-labels and math symbols are disjoint; foundation labels may not start with "thm." or "h.".
+Foundation: frozen canonical database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with
+sorted $d pairs and $e; nothing else), identity sha256(bytes); Foundation(text) refuses non-canonical bytes. Theorem:
+a declaration-free submission whose proof cites foundation $f/$a labels, h.<i> (own hypotheses) and thm.<k> (registry
+entries, k < len(registry)). verify() runs Metamath's RPN semantics; a label costs 1 + len(pushed expression).
+Verdicts: ACCEPT(steps, deps, conditional), REJECT(reason in REASONS), UNKNOWN(cap in CAPS; never ACCEPT then).
+Check order: exact input types, budget, foundation integrity -> foundation/registry hash -> proof_len, hyps caps ->
+symbols, dv, labels -> typecodes -> expr_len of stmt/ehyps -> labels in proof order -> per step: underflow, $f
+typecodes, $e unification, $d, expr_len, steps, stack_depth -> final stack. Pure, deterministic, no I/O.
+Trust boundary (C6-FORM-1): verify / verify_text never raise; Theorem, Budget, Foundation must be exactly those
+classes over plain str/tuple/int data; a Foundation is immutable and re-hashed per call; registries are read once.
+Stricter than Metamath (H.json): statement/hypothesis typecodes must be foundation typecodes; statements have >= 2
+symbols; labels and symbols are disjoint; no foundation label starts with "thm." or "h."; indices have <= 18 digits.
 """
 from __future__ import annotations
 
@@ -29,7 +21,7 @@ from dataclasses import dataclass
 PROVABLE = "|-"
 REASONS = ("malformed", "unknown_label", "forward_or_self_reference", "stack_underflow", "unification",
            "dv_violation", "final_stack", "typecode")
-CAPS = ("steps", "proof_len", "stack_depth", "expr_len")
+CAPS = ("steps", "proof_len", "stack_depth", "expr_len", "hyps", "text_len")
 THM, HYP = "thm.", "h."
 THEOREM_MAGIC = "c6thm/1"
 DECL_TOKENS = frozenset(("$a", "$c", "$v", "$f", "${", "$}", "$(", "$)", "$[", "$]"))
@@ -50,13 +42,13 @@ def is_label(s) -> bool:
 
 
 def _index(s: str, prefix: str):
-    """k for a canonical "<prefix><k>" (decimal, no leading zero), else None."""
+    """k for a canonical "<prefix><k>" (ASCII decimal, no leading zero, <= 18 digits); -1 if longer; else None."""
     if not s.startswith(prefix):
         return None
     d = s[len(prefix):]
-    if not d.isdigit() or not d.isascii() or (len(d) > 1 and d[0] == "0"):
+    if not d.isascii() or not d.isdigit() or (len(d) > 1 and d[0] == "0"):
         return None
-    return int(d)
+    return int(d) if len(d) <= 18 else -1
 
 
 @dataclass(frozen=True)
@@ -66,6 +58,11 @@ class Budget:
     proof_len: int = 1 << 16      # labels in the proof
     stack_depth: int = 1 << 12    # proof stack entries
     expr_len: int = 1 << 12       # symbols in any pushed expression (and in stmt / ehyps)
+    hyps: int = 1 << 16           # $e hypotheses + $d pairs of the submission
+    text_len: int = 1 << 24       # characters of a c6thm/1 text (verify_text)
+
+    def ok(self) -> bool:
+        return type(self) is Budget and all(type(getattr(self, f)) is int and getattr(self, f) >= 0 for f in CAPS)
 
 
 @dataclass(frozen=True)
@@ -132,8 +129,16 @@ def format_foundation(consts, vars_, floats, axioms) -> bytes:
     return ("\n".join(out) + "\n").encode("ascii")
 
 
+class _RO(dict):
+    """A read-only dict (Foundation tables)."""
+
+    def _no(self, *a, **k):
+        raise TypeError("read-only")
+    __setitem__ = __delitem__ = update = pop = popitem = clear = setdefault = __ior__ = _no
+
+
 class Foundation:
-    """A parsed, validated, canonical foundation. `Foundation(text_bytes)`; identity `.hash`."""
+    """A parsed, validated, canonical foundation. `Foundation(text_bytes)`; identity `.hash`. Immutable."""
 
     def __init__(self, text: bytes):
         if not isinstance(text, (bytes, bytearray)):
@@ -188,6 +193,17 @@ class Foundation:
         if format_foundation(self.consts, self.vars, self.floats, self.axioms) != self.text:
             raise FormalError("not_canonical")
         self.hash = hashlib.sha256(self.text).hexdigest()
+        for k in ("var_index", "sort", "labels", "axiom_order"):
+            setattr(self, k, _RO(getattr(self, k)))
+        self._frozen = True
+
+    def __setattr__(self, k, v):
+        if getattr(self, "_frozen", False):
+            raise AttributeError("Foundation is immutable")
+        object.__setattr__(self, k, v)
+
+    def __delattr__(self, k):
+        raise AttributeError("Foundation is immutable")
 
     @staticmethod
     def _decl(row, kw):
@@ -240,7 +256,7 @@ def format_theorem(thm: Theorem) -> str:
 
 def parse_theorem(text: str) -> Theorem:
     """Strict parse of c6thm/1 text. Any declaration token anywhere -> FormalError('declaration_token')."""
-    if not isinstance(text, str) or not text.isascii() or not text.endswith("\n"):
+    if type(text) is not str or not text.isascii() or not text.endswith("\n"):
         raise FormalError("text")
     rows = [r.split(" ") for r in text[:-1].split("\n")]
     if any(t in DECL_TOKENS for r in rows for t in r):
@@ -263,7 +279,7 @@ def parse_theorem(text: str) -> Theorem:
         raise FormalError("syntax")
     k = r.index("$=")
     thm = Theorem(rows[0][1], tuple(r[1:k]), tuple(ehyps), tuple(dv), tuple(r[k + 1:-1]))
-    if any(t.startswith("$") for t in thm.stmt + thm.proof + sum(thm.ehyps, ()) + sum(thm.dv, ())):
+    if any(t.startswith("$") for part in (thm.stmt, thm.proof) + thm.ehyps + thm.dv for t in part):
         raise FormalError("syntax")
     if format_theorem(thm) != text:
         raise FormalError("not_canonical")
@@ -278,21 +294,36 @@ def _unknown(cap, detail, steps=0):
     return Verdict("UNKNOWN", cap, detail, steps)
 
 
-def _check_input(fd: Foundation, registry, thm: Theorem, budget: Budget):
+def _strs(x) -> bool:          # exactly a tuple of exactly str (no subclasses with custom equality)
+    return type(x) is tuple and all(type(s) is str for s in x)
+
+
+def _registry(registry):
+    """(foundation hash, entries tuple) read once from a registry object, or a Verdict; never raises."""
+    try:
+        f, ents = registry.foundation, registry.entries
+        if type(f) is str and type(ents) in (tuple, list):
+            return f, tuple(ents)
+    except Exception:                                   # noqa: BLE001 - any registry object gets a verdict
+        pass
+    return _reject("malformed", "registry_entries")
+
+
+def _check_input(fd: Foundation, rf: str, thm: Theorem, budget: Budget):
     """Static checks before the stack machine; returns a Verdict or None."""
-    def tup(x, n=None):
-        return isinstance(x, tuple) and (n is None or len(x) == n)
-    if not (tup(thm.stmt) and tup(thm.ehyps) and all(tup(e) for e in thm.ehyps) and tup(thm.dv)
-            and all(tup(p, 2) for p in thm.dv) and tup(thm.proof)):
+    if not (_strs(thm.stmt) and _strs(thm.proof) and type(thm.ehyps) is tuple and all(_strs(e) for e in thm.ehyps)
+            and type(thm.dv) is tuple and all(_strs(p) and len(p) == 2 for p in thm.dv)):
         return _reject("malformed", "structure")
-    if not (isinstance(thm.foundation, str) and len(thm.foundation) == 64 and set(thm.foundation) <= _HEX):
+    if not (type(thm.foundation) is str and len(thm.foundation) == 64 and set(thm.foundation) <= _HEX):
         return _reject("malformed", "foundation_hash_format")
     if thm.foundation != fd.hash:
         return _reject("malformed", "foundation_hash")
-    if getattr(registry, "foundation", None) != fd.hash:
+    if rf != fd.hash:
         return _reject("malformed", "registry_foundation")
     if len(thm.proof) > budget.proof_len:
         return _unknown("proof_len", f"proof_len={len(thm.proof)}")
+    if len(thm.ehyps) + len(thm.dv) > budget.hyps:
+        return _unknown("hyps", f"hyps={len(thm.ehyps) + len(thm.dv)}")
     for e in (thm.stmt,) + thm.ehyps:
         if not all(is_symbol(s) for s in e):
             return _reject("malformed", "symbol")
@@ -301,8 +332,7 @@ def _check_input(fd: Foundation, registry, thm: Theorem, budget: Budget):
         if len(e) < 2:
             return _reject("malformed", "short_statement")
     vi = fd.var_index
-    if any(not isinstance(a, str) or not isinstance(b, str) for (a, b) in thm.dv) or \
-            any(a not in vi or b not in vi or vi[a] >= vi[b] for (a, b) in thm.dv) or \
+    if any(a not in vi or b not in vi or vi[a] >= vi[b] for (a, b) in thm.dv) or \
             list(thm.dv) != sorted(set(thm.dv), key=lambda p: (vi[p[0]], vi[p[1]])):
         return _reject("malformed", "dv_format")
     if not all(is_label(x) for x in thm.proof):
@@ -315,43 +345,63 @@ def _check_input(fd: Foundation, registry, thm: Theorem, budget: Budget):
     return None
 
 
+def _entry(fd: Foundation, e, lab: str):
+    """('a', Frame, deps) for a registry entry holding plain data, else a detail string."""
+    try:
+        stmt, ehyps, dv, deps = e.stmt, e.ehyps, e.dv, e.deps
+    except Exception:                                   # noqa: BLE001
+        return "registry_entry"
+    if not (_strs(stmt) and _strs(deps) and type(ehyps) is tuple and all(_strs(h) for h in ehyps)
+            and type(dv) is tuple and all(_strs(p) and len(p) == 2 for p in dv)):
+        return "registry_entry"
+    if not set(deps) <= fd.axiom_labels:
+        return "foreign_dependency"
+    return "a", _frame(fd.var_index, fd.floats, lab, ehyps, dv, stmt), deps
+
+
 def resolve(fd: Foundation, registry, thm: Theorem):
     """Map each proof label to ('h', expr) or ('a', Frame, deps); first failure in proof order -> Verdict."""
-    entries, cache, out = registry.entries, {}, []
+    reg = _registry(registry)
+    if isinstance(reg, Verdict):
+        return reg
+    entries, cache, out = reg[1], {}, []
     n = len(entries)
     for pos, lab in enumerate(thm.proof):
         got = fd.labels.get(lab)
         if got is not None:
             out.append(("h", got[1]) if got[0] == "f" else ("a", got[1], (lab,)))
             continue
-        i = _index(lab, HYP)
+        i, k = _index(lab, HYP), _index(lab, THM)
+        if i == -1 or k == -1:
+            return _reject("malformed", f"index_length @{pos}")
         if i is not None and i < len(thm.ehyps):
             out.append(("h", thm.ehyps[i]))
             continue
-        k = _index(lab, THM)
         if k is None:
             return _reject("unknown_label", f"{lab}@{pos}")
         if k >= n:
             return _reject("forward_or_self_reference", f"{lab}@{pos} registry_len={n}")
         if k not in cache:
-            e = entries[k]
-            if not set(e.deps) <= fd.axiom_labels:
-                return _reject("malformed", f"foreign_dependency {lab}@{pos}")
-            cache[k] = ("a", _frame(fd.var_index, fd.floats, lab, tuple(e.ehyps), tuple(e.dv), tuple(e.stmt)),
-                        tuple(e.deps))
+            cache[k] = _entry(fd, entries[k], lab)
+            if type(cache[k]) is str:
+                return _reject("malformed", f"{cache[k]} {lab}@{pos}")
         out.append(cache[k])
     return out
 
 
 def verify(fd: Foundation, registry, thm: Theorem, budget: Budget = Budget()) -> Verdict:
-    """Check a declaration-free submission against a pinned foundation and an append-only registry.
-
-    `registry` needs `.foundation` (hash) and `.entries` (sequence; entry k has stmt, ehyps, dv, deps). Entries
-    are trusted to be kernel-accepted (crucible6.formal.registry only appends ACCEPTed theorems and re-verifies on
-    load); only entries with index < len(entries) can be cited."""
-    if not isinstance(thm, Theorem) or not isinstance(fd, Foundation) or not isinstance(budget, Budget):
+    """`registry`: .foundation (hash) and .entries (entry k: stmt, ehyps, dv, deps; trusted to be kernel-accepted:
+    crucible6.formal.registry appends only ACCEPTs and replays on load). Never raises."""
+    if type(thm) is not Theorem or type(fd) is not Foundation or type(budget) is not Budget:
         return _reject("malformed", "types")
-    bad = _check_input(fd, registry, thm, budget)
+    if not budget.ok():
+        return _reject("malformed", "budget")
+    if type(fd.text) is not bytes or hashlib.sha256(fd.text).hexdigest() != fd.hash:
+        return _reject("malformed", "foundation_integrity")
+    reg = _registry(registry)
+    if isinstance(reg, Verdict):
+        return reg
+    bad = _check_input(fd, reg[0], thm, budget)
     if bad is not None:
         return bad
     steps_ = resolve(fd, registry, thm)
@@ -371,8 +421,7 @@ def verify(fd: Foundation, registry, thm: Theorem, budget: Budget = Budget()) ->
 
 
 def step(fd: Foundation, st, stack: list, dvset, budget: Budget, steps: int, pos: int = 0):
-    """Apply one resolved label (from resolve) to `stack` in place; returns the new step count or a Verdict.
-    Order: underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth."""
+    """Apply one resolved label (from resolve) to `stack` in place; returns the new step count or a Verdict."""
     vi = fd.var_index
     if st[0] == "h":
         expr = st[1]
@@ -417,17 +466,17 @@ def step(fd: Foundation, st, stack: list, dvset, budget: Budget, steps: int, pos
 
 
 def _subst(expr, sub) -> tuple:
-    out = []
-    for s in expr:
-        if s in sub:
-            out.extend(sub[s])
-        else:
-            out.append(s)
-    return tuple(out)
+    return tuple(t for s in expr for t in (sub[s] if s in sub else (s,)))
 
 
 def verify_text(fd: Foundation, registry, text: str, budget: Budget = Budget()) -> Verdict:
-    """verify() of c6thm/1 text; any text error (including a declaration token) is REJECT(malformed)."""
+    """verify() of c6thm/1 text (text errors -> REJECT malformed; > budget.text_len -> UNKNOWN; linear parse)."""
+    if type(budget) is not Budget or not budget.ok():
+        return _reject("malformed", "budget")
+    if type(text) is not str:
+        return _reject("malformed", "text")
+    if len(text) > budget.text_len:
+        return _unknown("text_len", f"len={len(text)}")
     try:
         thm = parse_theorem(text)
     except FormalError as e:
@@ -436,8 +485,7 @@ def verify_text(fd: Foundation, registry, text: str, budget: Budget = Budget()) 
 
 
 def reverify(fd: Foundation, registry_prefix, entry, budget: Budget = Budget()) -> Verdict:
-    """Re-check a registry entry from scratch against the registry prefix before it (len == entry.index).
-    ACCEPT only if the proof hash, the proof and the recorded deps all agree."""
+    """Re-check an entry against the registry prefix before it; ACCEPT only if proof hash, proof and deps agree."""
     if len(registry_prefix.entries) != entry.index:
         return _reject("malformed", "prefix_length")
     thm = Theorem(fd.hash, tuple(entry.stmt), tuple(entry.ehyps), tuple(entry.dv), tuple(entry.proof))

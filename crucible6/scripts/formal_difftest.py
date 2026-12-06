@@ -23,7 +23,7 @@ import sys
 import time
 
 from crucible6.formal import f0, gen, kernel, mmdiff
-from crucible6.formal.mutate import ALLOWED, circular, mutants
+from crucible6.formal.mutate import ALLOWED
 from crucible6.formal.registry import RegistryView
 
 
@@ -69,19 +69,7 @@ def work_foundation(args):
 
 def work_f0(outdir):
     fd = f0.load_f0()
-    items, reg = f0.corpus()
-    cases = []
-    for i, (_n, t, _v) in enumerate(items):
-        e = reg.prefix(i).entries
-        cases.append(("valid" if not e else "valid_cite", "", e, t))
-        cases += [("mutant", op, e, m) for op, _k, m in mutants(fd, e, t, 20261206, i, per_op=2)]
-        cases += [("circular", name, e, m) for name, m in circular(e, t)]
-    from crucible6.formal.rand import Draws, PH_CASES
-    d = Draws(20261206, PH_CASES)
-    for _r in range(40):
-        i = d.below(len(items))
-        cases.append(("random", "", reg.prefix(i).entries, mmdiff.random_proof(fd, reg.prefix(i).entries,
-                                                                                items[i][1], d)))
+    cases = mmdiff.f0_cases(20261206)
     return {"seed": "F0", "hash": fd.hash, "n_cases": len(cases)}, _case_rows("F0", fd, cases, outdir)
 
 
