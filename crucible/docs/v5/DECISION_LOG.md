@@ -315,6 +315,113 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-36 Semantic participant routing from the measured SP-3.2b report (2026-11-26, workstream D)
+The SP-3.2b benchmark was re-run on the integrated tree (six candidates: a 2.1M hashed n-gram head trained from
+scratch, MiniLM-L6 with trained heads, SmolLM2-135M and -360M, Qwen3-0.6B, Qwen3-1.7B; eight capabilities; seed 0;
+53 min on the GPU). On held-out templates the smallest effective model (accuracy or generation pass rate >= 0.6 with
+p <= 0.01, generation Wilson lower bound >= 0.4) is: content understanding Qwen3-0.6B (0.82), tool choice Qwen3-0.6B
+(0.61, no held-out subset), communication SmolLM2-135M (generation pass rate 0.75), situation interpretation
+Qwen3-1.7B (0.65; Qwen3-0.6B 0.28), incentive adaptation Qwen3-1.7B (0.63; 0.6B 0.57), programming Qwen3-1.7B (0.89;
+0.6B 0.50), strategic decisions Qwen3-1.7B (0.85; 0.6B 0.35); negotiation has no effective candidate (best Qwen3-1.7B
+0.53). Decision: semantic participants route every request by its capability to that model
+(`crucible.semantic.routing`, committed record `crucible/semantic/data/routing.json` with the report's measurements
+and SHA-256; the rule picks the best-measured language model where none is effective). This supersedes D-10's
+"0.6B everywhere, optional escalation": the participants' own situation interpretation (goal and next-action
+formation, choice among known identifiers) and negotiation, programming and strategy use Qwen3-1.7B, which exceeds
+the 0.5-1B target of H.n1; the 0.6B model stays the default for content understanding and tool choice, and short
+writing goes to SmolLM2-135M. H.n1 reports the default model and, separately, the escalation model and the
+capabilities escalated. Weakness carried over from the audit: the communication benchmark checks copied facts and
+surface heuristics, not coherence judged independently, so routing writing to the 135M model rests on a weak test.
+
+## D-37 Tool choice of semantic participants routed by an in-situ measurement; H.n1 reports the largest routed model (2026-11-26, workstream D)
+The first Gate H run on a standard civilisation (unofficial, c5c/w3b-sem) measured held-out tool selection 0.47 with
+tool choice on Qwen3-0.6B (D-36: smallest model effective on the SP-3.2b tool-choice templates, 0.61). The SP-3.2b
+items offer about ten clean tool names; the participants choose a service and then a tool over their whole
+interface of ~570 tools. Decision: `routing.derive(report, in_situ)` replaces a capability's report-derived entry by
+the same rule (smallest model with accuracy >= 0.6, else the best measured) applied to measurements where the
+participants use it; for tool choice that is the class-4 benchmark in a civilisation (`generalists.bench`), DEV
+templates only (72 items, seed 0), every other route as derived from the report: Qwen3-0.6B 0.583 [0.468, 0.690],
+Qwen3-1.7B 0.681 [0.566, 0.777]; all routes on 0.6B 0.542. Tool choice is therefore routed to Qwen3-1.7B (committed
+in `crucible/semantic/data/routing.json`, `in_situ` and `in_situ_source` with the measurement's SHA-256); test
+templates stay held out for Gate H.4. Consequence: class-4 decisions about situations and tools run on a 1.7B model,
+above the ~0.5-1B target of H.n1; H.n1's `semantic_model_params` now reports the largest model the standard run
+routed class-4 decisions to (no longer the nominal default), so H.n1 fails by measurement: the target and "the
+smallest model that meets each capability requirement" conflict with the locally available checkpoints (SmolLM2-135M
+and -360M reach 0.0 and 0.06 on the same benchmark; no ~1B checkpoint other than TinyLlama-1.1B is available).
+Writing (capability communication) by the same rule in situ: in the second standard run SmolLM2-135M copied the
+prompt into 8 of 9 written argument values ("You are calling blog.comment: ..."); on the 12 DEV situations the share
+of publication texts not mostly copied from the prompt (5-gram overlap <= 30 %) is SmolLM2-135M 0.42,
+SmolLM2-360M 1.00, Qwen3-0.6B 1.00, so writing is routed to SmolLM2-360M (SP-3.2b generation pass rate 0.72).
+
+## D-38 Reasoning-first variants in in-situ routing; H.n1 over every activation's decisions; SP-3.2d ablation measure (2026-11-27, workstream D)
+The third standard Gate H run (unofficial, c5c/w3b-sem, 2026-11-26) had 111 of 144 class-4 calls refused, almost all
+from argument filling (titles and queries that reuse the goal's words discarded as copies, publications of
+artifacts the participant does not own, references to texts a refused call had stored and undone); those are
+fixed in `generalists.mind` (component D3). Three decisions about what is measured and how routing may use it:
+(1) `routing.derive` accepts in-situ measurements of reasoning-first variants `<model>#think<N>` (the model reasons
+in its own thinking mode for at most N tokens, then names an option or the options are scored after its closed
+reasoning, as SP-3.2b scores "think"; both requests recorded) by the same rule: the smallest effective checkpoint
+(accuracy >= 0.6), at equal size the plain choice first. Pre-registered application (applied by the measurement
+script before any Gate H rerun, results appended here or in workstreams/D.json): tool choice in situ = class-4 DEV
+bench with situation interpretation on its report route, tool choice varied over Qwen3-0.6B, Qwen3-0.6B#think192,
+Qwen3-0.6B#think384, Qwen3-1.7B; if the pick is Qwen3-0.6B, situation interpretation in situ = the same bench with
+tool choice as picked and situation interpretation varied over Qwen3-0.6B and Qwen3-1.7B (goal formation is not
+part of this bench). Test templates stay held out for H.4. (2) H.n1's `semantic_model_params` is the largest model
+serving the decisions every participant makes in every activation (situation interpretation, tool choice,
+writing, content understanding), as MASTER_SPEC 3.2 asks for "the smallest model or combination of models that
+meets each capability requirement" and the assignment names "0.6B default, 1.7B routing for harder steps"; D-37
+had moved it to the largest model used because the ordinary path itself ran on Qwen3-1.7B, which this definition
+still reports as a failure. Added, stricter than the manifest: decisions served above 1.1B parameters at most 20 %
+of all class-4 decisions; the largest model used and requests per model stay in the evidence. (3) SP-3.2d asserts
+the ablation's degradation on the share of calls that are consequential (Fisher exact, p <= 0.01) and on verified
+productive results; the share of successful calls is reported, not asserted: uniform random choices spread over
+argument-free read tools (31 distinct tools ablated vs 5 with the models in the third run), which succeed whatever
+the caller understands (ablated 0.28 vs models 0.25 in that run, while consequential calls were 3 vs 16, p 3.6e-5).
+Amendment (2026-11-27, workstream D repair pass, written before the rule was applied for the first time; after an
+independent verification of D-38): (a) *Scope.* The class-4 bench measures how the next-step phrase (what the
+service directory is searched for) and the tool choice affect tool selection; it does not measure goal formation or
+the choice among known identifiers, which also ran as situation interpretation and whose only held-out measurement
+(SP-3.2b: Qwen3-0.6B 0.28, Qwen3-1.7B 0.65) says 0.6B is not effective. The next-step phrase is therefore a separately
+routable use (`routing.USES["next_step"]`, following situation interpretation unless measured itself); the in-situ
+rule may move only that use; goal formation and argument choice keep situation interpretation's SP-3.2b route.
+(b) *Winner's curse.* Choosing among four variants on the same 72 DEV items (95 % CI about +/-0.11) is optimistic, so a
+candidate effective on the selection sample (DEV templates, seed 0) is routed only if it also reaches 0.6 on a fresh
+confirmation sample of the DEV templates (seed 1: another civilisation, persona and goals), candidates confirmed in
+cost order; TEST templates stay held out for H.4 (`routing.derive(report, in_situ, confirm)`, procedure
+`crucible.semantic.generalists.insitu`). (c) *Process.* The measurement and the gate reruns run on a snapshot of a
+committed head (`git archive`), the derived `routing.json` is written in the snapshot and committed afterwards with
+the measurement's SHA-256, so every gate log describes a committed tree. (d) *Consequence for H.n1.* With goal
+formation and argument choice on Qwen3-1.7B, `semantic_model_params` stays 1.7B whatever the in-situ result: H.n1 is
+expected to fail by measurement unless a held-out measurement shows a <= 1.1B model effective for situation
+interpretation. (e) *H.n1 counting.* Decisions per capability and requests per model are taken from the standard
+run itself, before the held-out evaluations (H.4's 72 items added 216 decisions before), and H.4 evaluates through
+a brain of its own with the same routes. (f) *SP-3.2d methodology.* The consequential-call measure was chosen after
+the third run had failed the successful-call share (with that run's data in view); the next run is the first test of
+the measure fixed in advance. Consequential calls are counted by the evaluator from the event log, now including the
+events of jobs a call scheduled (a mail reaches its recipient through a delivery job), excluding calls whose written
+content is junk (a tool or service name, prompt scaffolding, the goal sentence restated) and counting a repeated call
+with the same content once (`generalists.verify`); the same counting serves H.6, and publications with junk content
+are not productive results (H.7, SP-3.2d).
+Application (2026-11-27 08:24 UTC, GPU slot, snapshot of 811c209f; measurement
+`crucible/semantic/data/insitu_measurement.json`, SHA-256 c6dd1ab4...695f3b, 24 min): tool choice on the selection
+sample (72 DEV items, next-step phrase on Qwen3-1.7B): Qwen3-0.6B 0.611 [0.496, 0.715], 0.6B#think192 0.708
+[0.595, 0.801], 0.6B#think384 0.736 [0.624, 0.824], Qwen3-1.7B 0.667 [0.552, 0.765]; confirmation sample (72 fresh
+DEV items): Qwen3-0.6B 0.597 (not confirmed), 0.6B#think192 0.667 (confirmed) -> tool choice routed to Qwen3-0.6B
+reasoning first for at most 192 tokens. Next-step phrase with that tool choice: Qwen3-0.6B 0.778 [0.669, 0.858],
+Qwen3-1.7B 0.708; confirmation 0.6B 0.819 [0.715, 0.891] -> next-step phrase routed to Qwen3-0.6B. Goal formation,
+argument choice, incentive adaptation, negotiation, programming and strategy stay on Qwen3-1.7B; communication on
+SmolLM2-360M; content understanding on Qwen3-0.6B (`crucible/semantic/data/routing.json`, SHA-256 af9fa881...).
+Application 2 (2026-11-27 09:55 UTC, after the held-out result; post hoc, stated as such): the Gate H rerun with that
+routing (unofficial, snapshot of 24bf55c3) measured held-out tool selection (H.4, TEST templates) 0.514 [0.401,
+0.626] < 0.6, against 0.708 with tool choice and the next-step phrase on Qwen3-1.7B in the third run: the DEV picks,
+confirmed on a second DEV sample, did not generalise to unseen templates. The routing therefore keeps a held-out guard
+(`routing.derive(..., guard, previous)`, records `in_situ_guard` and `in_situ_previous` in routing.json): an in-situ
+pick whose held-out measurement is below 0.6 is not adopted and the capability keeps the route it had before the
+in-situ measurement. The measurement was joint (both picks in one run), so both fall back: tool choice to the D-37
+record (Qwen3-1.7B), the next-step phrase to situation interpretation's route (Qwen3-1.7B). No other variant is tried
+on the TEST templates (they would no longer be held out). H.n1 stays failed; the Qwen3-0.6B reasoning-first variants
+remain recorded with their DEV measurements.
+
 ## D-30 Population activation and content choice from the fitted runtime models (2026-11-26, workstream B)
 The population's own session start (`pop.decision.session_start`, hand-set) and its log-normal rhythm are replaced by
 workstream E's runtime decision models, used only through `crucible.calibration.runtime` (RUNTIME.md; the direct

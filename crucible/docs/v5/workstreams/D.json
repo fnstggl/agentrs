@@ -1,0 +1,382 @@
+{
+ "workstream": "D",
+ "branch": "c5c/w3b-sem",
+ "requirements": {
+  "H.1": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/__init__.py",
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/generalists/catalog.py",
+    "src/crucible/semantic/generalists/verify.py",
+    "src/crucible/semantic/generalists/world.py",
+    "src/crucible/semantic/generalists/bench.py",
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/service.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27, standard civilisation 10,296 individuals, 3 days): semantic_participants 8 of 8 acting with both routings (0.6B in-situ routing: 103 calls, 53 ok; 1.7B routing: 96 calls, 64 ok, 9 tools used of 571 available)",
+   "notes": "standard civilisation, 10,296 individuals, 8 class-4 rows bound, 3 simulated days, 144 calls, 33 ok, 571 tools available, 10 used | Gate H rerun 2026-11-27 (snapshot of 24bf55c3, 0.6B in-situ routing): semantic_participants 8 of 8 acting (103 calls, 53 ok, 10 tools used) - PASSED"
+  },
+  "H.2": {
+   "implementation_files": [
+    "src/crucible/semantic/service.py",
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/generalists/module.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27): model_weight_copies 1 per model, participants_sharing_weights 8 (1.7B routing: Qwen3-1.7B, SmolLM2-360M; 0.6B routing: plus Qwen3-0.6B)",
+   "notes": ""
+  },
+  "H.3": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/mind.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27): distinct_goals 8, distinct_histories 8 (54 / 64 goals)",
+   "notes": ""
+  },
+  "H.4": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/catalog.py",
+    "src/crucible/semantic/generalists/bench.py",
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/participants.py",
+    "src/crucible/semantic/data/routing.json",
+    "src/crucible/semantic/generalists/insitu.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in an unofficial Gate H rerun (2026-11-27 10:10 UTC, GPU slot, snapshot of 28da1984: tool choice and next-step phrase on Qwen3-1.7B after D-38 application 2): tool_selection_accuracy 0.681 [0.566, 0.777] on 72 held-out TEST items (12 templates), vs random 0.033 (p 7.4e-58), service recall 1.0, retrieval only 0.389; with the 0.6B reasoning-first routing it was 0.514 (failed), which is why that routing was not adopted",
+   "notes": "if the D-38 in-situ measurement routes tool choice to Qwen3-0.6B (reasoning first), H.4 is re-measured with that route in the queued rerun | repair pass, Gate H rerun 2026-11-27 09:48 UTC (unofficial, snapshot of 24bf55c3) with the D-38 in-situ routing (tool choice Qwen3-0.6B reasoning first 192 tokens, next-step phrase Qwen3-0.6B; DEV selection 0.708 / 0.778, confirmation 0.667 / 0.819): tool_selection_accuracy 0.514 [0.401, 0.626] on the 72 held-out TEST items (p vs random 9e-42, service recall 0.917) - FAILED; the DEV picks did not generalise. D-38 application 2 reverts both routes to Qwen3-1.7B by the held-out guard (routing.json in_situ_guard); a further rerun measures H.4 with that routing."
+  },
+  "H.5": {
+   "implementation_files": [
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/service.py",
+    "src/crucible/semantic/capbench/tasks.py",
+    "src/crucible/semantic/generalists/verify.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27): comprehension_accuracy 0.922 [0.848, 0.962] on 90 shortcut-controlled held-out items (Qwen3-0.6B, thinking-mode scoring with its full 384 tokens chosen on DEV: mean 0.65, sum 0.65, think 0.975), p 1.1e-41; in-world answered requests 0",
+   "notes": "in-world answered requests 0 in that run (no participant answered another's request) | repair pass (verifier P2, pre-existing): the 'think' scoring of H.5 was silently cut to the shared service's 128-token bound (and to 192/384 after a think choice elsewhere in the process); requests in thinking mode now have a fixed bound of their own (SemanticService.max_think_tokens 1024), so think gets its 384 tokens and no request's recorded inputs depend on earlier calls. | Gate H rerun 2026-11-27 (snapshot of 24bf55c3): comprehension_accuracy 0.922 [0.848, 0.962] on 90 shortcut-controlled held-out items, think scoring now with its 384 tokens (dev: mean 0.65, sum 0.65, think 0.975) - PASSED"
+  },
+  "H.6": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/verify.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27): consequential_actions_executed (evaluator: scheduled consequences included, junk excluded, the same content once) 21 with the 0.6B routing and 12 with the 1.7B routing (raw 40, junk 3, repeats 25 - one article republished as replies to other items), 6 participants; rejected share 0.485 / 0.333",
+   "notes": "repair pass (2026-11-27): the evaluator (generalists.verify) counts a call's consequences including the events of jobs it scheduled (a mail reaches its recipient through a delivery job, so mail.send was never consequential before), excludes calls whose written content (event payload text fields, stored text artifacts) is junk (a tool or service name, prompt scaffolding, the goal sentence restated, under two letters) and counts a repeated call with the same content once (verifier: the previous dedupe collapsed only byte-identical calls). Unit test test_evaluator_excludes_junk_content_and_counts_repeated_content_once. | Gate H rerun 2026-11-27 (snapshot of 24bf55c3): consequential_actions_executed 21 (raw 36, junk 1, repeats 14; 6 participants) - PASSED; rejected share 0.485"
+  },
+  "H.7": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/verify.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in the unofficial rerun with the 0.6B routing (13 items); FAILED in the rerun with the 1.7B routing (0 of 39 published items: the evaluator judged every article of the one participant with viewers junk because its later goals copied the article; fixed in 1afcdb73 - a publication is judged against the goals set before it); a further rerun on the branch head is queued in the same GPU job",
+   "notes": "collaborative_verified 0 | repair pass: a publication whose text (its text artifact, else its title) is junk by the evaluator's rule is not a productive result. | Gate H rerun 2026-11-27 (snapshot of 24bf55c3, before the per-content count of 8a567d2c): verified_productive_results 13 items (26 published, max 61 independent viewers), collaborative 0 - PASSED"
+  },
+  "H.8": {
+   "implementation_files": [
+    "src/crucible/semantic/service.py",
+    "src/crucible/semantic/generalists/module.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in unofficial Gate H reruns (2026-11-27): peak_vram_mb 9,335 (1.7B routing) / 9,812 (0.6B routing) measured, tokens_per_second 28.3 / 38.0, requests of the run 781 / 903, prefix hits 779 / 900, 73 / 68 activations, run 610 s / 1,569 s (reasoning-first choices cost 2.6x the wall time), peak host RSS 5,265 MB",
+   "notes": "Gate H rerun 2026-11-27 (snapshot of 24bf55c3): peak_vram_mb 9,811.5, tokens_per_second 38.0, 903 requests (run only), 68 activations, run 1,569 s, peak host RSS 5,266 MB - PASSED"
+  },
+  "H.n1": {
+   "implementation_files": [
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/generalists/bench.py",
+    "src/crucible/semantic/data/routing.json",
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/participants.py",
+    "src/crucible/semantic/generalists/insitu.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_H.py",
+    "tests/test_v5_semantic_generalists.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "FAILED by measurement in unofficial Gate H reruns (2026-11-27): semantic_model_params 1,720,574,976 (Qwen3-1.7B serves situation interpretation: goal formation and argument choice; with the 1.7B routing also the next-step phrase and tool choice); share of the run's decisions above 1.1B parameters 0.851 (1.7B routing) / 0.338 (0.6B routing, which failed H.4); smaller alternatives benchmarked 2 (SmolLM2-135M 0.0, SmolLM2-360M 0.111 on the TEST templates)",
+   "notes": "smaller alternatives benchmarked: SmolLM2-135M 0.0, SmolLM2-360M 0.11 on the TEST bench | repair pass: decisions per capability and requests per model are taken from the standard run before H.4/H.5 evaluate through the same services (verifier P3: H.4's 72 items added 216 decisions), and H.4 uses a brain of its own. D-38 amendment: only the next-step phrase (routing.USES next_step) may move by the in-situ bench; goal formation and argument choice keep situation interpretation's SP-3.2b route (Qwen3-1.7B, 0.6B 0.28 held out), so semantic_model_params stays 1.7B and H.n1 is expected to fail by measurement. QA: semantic_model_params is the largest model serving the ordinary capabilities (D-38); escalated capabilities are bounded by the reported share of decisions above 1.1B. | Gate H rerun 2026-11-27 09:51 UTC (snapshot of 24bf55c3, 0.6B in-situ routing): semantic_model_params 1,720,574,976 (situation interpretation: goal formation and argument choice on Qwen3-1.7B), decisions by capability (run only, before H.4/H.5) situation_interpretation 256, next_step 158, tool_choice 212, communication 132; share above 1.1B 0.338 (> 0.2); smaller alternatives SmolLM2-135M 0.0, -360M 0.111 on the TEST templates - FAILED by measurement. After application 2 (tool choice and next step back on 1.7B) the share above 1.1B is higher."
+  },
+  "SP-3.2b": {
+   "implementation_files": [
+    "src/crucible/semantic/capbench/run.py",
+    "src/crucible/semantic/capbench/tasks.py",
+    "src/crucible/semantic/capbench/models.py",
+    "src/crucible/semantic/routing.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_3_2b.py"
+   ],
+   "status_claim": "measured on the integrated tree (capbench, 2026-11-26, GPU slot, 53 min): 6 candidates (2.1M n-gram head, MiniLM-L6 + heads, SmolLM2-135M/-360M, Qwen3-0.6B/-1.7B) x 8 capabilities, held-out templates; routing D-36 derived from it",
+   "notes": "model_sizes_compared 6, capabilities_benchmarked 8; the gate test re-runs the benchmark"
+  },
+  "SP-3.2d": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/generalists/verify.py",
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/data/routing.json",
+    "src/crucible/semantic/participants.py",
+    "src/crucible/semantic/generalists/insitu.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_3_2d.py"
+   ],
+   "status_claim": "verified in two unofficial reruns (2026-11-27, GPU slot, development civilisation, 2 days, same seed, model brain vs ablated): (1) snapshot of 811c209f with the 0.6B in-situ routing: consequential calls 18/74 vs 2/131 (share 0.243 vs 0.015, Fisher p 2.4e-7), verified productive results 13 vs 0, successful-call share 0.527 vs 0.305 (p 0.0015, reported); (2) snapshot of 28da1984 with the committed 1.7B routing (D-38 application 2): consequential 15/68 vs 2/131 (0.221 vs 0.015, p 2.4e-6), productive 5 vs 0, successful-call share 0.559 vs 0.305 (p 4.7e-4); both: scripted_semantic_agent_paths 0, semantic_agents_with_own_goals 8, capabilities_routed_to_smallest_model true, models_with_licence_and_tool_use_verified 4. The consequential measure was fixed before these runs; the successful-call share, reported only, also favours the models in both.",
+   "notes": "repair pass: the consequential-call measure was chosen after the third run (with its data in view); the rerun on 811c209f is its first test with the measure fixed in advance. Consequential calls are now counted by the evaluator rule of H.6 (scheduled consequences included, junk excluded, same content once) in both arms. capabilities_routed_to_smallest_model checks that the committed decision rederives from its own recorded measurements (selection and confirmation samples), not a re-measurement."
+  },
+  "SP-3.3c": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/module.py",
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/generalists/verify.py",
+    "src/crucible/semantic/generalists/world.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_3_3c.py",
+    "tests/test_v5_semantic_generalists.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch (GPU slot, 2026-11-26): standard civilisation (10,296 individuals), semantic_participants_bound_to_population 8 of 8 class-4 rows; snapshot after 36 h restored exactly in-process and in a fresh process (blob plus 9,604 exported artifacts, 0 missing); 8 of 8 participants continued from the restored state (34 -> 47 activations); rerun after the argument fixes queued",
+   "notes": "Continuation digests differ between the original and the resumed worlds (resumed_digest_equal false): GPU bf16 batched inference is not bitwise reproducible; every model output is recorded, so replay of a log is exact."
+  },
+  "SP-4.2b": {
+   "implementation_files": [
+    "src/crucible/semantic/generalists/brain.py",
+    "src/crucible/semantic/service.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_4_2b.py"
+   ],
+   "status_claim": "verified in an unofficial rerun (2026-11-27 09:55 UTC, GPU slot, snapshot of 8a567d2c with tool choice reasoning first): ordinary_actions_requiring_generation 0 - 63 generation batches in the process, all 63 by the class-4 brain including the reasoning of 24 reasoning-first choices (the verifier's misattribution would have reported them as ordinary); 398 ordinary decision batches (1,833 rows, 5 decision models), 13 class-4 tool calls",
+   "notes": "repair pass (verifier P2): generation batches of choices routed to a model that reasons first are attributed to the class-4 brain (LMBrain.generation_calls); before, one think choice made the gate report 1 ordinary action requiring generation. Unit test in test_a_reasoning_first_choice_runs_the_thinking_mode_then_picks_an_option."
+  },
+  "SP-4.3": {
+   "implementation_files": [
+    "src/crucible/semantic/structured.py",
+    "src/crucible/semantic/space/__init__.py",
+    "src/crucible/semantic/space/compute.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_4_3.py"
+   ],
+   "status_claim": "failed in an unofficial run on this branch: adversarial_content_wins_over_informative 3 of 24 (all word salad); gibberish 0, keyword stuffing 2.8 and token-optimised text 23 mean viewers vs informative 131; structured_representation_kinds 2; value_defined_solely_by_semantic_prediction 0 (identical bytes reach different audiences in 6 of 6 topics; the space's click prediction is validated on held-out MIND impressions, AUC 0.638 vs random 0.500); stale_encodings_after_update 0",
+   "notes": "Cause outside this workstream's files: the population judges text with its lexical reader model (population.semantics.legibility), which scores a shuffle of the same words like the original; the space's comprehension index separates it (0.10 vs 0.98). Integration request to CORE-POP in integration_notes (DEF-B-6)."
+  },
+  "SP-13.4": {
+   "implementation_files": [
+    "src/crucible/semantic/batching.py",
+    "src/crucible/semantic/generalists/catalog.py",
+    "src/crucible/semantic/generalists/mind.py",
+    "src/crucible/semantic/recording.py",
+    "src/crucible/semantic/routing.py",
+    "src/crucible/semantic/service.py",
+    "src/crucible/semantic/space/distill.py",
+    "src/crucible/semantic/space/lm_fast.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_13_4.py",
+    "tests/test_v5_semantic_service.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch (GPU slot): inference_service_features 9 of 9 (batching: batched = single = continuous, 19 mixed-caller steps; int8 dynamic on CPU, choice agreement 0.83; context bound 256 with head/tail truncation flagged, participant prompts median 585 / max 789 tokens; service recall of the participants' own next-step phrases on DEV situations 0.92 and memory retrieval of the answering fact; prefix cache 24/24 + 12/12 identical, speedup 1.26 / 1.05; bounded generation 16 of 500 asked; revision + weights hash recorded; CPU execution; selective GPU: CPU with a 100 MB grant, CUDA in the 9 GB slot), network_calls_in_default_simulation 0",
+   "notes": "The first run of this test counted prompt sizes wrongly (2 tokens: a 2-key encoding) and measured retrieval only for the goal sentence (0.67); both fixed."
+  },
+  "SP-13.5": {
+   "implementation_files": [
+    "src/crucible/semantic/space/__init__.py",
+    "src/crucible/semantic/space/store.py",
+    "src/crucible/semantic/space/compute.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_13_5.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: development civilisation, fresh cache: encoder_runs_per_artifact 1.0 (192 artifacts, 192 model runs, 879 impressions and 224 views from them); the same civilisation generated again: cross_world_representation_reuse 192, model_runs_world2 0",
+   "notes": "digests_equal false for the two generations (see the kernel integration note)."
+  },
+  "E.3": {
+   "implementation_files": [
+    "src/crucible/semantic/feedprobe.py",
+    "src/crucible/semantic/space/probe.py",
+    "src/crucible/semantic/encoders/effects.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: artifact_change_behavior_pvalue 3.0e-4 (Bonferroni over 2 probes x 3 controlled pairs, raw min 5e-5); population_reading detects cooking and sports (p 5e-5 each), space_feed (3,000 x 3 days in that run) transport p 0.0018 raw (0.011 after Bonferroni), cooking 0.198, sports 0.050",
+   "notes": "After that run the feed probe was enlarged to 6,000 individuals x 4 days (only 49-147 individuals' readings differed between arms) so that the transport pair, which the reading probe never detects (p 0.19), has the power to be detected; not yet re-measured at that size. E.3 records controlled_pairs_detected_by_some_probe. Probes vary one artifact between two otherwise identical worlds; random draws diverge after the first differing decision (noise for the paired test)."
+  },
+  "E.1": {
+   "implementation_files": [
+    "src/crucible/semantic/encoders/__init__.py",
+    "src/crucible/semantic/encoders/models.py",
+    "src/crucible/semantic/encoders/base.py",
+    "src/crucible/semantic/encoders/text.py",
+    "src/crucible/semantic/encoders/image.py",
+    "src/crucible/semantic/encoders/audio.py",
+    "src/crucible/semantic/encoders/video.py",
+    "src/crucible/semantic/encoders/code.py",
+    "src/crucible/semantic/media.py",
+    "src/crucible/semantic/space/__init__.py",
+    "src/crucible/semantic/space/compute.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch (GPU slot, 2026-11-26, SPACE_VERSION f455005900ab0232): real_encoder_modalities 4 (5 with code), stub_vectors_detected 0, min_encoder_params 22,713,216; reference cosines text 1.0, image 0.999999, AST 1.0, still-video vs image 0.994",
+   "notes": "Encoders unchanged in wave 3b except the jailed image decode (pixel-identical)."
+  },
+  "E.2": {
+   "implementation_files": [
+    "src/crucible/semantic/encoders/validation.py",
+    "src/crucible/semantic/space/validate.py",
+    "src/crucible/semantic/space/compute.py",
+    "src/crucible/semantic/space/lm.py",
+    "src/crucible/semantic/finegrained.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: min_modality_separation_ratio 15.12 (text; image 22.4, audio 18.3, video 66.4, code 154.6); held-out fine-grained pairs through the shared space: negation 2.58, polarity 2.08, quantity 3.54 (topic block alone 1.80 / 1.52 / 2.02)",
+   "notes": "The topic-level E.2 suites are a weak criterion (a lexical baseline also passes them, audit D skeptic); the fine-grained metrics are recorded beside them."
+  },
+  "E.4": {
+   "implementation_files": [
+    "src/crucible/semantic/cache.py",
+    "src/crucible/semantic/encoders/__init__.py",
+    "src/crucible/semantic/encoders/module.py",
+    "src/crucible/semantic/space/store.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: cache_invalidation_failures 0, cache_hits 10, recomputes_after_change 5, world_records 2",
+   "notes": ""
+  },
+  "E.5": {
+   "implementation_files": [
+    "src/crucible/semantic/encoders/audit.py",
+    "src/crucible/semantic/space/__init__.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: creator_assigned_quality_fields_read 0, creator_assignable_fields 0 (13 exempt lines with reasons); dynamic check representations_changed_by_metadata 0 of 3 metadata variants of identical bytes",
+   "notes": "DEF-D-3 closed with the dynamic check."
+  },
+  "E.n1": {
+   "implementation_files": [
+    "src/crucible/semantic/encoders/models.py",
+    "src/crucible/semantic/encoders/audit.py",
+    "src/crucible/semantic/encoders/__init__.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_E.py"
+   ],
+   "status_claim": "verified in an unofficial run on this branch: model_forward_passes 9, stub_vectors_detected 0, weight_dependent_modalities 5 (perturbed-weight cosines 0.64-0.95)",
+   "notes": ""
+  }
+ },
+ "limitations": [
+  "Class-4 participants live in civilisations only through crucible.semantic.generalists.civ_world until civ lists pop_semantic in its ORDER (integration note); civ.generate alone leaves class-4 rows inert (DEF-D-5).",
+  "H.n1 fails by measurement: with the locally available checkpoints, situation interpretation (goal formation, argument choice) is effective only on Qwen3-1.7B on held-out SP-3.2b templates (0.6B 0.28), and routing tool choice and the next-step phrase to Qwen3-0.6B (reasoning first), effective on two DEV samples, failed held-out tool selection (H.4 0.514): class-4 decisions above 1.1B parameters are about a third or more of all decisions.",
+  "In-situ routing measurements use the DEV templates of one benchmark (72 items per sample); the TEST templates guard them once (H.4) and are not used to pick among variants.",
+  "Content quality of class-4 publications is low: small models often announce what they will write, prefix it ('Here is the text ...'), or leave JSON fragments; the runtime filter and the evaluator rule reject only texts with no content beyond such sentences, and the population's viewership does not judge writing quality (lexical legibility, DEF-B-6).",
+  "About half of class-4 calls are still refused (rerun: 0.49): wrong board names, empty messages, missing titles, repeated follows; refusals are part of the participants' histories.",
+  "No collaborative result between class-4 participants was verified in the reruns (no answered request, co-edited document or payment after a conversation).",
+  "SP-4.3 fails on word salad because the population judges legibility lexically (population.semantics, DEF-B-6, workstream B); the shared space's comprehension index separates it.",
+  "GPU bf16 batched inference is not bitwise reproducible across processes or batch compositions: fresh runs of the same spec diverge (replay of a recorded log is exact).",
+  "Cheap LM features (SmolLM2-135M coherence + distilled valence head) were measured not equivalent (valence Pearson 0.75 < 0.85) and not adopted; the space keeps Qwen3-0.6B (batched, cached by artifact hash).",
+  "Value filters (scaffolding echo, tool names, goal restatement, announcements, copy shares, one sampled rewrite), the evaluator's junk rule and the activation cadence are hand-set."
+ ],
+ "integration_notes": [
+  "CIV (J): please list \"pop_semantic\" in crucible.civ.generator.ORDER right after \"pop_strategic\" and in civ.subsystems.POPULATION_MODULES. Until then crucible.semantic.generalists.civ_world(profile, seed, population) builds exactly civ.spec(...) with pop_semantic inserted after pop_strategic (it becomes civ.generate once ORDER lists the module); Gate H / SP-3.2d / SP-3.3c / SP-4.2b / SP-13.4 use civ_world. Without the module the class-4 rows of every civilisation stay inert (next_active_at NEVER), so DEF-D-5 stays open until this lands.",
+  "CORE-POP (B), SP-4.3 / DEF-B-6: in the unofficial SP-4.3 run (3,000 individuals, posts and blog, 3 days, 2 creators per kind and topic) gibberish (0 viewers), keyword stuffing (2.8) and token-optimised text (23) lose to informative text (131) on every topic, but a word salad of the informative text's own words reaches 138 and beats it on 3 of 6 topics: the population's legibility (population.semantics.legibility: valid words, function-word share, distinct share, compressibility) is identical for a shuffle of the same words. The shared space already rates it: crucible.semantic.space.comprehension(features) = 0.10 for word salad, 0.006 gibberish, 0.26 keyword stuffing, 0.98 informative (token-optimised 0.91: grammatical template text is not caught by an LM either). Request: in population.semantics.item_rep multiply the reader-model legibility by min(1, comprehension(feats)/0.8) (or replace it), keeping the lexical model only as the text-feature fallback; SP-4.3 (tests/v5/test_gate_SP_4_3.py) measures the effect.",
+  "CORE-POP (B): please export a deposit function in the population API (population.deposit(ctx, i) = core.money_deposit): class-4 participants receive their accrued income before each activation; pop_semantic calls population.deposit when exported and core.money_deposit otherwise.",
+  "ALL: SPACE_VERSION is f455005900ab0232 on this branch (6cc04f5e24cdce0a -> f455005900ab0232: jailed image decode in semantic/media.py, private LM run-time counters). The MIND prior for it was rebuilt under /workspace/data/crucible/semantic/space/f455005900ab0232/ (python -m crucible.semantic.space build-prior; held-out click AUC 0.638, identical to the previous version) and the population interest asset population/data/interest_space_v2.* rebuilt and committed (npz unchanged, metadata version only). Any branch that edits a vector source (space/textual.py, lm.py, align.py, compute.py, encoders/*, media.py) changes the version again and must rebuild both.",
+  "M (Gate V): with pop_semantic in civilisations, class-4 participants run Qwen3-1.7B (situation interpretation incl. goal formation and argument choice, the next-step phrase and tool choice: D-36/D-37, and D-38 application 2 kept them there after the 0.6B reasoning-first routing failed the held-out H.4 guard), Qwen3-0.6B (content understanding, plus the space's text LM) and SmolLM2-360M (writing), about 2-3 activations a day each: run civilisation benchmarks in GPU slots of at least 10 GB (the standard Gate H rerun peaked at 9,812 MiB with three models on the GPU), or set the module config brain='ablated' for a model-free control row.",
+  "P / QA: the manifest's implementation_files for H.*, SP-3.2d, SP-3.3c, SP-4.2b, SP-4.3, SP-13.4, SP-13.5, E.3 should list the files given per requirement in this JSON. H.n1's semantic_model_params is the largest model serving the ordinary capabilities of every activation (situation interpretation incl. goal formation and argument choice, next-step phrase, tool choice, writing, content understanding; D-38), decisions above 1.1B asserted <= 20% (stricter than the manifest); please confirm this reading of 'smallest effective models ~0.5-1B'. SP-3.2d asserts the ablation on consequential-call share and verified productive results (D-38, measure fixed before the 2026-11-27 rerun). H.6/H.7/SP-3.2d count with the evaluator rule of generalists.verify: consequences through jobs the call scheduled, junk content excluded (tool/service names, scaffolding, goal restated, publications that only announce), the same content once.",
+  "O (security): semantic/media.open_image decodes participant images in the jail (isolation.decode_image) and fails closed without the jail unless CRUCIBLE_ALLOW_UNJAILED_TOOLS=1; every image decode site in crucible/semantic goes through it (encoders/image.py, space/compute.py). social/formats.inspect and social/render.open_image (C) still decode in-process.",
+  "KERNEL (kcal): SP-13.5 records digests_equal false for the same civilisation (balanced, seed 4, development) generated twice in one process and run one day with class-4 participants on GPU models; every model output is recorded so replay is exact, but two fresh runs diverge (GPU bf16 batched inference is not bitwise reproducible across batch compositions; also see the K1 cross-process digest note).",
+  "Facts registry (A): pop_semantic's only table is semp_state (module-private mind state keyed by population row; no shared-kind signature).",
+  "ORCHESTRATOR: the D rerun of wave 3b runs on a snapshot of 811c209f (scratchpad/w3b-sem/snap5; job 'D: semantic gates H, SP-3.2d, SP-13.4, SP-3.3c (rerun after argument fixes)', plan scratchpad/w3b-sem/plan4): python -m crucible.semantic.generalists.insitu measure/apply derives routing.json in the snapshot (D-38 amendment), then Gates H, SP-3.2d, SP-4.2b, SP-13.4, SP-3.3c, SP-13.5 run there; the derived routing.json is committed afterwards with the measurement's SHA-256 (results in this file)."
+ ],
+ "history": {
+  "D1 (wave 1, encoders)": {
+   "branch": "worktree-wf_62a0cf0b-bb3-1",
+   "commit": "5e54915",
+   "requirements": [
+    "E.1",
+    "E.2",
+    "E.3",
+    "E.4",
+    "E.5",
+    "E.n1"
+   ]
+  },
+  "D2 (wave 1, service/participants/capbench)": {
+   "branch": "worktree-wf_62a0cf0b-bb3-2",
+   "requirements": [
+    "H.1",
+    "H.2",
+    "H.3",
+    "H.4",
+    "H.5",
+    "H.6",
+    "H.7",
+    "H.8",
+    "H.n1",
+    "SP-3.2b"
+   ]
+  },
+  "CORE-SEM (wave 2, c5c/w2-coresem)": "one shared semantic space crucible.semantic.space (DIM 422), MIND prior, alignment maps, E.5 taint audit, prefix-first exact caching, continuous batcher",
+  "W3b (wave 3b, c5c/w3b-sem)": "class-4 runtime pop_semantic bound to population class 4 (generalists package), routing D-36 from the measured SP-3.2b report and D-37 in-situ measurements, structured representations (software, products), Gate E.3 feed probe, jailed image decode (SPACE_VERSION f455005900ab0232, MIND prior and population interest asset rebuilt), cheap LM feature candidate measured and not adopted; first and second agents stopped by usage limits; the third fixed argument filling from the third standard run (77% of calls refused), added reasoning-first routing variants (D-38) with a pre-registered in-situ application, redefined H.n1 over every activation's decisions and the SP-3.2d ablation measure (D-38)",
+  "W3b repair (wave 3b, verifier issues)": "own artifacts only from own non-read-only stores (P4); reasoning-first choices no longer raise the shared service bound and are attributed to class 4 (P2); Gate H run counters snapshotted before held-out evaluations (P3); copy filter rejects foreign prompt text, tool names and goal restatements again (P1/P1b); evaluator junk/repeat/scheduled-consequence counting (H.6); D-38 amendment (next_step use, confirmation sample, snapshot process); generalists.insitu measurement procedure; gates rerun on a snapshot of 811c209f"
+ }
+}

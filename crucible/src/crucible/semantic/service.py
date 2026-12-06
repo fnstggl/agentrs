@@ -12,6 +12,9 @@ What it does
   finish (end of turn or their own token bound) leave the batch, so short answers do not pay for long ones.
 * **Bounded generation.** Every request is capped at ``max_new_tokens`` (its own value, never more than the
   service's), prompts at ``max_context`` tokens (head and tail are kept and the request is flagged ``truncated``).
+  A request in the model's thinking mode (``thinking: true``, a bounded reasoning before an answer) is capped at
+  ``max(max_new_tokens, max_think_tokens)`` instead. Both bounds are fixed when the service is made: a request's
+  normalised form (and so its recorded inputs digest) never depends on what the process ran before.
 * **Prefix (KV) caching, exact by construction.** A request may say that its first ``prefix_messages`` messages are
   shared (for example the common system prompt of all participants). Such a prompt is *always* evaluated in two
   phases - the prefix alone (batch of one), then the rest of every row on top of the prefix's key/value cache - so
@@ -46,6 +49,7 @@ import math
 import os
 import threading
 import time
+import weakref
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
@@ -112,10 +116,22 @@ def recorded(ctx, kind: str, model_id: str, model_hash: str, inputs: Any, fn: Ca
     return _rec(ctx, kind, model_id, model_hash, inputs, fn)
 
 
+def hub_cache_dir() -> str:
+    """The Hugging Face hub cache directory, resolved from the environment exactly as `huggingface_hub.constants`
+    resolves HF_HUB_CACHE (HF_HUB_CACHE, else the legacy HUGGINGFACE_HUB_CACHE, else $HF_HOME/hub, else
+    $XDG_CACHE_HOME/huggingface/hub, else ~/.cache/huggingface/hub). Computed here instead of importing
+    huggingface_hub: the space version is derived at import time in every process (DEF-P-25), and importing the hub
+    library there added start-up cost to every 4.0 process."""
+    def ex(p):
+        return os.path.expandvars(os.path.expanduser(p))
+    home = ex(os.getenv("HF_HOME", os.path.join(os.getenv("XDG_CACHE_HOME", os.path.join(os.path.expanduser("~"),
+                                                                                       ".cache")), "huggingface")))
+    return ex(os.getenv("HF_HUB_CACHE", os.getenv("HUGGINGFACE_HUB_CACHE", os.path.join(home, "hub"))))
+
+
 def local_revision(model_id: str) -> str:
-    """Commit hash of the locally cached snapshot of `model_id` (no network)."""
-    from huggingface_hub import constants
-    base = os.path.join(constants.HF_HUB_CACHE, "models--" + model_id.replace("/", "--"))
+    """Commit hash of the locally cached snapshot of `model_id` (no network, no hub library import)."""
+    base = os.path.join(hub_cache_dir(), "models--" + model_id.replace("/", "--"))
     try:
         return open(os.path.join(base, "refs", "main")).read().strip()
     except OSError:
@@ -203,16 +219,22 @@ class SemanticService:
                  max_new_tokens: int = 128, *, revision: str | None = None, dtype: str | None = None,
                  quantization: str | None = None, max_context: int = 2048, prefix_cache: bool = True,
                  min_prefix_tokens: int = 32, prefix_cache_entries: int = 8, enable_thinking: bool = False,
-                 max_choice_rows: int = 64):
+                 max_choice_rows: int = 64, kv_token_budget: int = 12288, max_think_tokens: int = 1024):
         self.model_id = model_id
         self.device = _resolve_device(device)
         self.revision = revision or local_revision(model_id)
         self.dtype = dtype or ("bfloat16" if self.device.startswith("cuda") else "float32")
         self.quantization = quantization if quantization not in ("none",) else None
         self.max_batch, self.max_new_tokens, self.max_context = int(max_batch), int(max_new_tokens), int(max_context)
+        self.max_think_tokens = int(max_think_tokens)
         self.prefix_cache, self.min_prefix_tokens = bool(prefix_cache), int(min_prefix_tokens)
         self.prefix_cache_entries, self.enable_thinking = int(prefix_cache_entries), bool(enable_thinking)
         self.max_choice_rows = int(max_choice_rows)
+        # bound on the key/value cache rows of one forward pass (prompts x tokens; option rows x prompt tokens): the
+        # option rows of a choice each carry a copy of their prompt's cache, so long participant prompts with many
+        # options must be scored in smaller chunks (a standard-civilisation run with Qwen3-1.7B ran out of its
+        # 9 GB slot otherwise)
+        self.kv_token_budget = int(kv_token_budget)
         self.key = (model_id, self.revision, self.device, self.dtype, self.quantization)
         self._w: _Weights | None = None
         self._null_scores: dict[tuple, float] = {}
@@ -255,6 +277,7 @@ class SemanticService:
         return {"model_id": self.model_id, "revision": self.revision, "params": w.params,
                 "weights_hash": self.model_hash(), "device": self.device, "dtype": self.dtype,
                 "quantization": self.quantization, "max_batch": self.max_batch, "max_new_tokens": self.max_new_tokens,
+                "max_think_tokens": self.think_bound,
                 "max_context": self.max_context, "prefix_cache": self.prefix_cache, "load_s": round(w.load_s, 2)}
 
     def close(self) -> None:
@@ -349,6 +372,15 @@ class SemanticService:
         return s
 
     # ------------------------------------------------------------------ request handling
+    @property
+    def think_bound(self) -> int:
+        """Token bound of a generation request in the model's thinking mode (``thinking: true``)."""
+        return max(self.max_new_tokens, self.max_think_tokens)
+
+    def bound_for(self, r: dict) -> int:
+        """The token bound `generate` applies to request `r` (fixed per service, see the module docstring)."""
+        return self.think_bound if r.get("thinking") else self.max_new_tokens
+
     def _norm(self, r: dict, choices: bool = False) -> dict:
         if not isinstance(r, dict) or not isinstance(r.get("messages"), list) or not r["messages"]:
             raise ValueError("a request needs a non-empty 'messages' list")
@@ -360,8 +392,9 @@ class SemanticService:
             out["choices"] = list(ch)
             out["normalize"] = r.get("normalize", "mean")
         else:
+            cap = self.bound_for(r)
             mnt = int(r.get("max_new_tokens") or self.max_new_tokens)
-            out["max_new_tokens"] = max(1, min(mnt, self.max_new_tokens))
+            out["max_new_tokens"] = max(1, min(mnt, cap))
             out["temperature"] = float(r.get("temperature") or 0.0)
             out["seed"] = None if r.get("seed") is None else int(r["seed"])
         if r.get("prefix_messages"):
@@ -516,8 +549,16 @@ class SemanticService:
             groups.setdefault(k, []).append(i)
         for _, idx in sorted(groups.items()):
             idx.sort(key=lambda i: len(enc[i][0]))
-            for c in range(0, len(idx), self.max_batch):
-                chunk = idx[c:c + self.max_batch]
+            chunks, cur = [], []
+            for i in idx:                   # at most max_batch rows and kv_token_budget cache rows per batch
+                need = len(enc[i][0]) + int(reqs[i].get("max_new_tokens") or self.max_new_tokens)
+                if cur and (len(cur) >= self.max_batch or (len(cur) + 1) * need > self.kv_token_budget):
+                    chunks.append(cur)
+                    cur = []
+                cur.append(i)
+            if cur:
+                chunks.append(cur)
+            for chunk in chunks:
                 res = self._decode_batch([reqs[i] for i in chunk], [enc[i][0] for i in chunk], pref[chunk[0]])
                 for i, rr in zip(chunk, res):
                     rr["truncated"] = enc[i][2]
@@ -604,9 +645,10 @@ class SemanticService:
             c = 0
             while c < len(idx):
                 # as many prompts as fit max_batch, and their options within max_choice_rows
-                chunk, n_rows = [], 0
+                chunk, n_rows, n_tok = [], 0, 0
                 while c < len(idx) and len(chunk) < self.max_batch and \
-                        (not chunk or n_rows + len(opts[idx[c]]) <= self.max_choice_rows):
+                        (not chunk or (n_rows + len(opts[idx[c]]) <= self.max_choice_rows and
+                                       (len(chunk) + 1) * len(enc[idx[c]][0]) <= self.kv_token_budget)):
                     chunk.append(idx[c])
                     n_rows += len(opts[idx[c]])
                     c += 1
@@ -628,8 +670,9 @@ class SemanticService:
         w = self.weights
         sums = [float(lp0[o[0]]) for o in opts]
         multi = [k for k, o in enumerate(opts) if len(o) > 1]
-        for c in range(0, len(multi), self.max_choice_rows):
-            ks = multi[c:c + self.max_choice_rows]
+        step = max(1, min(self.max_choice_rows, self.kv_token_budget // max(1, int(last_pos) + 1)))
+        for c in range(0, len(multi), step):
+            ks = multi[c:c + step]
             n = len(ks)
             Lc = max(len(opts[k]) for k in ks) - 1
             inp = torch.full((n, Lc), w.pad_id, dtype=torch.long)
@@ -768,11 +811,13 @@ def _cached_hash(key: tuple, compute: Callable[[], str]) -> str:
 
 # ====================================================================== process-wide registry
 _SERVICES: "dict[str, SemanticService]" = {}
+_SERVICES_ALL: "weakref.WeakSet[SemanticService]" = weakref.WeakSet()   # every live service (usage accounting)
 
 
 def _register(svc: SemanticService) -> None:
     with _LOCK:
         _SERVICES.setdefault(svc.model_id, svc)
+        _SERVICES_ALL.add(svc)
 
 
 def service_for(model_id: str = DEFAULT_MODEL, **kw) -> SemanticService:

@@ -391,13 +391,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-D-1 (critical, open): E.3 unmet and unmeetable as designed: no probe registered; with aud.encoder='semantic' the MiniLM vector is ra
+### DEF-D-1 (critical, fixed): E.3 unmet and unmeetable as designed: no probe registered; with aud.encoder='semantic' the MiniLM vector is ra
 
 ```json
 {
  "area": "D_semantic",
+ "fixed_by": "D-16 one shared semantic space (CORE-SEM wave 2 + INT: population interests and the social internet's item representations in crucible.semantic.space; probe population_reading, 10,000 individuals x 14 days) and c5c/w3b-sem probe space_feed (crucible.semantic.feedprobe: the social internet's feeds on the one population, 6,000 individuals x 4 days). Unofficial Gate E run on c5c/w3b-sem 2026-11-26 (GPU slot, SPACE_VERSION f455005900ab0232): artifact_change_behavior_pvalue 3.0e-4 (Bonferroni over 2 probes x 3 controlled pairs; raw 5e-5); per pair population_reading cooking p 5e-5 and sports p 5e-5, space_feed (3,000 x 3 days in that run) transport p 0.0018",
  "id": "DEF-D-1",
  "owner": "D (CORE-SEM)",
+ "regression_tests": "tests/v5/test_gate_E.py::test_E3_controlled_artifact_changes_affect_participant_behaviour",
  "requirements": [
   "E.3"
  ],
@@ -407,18 +409,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/D_semantic.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "E.3 unmet and unmeetable as designed: no probe registered; with aud.encoder='semantic' the MiniLM vector is randomly projected into an unrelated interest space and audience choices stop following content (Spearman 0.026 vs 0.203 lexical)."
 }
 ```
 
-### DEF-D-2 (critical, open): Pretrained encoders drive no participant behaviour by default (aud default 'c2-random-indexing', a lexical bag
+### DEF-D-2 (critical, fixed): Pretrained encoders drive no participant behaviour by default (aud default 'c2-random-indexing', a lexical bag
 
 ```json
 {
  "area": "D_semantic",
+ "fixed_by": "D-16 (CORE-SEM wave 2 + INT): in every world with the population the audience represents items in the one shared space (social.audience encoder 'auto' -> 'space': MiniLM topic block plus affect and quantity blocks from the Qwen3-0.6B LM features), so pretrained encoders drive consumption by default (E.3 evidence above). Negation and polarity: on the held-out fine-grained TEST pairs the space separates changed sentences from paraphrases (unofficial Gate E run 2026-11-26: separation ratio negation 2.58, polarity 2.08, quantity 3.54; changed sentence farther than the paraphrase in 83 % / 100 % / 83 % of pairs; the topic block alone, i.e. plain MiniLM: 1.80 / 1.52 / 2.02). Remaining limitation (INT): population interests live in the topic block only, so individuals do not prefer one polarity over another",
  "id": "DEF-D-2",
  "owner": "D (CORE-SEM)",
+ "regression_tests": "tests/v5/test_gate_E.py::test_E2_semantic_changes_separate_more_than_nuisance_changes (records space_finegrained_* metrics); tests/v5/test_gate_E.py::test_E3_controlled_artifact_changes_affect_participant_behaviour",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -426,18 +430,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/D_semantic.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Pretrained encoders drive no participant behaviour by default (aud default 'c2-random-indexing', a lexical bag of words); text vectors are also blind to negation and sentiment (0.965 / 0.824 vs paraphrase 0.831)."
 }
 ```
 
-### DEF-D-3 (critical, open): E.5 fails on the merged tree (5 violations; likely false positives); the audit is a name regex that cannot est
+### DEF-D-3 (critical, fixed): E.5 fails on the merged tree (5 violations; likely false positives); the audit is a name regex that cannot est
 
 ```json
 {
  "area": "D_semantic",
+ "fixed_by": "INT (12 exempt lines with reasons for the false positives) and c5c/w3b-sem 110db65: E.5 adds the dynamic check the audit asked for - identical bytes published by three creators with different creator-controlled titles, tags and descriptions (claims of quality, virality, relevance) on the social internet of the population get identical distributed representations and legibility; the evaluator-side reply relevance of generalists.verify carries the audit pragma. Unofficial Gate E run 2026-11-26: creator_assigned_quality_fields_read 0, creator_assignable_fields 0, representations_changed_by_metadata 0 of 3",
  "id": "DEF-D-3",
  "owner": "D (CORE-SEM)",
+ "regression_tests": "tests/v5/test_gate_E.py::test_E5_no_creator_assigned_quality_scores",
  "requirements": [
   "E.5"
  ],
@@ -447,7 +453,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/D_semantic.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "E.5 fails on the merged tree (5 violations; likely false positives); the audit is a name regex that cannot establish absence of score proxies."
 }
 ```
@@ -490,13 +496,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-D-6 (critical, open): SP-3.2b finds 0.6B ineffective for programming, negotiation and strategy, yet D-10 standardizes 0.6B and no ro
+### DEF-D-6 (critical, fixed): SP-3.2b finds 0.6B ineffective for programming, negotiation and strategy, yet D-10 standardizes 0.6B and no ro
 
 ```json
 {
  "area": "D_semantic",
+ "fixed_by": "c5c/w3b-sem: per-capability routing (crucible.semantic.routing; D-36 from the measured SP-3.2b report, committed decision crucible/semantic/data/routing.json; D-37 in-situ measurements for tool choice and writing): content understanding Qwen3-0.6B, situation interpretation / tool choice / incentive adaptation / negotiation / programming / strategy Qwen3-1.7B, writing SmolLM2-360M; SP-3.2d re-derives the routes from the committed measurements (capabilities_routed_to_smallest_model true in the unofficial run). Prefix cache (CORE-SEM wave 2): exact by construction; unofficial SP-13.4 run 2026-11-26: choose 24/24 and generate 12/12 outputs identical with the cache on and off, speedup 1.26 (choose) and 1.05 (generate) on a long shared prefix; all 9 service features measured working",
  "id": "DEF-D-6",
  "owner": "D (CORE-SEM)",
+ "regression_tests": "tests/v5/test_gate_SP_3_2d.py (capabilities_routed_to_smallest_model); tests/v5/test_gate_SP_13_4.py (feature_prefix_caching); tests/test_v5_semantic_service.py::test_routing_escalates_hard_capabilities_and_policy_needs_a_slot",
  "requirements": [
   "SP-3.2b"
  ],
@@ -506,7 +514,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/D_semantic.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "SP-3.2b finds 0.6B ineffective for programming, negotiation and strategy, yet D-10 standardizes 0.6B and no routing exists; prefix cache gives 0.986x and changes 3/8 bf16 outputs."
 }
 ```
@@ -2580,11 +2588,12 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-P-25 (high, open): crucible.load_all_modules() now imports huggingface_hub at import time in every process (semantic/space/__init
+### DEF-P-25 (high, fixed): crucible.load_all_modules() now imports huggingface_hub at import time in every process (semantic/space/__init
 
 ```json
 {
  "area": "P_acceptance",
+ "fixed_by": "c5c/w3b-sem 5790a4b: the space version is derived without importing huggingface_hub (service.hub_cache_dir resolves HF_HUB_CACHE from the environment exactly as the hub library does) and without lm.identity() (whose device() called torch.cuda.is_available(), which starts a CUDA driver thread); load_all_modules() leaves the process with one thread",
  "id": "DEF-P-25",
  "owner": "D (CORE-SEM) / INT",
  "qa_triage": [
@@ -2597,6 +2606,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "still_open"
   }
  ],
+ "regression_tests": "tests/test_scale.py::test_workers_are_recycled_after_a_fixed_number_of_jobs (passes again); tests/test_v5_semantic_encoders.py::test_space_import_starts_no_thread_and_no_hub_import",
  "requirements": [
   "A.1",
   "SP-13.7"
@@ -2606,7 +2616,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "audit": "workstream P wave 3 (c5c/w3-qa): adversarial verification",
   "finding": null
  },
- "status": "open",
+ "status": "fixed",
  "summary": "crucible.load_all_modules() now imports huggingface_hub at import time in every process (semantic/space/__init__.py _version() -> semantic/space/lm.identity() -> semantic/service.local_revision()), which starts a native thread: 4.0 pool workers are no longer single-threaded and tests/test_scale.py::test_workers_are_recycled_after_a_fixed_number_of_jobs fails (threads == 2; passes at c07098b). Import-time model-identity resolution also adds start-up cost to every 4.0 process; resolve it lazily."
 }
 ```

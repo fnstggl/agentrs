@@ -110,8 +110,15 @@ def test_continuous_batching_serves_several_callers_in_shared_steps(svc):
 def test_routing_escalates_hard_capabilities_and_policy_needs_a_slot(monkeypatch):
     from crucible.semantic import routing as R
     monkeypatch.setenv("CRUCIBLE_DATA", "/nonexistent")
+    # the committed decision (D-36), re-derived from the SP-3.2b report it carries: smallest effective model per
+    # capability on held-out templates, else the best measured
+    dec = R.decision()
+    assert dec is not None
+    derived = {c: r["model"] for c, r in R.derive_decision(dec).items()}
+    assert {c: R.route(c) for c in R.capabilities()} == derived
     assert R.route("programming") == R.route("negotiation") == R.route("strategic_decisions") == "Qwen/Qwen3-1.7B"
-    assert R.route("tool_choice") == R.route("communication") == "Qwen/Qwen3-0.6B"
+    assert R.route("content_understanding") == "Qwen/Qwen3-0.6B" and R.route("tool_choice") in R.PARAMS
+    assert R.PARAMS[R.route("communication")] <= R.PARAMS["Qwen/Qwen3-0.6B"]
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
     assert R.device_for("Qwen/Qwen3-1.7B") == ("cpu", "int8-dynamic")
     assert R.device_for("Qwen/Qwen3-0.6B") == ("cpu", None)
@@ -154,16 +161,19 @@ def test_choose_matches_direct_log_probability(svc):
 
 
 def test_one_weight_copy_per_model_and_revision(svc):
+    # copies are counted per (model, revision, device, dtype, quantization): other tests of the same process may
+    # hold this model on another device, so the check is that a second CPU service adds no copy
+    n0 = SV.loaded_copies(SMALL)
     other = SV.SemanticService(SMALL, device="cpu")
     try:
         assert other.weights is svc.weights
-        assert SV.loaded_copies(SMALL) == 1
+        assert SV.loaded_copies(SMALL) == n0
         info = other.info()
         assert info["revision"] == SV.local_revision(SMALL) and len(info["weights_hash"]) == 64
         assert info["params"] > 100_000_000
     finally:
         other.close()
-    assert SV.loaded_copies(SMALL) == 1          # svc still holds the weights
+    assert SV.loaded_copies(SMALL) == n0         # svc still holds the weights
 
 
 def test_weights_hash_is_over_parameter_bytes():
@@ -175,13 +185,14 @@ def test_weights_hash_is_over_parameter_bytes():
     assert SV.weights_hash(m) != h1
 
 
-def test_int8_dynamic_quantization_runs_on_cpu():
+def test_int8_dynamic_quantization_runs_on_cpu(svc):
+    n0 = SV.loaded_copies(SMALL)
     q = SV.SemanticService(SMALL, device="cpu", quantization="int8-dynamic", max_new_tokens=6)
     try:
         out = q.generate(None, _reqs(QS[:2]))
         assert all(isinstance(o["text"], str) and o["gen_tokens"] >= 1 for o in out)
         assert q.info()["quantization"] == "int8-dynamic" and q.weights is not None
-        assert SV.loaded_copies(SMALL) == 2      # a different numeric variant is a different weight copy
+        assert SV.loaded_copies(SMALL) == n0 + 1  # a different numeric variant is a different weight copy
     finally:
         q.close()
 
@@ -243,3 +254,70 @@ def test_semantic_inference_module_passes_admission():
     from crucible.worldgen.admission import admit
     rep = admit(["semantic_inference"], steps=120)
     assert rep.passed, rep.errors
+
+
+def test_in_situ_routing_prefers_the_smallest_effective_variant_including_reasoning_first():
+    """routing.derive: an in-situ measurement may name `<model>#think<N>` (the model reasons first); the smallest
+    effective checkpoint wins, at equal size the plain choice before the one that reasons first."""
+    from crucible.semantic import routing
+    dec = routing.decision()
+    assert dec is not None
+    small, big = "Qwen/Qwen3-0.6B", "Qwen/Qwen3-1.7B"
+    r = routing.derive(dec["report"], {"tool_choice": {small: 0.54, f"{small}#think192": 0.63, big: 0.68}})
+    assert r["tool_choice"]["model"] == small and r["tool_choice"]["think_tokens"] == 192
+    r = routing.derive(dec["report"], {"tool_choice": {small: 0.61, f"{small}#think192": 0.66, big: 0.68}})
+    assert r["tool_choice"]["model"] == small and "think_tokens" not in r["tool_choice"]
+    r = routing.derive(dec["report"], {"tool_choice": {small: 0.5, f"{small}#think192": 0.55, big: 0.68}})
+    assert r["tool_choice"]["model"] == big and "think_tokens" not in r["tool_choice"]
+    assert routing.base_model(f"{small}#think384") == small and routing.think_of(f"{small}#think384") == 384
+
+
+def test_in_situ_routing_confirms_the_pick_on_a_fresh_sample_and_routes_uses_separately(tmp_path, monkeypatch):
+    """D-38 amendment: (1) with a confirmation sample, the smallest effective variant is routed only when it also
+    reaches the bar there, else the next effective one; (2) the next-step phrase (`routing.USES`) follows situation
+    interpretation unless measured itself, and an in-situ route for it does not move goal formation; (3) a brain
+    routing a capability explicitly routes its uses with it; (4) `insitu.apply` writes the derived decision."""
+    import json
+    from crucible.semantic import routing
+    from crucible.semantic.generalists import brain as B, insitu
+    dec = routing.decision()
+    small, big = "Qwen/Qwen3-0.6B", "Qwen/Qwen3-1.7B"
+    sel = {small: 0.54, f"{small}#think192": 0.63, f"{small}#think384": 0.65, big: 0.68}
+    r = routing.derive(dec["report"], {"tool_choice": sel}, {"tool_choice": {f"{small}#think192": 0.55,
+                                                                             f"{small}#think384": 0.61}})
+    assert r["tool_choice"]["model"] == small and r["tool_choice"]["think_tokens"] == 384
+    r = routing.derive(dec["report"], {"tool_choice": sel}, {"tool_choice": {f"{small}#think192": 0.5,
+                                                                             f"{small}#think384": 0.52, big: 0.66}})
+    assert r["tool_choice"]["model"] == big and "confirmed" in r["tool_choice"]["reason"]
+    base = routing.derive(dec["report"])
+    assert base["next_step"]["model"] == base["situation_interpretation"]["model"]
+    r = routing.derive(dec["report"], {"next_step": {small: 0.66, big: 0.7}}, {"next_step": {small: 0.62}})
+    assert r["next_step"]["model"] == small and r["situation_interpretation"]["model"] == base[
+        "situation_interpretation"]["model"]
+    assert set(routing.capabilities()) == set(routing.TABLE) | {"next_step"}
+    assert B.LMBrain({c: small for c in routing.TABLE}).model_for("next_step") == small
+    assert B.LMBrain({"next_step": big}).model_for("next_step") == big
+    # apply: a measurement in insitu.measure's shape -> a decision whose routes rederive from its own records
+    m = {"date": "2026-11-27", "samples": {"selection": {"seed": 0, "n": 72}, "confirmation": {"seed": 1, "n": 72}},
+         "tool_choice": {"next_step_route": big, "routed": f"{small}#think384",
+                         "selection": {v: {"accuracy": a, "ci95": [0, 1]} for v, a in sel.items()},
+                         "confirmation": {f"{small}#think192": {"accuracy": 0.55, "ci95": [0, 1]},
+                                          f"{small}#think384": {"accuracy": 0.61, "ci95": [0, 1]}}},
+         "next_step": {"tool_choice_route": f"{small}#think384",
+                       "selection": {small: {"accuracy": 0.5, "ci95": [0, 1]}, big: {"accuracy": 0.65, "ci95": [0, 1]}},
+                       "confirmation": {big: {"accuracy": 0.61, "ci95": [0, 1]}}}}
+    out = tmp_path / "routing.json"
+    routes = insitu.apply(json.dumps(m).encode(), str(out))
+    d = json.loads(out.read_text())
+    assert routes["tool_choice"][:2] == (small, 384) and routes["next_step"][0] == big
+    assert routing.derive_decision(d) == d["routes"]
+    # the held-out guard: a pick that fails it keeps the route before the in-situ measurement
+    g = routing.derive(dec["report"], {"tool_choice": sel}, {"tool_choice": {f"{small}#think192": 0.65}},
+                       {"tool_choice": {f"{small}#think192": 0.51}},
+                       {"tool_choice": {small: 0.58, big: 0.68}})
+    assert g["tool_choice"]["model"] == big and "think_tokens" not in g["tool_choice"] and \
+        "held-out guard" in g["tool_choice"]["reason"]
+    g = routing.derive(dec["report"], {"next_step": {small: 0.78, big: 0.7}}, {"next_step": {small: 0.82}},
+                       {"next_step": {small: 0.51}})
+    assert g["next_step"]["model"] == g["situation_interpretation"]["model"]
+    assert d["routes"]["situation_interpretation"]["model"] == dec["routes"]["situation_interpretation"]["model"]

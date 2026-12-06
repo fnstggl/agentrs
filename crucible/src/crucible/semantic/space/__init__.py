@@ -65,8 +65,11 @@ def _models() -> dict:
     from ..encoders.models import SPECS
     out = {r: s.revision for r, s in SPECS.items()}
     try:
-        from .lm import identity
-        out["lm"] = identity()["model_id"] + "@" + identity()["revision"]
+        # model id and revision only: `lm.identity()` also resolves the device (torch.cuda.is_available() starts a
+        # CUDA driver thread), which must not happen at import time in every process (DEF-P-25)
+        from ..service import local_revision
+        from .lm import MODEL_ID
+        out["lm"] = MODEL_ID + "@" + local_revision(MODEL_ID)
     except (OSError, FileNotFoundError, ImportError):
         out["lm"] = "unavailable"
     return out
@@ -406,7 +409,7 @@ def stats() -> dict:
     with _LOCK:
         return {"computed": dict(COUNTS["computed"]), "world_hits": COUNTS["world_hits"],
                 "cache_hits": COUNTS["cache_hits"], "recorded_batches": COUNTS["recorded_batches"],
-                "cache": dict(_store.default_cache().stats), "lm": dict(lm.STATS)}
+                "cache": dict(_store.default_cache().stats), "lm": dict(lm._STATS)}
 
 
 __all__ = ["DIM", "SPACE_ID", "SPACE_VERSION", "TOPIC", "AFFECT", "QUANT", "MODALITIES", "item_vector",
