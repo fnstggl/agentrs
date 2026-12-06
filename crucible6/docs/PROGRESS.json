@@ -186,16 +186,29 @@
     },
     {
      "what": "schema3 patch (config/schema/canon) applied by the lead from CD.json schema3_patch_for_lead, sha256 ca2b6ba076360ed9d6d241734f59ce64488074eb4f2c19113fe2bd412e77f63d"
+    },
+    {
+     "what": "jaxb v3 + observe_v3 (M, M15), reference env.observe v3 + VecEnv v3 + PopLearner + policy_dist + intervention hook (EL), v3 obs layout in schema (EL-V3-1), E7 oracle (N)"
     }
    ],
    "running": [
-    "M: jaxb v3 bit-equal to ref v3 + batched observe_v3 + agent scaling (c6/m 970484256, not yet merged)",
-    "N: E7/v2 pre-run amendment (oracle fixes V3-5 sender->receiver LOS, V3-9 heard_count speakers only, V3-10 cost counterfactual split into local-exact and full-dynamics accounting)"
+    "N: E7/v2 runner against the real v3 implementations (pilot seeds only); lead starts the registered E7 run",
+    "EL: M3 learning pilots toward L3 on validation worlds (F1/F2 ladders, PopLearner with/without channel, team_intake), proposed L3 entry",
+    "O: C6-ISO-5/6 fixes and proposed E11/v4 (C14'' + C15 CPU confinement)",
+    "R: independent review of L1-C"
    ],
    "open": [
-    "ref env.observe v3 (V3-11) -> EL, must equal jaxb observe_v3",
-    "EL policy_dist probe + message rewriting for N's causal-influence evaluation",
-    "E7 run (after observe v3 merged and E7/v2 registered)"
+    "E7/v2 evidence run + review",
+    "L3 registration after pilots",
+    "E11/v4"
+   ]
+  },
+  {
+   "id": "M4",
+   "title": "Scientific and mathematical discovery",
+   "status": "DESIGN",
+   "running": [
+    "architect: INTERFACE_CONTRACTS_v4 DRAFT (experiment interface, mechanism compositions, agent science E9, formal verifier E8, L2/L9/L4 procedures) + M4_FORMAL_SYSTEMS survey"
    ]
   }
  ],
