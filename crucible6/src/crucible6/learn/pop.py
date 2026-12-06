@@ -139,11 +139,18 @@ def joint_logp_entropy(logits, sym, action, utter):
     return lp, ent
 
 
-def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_ent_coef=None):
+def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_ent_coef=None, axis_name=None):
     """PPO (as ppo_rnn.ppo_update) on the factorised policy: batch grid/vec [T, N, ...], first/action/logp/value/
     reward/done/valid [T, N], utter [T, N, Bw], init_hidden [N, H], last_value [N]. The entropy bonus is
-    hp.ent_coef * H(action head) + c_s * sum of H(symbol heads), c_s = sym_ent_coef (None: hp.ent_coef)."""
+    hp.ent_coef * H(action head) + c_s * sum of H(symbol heads), c_s = sym_ent_coef (None: hp.ent_coef).
+
+    axis_name (inside pmap over XLA host devices; each device holds N local sequences of the same group): every
+    minibatch is the union of the devices' local minibatches (the replicated rng gives every device the same local
+    permutation) and the loss is the GLOBAL masked mean: masked sums and valid counts, the advantage normalisation
+    statistics and the gradients are summed across devices (lax.psum), so the update is the one-device update on the
+    union of the devices' minibatches up to floating-point summation order; replicated params stay identical."""
     c_sym = hp.ent_coef if sym_ent_coef is None else float(sym_ent_coef)
+    ps = (lambda x: jax.lax.psum(x, axis_name)) if axis_name is not None else (lambda x: x)  # noqa: E731
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
                                hp.gamma, hp.gae_lambda)
     N = batch["first"].shape[1]
@@ -155,15 +162,15 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     def loss_fn(p, h0, mb, a, t):
         _, logits, sym, value = net.apply(p, h0, mb["grid"], mb["vec"], mb["first"])
         m = mb["valid"].astype(F32)
-        msum = jnp.maximum(jnp.sum(m), 1.0)
-        mean = lambda z: jnp.sum(z * m) / msum  # noqa: E731
+        msum = jnp.maximum(ps(jnp.sum(m)), 1.0)
+        mean = lambda z: jnp.sum(z * m) / msum  # noqa: E731 (local share of the global masked mean)
         logp, _ = joint_logp_entropy(logits, sym, mb["action"], mb["utter"])
         ent_a = nets.categorical_entropy(logits)
         ent_s = jnp.sum(nets.categorical_entropy(sym), axis=-1)
         vc = mb["value"] + jnp.clip(value - mb["value"], -hp.clip_eps, hp.clip_eps)
         vl = 0.5 * mean(jnp.maximum(jnp.square(value - t), jnp.square(vc - t)))
-        am = mean(a)
-        advn = (a - am) / (jnp.sqrt(mean(jnp.square(a - am))) + 1e-8)
+        am = ps(mean(a))
+        advn = (a - am) / (jnp.sqrt(ps(mean(jnp.square(a - am)))) + 1e-8)
         lr = logp - mb["logp"]
         ratio = jnp.exp(lr)
         pg = mean(-jnp.minimum(ratio * advn, jnp.clip(ratio, 1 - hp.clip_eps, 1 + hp.clip_eps) * advn))
@@ -191,6 +198,9 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
             p, o = c
             h0, mb, a, t = xs
             (_, aux), g = grad_fn(p, h0, mb, a, t)
+            if axis_name is not None:                  # local shares of the global loss -> global gradient / metrics
+                g = ps(g)
+                aux = ps(aux)
             u, o = tx.update(g, o, p)
             return (optax.apply_updates(p, u), o), aux
 
@@ -201,8 +211,9 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     return params, opt_state, rng, {k: jnp.mean(v) for k, v in aux.items()}
 
 
-def _update_fn(net, hp: PPOHParams, sym_ent_coef=None):
-    return jax.vmap(functools.partial(fppo_update, net=net, tx=make_optimizer(hp), hp=hp, sym_ent_coef=sym_ent_coef))
+def _update_fn(net, hp: PPOHParams, sym_ent_coef=None, axis_name=None):
+    return jax.vmap(functools.partial(fppo_update, net=net, tx=make_optimizer(hp), hp=hp, sym_ent_coef=sym_ent_coef,
+                                      axis_name=axis_name))
 
 
 @functools.lru_cache(maxsize=None)
@@ -527,7 +538,7 @@ def make_pop_act(PL: PopLearner, B: int):
     return act, values
 
 
-def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
     """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
     same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
     `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
@@ -539,10 +550,20 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
         ls = carry["ls"]                                 # PopLearner state (groups, hidden)
     metrics: per group g/{loss, pg_loss, v_loss, entropy, approx_kl}, reward_mean and, when the env reports episodes,
     stats/{n_agent_ep, n_world_ep, ep_return_sum, ep_len_sum, ep_chem_net_sum} (sums over the update's rollout), each
-    [n_updates]."""
+    [n_updates].
+
+    DATA PARALLEL (n_devices > 1; start the process with XLA_FLAGS=--xla_force_host_platform_device_count=n): `fe`
+    describes ONE device's worlds (B/n of them); every device runs its own worlds (its own reset key, so its own world
+    order) and its own sampling keys (fold_in(key, device)); the learner state is replicated and each group's update
+    uses the GLOBAL batch through fppo_update(axis_name="dev") (global masked means, global advantage normalisation,
+    summed gradients). `carry["ls"]` and the metrics then carry a leading device axis; `unreplicate(carry)` gives the
+    PopLearner state (every replica identical: checked). With n_devices == 1 the trainer is unchanged (bit-identical
+    to the single-device code: tests/test_learn_pop.py::test_fused_trainer_equals_python_loop)."""
     B, A, Bw, G = fe.n_worlds, fe.n_agents, PL.Bw, len(PL.groups)
     if (fe.n_agents, int(getattr(fe, "utter_bandwidth", 0))) != (PL.A, Bw):
         raise ValueError("the environment and the population disagree on n_agents or utter_bandwidth")
+    D = int(n_devices)
+    axis = "dev" if D > 1 else None
 
     act, values = make_pop_act(PL, B)
 
@@ -574,22 +595,68 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
         (es, obs, first, hidden, key), batch = jax.lax.scan(
             rollout, (carry["es"], carry["obs"], carry["first"], h0, carry["key"]), None, n_steps)
         batch = dict(batch, init_hidden=h0, last_value=values(ls["groups"], hidden, obs, first))
-        groups, mets = PL._update_groups(ls["groups"], batch, _update_fn)
+        groups, mets = PL._update_groups(ls["groups"], batch,
+                                         lambda net, hp, sym: _update_fn(net, hp, sym, axis_name=axis))
         vm = batch["valid"].astype(F32)
-        mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
+        if axis is None:
+            mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
+        else:
+            mets["reward_mean"] = jax.lax.psum(jnp.sum(batch["reward"] * vm), axis) / jnp.maximum(
+                jax.lax.psum(jnp.sum(vm), axis), 1.0)
         for kk, vv in batch.get("_stats", {}).items():
-            mets["stats/" + kk] = jnp.sum(vv)
+            mets["stats/" + kk] = jnp.sum(vv) if axis is None else jax.lax.psum(jnp.sum(vv), axis)
         return {"es": es, "obs": obs, "first": first, "key": key, "ls": dict(ls, groups=groups, hidden=hidden)}, mets
 
-    def init(ls, key):
+    def init_one(ls, key):
         key, k = jax.random.split(key)
-        es, obs = jax.jit(fe.reset)(k)
+        es, obs = fe.reset(k)
         hidden = [jnp.zeros((B * len(sl), PL.hps[g].hidden), F32) for g, sl in enumerate(PL.groups)]
         return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key,
                 "ls": {"groups": list(ls["groups"]), "hidden": hidden}}
 
-    @functools.partial(jax.jit, static_argnums=1)
+    if D == 1:
+        def init(ls, key):
+            key, k = jax.random.split(key)
+            es, obs = jax.jit(fe.reset)(k)
+            hidden = [jnp.zeros((B * len(sl), PL.hps[g].hidden), F32) for g, sl in enumerate(PL.groups)]
+            return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key,
+                    "ls": {"groups": list(ls["groups"]), "hidden": hidden}}
+
+        @functools.partial(jax.jit, static_argnums=1)
+        def train(carry, n_updates: int):
+            return jax.lax.scan(one_update, carry, None, n_updates)
+
+        return init, train
+
+    devices = jax.devices()[:D]
+    if len(devices) < D:
+        raise RuntimeError(f"{D} devices requested, {len(devices)} available (set XLA_FLAGS="
+                           f"--xla_force_host_platform_device_count={D} before importing jax)")
+
+    def init(ls, key):
+        keys = jnp.stack([jax.random.fold_in(key, d) for d in range(D)])
+        rep = jax.tree_util.tree_map(lambda x: jnp.broadcast_to(x, (D,) + jnp.shape(x)), ls)
+        return jax.pmap(init_one, devices=devices)(rep, keys)
+
+    @functools.lru_cache(maxsize=None)
+    def _chunk(n_updates: int):
+        return jax.pmap(lambda c: jax.lax.scan(one_update, c, None, n_updates), axis_name="dev", devices=devices)
+
     def train(carry, n_updates: int):
-        return jax.lax.scan(one_update, carry, None, n_updates)
+        return _chunk(int(n_updates))(carry)
 
     return init, train
+
+
+def unreplicate(carry, check: bool = True) -> dict:
+    """The PopLearner state of a data-parallel carry (device 0's replica); with `check`, every replica's parameters
+    must be identical (they are updated with the same global gradients)."""
+    ls = carry["ls"]
+    if check:
+        for leaf in jax.tree_util.tree_leaves(ls["groups"]):
+            x = np.asarray(leaf)
+            if x.ndim and not all(np.array_equal(x[0], x[d]) for d in range(1, x.shape[0])):
+                raise AssertionError("data-parallel replicas diverged")
+    g = jax.tree_util.tree_map(lambda x: x[0], ls["groups"])
+    hid = [jnp.reshape(jnp.asarray(h), (-1,) + jnp.shape(h)[2:]) for h in ls["hidden"]]   # device-major slots
+    return {"groups": g, "hidden": hid}
