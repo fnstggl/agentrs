@@ -170,3 +170,78 @@ def f0_holds(stmt, models=None) -> bool:
                 if not wff(body, env):
                     return False
     return True
+
+
+def f0_models_strong():
+    """The E8/v2 semantic oracle for F0 (R2 G3): (n, zero, f, g) for every interpretation on 1- and 2-element
+    domains (129 models), the six f0_models() (n = 3) and 16 + 16 deterministic random ones on 3 and 4 elements.
+    Two-valued wffs, '=' is identity."""
+    import itertools as it
+    from .rand import Draws
+    out = [(1, 0, (0,), ((0,),))]
+    for zero in range(2):
+        for f in it.product(range(2), repeat=2):
+            for gv in it.product(range(2), repeat=4):
+                out.append((2, zero, f, (gv[0:2], gv[2:4])))
+    for zero, f, g in f0_models():
+        out.append((3, zero, tuple(f[a] for a in range(3)), tuple(tuple(g[(a, b)] for b in range(3)) for a in range(3))))
+    d = Draws(20_261_206, 9)                       # rand.PH_F0_MODELS
+    for n in (3, 4):
+        for _k in range(16):
+            out.append((n, d.below(n), tuple(d.below(n) for _ in range(n)),
+                        tuple(tuple(d.below(n) for _ in range(n)) for _ in range(n))))
+    return out
+
+
+def f0_rule_holds(stmt, ehyps=(), models=None) -> bool:
+    """Is `ehyps => stmt` a valid local rule of F0 (every assignment satisfying every hypothesis satisfies the
+    statement) in every model of f0_models_strong() (or the given (n, zero, f, g) models)? Vectorised over all
+    assignments; a statement or hypothesis that does not parse as a |- wff makes the answer False."""
+    import numpy as np
+    from .logic import Grammar
+    fd = load_f0()
+    g = Grammar(fd)
+    trees = [g.parse_stmt(tuple(s)) for s in (stmt,) + tuple(ehyps)]
+    if any(t is None for t in trees):
+        return False
+    vs = []
+    for t in trees:
+        _collect_vars(t, vs)
+    ax = {v: i for i, v in enumerate(vs)}
+    for n, zero, f, gt in models or f0_models_strong():
+        fa, ga = np.asarray(f, np.int8), np.asarray(gt, np.int8)
+
+        def var(v, size):
+            shape = [1] * len(vs)
+            shape[ax[v]] = size
+            return np.arange(size, dtype=np.int8).reshape(shape)
+
+        def term(t):
+            if not isinstance(t, tuple):
+                return var(t, n)
+            if t[0] == "t0":
+                return np.full([1] * len(vs), zero, np.int8)
+            if t[0] == "tf":
+                return fa[term(t[1])]
+            return ga[term(t[1]), term(t[2])]
+
+        def wff(t):
+            if not isinstance(t, tuple):
+                return var(t, 2).astype(bool)
+            if t[0] == "wi":
+                return np.logical_or(np.logical_not(wff(t[1])), wff(t[2]))
+            return term(t[1]) == term(t[2])
+        ok = wff(trees[0])
+        for h in trees[1:]:
+            ok = np.logical_or(ok, np.logical_not(wff(h)))
+        if not np.all(ok):
+            return False
+    return True
+
+
+def _collect_vars(t, out):
+    if isinstance(t, tuple):
+        for c in t[1:]:
+            _collect_vars(c, out)
+    elif t not in out:
+        out.append(t)

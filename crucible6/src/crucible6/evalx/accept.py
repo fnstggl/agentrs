@@ -136,6 +136,7 @@ def main(argv=None) -> int:
         "config": res.get("config"),
         "seeds": res.get("seeds"),
         "prerequisites": res.get("prerequisites"),
+        "scope": res.get("scope"),
         "independence": res.get("independence"),
         "code": git,
         "dependency_versions": P.versions(),

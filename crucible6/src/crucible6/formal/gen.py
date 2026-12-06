@@ -296,6 +296,42 @@ def model_holds(g, model: Model, stmt) -> bool:
     return bool(np.all(ev(body[1]) == ev(body[2])))
 
 
+def model_rule_holds(g, model: Model, stmt, ehyps=()) -> bool:
+    """Is `ehyps => stmt` a valid local rule in the model (all hypotheses equations; vectorised like model_holds)?
+    False if any statement does not parse as an equation."""
+    import numpy as np
+    bodies = [g.parse_stmt(tuple(s)) for s in (stmt,) + tuple(ehyps)]
+    if any(b is None or not isinstance(b, tuple) or not b[0].startswith("weq") for b in bodies):
+        return False
+    vs = []
+    for b in bodies:
+        for c in b[1:]:
+            _collect(c, vs)
+    sizes = [model.carriers[int(g.fd.sort[v][1:])] for v in vs]
+    axis = {v: i for i, v in enumerate(vs)}
+    tabs = model.__dict__.setdefault("_np_tables", {})
+
+    def ev(t):
+        if not isinstance(t, tuple):
+            shape = [1] * len(vs)
+            shape[axis[t]] = sizes[axis[t]]
+            return np.arange(sizes[axis[t]], dtype=np.int8).reshape(shape)
+        name, perm = model.label_op[t[0]]
+        if name in model.consts:
+            return np.full([1] * len(vs), model.consts[name][1], np.int8)
+        if name not in tabs:
+            args, _s, tab = model.ops[name]
+            arr = np.zeros([model.carriers[a] for a in args], np.int8)
+            for k, val in tab.items():
+                arr[k] = val
+            tabs[name] = arr
+        return tabs[name][tuple(ev(t[1 + i]) for i in perm)]
+    ok = ev(bodies[0][1]) == ev(bodies[0][2])
+    for b in bodies[1:]:
+        ok = np.logical_or(ok, ev(b[1]) != ev(b[2]))
+    return bool(np.all(ok))
+
+
 def model_holds_slow(g, model: Model, stmt) -> bool:
     """Reference definition of model_holds: enumerate every assignment (exponential; tests only)."""
     body = g.parse_stmt(tuple(stmt))

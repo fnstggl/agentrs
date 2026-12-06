@@ -46,8 +46,22 @@ def to_mm(fd, entries, thm: Theorem) -> str:
     return "\n".join(out) + "\n"
 
 
+def _classify(tool: str, rc, out: str) -> str:
+    """accept / reject (a clean verdict) / crash (anything else)."""
+    if tool == "mmverify":
+        if rc == 0:
+            return "accept"
+        last = [ln for ln in out.strip().splitlines() if ln.strip()][-1:] or [""]
+        return "reject" if last[0].startswith(("MMError", "__main__.MMError", "MMKeyError", "__main__.MMKeyError")) \
+            else "crash"
+    if rc == 0 and "0 diagnostics issued" in out:
+        return "accept"
+    return "reject" if rc == 1 and "diagnostics issued" in out else "crash"
+
+
 def run_tools(mm_text: str, workdir: str = None, timeout: float = 120.0) -> dict:
-    """{'mmverify': (ok, tail of output), 'knife': (ok, tail)}; a tool that is missing is omitted."""
+    """{'mmverify': (ok, tail, status), 'knife': (ok, tail, status)} with status accept / reject / crash /
+    timeout (ok = status == 'accept'); a tool that is missing is omitted. Never raises on tool failure."""
     av = tools_available()
     res = {}
     with tempfile.TemporaryDirectory(dir=workdir) as td:
@@ -55,15 +69,17 @@ def run_tools(mm_text: str, workdir: str = None, timeout: float = 120.0) -> dict
         with open(path, "w", encoding="ascii") as fh:
             fh.write(mm_text)
         env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
-        if av["mmverify"]:
-            r = subprocess.run([sys.executable, "-I", MMVERIFY, path], cwd=td, capture_output=True, text=True,
-                               timeout=timeout, env=env)
-            res["mmverify"] = (r.returncode == 0, (r.stdout + r.stderr)[-300:])
-        if av["knife"]:
-            r = subprocess.run([KNIFE, "--verify", path], cwd=td, capture_output=True, text=True,
-                               timeout=timeout, env=env)
-            out = r.stdout + r.stderr
-            res["knife"] = (r.returncode == 0 and "0 diagnostics issued" in out, out[-300:])
+        for tool, cmd, ok in (("mmverify", [sys.executable, "-I", MMVERIFY, path], av["mmverify"]),
+                              ("knife", [KNIFE, "--verify", path], av["knife"])):
+            if not ok:
+                continue
+            try:
+                r = subprocess.run(cmd, cwd=td, capture_output=True, text=True, timeout=timeout, env=env)
+                out = r.stdout + r.stderr
+                st = _classify(tool, r.returncode, out)
+            except subprocess.TimeoutExpired:
+                out, st = "timeout", "timeout"
+            res[tool] = (st == "accept", out[-300:], st)
     return res
 
 
