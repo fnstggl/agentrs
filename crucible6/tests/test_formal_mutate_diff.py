@@ -79,3 +79,18 @@ def test_t6_differential_sample():
         assert res["mmverify"][0] == v.accepted == res["knife"][0], (kind, op, v, res)
         n_acc += v.accepted
     assert n_acc >= 10
+
+
+def test_t3_t4_case_builders():
+    from crucible6.formal.mutate import circular, smuggled_texts
+    fd = f0fd()
+    items, reg = corpus()
+    for i, (_n, t, _v) in enumerate(items):
+        pre = reg.prefix(i)
+        for _name, c in circular(pre.entries, t):
+            assert kernel.verify(fd, pre, c).reason == "forward_or_self_reference"
+        texts = smuggled_texts(t)
+        assert len(texts) == 30
+        for _w, _tok, text in texts:
+            v = kernel.verify_text(fd, pre, text)
+            assert (v.status, v.reason, v.detail) == ("REJECT", "malformed", "declaration_token")

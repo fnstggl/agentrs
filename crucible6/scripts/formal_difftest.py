@@ -23,7 +23,7 @@ import sys
 import time
 
 from crucible6.formal import f0, gen, kernel, mmdiff
-from crucible6.formal.mutate import ALLOWED, mutants
+from crucible6.formal.mutate import ALLOWED, circular, mutants
 from crucible6.formal.registry import RegistryView
 
 
@@ -47,6 +47,8 @@ def _case_rows(tag, fd, cases, outdir):
                 row["tool_tail"] = {k: r[1][-200:] for k, r in res.items()}
         if kind == "mutant" and ALLOWED.get(op) is not None:
             row["reason_ok"] = v.status == "REJECT" and v.reason in ALLOWED[op]
+        if kind == "circular":
+            row["reason_ok"] = v.status == "REJECT" and v.reason == "forward_or_self_reference"
         rows.append(row)
     return rows
 
@@ -73,6 +75,7 @@ def work_f0(outdir):
         e = reg.prefix(i).entries
         cases.append(("valid" if not e else "valid_cite", "", e, t))
         cases += [("mutant", op, e, m) for op, _k, m in mutants(fd, e, t, 20261206, i, per_op=2)]
+        cases += [("circular", name, e, m) for name, m in circular(e, t)]
     from crucible6.formal.rand import Draws, PH_CASES
     d = Draws(20261206, PH_CASES)
     for _r in range(40):
@@ -131,8 +134,10 @@ def main(argv=None):
         "n_disagree": sum(not r["agree"] for r in compared),
         "mmverify_vs_kernel_disagree": sum(r["mmverify"] != (r["kernel"] == "ACCEPT") for r in compared),
         "knife_vs_kernel_disagree": sum(r["knife"] != (r["kernel"] == "ACCEPT") for r in compared),
-        "t2_mutants_with_fixed_reason_class": sum("reason_ok" in r for r in rows),
-        "t2_reason_class_violations": sum(r.get("reason_ok") is False for r in rows),
+        "t2_mutants_with_fixed_reason_class": sum("reason_ok" in r for r in rows if r["kind"] == "mutant"),
+        "t2_reason_class_violations": sum(r.get("reason_ok") is False for r in rows if r["kind"] == "mutant"),
+        "t3_circular_cases": sum(r["kind"] == "circular" for r in rows),
+        "t3_violations": sum(r.get("reason_ok") is False for r in rows if r["kind"] == "circular"),
         "swap_mutants": len(swap), "swap_tools_unanimous_accept": sum(r["mmverify"] and r["knife"] for r in swap),
         "by_kind_op_verdicts": {" | ".join(map(str, k)): n for k, n in sorted(by.items(), key=str)},
         "by_kind_op_reason": {" | ".join(map(str, k)): n for k, n in sorted(reasons.items(), key=str)},

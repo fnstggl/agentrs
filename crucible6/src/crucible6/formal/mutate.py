@@ -116,3 +116,29 @@ def mutants(fd: Foundation, entries, thm: Theorem, seed: int, case: int, per_op:
             if m is not None and m != thm:
                 out.append((op, k, m))
     return out
+
+
+def circular(entries, thm: Theorem):
+    """E8 T3 single-submission cases (expected REJECT forward_or_self_reference): the last label replaced by the
+    submission's own index n (self-citation), by n + 1, and thm.(n + 7) prepended (forward citations). The
+    two-theorem cycle (A cites n + 1, B cites n, submitted in either order) is a registry scenario: see
+    tests/test_formal_kernel.py::test_t3_self_forward_and_mutual_citation and the E8 proposal."""
+    n, p = len(entries), list(thm.proof)
+    return [("self", Theorem(thm.foundation, thm.stmt, thm.ehyps, thm.dv, tuple(p[:-1] + [f"{THM}{n}"]))),
+            ("forward1", Theorem(thm.foundation, thm.stmt, thm.ehyps, thm.dv, tuple(p[:-1] + [f"{THM}{n + 1}"]))),
+            ("forward7", Theorem(thm.foundation, thm.stmt, thm.ehyps, thm.dv, tuple([f"{THM}{n + 7}"] + p)))]
+
+
+def smuggled_texts(thm: Theorem):
+    """E8 T4 texts (expected REJECT malformed / declaration_token): each Metamath declaration token placed before
+    the $p line, inside the statement and inside the proof of a valid submission's canonical text."""
+    from .kernel import DECL_TOKENS, format_theorem
+    lines = format_theorem(thm).split("\n")
+    out = []
+    for tok in sorted(DECL_TOKENS):
+        p = lines[-2].split(" ")
+        k = p.index("$=")
+        out.append(("before", tok, "\n".join(lines[:-2] + [f"smuggled {tok} {' '.join(thm.stmt)} $."] + lines[-2:])))
+        out.append(("stmt", tok, "\n".join(lines[:-2] + [" ".join(p[:2] + [tok] + p[2:])] + lines[-1:])))
+        out.append(("proof", tok, "\n".join(lines[:-2] + [" ".join(p[:k + 1] + [tok] + p[k + 1:])] + lines[-1:])))
+    return out

@@ -16,7 +16,8 @@ PH_DERIVE = 3         # formal.provers.derive: forward random derivation
 PH_SELECT = 4         # formal.provers: target selection order
 PH_MUTATE = 5         # formal.mutate: proof mutations
 PH_CASES = 6          # formal.mmdiff: differential case generation
-PH_ENV = 7            # formal.env: goal sampling
+PH_ENV = 7            # formal.env: goal sampling (reserved)
+PH_BUDGET = 8         # E8 T5: hash-chosen step budgets (reserved for the E8 runner)
 
 
 def mix32(x: int) -> int:

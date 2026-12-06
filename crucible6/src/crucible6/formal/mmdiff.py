@@ -82,8 +82,9 @@ def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6,
               extra=(), n_sat: int = 4):
     """Cases of one foundation: [(kind, op, entries, Theorem)]. kind in valid (reference prover) / valid_cite
     (reference prover citing registry entries) / valid_sat (trivial-prover items, cheap proofs) / mutant /
-    random. extra: [(entries, Theorem)] valid cases supplied by the caller (e.g. the F0 corpus)."""
-    from .mutate import mutants
+    random / circular (E8 T3 self and forward citations of every 4th valid case). extra: [(entries, Theorem)]
+    valid cases supplied by the caller (e.g. the F0 corpus)."""
+    from .mutate import circular, mutants
     from .provers import Saturation, reference_theorems
     from .registry import Registry
     sat = Saturation(fd, beta_triv)
@@ -109,6 +110,8 @@ def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6,
     valid = list(out)
     for ci, (_k, _o, e, t) in enumerate(valid):
         out += [("mutant", op, e, m) for op, _k2, m in mutants(fd, e, t, seed, ci)]
+        if ci % 4 == 0:
+            out += [("circular", name, e, m) for name, m in circular(e, t)]
     d = Draws(hash4(seed, PH_CASES, STREAM_FORMAL, 0), PH_CASES)
     for _r in range(n_random):
         _k, _o, e, t = valid[d.below(len(valid))] if valid else ("", "", (), None)
