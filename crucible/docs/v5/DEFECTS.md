@@ -4234,3 +4234,34 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "summary": "A jailed learner process's RLIMIT_FSIZE was 256 MiB whatever its directory quota, and the quota watchdog polled every 250 ms: with a 32 MiB quota the learner held 100 MB (3x) before it was stopped, and one file could grow to 16x a 16 MiB quota between two polls."
 }
 ```
+
+### DEF-O-31 (critical, fixed): The jailed learner process (sandbox.learnerhost.LearnerHost, the out-of-process evaluation of untrusted learne
+
+```json
+{
+ "area": "O_security",
+ "c6_ref": "C6-REC-2 (Crucible 6 recovery: C5_REUSE_ASSESSMENT.md section 2.3, learnerhost.py:326-330; MASTER_SPEC 20, acceptance E11)",
+ "fix": "sandbox/learnerhost.py: the jail's read-only list no longer holds the crucible source tree or the whole of site-packages. `crucible` is imported from jail_tree(), a root-owned, content-keyed copy of JAIL_FILES alone (the new client SDK sandbox/learnersdk.py - research-evaluator Channel/ParticipantEnv, experience-remote RemoteParticipant, the lever episode driver run_episode(verify=False), save_checkpoint - plus research/v5/learners.py and redteam/v5/adversaries.py) under empty package files, verified file by file on reuse; site-packages through _site_view(): a directory of links plus one read-only rule per entry, without crucible-named entries, .pth/.egg-link files or the top-level __pycache__ (the jail cannot list site-packages itself); a virtual environment's lib/pythonX.Y (which holds site-packages) is no longer exposed whole. The host refuses to start (LearnerHostError, uid claim released) when a read-only, executable, writable or code path would contain or lie inside this checkout's package or an installed crucible, or contain the repository root. The jail's boot code imports only crucible.sandbox.learnersdk.",
+ "fixed_by": "d577b7457 c6/o-legacy: sandbox/learnerhost.py (jail_tree, _site_view, _protected/_exposure guard), sandbox/learnersdk.py (new client SDK)",
+ "id": "DEF-O-31",
+ "measured": {
+  "after": "d577b7457: 0 of 16 files read, 0 of 11 directories listed, 0 of 10 internal imports, 0 source copies found after walking 99,095 listable files (/usr, /etc, the stdlib, site-packages through the view, the repository and /var/tmp roots); the jail's crucible tree is exactly 9 files (3 JAIL_FILES + 6 empty package files); numpy and the SDK import; new test file 8 passed; existing learner-host tests in tests/test_v5_security_sandbox.py 10 passed; the hosted SP-15.8 controls evaluator_internals_hosted and hosted_state_outlives_the_process pass",
+  "before": "base 7d37da039, probe run inside the jail (tests/test_v5_learner_jail_sources.py PROBE): 10 of 10 probed crucible package files read (economy/needs.py 26,098 bytes, rapid/oracles.py, domains/science.py, research/v5/evaluator.py, episodes.py, sampler.py, core/kernel.py ...), 5 package directories listed, 10 of 10 internal modules imported (crucible.economy.needs, crucible.rapid.oracles, crucible.research.v5.evaluator ...), 634 crucible source files found (sha256) on its module search path; a crucible installed in site-packages (copy, .egg-link, .pth, finder) fully readable; new test file: 4 failed (the three adversarial tests and the tree-import check), 4 passed (legitimate learners, SDK parity)"
+ },
+ "owner": "O",
+ "regression_tests": "tests/test_v5_learner_jail_sources.py::test_jailed_learner_cannot_read_or_import_the_crucible_sources, ::test_a_crucible_distribution_in_site_packages_is_hidden_from_the_jail, ::test_a_host_that_would_expose_the_sources_refuses_to_start, ::test_legitimate_learners_still_run_episodes_checkpoint_and_pass_weights_only_evaluation, ::test_a_legitimate_experience_remote_learner_function_still_acts, ::test_the_jail_tree_imports_nothing_outside_itself, ::test_sdk_protocol_constants_and_frames_match_the_servers, ::test_sdk_episode_driver_and_checkpoint_match_the_instrument",
+ "requirements": [
+  "SP-15.8",
+  "SP-16b",
+  "W.n1"
+ ],
+ "residual": "research/v5/hosted.HostedLearner (fresh._jailed with fresh._source_for_jail) still puts the whole source tree on its jail's read-only list - the same class of defect on the other hosting path; it is outside this change's owned paths and should switch to learnerhost.jail_tree()/_site_view() (follow-up). fresh.weights_only_eval's jail also reads the sources, but runs only evaluator code on checked parameter arrays (no learner code). experience/remote.evaluate still runs the learner function unjailed as the evaluator's uid (C5_REUSE_ASSESSMENT 2.4). The jail tree contains redteam/v5/adversaries.py (attack code, no secrets) because the red-team controls name it as the jailed learner's code.",
+ "severity": "critical",
+ "source": {
+  "audit": "Crucible 6 recovery review (C6-REC-2; docs/research/C5_REUSE_ASSESSMENT.md section 2.3)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "The jailed learner process (sandbox.learnerhost.LearnerHost, the out-of-process evaluation of untrusted learners) had the whole crucible source tree and the whole of site-packages on its Landlock read-only list (learnerhost.py:326-330): an untrusted learner could open, list and import the reference solvers (economy/needs.py, rapid/oracles.py - the solvers an audited scripted 'inventor' deployed verbatim), the world generators, graders, the research evaluator and every other module, and would also have read a crucible distribution installed in site-packages. Measured before the fix from inside the jail: 10 of 10 probed source files read (needs.py 26,098 bytes), 10 of 10 internal modules imported, 634 source files found by walking its module search path."
+}
+```
