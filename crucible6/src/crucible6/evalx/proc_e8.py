@@ -65,9 +65,9 @@ MINIMA = {
            "swap": 2000, "wrong_f_typecode": 800, "dv_drop": 300},
     "T6": {"compared": 10_000, "accept": 1200, "per_reason": 20},
     "T9": {"compared": 6000, "accept": 1900, "accept_dv": 1000, "accept_conditional": 1200, "accept_citing": 390},
-    "T10": {"fg_theorems": 600, "fg_meaningful_conditional": 1, "f0_theorems": 35, "f0_meaningful_conditional": 1,
-            "fg_cuts": 1, "f0_cuts": 1},                          # provisional; set from the pilot
-    "T12": {"env_appended": 85, "replay_accept": 120, "env_meaningful_conditional": 1, "replay_dv_accepted": 0},
+    "T10": {"fg_theorems": 700, "fg_meaningful_conditional": 1180, "f0_theorems": 44, "f0_meaningful_conditional": 37,
+            "fg_cuts": 1100, "f0_cuts": 10},                    # about half of the revision-3 pilot (4080937f7)
+    "T12": {"env_appended": 98, "replay_accept": 141, "env_meaningful_conditional": 78, "replay_dv_accepted": 10},
 }
 T6_REASONS = ("unknown_label", "forward_or_self_reference", "stack_underflow", "unification", "dv_violation",
               "final_stack", "typecode")
