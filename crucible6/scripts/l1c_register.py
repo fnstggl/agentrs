@@ -18,12 +18,24 @@ from crucible6.env import ladder
 from crucible6.learn import PPOHParams, PPORND, PPORNN, RNDHParams
 
 
-def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed: float | None, pilot: dict | None):
+def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed: float | None, pilot: dict | None,
+          mode: str = "viability"):
     e = B.entry(budget_agent_steps, cpu_hours_per_seed, pilot)
     cfg = ladder.level_cfg(level)
     hp = PPOHParams(**C.PPO)
-    L = PPORND(cfg, 0, hp=hp, rnd=RNDHParams(**C.RND)) if learner == "ppo_rnd" else PPORNN(cfg, 0, hp=hp)
-    e["id"] = f"L1-C-L{level}-{learner}-viability-v1"
+    if learner == "ppo_rnd":
+        L = PPORND(cfg, 0, hp=hp, rnd=RNDHParams(**C.RND))
+    elif learner == "ppo_count":
+        from crucible6.learn import CountHParams, PPOCount
+        L = PPOCount(cfg, 0, hp=hp, count=CountHParams(**C.COUNT))
+    else:
+        L = PPORNN(cfg, 0, hp=hp)
+    e["id"] = f"L1-C-L{level}-{learner}-{mode}-v1"
+    if mode == "intake":
+        e["signal"] = {"mode": "intake", "definition": "per-tick net chemical energy credited to the agent by its own "
+                       "successful REACT / 16 (D6-22; crucible6.env.signals.intake_energy, equal bit for bit to the "
+                       "L1-A2 metric's per-tick term); a RESOURCE signal, NOT observation-only learning",
+                       "intrinsic_rewards": e["signal"].get("intrinsic_rewards")}
     e["relation_to_L1_A"] = ("L1 on a declared curriculum level: same viability signal, learner hyperparameters as "
                              "the L1 pilots, metrics/decision rule/sealing of L1-A2 (net chemical energy + survival "
                              "gated on WAIT-only, hierarchical bootstrap, minimum effects, evaluator-only sealing)")
@@ -37,7 +49,7 @@ def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed:
         "claim_scope": f"elementary control on ladder level {level} worlds only; says nothing about levels > {level}"}
     e["hypothesis"] = (f"A Track A {learner} learner (random init; no pretrained parts, demonstrations or language; "
                        "intrinsic bonus, if any, computed by the learner) trained from experience of the declared "
-                       f"viability signal on ladder level {level} worlds acquires elementary control: on SEALED level-"
+                       f"{mode} signal on ladder level {level} worlds acquires elementary control: on SEALED level-"
                        f"{level} evaluation worlds it acquires more NET chemical energy than random and frozen "
                        "controls and survives longer than random, frozen and WAIT-only, by at least the L1-A2 minimum "
                        "effects.")
@@ -52,7 +64,8 @@ def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed:
         e["comparisons_secondary"] = {"plain_ppo": "PPO-RNN on the same level, seeds and budget; separate family "
                                                    "(as in L1-B)"}
     e["budget"]["arms"] = "1 trained arm" + (" + plain PPO comparison" if learner == "ppo_rnd" else "") + " x 5 seeds"
-    e["procedure"] = (f"python crucible6/scripts/l1_run.py --level {level} --learner {learner} --train-only --seeds "
+    e["procedure"] = (f"python crucible6/scripts/l1_run.py --level {level} --mode {mode} --learner {learner} "
+                      "--train-only --seeds "
                       "<s...> --devices 4 --out <run>; then the L1-A2 evaluator on the checkpoints with sealed "
                       f"level-{level} worlds. Pilots used only the level's pilot validation pool.")
     e["status"] = "proposed (not registered until the lead appends it; not run)"
@@ -62,14 +75,15 @@ def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=int, required=True, choices=ladder.LEVELS)
-    ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd"), required=True)
+    ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd", "ppo_count"), required=True)
+    ap.add_argument("--mode", choices=("viability", "intake"), default="viability")
     ap.add_argument("--budget-agent-steps", type=int, default=C.BUDGET_AGENT_STEPS)
     ap.add_argument("--cpu-hours-per-seed", type=float, default=None)
     ap.add_argument("--pilot-summary", default=None)
     ap.add_argument("--status", default=None, help="override the status line (e.g. a not-recommended note)")
     a = ap.parse_args()
     pilot = json.load(open(a.pilot_summary)) if a.pilot_summary else None
-    e = entry(a.level, a.learner, a.budget_agent_steps, a.cpu_hours_per_seed, pilot)
+    e = entry(a.level, a.learner, a.budget_agent_steps, a.cpu_hours_per_seed, pilot, a.mode)
     if a.status:
         e["status"] = a.status
     print(json.dumps(e, indent=1))
