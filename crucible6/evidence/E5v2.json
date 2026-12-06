@@ -1,0 +1,665 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E5v2",
+ "kind": "engineering",
+ "requirement": "The resulting construction changes downstream world behavior.",
+ "procedure": {
+  "version": "E5/v2",
+  "definition": "crucible6/docs/status/F.json section 'E5/v2'",
+  "document_commit": "c6/f be3482919",
+  "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+  "registration": "feat/crucible-6-universe 461755545",
+  "implementation_commit": "c6/f dff1da921",
+  "command": "CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v2 --kind evidence --horizon 64 --out /workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/e5v2_evidence.json",
+  "evaluator": "crucible6.artifacts.trackd.evaluate.verdict"
+ },
+ "verdict": "FAIL",
+ "run_valid": true,
+ "assertions": [
+  {
+   "id": "A1.placebo_size_equals_composite",
+   "description": "placebo cell count == composite cell count (9), in the recorded footprints of both placebo probes and the composite excise probe",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A2.placebo_size_equals_chamber",
+   "description": "chamber-alone placebo cell count == chamber cell count (2)",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A3.placebo_disjoint",
+   "description": "placebo footprints share no cell with their test footprints",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A4.placebo_in_activity",
+   "description": "every placebo cell is 4-adjacent to a cell of its test footprint",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A5.placebo_nontrivial",
+   "description": "every gating placebo removal is not an identity: probe-sink energy > 0 (composite placebo under excise and unbond; chamber placebo under excise)",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A6.placebo_is_one_bonded_inert_artifact",
+   "description": "the composite placebo is exactly the cell set of one live tracked artifact (the Track D-built strip)",
+   "held_in": "7/7",
+   "ok": true
+  },
+  {
+   "id": "A7.positive_control_inside_test",
+   "description": "each positive-control footprint is a non-empty proper subset of its test footprint",
+   "held_in": "7/7",
+   "ok": true
+  }
+ ],
+ "criteria": [
+  {
+   "id": "E5v2.1",
+   "description": "composite EXCISE (D6-19 functional): O1, O2 or O3 diverges within N = 64, O2 among them, and target-reaction count factual minus counterfactual >= 4",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.2",
+   "description": "composite UNBOND (bond-functional): O1, O2 or O3 diverges within N and target-reaction difference >= 4",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.3",
+   "description": "matched inert placebo (the strip, 9 cells) under EXCISE: O1-O3 do not diverge within N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.4",
+   "description": "matched inert placebo under UNBOND: O1-O3 do not diverge within N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.5",
+   "description": "positive control: EXCISE of the wire part (inside the composite) makes O1, O2 or O3 diverge within N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.6",
+   "description": "chamber alone at its completion, EXCISE: O1, O2 or O3 diverges within N and target-reaction difference >= 4",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.7",
+   "description": "chamber-alone matched placebo (2 adjacent strip cells) under EXCISE: O1-O3 do not diverge; AND its positive control (EXCISE of the chamber's second cell) makes O1, O2 or O3 diverge",
+   "threshold": ">= 6 of 7 variants",
+   "value": "1/7",
+   "pass": false,
+   "failing_variants": [
+    "base",
+    "contact",
+    "excitability",
+    "permuted",
+    "refractory1",
+    "threshold3"
+   ]
+  },
+  {
+   "id": "E5v2.8",
+   "description": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  },
+  {
+   "id": "E5v2.9",
+   "description": "zero invariant failures (E_v2 energy, atoms, 3.9 structure) in every probe branch, gating and reported, in the factual and idle runs, and over every construction tick",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true,
+   "failing_variants": []
+  }
+ ],
+ "pass_rule": "E5 PASSES under E5/v2 iff no assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of the 7 designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+ "failure_analysis": {
+  "criterion": "E5v2.7 (chamber-alone matched placebo under excise must not change O1-O3)",
+  "observed": "in 6/7 variants (all but refractory3) excising the 2 inert strip cells adjacent to the chamber changes per-tick target reactions (O2) and chamber matter (O3) from tick +15; totals stay 12 vs 12. The positive control of E5v2.7 (excise of the chamber's second cell) diverges as required.",
+  "mechanism (post-hoc diagnostic, archived under diagnostics/, not part of the procedure)": "at the E3 checkpoint the agent's sparks go into the chamber's first cell and the reaction is exothermic, so chamber heat is 104-111, straddling the reaction's activation 100: some reactions run thermally (also while both cells are refractory). Removing adjacent matter changes heat conduction by ~1 unit and shifts the timing of those thermal reactions. The matched placebo, placed inside the activity so that it could fail, detected a real thermal coupling of nearby matter.",
+  "unaffected": "E5v2.1-6 and 8-9 hold 7/7: the composite is excise- and bond-functional (12 vs 0 target reactions), the 9-cell matched placebo next to the composite shows no O1-O3 divergence under excise or unbond, the positive controls diverge, the chamber alone is excise-functional (12 vs 0), idle 0, invariants exact.",
+  "note": "No change to procedure or criteria was made; any revision (e.g. outcome totals instead of per-tick timing, or a thermally matched placebo) is a proposal for a later version, to be registered before any run."
+ },
+ "per_variant": {
+  "base": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "contact": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "excitability": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "permuted": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "refractory1": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "refractory3": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": null,
+     "O3": null,
+     "O4": 3,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  },
+  "threshold3": {
+   "composite_excise": {
+    "target": [
+     12,
+     0
+    ],
+    "first_divergence": {
+     "O1": 46,
+     "O2": 8,
+     "O3": null,
+     "O4": 1,
+     "O5": null
+    }
+   },
+   "composite_unbond_target": [
+    12,
+    0
+   ],
+   "placebo_excise_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": 1,
+    "O5": null
+   },
+   "placebo_unbond_first_divergence": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null,
+    "O5": null
+   },
+   "positive_control_excise_first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": 8,
+    "O4": 1,
+    "O5": 8
+   },
+   "chamber_excise_target": [
+    12,
+    0
+   ],
+   "chamber_placebo_excise": {
+    "first_divergence": {
+     "O1": null,
+     "O2": 15,
+     "O3": 15,
+     "O4": 4,
+     "O5": null
+    },
+    "target": [
+     12,
+     12
+    ]
+   },
+   "chamber_positive_control_first_divergence": {
+    "O1": null,
+    "O2": 2,
+    "O3": null,
+    "O4": 2,
+    "O5": null
+   },
+   "idle_target_reactions": 0,
+   "placebo_cells": 9,
+   "composite_cells": 9
+  }
+ },
+ "code": {
+  "commit": "be34829192a0ee4ccfe7debedf7b0ce323723f4f",
+  "src_dirty": false,
+  "note": "crucible6/src and crucible6/tests at this commit are byte-identical to the pinned implementation dff1da921",
+  "simulator_sha256_v2": {
+   "config.py": "b9b3ab01c4770527564e1bd0496d8f487fd03ab03f8e0d3584661abe72ec6cd1",
+   "gen/handmade.py": "408aaf1228f0145211e2f9941ebf5587bb0360d9466fb1fe549666086cf6a17f",
+   "gen/schema2.py": "4ea603e86961b8b6fba7f71ee7db99e50ef9b2af2ce85d9b493c3bd113577995",
+   "ref/conditions.py": "61e66ecfca04ec7fd6f9d369e23d2ca260681a2cc8f4531862258b06b69c32aa",
+   "ref/invariants.py": "952a94d5c165c7581a6e9de00173d618b5528e661501699a3257ca0a5e37640e",
+   "ref/step.py": "fd1a0772f4c0eb9272913a36fb27569ad93dc5e1bfdc28af9dfae8bcc601b574",
+   "ref/step2.py": "2f8318dff5e23e9e7070b8dcf2551173ccf0fcb72375fc00cbb9d24bd41e7ae7",
+   "schema.py": "726d93f06da8cc45b531c940cdd56922c057313021a20108e440819e9c9d4563"
+  }
+ },
+ "generated_worlds": "not available (CD's calibrated generator has not landed); designed variants only, as registered",
+ "dependency_versions": {
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39",
+  "python": "3.12.16"
+ },
+ "hardware": "CPUs 96-103 (taskset), no GPU",
+ "started_at": "2026-12-06T06:24:54Z",
+ "finished_at": "2026-12-06T06:25:50Z",
+ "wall_s": 55.7,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919",
+  "files_sha256": {
+   "COMMAND.txt": "47459ac5b8381db03d0b40e31cbc173e93e8716a28405bb857e14d60b960ca7a",
+   "PROVENANCE.txt": "1896fc0b647c47c0b6c1076407d045812020badcd71dfcd643eae513d3d97ab3",
+   "run.log": "32fb20149d18d04d1758306d5b1773b34bd76fbc27eb2fdca896cad599acec6a",
+   "e5v2_evidence.json": "d6be8c4026b41035aa3dde887dea1d9544f866ade0a3e1bc63ce7fa27c1dd8d9",
+   "verdicts.json": "64cc7f87a20ee69c21c94942087d9d1c4a5fd6b0330a4f745b931a4d729ce1ab",
+   "registered_F.json": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+   "environment.txt": "a9886c8771c06a903370b16d5113f66e93c47103336c03cf9643f905e708d786",
+   "hardware.txt": "62fea26fd734d583c60248e90561124cce66313467d1d1555b1b694743da9df0",
+   "diagnostics/README.txt": "12395bd2e0bb2c5613788b5fbe2fa05f4e483125c737b4f1fbc18c398ab4d33a",
+   "diagnostics/diag_e5v2_7.py": "daf321bf84877e8e1ca3fe4dc81caa405079b21c9c06ebb1a5778bbba56544c3",
+   "diagnostics/diag_e5v2_7_output.txt": "e651f16e15e245c66d0506d77ba2a3656e3d8e5b33451c3c808f4759ded6cbcf"
+  }
+ },
+ "scope": "Track D (scripted controller with privileged knowledge), 7 designed v2 worlds, reference backend: engineering capability, never evidence of learned invention.",
+ "proposed_status": "E5 FAILED under E5/v2 (E5v2.7 1/7; run valid, no assertion failed); pending independent review"
+}
