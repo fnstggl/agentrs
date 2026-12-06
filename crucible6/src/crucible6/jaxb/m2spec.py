@@ -36,14 +36,17 @@ def is_v2(cfg) -> bool:
 
 
 def v1_cfg(cfg) -> WorldConfig:
-    """The v1 config of a world (m2 and m3 dropped): its schema fields are the v1 prefix of the v2 / v3 fields."""
-    drop = {k: None for k in ("m2", "m3") if getattr(cfg, k, None) is not None}
+    """The v1 config of a world (m2, m3, m4 dropped): its schema fields are the v1 prefix of the v2 / v3 / v4
+    fields."""
+    drop = {k: None for k in ("m2", "m3", "m4") if getattr(cfg, k, None) is not None}
     return dataclasses.replace(cfg, **drop) if drop else cfg
 
 
 def v2_cfg(cfg) -> WorldConfig:
-    """The v2 base config of a world (m3 dropped): its schema fields are the v2 prefix of the v3 fields."""
-    return dataclasses.replace(cfg, m3=None) if getattr(cfg, "m3", None) is not None else cfg
+    """The v2 base config of a world (m3 and m4 dropped): its schema fields are the v2 prefix of the v3 / v4
+    fields."""
+    drop = {k: None for k in ("m3", "m4") if getattr(cfg, k, None) is not None}
+    return dataclasses.replace(cfg, **drop) if drop else cfg
 
 
 def make_cfg(m2=None, **kw) -> WorldConfig:

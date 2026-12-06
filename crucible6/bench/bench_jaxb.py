@@ -54,15 +54,19 @@ for _a in (4, 16, 64):
     CONFIGS[f"v1_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP)
     CONFIGS[f"v2_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True)
     CONFIGS[f"v3_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True)
+    # v4 (M4): the v3 world plus the experiment interface with its defaults (MEASURE, records L_rec = 16, speech
+    # FIFO); uniform actions now include MEASURE(q) / INSCRIBE / READ / VERIFY
+    CONFIGS[f"v4_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True)
 V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
 
 
 def make_cfg(name):
-    from crucible6.jaxb import m2spec, m3spec
+    from crucible6.jaxb import m2spec, m3spec, m4spec
     kw = dict(CONFIGS[name])
     m2 = m2spec.M2Config() if kw.pop("m2", False) else None
     m3 = m3spec.M3Config() if kw.pop("m3", False) else None
-    return m3spec.make_cfg(m2=m2, m3=m3, **kw)
+    m4 = m4spec.M4Config() if kw.pop("m4", False) else None
+    return m4spec.make_cfg(m2=m2, m3=m3, m4=m4, **kw)
 
 
 def make_world(cfg, seed):
@@ -71,7 +75,7 @@ def make_world(cfg, seed):
     from crucible6 import gen
     from crucible6.jaxb import m2spec, m3spec, worlds
     if m3spec.is_v3(cfg):
-        p = gen.generate(cfg, seed)                       # v3 generator (CD)
+        p = gen.generate(cfg, seed)                       # v3 / v4 generator (CD)
         s = gen.initial_state(cfg, p, seed)
     elif m2spec.is_v2(cfg):
         p, s = worlds.stress_world_v2(cfg, seed)

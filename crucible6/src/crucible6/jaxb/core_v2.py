@@ -15,7 +15,7 @@ import jax.numpy as jnp
 from jax import lax
 
 from .. import rng, schema
-from . import m2spec, m3spec
+from . import m2spec, m3spec, m4spec
 from .core import _edge_flow, _net_change
 
 I32 = jnp.int32
@@ -62,6 +62,13 @@ def check_supported(cfg) -> None:
     if m3 is not None:
         if m is None:
             raise NotImplementedError("jaxb implements v3 on a v2 base (m2 set); v3 on a v1 base is not wired yet")
+    # contract v4 section 0 / 3.10: m2 and m3 required, records need marks; formal_bridge (VERIFY, the in-world
+    # theorem registry) is reference-only and dropped from M4 (N10): refused here as the VM is (L11)
+    m4spec.check_config(cfg)
+    if m4spec.m4_of(cfg) is not None and m4spec.m4_of(cfg).records and m4spec.speech_frames(cfg) == 0:
+        # contract issue M-V4-1: B_s > L_rec leaves the FIFO no frame; ref.step4 raises there (broadcast error), so
+        # the semantics are unsettled and jaxb refuses the configuration instead of choosing one
+        raise ValueError("v4 speech FIFO: speech bandwidth B_s > record_len L_rec (contract issue M-V4-1)")
 
 
 def _respawn(cfg, p, t, terrain, matter, alive, died, pos, dirs, energy, carry, last_a, last_ok, sig, x3, counter):
@@ -119,14 +126,15 @@ def _ceil_log2(n):
 
 
 def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev,
-                 pmass, pos, alive_b, intent, f_int, d_int, P, S_WIN):
+                 pmass, pos, alive_b, intent, f_int, d_int, P, S_WIN, record=None):
     """Contract v3 3.8 step 2b (ruling M6): intents processed in agent order; the first unresolved intent i floods C
     from f_i on the current state, its group is every unresolved intent with the same facing whose front cell lies
     in C (all marked resolved); the v2 PUSH conditions hold with force |G| * push_force; every member pays
     w = 1 + (mass(C) >> (push_mass_shift + ceil_log2|G|)) (heat at its own cell) and the whole group fails if one
     member cannot. A lax.while_loop over the remaining unresolved intents (worlds with few pushes do few iterations;
     under vmap the batch maximum), each iteration on the (2P+1)^2 window around the leader's front cell.
-    Grids are padded by P; returns the updated grids/energies, last_ok/ok events, push_mass and push_group."""
+    Grids are padded by P; returns the updated grids/energies, last_ok/ok events, push_mass, push_group and the
+    record planes (v4 3.3 step 2b: records [L, H, W] move with their matter; an empty tuple in v3 worlds)."""
     m2 = m2spec.m2_of(cfg)
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K = cfg.chemistry.n_species
@@ -141,7 +149,7 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
     group0 = jnp.full(A, -1, I32)
 
     def body(st):
-        matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, unres = st
+        matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, rec, unres = st
         i = jnp.argmin(jnp.where(unres, rank, A)).astype(I32)
         fy, fx = f_int[i, 0], f_int[i, 1]
         d = d_int[i]
@@ -156,6 +164,8 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
         Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
         Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
+        if rec:
+            Wr = lax.dynamic_slice(rec[0], (z0,) + w0, (rec[0].shape[0], S_WIN, S_WIN))
         be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
 
         def dilate(_, M):
@@ -197,6 +207,8 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         excite = lax.dynamic_update_slice(excite, jnp.where(ok, moved(We, 0), We), w0)
         mark = lax.dynamic_update_slice(mark, jnp.where(ok, moved(Wk, 0), Wk), w0)
         origin = lax.dynamic_update_slice(origin, jnp.where(ok, moved(Wo, -1), Wo), w0)
+        if rec:
+            rec = (lax.dynamic_update_slice(rec[0], jnp.where(ok, moved(Wr, 0), Wr), (z0,) + w0),)
         paid = G & ok
         energy = energy - jnp.where(paid, w_push, 0)
         heat = heat.at[pos[:, 0] + P, pos[:, 1] + P].add(jnp.where(paid, w_push, 0))
@@ -204,9 +216,10 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         ok_ev = jnp.where(paid, 1, ok_ev)
         pmass = jnp.where(paid, cmass.astype(I32), pmass)
         group = jnp.where(G & valid_c, i, group)        # an intent failing its own seed/size check: no group (-1)
-        return matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, unres & ~G
+        return matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, rec, unres & ~G
 
-    st = (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group0, intent)
+    rec0 = () if record is None else (record,)
+    st = (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group0, rec0, intent)
     st = lax.while_loop(lambda st: jnp.any(st[-1]), body, st)
     return st[:-1]
 
@@ -259,10 +272,13 @@ def _bresenham_clear(cfg, terrain, y0, x0, y1, x1):
 
 
 def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
-    """One tick of one v2 (or v3-on-v2) world on the internal layout (cell_matter [K,H,W], cell_bond [2,H,W]).
-    v3 additions (contract v3, rulings M1-M11) are behind static `m3` gates, so a v2 world traces the v2 program."""
+    """One tick of one v2 (or v3-on-v2, or v4) world on the internal layout (cell_matter [K,H,W], cell_bond [2,H,W],
+    cell_record [L,H,W]). v3 additions (contract v3, rulings M1-M15) are behind static `m3` gates and v4 additions
+    (contract v4 3.3-3.5, rulings N1-N3, N10, N15) behind static `m4` gates, so a v2 world traces the v2 program and
+    a v3 world the v3 program."""
     m2 = m2spec.m2_of(cfg)
     m3 = m3spec.m3_of(cfg)
+    m4 = m4spec.m4_of(cfg)
     pool = bool(m3 is not None and m3.push_pool and m2.push)          # M6: pooled PUSH in v3 worlds
     par = m3spec.parallel(cfg)                                          # M1: parallel channel
     BW = m3spec.bandwidth(cfg)
@@ -302,6 +318,25 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
     mark = padg(s["cell_mark"])
     origin = padg(jnp.arange(H * W, dtype=I32).reshape(H, W), -1)
     stim = jnp.zeros_like(heat)
+    if m4 is not None:                         # v4 (3.1, 3.4, 3.5): records [L, H, W] padded like every grid plane
+        L4 = m4spec.record_len(cfg)
+        Q4 = m4spec.n_quantities(cfg)
+        d4 = m4spec.v3_n_actions(cfg)                                   # MEASURE(q) = d4 + q, INSCRIBE, READ, VERIFY
+        Bs4 = m4spec.speech_bandwidth(cfg)
+        FB4 = m4spec.speech_frames(cfg) * Bs4                           # FIFO positions in use (V4-6)
+        record = padg(s["cell_record"])
+        speech0 = s["agent_speech"]                                     # INSCRIBE dictates the start-of-tick buffer
+        prof4 = p["agent_profile"]
+        instr_tab = jnp.asarray([m4spec.profile_instruments(pr) for pr in m3.profiles], bool)
+        marks_tab = jnp.asarray([bool(pr.marks) for pr in m3.profiles], bool)
+        can_measure = instr_tab[prof4] & bool(m4.instruments)
+        can_read = marks_tab[prof4] & bool(m4.records)
+        n_noise = int(m4.measure_noise)
+        noise = None
+        if n_noise > 0:                                                 # N1 [OPT] / V4-5
+            noise = (rng.uniform_int(jnp, p["seed"], t, rng.STREAM_ENV,
+                                     jnp.uint32(m4spec.NOISE_INDEX) + jnp.arange(A, dtype=jnp.uint32),
+                                     2 * n_noise + 1).astype(I64) - n_noise)
 
     # ---------------------------------------------------------------- 1. basal upkeep
     pos = s["agent_pos"]
@@ -337,7 +372,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
 
     def agent_body(carry, i):
         (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
-         rxa, front, adir, pmass, made, x3) = carry
+         rxa, front, adir, pmass, made, x3, x4) = carry
         a = actions[i]
         al = alive_b[i]
         e0 = energy[i]
@@ -419,7 +454,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             # planes, measured slower than selecting only the window). The write-back of the (2P+1)^2 window happens
             # here (identity unless this agent pushes successfully); single-cell effects below are zero for pushes.
             def push_branch(ops):
-                matter, bond, excite, mark, origin = ops
+                matter, bond, excite, mark, origin = ops[:5]
+                rec = ops[5:]                                                    # v4: (record,) moves with matter
                 w0 = (fyc.astype(I32), fxc.astype(I32))                          # window origin (padded coordinates)
                 z0 = jnp.zeros((), I32)
                 Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
@@ -429,6 +465,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
                 Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
                 Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
+                if rec:
+                    Wr = lax.dynamic_slice(rec[0], (z0,) + w0, (rec[0].shape[0], S_WIN, S_WIN))
                 be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
 
                 def dilate(_, M):                                                # one bond dilation (pads of slices)
@@ -467,10 +505,17 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 excite = lax.dynamic_update_slice(excite, jnp.where(wb, moved(We, 0), We), w0)
                 mark = lax.dynamic_update_slice(mark, jnp.where(wb, moved(Wk, 0), Wk), w0)
                 origin = lax.dynamic_update_slice(origin, jnp.where(wb, moved(Wo, -1), Wo), w0)
-                return (matter, bond, excite, mark, origin), ok, w_push, cmass
+                if rec:
+                    rec = (lax.dynamic_update_slice(rec[0], jnp.where(wb, moved(Wr, 0), Wr), (z0,) + w0),)
+                return (matter, bond, excite, mark, origin) + rec, ok, w_push, cmass
 
-            (matter, bond, excite, mark, origin), ok_push, w_push, cmass = push_branch(
-                (matter, bond, excite, mark, origin))
+            if m4 is not None:
+                (matter, bond, excite, mark, origin, rec_p), ok_push, w_push, cmass = push_branch(
+                    (matter, bond, excite, mark, origin, x4[0]))
+                x4 = (rec_p,) + x4[1:]
+            else:
+                (matter, bond, excite, mark, origin), ok_push, w_push, cmass = push_branch(
+                    (matter, bond, excite, mark, origin))
         else:
             ok_push = jnp.zeros((), bool)
             w_push = I32(0)
@@ -506,6 +551,33 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             if par:                                                    # parallel channel: EMIT charged and fails
                 conds += [is_emit]
                 oks += [jnp.zeros((), bool)]
+        if m4 is not None:
+            # v4 3.4 / 3.5 (V4-3, V4-4, V4-7): MEASURE(q) on the front cell at the agent's turn; INSCRIBE dictates the
+            # start-of-tick speech buffer onto a non-ROCK matter cell (base cost + inscribe_cost per non-blank symbol,
+            # the per-symbol part unaffordable -> fails, base kept); READ needs the marks flag and a non-blank record;
+            # VERIFY is charged and fails (N10)
+            rec_g = x4[0]
+            is_meas = (a >= d4) & (a < d4 + Q4)
+            is_ins = a == d4 + Q4
+            is_read = a == d4 + Q4 + 1
+            is_ver = a == d4 + Q4 + 2
+            qv = jnp.clip(a - d4, 0, Q4 - 1).astype(I32)
+            deg_f = bond[0, Fy, Fx] + bond[1, Fy, Fx] + bond[0, Fy, Fx - 1] + bond[1, Fy - 1, Fx]
+            mf64 = mf.astype(I64)
+            vals = jnp.concatenate([heat[Fy, Fx].astype(I64)[None], mf64,
+                                    jnp.stack([excite[Fy, Fx].astype(I64), deg_f.astype(I64),
+                                               jnp.sum(mf64 * mass64)])])
+            val = vals[qv] if noise is None else vals[qv] + noise[i]
+            ok_meas = inb & can_measure[i]
+            buf = speech0[i]
+            n_sym = jnp.sum(buf > 0, dtype=I32)
+            extra = n_sym * I32(m4.inscribe_cost)
+            ok_ins = inb & notrock & holds_f & (e1 >= extra)
+            ok_read = inb & can_read[i] & jnp.any(rec_g[:, Fy, Fx] != 0)
+            if not m4.records:
+                ok_ins = jnp.zeros((), bool)
+            conds += [is_meas, is_ins, is_read, is_ver]
+            oks += [ok_meas, ok_ins, ok_read, jnp.zeros((), bool)]
         ok = jnp.select(conds, oks, default=True)
         eff = pay & ok
         e_move, e_grasp, e_rel, e_react = eff & is_move, eff & is_grasp, eff & is_rel, eff & is_react
@@ -522,6 +594,10 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         excess = jnp.where(pay & (is_react | e_det), jnp.maximum(e2 - cap, 0), 0)    # REACT (v1) and DETACH (L2) cap
         e2 = e2 - excess
         hp = hp + excess + jnp.where(e_push, w_push, 0)
+        if m4 is not None:
+            e_meas, e_ins, e_read = eff & is_meas, eff & is_ins, eff & is_read
+            e2 = e2 - jnp.where(e_ins, extra, 0)                       # per-symbol part: heat at the agent's cell
+            hp = hp + jnp.where(e_ins, extra, 0)
 
         dm = (jnp.where(e_rel & (kvec == kr), n_r, 0) - jnp.where(e_grasp & (kvec == kg), n_g, 0)).astype(I32)
         ci2 = ci - dm + jnp.where(e_react, delta_star, 0)
@@ -577,8 +653,18 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 f_int = f_int.at[i].set(jnp.stack([fy, fx]))
                 d_int = d_int.at[i].set(d)
             x3 = (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int)
+        if m4 is not None:
+            rec_g, reading, rd, mq, insc, rok = x4
+            rec_f = rec_g[:, Fy, Fx]                                   # after this agent's own (exclusive) PUSH
+            rec_g = rec_g.at[:, Fy, Fx].set(jnp.where(e_ins, buf, rec_f))
+            reading = reading.at[i].set(jnp.where(e_meas, jnp.stack([qv + 1, val.astype(I32)]), reading[i]))
+            rd = rd.at[i].set(jnp.where(e_read, rec_f, rd[i]))
+            mq = mq.at[i].set(jnp.where(e_meas, qv, mq[i]))
+            insc = insc.at[i].set(jnp.where(e_ins, n_sym, insc[i]))
+            rok = rok.at[i].set(jnp.where(e_read, 1, rok[i]))
+            x4 = (rec_g, reading, rd, mq, insc, rok)
         return (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
-                rxa, front, adir, pmass, made, x3), None
+                rxa, front, adir, pmass, made, x3, x4), None
 
     x3 = ()
     if m3 is not None:
@@ -586,18 +672,37 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             utter = jnp.zeros((A, BW), I32) if utter is None else jnp.asarray(utter).astype(I32).reshape(A, BW)
         x3 = (jnp.zeros((A, BW), I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32),
               jnp.zeros(A, bool), jnp.zeros((A, 2), I32), jnp.zeros(A, I32))
+    x4 = ()
+    if m4 is not None:                         # (record, agent_reading, agent_read, measure_q, inscribed, read_ok)
+        x4 = (record, jnp.zeros((A, 2), I32), jnp.zeros((A, L4), I32), jnp.full(A, -1, I32), jnp.zeros(A, I32),
+              jnp.zeros(A, I32))
     init = (heat, matter, bond, excite, mark, origin, stim, pos, s["agent_dir"], energy, s["agent_carry"],
             jnp.zeros(A, I32), s["agent_last_action"], s["agent_last_ok"], jnp.zeros(A, I32), jnp.zeros(R, I32),
-            jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32), x3)
+            jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32), x3, x4)
     (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, carry, sig, last_a, last_ok, ok_ev, rxa,
-     front, adir, pmass, made, x3), _ = lax.scan(agent_body, init, order)
+     front, adir, pmass, made, x3, x4), _ = lax.scan(agent_body, init, order)
     push_group = None
     if pool:                                                            # 2b: pooled PUSH resolution (3.8)
-        (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, push_group) = _pooled_push(
+        (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, push_group, rec_t) = _pooled_push(
             cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass,
-            pos, alive_b, x3[5], x3[6], x3[7], P, S_WIN)
+            pos, alive_b, x3[5], x3[6], x3[7], P, S_WIN, record=x4[0] if m4 is not None else None)
+        if m4 is not None:                                              # v4 3.3 2b: records moved with their matter
+            x4 = rec_t + x4[1:]
     heat, matter, bond, excite, mark, origin, stim = (unpad(heat), unpad(matter), unpad(bond), unpad(excite),
                                                       unpad(mark), unpad(origin), unpad(stim))
+    if m4 is not None:
+        record = unpad(x4[0])
+        # v4 3.3 step 4 / 3.5 speech FIFO (V4-6), after the signals and before deaths / respawn: every agent alive at
+        # this point appends the frame it actually sent (parallel: agent_utter as charged; emit: its signal symbol),
+        # oldest first from position 0; agents dead here are zeroed; with records off the FIFO is not updated
+        if m4.records:
+            frame = x3[0] if par else sig[:, None]
+            used = (jnp.concatenate([speech0[:, Bs4:FB4], frame], axis=1) if FB4 > 0
+                    else jnp.zeros((A, 0), I32))
+            speech_next = jnp.concatenate([used, jnp.zeros((A, L4 - FB4), I32)], axis=1)
+            speech_next = jnp.where(alive_b[:, None], speech_next, 0).astype(I32)
+        else:
+            speech_next = speech0
 
     # ---------------------------------------------------------------- 3. signals; 4. deaths
     died = alive_b & (energy == 0)
@@ -738,6 +843,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
     release = release + jnp.where(empty & (excite == 1), p["ex_energy"], 0)
     excite = jnp.where(empty, 0, excite)
     mark = jnp.where(empty, 0, mark)
+    if m4 is not None:                         # v4 3.3 step 6: records are cleared with their matter
+        record = jnp.where(empty[None], 0, record)
     heat = heat + release
 
     # 5.8 radiation ----------------------------------------------------------------------------------------------
@@ -805,6 +912,17 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         events["transfer_units"] = tr_u
         events["push_group"] = push_group if push_group is not None else jnp.full(A, -1, I32)
         events["born"] = born.astype(I32) if born is not None else jnp.zeros(A, I32)
+    if m4 is not None:                           # v4 3.1 / 3.9 (appended; verify_* always present and zero, V4-3)
+        _, reading, rd, mq, insc, rok = x4
+        out["agent_reading"] = reading
+        out["agent_speech"] = speech_next
+        out["agent_read"] = rd
+        out["cell_record"] = record
+        events["measure_q"] = mq
+        events["inscribed"] = insc
+        events["read_ok"] = rok
+        events["verify_status"] = jnp.zeros(A, I32)
+        events["verify_steps"] = jnp.zeros(A, I32)
     return out, events
 
 
@@ -829,17 +947,20 @@ def _law_conditions(cfg, p, heat, excite, bond, matter):
     return lax.optimization_barrier(cond)
 
 
+_PLANE_MAJOR = ("cell_matter", "cell_bond", "cell_record")        # [H, W, n] <-> internal [n, H, W]
+
+
 def to_internal(s: dict) -> dict:
     s = dict(s)
-    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -1, -3)
-    if "cell_bond" in s:
-        s["cell_bond"] = jnp.moveaxis(s["cell_bond"], -1, -3)
+    for k in _PLANE_MAJOR:
+        if k in s:
+            s[k] = jnp.moveaxis(s[k], -1, -3)
     return s
 
 
 def from_internal(s: dict) -> dict:
     s = dict(s)
-    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -3, -1)
-    if "cell_bond" in s:
-        s["cell_bond"] = jnp.moveaxis(s["cell_bond"], -3, -1)
+    for k in _PLANE_MAJOR:
+        if k in s:
+            s[k] = jnp.moveaxis(s[k], -3, -1)
     return s
