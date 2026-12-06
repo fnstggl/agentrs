@@ -408,7 +408,7 @@
    "kind": "engineering",
    "requirement": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
    "planned_milestone": "M3",
-   "status": "IN_PROGRESS",
+   "status": "FAILED (E7/v2); E7/v3 to be registered",
    "criteria": {
     "procedure": "E7/v2 (pre-run amendment of E7/v1: M12 sender->receiver line of sight, M13 heard_count of speaking senders, utterance cost split into local exactness (environment=False) and full-dynamics accounting, TRANSFER unit E7-T, 10 fault kinds, jaxb v3 bit-equality, reference vs jaxb observation agreement)",
     "document": "crucible6/evidence/PROCEDURES.md section E7/v2",
@@ -453,9 +453,17 @@
      "note": "E7/v1 superseded by E7/v2 before any E7 run (D6-26 rulings M12/M13, V3-10, V3-11; D6-27 C9 tolerance). Registered by the lead; no E7 evidence exists."
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E7.json (E7/v2 registered run, feat 74dc11414, clean tree)",
+     "raw": "crucible6/evidence/raw/c6-E7v2-raw-74dc11414.tar.zst sha256 a0a5fdfb075b27a255f4d907379efa7fc07b8868678dafcff6a576ff607a20e6 (run SHA256SUMS sha256 01fc1fa2...)",
+     "verdict": "FAIL",
+     "summary": "C1-C6, C8, C9 PASS at full scale (30,308 deliveries 0 mismatches; 14,108 paid utterances exact/explained; 2,539 transfers; 80 bit-equal jaxb replays; 12,000 observation ticks agree, worst |diff| 6.0e-8). C7 FAIL: 5/10 fault kinds injected and detected; the other 5 were never injected ('not applicable within the scanned ticks': hash-chosen ticks 104-145 fell after most random-controller agents had died, ~tick 130). Every injected fault was detected."
+    }
+   ],
    "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "status_note": "E7/v2 FAILED as registered on C7 (checker power): an injection-scheduling defect in the procedure (C6-E7-1), not a missed detection and not a simulator defect. Any fix is a change after observing results: a new version E7/v3 must be registered before a complete rerun of all criteria, and independently reviewed."
   },
   {
    "id": "E8",

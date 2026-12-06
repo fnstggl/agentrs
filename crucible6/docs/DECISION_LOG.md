@@ -276,3 +276,11 @@ reuse by another learner, evaluator-only prediction probe for L2, and no verdict
 order: H (kernel + E8) and CD (gen/ref v4) first; then M (jaxb v4), EL (observe v4, FormalEnv, PL.predict), N
 (evalx.science, E9), F (record attribution), O (leak audit) - while M3 acceptance (E7 run, L3 pilots, E11/v4) proceeds.
 
+## D6-32 E7/v2 result: FAILED on C7 (procedure defect); E7/v3 required (2026-12-06)
+The registered E7/v2 run (feat 74dc11414, clean tree, evaluation seeds, full scale) passed C1-C6, C8, C9 and failed
+C7: five fault kinds were never injected because the procedure scheduled them at ticks where no applicable event
+existed (agents dead). Every injected fault was detected. The result stands as FAILED. Changing the injector after
+seeing this is a post-result change: E7/v3 (only the C7 scheduling rule changes: injections drawn among applicable
+events, with a minimum count per kind) must be registered before a complete rerun of every criterion on fresh
+evaluation seeds, followed by an independent review. No criterion threshold changes.
+
