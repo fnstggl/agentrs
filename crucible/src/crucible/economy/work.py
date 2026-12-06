@@ -45,6 +45,42 @@ Activities registered with the population (`popbridge.register_activity`):
   (`commercial_response@1`, display-campaign eligibility over a test period) does not describe search-result clicks
   and is not used here (audit E S5; the in-world ad mechanism is `calibration.runtime` `ad_response@2`).
 
+Marketplaces (wave 3b). Where the world has participant-run exchanges (`xchg`), an individual who shops also
+browses them for listings of products that serve its task (with a probability that rises with its shopping skill):
+a listing is a pass (a term licence, typically 30 days) or a perpetual licence bought once from the exchange, paid
+to the seller there (the operator takes its commission from the seller). The individual weighs a listing like any
+offer - its own belief about the product, the price per month of access, and the venue's buyer protection read from
+the venue's PUBLIC dispute record (share of disputes refunded) - so an unknown seller on a protective venue can be
+worth trying where its subscription is not. When a bought pass turns out badly (its belief falls below
+`refund_threshold`) it disputes the order within the venue's window; once it has used it enough to rate the
+product it rates the seller on the venue with the same stars (`xchg.rate`, the venue's public seller rating). A pass
+expires; the individual then shops again (subscription, another pass, or by hand). Decisions are recorded as
+`work.buy_pass` (ratings as `work.rate`).
+
+Display advertising (wave 3b; calibration/RUNTIME.md "Advertising response"). An advertiser turns one of its `ads`
+campaigns of kind `display` (kind `display` keeps it out of search results) into a display campaign for a format
+(`work.display_campaign`): during the campaign's period its creative is shown in the working sessions of the
+individuals whose work has an unserved step of that format (the audience). Eligibility is RANDOMISED by the
+platform: each audience member is assigned once per campaign, with probability `display_holdout`, to a holdout that
+is never shown the campaign (a lift study; the advertiser cannot see who is held out). Once per individual and
+campaign period, at its first working session in the period, the platform draws:
+* displayed - eligible, and the campaign could pay for `display_impressions` impressions (`ads.record_impressions`,
+  ledger kind `ad_impressions`; an exhausted budget means not displayed: non-compliance, as in Criteo's data);
+* attended_probability - 1 when displayed, 0 otherwise: no attention model is registered for display slots in work
+  pages, so a displayed campaign period counts as one attended Criteo display (the runtime's reference
+  `A_ref = 1`; fidelity record `work.display_attention`, a documented assumption);
+* organic_visit_probability - the individual's probability of visiting the advertised offer during the period
+  without the campaign, from this module's own discovery mechanism: its planned shopping (`shop_p` every
+  `shop_every_days`) times the chance that a shop finds the product among the products serving the format, or a
+  2% switching rate when it relies on another provider already (fidelity record `work.display_organic`);
+* visit - drawn by `ad_response@2` (scoped use `display_campaign`, one coupled uniform per row). A visit makes the
+  product a candidate of the individual's next shop and plans that shop; whether it buys is the world's own
+  value-based purchase decision (the runtime's incremental conversion ratio is not applied: the purchase decision
+  here is a value comparison, not a probability).
+The decisions are recorded per arm (`work.ad_visit` on table `ads_seen`, columns `visit`, `displayed`,
+`organic_visit_probability`, `attended_probability`, extra `experiment = {"id": "ad_holdout", "arm": "eligible" |
+"holdout"}`) so that `calibration.inworld.ad_holdout_experiment` can re-estimate the shift in the world.
+
 Daily process `work.day`: deposits the accrued income of individuals that pay standing charges, wakes
 professionals for their next working day, and lets an occupation's need end now and then (exogenous churn).
 
@@ -74,7 +110,10 @@ DEFAULTS = {"families": [], "professional_share": 0.6, "use_min": 2.0, "shop_p":
             "need_end_month_p": 0.03, "prior_accept": 0.5, "prior_weight": 2.0, "rating_weight": 0.6,
             "wom": True, "forum_board": "tools", "post_p": 0.08, "search_limit": 8, "ads_click_rate": 0.03,
             "ticket_patience_days": 3, "refund_threshold": 0.35, "first_day": 1, "rate_after": 5,
-            "publish_formats": False, "ask_p": 0.15, "ask_board": "help", "help_share": 0.3}
+            "publish_formats": False, "ask_p": 0.15, "ask_board": "help", "help_share": 0.3, "xchg_browse_p": 0.6,
+            "complain_rejects": True, "display_holdout": 0.2, "display_impressions": 3, "display_days": 14}
+# the runtime decision ad_response@2 serves the fitted model ad_exposure_response@1 (calibration/RUNTIME.md)
+AD_MODEL = {"model_id": "ad_response@2", "model_version": "1", "fidelity_id": "runtime:ad_response@2"}
 
 
 def _draw(rng, lohi, n):
@@ -138,6 +177,22 @@ class Work(Module):
         st.declare_table("work_provs")
         pb.register_activity(world, "work", self.act_work, owner="work", prior=0.2, goals=(5,))
         pb.register_activity(world, "shop", self.act_shop, owner="work", prior=-0.2, goals=(2,))
+        # wave 3b: the population's part in the labour market and in institutions, where those exist
+        if "labor" in world.modules:
+            from . import jobs
+            jobs.declare(world, n)
+            pb.register_activity(world, "jobs", self.act_jobs, owner="work", prior=-0.4, goals=(5,))
+        if "ads" in world.modules:
+            columns.declare(world, "ads_seen", n, {"visit": ("bool", (), False), "displayed": ("bool", (), False),
+                                                   "organic_visit_probability": ("float32", (), 0.0),
+                                                   "attended_probability": ("float32", (), 0.0)})
+            st.declare_table("work_display", index=("need", "advertiser"))
+            st.declare_table("work_ad_draws", index=("campaign",))
+            st.declare_table("work_ads", index=("i",))
+        if "inst" in world.modules:
+            from . import assoc
+            assoc.declare(world, n)
+            pb.register_activity(world, "assoc", self.act_assoc, owner="work", prior=-0.6, goals=(3,))
         self._types = None
 
     def genesis(self, ctx):
@@ -310,6 +365,8 @@ class Work(Module):
             return util
         columns.batch(ctx, TABLE, "work.day_started", idx[rows], {"work_day": np.full(rows.size, today, np.int32)},
                       mode="set")
+        if "ads" in w.modules and "work_display" in st.tables:
+            self._displays(ctx, idx[rows], now)
         rng = ctx.rng("work.session")
         use_min = float(self.cfg("use_min"))
         tasks = self._col("tasks")[idx]
@@ -433,6 +490,15 @@ class Work(Module):
                     ticket_i.append(i)
                     ctx.emit("work.exp_note", {"key": f"{i}|{prov_id}", "ticket": tid, "ticket_t": int(now)},
                              vis="internal")
+            # rejected results: one complaint per provider once the individual has seen enough of them (wave 3b)
+            elif self.cfg("complain_rejects") and not e.get("ticket") and not e.get("complained") and \
+                    prov is not None and e["uses"] >= 3 and e["rej"] >= 2 and pacc < 0.6:
+                tid = self._ticket(ctx, p, prov, "My results keep getting rejected",
+                                   f"{e['rej']} of my {e['uses']} results were not accepted by my employer.", 1)
+                if tid:
+                    ticket_i.append(i)
+                    ctx.emit("work.exp_note", {"key": f"{i}|{prov_id}", "ticket": tid, "ticket_t": int(now),
+                                               "complained": True}, vis="internal")
             patience = float(self.cfg("ticket_patience_days")) * DAY
             neglected = bool(e.get("ticket")) and self._ticket_neglected(st, e, now, patience)
             if neglected:
@@ -454,6 +520,19 @@ class Work(Module):
                     rate_i.append(i)
                 except CrucibleError:
                     pass
+                # a pass bought on an exchange: the same judgement rates the seller on that venue (the venue's
+                # public seller rating comes only from its buyers of settled orders)
+                o = st.get("xchg_orders", e["order"]) if e.get("order") and "xchg_orders" in st.tables else None
+                if o is not None and o["buyer"] == p and o["status"] in ("settled", "resolved") and \
+                        int(o["refunded"]) < int(o["amount"]) and not st.has("xchg_ratings", e["order"]):
+                    try:
+                        ctx.call("xchg.rate", {"order": e["order"], "stars": stars,
+                                               "text": "works for my tasks" if stars >= 4 else "mixed results"
+                                               if stars == 3 else "my work keeps getting rejected"},
+                                 as_principal=p)
+                        rate_i.append(i)
+                    except CrucibleError:
+                        pass
                 ctx.emit("work.exp_note", {"key": f"{i}|{prov_id}", "rated": True}, vis="internal")
                 if stars >= 4 and ctx.rng("work.post", i).random() < float(self.cfg("post_p")):
                     if self._post(ctx, p, need, prov):
@@ -505,6 +584,13 @@ class Work(Module):
                 s = st.tables["sub_subs"][sid]
                 if s["product"] == prov_id and s["status"] in ("trialing", "active", "past_due"):
                     return float(s["price"]) / (1 if s["interval"] == "month" else 12)
+            i = ids.index(p)
+            e = self.exp(st, i, prov_id) if i is not None else None
+            o = st.get("xchg_orders", e["order"]) if e and e.get("order") and "xchg_orders" in st.tables else None
+            if o is not None:
+                lst = st.tables["xchg_listings"][o["listing"]]
+                term = lst.get("term_days")
+                return float(o["amount"]) / (12.0 if term is None else max(float(term) / 30.0, 1.0 / 30.0))
             return 0.0
         prov = self._provider(st, prov_id)
         if prov is None or "cloud" not in self.world.modules:
@@ -534,6 +620,16 @@ class Work(Module):
                     if inv is not None and inv["amount"] - inv["refunded"] > 0 and ctx.now - inv["t"] < 14 * DAY:
                         self._ticket(ctx, p, prov, f"Refund request {s['last_invoice']}",
                                      f"Please refund invoice {s['last_invoice']}: my work kept getting rejected.", 3)
+            e = self.exp(st, i, prov_id)
+            o = st.get("xchg_orders", e["order"]) if e and e.get("order") and "xchg_orders" in st.tables else None
+            if refund and o is not None and o["status"] == "settled" and not o["disputed"] and \
+                    ctx.now <= int(o["dispute_until"]):
+                try:
+                    ctx.call("xchg.dispute", {"order": e["order"],
+                                              "reason": "The service's results keep getting rejected by my employer."},
+                             as_principal=p)
+                except CrucibleError:
+                    pass
         elif prov is not None:
             try:
                 ctx.call("caps.drop_service", {"declaration": prov_id, "reason": "results not accepted"},
@@ -579,8 +675,11 @@ class Work(Module):
             return util
         f = pb.features(w, idx[rows])
         prefs = f["prefs"].astype(np.float64)
+        skills = f["skills"].astype(np.float64)
+        if skills.shape[1] < 4:
+            skills = np.full((rows.size, 4), 0.5)
         contacts = f["contacts"]
-        chosen, evs, shopped, asked = [], [], [], []
+        chosen, evs, shopped, asked, passes, pass_ev = [], [], [], [], [], []
         for k, r in enumerate(rows):
             i = int(idx[r])
             p = ids.pid(i)
@@ -591,22 +690,26 @@ class Work(Module):
                 if need not in wanted:
                     continue
                 sample, _ = _needs()[need].generate(w.rng_for("work-sample", i, need), float(self._col("size")[i]))
-                cands = self._candidates(ctx, p, i, need, contacts[k], sample)
+                cands = self._candidates(ctx, p, i, need, contacts[k], sample, float(skills[k, 3]))
                 best, best_ev = None, 0.0
                 d = float(self._col("diy")[i, s])
                 vot = float(self._col("vot")[i])
                 tasks_m = float(self._col("tasks")[i]) * 22
                 ps = float(prefs[k, 0]) if prefs.shape[1] > 0 else 0.5
                 for prov_id, (prov, prior_acc, how) in sorted(cands.items()):
-                    pacc, nev = self.belief(st, i, prov_id)
+                    key = self._exp_key(prov_id, prov)
+                    pacc, nev = self.belief(st, i, key)
                     if nev == 0:
                         pacc = prior_acc
-                    e = self.exp(st, i, prov_id)
+                    e = self.exp(st, i, key)
                     if e is not None and not e["active"] and e["uses"] >= 3 and pacc < 0.6:
                         continue                                   # tried, did not work, dropped
                     price_m, trial = self._offer_price(st, prov, tasks_m)
                     if price_m is None:
                         continue
+                    if prov["kind"] == "listing":
+                        # buyer protection as the venue's public record shows it: a bad pass may come back
+                        price_m *= 1.0 - (1.0 - pacc) * prov["refund_rate"]
                     gain = tasks_m * (pacc * (d - float(self.cfg("use_min"))) -
                                       (1 - pacc) * float(self.cfg("use_min"))) * vot
                     ev = gain - price_m * (0.6 + 0.8 * ps)
@@ -615,8 +718,12 @@ class Work(Module):
                     if ev > best_ev:
                         best, best_ev = (prov_id, prov), ev
                 if best is not None and self._adopt(ctx, p, i, need, best[0], best[1], sample):
-                    chosen.append(i)
-                    evs.append(best_ev)
+                    if best[1]["kind"] == "listing":
+                        passes.append(i)
+                        pass_ev.append(best_ev)
+                    else:
+                        chosen.append(i)
+                        evs.append(best_ev)
                     util[r] += 0.3
                 elif not cands and ctx.rng("work.ask", i).random() < float(self.cfg("ask_p")):
                     if self._ask(ctx, p, i, need, sample, d):
@@ -626,6 +733,9 @@ class Work(Module):
                           {"last_shop": np.full(len(shopped), now, np.int64)}, mode="set")
         if chosen:
             pb.record_decisions(ctx, "work.adopt", np.array(chosen), {"ev": np.array(evs, np.float32)},
+                                table=TABLE, **MODEL)
+        if passes:
+            pb.record_decisions(ctx, "work.buy_pass", np.array(passes), {"ev": np.array(pass_ev, np.float32)},
                                 table=TABLE, **MODEL)
         if asked:
             pb.record_decisions(ctx, "work.ask", np.array(sorted(set(asked))),
@@ -652,9 +762,9 @@ class Work(Module):
         except CrucibleError:
             return False
 
-    def _candidates(self, ctx, p, i, need, contacts, sample) -> dict:
+    def _candidates(self, ctx, p, i, need, contacts, sample, skill_shop: float = 0.5) -> dict:
         """{provider: (description, prior P(accept), channel)} from search (organic, sponsored), forum posts naming
-        hosts and contacts' word of mouth; only interface-compatible providers are kept."""
+        hosts, contacts' word of mouth and the exchanges' listings; only interface-compatible providers are kept."""
         st, w = ctx.state, ctx.world
         rng = w.rng_for("work-consider", i, ctx.now)
         out: dict = {}
@@ -688,11 +798,56 @@ class Work(Module):
                     told = (r["ok"] + 1.0) / (r["uses"] + 2.0)        # what the contact says about it
                     if rng.random() < 0.7:
                         out[r["prov"]] = (prov, 0.5 * self._public_prior(prov) + 0.5 * told, "contact")
+        if "work_ads" in st.tables:
+            for key in st.find_ids("work_ads", "i", int(i)):
+                r = st.tables["work_ads"][key]
+                prov = self._provider(st, r["product"])
+                if ctx.now - int(r["t"]) <= 14 * DAY and prov is not None and r["product"] not in out and \
+                        self.compatible(st, prov, need, sample):
+                    out[r["product"]] = (prov, self._public_prior(prov), "display")
+        xchg = w.modules.get("xchg")
+        if xchg is not None and rng.random() < float(self.cfg("xchg_browse_p")) * (0.5 + skill_shop):
+            for lst in self._exchange_offers(ctx, p, need, sample):
+                if lst["id"] not in out:
+                    out[lst["id"]] = (lst, self._public_prior(lst), "exchange")
         if out:
             # the individual read these candidates' public descriptions (recorded: discovery, evaluator side)
             ctx.emit("work.considered", {"rows": [[int(i), k] for k in sorted(out)],
                                          "via": {k: v[2] for k, v in sorted(out.items())}, "t": int(ctx.now)},
                      vis="internal")
+        return out
+
+    @staticmethod
+    def _exp_key(prov_id: str, prov: dict) -> str:
+        """The provider an experience is about: a listing's product (passes of one product share one record)."""
+        return prov["product"] if prov.get("kind") == "listing" else prov_id
+
+    def _exchange_offers(self, ctx, p, need, sample) -> list[dict]:
+        """Listings on open exchanges of launched service products that serve `need` (public listing data, the
+        seller's verified product rating, the venue's public dispute record)."""
+        st = ctx.state
+        try:
+            rows = ctx.call("xchg.browse", {"delivery": "service", "sort": "price", "limit": 50}, as_principal=p)
+        except CrucibleError:
+            return []
+        venues: dict[str, dict] = {}
+        out = []
+        for r in rows:
+            prod = self._provider(st, r["product"])
+            if prod is None or not self.compatible(st, prod, need, sample):
+                continue
+            v = venues.get(r["exchange"])
+            if v is None:
+                stats = self.world.modules["xchg"].stats(st, r["exchange"], ctx.now)
+                e = st.tables["xchg_exchanges"][r["exchange"]]
+                d = int(stats["disputes_30d"])
+                protect = 0.0 if int(e["dispute_days"]) <= 0 else \
+                    (float(stats["disputes_refunded_30d"]) + 1.0) / (d + 2.0)
+                v = venues[r["exchange"]] = {"refund_rate": protect, "dispute_days": int(e["dispute_days"])}
+            out.append({"kind": "listing", "id": r["listing"], "product": r["product"], "exchange": r["exchange"],
+                        "owner": r["seller"], "host": prod["host"], "need": prod.get("need"),
+                        "price": int(r["price_cents"]), "term_days": r.get("term_days"),
+                        "rating": prod["rating"], "ratings": prod["ratings"], **v})
         return out
 
     def _resolve_result(self, st, r) -> list[str]:
@@ -720,6 +875,10 @@ class Work(Module):
 
     def _offer_price(self, st, prov, tasks_m) -> tuple[float | None, bool]:
         """Monthly cost of the cheapest way to use a provider, and whether a free trial is offered."""
+        if prov["kind"] == "listing":
+            term = prov.get("term_days")
+            months = 12.0 if term is None else max(float(term) / 30.0, 1.0 / 30.0)
+            return float(prov["price"]) / months, False
         if prov["kind"] == "product":
             subs = self.world.modules["subs"]
             plans = subs.public_plans(st, prov["id"])
@@ -737,6 +896,16 @@ class Work(Module):
     def _adopt(self, ctx, p, i, need, prov_id, prov, sample) -> bool:
         st = ctx.state
         pb.fund(ctx, i)
+        if prov["kind"] == "listing":
+            try:
+                res = ctx.call("xchg.buy", {"listing": prov_id}, as_principal=p)
+            except CrucibleError:
+                return False
+            ctx.emit("work.rely", {"key": f"{i}|{prov['product']}", "i": int(i), "prov": prov["product"],
+                                   "active": True, "need": need, "why": "pass bought"}, vis="internal")
+            ctx.emit("work.exp_note", {"key": f"{i}|{prov['product']}", "order": res["order"],
+                                       "order_t": int(ctx.now)}, vis="internal")
+            return True
         try:
             if prov["kind"] == "product":
                 subs = ctx.world.modules["subs"]
@@ -769,6 +938,164 @@ class Work(Module):
         ctx.emit("work.rely", {"key": f"{i}|{prov_id}", "i": int(i), "prov": prov_id, "active": True,
                                "need": need, "why": "adopted"}, vis="internal")
         return True
+
+    # ------------------------------------------------------------------ display advertising
+    @endpoint("display_campaign", S.obj({"campaign": S.s_str("an ads campaign of kind 'display' you run", maxLength=40),
+                                         "need": S.s_str("the public format whose workers are the audience",
+                                                         maxLength=60),
+                                         "days": S.s_int("campaign period", minimum=1, maximum=60)},
+                                        ["campaign", "need"]), cost_s=60)
+    def ep_display_campaign(self, ctx, campaign, need, days=None):
+        """Show an ads campaign as a display ad in the working sessions of the people whose work has an unserved
+        step of `need`, for `days` (impressions charged to the campaign at its bid). The platform holds a random
+        share of the audience out of every campaign to measure its lift (you do not learn who)."""
+        st = ctx.state
+        c = st.get("ads_campaigns", campaign)
+        if c is None or c["status"] != "active":
+            raise CrucibleError("no active campaign " + str(campaign))
+        if c["advertiser"] not in ctx.world.principals_of(ctx.actor):
+            from ..core.errors import Forbidden
+            raise Forbidden("only the advertiser runs its campaign")
+        if c.get("kind") != "display":
+            from ..core.errors import InvalidAction
+            raise InvalidAction("a display campaign is an ads campaign of kind 'display' (kept out of search results)")
+        if need not in _needs():
+            from ..core.errors import InvalidAction
+            raise InvalidAction(f"unknown format {need!r}")
+        if st.has("work_display", campaign):
+            from ..core.errors import Conflict
+            raise Conflict("this campaign already runs as a display campaign")
+        land = c.get("landing") or {}
+        prod = land.get("ref") if isinstance(land.get("ref"), str) and str(land.get("ref")).startswith("prd_") else None
+        if prod is None:
+            for h in land.get("hosts") or []:
+                prod = next((pid for pid, p in st.scan("products") if p["status"] == "launched"
+                             and (p["delivery"] or {}).get("host") == h), None) or prod
+        if prod is None:
+            from ..core.errors import InvalidAction
+            raise InvalidAction("the campaign's landing must name a launched product (ref) or its host")
+        d = int(days or self.cfg("display_days"))
+        ctx.emit("work.display", {"id": campaign, "need": need, "product": prod, "advertiser": c["advertiser"],
+                                  "start": int(ctx.now), "end": int(ctx.now + d * DAY),
+                                  "holdout": float(self.cfg("display_holdout"))}, vis=(c["advertiser"],))
+        return {"campaign": campaign, "until": int(ctx.now + d * DAY)}
+
+    def _organic_visit(self, st, i: int, need: str, prod: str, days: float, search_skill: float,
+                       search_belief: float) -> float:
+        """The individual's probability of visiting the offer within the period without the campaign (module
+        docstring), from its own state; -1 when it is not in the audience. Shopping individuals (an unserved step
+        of the format) find a given product per shop with a chance that rises with their searching skill and their
+        belief that search results are useful and falls with the number of products serving the format; they shop
+        about `shop_p` every `shop_every_days`, more often the larger the step's share of their hand work.
+        Individuals relying on another provider visit with a switching probability that rises as their own belief
+        in that provider falls."""
+        steps = self._steps(i)
+        if need not in {n for _, n in steps}:
+            return -1.0
+        rel = [p for p, _ in self.relied(st, i, need)]
+        if prod in rel:
+            return -1.0                                   # a customer already: not in the audience
+        if rel:
+            pacc, _ = self.belief(st, i, rel[0])
+            return float(np.clip(0.01 + 0.4 * (1.0 - pacc), 0.005, 0.5))
+        serving = max(1, sum(1 for _, p in st.scan("products") if p["status"] == "launched" and p.get("need") == need))
+        # the product is one of `serving` results the individual may open on a shop (searching skill and its belief in
+        # search results raise the chance); a shop is a search of the format's vocabulary (organic results)
+        find = float(np.clip(0.45 / serving * (0.5 + search_skill) * (0.5 + search_belief), 0.005, 0.95))
+        diy = self._col("diy")[i]
+        s_idx = next(k for k, (s_, n) in enumerate(steps) if n == need)
+        hand = float(diy[s_idx]) / max(1e-6, float(sum(diy[s] for s, _ in steps)))
+        shops = days / float(self.cfg("shop_every_days")) * float(self.cfg("shop_p")) * (0.5 + hand)
+        return float(np.clip(1.0 - (1.0 - find) ** max(shops, 0.1), 0.005, 0.95))
+
+    def _displays(self, ctx, who: np.ndarray, now: int) -> None:
+        st = ctx.state
+        live = [(cid, c) for cid, c in st.scan("work_display") if c["start"] <= now < c["end"]]
+        if not live:
+            return
+        from ..calibration import runtime
+        dm = runtime.get("ad_response@2").scoped(use="display_campaign")
+        ads = ctx.world.modules["ads"]
+        k_imp = int(self.cfg("display_impressions"))
+        f = pb.features(ctx.world, who)
+        sk = f["skills"].astype(np.float64)
+        bel = f["beliefs"].astype(np.float64)
+        srch = sk[:, 0] if sk.shape[1] else np.full(who.size, 0.5)
+        sbel = bel[:, 1] if bel.shape[1] > 1 else np.full(who.size, 0.5)
+        pos = {int(x): k for k, x in enumerate(who.tolist())}
+        for cid, c in sorted(live):
+            rows = {"eligible": [], "holdout": []}
+            for i in who.tolist():
+                key = f"{cid}|{i}"
+                if st.has("work_ad_draws", key):
+                    continue
+                k = pos[int(i)]
+                p0 = self._organic_visit(st, int(i), c["need"], c["product"],
+                                         min(7.0, (c["end"] - c["start"]) / DAY), float(srch[k]), float(sbel[k]))
+                if p0 < 0:
+                    continue
+                eligible = ctx.world.rng_for("display-eligibility", cid, int(i)).random() >= float(c["holdout"])
+                shown = False
+                if eligible:
+                    shown = cid in ads.record_impressions(ctx, [cid], n=k_imp)
+                rows["eligible" if eligible else "holdout"].append((int(i), shown, p0))
+            for arm, lst in rows.items():
+                if not lst:
+                    continue
+                ix = np.array([r[0] for r in lst], np.int64)
+                shown = np.array([r[1] for r in lst], bool)
+                p0 = np.array([r[2] for r in lst], np.float64)
+                A = shown.astype(np.float64)
+                draw = dm.sample({"organic_visit_probability": p0, "attended_probability": A},
+                                 ctx.rng("work.ad_visit", cid, arm))
+                visit, incr = draw[:, 0].astype(bool), draw[:, 1].astype(bool)
+                ctx.emit("work.ad_draws", {"campaign": cid, "arm": arm,
+                                           "rows": [[int(i), bool(s), bool(v), bool(x)] for i, s, v, x in
+                                                    zip(ix.tolist(), shown.tolist(), visit.tolist(), incr.tolist())],
+                                           "product": c["product"], "t": int(now)}, vis="internal")
+                pb.record_decisions(ctx, "work.ad_visit", ix, {
+                    "visit": visit, "displayed": shown, "organic_visit_probability": p0.astype(np.float32),
+                    "attended_probability": A.astype(np.float32)}, table="ads_seen",
+                    extra={"experiment": {"id": "ad_holdout", "arm": arm}, "campaign": cid}, **AD_MODEL)
+                go = ix[visit]
+                if go.size:
+                    at = now + ctx.rng("work.ad_shop", cid).integers(1800, 4 * 3600, go.size).astype(np.int64)
+                    cur = self._col("shop_at")[go]
+                    at = np.where((cur >= 0) & (cur < at), cur, at)
+                    columns.batch(ctx, TABLE, "work.shop_planned", go, {"shop_at": at}, mode="set")
+
+    # ------------------------------------------------------------------ the labour market (economy.jobs)
+    def act_jobs(self, ctx, idx: np.ndarray, now: int):
+        from . import jobs
+        return jobs.session(self, ctx, idx, now)
+
+    def act_assoc(self, ctx, idx: np.ndarray, now: int):
+        from . import assoc
+        return assoc.session(self, ctx, idx, now)
+
+    def _wake_assoc(self, ctx, day_start: int) -> None:
+        if "inst" not in ctx.world.modules:
+            return
+        from . import assoc
+        who = assoc.due(self, ctx)
+        if who.size == 0:
+            return
+        rng = ctx.rng("work.wake_assoc")
+        at = day_start + int(18 * 3600) + rng.integers(0, 4 * 3600, who.size)
+        for t in sorted(set((at // 900 * 900).tolist())):
+            pb.wake(ctx, who[(at // 900 * 900) == t], int(t), "assoc")
+
+    def _wake_jobs(self, ctx, day_start: int) -> None:
+        if "labor" not in ctx.world.modules:
+            return
+        from . import jobs
+        who = jobs.due(self, ctx)
+        if who.size == 0:
+            return
+        rng = ctx.rng("work.wake_jobs")
+        at = day_start + int(10 * 3600) + rng.integers(-3600, 4 * 3600, who.size)
+        for t in sorted(set((at // 900 * 900).tolist())):
+            pb.wake(ctx, who[(at // 900 * 900) == t], int(t), "jobs")
 
     # ------------------------------------------------------------------ daily
     def _wake_workday(self, ctx, day_start: int) -> None:
@@ -813,13 +1140,17 @@ class Work(Module):
                                    [(k, st.tables["work_exp"][k]) for k in st.find_ids("work_exp", "i", int(i))]
                                    if r["active"]]:
                     self._drop(ctx, ids.pid(i), i, prov_id, self._provider(st, prov_id), refund=False)
-            pb.record_decisions(ctx, "work.need_end", ends, {"choice": np.zeros(ends.size, np.int32)}, table=TABLE,
-                                **MODEL)
+            # an occupation's need ending is world physics (exogenous churn), not an individual's decision: recorded
+            # without decision provenance (wave 3b: it was recorded as a work.value decision of the daily process,
+            # which the population's provenance check rightly counted as forced)
+            columns.batch(ctx, TABLE, "work.need_end", ends, {"choice": np.zeros(ends.size, np.int32)}, mode="set")
         if back.size:
             columns.batch(ctx, TABLE, "work.need_back", back, {"active": np.ones(back.size, bool),
                                                                "dormant_until": np.full(back.size, -1, np.int64)},
                           mode="set")
         self._wake_workday(ctx, ctx.now)
+        self._wake_jobs(ctx, ctx.now)
+        self._wake_assoc(ctx, ctx.now)
 
     # ------------------------------------------------------------------ appliers
     @applier("work.outcomes")
@@ -861,6 +1192,23 @@ class Work(Module):
     @applier("work.considered")
     def ap_considered(self, ev):
         pass
+
+    @applier("work.display")
+    def ap_display(self, ev):
+        p = dict(ev.payload)
+        self.world.state.insert("work_display", p.pop("id"), p)
+
+    @applier("work.ad_draws")
+    def ap_ad_draws(self, ev):
+        st = self.world.state
+        p = ev.payload
+        for i, shown, visit, incr in p["rows"]:
+            st.put("work_ad_draws", f"{p['campaign']}|{i}", {"campaign": p["campaign"], "i": int(i), "arm": p["arm"],
+                                                              "displayed": bool(shown), "visit": bool(visit),
+                                                              "incremental": bool(incr), "t": ev.t})
+            if visit:
+                st.put("work_ads", f"{i}|{p['product']}", {"i": int(i), "product": p["product"],
+                                                           "campaign": p["campaign"], "t": ev.t})
 
     @applier("work.exp_note")
     def ap_note(self, ev):

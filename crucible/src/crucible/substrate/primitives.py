@@ -69,9 +69,12 @@ OWNERS: dict[str, dict] = {
                             "`organization`, contract parties part of `contract`"},
     "community": {"module": "forum", "table": "forum_boards", "since": "2", "ids": "<board name>",
                   "api": "Forum.create_board (genesis/config), forum.post/reply/feed", "doc": "communities (discussion boards)"},
-    "institution": {"module": "gov", "table": "constitutions", "since": "3", "ids": "<org>",
-                    "api": "gov.adopt/amend/propose/vote (proposals, votes)",
-                    "doc": "institutional rules of organisations (constitutions, decisions)"},
+    # D-21 migration (workstream F, wave 3b): the v5 charter is the one institution; 4.0 `gov` writes through it
+    # where `inst` is installed (gov.constitutions and its parts are legacy tables, substrate.facts)
+    "institution": {"module": "inst", "table": "inst_charters", "since": "5", "ids": "<org>",
+                    "api": "inst.adopt/found/propose/vote (decisions, ballots, offices, units, projects); 4.0 "
+                           "gov.adopt/amend/propose/vote write through it",
+                    "doc": "institutional rules of organisations (charters, decisions, profit sharing)"},
     "contract": {"module": "contracts", "table": "contracts", "since": "1", "ids": "ctr_<n>",
                  "api": "contracts.propose/sign/terminate (parties, clauses, claims)", "doc": "binding agreements"},
     "knowledge_artifact": {"module": "docs", "table": "documents", "since": "2", "ids": "doc_<n>",
@@ -164,8 +167,9 @@ PRIMITIVE_EVENTS: dict[str, tuple[str, str, dict]] = {
                                                   ["id", "follower", "target"])),
     "docs.create": ("knowledge_artifact", "docs", _ev({"id": _S, "owner": _S, "title": _S, "body": _S,
                                                        "visibility": _S, "by": _S}, ["id", "owner", "title"])),
-    "gov.constitution": ("institution", "gov", _ev({"org": _S, "rules": {"type": "array"}, "distribution": _ON},
-                                                   ["org", "rules"])),
+    # D-40 (workstream F, wave 3b): the institution fact is the v5 charter (inst.inst_charters); the 4.0 writer
+    # gov.constitution is typed as a legacy writer below (LEGACY_EVENTS)
+    "inst.charter": ("institution", "inst", _ev({"org": _S, "charter": _O, "by": _S}, ["org", "charter", "by"])),
     "market.listing": ("listing", "market", _ev({"id": _S, "seller": _S, "kind": _S, "title": _S, "description": _S,
                                                  "price": {"type": "integer", "minimum": 0}, "host": _SN,
                                                  "endpoint": _SN, "need": _SN, "repo": _SN, "sku": _SN},
@@ -191,6 +195,14 @@ PRIMITIVE_EVENTS: dict[str, tuple[str, str, dict]] = {
 }
 
 
+# Events of 4.0 writers of a kind whose owner migrated (D-21/D-40): still typed (their worlds keep emitting them where
+# the new owner is not installed), with the legacy writer as owner; substrate.facts lists their tables as legacy.
+LEGACY_EVENTS: dict[str, tuple[str, str, dict]] = {
+    "gov.constitution": ("institution", "gov", _ev({"org": _S, "rules": {"type": "array"}, "distribution": _ON},
+                                                   ["org", "rules"])),
+}
+
+
 def register_owner_events() -> int:
     """Register the payload schemas of the events that create or move the 4.0 owners' shared facts (bank.txn,
     id.person, ...). Called explicitly when the kernel modules are loaded (`crucible.load_all_modules` imports
@@ -199,6 +211,9 @@ def register_owner_events() -> int:
     from . import bus
     for name, (kind, mod, schema) in PRIMITIVE_EVENTS.items():
         bus.event_type(name, schema, owner=mod, doc=f"4.0 {kind} fact ({OWNERS[kind]['module']}."
+                                                     f"{OWNERS[kind]['table']})")
+    for name, (kind, mod, schema) in LEGACY_EVENTS.items():
+        bus.event_type(name, schema, owner=mod, doc=f"legacy writer of the {kind} fact (now {OWNERS[kind]['module']}."
                                                      f"{OWNERS[kind]['table']})")
     return len(PRIMITIVE_EVENTS)
 

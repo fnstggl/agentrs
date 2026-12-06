@@ -25,6 +25,17 @@ quality). Agents can be workers too (`labor.register`) and do the work themselve
   option (or very dissatisfied ones) quit by terminating their contract with its notice. Workers whose employer
   breaches their contract leave and will not work for it again.
 
+* **The population in the labour market** (wave 3b). Individuals of the one population (`p<i>`) register
+  themselves (`labor.register`), apply, negotiate and sign employment contracts like any person; their skills stay
+  in the population's own columns (the labour market keeps no copy: an employer sees declared skill names and the
+  verified record, as for every worker). Their decisions are taken in the population's own sessions
+  (`economy.work`, activity `jobs`). An employee works a shift with `labor.shift`: the hours are recorded as labour
+  contributions to the employer, and during them the employee works the employer's support queue (answers and
+  resolves the oldest unresolved tickets of the employer's services as the organisation's member); how many it
+  handles per hour is world physics from its own skills (writing, social, evaluating), recorded in its verified
+  record (`labor.perf`, skill `operations`). A simulated worker spends the hours its assigned tasks leave on the
+  same queue (`work_queue`), so a support job is worked whoever holds it.
+
 Evaluator metrics (goals/metrics.py, subject = the organisation): `labor_employees`, `labor_retention`,
 `project_completion`, `project_quality`, `project_delivered`.
 """
@@ -38,10 +49,41 @@ from ..core import schema as S
 from ..core.errors import Conflict, CrucibleError, Forbidden, InvalidAction, NotFound, contain
 from ..core.kernel import Ctx, Module, applier, endpoint, process, register_module
 from ..services.identity import ident
+from ..substrate import bus, ids
 
 DAY = 86400
 MONTH = 30 * DAY
 SKILLS = ("software", "data", "design", "writing", "research", "operations", "sales", "management")
+# population skill names (population.schema.SKILL_NAMES) -> the labour-market skill names they evidence
+POP_SKILLS = {"technical": ("software", "data"), "writing": ("writing",), "evaluating": ("research",),
+              "social": ("sales",), "planning": ("management", "operations"), "reading": ("research",),
+              "searching": ("research",), "shopping": ("sales",)}
+TICKETS_PER_HOUR = (1.5, 5.0)       # support tickets an employee handles per hour at productivity 0 / 1
+WEEK = 7 * DAY
+# working time an employee can record with `labor.shift` (statutory limits, the EU Working Time Directive's order of
+# magnitude: 11 h daily rest, 48 h a week): at most MAX_DAY_HOURS a calendar day, and in a calendar week at most the
+# hours the worker contracted to the labour market (`hours_week`), never more than MAX_WEEK_HOURS; shifts of one
+# person never overlap (a shift occupies its hours of the worker's time)
+MAX_DAY_HOURS, MAX_WEEK_HOURS = 12.0, 48.0
+SHIFT_NOISE = 0.08                  # sd of a shift's realised performance around the worker's productivity
+
+# typed cross-module events (MASTER_SPEC 2.3, substrate.bus): other modules subscribe to the labour market's
+# employment changes (workstream I-2: `firms` attrition, `plantlabor` factory staffing)
+_STR, _NSTR = {"type": "string"}, {"type": ["string", "null"]}
+for _n, _p, _d in [
+    ("labor.hired", {"worker": _STR, "org": _STR, "contract": _STR, "salary": {"type": "integer", "minimum": 0},
+                     "post": _NSTR, "kind": _STR}, "an employment contract between an organisation and a worker activated"),
+    ("labor.quit", {"worker": _STR, "org": _STR, "satisfaction": {"type": "number"}, "better_offer": {"type": "boolean"}},
+     "a simulated worker gave notice on its employment contract"),
+    ("labor.left", {"worker": _STR, "org": _STR, "contract": _STR, "status": _STR},
+     "an employment contract ended (the worker no longer works for the organisation)"),
+]:
+    bus.event_type(_n, S.obj(_p, sorted(_p)), owner="labor", doc=_d)
+
+
+def is_person(principal: str) -> bool:
+    """A 4.0 person "p:<handle>" or a population individual "p<i>"."""
+    return isinstance(principal, str) and (principal.startswith("p:") or ids.index(principal) is not None)
 
 
 def _clip(x, lo=0.0, hi=1.0) -> float:
@@ -133,7 +175,9 @@ class Labor(Module):
     def add_worker(self, ctx, person: str, skills: dict, interests: dict, reservation: int, *, sim: bool,
                    hours_week: int = 40, wage_weight: float = 0.6, patience: float = 0.35,
                    declared: list | None = None) -> None:
-        sk = {k: round(float(_clip(skills.get(k, 0.0))), 3) for k in SKILLS}
+        # a worker that registers itself (an agent, a population individual) has no skill levels on record: its
+        # skills are private (the population keeps its own); employers see declared names and the verified record
+        sk = {k: round(float(_clip(skills.get(k, 0.0))), 3) for k in SKILLS} if skills else {}
         it = {k: round(float(_clip(interests.get(k, 0.0))), 3) for k in SKILLS}
         ctx.emit("labor.worker", {"person": person, "sim": bool(sim), "skills": sk, "interests": it,
                                   "reservation": int(reservation), "hours_week": int(hours_week),
@@ -159,10 +203,8 @@ class Labor(Module):
         """How risky an employer looks from its public record: breached payment contracts, breached commitments,
         and youth of the company."""
         st = world.state
+        # (commitments are contracts with an escrow clause since wave 3b: their breaches are contract breaches)
         breaches = sum(1 for k in st.find("contracts", "status", "breached") if k.get("breached_by") == org)
-        commit = world.modules.get("commit")
-        if commit is not None:
-            breaches += commit.record(world, org)["breaches"]
         comp = st.get("companies", org) if "companies" in st.tables else None
         young = comp is not None and world.now - comp["t"] < 30 * DAY
         return 1.0 + 0.25 * breaches + (0.1 if young else 0.0)
@@ -340,7 +382,7 @@ class Labor(Module):
         w = st.get("labor_workers", worker)
         if w is None or w["contract"] != cid:
             return
-        ch = {"employer": None, "contract": None, "salary": 0}
+        ch = {"employer": None, "contract": None, "salary": 0, "left_t": ctx.now}
         if status == "breached" and c.get("breached_by") == org:
             ch["blacklist"] = sorted(set(w["blacklist"]) | {org})
             ch["unpaid"] = w["unpaid"] + 1
@@ -458,6 +500,17 @@ class Labor(Module):
                                         "hours": round(t["effort_hours"] / max(prod, 1e-6), 2)}, vis=(person, org))
             else:
                 inst.set_progress(ctx, tid, prog)
+        # hours no task needed go to the employer's support queue, when it has one (the same physics as a shift)
+        if hours_left > 0.25 and self.has_queue(st, org):
+            h = round(hours_left, 3)
+            done, prod_s = ctx.run_as(person, lambda sub: self.work_queue(sub, org, h))
+            if done:
+                worked += h
+                hours_left = 0.0
+                used["operations"] = used.get("operations", 0.0) + h
+                ctx.emit("labor.perf", {"id": f"{person}|queue|{ctx.now}", "worker": person, "org": org, "task": None,
+                                        "skills": ["operations"], "quality": round(prod_s, 4), "late": False,
+                                        "hours": h}, vis=(person, org))
         if worked > 0:
             inst.record_labor(ctx, org, person, worked, int(round(worked * int(self.cfg("labor_hour_cents", 2_500)))))
         # satisfaction: pay against the market, interest in the work, fatigue, unpaid wages
@@ -532,13 +585,113 @@ class Labor(Module):
                                  "reservation_cents_month": S.s_int(minimum=0, maximum=10**8)}), cost_s=30)
     def ep_register(self, ctx, declared=None, hours_week=40, reservation_cents_month=0):
         """Register yourself as a worker in the labour market (you do assigned work yourself)."""
-        if not ctx.actor.startswith("p:"):
+        if not is_person(ctx.actor):
             raise Forbidden("persons register as workers")
         if ctx.state.has("labor_workers", ctx.actor):
             raise Conflict("already registered")
         self.add_worker(ctx, ctx.actor, {}, {k: 1.0 / len(SKILLS) for k in SKILLS}, reservation_cents_month,
                         sim=False, hours_week=hours_week, declared=list(declared or []))
         return {"ok": True}
+
+    def productivity(self, world, person: str) -> float:
+        """World physics: how productive a worker is at support work, from its own (private) skills - population
+        columns for an individual, the worker's skills otherwise; 0.5 when nothing is known."""
+        i = ids.index(person)
+        if i is not None and "pop" in world.modules:
+            from ..population import features
+            from ..population.schema import SKILL_NAMES
+            sk = features(world, [i])["skills"][0]
+            k = [SKILL_NAMES.index(x) for x in ("writing", "social", "evaluating") if x in SKILL_NAMES]
+            return _clip(float(np.mean([sk[j] for j in k]))) if k else 0.5
+        w = world.state.get("labor_workers", person) or {}
+        sk = w.get("skills") or {}
+        return _clip(0.5 * sk.get("writing", 0.5) + 0.5 * sk.get("operations", 0.5)) if sk else 0.5
+
+    def has_queue(self, st, org: str) -> bool:
+        """The organisation has unresolved support tickets (its own books)."""
+        if "sup_tickets" not in st.tables:
+            return False
+        return any(st.tables["sup_tickets"][t]["status"] != "resolved" for t in st.find_ids("sup_tickets", "owner", org))
+
+    def work_queue(self, ctx, org: str, hours: float) -> tuple[list, float]:
+        """Support work, world physics for every employee (a shift of a population individual or agent, the idle
+        hours of a simulated worker): during `hours` the employee (`ctx.actor`) answers and resolves the oldest
+        unresolved tickets of its employer's services, as many as its realised performance allows. Returns
+        (tickets, performance). The performance of one stretch of work is the worker's productivity (private
+        skills) plus day-to-day variation (seeded per worker and time, sd SHIFT_NOISE): what an employer sees in a
+        shift report or the verified record is a noisy measurement of the worker, never its private skill levels."""
+        noise = float(ctx.world.rng_for("labor-shift", ctx.actor, org, ctx.now).normal(0.0, SHIFT_NOISE))
+        prod = round(_clip(self.productivity(ctx.world, ctx.actor) + noise), 2)
+        lo, hi = TICKETS_PER_HOUR
+        cap = int(float(hours) * (lo + (hi - lo) * prod))
+        done = []
+        if cap > 0 and "support" in ctx.world.modules:
+            try:
+                queue = ctx.call("support.list", {"owner": org, "status": "unresolved", "limit": min(50, cap)})
+            except CrucibleError:
+                queue = []
+            for t in queue[:cap]:
+                try:
+                    ctx.call("support.reply", {"ticket": t["ticket"],
+                                               "body": "Thanks for reporting this. I looked into your requests and "
+                                                       "have passed the details to our engineers."})
+                    ctx.call("support.resolve", {"ticket": t["ticket"], "note": "handled by support staff"})
+                    done.append(t["ticket"])
+                except CrucibleError:
+                    continue
+        return done, prod
+
+    def shift_room(self, st, person: str, now: int) -> dict:
+        """Working time a registered worker can still record with `labor.shift` now: hours left today and this
+        calendar week (statutory limits and the worker's contracted `hours_week`, module constants), and the end of
+        a shift it is still working (shifts of one person never overlap)."""
+        w = st.tables["labor_workers"][person]
+        day, week = now // DAY, now // WEEK
+        cap_week = min(float(w["hours_week"]), float(self.cfg("max_week_hours", MAX_WEEK_HOURS)))
+        used_day = float(w.get("day_hours", 0.0)) if w.get("shift_day") == day else 0.0
+        used_week = float(w.get("week_hours", 0.0)) if w.get("shift_week") == week else 0.0
+        return {"day_left": round(max(0.0, float(self.cfg("max_day_hours", MAX_DAY_HOURS)) - used_day), 3),
+                "week_left": round(max(0.0, cap_week - used_week), 3), "week_cap": cap_week,
+                "busy_until": int(w.get("shift_until") or 0)}
+
+    @endpoint("shift", S.obj({"org": S.s_str("your employer", maxLength=40),
+                              "hours": S.s_num("hours worked in this shift", minimum=0.25, maximum=12)},
+                             ["org", "hours"]), cost_s=60)
+    def ep_shift(self, ctx, org, hours):
+        """Work a shift for your employer: the hours are recorded as your labour for it, and you work its support
+        queue - the oldest unresolved tickets of its services - answering and resolving as many as you manage.
+        Working time is bounded: a shift occupies its hours (no second shift before it ends), at most 12 hours a
+        day, and in a calendar week at most the hours you registered for (`hours_week`, at most 48)."""
+        st = ctx.state
+        org = self._org(ctx, org)
+        w = st.get("labor_workers", ctx.actor)
+        if w is None or w["employer"] != org or not w["contract"]:
+            raise Forbidden("you are not employed by this organisation")
+        c = st.get("contracts", w["contract"])
+        if c is None or c["status"] not in ("active", "terminating"):
+            raise Conflict("your employment contract is not active")
+        hours = float(hours)
+        room = self.shift_room(st, ctx.actor, ctx.now)
+        if room["busy_until"] > ctx.now:
+            raise Conflict(f"you are working a shift until t={room['busy_until']}; a new shift starts after it ends")
+        if hours > room["day_left"] + 1e-9:
+            raise Conflict(f"working time: {room['day_left']} hours left today (at most "
+                           f"{self.cfg('max_day_hours', MAX_DAY_HOURS)} a day)")
+        if hours > room["week_left"] + 1e-9:
+            raise Conflict(f"working time: {room['week_left']} hours left this week (your {room['week_cap']:g} "
+                           f"contracted hours a week)")
+        done, prod = self.work_queue(ctx, org, hours)
+        if "inst" in ctx.world.modules:
+            ctx.world.modules["inst"].record_labor(ctx, org, ctx.actor, hours,
+                                                   int(round(hours * int(self.cfg("labor_hour_cents", 2_500)))))
+        ctx.emit("labor.shift", {"worker": ctx.actor, "org": org, "hours": round(hours, 3), "tickets": done,
+                                 "productivity": prod}, vis=(ctx.actor, org))
+        if done:
+            ctx.emit("labor.perf", {"id": f"{ctx.actor}|shift|{ctx.now}", "worker": ctx.actor, "org": org,
+                                    "task": None, "skills": ["operations"], "quality": prod,
+                                    "late": False, "hours": round(hours, 2)}, vis=(ctx.actor, org))
+        return {"hours": hours, "tickets_resolved": len(done),
+                "hours_left_this_week": round(max(0.0, room["week_left"] - hours), 3)}
 
     @endpoint("post", S.obj({"org": S.s_str(maxLength=40), "title": S.s_str(maxLength=120),
                              "skills": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0,
@@ -603,13 +756,16 @@ class Labor(Module):
         verified = {k: {"tasks": e["tasks"], "mean_quality": round(e["quality_sum"] / e["tasks"], 3),
                         "late": e["late"]} for k, e in sorted(rec.items())}
         tenure = None if w["joined"] is None else round((world.now - w["joined"]) / DAY, 1)
+        left = w.get("left_t")
         return {"worker": worker, "declared_skills": list(w["declared"]), "verified_record": verified,
-                "employer": w["employer"], "tenure_days": tenure, "hours_week": w["hours_week"]}
+                "employer": w["employer"], "tenure_days": tenure, "hours_week": w["hours_week"],
+                "days_since_last_employment_ended": None if left is None else round((world.now - left) / DAY, 1)}
 
     @endpoint("profile", S.obj({"worker": S.s_str(maxLength=40)}, ["worker"]), read_only=True)
     def ep_profile(self, ctx, worker):
         """A worker's public profile: declared skills (names), verified work record (tasks done per skill, measured
-        quality, lateness), current employer and tenure. Skill levels themselves are private."""
+        quality, lateness), current employer and tenure, and how long ago its last employment in this labour market
+        ended (an employment record, as a reference check would confirm). Skill levels themselves are private."""
         return self.profile(ctx.world, ident(ctx.world).resolve_handle(ctx.state, worker))
 
     @endpoint("applicants", S.obj({"post": S.s_str(maxLength=40)}, ["post"]), read_only=True)
@@ -728,7 +884,8 @@ class Labor(Module):
 
     @endpoint("team", S.obj({"org": S.s_str(maxLength=40)}, ["org"]), read_only=True)
     def ep_team(self, ctx, org):
-        """Employees of an organisation you administer: salary, tenure, assigned tasks and verified work for you."""
+        """Employees of an organisation you administer: salary, tenure, whether notice was given (the contract
+        ends at the notice date; salary is due until then), assigned tasks and verified work for you."""
         st = ctx.state
         org = self._org(ctx, org)
         ident(ctx.world).authorize(ctx, org, "org.admin")
@@ -736,9 +893,10 @@ class Labor(Module):
         for person in st.find_ids("labor_workers", "employer", org):
             w = st.tables["labor_workers"][person]
             perf = [r for r in st.find("labor_perf", "worker", person) if r["org"] == org]
+            c = st.get("contracts", w["contract"]) if w["contract"] else None
             out.append({"worker": person, "salary": w["salary"],
                         "tenure_days": None if w["joined"] is None else round((ctx.now - w["joined"]) / DAY, 1),
-                        "contract": w["contract"],
+                        "contract": w["contract"], "on_notice": c is not None and c["status"] == "terminating",
                         "assigned": [tid for tid in st.find_ids("inst_tasks", "assignee", person)
                                      if st.tables["inst_tasks"][tid]["status"] == "assigned"],
                         "tasks_done_for_you": len(perf),
@@ -754,6 +912,18 @@ class Labor(Module):
             "hours_week": p["hours_week"], "wage_weight": p["wage_weight"], "patience": p["patience"],
             "declared": p["declared"], "employer": None, "contract": None, "salary": 0, "joined": None,
             "satisfaction": 0.6, "fatigue": 0.0, "unpaid": 0, "blacklist": [], "hours_total": 0.0, "t": ev.t})
+
+    @applier("labor.shift")
+    def ap_shift(self, ev):
+        st = self.world.state
+        w = st.tables["labor_workers"][ev.payload["worker"]]
+        h = float(ev.payload["hours"])
+        day, week = ev.t // DAY, ev.t // WEEK
+        st.patch("labor_workers", ev.payload["worker"], hours_total=round(w["hours_total"] + h, 2),
+                 shift_day=day, day_hours=round((w.get("day_hours", 0.0) if w.get("shift_day") == day else 0.0) + h, 3),
+                 shift_week=week,
+                 week_hours=round((w.get("week_hours", 0.0) if w.get("shift_week") == week else 0.0) + h, 3),
+                 shift_until=int(ev.t + round(h * 3600)))
 
     @applier("labor.worker_update")
     def ap_worker_update(self, ev):

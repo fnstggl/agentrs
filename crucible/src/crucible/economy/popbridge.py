@@ -53,6 +53,31 @@ def features(world, idx) -> dict:
     return fn(world, np.asarray(idx, np.int64))
 
 
+def labour_market_employees(world) -> np.ndarray:
+    """Sorted indices of the individuals employed through the world's labour market (`commerce.labor`: a registered
+    worker with an employer, notice period included)."""
+    st = world.state
+    if "labor_workers" not in st.tables:
+        return np.zeros(0, np.int64)
+    hired = {int(i) for i in (ids.index(p) for p, r in st.scan("labor_workers") if r.get("employer"))
+             if i is not None}
+    return np.array(sorted(hired), np.int64)
+
+
+def employment(world, idx, hired: np.ndarray | None = None) -> np.ndarray:
+    """bool[len(idx)]: the individual has work - an employer of its own (the population's `employed` feature) or an
+    employment contract in the world's labour market (`labour_market_employees`; pass `hired` when calling it many
+    times in one session). Economy helper, not a contract name: the population's exogenous `employer` column does
+    not see labour-market contracts yet (CORE-POP migration, facts.py KNOWN_DUPLICATES pop.employer), so activities
+    that care whether someone has work (insurance against losing it) read both through this one function."""
+    idx = np.asarray(idx, np.int64)
+    out = features(world, idx)["employed"].astype(bool)
+    hired = labour_market_employees(world) if hired is None else hired
+    if hired.size and idx.size:
+        out = out | np.isin(idx, hired)
+    return out
+
+
 def interests(world, idx) -> np.ndarray:
     fn = _export("interests")
     if fn is not None:
@@ -76,14 +101,17 @@ def class_members(world, cls) -> np.ndarray:
     return fn(world, cls)
 
 
-def record_decisions(ctx, kind, idx, values, *, model_id, model_version, fidelity_id, mode="set", table=None) -> str:
+def record_decisions(ctx, kind, idx, values, *, model_id, model_version, fidelity_id, mode="set", table=None,
+                     extra=None) -> str:
+    """`extra`: further batch extras (e.g. `experiment` labels of a randomised design, calibration/RUNTIME.md)."""
     fn = _export("record_decisions")
     if fn is not None:
+        kw = {"extra": extra} if extra else {}
         return fn(ctx, kind, np.asarray(idx, np.int64), values, model_id=model_id, model_version=model_version,
-                  fidelity_id=fidelity_id, mode=mode, table=table)
+                  fidelity_id=fidelity_id, mode=mode, table=table, **kw)
     return columns.batch(ctx, table, kind, np.asarray(idx, np.int64), values, mode=mode,
-                         extra={"decision": {"model_id": model_id, "model_version": str(model_version),
-                                             "fidelity_id": fidelity_id}})
+                         extra={**(extra or {}), "decision": {"model_id": model_id, "model_version": str(model_version),
+                                                              "fidelity_id": fidelity_id}})
 
 
 def experience(ctx, idx, activity, utility, *, item_vecs=None, satisfaction=None) -> None:

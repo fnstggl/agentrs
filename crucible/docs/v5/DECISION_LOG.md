@@ -315,6 +315,91 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-39 The population's economic life beyond work: exchanges, the labour market and institutions (2026-11-26, workstream F, wave 3b)
+INT found marketplaces, employment and institutions inert in every civilisation (no population activity). They now
+carry continuing activity through the ONE population's own sessions, registered by `economy.work` (which every
+civilisation and startup world already installs) only where the subsystem's module is present, so no world gains a
+second population and no civ recipe change is needed:
+* marketplaces - individuals who shop also browse participant-run exchanges (`xchg`) for passes (term licences) of
+  services that serve their task, weigh the venue's public buyer protection, buy with their own money and dispute
+  bad passes; a population world founds two venues at genesis (world generation, one with a labelled buyer-first
+  operating rule); incumbents list passes by a labelled rule (`rivals`);
+* employment - individuals without an employer register in the labour market (`labor`), apply, negotiate and sign
+  employment contracts (salary paid monthly by `contracts` from the employer's account to theirs) and work shifts
+  on the employer's support queue; incumbents hire support staff when tickets back up (labelled rule). The
+  employment fact of such a job lives in `contracts.contracts` (the employment owner); the population's own
+  exogenous `employer` column is unchanged (its migration to a cache of contracts is CORE-POP's, facts.py
+  KNOWN_DUPLICATES); a worker profile of an individual holds labour-market state only, never skill levels;
+* institutions - individuals found, join, pay dues into, claim from, vote in, amend and leave mutual-aid
+  associations (`inst.found`, `inst.pay_dues`, decisions under the charter).
+All their decisions are recorded with decision provenance (`work.jobs@1` FR-WORK-2, `work.assoc@1` FR-WORK-3,
+`work.value@1` FR-WORK-1) inside the population's sessions (organic under `population.check_provenance`). Rules out:
+scripted buyers, stand-in workers or genesis-created memberships.
+Addendum (wave-3b continuation): until CORE-POP makes the exogenous `employer` column a cache of employment
+contracts, the economy reads "has work" through one function, `economy.popbridge.employment` (own employer OR a
+labour-market contract, notice included): association members insure labour-market jobs too, so a dismissal by an
+incumbent reaches the association as a claim. A registered seeker who found an employer of its own stops looking.
+Incumbents leave a venue on their own refunded sales there, never on the venue's refunds of other sellers.
+Addendum 2 (wave-3b continuation, coexistence with workstream I-2): one decision path per labour-market worker.
+`economy.jobs` decides only for individuals it registered itself (non-simulated workers, decisions in their own
+sessions); an individual another module entered as a simulated worker (I-2's `firms`: initial staff and its
+`job_search` activity) is left to the labour market's worker model. The activity's column table is `work_jobs`
+(I-2's `firms` declares a population table `jobs`; the column ownership rules refuse two writers of one column).
+Which of the two population job-search paths survives the merge is an orchestrator decision (integration note in
+docs/v5/workstreams/F.json); until then they partition the workers.
+Addendum 3 (wave-3b repair, integrity under adversarial agents; the verifier's probes p_shift_spam, p_assoc_takeover,
+p_assoc_drain): (a) working time is physical - a `labor.shift` occupies its hours of the worker's time (no overlap),
+at most 12 h a calendar day and, in a calendar week, at most the hours the worker registered for (<= 48, the order of
+the EU Working Time Directive); recorded labour therefore cannot exceed the contracted hours, so labour-basis profit
+sharing, contribution-weighted votes and contribution dissolution follow real working time. A shift's reported
+performance is a noisy measurement of the worker (sd 0.08), not its private skill mean. (b) Association members read
+what a decision does: an amendment can pass only when it changes nothing but the quorum or voting window of the
+members' procedure (any change of who decides on the treasury, offices, membership, dissolution, rules or
+procedures is voted down), and any action other than a member's own claim of the published benefit is voted down.
+(c) Claims follow published terms (`qualifying_days` 30, `claim_gap_days` 365, recorded with the association's
+terms): a claim qualifies only for a member of 30 days with dues in two months and no benefit within the gap; the
+job loss is judged on the evidence a voter has (a contact knows; the public labour-market profile shows a current
+employer or when the last employment ended), with the benefit of the doubt (yes 0.6) when nobody can tell. Residual
+risk, stated in FR-WORK-3: an unverifiable member who waits out the qualifying period can obtain one benefit per
+claim gap per association. Rules out: unbounded self-reported hours, unread rule changes, repeatable claims.
+
+## D-40 SP-2.3 migrations of the institution and contract primitives (2026-11-26, workstream F, wave 3b)
+As docs/v5/workstreams/A.json integration_notes specify: `primitives.OWNERS["institution"]` is `inst.inst_charters`
+(was 4.0 `gov.constitutions`); in a world with `inst`, the 4.0 `gov` module writes through it (a constitution is a
+translated charter - rules to procedures, distribution to the new charter field `profit_sharing`, paid by
+`inst.distribute`; gov proposals and votes are inst decisions and ballots; `effort` reads the charter), and the four
+gov tables are `legacy` entries (empty wherever `inst` is installed; verified by
+tests/test_v5_commerce_institutions.py::test_gov_writes_through_inst_charters). 4.0 worlds (no `inst`) are
+unchanged. Every `commit` commitment is now a `contracts.contracts` record with an `escrow` clause naming it (only
+the instrument module can write that clause), signed by both parties when the terms are accepted and ended with the
+commitment (completed / breached by the payee / cancelled); `commit.commitments` is a `part` of contracts (its escrow
+details). Both kinds leave the known-duplicate allow-list. Approximation stated in
+`commerce.institutions.charter_from_constitution`: a 4.0 vote counted yes against the whole electorate, a charter
+procedure counts the votes cast against its quorum.
+Addendum (wave-3b continuation): the institution's typed primitive event is `inst.charter` (`primitives.PRIMITIVE_EVENTS`,
+owner `inst`); `gov.constitution` stays typed as the kind's legacy writer (`primitives.LEGACY_EVENTS`, read with the
+primitive events by `substrate.modes`), so tests/test_v5_substrate_typed.py holds again after the migration.
+Addendum 2 (wave-3b repair): readers of the 4.0 records read them through `services.governance.constitutions_view`
+and `proposals_view` (the gov tables, plus inst charters and tool decisions where `inst` is installed): the civ
+structure fingerprint (`civ.integration.fingerprint`, O.7 / SP-10.1), `evaluation.open_endedness.census` and the
+open-internet M9 metric had read the always-empty gov tables (minimal commented edits in those files; M9 now also
+counts the `executed` status both modules record as passed). `actors.negotiation.gov_vote` (society minds voting on
+gov proposals) still reads the 4.0 proposals table: with `inst` installed minds do not vote on inst decisions
+(integration note for the actors owner; civ genesis adopts constitutions without vote rules).
+
+## D-41 Display advertising on the population with randomised eligibility (2026-11-26, workstream F, wave 3b)
+The in-world advertising mechanism is `ad_response@2` (calibration/RUNTIME.md), applied to display campaigns shown in
+the population's working sessions (`work.display_campaign` on an `ads` campaign of kind `display`, which keeps it out
+of search results). The platform assigns every audience member once per campaign, at random with probability
+`display_holdout` (0.2), to a holdout never shown the campaign; once per individual and 7-day period it draws the
+visit from the individual's own organic visit probability (from `work`'s discovery rules, FR record
+`work.display_organic`) and attention 1 when displayed (no attention model is registered for these slots:
+`work.display_attention`, the runtime's reference A_ref = 1). Decisions are recorded per arm with
+`extra.experiment = {"id": "ad_holdout", "arm": ...}` for `calibration.inworld.ad_holdout_experiment`. Because
+attention is the reference value, an in-world re-estimate matching Criteo checks the mechanism (randomisation,
+compliance, recording), not attention. The incremental conversion ratio is not applied: conversion is the world's
+value-based purchase decision. Incumbents run display campaigns by a labelled rule, off in the K.n1 startup template
+so the reference strategy's feasibility evidence stays comparable.
 ## D-36 Semantic participant routing from the measured SP-3.2b report (2026-11-26, workstream D)
 The SP-3.2b benchmark was re-run on the integrated tree (six candidates: a 2.1M hashed n-gram head trained from
 scratch, MiniLM-L6 with trained heads, SmolLM2-135M and -360M, Qwen3-0.6B, Qwen3-1.7B; eight capabilities; seed 0;

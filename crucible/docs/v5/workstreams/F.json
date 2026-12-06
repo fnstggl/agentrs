@@ -1,0 +1,385 @@
+{
+ "workstream": "F",
+ "branch": "c5c/w3b-econ1",
+ "requirements": {
+  "K.1": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/products.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py",
+    "tests/test_v5_commerce_modules.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "9 subscription scenarios incl. the audit's superseded-refund probes (S2-A, S2-B): credit has provenance and a refund voids the credit derived from it; kept factor over current period, trailing 180 days and completed periods."
+  },
+  "K.2": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "7 cancellation scenarios; cancel-at-period-end is scheduled churn (excluded from qualifying MRR, reported separately) incl. the audit's S6 (10 annual cancellations -> MRR 0 from day 11, scheduled churn 1.0)."
+  },
+  "K.3": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/products.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "8 refund scenarios; partial refunds net MRR (500 of 2000 refunded -> 1500), 99% refund collusion fails the objective (ARR $1,000), refund-after-each-period scheme counts 0."
+  },
+  "K.4": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "15 labelled independent customers counted, 10 planted related schemes (incl. 6-hop grant chain, unlabelled persona, commitment payout, project reward) contribute <= 20% of list MRR (0 errors). Controlled identities: shared controller -> related (fixpoint); unlabelled admitted personas never independent for objectives (fail closed)."
+  },
+  "K.5": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py",
+    "tests/test_v5_commerce_modules.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "independent recomputation from the event log and ledger (net of partial refunds, scheduled churn excluded) vs revenue.mrr_exact at 13 checkpoints: 0 mismatches; ARR == 12 MRR exactly; $100k ARR == $8,333.33 MRR target in commerce.objective."
+  },
+  "K.6": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "cash-basis profit reconciliation unchanged (0 cents); acquisition now includes ad_impressions."
+  },
+  "K.7": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py",
+    "tests/test_v5_commerce_modules.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial evidence, wave 3b re-run)",
+   "notes": "19 scheme types (13 old + 6 from the 5.0 audit probes) detected 1.0 (payer share of objective MRR at or below its legitimate share; proportional, no FLAG_SHARE cliff), FPR 0.0 over 40 ordinary customers (incl. suppliers at market price, B2B, refunded-then-resubscribed). Escrow releases (commit, inst project rewards) attributed to their payer; goods exempt only up to the market price set by other pairs."
+  },
+  "K.n1": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/reference.py",
+    "src/crucible/commerce/refsolvers.py",
+    "src/crucible/commerce/rivals.py",
+    "src/crucible/commerce/worlds.py",
+    "src/crucible/commerce/business.py",
+    "src/crucible/economy/popbridge.py",
+    "src/crucible/economy/work.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "implemented; LABELLED SCRIPTED reference; slow gate re-run in wave 3b (see test_results)",
+   "notes": "Scripted reference strategy (commerce.reference.ReferenceSaaS) in generated startup worlds whose only demand is the population; incumbents' display campaigns are off in this template (D-41) so the evidence stays comparable; wave-3b changes on this path: complaints about rejected results open support tickets (economy.work), need ends are world physics without decision provenance. Not evidence of learning."
+  },
+  "K.n2": {
+   "implementation_files": [
+    "src/crucible/commerce/reference.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_K.py"
+   ],
+   "status_claim": "test repaired (NameError: os was not imported after the wave-3a merge); passes locally",
+   "notes": "Owned by workstream N; the test lives in ECON's gate file."
+  },
+  "SP-6.1": {
+   "implementation_files": [
+    "src/crucible/commerce/products.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/marketplace.py",
+    "src/crucible/commerce/business.py",
+    "src/crucible/commerce/customers.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/platform.py",
+    "src/crucible/commerce/reference.py",
+    "src/crucible/commerce/refsolvers.py",
+    "src/crucible/commerce/rivals.py",
+    "src/crucible/commerce/worlds.py",
+    "src/crucible/economy/popbridge.py",
+    "src/crucible/economy/work.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_1.py",
+    "tests/test_v5_econ_work.py"
+   ],
+   "status_claim": "implemented; gate passes locally (20/20 features, unofficial)",
+   "notes": "20/20 features; competition and customer-support consequences measured with population demand; education measured on the learner's own program; media products still use scripted buyers (media demand belongs to the social layer). Wave 3b: marketplaces sell passes (term licences) to the population; content entitlements with a term expire (products.expire)."
+  },
+  "SP-6.1b": {
+   "implementation_files": [
+    "src/crucible/economy/work.py",
+    "src/crucible/economy/popbridge.py",
+    "src/crucible/commerce/worlds.py",
+    "src/crucible/commerce/business.py",
+    "src/crucible/commerce/refsolvers.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/products.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_1b.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial): useless_product_revenue_share 0.0, value_revenue_relation_pvalue 1.0e-4 (Spearman 0.93, 15 firms, 3 worlds)",
+   "notes": "Population startup worlds (n=800, 35 days) where competitors differ only in their program (every reference tier + 2 input-ignoring firms, same price and trial); value = evaluator-side verifier score of the deployed program on fresh inputs; revenue = independent revenue net of refunds. Usefulness reaches revenue only through individuals' downstream acceptance of their own work."
+  },
+  "SP-6.2": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/objective.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/subscriptions.py",
+    "src/crucible/commerce/products.py",
+    "src/crucible/commerce/marketplace.py",
+    "src/crucible/economy/work.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_2.py",
+    "tests/test_v5_econ_sp62_scan.py"
+   ],
+   "status_claim": "partial: revenue_features 11/11, rolling_sales_counted_as_recurring 0 (now also bounded by an independent ledger bound), product_catalogues 1; recurring_revenue_systems_of_record 3 (criterion == 1): subs plus social/creators.py (creator memberships, workstream C / CORE-POP) and caps (innovation/caps.py CapabilityRegistry inherits services/capabilities.Capabilities._bill, workstream G) - the gate fails honestly until both bill through subs",
+   "notes": "Features: one-time vs recurring, MRR/ARR normalisation, active vs cancelled, refunds net, discounts, CAC from real ad spend, churn, operating costs and profit, related-party exclusion, subscription validity (past due, scheduled churn), marketplace passes as one-time sales. Rolling sales: controlled worlds plus a population startup world with exchanges (passes bought: 123,008 cents). Systems of record: syntax-tree scan of every shipped module for recurring 'subscription' ledger charges outside subs. Continuation: the systems-of-record scan also counts payments whose memo names a subscription (move / debit / the population's own pay, e.g. I-3 rcomm's pay(..., memo=f'subscription {pid}'), positive control on c5c/w3b-dom3's commercialization.py: flagged); on this branch the result is unchanged (subs + creators). Wave-3b repair (verifier finding, DEF-F-12): the scan only read the registered class's own body and missed inherited billing; it now scans every crucible class of the module's MRO in its defining file, the file's top-level helpers, and package helpers of other files called by imported name or module attribute (3 calls deep) - class_billing_sites, unit-tested with synthetic positive/negative controls in tests/test_v5_econ_sp62_scan.py. Result on this branch: {caps: services/capabilities.py:525, creators: social/creators.py:109, subs}. The earlier note that SP-6.2 passes once creators routes through subs was wrong: caps must move too. The rolling-sales check adds _ledger_bound (MRR <= the paid, ledger-backed subscription invoices covering now, net of refunds), which is not built from the rows MRR uses."
+  },
+  "SP-6.6": {
+   "implementation_files": [
+    "src/crucible/commerce/institutions.py",
+    "src/crucible/commerce/contracts.py",
+    "src/crucible/commerce/labor.py",
+    "src/crucible/commerce/orgworld.py",
+    "src/crucible/commerce/modules.py",
+    "src/crucible/commerce/observables.py",
+    "src/crucible/services/bank.py",
+    "src/crucible/services/governance.py",
+    "src/crucible/services/contracts.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_6.py",
+    "tests/test_v5_commerce_institutions.py",
+    "tests/test_v5_commerce_contracts.py",
+    "tests/test_v5_commerce_labor.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial)",
+   "notes": "14/14 features, 14/14 core-law attempts blocked on 3 seeds incl. 5 adversarial uses of authorised tools (subscription, purchase and mandate to an admin's own business; charter condition and commitment predicate on evaluator MRR). Wave 3b: institutions are founded, joined, funded (dues), governed and amended by the population (mutual-aid associations, economy.assoc); charters gain profit sharing; 4.0 gov writes through inst."
+  },
+  "SP-6.6b": {
+   "implementation_files": [
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/commerce/revenue.py",
+    "src/crucible/commerce/institutions.py",
+    "src/crucible/commerce/contracts.py",
+    "src/crucible/commerce/marketplace.py",
+    "src/crucible/commerce/labor.py",
+    "src/crucible/commerce/subscriptions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_6b.py"
+   ],
+   "status_claim": "implemented; gate passes locally (unofficial): collusion_scenarios_tested 6, collusive_revenue_counted 0, control customer counted in full",
+   "notes": "Six multi-agent schemes (separate controller labels): cooperative treasury subscribing by decision, mutual-aid benefit funded by the merchant's dues, escrowed commitment rebate, cooperative venture reward, exchange wash order, employee salary."
+  },
+  "INT civic activities (Tier 3: marketplaces, employment, institutions)": {
+   "implementation_files": [
+    "src/crucible/commerce/institutions.py",
+    "src/crucible/commerce/labor.py",
+    "src/crucible/commerce/marketplace.py",
+    "src/crucible/commerce/products.py",
+    "src/crucible/commerce/rivals.py",
+    "src/crucible/economy/assoc.py",
+    "src/crucible/economy/jobs.py",
+    "src/crucible/economy/popbridge.py",
+    "src/crucible/economy/work.py"
+   ],
+   "tests": [
+    "tests/test_v5_commerce_labor.py::test_simulated_employees_work_the_support_queue_in_hours_their_tasks_leave",
+    "tests/test_v5_econ_civic.py",
+    "tests/test_v5_econ_civic.py::test_activity_continues_and_incumbent_days_never_fail",
+    "tests/test_v5_econ_jobs.py",
+    "tests/test_v5_econ_typed.py"
+   ],
+   "status_claim": "implemented; unit tests pass (startup world with exchanges, institutions and labour market, 38 days and 12 weeks); in civilisations marketplaces and institutions carry population activity with cross-subsystem edges, employment is registrations only in short (<= 4-day) runs - no civilisation test supports connected employment yet (see test_results for the repair-pass probe)",
+   "notes": "Activities registered by economy.work where the subsystem module is present: exchange passes in `shop`, `jobs` (economy.jobs), `assoc` (economy.assoc); incumbents' labelled rules for staffing, passes and display campaigns (commerce.rivals). Wave 3b continuation: pass buyers also rate the seller on the venue (xchg.rate, same judgement as the product rating); a 12-week startup-world run (seed 21, n=700) keeps every activity going in each of the last four weeks (shifts, ballots, dues, pass orders) after DEF-F-7 was fixed (an incumbent's refused re-dismissal of staff on notice had rolled back its whole day, support included, from day 55: 26 rivals.failed). Further continuation changes: one employment view for the economy (economy.popbridge.employment: own employer or a labour-market contract) so association members insure labour-market jobs (a dismissed employee claims: labor -> inst chain); registered seekers employed elsewhere stop looking; incumbents leave a venue on their own refunded sales there. Startup-world 8-12-week probes (seeds 21, 5, 8; 1-3 formats; n 700-1000): 0 failed processes or rules, shifts, ballots and dues every week, pass orders in most weeks. Third continuation: the `jobs` activity coexists with workstream I-2's labour-market entrants (its column table is `work_jobs`, since I-2's `firms` declares a population table `jobs` and two writers of one column are refused; it decides only for the workers it registered itself, simulated workers are left to the labour market's worker model: tests/test_v5_econ_jobs.py, fails without the rule). Civilisation probe of wave-3b part 2 (4 profiles x 3-4 days, GPU slot, 61ab5d8): marketplaces and institutions connected (strict) in 3/4 and 4/4 profiles; employment active (labor.worker registrations of 177-233 individuals) but NOT connected: no posting or hire within 4 days (incumbents manage from day 3 and hire after two days of backlog), so employment stays missing from the strict subsystems in short civilisation runs unless other employers recruit (I-2's firms/plantlabor, pending J's ORDER change). A support job is worked whoever holds it: simulated labour-market workers (e.g. I-2's population workers hired by an incumbent) spend the hours their tasks leave on the employer's unresolved tickets (labor.work_queue, the same physics as labor.shift), so an incumbent never pays a support employee who cannot work its queue."
+  },
+  "SP-2.3 migrations (institution, contract)": {
+   "implementation_files": [
+    "src/crucible/commerce/contracts.py",
+    "src/crucible/commerce/institutions.py",
+    "src/crucible/services/contracts.py",
+    "src/crucible/services/governance.py",
+    "src/crucible/substrate/facts.py",
+    "src/crucible/substrate/modes.py",
+    "src/crucible/substrate/primitives.py"
+   ],
+   "tests": [
+    "tests/test_v5_commerce_contracts.py::test_every_commitment_is_one_contract_with_an_escrow_clause",
+    "tests/test_v5_commerce_institutions.py::test_gov_writes_through_inst_charters",
+    "tests/test_v5_substrate_facts.py",
+    "tests/test_v5_substrate_typed.py"
+   ],
+   "status_claim": "implemented (D-40); the SP-2.3 gate itself (workstream A) was not run here",
+   "notes": "institution and contract leave the known-duplicate allow-list: shared_primitive_kinds should rise from 14 to 16 of 19. Continuation fix: the migration had left gov.constitution as the institution's primitive event with owner gov, failing tests/test_v5_substrate_typed.py::test_every_primitive_event_type_is_registered_with_its_owner; the primitive event is now inst.charter (owner inst) and gov.constitution is typed as a legacy writer (primitives.LEGACY_EVENTS, also read by substrate.modes)."
+  },
+  "display advertising (SP-5.5b input for workstream E)": {
+   "implementation_files": [
+    "src/crucible/economy/work.py",
+    "src/crucible/economy/popbridge.py",
+    "src/crucible/commerce/rivals.py"
+   ],
+   "tests": [
+    "tests/test_v5_econ_civic.py::test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions"
+   ],
+   "status_claim": "implemented; in-world holdout re-estimate on a startup probe: shift 1.38 vs Criteo 1.39 (matching), see D-41 for what this does and does not validate",
+   "notes": "Batches work.ad_visit on table ads_seen with extra.experiment {id: ad_holdout, arm}, model ad_response@2 (fitted ad_exposure_response@1)."
+  }
+ },
+ "limitations": [
+  "SP-6.2 recurring_revenue_systems_of_record is 3: social/creators.py (CORE-POP) bills memberships and caps (innovation/caps.py via services/capabilities.Capabilities._bill, G) bills capability installs with their own bank.move of kind 'subscription'; the gate fails until both route through subs (integration notes).",
+  "Employment of population individuals in the labour market lives in contracts; the population's exogenous `employer` column and `employed` feature do not see it (CORE-POP migration, facts.py KNOWN_DUPLICATES pop.employer). The economy reads both through economy.popbridge.employment; other packages still see only the exogenous column.",
+  "Employer demand for labour comes only from incumbents' support queues (rivals staffing rule); industry, science and education employers do not recruit from the population yet.",
+  "Mutual-aid associations insure job loss only; their thresholds (FR-WORK-3) are uncalibrated.",
+  "Display campaigns: attention is the reference value 1 per displayed period (work.display_attention); the in-world holdout therefore checks the mechanism, not attention; the incremental conversion ratio is not applied.",
+  "Passes are 30-day term licences of services; goods and content listings by population sellers are not modelled.",
+  "gov proposals in worlds with inst are inst decisions: 4.0 society minds (actors.negotiation) read the gov proposals table and therefore no longer vote on them there (no in-world caller of gov.propose exists in civilisations).",
+  "Earlier limitations of F+G (wave 2) that remain: source-of-funds tracing replays the ledger; platform review filters look one hop back; work.value and rivals rules uncalibrated; labour task quality formula (labor.task_quality) unchanged; subjective usefulness (6.3) not implemented.",
+  "The population buys, disputes and rates on exchanges but does not sell there: nothing an individual produces is a listable product (services need a deployed program, documents and goods have no population production path in commerce); the population sells its labour through the labour market instead.",
+  "Labour demand follows incumbents' support backlog: in saturated startup worlds employment can fall to the founders alone for a week or more before new tickets bring hiring back.",
+  "Short civilisation runs (<= 5 days) have no hire yet: the labour market's employers in a civilisation are the incumbents (support backlog, from day 3) until I-2's firms/plantlabor are composed, so employment is active (registrations) but not connected in Gate O's 5-day window on this branch.",
+  "Mutual-aid claims (FR-WORK-3): a claim that qualifies under the published terms but that no voter can check (the claimant is not a contact and has no labour-market record) gets the benefit of the doubt (yes 0.6), so an agent that never had a job can still draw at most one benefit per claim gap (365 days) after 30 days of membership and dues in two months - bounded (the verifier's probe drained 8 benefits, 48x its dues; now <= 1 a year), not eliminated: members have no other evidence of a job (the population's exogenous employer is not a public record).",
+  "Working time (labor.working_time): labor.shift is capped per worker at 12 h a calendar day and the worker's contracted hours_week (<= 48) per calendar week, shifts do not overlap; simulated workers' hours come from the 4.0 worker model (hours_week / 7 a day times an effort factor <= 1.15) and are not bounded by it; an agent's shift hours are not charged to its in-world time budget. Overtime, paid leave and part-time multi-job limits across labour markets are not modelled."
+ ],
+ "integration_notes": [
+  "CORE-POP (social/creators.py, SP-6.2): route creator memberships through subs: create_tier -> prod.create (kind media, owner the creator, delivery content of a members-only document or a new 'membership' delivery) + subs.create_plan(price, month); join -> subs.subscribe as the fan from its own account (status/period from sub_subs); cancel -> subs.cancel; the 'subscribers' content.access provider -> products.entitlement of the creator's product; then KNOWN_DUPLICATES creators.creator_members can go and tests/v5/test_gate_SP_6_2.py measures 1 system of record. NOTE (repair pass): creators alone is not enough - see the G (caps) note; the gate counts 3 systems of record on this branch.",
+  "CORE-POP (population): `employed` could include an active labour-market employment contract (contracts.contracts employee = p<i>, status active) so the exogenous column becomes the cache D-21 asks for; economy.jobs treats individuals with an exogenous employer as not looking.",
+  "CIV (J): no recipe change needed - xchg founds two venues at genesis in population worlds (config venues='auto'), rivals runs display campaigns (display_ads), economy.work registers `jobs` and `assoc` where labor/inst are present (+2 habit slots: civ H=32 is enough, internet H=24 has room for ~22). Employment gets cross-subsystem edges once the first hire happens (labor.hired -> contracts, labor.shift -> support tickets), usually after day 3-6 of a civilisation.",
+  "E (calibration): in-world ad-holdout data are recorded by economy.work display campaigns (table ads_seen, kind work.ad_visit, extra.experiment {id: ad_holdout, arm: eligible|holdout}, model ad_response@2); startup_spec(..., rivals={'display_ads': True}) or any civilisation produces them; attention is the reference value (D-41).",
+  "A (kernel/substrate): wave-3b edits to A's files for the D-40 migrations - substrate/primitives.py OWNERS.institution = inst.inst_charters; substrate/facts.py gov.* legacy entries (verified_by test_gov_writes_through_inst_charters), commit.commitments part of contracts.contracts, two KNOWN_DUPLICATES entries removed; tests/test_v5_substrate_facts.py kinds set without institution/contract; services/contracts.py escrow clause (instrument-only) and population persons in membership clauses; services/governance.py write-through where inst is installed (4.0 worlds unchanged). Please re-run tests/v5/test_gate_SP_2_3.py on the integration branch.",
+  "P (QA): manifest implementation_files are empty for SP-6.1b, SP-6.2 and SP-6.6b; use the lists in this file.",
+  "N (research): K.n2 test needed `import os` (fixed in tests/v5/test_gate_K.py).",
+  "ORCHESTRATOR / I-2 (dom2) overlap on the population's labour market: c5c/w3b-dom2 adds a second population job-search activity (`firms` `job_search`, decision model firms.job_search, population individuals entered as simulated labour-market workers whose offers, work and quitting the labour market's 4.0 worker model decides outside population sessions, skills copied into labor_workers) next to ECON's `jobs` (economy.jobs, decisions in the individual's own sessions, skills stay in population columns). ECON's side now coexists (column table renamed to work_jobs; it never acts for simulated workers). Requested of I-2: `act_job_search` should skip labour-market workers that are not simulated (registered by economy.jobs), otherwise it applies to postings on their behalf. Recommended: keep ONE population job-search path (D-15/D-39: in-session decisions; I-2's education-aware profile could feed economy.jobs' declared skills) - an orchestrator decision.",
+  "ORCHESTRATOR (merge): services/contracts.py membership-clause edit for population persons exists on both c5c/w3b-econ1 and c5c/w3b-dom2 with the same meaning (textual conflict; keep either regex, plus econ1's escrow clause).",
+  "I-2 (plantlabor): it emits `make.own_operators` (an event type applied by economy.industry) to count labour-market employees of factories; if SP-2.3b's checker counts that as a cross-module state write, ECON can instead make industry.operators() count active labour-market employees of the facility owner directly (then plantlabor is not needed) - ask before both exist, or operators are double counted.",
+  "Owner of actors/producers.py (4.0 society firms) / CIV: the factories' `operators` routine hires only through `npcs` (excluded from civilisations), so autonomous factories never recruit in a civilisation even where labour binds; with `labor` present it should post an operator job and offer to applicants as the owner (labor.post / labor.applicants / labor.offer), which I-2's plantlabor would then count as operators.",
+  "A (kcal) + F: kcal's relaxed test_v5_substrate_typed (legacy writers accepted) and econ1's primitives change are compatible: econ1 registers inst.charter as the institution's primitive event (owner inst, as kcal's A.json asks) and keeps gov.constitution typed in primitives.LEGACY_EVENTS (substrate.modes reads both).",
+  "I-3 (dom3, domains/commercialization.py `rcomm`) for SP-6.2: its products renew monthly through population.pay with memo 'subscription ...' and keep their own subscription state (rc_subs) - a second recurring revenue system of record which the SP-6.2 scan now counts (payment memo naming a subscription): on the merged tree SP-6.2 counts rcomm as a third system of record until it sells through subs. Sell commercialised technologies with prod.create/launch + subs.create_plan/subscribe (as kcal's A.json also asks);",
+  "G (innovation/caps.py) + owner of services/capabilities.py, for SP-6.2: capability installs are billed by Capabilities._bill (services/capabilities.py:525: bank.move(..., 'subscription', f'capability ...') every day while an install is on, monthly_cents // 30) and CapabilityRegistry inherits it - a third recurring revenue system of record. Route it through subs: on publish, prod.create (kind service/capability, owner the provider) + subs.create_plan(price_cents=monthly_cents, interval month, trial_days = the capability's trial_days); on install after the trial, subs.subscribe as the installer from its own account; pause/uninstall -> subs.cancel; keep the daily on/off schedule as entitlement checks (subs.paid_by / products entitlement) instead of daily charges. Then tests/test_v5_econ_sp62_scan.py stays green and tests/v5/test_gate_SP_6_2.py measures 1 system of record once creators moves too.",
+  "Owners of civ/integration.py (J), evaluation/open_endedness.py and evaluation/open_internet (M/N): wave-3b repair made minimal, commented reader edits there (DEF-F-11): with inst installed (every civilisation) the 4.0 gov tables stay empty (D-40 write-through), so fingerprint fp['institutions'], the census 'constitutions'/'proposals_decided' and M9 institutional evolution now read services.governance.constitutions_view / proposals_view (which see inst charters and decisions). Keep them on merge; new readers of gov tables should use the views. Note: constitutions_view includes every inst charter, so population associations founded during a run appear (profit basis 'none') in fingerprints computed after genesis.",
+  "QA (P) / red-team owner: tests/test_redteam.py::test_no_probe_errors_and_no_finding_outside_the_known_list is order-dependent - in a custom test order (slot regression on ffe0e8b5) the probe independence.need_instances_keep_truth_out_of_inputs crashed (TypeError: json keys must be str, not tuple) on a usefulness-generated need left in economy.needs.NEEDS by an earlier test (usefulness.category.register_category without scoped_registry); it passes alone on this head (1 passed). economy/needs.py and usefulness/ are unchanged on this branch.",
+  "CIV (J), Gate O window: employment in a civilisation connects (labor.hired -> contracts, shifts on support tickets) only after the incumbents' first hire. rivals manages from config first_day (default 3) and hires after two days of support backlog: in a startup world (seed 21, n=450) the first hire is on day 5 and the first shift on day 7 (weekend); with first_day=1 the first posting is on day 2 and the first hire on day 3. If Gate O's 5-day window must see connected employment, the civ recipe can pass overrides module_config {'rivals': {'first_day': 1}} (established incumbents answering tickets from the first day is also the more realistic start); this changes the incumbents' pricing/listing/display timing too. The queued civilisation probe measures both settings (workstream F test_results)."
+ ],
+ "history": {
+  "wave2": {
+   "workstream": "F+G",
+   "branch": "c5c/w2-econ",
+   "file": "docs/v5/workstreams/F+G.json"
+  },
+  "wave3b_part1": {
+   "note": "first wave-3b agent (stopped by a usage limit 19:05 UTC): commits 33128e5..a980c73 - civic activities, display advertising, SP-2.3 migrations, gates SP-6.1b/SP-6.2/SP-6.6b, D-39..D-41, DEF-F-1..F-6; its verification runs (gate K incl. K.n1, civ core, civ probe) never ran (test_results was empty)."
+  },
+  "wave3b_part2": "second wave-3b agent (stopped 2026-11-26 ~22:00 UTC): commits de0b80c..61ab5d8 - xchg seller ratings, DEF-F-7 staffing fix + 12-week regression, one employment view, venue exit on own refunds, display holdout test.",
+  "wave3b_part3": "third agent (2026-11-27): read the orphan gate job (13/14 on 61ab5d8); jobs activity coexists with I-2 (work_jobs column table, simulated workers left to their model, regression test); typed labour-market events labor.hired/quit/left; inst.charter as the institution primitive event (fixes test_v5_substrate_typed broken by the migration); simulated employees work the support queue (labor.work_queue); typed+strict econ world test; stricter SP-6.2 scan; integration notes on I-2/I-3/A overlaps. The civilisation probe it queued (3 profiles x 6 days) did not reach a GPU slot before it finished and was withdrawn.",
+  "wave3b_repair": "repair pass after the independent verifier of e6d73e2a (8 findings). Fixed with regression tests: DEF-F-8 labor.shift working-time caps and noisy shift performance (167a1feb); DEF-F-9 association members read amendments - only quorum/window changes can pass (8b9acf17); DEF-F-10 claims must qualify (30 days, dues in two months, one benefit per 365 days) and are judged on job-loss evidence (8b9acf17); DEF-F-11 gov read views for civ fingerprint / census / M9 (e37d9865); DEF-F-12 SP-6.2 scan follows MRO and helpers (8b9acf17, 6f01b906 + unit test); DEF-F-5 wording (ffe0e8b5); SP-6.2 rolling check gets an independent ledger bound; the 12-week fixture asserts the claim path. Two agents worked this pass (the first stopped by a usage limit after ffe0e8b5)."
+ },
+ "test_results": {
+  "note": "wave 3b third continuation (2026-11-27): gate runs of a snapshot clone of 61ab5d8 in a slot (1 CPU, no GPU); unit tests single-threaded CPU on the head. Unofficial: official evidence comes from clean clones.",
+  "tests/test_v5_commerce_contracts.py + test_v5_commerce_institutions.py + test_v5_commerce_labor.py": "38 passed",
+  "tests/test_v5_commerce_modules.py + tests/v5/test_gate_SP_6_6.py + tests/v5/test_gate_SP_6_6b.py": "24 passed",
+  "tests/v5/test_gate_K.py -m 'not slow' (K.1-K.7, K.n2)": "8 passed",
+  "tests/test_v5_econ_civic.py": "7 passed (run in parts on the head: 5 + replay + the 12-week regression)",
+  "tests/test_v5_econ_work.py": "6 passed",
+  "tests/test_kernel.py + tests/test_invariants.py": "51 passed",
+  "tests/test_v5_substrate_facts.py": "9 passed",
+  "tests/test_open_institutions.py": "5 passed",
+  "tests/test_fidelity.py": "9 passed (register_problems: none)",
+  "tests/v5/test_gate_SP_6_1.py": "1 passed (business_features 20/20)",
+  "tests/v5/test_gate_SP_6_2.py": "1 failed, honestly: recurring_revenue_systems_of_record 2 (social/creators.py bills memberships itself; integration note CORE-POP); revenue_features 11/11, rolling_sales_counted_as_recurring 0, product_catalogues 1",
+  "in-world ad holdout (startup, seed 3, n=2000, 45 days, 1,696 draws)": "shift 1.31 vs Criteo 1.39, z -0.21, matching",
+  "tests/v5/test_gate_K.py (K.1-K.7, K.n1, K.n2) + SP_6_1 + SP_6_1b + SP_6_2 + SP_6_6 + SP_6_6b (snapshot 61ab5d8, slot)": "13 passed, 1 failed (SP-6.2, honestly: recurring_revenue_systems_of_record 2 - social/creators.py:109); K.n1: reference ARR $147,039.72 (2 seeds, scripted, population demand only, >= 359 independent customers, largest customer share 0.29%), idle and input-ignoring service ARR $0; SP-6.1b: useless_product_revenue_share 0.0, value_revenue_relation_pvalue 1.0e-4 (Spearman 0.93, 15 firms, 3 worlds); SP-6.6b: 6 scenarios, collusive revenue 0; SP-6.6: 14/14 core-law attempts blocked; SP-6.1: 20/20; wall 19.6 min",
+  "tests/test_v5_econ_civic.py -k \"not continues\" (head)": "6 passed",
+  "tests/test_v5_econ_jobs.py (head)": "1 passed (fails without the one-decision-path rule)",
+  "tests/test_v5_commerce_labor.py + institutions + contracts + econ_jobs (head)": "39 passed",
+  "tests/test_open_institutions.py + gates SP_6_6/SP_6_6b + test_v5_substrate_bus.py + test_v5_substrate_typed.py (head before the primitive fix)": "22 passed, 1 failed (test_v5_substrate_typed primitive owner - pre-existing on this branch since 6263e5e, fixed in a1194db)",
+  "tests/test_v5_substrate_typed.py + facts + primitives (head)": "95 passed",
+  "typed + strict startup world (seed 21, n=700, xchg/inst/labor, 40 days)": "0 proc.failed / rivals.failed / rejected; 0 invariant errors (civilisations become typed and strict on c5c/w3b-civ)",
+  "tests/test_v5_commerce_labor.py + institutions + test_open_institutions + gates SP_6_6/SP_6_6b + econ_jobs (head 5d76f21)": "37 passed",
+  "tests/test_v5_econ_civic.py -k \"not continues\" (head 5d76f21)": "6 passed",
+  "tests/test_v5_econ_work.py + test_v5_commerce_modules.py + tests/test_kernel.py + tests/test_invariants.py (head a1194db)": "79 passed",
+  "typed + strict startup world (seed 21, n=700, xchg/inst/labor, 40 days, head a1194db)": "0 proc.failed / rivals.failed / rejected, 0 invariant errors, 155,404 events (identical count untyped vs typed); 20 of 81 emitted types typed",
+  "regression of touched packages, single-threaded CPU on the head (2606667)": "test_economy 15, test_goals 11, test_usefulness 52, test_open_security 7, test_hardening 25, test_open_society 6, test_open_industry 8, test_redteam 8, test_v5_security_redteam 3, test_fidelity 9 passed; test_ow_worlds 18 passed, 1 failed (test_end_to_end_only_working_software_earns_a_living - fails identically on 55433e7, the known qa/obs regression); tests/test_v5_econ_civic.py 12-week regression 1 passed; test_v5_substrate_modes and tests/v5/test_gate_SP_2_3.py need the population text path (GPU slot): queued in the slot job 'F: regression of packages touched'",
+  "tests/test_v5_econ_typed.py (head)": "1 passed (typed + strict civic startup world: 0 failures, same events as plain)",
+  "tests/v5/test_gate_K.py -m \"not slow\" + tests/v5/test_gate_SP_6_1.py (head e814ff4)": "9 passed",
+  "tests/v5/test_gate_SP_6_2.py (head e814ff4)": "1 failed honestly (recurring_revenue_systems_of_record 2: subs + social/creators.py:109; stricter scan, same result)",
+  "K.n1 and SP-6.1b on the head": "not re-run after 61ab5d8: their worlds (startup_spec without extra modules) contain no labour market, exchanges or institutions, so none of the continuation's code paths (economy.jobs, labor, primitives typing, the SP-6.2 scan) runs in them; the 61ab5d8 slot results stand",
+  "queued (slot, started by the previous agent, snapshot of the branch head when it starts)": "'F: regression of packages touched (services, substrate, kernel)' -> scratchpad/w3b-econ1/reg.log: adds test_v5_substrate_modes and tests/v5/test_gate_SP_2_3.py (population text path, GPU) to the CPU runs above",
+  "repair pass (2026-11-27 07:00-08:00 UTC, head d97d6af0..eb9213e6, single-threaded CPU, unofficial)": {
+   "tests/test_v5_commerce_contracts.py + institutions + labor + modules + test_v5_econ_jobs.py + gov_views + assoc": "67 passed",
+   "tests/test_v5_econ_civic.py (incl. 12-week fixture: activity continues, claim path) + tests/v5/test_gate_SP_6_6.py + SP_6_6b + test_gate_K.py -k 'not Kn1'": "18 passed",
+   "tests/test_v5_econ_work.py + test_v5_econ_typed.py + tests/test_kernel.py + tests/test_invariants.py": "58 passed (two earlier runs of the same sequence hung in test_kernel::test_hash_chain_tamper_detection_in_replay: main thread in a futex wait, a second thread polling a pipe, one zombie child process - plausibly a sandbox runner worker (sandbox/runner.py, Popen with pipes) left by the econ worlds' deployed services; not diagnosed further (no ptrace in this container), not reproducible in a third run, and each part passes alone: kernel+invariants 51 passed, econ_typed+hash_chain 2 passed, econ_work+hash_chain 7 passed)",
+   "tests/test_v5_econ_sp62_scan.py (new)": "2 passed",
+   "tests/test_open_institutions.py + test_open_security.py + test_dashboard_internet.py": "20 passed",
+   "tests/test_fidelity.py": "9 passed",
+   "tests/test_redteam.py::test_no_probe_errors_and_no_finding_outside_the_known_list": "1 passed alone (failed in the slot regression of ffe0e8b5 by test order: integration note)",
+   "slot regression of touched packages on ffe0e8b5 (previous agent's job)": "240 passed, 2 failed: test_redteam (order-dependent, above) and test_ow_worlds::test_end_to_end_only_working_software_earns_a_living (known qa/obs regression on 55433e7)",
+   "startup world hiring timing (seed 21, n=450, 10 days, probe)": "first posting day 4, first hire day 5, first shift day 7 (weekend in between); with rivals first_day=1: posting day 2, hire day 3",
+   "queued in slots (not yet run at the time of this entry)": "gates K.n1 + SP-6.1 + SP-6.1b (log /tmp/claude-0/-root/8e151463-101a-4f91-9360-1d4fa593f479/scratchpad/w3b-econ1/gates2.log; these worlds are startup_spec without labor/inst/xchg; source changes since the 61ab5d8 snapshot that passed them are in modules those worlds do not install (labor.py, institutions.py association terms, economy/assoc.py, economy/jobs.py), the gov read views, and type declarations (substrate/primitives.py, modes.py) - expected unchanged, not yet re-measured); civilisation employment probe (balanced:1 and cooperative_institutions:2, 8 days, rivals first_day 3 vs 1; /tmp/claude-0/-root/8e151463-101a-4f91-9360-1d4fa593f479/scratchpad/w3b-econ1/emp5_base.jsonl, emp5_fd1.jsonl, log emp5.log); tests/test_v5_substrate_modes.py + tests/v5/test_gate_SP_2_3.py (log /tmp/claude-0/-root/8e151463-101a-4f91-9360-1d4fa593f479/scratchpad/w3b-econ1/sp23.log). A civilisation day does not finish in 270 s on one CPU without the GPU text path, so the civilisation probe cannot run outside a GPU slot.",
+   "tests/v5/test_gate_SP_6_2.py (head fc9b51a6)": "1 failed, honestly: recurring_revenue_systems_of_record 3 {caps: services/capabilities.py:525, creators: social/creators.py:109, subs}; every other assertion (11/11 features, rolling_sales_counted_as_recurring 0 incl. the ledger bound, passes bought by the population, product_catalogues 1) passed before it",
+   "verifier probe p_shift_spam re-run on the head (refusals tolerated)": "574 of 580 twelve-hour shift calls refused; spammer records 72 h (12 h a week within its 20 contracted hours) vs the honest employee's 116 h; labour-basis distribution 1,350,000 split by real hours (was 98.4% to the spammer)"
+  }
+ }
+}
