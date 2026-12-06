@@ -577,6 +577,19 @@
       "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
      },
      "note": "E11/v2 registered by the lead before any E11/v2 evidence run (C6-ISO-1, C6-ISO-2 fixes from c6/iso 4c7b06bd0). E11/v1 stays PASSED (scoped); E11 is re-marked after the v2 evidence and review."
+    },
+    {
+     "at": "2026-12-06T12:36:20+00:00",
+     "criteria": {
+      "procedure": "E11/v2 = E11/v1 (C1-C12, unchanged) + E11.C13 metadata (stat/lstat/access/readlink/existence of guessed paths fail in the jail; jail-disabled learner sees them) + E11.C14 disk budget (16 MiB budget: 6 MiB writer not stopped; named-file, unlinked-open-file and mapping-only writers stopped, each stop in watchdog.jsonl, held bytes at stop < budget + 8 MiB)",
+      "document": "crucible6/docs/status/O.json sections E11/v1 and proposed_criteria_v2",
+      "document_commit": "c6/iso f83b3f866 (on feat/crucible-6-universe), committed before any E11/v2 evidence run",
+      "document_sha256": "8fc0236d0487a472894379165be96d158bc18a31aa7a0052a4d606bf91519108",
+      "block_sha256_proposed_criteria_v2": "5ff2997f330d06a4ba646e2023213ad128a5a20690176bde67270e4b46811876 (json.dumps sort_keys, separators (',',':'))",
+      "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
+      "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
+     },
+     "note": "E11/v2 marked PASSED SCOPED after reviewer re-execution (c6/r e326a5025). Scope excludes C14 as a disk limit (C6-ISO-3)."
     }
    ],
    "evidence": [
@@ -584,6 +597,12 @@
      "record": "crucible6/docs/status/O.json (c6/iso d479ae93c) + reviewer re-execution crucible6/docs/reviews/m2_e11_evidence/ (c6/r bb1fd3597)",
      "raw": "/workspace/crucible6-work/e11-evidence/8844d40e5/ sha256 435327b4...0a + reviewer fresh-clone run",
      "commit": "8844d40e5"
+    },
+    {
+     "record": "crucible6/docs/status/O.json 'E11/v2 evidence' (c6/iso2 73fcbcf91) + reviewer re-execution crucible6/docs/reviews/M3_E11v2_REVIEW.md, m3_e11v2_evidence/ (c6/r e326a5025, merged 812610d54)",
+     "raw": "/workspace/crucible6-work/e11v2-evidence/2b097600e/ (SHA256SUMS sha256 bb62caec..., archive e11v2-raw-2b097600e.tar.zst sha256 75123fd9c80d9319f0c5a67be79caafbeebde365f7473eb9afe04614beca704e); reviewer raw /workspace/crucible6-work/e11v2-review/ (SHA256SUMS sha256 0c262b38...)",
+     "commit": "2b097600e",
+     "verdict": "ACCEPT-SCOPED (reviewer)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -598,7 +617,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v1 PASSED (scoped, reviewed); E11/v2 (C13 metadata, C14 disk budget) registered, evidence pending"
+   "status_note": "E11/v2 PASSED SCOPED (independent re-execution, ACCEPT-SCOPED): C1-C13 confidentiality and metadata hold. C14 passed as registered but is NOT a disk limit (C6-ISO-3, high: fast/fallocate/stderr writers exceed the budget); E11/v3 with adversarial C14' must be registered and pass before untrusted learner code runs jailed for long. Runner unversioned (C6-PROC-1)."
   },
   {
    "id": "E12",
