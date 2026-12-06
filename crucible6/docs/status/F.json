@@ -5,7 +5,7 @@
  "branch": "c6/f",
  "worktree": "/workspace/agentrs-wt-c6-f",
  "updated": "2026-12-06",
- "status": "M2_F_DELIVERED_PENDING_CRITERIA_REGISTRATION",
+ "status": "E3_E4_E5_EVIDENCE_COMMITTED_PENDING_REVIEW",
  "code_commit": "the c6/f commit that adds this version of F.json (git log -1 -- crucible6/docs/status/F.json); code measured = that commit",
  "merged_dependencies": [
   "feat/crucible-6-universe @ 8638aeefe (contract v2 adopted, rulings L1-L15)",
@@ -165,5 +165,49 @@
   "pilot": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind pilot --out /tmp/pilot.json",
   "limit": "... -m crucible6.artifacts.trackd --variants limits --kind pilot --out /tmp/limits.json",
   "prototype": "... -m crucible6.artifacts.trackd --backend prototype --kind pilot --out /tmp/proto.json"
+ },
+ "registered_version": "proposed_criteria + evidence_procedure as REGISTERED are the ones in this file at c6/f 6333b4763 (sha256 ba09060f...); later edits below do not change them",
+ "evidence": {
+  "record": "crucible6/evidence/E3E4E5.json (commit bbc486fc7)",
+  "raw": "/workspace/crucible6-runs/acceptance/E3E4E5/20261206T055622Z-c2581a8f9/ (SHA256SUMS)",
+  "code_commit": "c2581a8f9 (clean)",
+  "verdicts": "E3 PASS, E4 PASS, E5 PASS: all 17 registered criteria (E3.1-5, E4.1-4, E5.1-8 incl. the lead's E5.8 excise) hold in 7/7 designed variants; evaluator and in-code checks agree"
+ },
+ "v2_procedure_proposals": [
+  {
+   "id": "P-1",
+   "what": "E3.4 under D6-19: probe the chamber alone with EXCISE (plus unbond for bond-functionality); the registered E3 procedure runs unbond only for the chamber alone"
+  },
+  {
+   "id": "P-2",
+   "what": "excise placebo must be chemically matched: in worlds with ambient chemistry, excising LOOSE matter changes reaction counts at tick 1 (measured: generated seed 0 under calibration K1, loose-matter excise placebo O2 at +1), which invalidates the control. Use a matched inert artifact, else loose cells whose content cannot react at their heat (privileged selection), and run the excise null explicitly"
+  },
+  {
+   "id": "P-3",
+   "what": "Track D controller for generated worlds: fill the chamber with reactants LAST (after the incorporating bond) and build fast, so ambient chemistry cannot drift the design during the 400-1100 construction ticks (cause of 3/8 'built but not functional' generated failures); choose wire/chamber materials not consumed by any reaction applicable at the build site's heat"
+  },
+  {
+   "id": "P-4",
+   "what": "run the designer per reaction window (best layout for each excitation-sensitive reaction) instead of one layout per world"
+  }
+ ],
+ "e5g_calibration_proposals": {
+  "target": "D6-19 E5g: >= 50% of admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D construction under the excise probe",
+  "method": "estimate only: post-hoc transforms of (rx_activation, rx_ex_drop, sun) applied to admitted default-chemistry v2 worlds (24x32, rock 0) BEFORE the 300-tick warm-up, then the unchanged Track D sweep (heat-window layout, relaxed designer). Re-admission not run; n = 8 seeds per arm (wide uncertainty). Raw: /workspace/crucible6-runs/research/F-E5g-calibration/20261206-cbbc486fc7/ (SHA256SUMS)",
+  "measured": {
+   "default": "excise-functional construction 1/8 (built 5/8); heat field: median over worlds q25 = 0, median 21, q95 156; sunny median 126, dark median 0; 18% of reactions have activation <= 10",
+   "A_activation_max_256 (config only: ChemistryBudget.activation_max=256; ex_drop already drawn in [1, activation_max])": "4/8 (built 5/8)",
+   "K2_two_class (ex-sensitive reactions: activation U[200,260], excited activation act-drop U[40,100]; other reactions unchanged)": "6/8 (built 6/8; 5/8 with >= 4 excitation-gated reactions over idle)",
+   "K1 = K2 + sun floor 1": "4/8 by the current loose-matter excise placebo (built 7/8, unbond-functional 7/7 built); the floor makes ambient chemistry busy everywhere so the loose placebo fails (P-2)",
+   "K3 sun floor only": "0/8 (no cold cells left: every reaction runs at ambient)",
+   "gated-reaction availability (48 default worlds, window metric)": "default 39/48 worlds have a reaction whose ambient-blocked/excited-unblocked window covers 2 adjacent cells; A 47/48; K2-like 48/48"
+  },
+  "proposals_for_CD": [
+   "G1 (primary): two activation classes for v2 worlds. Reactions drawn ex-sensitive (p_ex_sensitive) get rx_activation in a GATED range above the lit ambient heat scale (~64*(sun_max+1) for rad_shift 6; measured K2: [200, 260]) and rx_ex_drop = activation - U[excited_lo, excited_hi] (K2: [40, 100]), so an excited cell at typical lit/gradient heat reacts and an idle one never does. Non-sensitive reactions keep [0, activation_max] (keeps admission (c) and L1 chemistry). New M2Config fields e.g. gated_activation_range, excited_activation_range; this redraws a v1 param for v2 worlds, so it needs a contract-4 amendment (or apply it as an additive v2 offset: rx_activation_v2 = rx_activation + gate_offset for sensitive reactions, drawn in PHASE_M2_REACTIONS, leaving the stored v1 draw intact).",
+   "G2 (config-only fallback): ChemistryBudget.activation_max = 256 for v2 worlds; measured 4/8 (= the 50% target with no margin).",
+   "G3 (admission, report then gate): require >= 1 excitation-gated reaction whose window [max(ex_energy+2, act-drop, -delta_e), act-1] intersects the warmed heat field on >= 2 adjacent cells, and whose reactants are not reactants of any reaction applicable at that heat (no ambient consumer); report the fraction of such reactions per world.",
+   "G4: do NOT add a uniform sun floor alone (K3: 0/8); excitation needs warm cells, gating needs activation above them -- cold/dark cells are where default worlds still gate.",
+   "G5: re-measure E5g with re-admission at >= 50 seeds and the P-2 matched placebo before adopting; my n = 8 estimates have wide intervals."
+  ]
  }
 }
