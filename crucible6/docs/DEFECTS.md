@@ -180,7 +180,7 @@ evidence, fix commit and regression test when fixed.
   - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
   - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
 
-### C6-TEST-1 (low, open): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
+### C6-TEST-1 (low, open; EL's fix ab48e321a holds alone and in small parallel groups, but the test still failed once under the full suite at -n 14 on 16 cores - interaction remains): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
 * tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
   likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
