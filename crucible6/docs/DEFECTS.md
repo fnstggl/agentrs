@@ -175,3 +175,18 @@ evidence, fix commit and regression test when fixed.
 * WS-O's earlier suite runs used CPUs 96-99 (not live-CAM cores, but outside its allowance). Fixed in c6/iso4: the
   launcher refuses to pin roles outside its own CPU set; verified by affinity sampling during the lead's suite run.
 
+### C6-ISO-9 (medium, fixed on c6/iso4 except the residuals, pending review): channels between jailed learners and with the host
+* area: isolation (learner-root base tree; seccomp). Found by WS-O while writing E11.C4' (proposed_criteria_v4.1).
+* summary: (1) 6,263 of the 6,264 files of the learner-root base were hard links to the host's own interpreter and
+  site-packages inodes. Lock state, access time (relatime) and page-cache residency were therefore shared with every
+  host process and between learners. (2) mincore (page-cache residency), fadvise DONTNEED (evicting shared pages to
+  reset a bit) and sysinfo (host-wide task count, free RAM) were allowed. With the jail disabled, each of these
+  decodes 32/32 bits between two learners.
+* fix: the base's files are private inodes (reflink clone, or a copy), with access times frozen at January 2038.
+  Learners are refused mincore and sysinfo; fadvise64 and madvise COLD/PAGEOUT are no-ops. Jailed, every closed
+  channel shows a constant observation (test_iso_channels.py). C12 is unchanged.
+* residual (open; measured; E11.C4' records them):
+  - page-cache read timing between learners, which still share the base's read-only inodes: BER 0 at 0.5 ms slots,
+    >= 2,000 bits/s. Closed by per-learner reflink trees at about 650 MB of disk quota and +0.2 s per learner.
+  - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
+  - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.

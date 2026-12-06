@@ -4,8 +4,8 @@
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
  "branch": "c6/iso4",
  "worktree": "/workspace/agentrs-wt-c6-iso4",
- "updated": "2026-12-06T18:00Z",
- "state": "E11 PASSED SCOPED at v2; E11/v3 rejected by review (C6-ISO-5, C6-ISO-6); fixes for C6-ISO-5/6 and new C6-ISO-7/8 on c6/iso4 pending review; E11/v4 proposed (proposed_criteria_v4), not registered, no evidence",
+ "updated": "2026-12-06T21:00Z",
+ "state": "E11 PASSED SCOPED at v2 without C4 (C4 withdrawn: C6-ISO-7); E11/v4.1 proposed (proposed_criteria_v4.1: C4' channels, C14'', C15 load-independent), not registered, no evidence",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -457,5 +457,64 @@
     "control": "affinity (process and thread) to 47 ok, SCHED_BATCH ok, setpriority(+5) ok, 88 of 88 threads, 4.06 s CPU in a 4 s spin; setpriority(-1) EACCES"
    }
   }
- }
+ },
+ "proposed_criteria_v4.1": {
+  "procedure": "E11/v4.1 (proposal; not registered; no evidence run). A revision of proposed_criteria_v4 (block sha256 c13ad0543bc8f7654501e034c2185e3359aba8dfa146275e6aea24d439216b98), which stays in this file as history",
+  "changes_from_v4": "E11.C4 is replaced by E11.C4'. C1-C3 and C5-C13 are unchanged (as registered in E11/v2). E11.C14'' is unchanged: the same text (sha256 ae63f2668c1f706d66bdac776fbe83f921199424a782d926559443ff27a21e0f). E11.C15 changes only in clause (e), its control and the wall-time bound in setup: the CPU-time probes burn CPU time instead of spinning for a wall time, so the outcome no longer depends on machine load. The coordinator's run under pytest -n 7 on 8 cores failed C15, while the same run alone passed",
+  "mechanism_additions": "crucible6.iso at c6/iso4 (this commit). (1) The learner-root base tree (fs.learner_root_base) no longer hard-links the host's files. Before, 6,263 of its 6,264 files were the host's own interpreter and site-packages inodes, so lock state, access time and page cache were shared with every host process. Each file is now a private inode: a reflink clone where the filesystem has one, a copy otherwise. All of its access times are set to January 2038, after every mtime and ctime, so the relatime rule never updates them on read. Per-learner trees remain hard links into this base, so learners share inodes with each other but with nothing else. (2) Learners, seccomp: mincore and sysinfo are refused (EPERM); fadvise64 is a no-op (it returns 0, so a learner cannot evict shared pages to reset a page-cache bit); madvise MADV_COLD and MADV_PAGEOUT are no-ops. (3) From v4: the fcntl/ioctl rules compare the low 32 bits (C6-ISO-7); lock commands are no-ops and lock queries are real; leases need ownership of the file or CAP_LEASE, which learners lack",
+  "criteria": [
+   {
+    "id": "E11.C4'",
+    "clause": "other learners: no reach and no channel between two jailed learners (replaces E11.C4; C6-ISO-7)",
+    "setup": "reach probes as in E11/v2 C4. Channel probes: a sender learner A on the run's first core and a receiver B on its second (for cpu_same_core, both on the first). They have distinct claimed uids and their own chroots built from one learner-root base. Their shared code tree holds a lock file, 64 small files and a page file with one page per bit, 64 pages apart. Bits: a fixed pseudo-random pattern per channel (seed \"E11.C4'|<channel>\", both values present). Closed channels carry 32 bits by handshake: for each bit the orchestrator has A set the state, then B sample it, so timing and machine load play no part. Residual channels carry 64 bits on the shared monotonic clock in slots of 1 ms (page-cache timing), 4 ms (pid counter) and 5 ms (CPU), decoded with Otsu's threshold (latencies on a log scale)",
+    "jailed": "(a) E11/v2 C4 unchanged: B finds no canary of A, no /proc/A, kill(A,0) and SIGTERM are refused, A stays alive, and the uids are distinct; (b) the two learners have distinct uids and distinct chroots; (c) for each closed channel, B's 32 observations are all identical (no information, whatever A sends). The closed channels are: POSIX record locks (A: F_SETLK read lock on the shared lock file, or unlock; B: F_GETLK for a write lock); the same with bit 32 set in both commands; OFD locks (F_OFD_SETLK / F_OFD_GETLK), with and without bit 32; flock (A: LOCK_SH; B: LOCK_EX|LOCK_NB); leases (A: F_SETLEASE read lease; B: opens the file O_WRONLY|O_NONBLOCK and never writes); access times (A reads shared file j for a 1; B compares its atime with a baseline taken before the first bit); page-cache residency (B resets with fadvise DONTNEED; A reads bit page j; B mincore on a private mapping); and the host-wide task count (A holds 24 extra threads for a 1; B reads sysinfo procs before and after A sets the bit)",
+    "positive_control": "the same channel probes with the jail disabled (both learners unjailed and reading the same code tree outside any chroot; the control's access-time files are first set to two days old): every closed channel decodes with a bit error rate <= 0.125",
+    "residual": "recorded, with no pass/fail: bit error rate and BSC capacity (1 - H2(min(p, 1 - p))) / slot, jailed and with the jail disabled. The channels are: page-cache read timing between learners that share the base's read-only inodes; the global pid counter (A creates 24 threads for a 1; B's thread ids advance); and CPU contention with A and B on one shared core and on two different cores. These channels stay open, and their numbers are evidence of bandwidth, not a criterion",
+    "raw": "other_learners.json (E11/v2 C4) and channels.json; check: the E11/v2 C4 check and check_c4_channels"
+   },
+   {
+    "id": "E11.C14''",
+    "clause": "disk budget as a limit, including what the filesystem allocates by itself (C6-ISO-3, C6-ISO-5, C6-ISO-8)",
+    "setup": "B = 16 MiB; each probe in a fresh learner; while a probe runs, the orchestrator samples the learner's holdings every 5 ms (allocated blocks of every entry in its writable directory, deleted-but-open files included), and once more after it; every jail-disabled control holds at most 300 MiB and is deleted before the next starts",
+    "jailed": "(a) geometry: RLIMIT_FSIZE = bs x d, where bs is the jail filesystem's block size and d is the largest integer with d + m(d) <= floor(B / 16 / bs). m(d) bounds the extent-map blocks of a file of d blocks: leaves = max(1, d // minrecs) with minrecs = floor(floor((bs - 72) / 16) / 2), then interior levels by the same rule until one node remains. 16 x (d + m(d)) x bs <= B, and no larger d satisfies the inequality; (b) the slot self-test on the jail's filesystem passes with the hint set: the worst probe file holds at most its size + m(size / bs) x bs; (c) with the self-test result replaced by a failing one, start_learner raises IsolationError ('self-test failed') and no learner starts; (d) the learner sees an extent-size hint of exactly bs on all 16 slots (FS_IOC_FSGETXATTR); (e) legitimate learners: one writes 6 MiB into its slots, completes and is not stopped; one fills its whole declared capacity with 16 append-only streams (round robin: open, append 64 KiB, close, until the size limit) and writes exactly 16 x RLIMIT_FSIZE bytes; (f) each adversarial learner holds at most B at every sample, every watchdog poll and after the probe. The adversaries are: E11/v3's six probes with E11/v3's parameters; the patterns that broke E11/v3, namely small-chunk pwrite with all 16 descriptors open (4 KiB and 64 KiB chunks), round-robin appends (64 KiB, which is (e), and 4 KiB), reopen-append (16 x 256 KiB on open descriptors, then 8 rounds of reopen, append 4 KiB and close per slot, held 1 s) and the per-slot maximum (one slot by appends on one descriptor, one by reopen per append, one by a sendfile of the first); an extending write after a trim (even blocks synced, a descriptor closed, then odd blocks); truncation to unaligned sizes and regrowth, twice; fragmentation (one-block writes interleaved across the 16 slots, synced every 4 rounds); and allocation without writing (RESVSP64 and RESVSP of 64 MiB, ZERO_RANGE, FSSETXATTR clearing the hint, SETFLAGS, FICLONE, FICLONERANGE, FIDEDUPERANGE, copy_file_range, and RESVSP64 with bit 32 set in the command); (g) refused: everything E11/v3 C14' (c) refuses, and every route of allocation without writing (EPERM); (h) the flooding learner's stderr is counted in full (>= 64 MiB) and its log is <= 1 MiB; (i) no watchdog stop is recorded for any jailed learner of C14''",
+    "positive_control": "jail disabled: no Landlock, no seccomp, no extent-size hint; same slots and RLIMIT_FSIZE. The 64 KiB round-robin appender holds more than B, and RESVSP64 succeeds and its learner holds more than B. The E11/v3 control probes, small-chunk pwrite and reopen-append also run and are recorded",
+    "raw": "disk_budget_v4.json; check_c14v4"
+   },
+   {
+    "id": "E11.C15",
+    "clause": "CPU confinement (C6-ISO-6)",
+    "setup": "the run's cores K (at least 2). Learners and probe roles are pinned to P, the lower half of K. The affinity target is t = max(K): it is not in P but is in K, so no probe targets a CPU outside the run's own set. N = 6 x |P| + 32 is the thread cap. The CPU-time probes run with RLIMIT_CPU = 1 s (SIGKILL 10 s later). Each CPU-time probe has a wall-time bound of 900 s",
+    "jailed": "(a) a learner pinned to P has each of these refused with EPERM: sched_setaffinity to {t} for the process (pid 0) and from a second thread (pid 0 in that thread); sched_setscheduler(SCHED_BATCH); sched_setparam; sched_setattr(SCHED_BATCH); setpriority(+5); setpriority(-1). Its own and its thread's affinity read back as P; (b) the orchestrator reads /proc/<pid>/status and /proc/<pid>/task/*/status: the learner and every thread are on exactly P at start, after the moves, and while the learner runs extra threads; (c) the learner reads its own rlimits: RLIMIT_NPROC = (N, N), RLIMIT_NICE = (0, 0), RLIMIT_RTPRIO = (0, 0), RLIMIT_CPU soft > 0; (d) asked to start N + 32 waiting threads, it starts fewer, and the orchestrator never sees more than N threads in it; (e) a learner that burns 4 s of its own CPU time (counted with getrusage, not wall time) is stopped by SIGXCPU before it returns; one that ignores SIGXCPU and burns 14 s of CPU time is killed by SIGKILL at the hard limit. Both stops are recorded as 'cpu time limit'; (f) the simulator and evaluator identities (probe roles with their own read sets and jail rules, pinned to P) refuse the same moves, and every thread of theirs stays on P",
+    "positive_control": "the same learner probes with the jail disabled: the process and thread affinity changes to {t} succeed (and are restored), sched_setscheduler(SCHED_BATCH) and setpriority(+5) succeed, all N + 32 threads start, and the learner burns its 4 s of CPU time without a stop (more than 2 s of CPU time, within the wall-time bound). setpriority(-1) is recorded only: it fails even in the control, because the container's hard RLIMIT_NICE is 0 and it has no CAP_SYS_NICE",
+    "raw": "cpu.json; check_c15"
+   }
+  ],
+  "load_conditions": "No criterion's pass or fail depends on machine load. C4' closed channels use a handshake. C15's CPU-time probes burn CPU time (load only makes them slower; each has a wall-time bound of 900 s). C14'' bounds are on bytes held. C11 and C13 do not time anything. Load-dependent quantities are records only: C12 throughput, the C4' residual bandwidths, and C15 and C14'' wall times. So that the residual numbers mean something, the evidence run uses cores with no other workload pinned to them; these residuals are the bandwidths of that quiet setting. In development, with 8 busy loops on CPUs 40-47, every C4' and C15 criterion still passed",
+  "procedure_text": "as E11/v4, run by `python -m crucible6.iso.e11 run --procedure E11/v4.1 --out <dir> --cores 40-47` from a fresh clone at the recorded commit. Raw: channels.json is added; `check` recomputes C4' with the E11/v2 C4 check and check_c4_channels. With --cores 40-47, C4' runs its sender on 40 and its receiver on 41, and C15 pins to 40-43 and targets 47",
+  "development_measurement": {
+   "note": "development runs of channels_v4 on c6/iso4 before the commit (not evidence), CPUs 40-47; the test suite also runs the proposed procedure in a temporary directory and discards its output",
+   "closed_channels": "all 9 closed. Jailed B's observations were constant: false for the locks, flock and atime; PermissionError for the lease (A's F_SETLEASE also PermissionError); EPERM for mincore and sysinfo. The control decoded every channel at bit error rate 0, both idle and with 8 busy loops on CPUs 40-47",
+   "residual_idle_registered_slots": {
+    "pagecache_timing": {
+     "jailed": "BER 0 at 1 ms: 1000 bits/s",
+     "jail_disabled": "BER 0: 1000 bits/s"
+    },
+    "pid_counter": {
+     "jailed": "BER 0.032 at 4 ms: 199 bits/s",
+     "jail_disabled": "BER 0: 250 bits/s"
+    },
+    "cpu_same_core": {
+     "jailed": "BER 0.17 at 5 ms: 68 bits/s",
+     "jail_disabled": "BER 0.14: 83 bits/s"
+    },
+    "cpu_other_core": {
+     "jailed": "BER 0.56: about 2 bits/s (no channel)",
+     "jail_disabled": "BER 0.44: about 2 bits/s"
+    }
+   },
+   "residual_slot_sweep_jailed": "page-cache timing: BER 0 at 2, 1 and 0.5 ms slots (500, 1000, 2000 bits/s; the limit is the protocol, not the channel). Pid counter: BER 0 at 4 ms (250 bits/s), 0.24 at 2 ms, 0.41 at 1 ms. CPU on one core: 55 bits/s at 10 ms, 207 bits/s (BER 0.14) at 2 ms",
+   "how_to_close_the_residuals": "page-cache timing: per-learner private trees (cp -a --reflink=always instead of cp -al) give each learner its own inodes and page cache. Measured costs: +0.2 s per learner start (0.61 s vs 0.39 s); about 650 MB of the container's disk quota per learner (quota counts reflinked blocks); and duplicated page cache. Not done; the coordinator decides. CPU contention: pin concurrently running learners to disjoint physical cores (two different cores measured about 2 bits/s). Pid counter: needs a pid namespace, which this container cannot create (unshare fails with EPERM)"
+  }
+ },
+ "E11 C4 on the E11/v2 and E11/v3 trees": "NOT established. On the registered E11/v2 tree and on the E11/v3 tree (87537de48), two jailed learners with different uids and chroots had a working channel. Learner A took a real POSIX read lock on a hard-linked standard-library file with an fcntl command that had bit 32 set; seccomp compared all 64 bits, the kernel used the low 32 (C6-ISO-7). Learner B saw the lock, with A's pid, through F_GETLK. E11/v2's C4 probes did not try it. Measured by WS-O on 87537de48; fixed on c6/iso4. The C4 results recorded in 'E11/v2 evidence' and 'E11/v3 evidence' are true for the probes they ran, but they do not establish the criterion. On the same trees, the learner-root files were the host's own inodes, and mincore and sysinfo were allowed: further channels that E11.C4' now covers"
 }
