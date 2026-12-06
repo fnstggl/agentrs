@@ -346,7 +346,7 @@
    "id": "L1-A2-ppo_rnn-viability-rescore-v1",
    "acceptance": "L1",
    "track": "A",
-   "status": "REGISTERED (sealed set commitment PENDING: minted after L1-A training ends; nothing scored)",
+   "status": "REGISTERED; sealed set minted (commitment recorded); scoring not yet run",
    "supersedes_for_acceptance": "L1-A-ppo_rnn-viability-v1",
    "reason": "L1-A COMPROMISED before any sealed result was read (M1_REVIEW R-L1-1 gameable gross energy metric, R-L1-3 broken seal, R-L1-2 weak rule). L1-A2 re-scores the SAME trained checkpoints (no retraining) and the controls on a FRESH sealed set with corrected metrics and a stricter rule.",
    "hypothesis": "A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or language, trained only from its own experience of the declared viability signal in generated admitted worlds (the L1-A training runs, unchanged), acquires elementary control: on FRESH sealed evaluation worlds never used in training it acquires more NET chemical energy per agent-episode than each of uniform random, its own frozen initialisation and WAIT-only by at least 25 energy units, AND survives longer than WAIT-only (the inaction baseline, exactly E0/basal = 300 ticks) by at least 10 ticks, with learner-seed variation counted.",
@@ -438,7 +438,7 @@
      "salt": "FRESH secrets.token_hex(32) minted by the evaluator procedure scripts/l1a2_seal.py, stored only in /root/.crucible6_sealed/l1a2/salt (dir 0700, files 0600); never in any environment variable and never present in any training process (sealing refuses while l1_run.py processes are alive or when a *SALT* environment variable is set); L1-A's salt and seed rule are not reused",
      "disjointness": "requested and walked seeds checked against the 512 training seeds (rule), the pilot validation and public-default sets, and every pool manifest in the shared cache /workspace/crucible6-runs/pools (incl. the compromised L1-A sealed set); counts only",
      "storage": "sealed pool generated with cache_dir=None and stored only in /root/.crucible6_sealed/l1a2; never in /workspace/crucible6-runs/pools or any shared cache",
-     "sha256_commitment": "PENDING: minted by scripts/l1a2_seal.py after registration and after L1-A training has finished; the lead records it here (amendment) BEFORE scripts/l1a2_score.py runs",
+     "sha256_commitment": "66d623ca2c861704b1d715ad6f42c9301fd487ebd775970b48794e4dfd803b6a",
      "commitment_format": "sha256(json.dumps(list of the N sealed seeds in derivation order)) (L1-A format)"
     },
     "eval_episodes_per_world": 2,
@@ -650,7 +650,15 @@
    "lead_notes": [
     "Registered before any sealing or scoring. Evidence on 128 TRAINING worlds only: the L1-A rule passes both reviewer reflex policies, the L1-A2 rule fails them and WAIT-only; a privileged Track D controller passes (so the rule is attainable by genuine acquisition).",
     "The trained checkpoints were produced by L1-A (registered 95f6d522f); training is not repeated. Plain-PPO pilots on validation worlds acquired no net chemical energy, so the expected outcome is FAIL; the experiment is run because negative results are informative and the rule must be applied as registered."
-   ]
+   ],
+   "sealed_set_receipt": {
+    "minted_at": "2026-12-06T07:20:28+00:00",
+    "pool_sha256": "30fd4ddc95974337d4da737b7b34370bf00d7fbfd3f3351be8dcbe1c1682a60f",
+    "n_worlds": 256,
+    "overlap_with_training_pilot_validation_and_shared_cache": 0,
+    "minted_after_training_finished": true,
+    "recorded_at": "2026-12-06T07:20:45+00:00"
+   }
   }
  ]
 }
