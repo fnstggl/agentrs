@@ -323,26 +323,32 @@ def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
 
 def _fns(cfg):
     """(step_internal, to_internal, from_internal) for the world's schema version; static, so v1 worlds trace exactly
-    the v1 program (contract v2 section 0: m2 = None is a v1 world)."""
-    if getattr(cfg, "m2", None) is None:
+    the v1 program (contract v2 section 0: m2 = None is a v1 world) and v2 worlds the v2 program (v3 section 0)."""
+    if getattr(cfg, "m2", None) is None and getattr(cfg, "m3", None) is None:
         return _step_internal, _to_internal, _from_internal
     from . import core_v2
     core_v2.check_supported(cfg)
     return core_v2._step_internal_v2, core_v2.to_internal, core_v2.from_internal
 
 
-def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
+def _call(stepi, cfg, p, s, a, u):
+    """utter (contract v3 parallel channel) is passed only when given, so v1/v2 calls are unchanged."""
+    return stepi(cfg, p, s, a) if u is None else stepi(cfg, p, s, a, u)
+
+
+def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions, utter=None):
     """One tick of one world on the schema layout."""
     stepi, to_i, from_i = _fns(cfg)
-    out, ev = stepi(cfg, p, to_i(s), actions)
+    out, ev = _call(stepi, cfg, p, to_i(s), actions, utter)
     return from_i(out), ev
 
 
 # ---------------------------------------------------------------- public, jit-compiled entry points
 @functools.partial(jax.jit, static_argnums=0)
-def step(cfg: WorldConfig, params: dict, state: dict, actions):
-    """One tick of one world: (state, events). `cfg` is static; params in the jaxb layout (layout.to_jax)."""
-    return _step_impl(cfg, params, state, actions)
+def step(cfg: WorldConfig, params: dict, state: dict, actions, utter=None):
+    """One tick of one world: (state, events). `cfg` is static; params in the jaxb layout (layout.to_jax).
+    utter: contract v3 parallel channel, int32[A, B] (None = silent); None for v1/v2 worlds."""
+    return _step_impl(cfg, params, state, actions, utter)
 
 
 AUTO_CHUNK_WORLDS = 4          # chunk="auto", when it chunks: worlds per sequential group (measured best, run3)
@@ -391,53 +397,66 @@ def _merge(tree, axis: int = 0):
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("chunk",))
-def batch_step(cfg: WorldConfig, params: dict, state: dict, actions, chunk="auto"):
-    """One tick of B worlds: every params/state field and `actions` carry a leading world axis of length B.
+def batch_step(cfg: WorldConfig, params: dict, state: dict, actions, utter=None, chunk="auto"):
+    """One tick of B worlds: every params/state field, `actions` (and `utter` [B, A, Bw] for v3 parallel-channel
+    worlds) carry a leading world axis of length B.
     chunk: process the worlds in sequential groups of `chunk` (largest divisor of B not above it; "auto" = by grid
     size; None = all at once), each group vmapped; identical results, better cache locality for large B."""
-    vstep = jax.vmap(lambda p, s, a: _step_impl(cfg, p, s, a))
+    if utter is None:
+        vstep = jax.vmap(lambda p, s, a: _step_impl(cfg, p, s, a))
+        args = (params, state, actions)
+    else:
+        vstep = jax.vmap(lambda p, s, a, u: _step_impl(cfg, p, s, a, u))
+        args = (params, state, actions, utter)
     B = actions.shape[0]
     c = _chunk_size(B, chunk, cfg)
     if c == B:
-        return vstep(params, state, actions)
-    out = lax.map(lambda args: vstep(*args), _split((params, state, actions), c))
+        return vstep(*args)
+    out = lax.map(lambda xs: vstep(*xs), _split(args, c))
     return _merge(out)
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events",))
-def rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True):
-    """T ticks of one world via lax.scan. actions_seq: int32[T, A]. Returns (final state, events stacked [T, ...]
-    or None when keep_events=False)."""
+def rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, utter_seq=None, keep_events: bool = True):
+    """T ticks of one world via lax.scan. actions_seq: int32[T, A] (utter_seq: int32[T, A, Bw] for v3 parallel-channel
+    worlds). Returns (final state, events stacked [T, ...] or None when keep_events=False)."""
     stepi, to_i, from_i = _fns(cfg)
 
-    def body(st, a):
-        st2, ev = stepi(cfg, params, st, a)
+    def body(st, x):
+        a, u = x
+        st2, ev = _call(stepi, cfg, params, st, a, u)
         return st2, (ev if keep_events else None)
-    s_int, evs = lax.scan(body, to_i(state), actions_seq)
+    s_int, evs = lax.scan(body, to_i(state), (actions_seq, utter_seq))
     return from_i(s_int), evs
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events", "chunk"))
-def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True,
+def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, utter_seq=None, keep_events: bool = True,
                   chunk="auto"):
-    """T ticks of B worlds. actions_seq is time-major int32[T, B, A]; events come back as [T, B, ...].
+    """T ticks of B worlds. actions_seq is time-major int32[T, B, A] (utter_seq int32[T, B, A, Bw] for v3
+    parallel-channel worlds); events come back as [T, B, ...].
     chunk: run the whole T-tick rollout for sequential groups of `chunk` worlds (worlds are independent, so the
     result is identical); keeps each group's working set in cache across all T ticks."""
     stepi, to_i, from_i = _fns(cfg)
-    vstep = jax.vmap(lambda p, s, a: stepi(cfg, p, s, a))
+    if utter_seq is None:
+        vstep = jax.vmap(lambda p, s, a: stepi(cfg, p, s, a))
+    else:
+        vstep = jax.vmap(lambda p, s, a, u: stepi(cfg, p, s, a, u))
 
-    def roll(p, st, acts):
-        def body(st, a):
-            st2, ev = vstep(p, st, a)
+    def roll(p, st, acts, utts):
+        def body(st, x):
+            a, u = x
+            st2, ev = vstep(p, st, a) if u is None else vstep(p, st, a, u)
             return st2, (ev if keep_events else None)
-        s_int, evs = lax.scan(body, to_i(st), acts)
+        s_int, evs = lax.scan(body, to_i(st), (acts, utts))
         return from_i(s_int), evs
 
     B = actions_seq.shape[1]
     c = _chunk_size(B, chunk, cfg)
     if c == B:
-        return roll(params, state, actions_seq)
-    s_out, evs = lax.map(lambda args: roll(*args), (_split(params, c), _split(state, c), _split(actions_seq, c, 1)))
+        return roll(params, state, actions_seq, utter_seq)
+    utt = None if utter_seq is None else _split(utter_seq, c, 1)
+    s_out, evs = lax.map(lambda xs: roll(*xs), (_split(params, c), _split(state, c), _split(actions_seq, c, 1), utt))
     s_out = _merge(s_out)
     if evs is not None:
         evs = _merge(evs, axis=1)          # [chunks, T, c, ..] -> [T, B, ..]

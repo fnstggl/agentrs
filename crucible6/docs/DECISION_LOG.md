@@ -227,4 +227,7 @@ channel and vec field) and max |ref - jaxb| <= 1e-6 in every entry. Reason: obse
 XLA may differ by one ulp in log2 (assay) and in divisions by non-powers of two; a rounding difference is not a
 disagreement about the contract. This is the only change to the registered text; it is made before any run and
 before either observation implementation was compared on E7 seeds.
+*Erratum (same day, before any E7 run or observation comparison):* M14 said "if the profile has hear_far"; hear_far
+is the world-level M3Config.hear_far (contract section 2 table). The text now says so; the E7 oracle (c6/n
+12053623a) and jaxb.observe_v3 already use the world-level rule.
 

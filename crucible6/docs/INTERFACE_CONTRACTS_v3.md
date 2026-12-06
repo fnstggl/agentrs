@@ -38,7 +38,10 @@ ablation). The draft text below is binding except where the rulings in section L
 * **M14** (added 2026-12-06, D6-27; WS-M issue M-V3-2) the "window" of 3.6 is the receiver's SENSED window: the
   cells of the V x V window at Chebyshev distance <= r_p of its profile. A heard sender whose cell is not sensed
   (outside V, or inside V beyond r_p, where every channel is 0 and unseen = 1) appears in the `heard_{q}_{b}_{s}`
-  quadrant summary if the profile has hear_far, and is not perceived otherwise. Hearing does not depend on sight.
+  quadrant summary when hear_far is on for the world (M3Config.hear_far, a world setting: "auto" = on iff
+  comm_range > view // 2 or unlimited), and is not perceived otherwise. Hearing does not depend on sight. (Erratum
+  2026-12-06: the first text said "if the profile has hear_far"; hear_far is not a profile field. Meaning unchanged:
+  delivery already requires the receiver's profile to have messages.)
 
 # Crucible 6.0 interface contracts v3: DRAFT (milestone M3: multi-agent learning and communication)
 

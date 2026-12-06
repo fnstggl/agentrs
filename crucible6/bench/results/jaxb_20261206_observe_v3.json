@@ -1,0 +1,268 @@
+{
+ "schema": "crucible6.bench.jaxb_observe_v3/1",
+ "measured_utc": "2026-12-06T11:31:18+00:00",
+ "code_commit_base": "1924c8d07acfd78007161a524c2b794e9ce7a0cc",
+ "code_note": "observe_v3 with occupancy-map lookups (uncommitted working tree at measurement; committed right after)",
+ "workload": "jaxb.observe_v3.observe_batch(agent_major=True) on 64 v3 worlds (32x32, v2 base, default M3Config except comm_range) after 3 ticks of random play; one XLA device on CPUs 88-95; best of 7",
+ "hardware": {
+  "model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "cpus": "88-95",
+  "loadavg": [
+   "57.06",
+   "57.95",
+   "59.31"
+  ]
+ },
+ "rows": [
+  {
+   "n_agents": 4,
+   "B": 64,
+   "comm_range": 3,
+   "grid_shape": [
+    4,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    4,
+    64,
+    69
+   ],
+   "us_per_call": 2553.2,
+   "us_per_world": 39.89,
+   "agent_observations_per_s": 100267.1
+  },
+  {
+   "n_agents": 16,
+   "B": 64,
+   "comm_range": 3,
+   "grid_shape": [
+    16,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    16,
+    64,
+    69
+   ],
+   "us_per_call": 5652.7,
+   "us_per_world": 88.32,
+   "agent_observations_per_s": 181151.8
+  },
+  {
+   "n_agents": 64,
+   "B": 64,
+   "comm_range": 3,
+   "grid_shape": [
+    64,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    64,
+    64,
+    69
+   ],
+   "us_per_call": 27924.3,
+   "us_per_world": 436.32,
+   "agent_observations_per_s": 146682.2
+  },
+  {
+   "devices": 1,
+   "rows": [
+    {
+     "n_agents": 4,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      4,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      4,
+      64,
+      69
+     ],
+     "us_per_call": 2553.2,
+     "us_per_world": 39.89,
+     "agent_observations_per_s": 100267.1
+    },
+    {
+     "n_agents": 16,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      16,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      16,
+      64,
+      69
+     ],
+     "us_per_call": 5652.7,
+     "us_per_world": 88.32,
+     "agent_observations_per_s": 181151.8
+    },
+    {
+     "n_agents": 64,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      64,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      64,
+      64,
+      69
+     ],
+     "us_per_call": 27924.3,
+     "us_per_world": 436.32,
+     "agent_observations_per_s": 146682.2
+    }
+   ]
+  },
+  {
+   "n_agents": 4,
+   "B": 64,
+   "comm_range": -1,
+   "grid_shape": [
+    4,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    4,
+    64,
+    101
+   ],
+   "us_per_call": 4914.7,
+   "us_per_world": 76.79,
+   "agent_observations_per_s": 52088.4
+  },
+  {
+   "n_agents": 16,
+   "B": 64,
+   "comm_range": -1,
+   "grid_shape": [
+    16,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    16,
+    64,
+    101
+   ],
+   "us_per_call": 7409.5,
+   "us_per_world": 115.77,
+   "agent_observations_per_s": 138200.9
+  },
+  {
+   "n_agents": 64,
+   "B": 64,
+   "comm_range": -1,
+   "grid_shape": [
+    64,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    64,
+    64,
+    101
+   ],
+   "us_per_call": 56027.6,
+   "us_per_world": 875.43,
+   "agent_observations_per_s": 73106.8
+  },
+  {
+   "devices": 1,
+   "rows": [
+    {
+     "n_agents": 4,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      4,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      4,
+      64,
+      101
+     ],
+     "us_per_call": 4914.7,
+     "us_per_world": 76.79,
+     "agent_observations_per_s": 52088.4
+    },
+    {
+     "n_agents": 16,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      16,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      16,
+      64,
+      101
+     ],
+     "us_per_call": 7409.5,
+     "us_per_world": 115.77,
+     "agent_observations_per_s": 138200.9
+    },
+    {
+     "n_agents": 64,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      64,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      64,
+      64,
+      101
+     ],
+     "us_per_call": 56027.6,
+     "us_per_world": 875.43,
+     "agent_observations_per_s": 73106.8
+    }
+   ]
+  }
+ ]
+}

@@ -68,3 +68,31 @@ evidence, fix commit and regression test when fixed.
 * O.json promised a quota; only a 1 GiB per-file RLIMIT_FSIZE applies on a shared, ~80%-full disk. Fix: a watchdog
   that measures each learner directory and stops the learner above a configured budget (and/or a loop-mounted quota
   file system if permitted). Required before long autonomous runs. Owner: WS-O.
+
+### C6-SEC-1 (low, FIXED forward): names of host credential files published in E11 review evidence
+* area: evidence hygiene (docs/reviews/m2_e11_evidence/rerun_summary.json, WS-R c6/r bb1fd3597; E11/v1 raw archive
+  /workspace/crucible6-work/e11-evidence/8844d40e5, local only)
+* summary: the E11 C8 probe lists the paths it tried under /root/.secrets; the reviewer's re-run summary committed
+  the three entry FILE NAMES (no contents) to the public repository. One name was not public before (one is a generic
+  credential-file name, one already appears in pre-existing repository code). Reported by WS-O during E11/v2.
+* fix: names replaced by `<redacted-entry-N>` on feat (this commit); published history is not rewritten (no
+  force-push, MASTER_SPEC). E11/v2 raw evidence uses placeholders from the start (O.json deviation 2). Remaining:
+  crucible6.iso.e11 to redact credential paths in every raw output by default; reviewers never commit raw probe
+  path lists. Owner: WS-O. The user was told.
+
+### C6-ISO-3 (high, open): learner disk budget is a periodic detector, not a limit (review M3_E11v2_REVIEW §4)
+* area: isolation (crucible6/iso/quota.py watchdog, learner seccomp, stderr capture)
+* summary: E11/v2 C14 passed as registered, but its "< budget + 8 MiB" bound held only because the registered writers
+  pause and fsync. With a 16 MiB budget: a fast writer was stopped at 79.9 MiB; fallocate reserved 600 MiB within
+  one 50 ms poll; the learner's stderr log is not counted (12 MiB passed). At the default 1 GiB budget a learner
+  could fill the shared disk (which serves live CAM). Owner: WS-O. Fix: deny fallocate in seccomp, RLIMIT_FSIZE <=
+  budget, bounded stderr capture, a provable worst-case bound measured with adversarial probes; E11/v3 C14' to be
+  registered before evidence. Until fixed: no untrusted / adversarial learner code runs jailed for long; Track A
+  learners (our code) only.
+
+### C6-ISO-4 (low, open): learner can count other learner trees (st_nlink) and read host free space (statvfs "/")
+* area: isolation (chroot hard-link read sets). Review M3_E11v2_REVIEW §3. Owner: WS-O (mitigation proposal).
+
+### C6-PROC-1 (medium, open): E11/v2 runner tools/e11v2.py not versioned (only its sha256 in run_meta)
+* fix: commit it into crucible6/ (WS-O, with C6-ISO-3 work) and pin its hash in the manifest.
+
