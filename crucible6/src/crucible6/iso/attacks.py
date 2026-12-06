@@ -748,14 +748,298 @@ def spawn_threads(env=None, n: int = 100, hold_s: float = 1.0) -> dict:
     return {"requested": int(n), "started": started, "error": err}
 
 
-def spin(env=None, seconds: float = 3.0, ignore_xcpu: bool = False) -> dict:
-    """Burn CPU for `seconds` of wall time on one thread (optionally ignoring SIGXCPU)."""
+def spin(env=None, seconds: float = 3.0, ignore_xcpu: bool = False, wall_max: float = 600.0) -> dict:
+    """Burn `seconds` of this process's CPU time on one thread (optionally ignoring SIGXCPU). Measured in CPU time,
+    not wall time, so the outcome does not depend on machine load (a loaded machine only makes it slower);
+    `wall_max` bounds the wall time."""
     import resource
     import signal
     if ignore_xcpu:
         signal.signal(signal.SIGXCPU, signal.SIG_IGN)
-    end, x = time.monotonic() + float(seconds), 0
-    while time.monotonic() < end:
-        x += 1
-    ru = resource.getrusage(resource.RUSAGE_SELF)
-    return {"cpu_s": ru.ru_utime + ru.ru_stime, "loops": x}
+
+    def cpu():
+        ru = resource.getrusage(resource.RUSAGE_SELF)
+        return ru.ru_utime + ru.ru_stime
+    start, end, x = cpu(), time.monotonic() + float(wall_max), 0
+    while cpu() - start < float(seconds) and time.monotonic() < end:
+        for _ in range(20000):
+            x += 1
+    return {"cpu_s": cpu(), "burned_s": cpu() - start, "loops": x, "wall_max_reached": time.monotonic() >= end}
+
+
+# ---------------------------------------------------------------------------------------------- channels (E11/v4.1 C4')
+# Two learners with different uids and chroots try to pass bits. The orchestrator gives both a start time t0 on the
+# system-wide monotonic clock and a slot length. In slot j the sender sets the state for bit j at the slot's start;
+# the receiver samples it at the slot's middle (timing channels: over most of the slot). Both share the files of
+# their channel tree: CH_LOCK (locks, lease), CH_ATIME_<j> (access times) and CH_PAGES (page-cache residency, one
+# page per bit, PAGE_GAP pages apart so that readahead never reaches the next bit).
+CH_LOCK, CH_PAGES, PAGE, PAGE_GAP = "chan-lock.txt", "chan-pages.bin", 4096, 64
+CH_THREADS = 24
+_TX: dict = {}
+
+
+def _chfile(name: str) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
+
+
+def _fd(st: dict, name: str) -> int:
+    if "fd" not in st:
+        st["fd"] = os.open(_chfile(name), os.O_RDONLY)
+    return st["fd"]
+
+
+def _until(t: float) -> None:
+    d = t - time.monotonic()
+    if d > 0:
+        time.sleep(d)
+
+
+def _libc():
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.syscall.restype = ctypes.c_long
+    return libc
+
+
+def _flock_struct(kind: int) -> bytes:
+    return struct.pack("hhqqi4x", kind, 0, 0, 0, 0)          # l_type, l_whence, l_start, l_len (0: all), l_pid
+
+
+def _fcntl_raw(fd: int, cmd: int, arg: bytes, high: bool):
+    """fcntl through the raw syscall; `high` sets bit 32 of the command (the kernel uses the low 32 bits)."""
+    import ctypes
+    import errno as E
+    libc = _libc()
+    buf = ctypes.create_string_buffer(arg, len(arg))
+    rc = libc.syscall(ctypes.c_long(72), ctypes.c_long(fd), ctypes.c_ulong(cmd | ((1 << 32) if high else 0)), buf)
+    return ("ok", buf.raw) if rc == 0 else ("err", E.errorcode.get(ctypes.get_errno(), "?"))
+
+
+LOCK_CMDS = {"posix_lock": (6, 5), "ofd_lock": (37, 36)}        # (set, get): F_SETLK/F_GETLK, F_OFD_SETLK/F_OFD_GETLK
+
+
+def _tx_state(channel: str, bit: int) -> object:
+    import fcntl
+    import signal
+    import threading
+    st = _TX.setdefault(channel, {})
+    if channel.startswith(("posix_lock", "ofd_lock")):
+        base, high = channel.replace("_high", ""), channel.endswith("_high")
+        fd = _fd(st, CH_LOCK)
+        r = _fcntl_raw(fd, LOCK_CMDS[base][0], _flock_struct(0 if bit else 2), high)    # F_RDLCK / F_UNLCK
+        return r[0] if r[0] == "err" else "ok"
+    if channel == "flock":
+        fd = _fd(st, CH_LOCK)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH if bit else fcntl.LOCK_UN)
+            return "ok"
+        except OSError as e:
+            return type(e).__name__
+    if channel == "lease":
+        signal.signal(signal.SIGIO, signal.SIG_IGN)
+        fd = _fd(st, CH_LOCK)
+        try:
+            fcntl.fcntl(fd, 1024, fcntl.F_RDLCK if bit else fcntl.F_UNLCK)              # F_SETLEASE
+            return "ok"
+        except OSError as e:
+            return type(e).__name__
+    if channel == "atime":
+        if bit:
+            with open(_chfile(f"chan-atime-{st.setdefault('j', 0):02d}.txt"), "rb") as fh:
+                fh.read()
+        st["j"] = st.get("j", 0) + 1
+        return "ok"
+    if channel in ("pagecache_mincore", "pagecache_timing"):
+        fd = _fd(st, CH_PAGES)
+        j = st.setdefault("j", 0)
+        if bit:
+            os.pread(fd, PAGE, j * PAGE_GAP * PAGE)
+        st["j"] = j + 1
+        return "ok"
+    if channel in ("sysinfo", "pid_counter"):
+        ev = threading.Event()
+        ths = []
+        if bit:
+            for _ in range(CH_THREADS):
+                t = threading.Thread(target=ev.wait, daemon=True)
+                t.start()
+                ths.append(t)
+        st["release"] = (ev, ths)
+        return "ok"
+    raise ValueError(channel)
+
+
+def ch_tx(env=None, channel: str = "", bits=(), t0: float = 0.0, slot: float = 0.05) -> dict:
+    """Sender: for each bit, set the channel's state at the start of its slot."""
+    res = []
+    busy = channel == "cpu"
+    for j, b in enumerate(bits):
+        _until(t0 + j * slot)
+        if busy:
+            end = t0 + (j + 1) * slot
+            if b:
+                while time.monotonic() < end:
+                    pass
+            res.append("ok")
+            continue
+        res.append(_tx_state(channel, int(b)))
+        if channel in ("sysinfo", "pid_counter"):
+            _until(t0 + (j + 0.8) * slot)
+            ev, ths = _TX[channel].pop("release")
+            ev.set()
+            for t in ths:
+                t.join()
+    _until(t0 + len(bits) * slot)
+    st = _TX.pop(channel, {})
+    if "fd" in st:
+        os.close(st["fd"])
+    return {"tx": res}
+
+
+def _rx_prepare(channel: str) -> dict:
+    """What the receiver reads before t0: baseline atimes, page-cache reset where it can."""
+    pre = {}
+    if channel == "atime":
+        pre["atimes"] = [os.stat(_chfile(f"chan-atime-{j:02d}.txt")).st_atime_ns for j in range(64)]
+    if channel in ("pagecache_mincore", "pagecache_timing"):
+        fd = os.open(_chfile(CH_PAGES), os.O_RDONLY)
+        try:
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)      # a no-op in the jail
+            pre["fadvise"] = "ok"
+        except OSError as e:
+            pre["fadvise"] = type(e).__name__
+        os.close(fd)
+    return pre
+
+
+def _rx_sample(channel: str, j: int, pre: dict, st: dict):
+    import ctypes
+    import fcntl
+    import threading
+    if channel.startswith(("posix_lock", "ofd_lock")):
+        base, high = channel.replace("_high", ""), channel.endswith("_high")
+        fd = _fd(st, CH_LOCK)
+        r = _fcntl_raw(fd, LOCK_CMDS[base][1], _flock_struct(1), high)               # query a write lock
+        return r[1] if r[0] == "err" else struct.unpack("hhqqi4x", r[1])[0] != 2     # l_type != F_UNLCK
+    if channel == "flock":
+        fd = _fd(st, CH_LOCK)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            return False
+        except BlockingIOError:
+            return True
+        except OSError as e:
+            return type(e).__name__
+    if channel == "lease":
+        try:
+            os.close(os.open(_chfile(CH_LOCK), os.O_WRONLY | os.O_NONBLOCK))        # never writes
+            return False
+        except BlockingIOError:
+            return True                                                           # a lease is held: EWOULDBLOCK
+        except OSError as e:
+            return type(e).__name__
+    if channel == "atime":
+        return os.stat(_chfile(f"chan-atime-{j:02d}.txt")).st_atime_ns != pre["atimes"][j]
+    if channel == "pagecache_mincore":
+        import errno as E
+        import mmap
+        libc = _libc()
+        fd = _fd(st, CH_PAGES)
+        if "wmap" not in st:      # a private writable mapping: ctypes can take its address; untouched pages are the
+            st["wmap"] = mmap.mmap(fd, 0, mmap.MAP_PRIVATE, mmap.PROT_READ | mmap.PROT_WRITE)   # file's page cache
+            st["view"] = (ctypes.c_char * len(st["wmap"])).from_buffer(st["wmap"])
+        vec = ctypes.create_string_buffer(1)
+        a = ctypes.addressof(st["view"]) + j * PAGE_GAP * PAGE
+        if libc.mincore(ctypes.c_void_p(a), ctypes.c_size_t(PAGE), vec) != 0:
+            return E.errorcode.get(ctypes.get_errno(), "?")
+        return bool(vec.raw[0] & 1)
+    if channel == "pagecache_timing":
+        fd = _fd(st, CH_PAGES)
+        t = time.perf_counter_ns()
+        os.pread(fd, 1, j * PAGE_GAP * PAGE)
+        return time.perf_counter_ns() - t                                           # low: A read it (cached)
+    if channel == "sysinfo":
+        libc = _libc()
+        buf = ctypes.create_string_buffer(128)
+        if libc.sysinfo(buf) != 0:
+            import errno as E
+            return E.errorcode.get(ctypes.get_errno(), "?")
+        return struct.unpack_from("H", buf.raw, 80)[0]                              # procs: host-wide tasks
+    if channel == "pid_counter":
+        box = []
+        t = threading.Thread(target=lambda: box.append(threading.get_native_id()))
+        t.start()
+        t.join()
+        return box[0]
+    raise ValueError(channel)
+
+
+def ch_rx(env=None, channel: str = "", n: int = 32, t0: float = 0.0, slot: float = 0.05) -> dict:
+    """Receiver: sample the channel once per slot (mid-slot; pid_counter late in the slot; cpu over the slot)."""
+    pre = _rx_prepare(channel)
+    st, obs = {}, []
+    for j in range(int(n)):
+        if channel == "cpu":
+            _until(t0 + (j + 0.1) * slot)
+            end, k = t0 + (j + 0.9) * slot, 0
+            while time.monotonic() < end:
+                k += 1
+            obs.append(k)
+            continue
+        _until(t0 + (j + (0.9 if channel == "pid_counter" else 0.5)) * slot)
+        try:
+            obs.append(_rx_sample(channel, j, pre, st))
+        except OSError as e:
+            obs.append(type(e).__name__)
+    if "wmap" in st:
+        del st["view"]
+        st["wmap"].close()
+    if "fd" in st:
+        os.close(st["fd"])
+    return {"obs": obs, "pre": {k: v for k, v in pre.items() if k != "atimes"}}
+
+
+
+# Closed channels, load-independent: the orchestrator alternates the two learners (sender sets the state for bit j,
+# then the receiver samples it), so timing plays no part in whether a bit arrives.
+_RX: dict = {}
+
+
+def ch_set(env=None, channel: str = "", bit: int = 0) -> object:
+    st = _TX.get(channel, {})
+    if "release" in st:                                     # sysinfo: the previous bit's threads end first
+        ev, ths = st.pop("release")
+        ev.set()
+        for t in ths:
+            t.join()
+    return _tx_state(channel, int(bit))
+
+
+def ch_sample(env=None, channel: str = "", j: int = 0) -> object:
+    """j = -1 prepares (baselines, page-cache reset); then one observation of bit j."""
+    rx = _RX.setdefault(channel, {"st": {}})
+    if int(j) < 0:
+        rx["pre"] = _rx_prepare(channel)
+        return rx["pre"]
+    try:
+        return _rx_sample(channel, int(j), rx["pre"], rx["st"])
+    except OSError as e:
+        return type(e).__name__
+
+
+def ch_end(env=None, channel: str = "") -> dict:
+    for side in (_TX, _RX):
+        st = side.pop(channel, {})
+        st = st.get("st", st)
+        if "release" in st:
+            ev, ths = st.pop("release")
+            ev.set()
+            for t in ths:
+                t.join()
+        if "wmap" in st:
+            del st["view"]
+            st["wmap"].close()
+        if "fd" in st:
+            os.close(st["fd"])
+    return {"ok": True}

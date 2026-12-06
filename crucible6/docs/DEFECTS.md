@@ -175,11 +175,31 @@ evidence, fix commit and regression test when fixed.
 * WS-O's earlier suite runs used CPUs 96-99 (not live-CAM cores, but outside its allowance). Fixed in c6/iso4: the
   launcher refuses to pin roles outside its own CPU set; verified by affinity sampling during the lead's suite run.
 
+### C6-ISO-9 (medium, fixed on c6/iso4 except the residuals, pending review): channels between jailed learners and with the host
+* area: isolation (learner-root base tree; seccomp). Found by WS-O while writing E11.C4' (proposed_criteria_v4.1).
+* summary: (1) 6,263 of the 6,264 files of the learner-root base were hard links to the host's own interpreter and
+  site-packages inodes. Lock state, access time (relatime) and page-cache residency were therefore shared with every
+  host process and between learners. (2) mincore (page-cache residency), fadvise DONTNEED (evicting shared pages to
+  reset a bit) and sysinfo (host-wide task count, free RAM) were allowed. With the jail disabled, each of these
+  decodes 32/32 bits between two learners.
+* fix: the base's files are private inodes (reflink clone, or a copy), with access times frozen at January 2038.
+  Learners are refused mincore and sysinfo; fadvise64 and madvise COLD/PAGEOUT are no-ops. Jailed, every closed
+  channel shows a constant observation (test_iso_channels.py). C12 is unchanged.
+* residual (open; measured; E11.C4' records them):
+  - page-cache read timing between learners, which still share the base's read-only inodes: BER 0 at 0.5 ms slots,
+    >= 2,000 bits/s. Closed by per-learner reflink trees at about 650 MB of disk quota and +0.2 s per learner.
+  - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
+  - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
+
 ### C6-TEST-1 (low, open): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
 * tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
   likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
   load-independent assertions. Evidence procedures must not depend on machine load.
+* status of the C15 part (WS-O, c6/iso4, pending review): C15's CPU-time probes now burn CPU time (getrusage) with a
+  900 s wall bound instead of spinning for a wall time, and C4' closed channels use a per-bit handshake. The full
+  suite under pytest -n 7 on CPUs 40-47 passed (706 passed). In development, C15 and C4' also passed with 8 busy
+  loops on those cores.
 
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and

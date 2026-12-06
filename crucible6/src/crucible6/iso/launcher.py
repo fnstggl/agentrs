@@ -59,8 +59,13 @@ LEARNER_SLOTS = 16                   # files a learner may write: budget = LEARN
 # create unnamed files (O_TMPFILE, `deny_tmpfile`), or store data in extended attributes.
 # copy_file_range reflinks on XFS (shared extents, then copy-on-write outside the slot's extent map; C6-ISO-5).
 # statfs/fstatfs: the host filesystem's size and free space (C6-ISO-4); learners do not need them (C12 unchanged).
+# mincore: page-cache residency of a shared file's pages; sysinfo: host-wide free memory and process count. Both
+# carried bits between two jailed learners (C4'). fadvise (and madvise COLD/PAGEOUT) become no-ops: they would
+# let a learner evict shared pages and so reset a page-cache bit.
 LEARNER_SECCOMP_DENY = ("fallocate", "openat2", "setxattr", "lsetxattr", "fsetxattr", "removexattr", "lremovexattr",
-                        "fremovexattr", "copy_file_range", "statfs", "fstatfs")
+                        "fremovexattr", "copy_file_range", "statfs", "fstatfs", "mincore", "sysinfo")
+LEARNER_SECCOMP_NOOP = ("fadvise64",)
+LEARNER_MADVISE_NOOP = (20, 21)      # MADV_COLD, MADV_PAGEOUT
 ROLE_CPU_SECONDS_PER_CORE = 24 * 3600   # default RLIMIT_CPU of a jailed role: a day of every core it is pinned to
 CPU_GRACE_S = 10                     # SIGXCPU at the limit, SIGKILL this much CPU time later
 
@@ -211,7 +216,8 @@ class Role:
                     cfg.update(ro=[chroot], exec=[chroot + p for p in [py] + fs.loaders()], chroot=chroot)
                 cfg["cpu_lock"] = True       # pinned below, before the jail: no affinity/priority change (C6-ISO-6)
                 if slots:
-                    cfg.update(rw_fixed=True, deny_tmpfile=True, seccomp_deny=list(LEARNER_SECCOMP_DENY))
+                    cfg.update(rw_fixed=True, deny_tmpfile=True, seccomp_deny=list(LEARNER_SECCOMP_DENY),
+                               seccomp_noop=list(LEARNER_SECCOMP_NOOP), madvise_noop=list(LEARNER_MADVISE_NOOP))
                 self.cfg_path = fs.write_cfg(cfg, cluster.run_dir)
                 argv = [sys.executable, "-I", "-S", "-B", JAIL, self.cfg_path] + argv
             self.err_path = os.path.join(cluster.run_dir, f"{role}-{os.path.basename(self.work)}.stderr")

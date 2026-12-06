@@ -67,7 +67,7 @@ def test_a_role_ignoring_sigxcpu_is_killed_at_the_hard_limit():
     with Cluster(cores=CORES[:2]) as c:
         h = c.start_learner(code_dirs=[attack_dir()], cpu_seconds=1)
         with pytest.raises(launcher.RoleError, match="cpu time limit"):
-            h.call("c6attack:spin", {"seconds": 1 + launcher.CPU_GRACE_S + 5, "ignore_xcpu": True}, timeout=120)
+            h.call("c6attack:spin", {"seconds": 1 + launcher.CPU_GRACE_S + 5, "ignore_xcpu": True}, timeout=960)
         assert h.stopped["reason"] == "cpu time limit" and "SIGKILL" in h.stopped["detail"]
 
 

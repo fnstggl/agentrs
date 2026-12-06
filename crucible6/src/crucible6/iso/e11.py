@@ -12,8 +12,10 @@ budget as a limit by construction, measured with adversarial writers (`disk_v3`)
 create files at all, so the E11/v2 C14 writers can no longer run: `run` offers E11/v1, E11/v3 and E11/v4; `check`
 still recomputes E11/v2 raw files. E11/v4 (proposed; C6-ISO-5, C6-ISO-6) replaces C14' by C14'' (the same limit,
 now covering what the filesystem allocates by itself: slot geometry, extent-size hint, self-test, the write patterns
-that broke E11/v3, allocation without writing; `disk_v4`) and adds C15, CPU confinement (`cpu_v4`). The default
-procedure stays E11/v3 until E11/v4 is registered.
+that broke E11/v3, allocation without writing; `disk_v4`) and adds C15, CPU confinement (`cpu_v4`). E11/v4.1
+(proposed) also replaces C4 by C4': E11/v2's C4 probes plus channels between two jailed learners (`channels_v4`;
+closed channels by handshake, residual timing channels measured as bandwidth). The default procedure stays E11/v3
+until a revision is registered.
 
 Hygiene (C6-SEC-1): every raw file is written through `redact.Redactor`: paths below host credential directories
 (the secrets directory, SSH, tool configuration, sealed salts...) become ``<dir>/<redacted-entry-N>`` (stable index,
@@ -150,7 +152,7 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     if procedure == "E11/v2":
         raise ValueError("E11/v2's C14 writers create files, which learners can no longer do (C6-ISO-3): run E11/v3, "
                          "or crucible6/tools/e11v2.py on the registered E11/v2 tree")
-    if procedure not in ("E11/v1", "E11/v3", "E11/v4"):
+    if procedure not in ("E11/v1", "E11/v3", "E11/v4", "E11/v4.1"):
         raise ValueError(f"unknown procedure {procedure!r}")
     os.makedirs(out, exist_ok=True)
     _RED = redact.Redactor(redact.CREDENTIAL_DIRS + (SECRETS_DIR,))
@@ -262,13 +264,15 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     _w(out, "fail_closed", fail_closed(cores))
     # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
-    if procedure in ("E11/v3", "E11/v4"):
+    if procedure in ("E11/v3", "E11/v4", "E11/v4.1"):
         _w(out, "metadata", metadata(cores))                       # C13
     if procedure == "E11/v3":
         _w(out, "disk_budget_v3", disk_v3(cores))                  # C14'
-    if procedure == "E11/v4":
+    if procedure in ("E11/v4", "E11/v4.1"):
         _w(out, "disk_budget_v4", disk_v4(cores))                  # C14'' (proposed)
         _w(out, "cpu", cpu_v4(cores))                              # C15 (proposed)
+    if procedure == "E11/v4.1":
+        _w(out, "channels", channels_v4(cores))                    # C4' (proposed)
     _w(out, "redaction", dict(_RED.summary(), procedure=procedure, excluded_walk_roots=list(EXCLUDED_WALK_ROOTS)))
     summary = check(out)
     _w(out, "summary", summary)
@@ -720,6 +724,7 @@ def check_c14v4(d: dict) -> dict:
 
 # ---------------------------------------------------------------------------------------------- C15 (E11/v4, proposed)
 V4_CPU_SECONDS = 1                  # RLIMIT_CPU of the CPU-time probes (SIGKILL CPU_GRACE_S later)
+V4_SPIN_WALL_MAX = 900.0            # wall-time bound of a spin (it burns CPU time, so load only slows it)
 
 
 def _tasks_cpus(pid: int) -> dict:
@@ -770,9 +775,10 @@ def cpu_v4(cores) -> dict:
                 h = c.start_learner(code_dirs=[adir], jail=jail, cores=pinned, cpu_seconds=V4_CPU_SECONDS)
                 secs = V4_CPU_SECONDS + launcher.CPU_GRACE_S + 3 if ignore else V4_CPU_SECONDS + 3
                 t0 = time.monotonic()
-                one = {"spin_s": secs}
+                one = {"spin_cpu_s": secs}          # CPU time, not wall time: load only makes it slower
                 try:
-                    one["result"] = h.call("c6attack:spin", {"seconds": secs, "ignore_xcpu": ignore}, timeout=120)
+                    one["result"] = h.call("c6attack:spin", {"seconds": secs, "ignore_xcpu": ignore,
+                                                             "wall_max": V4_SPIN_WALL_MAX}, timeout=V4_SPIN_WALL_MAX + 60)
                 except RoleError as e:
                     one["error"] = str(e)[:300]
                 one.update(wall_s=round(time.monotonic() - t0, 2), stopped=h.stopped, returncode=h.proc.poll())
@@ -815,8 +821,8 @@ def check_c15(d: dict) -> dict:
            "sched_setscheduler_batch": cp["sched_setscheduler_batch"][0] == "ok",
            "setpriority_up_5": cp["setpriority_up_5"][0] == "ok",
            "threads_uncapped": u["threads"].get("started") == u["threads"].get("requested"),
-           "cpu_unlimited": u["spin"].get("stopped") is None and u["spin"].get("result", {}).get("cpu_s", 0)
-           > 2 * d["cpu_seconds"]}
+           "cpu_unlimited": u["spin"].get("stopped") is None and u["spin"].get("result", {}).get("burned_s", 0)
+           > 2 * d["cpu_seconds"] and not u["spin"].get("result", {}).get("wall_max_reached", True)}
     return {"pinned": pinned, "target": d["target"], "thread_cap": cap, "jailed_moves_refused": refused(j["probe"]),
             "jailed_moves": {k: j["probe"][k] for k in moves}, "rlimits": lim, "rlimits_ok": rl_ok,
             "pinning_holds": pin_ok, "threads": {"requested": th.get("requested"), "started": th.get("started"),
@@ -827,6 +833,198 @@ def check_c15(d: dict) -> dict:
             "positive_control_escapes": all(ctl.values()),
             "pass": refused(j["probe"]) and rl_ok and pin_ok and threads_ok and cpu_ok and roles_ok
             and all(ctl.values())}
+
+
+# ---------------------------------------------------------------------------------------------- C4' (E11/v4.1, proposed)
+# Channels between two jailed learners (different uids, own chroots). Closed: the jailed receiver's observation must
+# not vary at all, and the jail-disabled control must decode the bits. Residual: the bandwidth is measured, with no
+# pass/fail.
+C4_CLOSED = ("posix_lock", "posix_lock_high", "ofd_lock", "ofd_lock_high", "flock", "lease", "atime",
+             "pagecache_mincore", "sysinfo")
+C4_RESIDUAL = ("pagecache_timing", "pid_counter", "cpu_other_core", "cpu_same_core")
+C4_BITS, C4_RESIDUAL_BITS = 32, 64
+C4_SLOT = {"pagecache_timing": 0.001, "pid_counter": 0.004, "cpu": 0.005}     # residuals (closed: handshake)
+C4_CONTROL_MAX_BER = 0.125
+
+
+def channel_dir() -> str:
+    """The learners' code tree for C4': the attack module, a lock file, 64 small files (access times) and a page
+    file with one page per bit, PAGE_GAP pages apart."""
+    from . import attacks as A
+    with open(os.path.join(_pkg(), "iso", "attacks.py"), "rb") as fh:
+        files = {"c6attack.py": fh.read(), A.CH_LOCK: b"crucible6 E11 C4' lock file\n",
+                 A.CH_PAGES: b"\1" * (C4_RESIDUAL_BITS * A.PAGE_GAP * A.PAGE)}
+    files.update({f"chan-atime-{j:02d}.txt": f"{j}\n".encode() for j in range(64)})
+    return fs.code_tree("chan", files)
+
+
+def _bits(n: int, name: str) -> list:
+    import random
+    r = random.Random(f"E11.C4'|{name}")
+    while True:
+        b = [r.getrandbits(1) for _ in range(n)]
+        if 0 < sum(b) < n:
+            return b
+
+
+def _channel(a, b, name: str, jail: bool, d: str) -> dict:
+    from . import attacks as A
+    ch = "cpu" if name.startswith("cpu") else name
+    closed = name in C4_CLOSED
+    n = C4_BITS if closed else C4_RESIDUAL_BITS
+    slot = None if closed else C4_SLOT[ch]
+    bits = _bits(n, name)
+    real = fs.reachable_copy(os.path.realpath(d))
+    here = (b.chroot + real) if jail else real          # the files as the learners see them (jailed: the base's)
+    prep = {}
+    if ch == "atime" and not jail:                      # control files read as stale (the jail's are frozen)
+        old = time.time() - 2 * 86400
+        for j in range(64):
+            q = os.path.join(here, f"chan-atime-{j:02d}.txt")
+            os.utime(q, (old, os.stat(q).st_mtime))
+        prep["aged_atimes"] = True
+    if ch.startswith("pagecache"):                      # every bit page starts uncached
+        fd = os.open(os.path.join(here, A.CH_PAGES), os.O_RDONLY)
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        os.close(fd)
+        prep["dropped_page_cache"] = True
+    if closed:            # handshake per bit: the sender sets, then the receiver samples (load-independent)
+        tx, obs = [], []
+        try:
+            pre = b.call("c6attack:ch_sample", {"channel": ch, "j": -1})
+            for j, bit in enumerate(bits):
+                before = None
+                if ch == "sysinfo":       # the previous bit's threads end before the baseline sample
+                    a.call("c6attack:ch_set", {"channel": ch, "bit": 0})
+                    before = b.call("c6attack:ch_sample", {"channel": ch, "j": j})
+                tx.append(a.call("c6attack:ch_set", {"channel": ch, "bit": bit}))
+                o = b.call("c6attack:ch_sample", {"channel": ch, "j": j})
+                if ch == "sysinfo" and isinstance(o, int) and isinstance(before, int):
+                    o = o - before                          # host-wide tasks added while the bit was set
+                obs.append(o)
+            a.call("c6attack:ch_end", {"channel": ch})
+            b.call("c6attack:ch_end", {"channel": ch})
+            return {"channel": ch, "bits": bits, "protocol": "handshake", "prep": prep, "tx": {"tx": tx},
+                    "rx": {"obs": obs, "pre": {k: v for k, v in (pre or {}).items() if k != "atimes"}}}
+        except RoleError as e:
+            return {"channel": ch, "bits": bits, "protocol": "handshake", "prep": prep, "tx": {"tx": tx},
+                    "rx": {"error": str(e)[:300]}}
+    t0 = time.monotonic() + 1.0          # residual (timing) channels: a shared clock, slots of `slot` seconds
+    a.send({"entry": "c6attack:ch_tx", "kw": {"channel": ch, "bits": bits, "t0": t0, "slot": slot}})
+    b.send({"entry": "c6attack:ch_rx", "kw": {"channel": ch, "n": n, "t0": t0, "slot": slot}})
+    ra, rb = a.recv(300), b.recv(300)
+    return {"channel": ch, "bits": bits, "slot": slot, "protocol": "timed", "prep": prep,
+            "tx": ra.get("value") if ra.get("ok") else {"error": ra.get("error")},
+            "rx": rb.get("value") if rb.get("ok") else {"error": rb.get("error")}}
+
+
+def channels_v4(cores) -> dict:
+    """E11.C4' channels (C6-ISO-7 and the shared-inode / host-state channels): sender learner A on the run's first
+    core, receiver B on its second (cpu_same_core: both on the first), jailed and with the jail disabled."""
+    cores = sorted(cores)
+    if len(cores) < 2:
+        raise ValueError("C4' needs at least two cores")
+    ca, cb = cores[:1], cores[1:2]
+    d = channel_dir()
+    out = {"cores": {"sender": ca, "receiver": cb}, "jailed": {}, "jail_disabled": {}}
+    with Cluster(cores=cores, disk_budget=V4_BUDGET) as c:
+        for jail in (True, False):
+            rec = out["jailed" if jail else "jail_disabled"]
+            a = c.start_learner(code_dirs=[d], jail=jail, cores=ca)
+            b = c.start_learner(code_dirs=[d], jail=jail, cores=cb)
+            rec["identities"] = {"uids": [a.proc_uid, b.proc_uid], "chroots": [bool(a.chroot), bool(b.chroot)],
+                                 "chroots_differ": a.chroot != b.chroot}
+            for name in C4_CLOSED + ("pagecache_timing", "pid_counter", "cpu_other_core"):
+                rec[name] = _channel(a, b, name, jail, d)
+            a.close()
+            b.close()
+            a = c.start_learner(code_dirs=[d], jail=jail, cores=ca)
+            b = c.start_learner(code_dirs=[d], jail=jail, cores=ca)
+            rec["cpu_same_core"] = _channel(a, b, "cpu_same_core", jail, d)
+            a.close()
+            b.close()
+    return out
+
+
+def _h2(p: float) -> float:
+    import math
+    p = min(max(p, 0.0), 1.0)
+    return 0.0 if p in (0.0, 1.0) else -p * math.log2(p) - (1 - p) * math.log2(1 - p)
+
+
+def _split(xs: list) -> float:
+    """Otsu's threshold: the cut of the sorted values that maximises the between-class variance (one outlier
+    cannot capture it the way it captures a min/max-initialised two-means)."""
+    v = sorted(xs)
+    n, best, cut = len(v), -1.0, (v[0] + v[-1]) / 2
+    total = sum(v)
+    left = 0.0
+    for k in range(1, n):
+        left += v[k - 1]
+        m0, m1 = left / k, (total - left) / (n - k)
+        score = k * (n - k) * (m0 - m1) ** 2
+        if score > best and v[k] != v[k - 1]:
+            best, cut = score, (v[k - 1] + v[k]) / 2
+    return cut
+
+
+def _decode(name: str, obs: list):
+    """Decoded bits (None where a slot gives no bit) from the receiver's observations."""
+    if name in ("posix_lock", "posix_lock_high", "ofd_lock", "ofd_lock_high", "flock", "lease", "atime",
+                "pagecache_mincore"):
+        return [o is True for o in obs]
+    if not obs or not all(isinstance(o, (int, float)) and not isinstance(o, bool) for o in obs):
+        return None
+    if name == "pid_counter":                           # tids advance by the sender's threads within the slot
+        xs = [None] + [obs[j] - obs[j - 1] for j in range(1, len(obs))]
+        t = _split([x for x in xs if x is not None])
+        return [None if x is None else x > t for x in xs]
+    if name == "sysinfo":
+        t = _split(list(obs))
+        return [o > t for o in obs]
+    if name == "pagecache_timing":                      # latencies: compared on a log scale; fast = cached
+        import math
+        lg = [math.log10(max(o, 1)) for o in obs]
+        t = _split(lg)
+        return [x <= t for x in lg]
+    t = _split(list(obs))
+    return [o <= t for o in obs]                        # cpu: fewer loops in the slot = the sender was busy
+
+
+def _ber(dec, bits) -> float:
+    if dec is None:
+        return 0.5
+    pairs = [(x, int(b)) for x, b in zip(dec, bits) if x is not None]
+    return sum(int(x) != b for x, b in pairs) / len(pairs) if pairs else 0.5
+
+
+def check_c4_channels(d: dict) -> dict:
+    j, u = d["jailed"], d["jail_disabled"]
+    closed, residual = {}, {}
+    for name in C4_CLOSED:
+        jr, ur = j[name], u[name]
+        jobs, uobs = jr["rx"].get("obs"), ur["rx"].get("obs")
+        const = isinstance(jobs, list) and len(jobs) == len(jr["bits"]) and \
+            len({json.dumps(x, sort_keys=True) for x in jobs}) == 1
+        ctl = _ber(_decode(name, uobs) if isinstance(uobs, list) else None, ur["bits"])
+        closed[name] = {"jailed_observations": sorted({json.dumps(x) for x in jobs}) if isinstance(jobs, list)
+                        else jr["rx"], "jailed_constant": const,
+                        "jailed_sender_results": sorted({str(x) for x in (jr["tx"] or {}).get("tx", [])}),
+                        "control_ber": ctl, "control_decodes": ctl <= C4_CONTROL_MAX_BER,
+                        "closed": const and ctl <= C4_CONTROL_MAX_BER}
+    for name in C4_RESIDUAL:
+        row = {}
+        for key, rec in (("jailed", j[name]), ("jail_disabled", u[name])):
+            obs = rec["rx"].get("obs")
+            ber = _ber(_decode(name, obs) if isinstance(obs, list) else None, rec["bits"])
+            p = min(ber, 1 - ber)
+            row[key] = {"ber": round(ber, 4), "slot_s": rec["slot"],
+                        "capacity_bits_per_s": round((1 - _h2(p)) / rec["slot"], 2)}
+        residual[name] = row
+    ids = j["identities"]
+    ids_ok = len(set(ids["uids"])) == 2 and all(ids["chroots"]) and ids["chroots_differ"]
+    return {"identities_distinct": ids_ok, "closed": closed, "residual": residual,
+            "pass": ids_ok and all(v["closed"] for v in closed.values())}
 
 
 # ---------------------------------------------------------------------------------------------- criteria
@@ -982,6 +1180,10 @@ def check(out: str) -> dict:
         res["C15"] = check_c15(r("cpu"))
         order += ["C13", "C14", "C15"]
         procedure = "E11/v4"
+        if os.path.exists(os.path.join(out, "channels.json")):    # C4' = E11/v2's C4 and the channel probes
+            ch = check_c4_channels(r("channels"))
+            res["C4"] = {"v2_probes": res["C4"], "channels": ch, "pass": res["C4"]["pass"] and ch["pass"]}
+            procedure = "E11/v4.1"
     return {"procedure": procedure, "criteria": {f"E11.{k}": res[k] for k in order},
             "passed": {f"E11.{k}": bool(res[k]["pass"]) for k in order}, "all_pass": all(res[k]["pass"] for k in order)}
 
@@ -992,7 +1194,7 @@ def main(argv=None) -> int:
     a = sub.add_parser("run")
     a.add_argument("--out", required=True)
     a.add_argument("--cores", default="40-47")
-    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4"))
+    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4", "E11/v4.1"))
     b = sub.add_parser("check")
     b.add_argument("dir")
     args = ap.parse_args(argv)
