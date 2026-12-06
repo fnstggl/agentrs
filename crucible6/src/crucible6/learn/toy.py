@@ -126,3 +126,35 @@ def utter_bandit(n_worlds: int = 4, n_agents: int = 3, n_actions: int = 4, n_sym
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=int(n_actions),
                          obs_shapes={"grid": (3, 3, 1), "vec": (int(n_actions),)}, reset=reset, step=step,
                          horizon=int(ep_len), utter_bandwidth=int(bandwidth), n_symbols=int(n_symbols))
+
+
+def echo_world(n_worlds: int = 4, n_agents: int = 2, n_actions: int = 4, ep_len: int = 8) -> FunctionalEnv:
+    """Toy for prediction heads (testing only; not a world): each agent's 3x3x1 grid shows its own LAST action in
+    two cells - (1, 1) = 1.0 iff it was action 1, (0, 0) = 0.5 iff it was action 2 - and the vector is constant. The
+    observation after a planned action is therefore a known function of that action. Reward 0; utter bandwidth 1
+    over 2 symbols (ignored)."""
+    import jax
+    import jax.numpy as jnp
+    B, A = int(n_worlds), int(n_agents)
+
+    def observe(last):
+        g = jnp.zeros((B, A, 3, 3, 1), jnp.float32)
+        g = g.at[:, :, 1, 1, 0].set((last == 1).astype(jnp.float32))
+        g = g.at[:, :, 0, 0, 0].set(0.5 * (last == 2).astype(jnp.float32))
+        return {"grid": g, "vec": jnp.ones((B, A, 2), jnp.float32)}
+
+    def reset(key):
+        last = jnp.zeros((B, A), jnp.int32)
+        return {"last": last, "t": jnp.zeros((), jnp.int32)}, observe(last)
+
+    def step(st, actions, utter):
+        t = st["t"] + 1
+        end = t >= ep_len
+        last = jnp.where(end, 0, actions.astype(jnp.int32))
+        done = jnp.full((B, A), end)
+        info = {"valid": jnp.ones((B, A), bool), "ep_done": done, "ep_return": jnp.zeros((B, A)),
+                "ep_len": jnp.full((B, A), t), "world_done": jnp.full((B,), end)}
+        return {"last": last, "t": jnp.where(end, 0, t)}, observe(last), jnp.zeros((B, A), jnp.float32), done, info
+
+    return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=int(n_actions), obs_shapes={"grid": (3, 3, 1), "vec": (2,)},
+                         reset=reset, step=step, horizon=int(ep_len), utter_bandwidth=1, n_symbols=2)

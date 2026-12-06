@@ -117,7 +117,17 @@ def _jit_dist(net):
 
 @functools.lru_cache(maxsize=None)
 def _jit_init(net):
+    if hasattr(type(net), "init_all"):                      # predictive nets: initialise the prediction head too
+        return jax.jit(lambda *a: net.init(*a, method=type(net).init_all))
     return jax.jit(net.init)
+
+
+@functools.lru_cache(maxsize=None)
+def _jit_predict(net):
+    def f(params, h0, grid, vec, first, plan):
+        _, _, _, _, z = net.apply(params, h0, grid, vec, first, method=net.core)
+        return jax.nn.softmax(net.apply(params, z[-1], plan, method=net.predict_logits), -1)
+    return jax.jit(f)
 
 
 @functools.lru_cache(maxsize=None)
@@ -139,7 +149,8 @@ def joint_logp_entropy(logits, sym, action, utter):
     return lp, ent
 
 
-def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_ent_coef=None, axis_name=None):
+def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_ent_coef=None, axis_name=None,
+                pred=None):
     """PPO (as ppo_rnn.ppo_update) on the factorised policy: batch grid/vec [T, N, ...], first/action/logp/value/
     reward/done/valid [T, N], utter [T, N, Bw], init_hidden [N, H], last_value [N]. The entropy bonus is
     hp.ent_coef * H(action head) + c_s * sum of H(symbol heads), c_s = sym_ent_coef (None: hp.ent_coef).
@@ -148,7 +159,12 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     minibatch is the union of the devices' local minibatches (the replicated rng gives every device the same local
     permutation) and the loss is the GLOBAL masked mean: masked sums and valid counts, the advantage normalisation
     statistics and the gradients are summed across devices (lax.psum), so the update is the one-device update on the
-    union of the devices' minibatches up to floating-point summation order; replicated params stay identical."""
+    union of the devices' minibatches up to floating-point summation order; replicated params stay identical.
+
+    pred = (coef, horizons, n_bins) for a PredictiveFactorisedActorCriticGRU: an auxiliary loss coef x the mean
+    cross-entropy of the prediction head's bin distributions for obs[t + k] given the core state after obs[t] and the
+    agent's own actions a[t .. t + k - 1], over k in horizons, on windows where every step is valid and no episode
+    starts inside (contract v4 7.2 prediction head; trained on the agent's own experience only)."""
     c_sym = hp.ent_coef if sym_ent_coef is None else float(sym_ent_coef)
     ps = (lambda x: jax.lax.psum(x, axis_name)) if axis_name is not None else (lambda x: x)  # noqa: E731
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
@@ -160,7 +176,10 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     seq = {k: batch[k] for k in ("grid", "vec", "first", "action", "utter", "logp", "value", "valid")}
 
     def loss_fn(p, h0, mb, a, t):
-        _, logits, sym, value = net.apply(p, h0, mb["grid"], mb["vec"], mb["first"])
+        if pred is None:
+            _, logits, sym, value = net.apply(p, h0, mb["grid"], mb["vec"], mb["first"])
+        else:
+            _, logits, sym, value, zc = net.apply(p, h0, mb["grid"], mb["vec"], mb["first"], method=net.core)
         m = mb["valid"].astype(F32)
         msum = jnp.maximum(ps(jnp.sum(m)), 1.0)
         mean = lambda z: jnp.sum(z * m) / msum  # noqa: E731 (local share of the global masked mean)
@@ -176,8 +195,33 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
         pg = mean(-jnp.minimum(ratio * advn, jnp.clip(ratio, 1 - hp.clip_eps, 1 + hp.clip_eps) * advn))
         e_a, e_s = mean(ent_a), mean(ent_s)
         total = pg + hp.vf_coef * vl - hp.ent_coef * e_a - c_sym * e_s
-        return total, {"loss": total, "pg_loss": pg, "v_loss": vl, "entropy": e_a + e_s, "entropy_sym": e_s,
-                       "approx_kl": mean((ratio - 1.0) - lr)}
+        aux = {"loss": total, "pg_loss": pg, "v_loss": vl, "entropy": e_a + e_s, "entropy_sym": e_s,
+               "approx_kl": mean((ratio - 1.0) - lr)}
+        if pred is not None:
+            coef, horizons, nb = pred
+            T = zc.shape[0]
+            tgt_all = nets.obs_bins(mb["grid"], nb)
+            vmask, fst = mb["valid"].astype(bool), mb["first"].astype(bool)
+            pls = []
+            for k in horizons:
+                if k >= T:
+                    continue
+                acts = jnp.stack([mb["action"][i:T - k + i] for i in range(k)], axis=-1)           # [T-k, n, k]
+                lg = net.apply(p, zc[:T - k].reshape((-1, zc.shape[-1])), acts.reshape((-1, k)).astype(jnp.int32),
+                               method=net.predict_logits)
+                tgt = tgt_all[k:].reshape((-1,) + tgt_all.shape[2:])
+                ce = -jnp.take_along_axis(jax.nn.log_softmax(lg, -1), tgt[..., None], -1)[..., 0]
+                ce = ce.reshape(ce.shape[0], -1).mean(axis=1)
+                ok = vmask[:T - k]
+                for i in range(1, k + 1):
+                    ok = ok & vmask[i:T - k + i] & ~fst[i:T - k + i]
+                okf = ok.reshape(-1).astype(F32)
+                pls.append(jnp.sum(ce * okf) / jnp.maximum(ps(jnp.sum(okf)), 1.0))
+            if pls:
+                pl = sum(pls) / len(pls)
+                total = total + coef * pl
+                aux = dict(aux, loss=total, pred_loss=pl)
+        return total, aux
 
     grad_fn = jax.value_and_grad(loss_fn, has_aux=True)
 
@@ -211,14 +255,14 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     return params, opt_state, rng, {k: jnp.mean(v) for k, v in aux.items()}
 
 
-def _update_fn(net, hp: PPOHParams, sym_ent_coef=None, axis_name=None):
+def _update_fn(net, hp: PPOHParams, sym_ent_coef=None, pred=None, axis_name=None):
     return jax.vmap(functools.partial(fppo_update, net=net, tx=make_optimizer(hp), hp=hp, sym_ent_coef=sym_ent_coef,
-                                      axis_name=axis_name))
+                                      axis_name=axis_name, pred=pred))
 
 
 @functools.lru_cache(maxsize=None)
-def _jit_update(net, hp: PPOHParams, sym_ent_coef=None):
-    return jax.jit(_update_fn(net, hp, sym_ent_coef))
+def _jit_update(net, hp: PPOHParams, sym_ent_coef=None, pred=None):
+    return jax.jit(_update_fn(net, hp, sym_ent_coef, pred))
 
 
 # ------------------------------------------------------------------------------------------- the population learner
@@ -227,7 +271,8 @@ class PopLearner:
     version = 1
 
     def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
-                 sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0):
+                 sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0, predictive: bool = False,
+                 pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
         self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
         self.sym_silence_bias = float(sym_silence_bias)
@@ -246,10 +291,19 @@ class PopLearner:
                     for g in range(len(self.groups))]
         self.id_input = bool(spec.agent_id_input)
         self.vec_dim = int(self.obs_shapes["vec"][0]) + (self.A if self.id_input else 0)
-        self.nets = [nets.FactorisedActorCriticGRU(n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
-                                                   hidden=h.hidden, conv_channels=h.conv_channels,
-                                                   vec_hidden=h.vec_hidden, head_gain=h.head_gain,
-                                                   sym_silence_bias=self.sym_silence_bias) for h in self.hps]
+        self.predictive = bool(predictive)
+        self.pred = (float(pred_coef), tuple(int(k) for k in pred_horizons), int(n_bins)) if predictive else None
+        if predictive:
+            self.nets = [nets.PredictiveFactorisedActorCriticGRU(
+                n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
+                grid_shape=tuple(int(x) for x in self.obs_shapes["grid"]), hidden=h.hidden,
+                conv_channels=h.conv_channels, vec_hidden=h.vec_hidden, head_gain=h.head_gain,
+                sym_silence_bias=self.sym_silence_bias, n_bins=int(n_bins)) for h in self.hps]
+        else:
+            self.nets = [nets.FactorisedActorCriticGRU(n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
+                                                       hidden=h.hidden, conv_channels=h.conv_channels,
+                                                       vec_hidden=h.vec_hidden, head_gain=h.head_gain,
+                                                       sym_silence_bias=self.sym_silence_bias) for h in self.hps]
         self.txs = [make_optimizer(h) for h in self.hps]
         cls = {}
         for g, slots in enumerate(self.groups):
@@ -370,6 +424,41 @@ class PopLearner:
                 "symbol_probs": self._scatter(sp, B, (self.Bw, self.S + 1)),
                 "value": self._scatter(vv, B), "rec_state_next": hn}
 
+    def predict(self, ls_snapshot, obs_history, rec_state, actions_plan, h: int, first=None) -> dict:
+        """Contract v4 7.2 prediction query (EVALUATOR-issued; nothing is sampled, updated or stored). obs_history
+        {"grid": [T, B, A, V, V, C], "vec": [T, B, A, D]}: the observations to condition on, from recurrent state
+        `rec_state` (list per group as ls["hidden"], or None = zeros); actions_plan int [B, A, h]: each slot's own
+        planned actions. Returns probs [B, A, V, V, C, n_bins]: the predicted distribution over the learner's own
+        coarse observation bins (nets.obs_bins) of every window cell and grid channel after the h planned ticks
+        (the evaluator scores its registered cells), and bins_of(grid) for the realised observation."""
+        if not self.predictive:
+            raise ValueError("this learner declares no prediction head (P is reported n/a, contract v4 7.2)")
+        g_hist = jnp.asarray(obs_history["grid"], F32)
+        v_hist = jnp.asarray(obs_history["vec"], F32)
+        T, B = int(g_hist.shape[0]), int(g_hist.shape[1])
+        plan = jnp.asarray(actions_plan, jnp.int32)
+        if plan.shape != (B, self.A, int(h)):
+            raise ValueError(f"actions_plan must be int[{B}, {self.A}, {h}]")
+        fst = np.zeros((T, B, self.A), bool) if first is None else np.asarray(first, bool).reshape(T, B, self.A)
+        out = [None] * len(self.groups)
+        for g, slots in enumerate(self.groups):
+            n = B * len(slots)
+            sl = jnp.asarray(list(slots))
+            h0 = jnp.zeros((n, self.hps[g].hidden), F32) if rec_state is None else jnp.asarray(rec_state[g], F32)
+            if h0.shape != (n, self.hps[g].hidden):
+                raise ValueError(f"rec_state[{g}] must be [{n}, {self.hps[g].hidden}]")
+            obs_g = [self._group_obs({"grid": g_hist[t], "vec": v_hist[t]}, g) for t in range(T)]
+            gg = jnp.stack([o["grid"] for o in obs_g])
+            vv = jnp.stack([o["vec"] for o in obs_g])
+            ff = jnp.asarray(fst[:, :, list(slots)].reshape(T, n))
+            pg = plan[:, sl].reshape((n, int(h)))
+            out[g] = _jit_predict(self.nets[g])(ls_snapshot["groups"][g]["params"], h0, gg, vv, ff, pg)
+        V1, V2, C = (int(x) for x in self.obs_shapes["grid"])
+        return {"probs": self._scatter(out, B, (V1, V2, C, self.pred[2]))}
+
+    def bins_of(self, grid):
+        return np.asarray(nets.obs_bins(jnp.asarray(grid), self.pred[2] if self.pred else 4))
+
     # ------------------------------------------------------------------ learning
     def _group_batch(self, batch, g):
         """The group's own slots of a [T, B, A, ...] batch, flattened to [T, B * n_g, ...]; masked slots invalid."""
@@ -412,7 +501,7 @@ class PopLearner:
                 continue
             st = _stack([{k: groups[g][k] for k in ("params", "opt_state", "rng")} for g in tg])
             gb = _stack([self._group_batch(batch, g) for g in tg])
-            p, o, r, m = update_of(self.nets[tg[0]], self.hps[tg[0]], self.sym_ent_coef)(
+            p, o, r, m = update_of(self.nets[tg[0]], self.hps[tg[0]], self.sym_ent_coef, self.pred)(
                 st["params"], st["opt_state"], gb, st["rng"])
             for i, g in enumerate(tg):
                 groups[g] = {"params": jax.tree_util.tree_map(lambda x, i=i: x[i], p),
@@ -439,6 +528,12 @@ class PopLearner:
                                   "symbol_entropy_coef": self.sym_ent_coef if self.sym_ent_coef is not None
                                   else "= ent_coef",
                                   "symbol_silence_bias": self.sym_silence_bias,
+                                  "prediction_head": ({"declared": True, "aux_loss_coef": self.pred[0],
+                                                       "train_horizons": list(self.pred[1]), "n_bins": self.pred[2],
+                                                       "targets": "the learner's own coarse observation bins "
+                                                                  "(nets.obs_bins) of every window cell and grid "
+                                                                  "channel"} if self.predictive else
+                                                      {"declared": False}),
                                   "agent_id_input": self.id_input},
                     rewards="the environment signal mode declared by the experiment (e.g. team_intake, D6-25); no "
                             "reward for communicating",
@@ -452,6 +547,8 @@ class PopLearner:
             h["sym_ent_coef"] = self.sym_ent_coef
         if self.sym_silence_bias:
             h["sym_silence_bias"] = self.sym_silence_bias
+        if self.predictive:
+            h["prediction_head"] = {"coef": self.pred[0], "horizons": list(self.pred[1]), "n_bins": self.pred[2]}
         return h
 
     def save(self, ls) -> bytes:
@@ -596,7 +693,7 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
             rollout, (carry["es"], carry["obs"], carry["first"], h0, carry["key"]), None, n_steps)
         batch = dict(batch, init_hidden=h0, last_value=values(ls["groups"], hidden, obs, first))
         groups, mets = PL._update_groups(ls["groups"], batch,
-                                         lambda net, hp, sym: _update_fn(net, hp, sym, axis_name=axis))
+                                         lambda net, hp, sym, pred: _update_fn(net, hp, sym, pred, axis_name=axis))
         vm = batch["valid"].astype(F32)
         if axis is None:
             mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
