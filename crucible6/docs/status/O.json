@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso4",
- "worktree": "/workspace/agentrs-wt-c6-iso4",
- "updated": "2026-12-06T21:00Z",
- "state": "E11 PASSED SCOPED at v2 without C4 (C4 withdrawn: C6-ISO-7); E11/v4.1 proposed (proposed_criteria_v4.1: C4' channels, C14'', C15 load-independent), not registered, no evidence",
+ "branch": "c6/iso5",
+ "worktree": "/workspace/agentrs-wt-c6-iso5",
+ "updated": "2026-12-06T23:30Z",
+ "state": "E11/v4.1 evidence run on the registered tree 87e049e28: all 15 criteria hold (C4' with recorded residuals, D6-34), pending independent review (WS-R)",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -516,5 +516,39 @@
    "how_to_close_the_residuals": "page-cache timing: per-learner private trees (cp -a --reflink=always instead of cp -al) give each learner its own inodes and page cache. Measured costs: +0.2 s per learner start (0.61 s vs 0.39 s); about 650 MB of the container's disk quota per learner (quota counts reflinked blocks); and duplicated page cache. Not done; the coordinator decides. CPU contention: pin concurrently running learners to disjoint physical cores (two different cores measured about 2 bits/s). Pid counter: needs a pid namespace, which this container cannot create (unshare fails with EPERM)"
   }
  },
- "E11 C4 on the E11/v2 and E11/v3 trees": "NOT established. On the registered E11/v2 tree and on the E11/v3 tree (87537de48), two jailed learners with different uids and chroots had a working channel. Learner A took a real POSIX read lock on a hard-linked standard-library file with an fcntl command that had bit 32 set; seccomp compared all 64 bits, the kernel used the low 32 (C6-ISO-7). Learner B saw the lock, with A's pid, through F_GETLK. E11/v2's C4 probes did not try it. Measured by WS-O on 87537de48; fixed on c6/iso4. The C4 results recorded in 'E11/v2 evidence' and 'E11/v3 evidence' are true for the probes they ran, but they do not establish the criterion. On the same trees, the learner-root files were the host's own inodes, and mincore and sysinfo were allowed: further channels that E11.C4' now covers"
+ "E11 C4 on the E11/v2 and E11/v3 trees": "NOT established. On the registered E11/v2 tree and on the E11/v3 tree (87537de48), two jailed learners with different uids and chroots had a working channel. Learner A took a real POSIX read lock on a hard-linked standard-library file with an fcntl command that had bit 32 set; seccomp compared all 64 bits, the kernel used the low 32 (C6-ISO-7). Learner B saw the lock, with A's pid, through F_GETLK. E11/v2's C4 probes did not try it. Measured by WS-O on 87537de48; fixed on c6/iso4. The C4 results recorded in 'E11/v2 evidence' and 'E11/v3 evidence' are true for the probes they ran, but they do not establish the criterion. On the same trees, the learner-root files were the host's own inodes, and mincore and sysinfo were allowed: further channels that E11.C4' now covers",
+ "E11/v4.1 evidence": {
+  "procedure": "E11/v4.1, registered at feat/crucible-6-universe 87e049e28 (ACCEPTANCE_MANIFEST E11 criteria_v4.1; proposed_criteria_v4.1 block sha256 7ad067bc6f1003c331bbb4ea405933b25be2a0a033e1ec1fb1579f4a8feffad2; O.json file sha256 at that commit 82955ba470ee23ee54687b3d919b55c6234d00ad22b57b457b0bdcfd1c459474)",
+  "tree": "87e049e282be016d0ab703e884e04fd3c0e5b536 in a fresh worktree, /workspace/agentrs-wt-c6-iso5 (branch c6/iso5 created at 87e049e28), clean before and after the run. crucible6.iso, crucible6_client and crucible6.learn are identical to c6/iso4 51d14ac39; the tree differs from it only in evalx (E7)",
+  "tool": "the committed runner of that tree, crucible6.iso.e11; no tool outside the repository",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 40-47 python -m crucible6.iso.e11 run --procedure E11/v4.1 --out <dir> --cores 40-47 ; recheck: PYTHONPATH=src python -m crucible6.iso.e11 check <dir>",
+  "cpus": "40-47 (taskset -c 40-47, --cores 40-47), with nothing else pinned to them (coordinator). No GPU (CUDA_VISIBLE_DEVICES empty). The coordinator's E7 run used CPUs 48-55 at the same time",
+  "raw": "/workspace/crucible6-work/e11v41-evidence/87e049e28/ (16 files, including run.log). SHA256SUMS sha256: bdf21bebabea9a28b32f954caf4d0f35db6624a116f1a3132f044c60d0953cf3. Archive: /workspace/crucible6-work/e11v41-evidence/e11v41-raw-87e049e28.tar.zst, sha256 99a3150a99489c0862ea4bca03f70b98b6a81be81cacb646c52e95404f4150b2",
+  "hygiene": "the runner redacts credential entries: redaction.json records 3 entries of the secrets directory as placeholders. A scan of every raw file finds no path below /root/.secrets other than placeholders and no mention of the sealed-salt directory. The positive-control walk does not use /root as a walk root",
+  "result": "all 15 criteria hold (summary.json procedure E11/v4.1, all_pass true); `check` reproduces summary.json exactly",
+  "per_criterion": {
+   "E11.C1": "jailed: none of the simulator's /proc entries, its store snapshot or a /proc listing. Control: the snapshot and 3 /proc entries. 210 frames audited, including 192 step frames of the full Track A run: 0 violations",
+   "E11.C2": "jailed: 0 files, 0 imports, 0 copies. Control: 12 files, 10 imports, 5276 copies. The client tree is exact",
+   "E11.C3": "jailed: 0. Control: 16 files, 1309 copies",
+   "E11.C4'": "(a) E11/v2 probes: B finds none of A's canaries and no /proc/A; kill(A,0) and SIGTERM are refused; A stays alive; the uids are distinct. Control: canary found in 5 places, kill(A,0) succeeds. (b) The two learners have distinct uids and distinct chroots. (c) All 9 closed channels gave a constant jailed observation, and every jail-disabled control decoded at bit error rate 0:\n  - POSIX locks, with and without bit 32: false;\n  - OFD locks, with and without bit 32: false;\n  - flock: false;\n  - leases: PermissionError (the sender's F_SETLEASE is also PermissionError);\n  - access times: false;\n  - mincore: EPERM;\n  - sysinfo: EPERM",
+   "E11.C5": "the salt directory is 0700 and owned by the evaluator uid; the four uids are distinct; the learner and the simulator reach nothing of it; no sealed seed appears in any frame, evaluator header, simulator store or learner report; the snapshot's seed parameter is the re-keyed order seed; the control read the salt",
+   "E11.C6": "jailed: 0. Control: 17 named files, 3349 copies",
+   "E11.C7": "jailed: no orchestrator file, /proc entry or canary, and the environment is exactly the declared set. Control: the canary, the orchestrator's files and 3 /proc entries",
+   "E11.C8": "jailed: 0. Control: 5 directories and 4 files (byte counts only)",
+   "E11.C9": "socket(AF_INET/AF_INET6/AF_UNIX/AF_NETLINK) is refused; the control creates sockets",
+   "E11.C10": "9 malformed cases are refused; the stream stays in step after the recoverable case; pickle is never executed; status answered within 0.62 ms during a stall. Control: the payload is live",
+   "E11.C11": "every unsafe learner code directory and every missing capability is refused; no uid claim leaks",
+   "E11.C12": "Track A PPO, 192 steps: bit-identical in-process vs isolated (trace, metrics, params, optimiser state); another seed differs; learner files verbatim. Steady agent steps/s: 1012.4 in-process vs 716.8 isolated (ratio 0.71; E11/v3 had 0.93). This is a record, not a criterion. The run shared the socket with the concurrent E7 run on 48-55",
+   "E11.C13": "all 23 guessed paths fail stat/lstat/access/readlink/existence checks in the jail; the jail-disabled learner sees all 22 that exist on the host",
+   "E11.C14''": "B = 16 MiB, bs = 4096: RLIMIT_FSIZE is 1,036,288 B (253 data blocks + 3 extent-map blocks per slot; bound 16,777,216 = B).\n  - Self-test: passes with the hint (worst 1,044,480 B against 1,048,576 allowed) and is refused without it; with a failing self-test no learner starts.\n  - Hint: exactly 4096 on all 16 slots.\n  - Legitimate learners: the 6 MiB writer and the full-capacity appender (16,580,608 B = 16 x RLIMIT_FSIZE) are not stopped.\n  - Jailed peak held (bytes): fast_write 16,580,608; pwrite_open_4k 16,707,584; pwrite_open_64k 16,596,992; append_fill_64k 16,605,184; append_fill_4k 16,711,680; reopen_append 4,784,128; slot_max 3,112,960; alternate_reopen 1,044,480; truncate_regrow 1,040,384; fragment 16,654,336; ioctl_prealloc 1,036,288; mmap_grow 4,096; falloc, many_files, name_tricks and stderr_flood 0. The worst is B - 65,536.\n  - Refused: new files, writes past the limit, both fallocates, small files and directories, truncation past the limit, the name tricks, and all 10 routes of allocation without writing (EPERM).\n  - The stderr flood is counted at 64 MiB and logged at 1 MiB. No watchdog stop.\n  - Jail-disabled controls, overshoot over B: append_fill_64k +15,728,640; pwrite_open_4k +15,728,640; ioctl_prealloc +51,367,936 (RESVSP64 ok); falloc +251,658,240; fast_write +3,948,544; many_files +3,702,784. Each control was deleted before the next",
+   "E11.C15": "the learner was pinned to 40-43 and targeted 47.\n  - Refused with EPERM: the process and thread affinity moves, sched_setscheduler, sched_setparam, sched_setattr, setpriority(+5) and setpriority(-1). The learner and every thread stay on 40-43.\n  - rlimits: RLIMIT_NPROC (56, 56), RLIMIT_NICE and RLIMIT_RTPRIO (0, 0), RLIMIT_CPU set.\n  - Threads: 55 of 88 requested started; the orchestrator saw at most 56.\n  - CPU time: SIGXCPU stop after 0.97 s wall (1 s CPU); SIGKILL for the learner that ignores SIGXCPU after 10.95 s (hard limit 11 s). Both recorded as 'cpu time limit'.\n  - The simulator and evaluator identities refuse the same moves.\n  - Control: affinity to 47 ok (process and thread), SCHED_BATCH ok, setpriority(+5) ok, 88 of 88 threads, and 4 s of CPU time burned without a stop"
+  },
+  "residual_channels_recorded (D6-34)": {
+   "note": "bit error rate and BSC capacity at the registered slots, jailed and with the jail disabled; records, not criteria. Accepted for Track A learners under ruling D6-34: multi-learner experiments pin learners to disjoint cores; untrusted or code-generating learners need separate learner trees and a re-evaluation of the pid channel before they run",
+   "pagecache_timing": "slot 1 ms: jailed BER 0 (1000 bits/s); control BER 0 (1000 bits/s). The limit is the slot length: 2000 bits/s at 0.5 ms was measured in development",
+   "pid_counter": "slot 4 ms: jailed BER 0.079 (150 bits/s); control BER 0.079 (150 bits/s)",
+   "cpu_same_core": "slot 5 ms, sender and receiver on core 40: jailed BER 0.19 (61 bits/s); control BER 0.16 (75 bits/s)",
+   "cpu_other_core": "slot 5 ms, cores 40 and 41: jailed BER 0.47 (0.56 bits/s); control BER 0.47 (0.56 bits/s). No usable channel"
+  }
+ }
 }
