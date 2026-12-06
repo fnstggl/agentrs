@@ -1,0 +1,95 @@
+"""generate / initial_state / public_params (INTERFACE_CONTRACTS section 2).
+
+Params hold the laws and fixed maps (chemistry, sun, sources). Terrain and deposits are STATE fields in the schema
+(cell_terrain, cell_matter), so ``initial_state`` re-derives them from ``params["seed"]`` with STREAM_GEN; the
+``seed`` argument of ``initial_state`` only drives agent placement and headings (STREAM_INIT).
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .. import rng, schema
+from ..config import WorldConfig
+from ..schema import A_WAIT, TERRAIN_ROCK
+from .chemistry import generate_chemistry
+from .draws import PHASE_PLACEMENT, Draws
+from .terrain import TERRAIN_COND, make_deposits, make_sources, make_sun, make_terrain
+
+
+def _ordered(fields: list, values: dict) -> dict:
+    out = {}
+    for name, dtype, shape in fields:
+        arr = np.asarray(values[name]).astype(dtype)
+        if arr.shape != tuple(shape):
+            raise AssertionError(f"{name}: shape {arr.shape} != schema {tuple(shape)}")
+        out[name] = arr
+    return out
+
+
+def generate(cfg: WorldConfig, seed: int) -> dict:
+    """World params, deterministic in (cfg, seed), in schema.param_fields order."""
+    seed = int(seed) & 0xFFFFFFFF
+    chem = generate_chemistry(cfg, seed)
+    terrain = make_terrain(cfg, seed)
+    sources = make_sources(cfg, seed, terrain)
+    values = {
+        "seed": np.uint32(seed),
+        **{k: v for k, v in chem.items() if k.startswith(("species_", "rx_"))},
+        "terrain_cond": np.array(TERRAIN_COND, dtype=np.int32),
+        "sun": make_sun(cfg, seed),
+        **sources,
+    }
+    R, S = chem["rx_reactants"].shape[0], sources["src_species"].shape[0]
+    return _ordered(schema.param_fields(cfg, R, S), values)
+
+
+def generation_info(cfg: WorldConfig, seed: int) -> dict:
+    """Generator-side facts not stored in params (hidden atom properties, candidate-set size)."""
+    chem = generate_chemistry(cfg, seed)
+    return {"atom_e": chem["atom_e"].tolist(), "atom_m": chem["atom_m"].tolist(),
+            "n_candidates": int(chem["n_candidates"]), "n_reactions": int(chem["rx_reactants"].shape[0])}
+
+
+def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
+    """Initial state in schema.state_fields order. Terrain and deposits come from params["seed"] (STREAM_GEN);
+    agents are placed on distinct passable non-solid cells with headings drawn from STREAM_INIT under `seed`."""
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K, NA = cfg.chemistry.n_species, cfg.chemistry.n_atoms
+    wseed = int(params["seed"])
+    terrain = make_terrain(cfg, wseed)
+    matter = make_deposits(cfg, wseed, terrain)
+    mass = params["species_mass"].astype(np.int64)
+    solid = (terrain == TERRAIN_ROCK) | ((matter.astype(np.int64) @ mass) >= cfg.solid_mass)
+    free = np.flatnonzero(~solid.reshape(-1))
+    if len(free) < A:
+        raise ValueError(f"only {len(free)} passable non-solid cells for {A} agents")
+    d = Draws(seed, rng.STREAM_INIT, PHASE_PLACEMENT)
+    cells = [int(free[j]) for j in d.sample(len(free), A)]
+    pos = np.array([(c // W, c % W) for c in cells], dtype=np.int32).reshape(A, 2)
+    dirs = np.array([d.below(4) for _ in range(A)], dtype=np.int32)
+    values = {
+        "tick": np.int64(0),
+        "cell_terrain": terrain,
+        "cell_matter": matter,
+        "cell_heat": np.zeros((H, W), dtype=np.int32),
+        "agent_alive": np.ones(A, dtype=np.int32),
+        "agent_pos": pos,
+        "agent_dir": dirs,
+        "agent_energy": np.full(A, cfg.agent_energy_init, dtype=np.int32),
+        "agent_carry": np.zeros((A, K), dtype=np.int32),
+        "agent_signal": np.zeros(A, dtype=np.int32),
+        "agent_last_action": np.full(A, A_WAIT, dtype=np.int32),
+        "agent_last_ok": np.ones(A, dtype=np.int32),
+        "agent_last_denergy": np.zeros(A, dtype=np.int32),
+        "agent_age": np.zeros(A, dtype=np.int32),
+        "ledger_energy_in": np.int64(0),
+        "ledger_energy_out": np.int64(0),
+        "ledger_atoms_in": np.zeros(NA, dtype=np.int64),
+        "ledger_atoms_out": np.zeros(NA, dtype=np.int64),
+    }
+    return _ordered(schema.state_fields(cfg), values)
+
+
+def public_params(params: dict) -> dict:
+    """params without any schema.HIDDEN_PARAMS key (what a learner-side component may receive)."""
+    return {k: v for k, v in params.items() if k not in schema.HIDDEN_PARAMS}

@@ -1,0 +1,115 @@
+"""Hand-built tiny worlds (params + state that follow the schema exactly) for targeted unit tests of the transition
+semantics and for edge-case equivalence tests of other backends.
+
+    cfg = tiny_config(H=5, W=5)                         # no diffusion/radiation side effects by default
+    params = tiny_params(cfg, comp=[[1, 0], [0, 1], [1, 1]], mu=[10, 10, 30],
+                         reactions=[{"reactants": {0: 1, 1: 1}, "products": {2: 1}, "catalyst": -1}])
+    state = tiny_state(cfg, agents=[{"pos": (2, 2), "dir": 0, "energy": 100}])
+"""
+from __future__ import annotations
+
+import dataclasses
+
+import numpy as np
+
+from .. import schema
+from ..config import ChemistryBudget, WorldConfig
+from ..schema import A_WAIT
+
+
+def tiny_config(H: int = 5, W: int = 5, n_agents: int = 2, n_species: int = 3, n_atoms: int = 2, n_symbols: int = 2,
+                **overrides) -> WorldConfig:
+    """A small WorldConfig. rad_shift defaults to 30 (no radiative loss at small heat) so heat bookkeeping in unit
+    tests is exact; pass rad_shift=... to change it."""
+    chem = ChemistryBudget(n_atoms=n_atoms, n_species=n_species)
+    base = dict(height=H, width=W, n_agents=n_agents, n_symbols=n_symbols, chemistry=chem, rad_shift=30,
+                n_sources=0)
+    base.update(overrides)
+    return WorldConfig(**base)
+
+
+def _counts(d: dict, K: int) -> np.ndarray:
+    v = np.zeros(K, dtype=np.int32)
+    for k, c in d.items():
+        v[int(k)] = int(c)
+    return v
+
+
+def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=None, reactions=(), sun=None,
+                sources=(), terrain_cond=(0, 0, 0), seed: int = 0, check_conservation: bool = True) -> dict:
+    """Params dict in schema order. reactions: dicts with "reactants"/"products" ({species: coeff}), optional
+    "activation" (default 0) and "catalyst" (default -1); rx_delta_e is derived from mu. sources: dicts with
+    species, y, x, period, phase. terrain_cond defaults to zeros (no heat diffusion) for exact unit tests."""
+    K, NA, H, W = cfg.chemistry.n_species, cfg.chemistry.n_atoms, cfg.height, cfg.width
+    comp = np.asarray(comp, dtype=np.int32).reshape(K, NA)
+    mu = np.asarray(mu if mu is not None else comp.sum(axis=1) * 10, dtype=np.int32)
+    mass = np.asarray(mass if mass is not None else comp.sum(axis=1), dtype=np.int32)
+    cond = np.asarray(cond if cond is not None else np.zeros(K), dtype=np.int32)
+    mobility = np.asarray(mobility if mobility is not None else np.zeros(K), dtype=np.int32)
+    R = len(reactions)
+    reac = np.zeros((R, K), dtype=np.int32)
+    prod = np.zeros((R, K), dtype=np.int32)
+    act = np.zeros(R, dtype=np.int32)
+    cat = np.full(R, -1, dtype=np.int32)
+    for r, rx in enumerate(reactions):
+        reac[r] = _counts(rx["reactants"], K)
+        prod[r] = _counts(rx["products"], K)
+        act[r] = int(rx.get("activation", 0))
+        cat[r] = int(rx.get("catalyst", -1))
+        if check_conservation and not np.array_equal(reac[r] @ comp, prod[r] @ comp):
+            raise ValueError(f"reaction {r} does not conserve atoms")
+    delta = (reac.astype(np.int64) @ mu - prod.astype(np.int64) @ mu).astype(np.int32)
+    S = len(sources)
+    src = {f: np.array([int(s[f]) for s in sources], dtype=np.int32).reshape(S)
+           for f in ("species", "y", "x", "period", "phase")}
+    values = {
+        "seed": np.uint32(seed), "species_comp": comp, "species_mu": mu, "species_mass": mass,
+        "species_cond": cond, "species_mobility": mobility, "rx_reactants": reac, "rx_products": prod,
+        "rx_activation": act, "rx_catalyst": cat, "rx_delta_e": delta,
+        "terrain_cond": np.asarray(terrain_cond, dtype=np.int32),
+        "sun": np.zeros((H, W), dtype=np.int32) if sun is None else np.asarray(sun, dtype=np.int32),
+        "src_species": src["species"], "src_y": src["y"], "src_x": src["x"], "src_period": src["period"],
+        "src_phase": src["phase"],
+    }
+    return {name: np.asarray(values[name]).astype(dt).reshape(shape)
+            for name, dt, shape in schema.param_fields(cfg, R, S)}
+
+
+def tiny_state(cfg: WorldConfig, terrain=None, matter=None, heat=None, agents=(), tick: int = 0) -> dict:
+    """State dict in schema order. agents: up to n_agents dicts with pos (y, x), dir, energy, optional carry
+    ({species: units}), alive (default 1), signal, age; unlisted slots are dead with zero energy at (0, 0)."""
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K, NA = cfg.chemistry.n_species, cfg.chemistry.n_atoms
+    st = {
+        "tick": np.int64(tick),
+        "cell_terrain": np.zeros((H, W), dtype=np.int32) if terrain is None else np.asarray(terrain, np.int32),
+        "cell_matter": np.zeros((H, W, K), dtype=np.int32) if matter is None else np.asarray(matter, np.int32),
+        "cell_heat": np.zeros((H, W), dtype=np.int32) if heat is None else np.asarray(heat, np.int32),
+        "agent_alive": np.zeros(A, dtype=np.int32),
+        "agent_pos": np.zeros((A, 2), dtype=np.int32),
+        "agent_dir": np.zeros(A, dtype=np.int32),
+        "agent_energy": np.zeros(A, dtype=np.int32),
+        "agent_carry": np.zeros((A, K), dtype=np.int32),
+        "agent_signal": np.zeros(A, dtype=np.int32),
+        "agent_last_action": np.full(A, A_WAIT, dtype=np.int32),
+        "agent_last_ok": np.ones(A, dtype=np.int32),
+        "agent_last_denergy": np.zeros(A, dtype=np.int32),
+        "agent_age": np.zeros(A, dtype=np.int32),
+        "ledger_energy_in": np.int64(0),
+        "ledger_energy_out": np.int64(0),
+        "ledger_atoms_in": np.zeros(NA, dtype=np.int64),
+        "ledger_atoms_out": np.zeros(NA, dtype=np.int64),
+    }
+    for i, ag in enumerate(agents):
+        st["agent_alive"][i] = int(ag.get("alive", 1))
+        st["agent_pos"][i] = ag["pos"]
+        st["agent_dir"][i] = int(ag.get("dir", 0))
+        st["agent_energy"][i] = int(ag.get("energy", 100))
+        st["agent_carry"][i] = _counts(ag.get("carry", {}), K)
+        st["agent_signal"][i] = int(ag.get("signal", 0))
+        st["agent_age"][i] = int(ag.get("age", 0))
+    return {name: np.asarray(st[name]).astype(dt).reshape(shape) for name, dt, shape in schema.state_fields(cfg)}
+
+
+def with_overrides(cfg: WorldConfig, **kw) -> WorldConfig:
+    return dataclasses.replace(cfg, **kw)
