@@ -62,3 +62,13 @@ learnability; EGG metrics ported to numpy plus causal-influence and channel-abla
 Craftax named-recipe crafting (patterns only), GPL/LGPL/APSL or unlicensed code (Stringmol, Chemlambda, Avida,
 Polyworld, JaxLife, Flow-Lenia: ideas only). Sparse chunk pools with halo exchange are the M7 macro-scale layout;
 M1 keeps a dense grid per micro-world.
+
+## D6-11 Contract v1.1: rulings on workstream CD's contract issues (2026-12-06)
+* C1 (critical): a source emission adds the emitted unit's chemical energy (`species_mu`) to `ledger_energy_in`;
+  without it the exact energy balance breaks at every emission. Adopted as CD implemented it.
+* C2 (high): canonical params keep per-world reaction/source counts; the batched backend pads to cfg maxima with
+  inert entries and `rx_valid`/`src_valid` masks (workstream M's layout). Hashes use canonical params.
+* C3: `max_coeff > 2` has no effect under the 2-units-per-side bound; documented, not changed.
+* C4: `agent_last_denergy` is reported for agents that die during the tick (loss at death visible to the viability
+  signal); 0 only for agents already dead. Both backends change together.
+* Invalid action ids are a caller error (reference raises; batched undefined). Agent-order seed = params["seed"].
