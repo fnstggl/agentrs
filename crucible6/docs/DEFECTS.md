@@ -216,3 +216,15 @@ evidence, fix commit and regression test when fixed.
   non-trivial (R2-F8: |- f^20(x) = f^20(x) at beta 400); the trivial prover missed a 199-step proof at beta 200 (R2-F7,
   1 of 12,888). L9 must define triviality on normalised statements before registration. Owners: WS-N with WS-H.
 
+### C6-COMM-1 (medium, open): two communication-evaluation weaknesses found by the M3 pilots (EL)
+* (a) the L3 (c') criterion "trained CIC > initial-network CIC" is met trivially by weight drift: no-channel networks
+  that never received a message show CIC 0.8-2.6e-6 bits, the same order as channel-trained networks (~1.5e-6), vs
+  ~1.6e-9 at init. Any L3 criterion must compare channel-trained CIC against the no-channel-trained (C5) networks'
+  CIC, with an absolute minimum. (b) evalx.comm's MI permutation null shuffles the meaning variable per message while
+  messages within a world are correlated: p-values are anti-conservative (p < 0.05 seen in no-channel runs). The null
+  must permute at the world (cluster) level. Owner: WS-N (evalx.comm) with WS-EL (L3 entry).
+
+### C6-TEST-2 (low, open): CPU-confinement tests need >= 8 cores in the caller's affinity set
+* tests/test_iso_cpu.py::test_cpu_confinement_and_its_positive_control and test_iso_e11 C15 fail on a 4-core run
+  (no target CPU outside the pinned subset) and pass on 8 cores. They should skip with a reason below 8 cores. Owner: WS-O.
+
