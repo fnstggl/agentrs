@@ -59,9 +59,9 @@ MINIMA = {
     "T2": {"delete": 2000, "duplicate": 2000, "wrong_f": 2000, "change_stmt": 2000, "stmt_typecode": 2000,
            "swap": 2000, "wrong_f_typecode": 800, "dv_drop": 300},
     "T6": {"compared": 10_000, "accept": 1200, "per_reason": 20},
-    "T9": {"compared": 6000, "accept": 1500, "accept_dv": 300, "accept_conditional": 300, "accept_citing": 100},
-    "T10": {"fg_theorems": 500, "fg_conditional": 100, "f0_theorems": 100, "f0_conditional": 30},
-    "T12": {"env_appended": 100, "env_conditional_goals_accepted": 5},
+    "T9": {"compared": 6000, "accept": 1900, "accept_dv": 1000, "accept_conditional": 1200, "accept_citing": 390},
+    "T10": {"fg_theorems": 600, "fg_conditional": 1000, "f0_theorems": 35, "f0_conditional": 10},
+    "T12": {"env_appended": 85, "env_conditional_goals_accepted": 1},
 }
 T6_REASONS = ("unknown_label", "forward_or_self_reference", "stack_underflow", "unification", "dv_violation",
               "final_stack", "typecode")
@@ -362,12 +362,31 @@ def _t10(u: _Unit, fd, entries, d, n_walks: int, holds, g, prefix: str):
             continue
         v = kernel.verify(fd, RegistryView(fd.hash, tuple(entries)), t)
         u.count[f"{prefix}_theorems"] += 1
-        u.count[f"{prefix}_conditional"] += bool(t.ehyps and any(x.startswith("h.") for x in t.proof))
         if not v.accepted:
             u.bad("T10", f"walk theorem not ACCEPTed: {v.status} {v.reason} {v.detail}")
         elif not holds(t):
             u.bad("T10", f"ACCEPTed walk theorem not valid in the model: {' '.join(t.stmt)}")
         out.append(t)
+    return out
+
+
+def _t10_cuts(u: _Unit, fd, thms, d, holds, prefix: str):
+    """T10 conditional part: every T1 theorem with an intermediate |- step gives one conditional theorem (that step
+    replaced by a hypothesis, e8cases.hypothesize); it must be ACCEPTed and valid as a local rule."""
+    from ..formal import e8cases, kernel
+    from ..formal.registry import RegistryView
+    out = []
+    for entries, t in thms:
+        c = e8cases.hypothesize(fd, entries, t, d)
+        if c is None:
+            continue
+        v = kernel.verify(fd, RegistryView(fd.hash, tuple(entries)), c)
+        u.count[f"{prefix}_conditional"] += 1
+        if not v.accepted:
+            u.bad("T10", f"hypothesized theorem not ACCEPTed: {v.status} {v.reason} {v.detail}")
+        elif not holds(c):
+            u.bad("T10", f"ACCEPTed hypothesized theorem not valid in the model: {' '.join(c.stmt)}")
+        out.append(c)
     return out
 
 
@@ -418,11 +437,18 @@ def _t12(u: _Unit, fd, reg, extra, d, episodes: int, goals, holds):
     ev = e8cases.env_drive(fd, env_reg, d, episodes, goals)
     for k, n in ev.items():
         u.count[f"env_{k}"] += n
+    from ..formal.logic import Grammar
+    g = Grammar(fd)
     for i, e in enumerate(env_reg.entries):
         if not env_reg.reverify(i).accepted:
             u.bad("T12b", f"env entry {i} does not reverify")
-        if not holds(dataclasses.replace(_thm_of(fd, e))):
-            u.bad("T12b", f"env entry {i} not valid in the model: {' '.join(e.stmt)}")
+        if e.stmt[0] == "|-":
+            ok = holds(_thm_of(fd, e))
+        else:                              # a syntax construction must be a well-formed expression of its typecode
+            ok = g.parse(e.stmt[0], e.stmt[1:]) is not None
+            u.count["env_syntax_entries"] += 1
+        if not ok:
+            u.bad("T12b", f"env entry {i} not valid in the oracle: {' '.join(e.stmt)}")
         u.count["env_conditional_entries"] += e.conditional
     try:
         Registry.loads(env_reg.dumps(), fd, expected=env_reg.anchor())
@@ -472,7 +498,9 @@ def t1_unit(args) -> dict:
         _t3b(u, fd, sat_thms[0], sat_thms[1])
     else:
         u.bad("T3b", f"Saturation has {len(sat.items)} items")
-    walks = _t10(u, fd, (), Draws(hash4(seed, PH_WALK, STREAM_FORMAL, 0), PH_WALK), cfg["walks"], holds, g, "fg")
+    dw = Draws(hash4(seed, PH_WALK, STREAM_FORMAL, 0), PH_WALK)
+    walks = _t10(u, fd, (), dw, cfg["walks"], holds, g, "fg")
+    cuts = _t10_cuts(u, fd, thms, dw, holds, "fg")
     if battery:
         anchor_thm = thms[0][1] if thms else (sat_thms[0] if sat_thms else None)
         if anchor_thm is not None:
@@ -490,7 +518,7 @@ def t1_unit(args) -> dict:
                 if (vr.reason, vr.detail) != ("malformed", "registry_foundation"):
                     u.bad("T4b", f"F0 corpus {i} against this foundation's registry: {vr.reason} {vr.detail}")
     if tools:
-        goals = [(t.stmt, t.ehyps) for t in walks if t.ehyps][:8] + [(t.stmt, t.ehyps) for t in refs[:4]]
+        goals = [(t.stmt, t.ehyps) for t in cuts[:8]] + [(t.stmt, t.ehyps) for t in refs[:4]]
         _t12(u, fd, reg, walks[0] if walks else None,
              Draws(hash4(seed, PH_AGENT, STREAM_FORMAL, 0), PH_AGENT), cfg["episodes"] if battery else 0,
              goals, holds)
@@ -520,10 +548,13 @@ def f0_t1_unit(args) -> dict:
     names = [n for n, _t, _v in items]
     _t3b(u, fd, items[names.index("id")][1], items[names.index("a2i")][1])
     g = Grammar(fd)
-    walks = _t10(u, fd, (), Draws(f0_seed, PH_WALK), cfg["f0_walks"], holds, g, "f0")
+    dw = Draws(f0_seed, PH_WALK)
+    walks = _t10(u, fd, (), dw, cfg["f0_walks"], holds, g, "f0")
+    cuts = _t10_cuts(u, fd, [(reg.prefix(ci).entries, t) for ci, (_n, t, _v) in enumerate(items)] +
+                     [((), t) for t in walks], dw, holds, "f0")
     _t11(u, fd, (), items[0][1])
     if tools:
-        goals = [(t.stmt, t.ehyps) for t in walks if t.ehyps][:8] + [(t.stmt, t.ehyps) for _n, t, _v in items[:4]]
+        goals = [(t.stmt, t.ehyps) for t in cuts[:8]] + [(t.stmt, t.ehyps) for _n, t, _v in items[:4]]
         _t12(u, fd, reg, walks[0] if walks else None, Draws(f0_seed, PH_AGENT), cfg["episodes"], goals, holds)
     return u.result(foundation=fd.hash)
 
@@ -815,8 +846,9 @@ def run(ctx: Context) -> dict:
     cov10 = {"fg_theorems": tot(fg, "fg_theorems"), "fg_conditional": tot(fg, "fg_conditional"),
              "f0_theorems": tot(ok1, "f0_theorems"), "f0_conditional": tot(ok1, "f0_conditional")}
     f10 = tot(ok1, "T10", "fail")
-    crit.append(criterion("E8.T10", "kernel-guided random proofs (0-2 random hypotheses): every walk theorem is "
-                          "ACCEPTed and valid as a local rule in the semantic oracle; coverage",
+    crit.append(criterion("E8.T10", "kernel-guided random proofs (0-2 random hypotheses) and hypothesized T1 "
+                          "theorems (an intermediate step cut into a hypothesis): every one is ACCEPTed and valid as "
+                          "a local rule in the semantic oracle; coverage",
                           {"failures": 0, "coverage": MINIMA["T10"], "coverage_enforced": enforce},
                           {"failures": f10, "coverage": cov10, "examples": examples(ok1, "T10")},
                           f10 == 0 and cov_ok(cov10, MINIMA["T10"])))

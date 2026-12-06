@@ -114,6 +114,35 @@ def walk_theorem(fd: Foundation, entries, ehyps, d, length: int = 40, max_stack:
     return Theorem(fd.hash, tuple(best[1]), tuple(ehyps), dv, tuple(proof[:best[0]]))
 
 
+def hypothesize(fd: Foundation, entries, thm: Theorem, d):
+    """A conditional theorem from an unconditional one: a random intermediate |- result X of the proof (not the
+    last step) is cut out and replaced by the hypothesis h.<k> = X (k = number of existing hypotheses). The rest of
+    the proof is unchanged, so the kernel must ACCEPT it and the rule (hyps => stmt) must be valid in every model.
+    None if the proof has no such intermediate."""
+    reg = RegistryView(fd.hash, tuple(entries))
+    res = kernel.resolve(fd, reg, thm)
+    if isinstance(res, kernel.Verdict):
+        return None
+    stack, starts, cand, steps = [], [], [], 0
+    for pos, st in enumerate(res):
+        n_pop = 0 if st[0] == "h" else len(st[1].floats) + len(st[1].ehyps)
+        start = pos if n_pop == 0 else starts[len(starts) - n_pop]
+        r = kernel.step(fd, st, stack, DvRecorder(), Budget(), steps, pos)
+        if isinstance(r, kernel.Verdict):
+            return None
+        steps = r
+        del starts[len(starts) - n_pop:]
+        starts.append(start)
+        if stack[-1][0] == "|-" and st[0] == "a" and pos < len(res) - 1:
+            cand.append((start, pos, stack[-1]))
+    if not cand:
+        return None
+    start, pos, x = cand[d.below(len(cand))]
+    k = len(thm.ehyps)
+    proof = tuple(thm.proof[:start]) + (f"h.{k}",) + tuple(thm.proof[pos + 1:])
+    return Theorem(thm.foundation, thm.stmt, tuple(thm.ehyps) + (tuple(x),), thm.dv, proof)
+
+
 def env_drive(fd: Foundation, reg: Registry, d, episodes: int, goals=None, actions: int = 160) -> dict:
     """A random agent on FormalEnv (pushes the kernel can apply, conjecture symbols, END, SUBMIT). goals: optional
     list of (stmt, ehyps) used in turn for goal episodes (conditional goals exercise h.i). Returns event counts."""
