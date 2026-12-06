@@ -825,5 +825,15 @@
   "methodology_findings": "C6-COMM-1 (a) (c') must compare with C5-trained networks; (b) MI null must permute at the world level",
   "raw_outputs": "/workspace/crucible6-runs/m3-pilots/{runs,diag,trackd,pools}; digests SHA256SUMS.eval and per-run SHA256SUMS",
   "C6-TEST-1": "fixed in ab48e321a"
+ },
+ "obs_v4_readings": {
+  "source": "written from INTERFACE_CONTRACTS_v4 3.6 and the schema names (V4-11) only, independently of WS-M's jaxb observe_v4 and M-V4-2",
+  "R15_reading_q": "reading_q_{0..Q+1} = one-hot of the stored agent_reading[:, 0] (q + 1; 0 = no reading, so reading_q_0 = 1 when none; Q + 1 = a VERIFY verdict)",
+  "R16_reading_neg": "1 iff agent_reading[:, 1] < 0",
+  "R17_reading_bits": "reading_bit_b = bit b (weight 2^b, b = 0 least significant) of min(|value|, 2^24 - 1)",
+  "R18_read": "read_{l}_{s} = 1 iff agent_read[:, l] == s + 1 (0 = blank -> all zero); l < L_rec, s < S",
+  "R19_record": "grid record = 1 iff the window cell is in bounds, inside the profile's sensed radius (Chebyshev <= r_p), holds a non-blank cell_record, and the body's profile has marks; appended after assay",
+  "R20_gating": "reading_* and read_* are not gated by profile flags in the observation (MEASURE / READ success already depends on instruments / marks); dead slots observe as in v1-v3 (R13)",
+  "tests": "tests/test_env_observe_v4.py"
  }
 }

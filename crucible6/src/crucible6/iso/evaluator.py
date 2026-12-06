@@ -119,14 +119,22 @@ class _Evaluator:
     def science_freeze(self, req: dict) -> dict:
         from crucible6.evalx.science import ClaimLedger
         led = ClaimLedger(int(req["K"]))
-        for c in req["claims"]:
-            led.add(str(c["author"]), int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in c["words"]])
+        n_bad = 0
+        for c in req["claims"]:                         # per-claim isolation (R-E11v5-3): one bad claim is MALFORMED
+            try:
+                led.add(str(c["author"]), int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in c["words"]])
+            except Exception as e:                      # noqa: BLE001 - learner-authored content
+                n_bad += 1
+                author = c.get("author", "?") if isinstance(c, dict) else "?"
+                tick = c.get("tick", -1) if isinstance(c, dict) else -1
+                led.add_rejected(author, tick, f"rejected at intake ({type(e).__name__})", raw=repr(c)[:4096])
         man = led.freeze(os.path.join(self.dir, "claims.json"))
         with open(os.path.join(self.dir, "claims.json"), "rb") as fh:
             self.ledger_file_sha256 = hashlib.sha256(fh.read()).hexdigest()   # the committed bytes, held in memory
         self.ledger = led
         return {"ok": True, "ledger_sha256": man["ledger_sha256"], "file_sha256": self.ledger_file_sha256,
-                "n": man["n_claims"]}
+                "n": man["n_claims"], "n_rejected_at_intake": n_bad,
+                "n_malformed": sum(1 for r in man["claims"] if r["status"] == "MALFORMED")}
 
     def science_test(self, req: dict) -> dict:
         import sys

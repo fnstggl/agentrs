@@ -232,7 +232,7 @@ evidence, fix commit and regression test when fixed.
 * 100,000 tiny submits without reading replies block the verifier's single main thread in sendall; status and other
   channels time out; per-channel queues are unbounded (RSS 39 -> 450 MB); no recovery after the learner closes. Owner: WS-O (E11/v6).
 ### C6-ISO-11 (medium, open): registry unbounded; post-cap reload uncapped (R-E11v5-2). Owner: WS-O / WS-H.
-### C6-SCI-1 (medium, open): one claim aborts the science freeze for all learners (R-E11v5-3)
+### C6-SCI-1 (medium, FIXED c6/n7 539b8caca, merged): one claim aborts the science freeze for all learners (R-E11v5-3)
 * valid-CRC claim with ~900 nested NOTs raises RecursionError out of ClaimLedger.add. Owner: WS-N. Blocks the E9 evidence run.
 ### C6-ISO-12 (medium, open): C18 covers exact copies of only 5/32 hidden keys (R-E11v5-4). Owner: WS-O (E11/v6 C18').
 ### C6-DISK-1 (medium, partly FIXED): jail learner-root trees never pruned (~20 GB). WS-O pruned 310 entries (+10.9 GiB free);

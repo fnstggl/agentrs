@@ -143,7 +143,7 @@ def _crc_ok(c):
     (make_claim(TRUE, [R(HEAT)], 0, 9, 1, 1025), "p=1025"),
     (make_claim(TRUE, [R(HEAT)], 0, 9, 1, 512, 9), "rho=9"),
     (make_claim(TRUE, [R(HEAT)], 9, 0, 1, 512), "lo > hi"),
-    (make_claim(TRUE, [R(HEAT)] + [R(HEAT), W(L.ADD)] * 16, 0, 9, 1, 512), "size 33"),
+    (make_claim(TRUE, [R(HEAT)] + [R(HEAT), W(L.ADD)] * 16, 0, 9, 1, 512), "33 words > 32"),
     (make_claim(TRUE, [R(HEAT)] + [C(1), W(L.ADD)] * 0 + [W(L.NOT)], 0, 9, 1, 512), "expects"),
 ])
 def test_validator_failures_are_malformed(c, reason):
