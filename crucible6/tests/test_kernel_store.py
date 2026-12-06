@@ -154,6 +154,116 @@ def test_lock_excludes_second_writer(tmp_path, cfg):
     assert b.resume().tick == 0
 
 
+# ---------------------------------------------------------------------------------------------- C6-K-1: init races
+def _racing_init(root, rid, who, barrier, q):
+    from crucible6.kernel.testing import dummy_world as dw, small_config as sc
+    c = sc(agent_energy_init=100000)
+    params, _ = dw(c, SEED + who)
+    s = RunStore(root, rid, durable=True)
+    barrier.wait()
+    try:
+        s.init(c, SEED, params, {"who": who})
+        q.put(("ok", who))
+    except FileExistsError:
+        q.put(("exists", who))
+    except StoreLocked:
+        q.put(("locked", who))
+
+
+def test_init_never_overwrites_an_existing_run(tmp_path, cfg, monkeypatch):
+    params_a, s0 = dummy_world(cfg, SEED)
+    params_b, _ = dummy_world(cfg, SEED + 1)
+    # (a) deterministic interleaving: another init completes between B's existence check and B's lock
+    b = RunStore(tmp_path, "r", durable=False)
+    real_lock = b._lock
+
+    def lock_after_a():
+        a = RunStore(tmp_path, "r", durable=False)
+        a.init(cfg, SEED, params_a, {"who": "A"})
+        a.checkpoint(s0)
+        a.close()
+        real_lock()
+    b._lock = lock_after_a
+    with pytest.raises(FileExistsError):
+        b.init(cfg, SEED, params_b, {"who": "B"})
+    m = json.loads((tmp_path / "runs" / "r" / "manifest.json").read_text())
+    assert m["meta"] == {"who": "A"} and m["params_hash"] == canon.params_hash(params_a, cfg)
+    assert b._lock_fd is None                                    # the loser released the run
+    # (b) real processes racing to create the same run id: exactly one wins, its manifest survives
+    ctx = __import__("multiprocessing").get_context("spawn")
+    n = 6
+    barrier, q = ctx.Barrier(n), ctx.Queue()
+    procs = [ctx.Process(target=_racing_init, args=(str(tmp_path), "race", i, barrier, q)) for i in range(n)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(120)
+    res = [q.get(timeout=10) for _ in range(n)]
+    winners = [w for k, w in res if k == "ok"]
+    assert len(winners) == 1 and all(k in ("ok", "exists", "locked") for k, _ in res), res
+    m = json.loads((tmp_path / "runs" / "race" / "manifest.json").read_text())
+    assert m["meta"] == {"who": winners[0]}
+    # (c) generated ids that collide (same second, same random suffix) are regenerated, never overwritten
+    import uuid as _uuid
+    fixed, real_uuid4, calls = _uuid.UUID("abcdefab-cdef-4abc-8def-abcdefabcdef"), _uuid.uuid4, [0]
+
+    def uuid4():                     # r1's id and temp names, then r2's first id attempt: all the same value
+        calls[0] += 1
+        return fixed if calls[0] <= 4 else real_uuid4()
+    monkeypatch.setattr(st.uuid, "uuid4", uuid4)
+
+    class FrozenDT(st._dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return st._dt.datetime(2026, 12, 6, 12, 0, 0, tzinfo=tz)
+    monkeypatch.setattr(st._dt, "datetime", FrozenDT)
+    r1 = RunStore(tmp_path, durable=False)
+    id1 = r1.init(cfg, SEED, params_a, {"who": 1})
+    r2 = RunStore(tmp_path, durable=False)
+    id2 = r2.init(cfg, SEED, params_b, {"who": 2})
+    assert id1.endswith(fixed.hex[:12]) and id1 != id2 and calls[0] > 4
+    assert json.loads((tmp_path / "runs" / id1 / "manifest.json").read_text())["meta"] == {"who": 1}
+    assert json.loads((tmp_path / "runs" / id2 / "manifest.json").read_text())["meta"] == {"who": 2}
+    # the publication primitive itself refuses an existing name
+    with pytest.raises(FileExistsError):
+        st.atomic_create(tmp_path / "runs" / id1 / "manifest.json", b"{}", durable=False)
+
+
+# ---------------------------------------------------------------------------------------------- C6-K-2: blob repair
+@pytest.mark.parametrize("damage", ["truncate", "bitflip", "empty"])
+def test_recheckpoint_and_reinit_repair_damaged_blobs(tmp_path, cfg, damage):
+    params, s0 = dummy_world(cfg, SEED)
+
+    def wreck(p: Path):
+        b = bytearray(p.read_bytes())
+        if damage == "truncate":
+            b = b[:-5]
+        elif damage == "bitflip":
+            b[len(b) // 2] ^= 0x10
+        else:
+            b = b""
+        p.write_bytes(bytes(b))
+    a = RunStore(tmp_path, "a", durable=False)
+    a.init(cfg, SEED, params)
+    sha = a.checkpoint(s0, learner_state=b"learner-0")
+    lsha = a.latest_checkpoint()["learner_sha"]
+    psha = a.manifest["params_hash"]
+    for p in (a.blob_path(sha, ".c6s"), a.blob_path(lsha, ".lrn"), a.blob_path(psha, ".c6s")):
+        wreck(p)
+    with pytest.raises(LogCorrupt):
+        a.load(sha)
+    # the same run re-checkpointing the same state (idempotent path) repairs the state and learner blobs
+    assert a.checkpoint(s0, learner_state=b"learner-0") == sha
+    assert same_state(a.load(sha), s0) and a.load_learner(lsha) == b"learner-0"
+    # another run with the same params repairs the params blob
+    b = RunStore(tmp_path, "b", durable=False)
+    b.init(cfg, SEED, params)
+    assert same_state(RunStore(tmp_path, "a").params, params)
+    # and a different run checkpointing the same state repairs it too
+    wreck(a.blob_path(sha, ".c6s"))
+    assert b.checkpoint(s0) == sha and same_state(b.load(sha), s0)
+
+
 # ---------------------------------------------------------------------------------------------- replay
 @pytest.mark.parametrize("trace", [0, 1, 2, 3])
 def test_replay_equals_original_bit_for_bit(tmp_path, cfg, trace):
@@ -273,7 +383,8 @@ def test_fork_shares_history_and_diverges_independently(tmp_path, cfg):
     assert child == "p.cf"
     assert len(list((tmp_path / "blobs").iterdir())) == n_blobs                   # nothing copied
     cm = json.loads((tmp_path / "runs" / child / "manifest.json").read_text())
-    assert cm["parent"] == {"run_id": "p", "sha": sha100, "tick": 100}
+    pin = [c for c in store.chunks() if c["tick0"] + c["ticks"] == 100][0]["record_sha"]
+    assert cm["parent"] == {"run_id": "p", "sha": sha100, "tick": 100, "history_digest": pin}
     assert not list((tmp_path / "runs" / child / "log").iterdir())
     assert RunStore(tmp_path, child).history_digest == sha100
     # child: a different policy from tick 100 (the counterfactual)
@@ -310,6 +421,63 @@ def test_fork_shares_history_and_diverges_independently(tmp_path, cfg):
         store.fork("0" * 64, "nope")
     with pytest.raises(FileExistsError):
         store.fork(sha100, "cf")
+
+
+# ---------------------------------------------------------------------------------------------- C6-K-3: forks pin history
+def test_parent_resume_below_fork_tick_keeps_child_history(tmp_path, cfg):
+    params, s0 = dummy_world(cfg, SEED)
+    L = CounterLearner(cfg, 5)
+    root = RunStore(tmp_path, "p", durable=False)
+    runner.run(cfg, SEED, L.act, 100, root, checkpoint_every=50, trace_level=3, step_fn=dummy_step, params=params,
+               state0=s0, save_learner=L.save, load_learner=L.load, chunk_ticks=10)
+    ck = root.checkpoints()
+    old_actions = root.actions(0, 100)
+    old_hashes = root.tick_hashes(0, 100)
+    child = root.fork(ck[2]["state_sha"], "c")                     # needs the parent's chunks 0..100
+    root.close()
+    cs = RunStore(tmp_path, child, durable=False)
+    runner.run(cfg, SEED, hash_policy(cfg, 9), 40, cs, checkpoint_every=20, trace_level=3, step_fn=dummy_step,
+               chunk_ticks=10)
+    child_final = cs.latest_checkpoint()["state_sha"]
+    cs.close()
+    # the parent's latest learner blob rots; its resume falls back to tick 50 and moves its tail aside
+    root.blob_path(ck[2]["learner_sha"], ".lrn").write_bytes(b"bit rot")
+    p2 = RunStore(tmp_path, "p", durable=False)
+    rp = p2.resume()
+    assert rp.tick == 50 and p2.head_tick == 50
+    ab = p2.run_dir() / "abandoned" / "0001"
+    assert (ab / "log").is_dir() and (ab / "checkpoints" / f"{100:012d}.json").is_file()
+    # the parent continues differently from 50 (another learner) and rewrites ticks 50..150
+    L2 = CounterLearner(cfg, 77)
+    L2.load(rp.learner_state)
+    L2.seed = 77
+    p2.close()
+    p3 = RunStore(tmp_path, "p", durable=False)
+    runner.run(cfg, SEED, L2.act, 150, p3, checkpoint_every=50, trace_level=3, step_fn=dummy_step,
+               save_learner=L2.save, load_learner=L2.load, chunk_ticks=10)
+    assert p3.actions(50, 100).tolist() != old_actions[50:].tolist()
+    p3.verify(dummy_step)
+    # the child still sees exactly the history it was forked from and verifies end to end
+    cs2 = RunStore(tmp_path, child, durable=False)
+    np.testing.assert_array_equal(cs2.actions(0, 100), old_actions)
+    assert cs2.tick_hashes(0, 100) == old_hashes
+    rep = cs2.verify(dummy_step)
+    assert rep["to_tick"] == 140 and rep["tick_hashes"] == 140
+    assert cs2.replay(ck[0]["state_sha"], 140, dummy_step) is not None
+    assert canon.state_hash(cs2.replay(ck[0]["state_sha"], 140, dummy_step), cfg) == child_final
+    # a grandchild forked from the child at a checkpoint inherited from the parent (tick 50) pins the parent's
+    # unchanged prefix; a new fork of the parent at its rewritten tick 100 pins the new version
+    g = RunStore(tmp_path, cs2.fork(ck[1]["state_sha"], "g"), durable=False)
+    assert g.verify(dummy_step)["to_tick"] == 50
+    new100 = [c for c in p3.checkpoints() if c["tick"] == 100][0]["state_sha"]
+    assert new100 != ck[2]["state_sha"]
+    f2 = RunStore(tmp_path, p3.fork(new100, "c2"), durable=False)
+    assert f2.manifest["parent"]["history_digest"] != cs2.manifest["parent"]["history_digest"]
+    assert f2.verify(dummy_step)["to_tick"] == 100
+    # the superseded tail is part of the child's history: removing it is detected, not silently replaced
+    os.rename(p3.run_dir() / "abandoned", tmp_path / "moved-away")
+    with pytest.raises(LogCorrupt, match="fork depends on"):
+        RunStore(tmp_path, child, durable=False).verify(dummy_step)
 
 
 # ---------------------------------------------------------------------------------------------- learner state
