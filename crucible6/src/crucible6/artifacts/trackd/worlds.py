@@ -30,13 +30,19 @@ VARIANTS = {
     "contact": {"species_econd": {E: 3, X: 1}, "econd_min": 3},
     "permuted": {"perm": [3, 5, 0, 4, 1, 2]},
 }
+# Variants that expose a LIMIT of the contract's E5 unbond test (status F.json open issue F-1): E cells are contact
+# conductors (L1) with per-cell threshold 1 (L6), so an UNBONDED line of E still carries the pulse; the unbond probe
+# then (correctly) finds the bonds non-functional although the arrangement is (excise / relocate are functional).
+LIMIT_VARIANTS = {
+    "contact_th1": {"species_econd": {E: 3}, "econd_min": 3, "species_excitability": {E: 1}, "ex_threshold_base": 2},
+}
 
 
 def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: int = 2, energy: int = 4000,
                    supply_units: int = 40):
     from ...gen.handmade import tiny_config, tiny_params, tiny_state
     from ...gen.schema2 import M2Config
-    spec = dict(VARIANTS[variant])
+    spec = dict(VARIANTS[variant] if variant in VARIANTS else LIMIT_VARIANTS[variant])
     perm = list(spec.pop("perm", range(6)))          # perm[old] = new species index
     K = 6
     cfg = tiny_config(H=H, W=W, n_agents=n_agents, n_species=K, n_atoms=3, n_symbols=2, m2=M2Config(),
@@ -73,8 +79,9 @@ def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: in
                          sun=np.ones((H, W), np.int32), terrain_cond=(8, 1, 12), v2=v2)
     matter = np.zeros((H, W, K), np.int32)
     supply = {}
+    step = max(1, min(3, (W - 3) // 5))
     for j, old in enumerate((E, X, Y, G, I)):
-        cell = (H - 3, 2 + 3 * j)
+        cell = (H - 3, 2 + step * j)
         matter[cell][perm[old]] = supply_units
         supply[perm[old]] = cell
     heat = np.full((H, W), 64, np.int32)
@@ -101,8 +108,9 @@ def prototype_world(H: int = 24, W: int = 32, supply_units: int = 40):
     st["agent_energy"][:] = 4000
     st["cell_heat"][:] = 64
     supply = {}
+    step = max(1, min(3, (W - 3) // 5))
     for j, k in enumerate((E, X, Y, G, I)):
-        cell = (H - 3, 2 + 3 * j)
+        cell = (H - 3, 2 + step * j)
         st["cell_matter"][cell][k] = supply_units
         supply[k] = cell
     return cfg, P, st, {"variant": "prototype", "species": dict(zip("EIXYZG", range(6))), "supply": supply,

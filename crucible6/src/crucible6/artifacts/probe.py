@@ -15,6 +15,11 @@ Removal modes (6.4):
   an explicit probe sink in ``ledger_energy_out`` (no thermal perturbation), reported as ``probe_sink``.
 * ``excise``: unbond, and the matter in F is removed (atoms to ``ledger_atoms_out``, chemical energy to
   ``ledger_energy_out``). Reported, but weaker (removing reactants trivially changes reactions).
+* ``relocate`` (extension, reported only; status F.json open issue F-1): unbond, then every F cell's matter is
+  moved unchanged onto an isolated empty "dump" cell far from F and from the agents. Material, atoms and chemical
+  energy stay in the world; only the arrangement is destroyed. Needed because under ruling L1 an UNBONDED line of
+  contact conductors can still carry a pulse (when the per-cell threshold is 1), so ``unbond`` can miss function
+  that the arrangement carries. Dump cells are excluded from the O3-O5 comparison.
 
 Observables per tick: O1 agent energy, alive, position, carry; O2 ``rx_cell_count``, ``rx_agent_count``; O3 matter
 on cells outside F; O4 heat outside F and O5 excitation outside F (reported only). **functional iff O1, O2 or O3
@@ -40,7 +45,7 @@ I64 = np.int64
 OBSERVABLES = ("O1", "O2", "O3", "O4", "O5")
 FUNCTIONAL_OBS = ("O1", "O2", "O3")
 O1_FIELDS = ("agent_energy", "agent_alive", "agent_pos", "agent_carry")
-MODES = ("unbond", "excise")
+MODES = ("unbond", "excise", "relocate")
 
 
 def _copy_state(state) -> dict:
@@ -88,11 +93,55 @@ def removal(backend: Backend, state, F: np.ndarray, mode: str = "unbond") -> tup
         sink["atoms"] = atoms.tolist()
         s["ledger_atoms_out"] = (s["ledger_atoms_out"].astype(I64) + atoms).astype(state["ledger_atoms_out"].dtype)
         s["cell_matter"][F] = 0
+    if mode == "relocate":
+        src = [(int(y), int(x)) for y, x in zip(*np.nonzero(F & (s["cell_matter"].sum(-1) > 0)))]
+        dumps = dump_cells(s, F, len(src))
+        if len(dumps) < len(src):
+            raise ValueError(f"relocate: only {len(dumps)} isolated dump cells for {len(src)} footprint cells")
+        for c, d in zip(src, dumps):
+            s["cell_matter"][d] = s["cell_matter"][c]
+            s["cell_matter"][c] = 0
+        sink["dump_cells"] = [list(d) for d in dumps]
     total = sink["bond_energy"] + sink["excitation_energy"] + sink["matter_energy"]
     sink["total_energy"] = total
     s["ledger_energy_out"] = np.asarray(int(s["ledger_energy_out"]) + total, dtype=np.asarray(
         state["ledger_energy_out"]).dtype)
     return s, sink
+
+
+def dump_cells(state, F: np.ndarray, n: int) -> list:
+    """``n`` empty, isolated cells (no matter, bond, mark or agent on the cell or its 4-neighbours; not adjacent
+    to F or to each other; not ROCK), farthest from F and the alive agents first (ties by linear index)."""
+    F = np.asarray(F, bool)
+    H, W = F.shape
+    hold = np.asarray(state["cell_matter"]).sum(-1) > 0
+    busy = hold | F | (np.asarray(state["cell_terrain"]) == 1)
+    if "cell_bond" in state:
+        busy |= degree(state["cell_bond"]) > 0
+    if "cell_mark" in state:
+        busy |= np.asarray(state["cell_mark"]) > 0
+    agents = [tuple(int(v) for v in state["agent_pos"][i]) for i in np.flatnonzero(np.asarray(state["agent_alive"]))]
+    for c in agents:
+        busy[c] = True
+    near = busy.copy()
+    near[1:] |= busy[:-1]
+    near[:-1] |= busy[1:]
+    near[:, 1:] |= busy[:, :-1]
+    near[:, :-1] |= busy[:, 1:]
+    ys, xs = np.nonzero(~near)
+    if ys.size == 0 or n == 0:
+        return []
+    refs = np.asarray([(int(y), int(x)) for y, x in zip(*np.nonzero(F))] + agents)
+    pts = np.stack([ys, xs], 1)
+    dist = np.max(np.abs(pts[:, None, :] - refs[None, :, :]), axis=2).min(1) if len(refs) else np.zeros(ys.size)
+    out: list = []
+    for j in np.lexsort((ys * W + xs, -dist)):
+        c = (int(ys[j]), int(xs[j]))
+        if all(abs(c[0] - d[0]) + abs(c[1] - d[1]) > 2 for d in out):
+            out.append(c)
+            if len(out) == n:
+                break
+    return out
 
 
 # ====================================================================== branches
@@ -130,6 +179,8 @@ def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: in
     b0, sink = removal(backend, state0, F, mode)
     a, b = a0, b0
     outside = ~F
+    for d in sink.get("dump_cells", ()):
+        outside[tuple(d)] = False
     first = {o: None for o in OBSERVABLES}
     rx_a = rx_b = None
     inv = {"factual": True, "counterfactual": True, "first_failure": None}

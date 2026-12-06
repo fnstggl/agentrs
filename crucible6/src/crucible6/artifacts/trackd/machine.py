@@ -168,6 +168,7 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     probes = {
         "composite_unbond": pr.compact(main),
         "composite_excise": pr.compact(pr.run_branches(backend, S0.state, F_comp, "excise", horizon, seq)),
+        "composite_relocate": pr.compact(pr.run_branches(backend, S0.state, F_comp, "relocate", horizon, seq)),
         "wire_part_unbond": pr.compact(pr.run_branches(backend, S0.state, F_wire, "unbond", horizon, seq)),
         "chamber_part_unbond": pr.compact(pr.run_branches(backend, S0.state, F_chamber, "unbond", horizon, seq)),
         "inert_pile_excise": pr.compact(pr.run_branches(backend, S0.state, F_pile, "excise", horizon, seq)),

@@ -1,0 +1,138 @@
+"""Track D E3/E4/E5 procedure runner (docs/status/F.json "evidence_procedure").
+
+    cd crucible6 && CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 \\
+        /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind pilot --out x.json
+
+``--kind evidence`` is refused unless the backend is evidence-grade (the reference backend on v2 worlds) and the
+simulator and artifact sources are committed (clean tree), so an evidence file always names a reproducible commit.
+TRACK D output shows the world permits construction; it is never evidence of learning.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from ..backends import prototype_backend, ref_backend
+from .design import MachineLayout, find_design
+from .machine import run_machine_scenario, simulator_hashes
+from .worlds import LIMIT_VARIANTS, VARIANTS, designed_world, prototype_world
+
+SCHEMA = "crucible6.trackd.e345/1"
+
+
+def _git() -> dict:
+    root = Path(__file__).resolve().parents[4]
+    try:
+        commit = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "src"], capture_output=True,
+                               text=True, check=True).stdout.strip()
+        return {"commit": commit, "src_dirty": bool(dirty)}
+    except Exception as e:                                    # pragma: no cover
+        return {"commit": None, "src_dirty": None, "error": str(e)}
+
+
+def summarize(res: dict) -> dict:
+    e3, e4, e5 = res["E3"], res["E4"], res["E5"]
+    main = e5["probes"]["composite_unbond"]
+    return {
+        "checks": res["checks"],
+        "design": {k: res["design"][k] for k in ("wire_units", "chamber_units", "inert_units", "bond_strength",
+                                                  "reaction", "product")},
+        "construction": {"ticks": res["construction"]["ticks"],
+                         "attach_ok": res["construction"]["actions"].get("ATTACH", {}).get("ok", 0),
+                         "invariant_failures": res["construction"]["n_invariant_failures"],
+                         "state_edits_after_setup": res["construction"]["state_edits_after_setup"]},
+        "E3": {"chamber_create": e3["create_record"], "chamber_builders": e3["builders"],
+               "chamber_alone": {"verdict": e3["probe_chamber_alone"]["verdict"],
+                                 "reactions": e3["probe_chamber_alone"]["test"]["reactions"],
+                                 "first_divergence": e3["probe_chamber_alone"]["test"]["first_divergence"]},
+               "wire_builders": e3["wire_builders"],
+               "wire_alone_functional": e3["probe_wire_alone"]["functional"]},
+        "E4": {k: e4[k] for k in ("composite_id", "older_id_survives", "absorbed", "incorporating_agents",
+                                  "composite_parts")},
+        "E5": {"verdict": main["verdict"], "first_divergence": main["test"]["first_divergence"],
+               "reactions": main["test"]["reactions"], "null": main["null"]["first_divergence"],
+               "inert_placebo": main["placebo"]["first_divergence"],
+               "loose_placebo_functional": e5["probes"]["loose_matter_placebo_unbond"]["functional"],
+               "idle_reactions": e5["idle_control"]["reactions"],
+               "harvested_product": e5["factual"]["agent1_carry_product"],
+               "excise_functional": e5["probes"]["composite_excise"]["functional"],
+               "relocate_functional": e5["probes"]["composite_relocate"]["functional"],
+               "dependency_depth": e5["dependency"]["depth"], "probe_sink": e5["main_probe_sink"]},
+        "reuse": res["lineage"]["reuse"],
+        "push": res["push"],
+        "wall_s": res["wall_s"],
+    }
+
+
+def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
+    if backend_name == "prototype":
+        cfg, params, state, info = prototype_world()
+        be = prototype_backend(cfg, params)
+    else:
+        cfg, params, state, info = designed_world(variant)
+        be = ref_backend(cfg, params)
+    lay = MachineLayout()
+    t = time.time()
+    design = find_design(be, state, lay)
+    res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=horizon)
+    res["design_wall_s"] = round(time.time() - t - res["wall_s"], 2)
+    res["world"] = {"variant": variant, "setup": info["setup"], "species": info["species"],
+                    "cfg_json": cfg.to_json() if hasattr(cfg, "to_json") else repr(cfg)}
+    return res
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--variants", default="all", help="comma list of designed-world variants, 'all', or 'limits'")
+    ap.add_argument("--backend", default="ref", choices=("ref", "prototype"))
+    ap.add_argument("--horizon", type=int, default=64, help="probe horizon N (fixed in the registry, ruling L10)")
+    ap.add_argument("--kind", default="pilot", choices=("pilot", "evidence"))
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--full", action="store_true", help="also write the full per-variant results")
+    a = ap.parse_args(argv)
+    names = (list(VARIANTS) if a.variants == "all" else list(LIMIT_VARIANTS) if a.variants == "limits"
+             else a.variants.split(","))
+    if a.backend == "prototype":
+        names = ["prototype"]
+    git = _git()
+    if a.kind == "evidence":
+        if a.backend != "ref":
+            print("refused: evidence requires the reference backend on v2 worlds", file=sys.stderr)
+            return 2
+        if git.get("src_dirty") is not False:
+            print("refused: evidence requires a clean, committed src tree", file=sys.stderr)
+            return 2
+    out = {"schema": SCHEMA, "track": "D", "kind": a.kind, "backend": a.backend, "horizon": a.horizon,
+           "note": "TRACK D: shows the world permits construction; never evidence that a learner invents",
+           "git": git, "simulator_hashes": simulator_hashes(),
+           "host": {"python": platform.python_version(), "numpy": np.__version__, "platform": platform.platform()},
+           "variants": {}, "full": {} if a.full else None}
+    t0 = time.time()
+    for v in names:
+        res = run_variant(v, a.backend, a.horizon)
+        out["variants"][v] = summarize(res)
+        if a.full:
+            out["full"][v] = res
+        print(f"{v}: all={res['checks']['all']} E5={res['E5']['verdict']} "
+              f"reactions={res['E5']['probes']['composite_unbond']['test']['reactions']} "
+              f"ticks={res['construction']['ticks']} wall={res['wall_s']}s", file=sys.stderr)
+    out["passed"] = sum(1 for v in out["variants"].values() if v["checks"]["all"])
+    out["total"] = len(out["variants"])
+    out["wall_s"] = round(time.time() - t0, 1)
+    Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True, default=lambda o: o.tolist()
+                                      if hasattr(o, "tolist") else str(o)))
+    print(f"{out['passed']}/{out['total']} variants meet every proposed criterion -> {a.out}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
