@@ -58,8 +58,12 @@ reactions/sources than the maxima are rejected (`ValueError`); pass `rmax`/`smax
 * The reaction loop is unrolled (R_max <= 32, else lax.scan) and each reaction's cell condition is materialised with
   `lax.optimization_barrier`. Without it XLA re-derives the K-plane condition inside every consumer fusion (K times
   per cell for the matter update, compounding across reactions): 3-10x slower. Same trick for diffusion flows.
-* Multi-core: XLA host devices (`--xla_force_host_platform_device_count=D`) + `shard_map` over the world axis; see
-  `crucible6/bench/bench_jaxb.py` and `bench/results/`.
+* Multi-core: XLA host devices (`--xla_force_host_platform_device_count=D`, D = cores) + `shard_map` over the world
+  axis (worlds are independent, no communication); see `crucible6/bench/bench_jaxb.py` and `bench/results/`.
+* World chunking (`chunk=` on `batch_step` / `batch_rollout`): worlds are processed in sequential groups (lax.map over
+  vmapped groups) so each group's working set stays in cache; results are identical. `chunk="auto"` (default) does
+  not chunk on a single XLA device (XLA's intra-op threads want large ops; chunking measured 1.4-2x slower there)
+  and uses ~4096 cells per group with several host devices (measured up to 2.5x faster at B=1024).
 
 ## Other modules
 
