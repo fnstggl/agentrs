@@ -13,7 +13,7 @@ from ..config import WorldConfig
 from ..schema import A_WAIT, TERRAIN_ROCK
 from .chemistry import generate_chemistry
 from .draws import PHASE_PLACEMENT, Draws
-from . import schema3
+from . import schema3, schema4
 from .m2gen import generate_m2
 from .m3gen import add_boulders, generate_m3, split_placement
 from .terrain import TERRAIN_COND, make_deposits, make_sources, make_sun, make_terrain
@@ -48,7 +48,8 @@ def generate(cfg: WorldConfig, seed: int) -> dict:
         values.update(generate_m2(cfg, seed, chem))
     if schema3.m3_of(cfg) is not None:                # v3 world: profile masks and agent profiles appended
         values.update(generate_m3(cfg, seed))
-    return _ordered(schema3.param_fields(cfg, R, S), values)
+    schema4.check_config(cfg)                         # v4 worlds add no params (conditions may follow a MechSplit)
+    return _ordered(schema4.param_fields(cfg, R, S), values)
 
 
 def generation_info(cfg: WorldConfig, seed: int) -> dict:
@@ -109,10 +110,16 @@ def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
         values["agent_recv_energy"] = np.zeros(A, dtype=np.int32)
         values["agent_recv_units"] = np.zeros(A, dtype=np.int32)
         values["agent_respawn"] = np.zeros(A, dtype=np.int32)
-    return _ordered(schema3.state_fields(cfg), values)
+    if schema4.m4_of(cfg) is not None:               # v4: no readings, empty speech FIFO, no records
+        L = schema4.record_len(cfg)
+        values["agent_reading"] = np.zeros((A, 2), dtype=np.int32)
+        values["agent_speech"] = np.zeros((A, L), dtype=np.int32)
+        values["agent_read"] = np.zeros((A, L), dtype=np.int32)
+        values["cell_record"] = np.zeros((H, W, L), dtype=np.int32)
+    return _ordered(schema4.state_fields(cfg), values)
 
 
 def public_params(params: dict) -> dict:
     """params without any hidden key (schema.HIDDEN_PARAMS: v1 and v2 laws, batched layout masks; v3: the profile
     species mask)."""
-    return {k: v for k, v in params.items() if k not in schema3.HIDDEN_PARAMS_V3}
+    return {k: v for k, v in params.items() if k not in schema4.HIDDEN_PARAMS_V4}

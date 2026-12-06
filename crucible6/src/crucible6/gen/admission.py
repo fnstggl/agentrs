@@ -74,9 +74,9 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     delta_ok = bool(np.array_equal(params["rx_delta_e"].astype(np.int64),
                                    params["rx_reactants"].astype(np.int64) @ mu -
                                    params["rx_products"].astype(np.int64) @ mu))
-    from . import schema3
-    schema_errs = (_schema_ok(schema3.param_fields(cfg, R, S), params) +
-                   _schema_ok(schema3.state_fields(cfg), state0))
+    from . import schema4
+    schema_errs = (_schema_ok(schema4.param_fields(cfg, R, S), params) +
+                   _schema_ok(schema4.state_fields(cfg), state0))
     cond_errs = []
     if cfg.m2 is not None and "rx_cond" in params and not schema_errs:      # amendment v2.1 9.1: (a) validates rx_cond
         from .. import law
@@ -171,6 +171,21 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
             if gate_g3 if gate_g3 is not None else auto:
                 checks["g3_gated_reaction"] = g3["ok"]
         details["m2"] = m2_details
+
+    m4 = getattr(cfg, "m4", None)
+    if m4 is not None:                                        # contract v4 4.2 / 4.3 (N13)
+        from . import identify, mechsplit
+        if m4.mech_split:
+            bad = mechsplit.violations(cfg, params)
+            checks["mech_split"] = not bad
+            details["mech_split"] = {"violations": len(bad)}
+        if m4.ident_k > 0:
+            if all(checks.values()):                          # the expensive gate runs only on otherwise-admitted worlds
+                rep = identify.identifiable(cfg, params, state0)
+                checks["identifiable"] = bool(rep["ok"])
+                details["identifiability"] = rep
+            else:
+                details["identifiability"] = {"skipped": "other checks failed"}
 
     for name, ok in checks.items():
         if not ok:

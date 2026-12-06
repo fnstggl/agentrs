@@ -178,8 +178,13 @@ def generate_m2(cfg, seed: int, chem: dict) -> dict:
     out["vm_material"] = np.int32(vm_material)
     # L15 / amendment v2.1: one condition program per reaction (law.generate draws in the reserved phase 18 with
     # tick 1 + r, so no other param depends on it); all-NOP rows (no condition) when law_conditions is off.
-    out["rx_cond"] = (law.generate(cfg, seed, R) if law.conditions_enabled(cfg)
-                      else law.empty(R, law.budget_of(cfg).length)).astype(np.int32)
+    m4 = getattr(cfg, "m4", None)
+    if law.conditions_enabled(cfg) and m4 is not None and m4.mech_split:     # v4 4.2: registered structural split
+        from .mechsplit import generate_conditions
+        out["rx_cond"] = generate_conditions(cfg, seed, chem)[0].astype(np.int32)
+    else:
+        out["rx_cond"] = (law.generate(cfg, seed, R) if law.conditions_enabled(cfg)
+                          else law.empty(R, law.budget_of(cfg).length)).astype(np.int32)
     if g1_storable(cfg):
         out[OFFSET_PARAM] = as32(offset).reshape(R)
     return out
