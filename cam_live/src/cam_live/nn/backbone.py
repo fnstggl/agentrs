@@ -1751,6 +1751,77 @@ class Qwen35Backbone(SemanticBackbone):
             vis.to(device)
         return vis
 
+    def _vision_snapshot(self) -> str:
+        """Local snapshot dir of ``cfg.name`` (offline-safe: the processor is resolved by path, not hub id)."""
+        import glob
+        hub = os.path.join(os.environ.get("HF_HOME", "/workspace/.hf_home"), "hub")
+        cands = [p for p in glob.glob(os.path.join(hub, "models--" + self.cfg.name.replace("/", "--"),
+                                                    "snapshots", "*")) if os.path.exists(os.path.join(p, "config.json"))]
+        if self.cfg.revision:
+            for p in cands:
+                if os.path.basename(p) == self.cfg.revision:
+                    return p
+        return sorted(cands)[-1] if cands else self.cfg.name
+
+    def _vision_processor(self):
+        """Ornith's own multimodal processor (Qwen3VLProcessor), built lazily and cached."""
+        proc = getattr(self, "_processor", None)
+        if proc is None:
+            from transformers import AutoProcessor
+            proc = AutoProcessor.from_pretrained(self._vision_snapshot(),
+                                                 local_files_only=self.cfg.local_files_only)
+            self._processor = proc
+        return proc
+
+    def embed_visual(self, images: Sequence[Any], *, with_grad: bool = False) -> Tensor:
+        """[n, d_sem] float32 standardised multi-depth embeddings of images, in the SAME content space as
+        :meth:`embed` for text (MM / native multimodal cognition, cam_live/docs/multimodal.md).
+
+        The checkpoint's own vision tower (parked on the host by ``__init__``) is woken to the text device for the
+        call and returned to the host afterwards. Each image is run through Ornith's native image->merger->text path
+        and read out with the identical multi-depth tap masked-mean as text, pooled over the image's own token
+        positions (causal attention makes those states a function of the image alone, given the fixed template), then
+        standardised with the same calibration statistics -- so an image's content vector is directly comparable to a
+        text's and flows unchanged through the experiential core, trunk and heads."""
+        if not getattr(self.cfg, "vision", False):
+            raise RuntimeError("backbone.vision is off: the vision tower stays parked and the text-only pipeline is "
+                               "bit-identical (recoverable baseline). Set backbone.vision=true to enable the native "
+                               "visual path (cam_live/docs/multimodal.md).")
+        imgs = list(images)
+        if not imgs:
+            return torch.zeros(0, self.d_sem, device=self.device)
+        proc = self._vision_processor()
+        cfg = getattr(self.lm, "config", None)
+        img_tok = int(getattr(cfg, "image_token_id",
+                              getattr(getattr(cfg, "text_config", object()), "image_token_id", -1)))
+        dev = self.device
+        tap1 = [t + 1 for t in self.tap_ids]            # hidden_states[0] = embeddings; layer i's output = [i + 1]
+        self.visual_tower(dev)                           # on-demand wake to the text device
+        rows: List[Tensor] = []
+        ctx = contextlib.nullcontext() if with_grad else torch.no_grad()
+        try:
+            with ctx:
+                for im in imgs:
+                    im = im.convert("RGB") if hasattr(im, "convert") else im
+                    msg = [{"role": "user", "content": [{"type": "image", "image": im}]}]
+                    text = proc.apply_chat_template(msg, tokenize=False, add_generation_prompt=False)
+                    inputs = proc(text=[text], images=[im], return_tensors="pt").to(dev)
+                    out = self.lm(**inputs, output_hidden_states=True, use_cache=False)
+                    hs = out.hidden_states
+                    ids = inputs["input_ids"][0]
+                    m = (ids == img_tok)
+                    if not bool(m.any()):                # no placeholder resolved: pool the whole sequence
+                        m = torch.ones_like(ids, dtype=torch.bool)
+                    mm = m.to(torch.float32).unsqueeze(-1)
+                    raw = torch.cat([(hs[t][0].to(torch.float32) * mm).sum(0) / mm.sum(0).clamp_min(1.0)
+                                     for t in tap1], -1)
+                    rows.append(self._standardise(raw))
+        finally:
+            self.visual_tower("cpu")                     # return the tower to host memory
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+        return torch.stack(rows, 0)
+
     def info(self) -> Dict[str, Any]:
         out = super().info()
         out.update(loader="qwen3_5", layer_types={t: self.layer_types.count(t) for t in sorted(set(self.layer_types))},

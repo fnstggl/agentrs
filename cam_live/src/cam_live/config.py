@@ -77,6 +77,12 @@ class BackboneConfig:
     #: LoRA targets inside linear-attention (Gated DeltaNet) layers of a "qwen3_5" backbone; ``lora_targets`` apply
     #: to its softmax-attention layers. Ignored by "causal_lm".
     lora_targets_linear: tuple = ()
+    #: MM / native multimodal cognition (nn.backbone.Qwen35Backbone.embed_visual): wake the "qwen3_5" checkpoint's
+    #: own vision tower (parked on the host otherwise) so a visual observation is embedded into the SAME multi-depth
+    #: ``d_sem`` content space as text and enters the experiential latent. Default ``False`` = the vision tower stays
+    #: parked and nothing calls the visual path: the text-only pipeline is bit-identical (recoverable baseline).
+    #: Ignored by "causal_lm" and "tiny". See cam_live/docs/multimodal.md.
+    vision: bool = False
     #: pipeline split of a pretrained backbone over two devices (2026-11-30: Ornith-1.5-9B's 16.7 GB of weights left
     #: too little of one 24 GB GPU for the learning steps). Empty = one device (the model's ``device``, unchanged).
     #: ``("cuda:0", "cuda:1")``: decoder layers ``[split_layer:]`` and the final norm run on the second device; the
