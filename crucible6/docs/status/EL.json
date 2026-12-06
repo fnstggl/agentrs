@@ -89,7 +89,21 @@
   "lead: rule on EL-C1 (solid map), EL-C2 (layout masks withheld), EL-C3 (act first=)",
   "later milestone: intrinsic-motivation variants (RND/ICM/E3B) for the energy-acquisition gap"
  ],
- "commits": [],
+ "commits": [
+  "13066ce17 crucible6 EL: L1 pilots (3 variants + Track D diagnostics) folded into status; registered PPO ent_co",
+  "d16ec9ae3 crucible6 EL l1_run: host device count flag first in XLA_FLAGS + jax_num_cpu_devices",
+  "834207293 crucible6 EL: L1 protocol tests (seed-set disjointness incl. pilot validation set, paired bootstrap,",
+  "8c8a6e313 crucible6 EL: pilot hyperparameter overrides (--hp, pilots only), per-process tmp names for pool cac",
+  "0868fdbac crucible6 EL L1: pilots evaluate on a separate validation set; registered runs require the orchestra",
+  "d626acadc crucible6 EL: optional data-parallel training over XLA host devices (pmap, pmean grads, psum stats),",
+  "9d0e35b46 crucible6 EL L1: co-primary energy metric = energy acquired (net change is pinned at -E0 for every p",
+  "ea598185e crucible6 EL: merge c6/cd + c6/m contract v1.1 C4; test that the viability signal sees the energy lo",
+  "bdade6c5a crucible6 EL: status file (contract issues EL-C1..C4), L1 analysis script (paired bootstrap over wor",
+  "3c8932aeb crucible6 EL: im2col 3x3 conv (XLA CPU conv grads were ~50x slower), int32 pool cursor, L1 common/re",
+  "4d2240873 crucible6 env: VecEnv (jax via jaxb.batch_step, ref via ref.step) over host-built admitted world poo",
+  "62c5d8585 crucible6 learn: Track A learners (random, frozen, PPO-GRU from scratch) per contract 6, jitted pure",
+  "a51b50034 crucible6 env: backend-generic egocentric observe (contract 5), signal modes, world-side solidity ma"
+ ],
  "throughput": {
   "env_only_jaxb_64_worlds_16_cores_agent_steps_per_s": 23500,
   "ppo_training_1_device_16_cores": 3580,
