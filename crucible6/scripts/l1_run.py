@@ -48,7 +48,8 @@ import numpy as np  # noqa: E402
 
 from crucible6.env import VecEnv  # noqa: E402
 from crucible6.env.pool import WorldPool, assert_disjoint  # noqa: E402
-from crucible6.learn import Frozen, PPOHParams, PPORND, PPORNN, RandomPolicy, RNDHParams  # noqa: E402
+from crucible6.learn import (CountHParams, Frozen, PPOCount, PPOHParams, PPORND, PPORNN, RandomPolicy,  # noqa: E402
+                             RNDHParams)
 from crucible6.learn.base import LearnerBase  # noqa: E402
 from crucible6.learn.train import FusedTrainer, make_evaluator, rollout_metrics  # noqa: E402
 
@@ -160,7 +161,7 @@ def main():
     ap.add_argument("--devices", type=int, default=1, help="XLA host devices for data-parallel training (pmap)")
     ap.add_argument("--allow-public-salt", action="store_true")
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
-    ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd"), default="ppo_rnn")
+    ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd", "ppo_count"), default="ppo_rnn")
     ap.add_argument("--rnd", nargs="*", default=[], help="RND hyperparameter overrides key=value (pilots only)")
     ap.add_argument("--mode", choices=("viability", "intake"), default=None,
                     help="declared environment signal mode (default: l1_common.MODE = viability)")
@@ -209,7 +210,11 @@ def main():
     exp_id = C.EXPERIMENT_ID_B if exp_key == "L1-B" else C.EXPERIMENT_ID
 
     def make_learner(s):
-        return PPORND(cfg, s, hp=hp, rnd=rnd_hp) if a.learner == "ppo_rnd" else PPORNN(cfg, s, hp=hp)
+        if a.learner == "ppo_rnd":
+            return PPORND(cfg, s, hp=hp, rnd=rnd_hp)
+        if a.learner == "ppo_count":
+            return PPOCount(cfg, s, hp=hp, count=CountHParams(**C.COUNT))
+        return PPORNN(cfg, s, hp=hp)
     if a.train_only and not C.salt_is_public():
         raise SystemExit(f"--train-only runs must not hold the evaluation salt (unset ${C.EVAL_SALT_ENV})")
     if not a.pilot and not a.train_only and C.salt_is_public() and not a.allow_public_salt:
@@ -219,6 +224,7 @@ def main():
     ev_seeds = [] if a.train_only else C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
     manifest = {
         "experiment": exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
+        "count": C.COUNT if a.learner == "ppo_count" else None,
         "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
         "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
         "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,

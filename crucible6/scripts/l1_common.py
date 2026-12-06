@@ -48,6 +48,8 @@ BUDGET_AGENT_STEPS = 20_000_000         # per learner seed (sized from the pilot
 
 # RND treatment (L1-B). int_coef chosen from pilots on the validation set only (see docs/status/EL.json).
 RND = dict(int_coef=1.0, int_gamma=0.99, feat=128, hidden=256, rnd_loss_coef=1.0, obs_clip=5.0)
+# episodic count bonus (crucible6.learn.count), pilot arm with the intake signal
+COUNT = dict(beta=0.05, n_bits=12)
 
 # ------------------------------------------------------------------ statistics
 BOOTSTRAP_RESAMPLES = 10_000
