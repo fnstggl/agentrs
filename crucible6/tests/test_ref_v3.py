@@ -154,6 +154,47 @@ def test_pooled_push_moves_what_one_agent_cannot():
     assert ev["ok"].tolist() == [0, 0] and where(s1) == [(5, 5), (6, 5)]
 
 
+def push_world(n_agents, cells, bonds, units, specs):
+    cfg, p = world(m3=M3Config(), m2=M2Config(law_conditions=False), n_agents=n_agents, H=12, W=12,
+                   agent_energy_cap=4000)
+    matter = np.zeros((12, 12, 2), np.int32)
+    for c in cells:
+        matter[c][1] = units
+    s0 = tiny_state(cfg, matter=matter, agents=agents(*specs))
+    for a, b in bonds:
+        set_bond(s0, a, b, 1)
+    return cfg, p, s0
+
+
+@pytest.mark.parametrize("tick", range(6))                  # several ticks: both agent orders occur
+def test_pooled_push_off_grid_front_beyond_the_edge(tick):
+    """WS-M regression: an intent whose front cell is (y, W) is never in C (no IndexError)."""
+    cfg, p, s0 = push_world(3, [(5, 5), (6, 5)], [((5, 5), (6, 5))], 12,
+                            [((5, 4), 1, 1000), ((3, 11), 1, 1000), ((6, 4), 1, 1000)])
+    s0["tick"] = np.int64(tick)
+    push = schema.a_push(cfg)
+    s1, ev = ref.step(cfg, p, s0, np.array([push, push, push], np.int32), utter=silent(cfg))
+    assert ev["ok"].tolist() == [1, 0, 1] and int(ev["push_group"][1]) == -1
+    assert int(s1["agent_energy"][1]) == 1000 - cfg.basal_cost - cfg.m2.push_cost
+    assert s1["cell_matter"][5, 6, 1] == 12 and s1["cell_matter"][6, 6, 1] == 12
+    check(cfg, p, s0, s1)
+
+
+@pytest.mark.parametrize("tick", range(6))
+def test_pooled_push_off_grid_front_does_not_wrap(tick):
+    """WS-M regression: a front cell (y, -1) must not wrap to (y, W - 1) and join a far-side component."""
+    C = [(5, 10), (5, 11), (6, 10)]                         # 3 cells x 8 units x mass 50 = 1200 > one push_force
+    cfg, p, s0 = push_world(2, C, [((5, 10), (5, 11)), ((5, 10), (6, 10))], 8,
+                            [((6, 11), 3, 1000), ((5, 0), 3, 1000)])    # agent 1 faces W off the grid at x = -1
+    s0["tick"] = np.int64(tick)
+    push = schema.a_push(cfg)
+    s1, ev = ref.step(cfg, p, s0, np.array([push, push], np.int32), utter=silent(cfg))
+    assert ev["ok"].tolist() == [0, 0] and int(ev["push_group"][1]) == -1      # agent 0 alone is too weak
+    assert np.array_equal(s1["cell_matter"], s0["cell_matter"])
+    assert s1["agent_energy"].tolist() == [1000 - cfg.basal_cost - cfg.m2.push_cost] * 2
+    check(cfg, p, s0, s1)
+
+
 # ------------------------------------------------------------------ respawn (3.9, M7)
 def test_respawn_from_an_explicit_ledgered_source():
     cfg, p = world(m3=M3Config(push_pool=False, respawn=True, respawn_delay=3, respawn_energy=50))

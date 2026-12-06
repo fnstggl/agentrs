@@ -199,7 +199,10 @@ def phase_pooled_push(cfg, w, acts: dict) -> None:
         if len(cells) > N:
             resolved.add(i)
             continue
-        group = [j for j, fj, dj in intents if j not in resolved and dj == d and C[fj]]
+        # G = {j unresolved : d_j = d_i and f_j in C}; an off-grid front cell is never in C (explicit bounds check:
+        # a negative index would wrap to the far edge, an index of H / W would raise)
+        group = [j for j, (gy, gx), dj in intents
+                 if j not in resolved and dj == d and w.in_bounds(gy, gx) and C[gy, gx]]
         resolved.update(group)
         for j in group:
             w.v3_push_group[j] = i
