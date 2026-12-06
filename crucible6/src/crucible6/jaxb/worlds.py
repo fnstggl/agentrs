@@ -437,8 +437,8 @@ def _v2_weights(cfg) -> np.ndarray:
 def stress_world_v4(cfg, seed: int, full: bool = False):
     """(params, state0) for a v4 world: the v3 stress world of the v3 base (bonded structures and heavy blocks with a
     pusher pair, so pooled and single PUSH move records; excitation, marks, conditions) plus v4 state that exercises
-    the contract from tick 0: records on about a third of the non-ROCK matter cells (every heavy block carries one),
-    partly filled speech buffers for alive agents (so INSCRIBE writes symbols), and stale readings / reads (the
+    the contract from tick 0: records on about 60% of the non-ROCK matter cells (every bonded cell carries one) and
+    on single units next to alive agents (a GRASP empties them, so 5.7 clears records), partly filled speech buffers for alive agents (so INSCRIBE writes symbols), and stale readings / reads (the
     transition must reset them). v4 adds no params."""
     from . import m4spec
     base = m4spec.v3_cfg(cfg)
@@ -447,13 +447,26 @@ def stress_world_v4(cfg, seed: int, full: bool = False):
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     S, L, Q = cfg.n_symbols, m4spec.record_len(cfg), m4spec.n_quantities(cfg)
     FB = m4spec.speech_frames(cfg) * m4spec.speech_bandwidth(cfg)
+    # fragile records: single units on free unbonded cells next to alive agents (a GRASP empties the cell and 5.7
+    # clears its record)
+    deg0 = s["cell_bond"].sum(axis=-1).copy()
+    deg0[:, 1:] += s["cell_bond"][:, :-1, 0]
+    deg0[1:, :] += s["cell_bond"][:-1, :, 1]
+    for i in np.flatnonzero(s["agent_alive"] == 1):
+        y0, x0 = (int(v) for v in s["agent_pos"][i])
+        for dy, dx in schema.DIRS:
+            y, x = y0 + dy, x0 + dx
+            if (0 <= y < H and 0 <= x < W and s["cell_terrain"][y, x] != schema.TERRAIN_ROCK and deg0[y, x] == 0
+                    and s["cell_excite"][y, x] == 0 and g.random() < 0.5):
+                s["cell_matter"][y, x] = 0
+                s["cell_matter"][y, x, int(g.integers(0, cfg.chemistry.n_species))] = 1
     hold = (s["cell_matter"].sum(axis=-1) > 0) & (s["cell_terrain"] != schema.TERRAIN_ROCK)
     deg = s["cell_bond"].sum(axis=-1).copy()
     deg[:, 1:] += s["cell_bond"][:, :-1, 0]
     deg[1:, :] += s["cell_bond"][:-1, :, 1]
     sym = g.integers(1, S + 1, (H, W, L))
     sym[g.random((H, W, L)) < 0.35] = 0
-    on = hold & ((g.random((H, W)) < 0.33) | (deg > 0))
+    on = hold & ((g.random((H, W)) < 0.6) | (deg > 0))
     rec = np.where(on[:, :, None], sym, 0).astype(np.int32)
     speech = g.integers(1, S + 1, (A, L))
     speech[g.random((A, L)) < 0.4] = 0
@@ -472,7 +485,8 @@ def stress_world_v4(cfg, seed: int, full: bool = False):
 def stress_actions_v4(cfg, g: np.random.Generator, n_ticks: int):
     """(actions int32[T, A], utter int32[T, A, Bw] or None): the v3 stress actions of the v3 base (joint PUSH ticks,
     TRANSFER, construction, utterances) with about 30% of the slots replaced by v4 actions (MEASURE(q) for every q,
-    INSCRIBE, READ, VERIFY), joint INSCRIBE / READ ticks, and in emit mode extra EMITs (the FIFO's frames)."""
+    INSCRIBE, READ, VERIFY) and 8% by GRASP, joint INSCRIBE / READ ticks, and in emit mode extra EMITs (the FIFO's
+    frames)."""
     from . import m2spec, m4spec
     acts, utter = stress_actions_v3(m4spec.v3_cfg(cfg), g, n_ticks)
     T, A = acts.shape
@@ -482,6 +496,9 @@ def stress_actions_v4(cfg, g: np.random.Generator, n_ticks: int):
                   np.where(u < 0.23, d + Q, np.where(u < 0.29, d + Q + 1, d + Q + 2)))   # INSCRIBE, READ, VERIFY
     pick = (u < 0.30) & (acts != m2spec.a_push(cfg))
     acts = np.where(pick, v4, acts)
+    K = cfg.chemistry.n_species
+    grasp = (u >= 0.30) & (u < 0.38) & (acts != m2spec.a_push(cfg))     # GRASP empties fragile record cells
+    acts = np.where(grasp, 4 + g.integers(0, K, (T, A)), acts)
     joint = g.random(T)
     joint[0] = 1.0                                          # keep tick 0's joint PUSH (the placed pusher pair)
     acts[(joint < 0.04)] = d + Q                            # joint INSCRIBE

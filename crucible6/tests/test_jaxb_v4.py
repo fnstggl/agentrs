@@ -7,8 +7,8 @@ owned by workstream M.
   (N1 [OPT]), mixed bodies (instruments / marks off) and respawn; single (v2 sequential) PUSH moving records with a
   bandwidth that does not divide L_rec; records off; instruments off;
 * coverage of the v4 rules actually exercised (successful MEASURE of every quantity, failures, INSCRIBE with
-  symbols and failing on the per-symbol part, READ ok / blank, VERIFY, records moved by PUSH and cleared by 5.7,
-  non-blank speech FIFOs);
+  symbols and failing on the per-symbol part, READ ok / blank, VERIFY, records moved by PUSH and cleared by 5.7
+  integrity, non-blank speech FIFOs);
 * reduction (contract v4 section 0): M4Config.all_off() == the v3 world bit for bit on every v3 field and event
   under v3 actions, v4 fields constant; v4 actions there are charged and fail; with v4 on, v3 actions leave every v3
   field and event equal to the v3 world's;
@@ -98,11 +98,14 @@ def _coverage(cfg, cov, s0, s1, ev):
     add("verify", (al & (a == d + Q + 2)).sum())
     org = np.asarray(ev["origin"])
     H, W = org.shape
-    moved = (org >= 0) & (org != np.arange(H * W).reshape(H, W))
+    stay = org == np.arange(H * W).reshape(H, W)
+    moved = (org >= 0) & ~stay
     had = np.asarray(s0["cell_record"]).reshape(H * W, -1).any(-1)
     add("records_moved_by_push", (moved & had[np.clip(org, 0, None)]).sum())
     before, after = np.asarray(s0["cell_record"]).any(-1), np.asarray(s1["cell_record"]).any(-1)
-    add("records_cleared", (before & ~after & (np.asarray(s1["cell_matter"]).sum(-1) == 0)).sum())
+    # 5.7: a record that stayed on its cell and is gone with the cell's matter (not a cell vacated by PUSH)
+    add("records_cleared_by_integrity",
+        (stay & before & ~after & (np.asarray(s1["cell_matter"]).sum(-1) == 0)).sum())
     add("speech_nonblank", (np.asarray(s1["agent_speech"]) > 0).any(-1).sum())
     add("born", np.asarray(ev["born"]).sum())
 
@@ -144,7 +147,7 @@ def test_jaxb_v4_equals_ref_20_worlds_300_ticks():
     Q = m4spec.n_quantities(CFG4)
     need = [f"measure_ok_q{q}" for q in range(Q)] + [
         "measure_fail", "inscribe_symbols", "inscribe_fail", "inscribe_fail_symbols", "read_ok", "read_fail",
-        "verify", "records_moved_by_push", "records_cleared", "speech_nonblank"]
+        "verify", "records_moved_by_push", "records_cleared_by_integrity", "speech_nonblank"]
     for k in need:
         assert cov.get(k, 0) > 0, f"v4 case not exercised: {k} ({cov})"
 
