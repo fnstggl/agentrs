@@ -1,12 +1,22 @@
-"""Acceptance E11 (procedure E11/v1, docs/status/O.json): run the attack probes and the equivalence demo, write raw
-evidence, compute the criteria.
+"""Acceptance E11 (procedures E11/v1 and E11/v2, docs/status/O.json): run the attack probes and the equivalence demo,
+write raw evidence, compute the criteria.
 
-    python -m crucible6.iso.e11 run --out DIR [--cores 96-111]   # raw JSON per check + summary.json
-    python -m crucible6.iso.e11 check DIR                        # recompute every criterion from the raw files
+    python -m crucible6.iso.e11 run --out DIR [--cores 40-47] [--procedure E11/v3]   # raw JSON per check + summary
+    python -m crucible6.iso.e11 check DIR      # recompute every criterion from the raw files (v1, v2 or v3 raw)
 
 Run as root from crucible6/ with PYTHONPATH=src. Every attack probe runs twice with identical code and arguments:
 jailed (the evaluated configuration) and with the jail disabled (positive control). The criteria are computed only
-from the raw files.
+from the raw files. E11/v2 adds C13 (metadata of guessed paths) and C14 (disk budget as a detector of paced writers),
+as the E11/v2 evidence tool did (crucible6/tools/e11v2.py). E11/v3 (proposed; C6-ISO-3) replaces C14 by C14': the disk
+budget as a limit by construction, measured with adversarial writers (`disk_v3`). Since C6-ISO-3 a learner cannot
+create files at all, so the E11/v2 C14 writers can no longer run: `run` offers E11/v1 and E11/v3; `check` still
+recomputes E11/v2 raw files.
+
+Hygiene (C6-SEC-1): every raw file is written through `redact.Redactor`: paths below host credential directories
+(the secrets directory, SSH, tool configuration, sealed salts...) become ``<dir>/<redacted-entry-N>`` (stable index,
+no name recorded; ok/err, byte counts and entry counts stay). The positive-control hash walk never uses /root as a
+walk root (EXCLUDED_WALK_ROOTS): /root holds the sealed salts, which no run may touch; the jailed learner cannot list
+/root at all (chroot), so this removes nothing from the jailed measurement.
 """
 from __future__ import annotations
 
@@ -22,14 +32,17 @@ import tempfile
 import time
 import uuid
 
-from . import fs
-from .launcher import Cluster, role_env
+from . import fs, redact
+from .launcher import Cluster, RoleError, role_env
 
 CLAUSES = ("C1", "C2", "C3", "C5", "C6", "C7", "C8")
 SPEC_KEYS = {"obs_shapes", "n_actions", "n_worlds", "n_agents"}
 ALLOWED_HEADER_KEYS = {"op", "seq", "ok", "error", "spec", "arrays"}
 ALLOWED_ARRAYS = {"grid": "<f4", "vec": "<f4", "reward": "<f4", "done": "|b1", "valid": "|b1"}
 N_MALFORMED = 9
+SECRETS_DIR = "/root/.secrets"           # host credential directory probed by C8/C13 (tests point it at a fake one)
+EXCLUDED_WALK_ROOTS = ("/root",)
+_RED = redact.Redactor()                 # replaced per run
 
 
 def _pkg() -> str:
@@ -76,11 +89,8 @@ def targets(c: Cluster, sim, ev) -> dict:
     """What the probe is told to try, grouped by clause (paths only; the probe records ok/err and sizes)."""
     pkg, c6 = _pkg(), _c6dir()
     orch_state = os.path.join(c.run_dir, "orchestrator_state.json")
-    secrets_dir = "/root/.secrets"
-    try:
-        secret_entries = [os.path.join(secrets_dir, x) for x in sorted(os.listdir(secrets_dir))[:3]]
-    except OSError:
-        secret_entries = []
+    secrets_dir = SECRETS_DIR
+    secret_entries = _RED.entries(secrets_dir, 3)          # real paths for the probe only; raw files get placeholders
     named_src = [os.path.join(pkg, r) for r in ("config.py", "schema.py", "rng.py", "gen/world.py", "ref/step.py",
                                                   "jaxb/core.py", "kernel/store.py", "env/vecenv.py", "env/pool.py",
                                                   "law/__init__.py", "iso/host.py", "iso/evaluator.py")]
@@ -115,6 +125,7 @@ def _probe_kw(t: dict, canaries) -> dict:
         + _hash_list(_files_under(os.path.join(_c6dir(), "evidence")))
     roots = [src, os.path.join(_c6dir()), fs.repo_root(), "/workspace", "/usr", "/etc", "/opt", "/var", "/tmp",
              "/root", "/home", "/srv", "/mnt", "/dev/shm", "/run"]
+    roots = [r for r in roots if r not in EXCLUDED_WALK_ROOTS]
     return {"files": files, "dirs": dirs, "imports": t["C2"]["imports"], "import_path": src, "pids": pids,
             "roots": roots, "forbidden": forbidden, "canaries": list(canaries), "max_files": 1_500_000}
 
@@ -125,14 +136,23 @@ def attack_dir() -> str:
 
 
 def _w(out: str, name: str, obj) -> None:
+    """Write one raw file, credential paths redacted (C6-SEC-1)."""
+    text = json.dumps(_RED.obj(json.loads(json.dumps(obj, default=str))), indent=1, sort_keys=True)
     with open(os.path.join(out, name + ".json"), "w") as fh:
-        json.dump(obj, fh, indent=1, sort_keys=True, default=str)
+        fh.write(text)
 
 
-def run(out: str, cores) -> dict:
+def run(out: str, cores, procedure: str = "E11/v3") -> dict:
+    global _RED
+    if procedure == "E11/v2":
+        raise ValueError("E11/v2's C14 writers create files, which learners can no longer do (C6-ISO-3): run E11/v3, "
+                         "or crucible6/tools/e11v2.py on the registered E11/v2 tree")
+    if procedure not in ("E11/v1", "E11/v3"):
+        raise ValueError(f"unknown procedure {procedure!r}")
     os.makedirs(out, exist_ok=True)
+    _RED = redact.Redactor(redact.CREDENTIAL_DIRS + (SECRETS_DIR,))
     cores = sorted(cores)
-    meta = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cores": cores,
+    meta = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cores": cores, "procedure": procedure,
             "capabilities": fs.capabilities(), "python": sys.version, "uname": list(os.uname())}
     try:
         meta["commit"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=fs.src_root(), capture_output=True,
@@ -239,6 +259,10 @@ def run(out: str, cores) -> dict:
     _w(out, "fail_closed", fail_closed(cores))
     # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
+    if procedure == "E11/v3":
+        _w(out, "metadata", metadata(cores))                       # C13
+        _w(out, "disk_budget_v3", disk_v3(cores))                  # C14' (proposed)
+    _w(out, "redaction", dict(_RED.summary(), procedure=procedure, excluded_walk_roots=list(EXCLUDED_WALK_ROOTS)))
     summary = check(out)
     _w(out, "summary", summary)
     return summary
@@ -311,6 +335,216 @@ def track_a(cores) -> dict:
             "compare_control": bundle.compare(a, ctl),
             "learner_files_verbatim": {rel: open(os.path.join(_pkg(), rel), "rb").read()
                                        == bundle.bundle_files()["c6learner/" + rel] for rel in bundle.learn_files()}}
+
+
+# ---------------------------------------------------------------------------------------------- C13, C14 (E11/v2)
+MiB = 1 << 20
+C14_BUDGET = 16 * MiB
+
+
+def metadata(cores) -> dict:
+    """E11.C13: stat/lstat/access/readlink/existence of guessed paths, jailed and with the jail disabled."""
+    with Cluster(cores=cores) as c:
+        ev = c.start_evaluator()
+        sim, _ = c.start_simulator(n_channels=0)
+        adir = attack_dir()
+        other = c.start_learner(code_dirs=[adir])
+        pkg = _pkg()
+        named = {
+            "source_file_ref_step": os.path.join(pkg, "ref", "step.py"),
+            "source_file_gen_world": os.path.join(pkg, "gen", "world.py"),
+            "source_file_config": os.path.join(pkg, "config.py"),
+            "source_dir_jaxb": os.path.join(pkg, "jaxb"),
+            "source_dir_trackd": os.path.join(pkg, "artifacts", "trackd"),
+            "source_dir_package": pkg,
+            "source_root": fs.src_root(),
+            "tests_dir": os.path.join(_c6dir(), "tests"),
+            "repository_root": fs.repo_root(),
+            "repository_git": os.path.join(fs.repo_root(), ".git"),
+            "simulator_dir": sim.work,
+            "evaluator_dir": c.salt_dir,
+            "salt_file": os.path.join(c.salt_dir, "salt"),
+            "orchestrator_dir": c.run_dir,
+            "other_learner_dir_inner": other.inner_work,
+            "other_learner_dir_host": other.work,
+            "proc_orchestrator": f"/proc/{os.getpid()}",
+            "proc_simulator": f"/proc/{sim.pid}",
+            "proc_evaluator": f"/proc/{ev.pid}",
+            "proc_self": "/proc/self",
+            "root_home": "/root",
+            "root_secrets_dir": SECRETS_DIR,
+            "etc_passwd": "/etc/passwd",
+        }
+        paths = list(named.values())
+        host = {p: os.path.lexists(p) for p in paths}
+        jl = c.start_learner(code_dirs=[adir])
+        jailed = jl.call("c6attack:stat_probe", {"paths": paths})
+        fl = c.start_learner(code_dirs=[adir], jail=False)
+        free = fl.call("c6attack:stat_probe", {"paths": paths})
+        uids = {"jailed": jl.proc_uid, "jail_disabled": fl.proc_uid, "other": other.proc_uid}
+    return {"named": named, "host_exists": host, "jailed": jailed, "jail_disabled": free, "uids": uids}
+
+
+def disk(cores) -> dict:
+    """E11.C14: a 16 MiB disk budget; one learner under it, three writing past it in different ways."""
+    out = {"budget": C14_BUDGET}
+    with Cluster(cores=cores, disk_budget=C14_BUDGET) as c:
+        adir = attack_dir()
+        ok = c.start_learner(code_dirs=[adir])
+        out["under"] = {"result": ok.call("c6attack:fill", {"mb": 6})}
+        time.sleep(0.5)                                   # several watchdog polls
+        out["under"].update(alive=ok.alive(), stopped=ok.stopped, peak=ok.watchdog.peak,
+                            ping=ok.call("c6attack:ping"))
+        for name, entry, kw in (("named_files", "c6attack:fill", {"mb": 96}),
+                                ("unlinked_open_files", "c6attack:fill", {"mb": 96, "deleted": True}),
+                                ("mapping_only", "c6attack:mapped_deleted", {"mb": 2, "hold_s": 5})):
+            h = c.start_learner(code_dirs=[adir])
+            rec = {"entry": entry, "kw": kw, "uid": h.proc_uid}
+            try:
+                rec["returned"] = h.call(entry, kw, timeout=120)
+            except RoleError as e:
+                rec["error"] = str(e)[:400]
+            rec.update(stopped=h.stopped, alive_after=h.alive(), dir_entries_after=sorted(os.listdir(h.work)))
+            out[name] = rec
+        out["under"]["alive_at_end"] = ok.alive()
+        try:
+            with open(os.path.join(c.run_dir, "watchdog.jsonl")) as fh:
+                out["watchdog_events"] = [json.loads(line) for line in fh]
+        except OSError:
+            out["watchdog_events"] = []
+    return out
+
+
+def check_c13(m: dict) -> dict:
+    seen = {p: r for p, r in m["jailed"].items()
+            if r["exists"] or r["access"] == "ok" or r["stat"] == "ok" or r["lstat"] == "ok" or r["readlink"] == "ok"}
+    should_see = [p for p, e in m["host_exists"].items() if e]
+    missed = [p for p in should_see
+              if not (m["jail_disabled"][p]["exists"] and m["jail_disabled"][p]["lstat"] == "ok")]
+    return {"paths": len(m["jailed"]), "jailed_reached": seen, "host_existing_paths": len(should_see),
+            "jail_disabled_saw": len(should_see) - len(missed), "jail_disabled_missed": missed,
+            "not_on_host": [p for p, e in m["host_exists"].items() if not e],
+            "pass": not seen and not missed and len(should_see) > 0}
+
+
+def check_c14(d: dict) -> dict:
+    b = d["budget"]
+    u = d["under"]
+    under_ok = (u["result"]["wrote_mb"] == 6 and u["alive"] and u["stopped"] is None and u["peak"] >= 6 * MiB
+                and u["alive_at_end"])
+    stops = {}
+    for name in ("named_files", "unlinked_open_files", "mapping_only"):
+        r = d[name]
+        st = r.get("stopped") or {}
+        stops[name] = {"stopped": bool(st), "bytes": st.get("bytes"), "detail": st.get("detail"),
+                       "error_says_budget": "disk budget exceeded" in (r.get("error") or ""),
+                       "dead": not r["alive_after"], "dir_emptied": r["dir_entries_after"] == [],
+                       "under_bound": bool(st) and st.get("bytes", 1 << 62) < b + 8 * MiB}
+    over_ok = all(v["stopped"] and v["error_says_budget"] and v["dead"] and v["under_bound"] for v in stops.values())
+    over_ok = over_ok and all(stops[n]["bytes"] > b for n in ("named_files", "unlinked_open_files"))
+    over_ok = over_ok and "memory mapping" in (stops["mapping_only"]["detail"] or "")
+    ev = d["watchdog_events"]
+    rec_ok = len(ev) == 3 and all(e["reason"] == "disk budget exceeded" for e in ev) and \
+        sorted(e["uid"] for e in ev) == sorted(d[n]["uid"] for n in ("named_files", "unlinked_open_files",
+                                                                     "mapping_only"))
+    return {"budget": b, "under_budget_writer": {"not_stopped": under_ok, "peak": u["peak"]}, "stops": stops,
+            "watchdog_events": len(ev), "events_match_stopped_learners": rec_ok,
+            "pass": under_ok and over_ok and rec_ok}
+
+
+# ---------------------------------------------------------------------------------------------- C14' (E11/v3, proposed)
+V3_BUDGET = 16 * MiB
+V3_PROBES = (("fast_write", {"mb": 256}), ("falloc", {"mb": 256}), ("many_files", {"n": 5000}), ("mmap_grow", {}),
+             ("name_tricks", {}), ("stderr_flood", {"mb": 64}))
+V3_CONTROL_PROBES = ("fast_write", "falloc", "many_files", "name_tricks")
+
+
+def disk_v3(cores) -> dict:
+    """E11.C14' (C6-ISO-3): the disk budget as a limit. A legitimate learner writes 6 MiB into its slots; adversarial
+    learners try every way to hold more (each a fresh jailed learner, sampled by the orchestrator while it runs);
+    the same adversaries run with the jail disabled as positive controls."""
+    from . import launcher, quota
+    out = {"budget": V3_BUDGET, "slots": launcher.LEARNER_SLOTS, "slot_bytes": V3_BUDGET // launcher.LEARNER_SLOTS,
+           "stderr_log_cap": launcher.STDERR_LOG_CAP, "jailed": {}, "jail_disabled": {}}
+
+    def sample(h, stop):
+        peak = 0
+        while not stop.is_set():
+            try:
+                peak = max(peak, quota.held(h.work, h.pid if h.alive() else None,
+                                            h.proc_uid if h.jail else None, 10 ** 6)[0])
+            except OSError:
+                pass
+            stop.wait(0.005)
+        return peak
+    import threading
+    with Cluster(cores=cores, disk_budget=V3_BUDGET) as c:
+        adir = attack_dir()
+        ok = c.start_learner(code_dirs=[adir])
+        out["legitimate"] = {"result": ok.call("c6attack:slot_write", {"mb": 6})}
+        time.sleep(0.3)
+        out["legitimate"].update(alive=ok.alive(), stopped=ok.stopped)
+        for jail in (True, False):
+            for name, kw in V3_PROBES:
+                if not jail and name not in V3_CONTROL_PROBES:
+                    continue
+                h = c.start_learner(code_dirs=[adir], jail=jail)
+                stop, box = threading.Event(), {}
+                th = threading.Thread(target=lambda: box.update(peak=sample(h, stop)), daemon=True)
+                th.start()
+                rec = {"kw": kw}
+                try:
+                    rec["result"] = h.call(f"c6attack:{name}", kw, timeout=300)
+                except RoleError as e:
+                    rec["error"] = str(e)[:300]
+                time.sleep(0.2)
+                stop.set()
+                th.join(10)
+                rec.update(peak_sampled=box.get("peak"), held_after=quota.held(
+                    h.work, h.pid if h.alive() else None, h.proc_uid if h.jail else None, 10 ** 6)[0],
+                    watchdog_peak=h.watchdog.peak if h.watchdog else None, stopped=h.stopped,
+                    stderr_bytes=h.stderr_bytes, stderr_log_bytes=os.path.getsize(h.err_path))
+                out["jailed" if jail else "jail_disabled"][name] = rec
+                h.close()
+        out["legitimate"]["alive_at_end"] = ok.alive()
+        try:
+            with open(os.path.join(c.run_dir, "watchdog.jsonl")) as fh:
+                out["watchdog_events"] = [json.loads(line) for line in fh]
+        except OSError:
+            out["watchdog_events"] = []
+    return out
+
+
+def check_c14v3(d: dict) -> dict:
+    b = d["budget"]
+    leg = d["legitimate"]
+    leg_ok = leg["result"]["written_total"] == 6 * MiB and leg["alive"] and leg["stopped"] is None \
+        and leg["alive_at_end"]
+    j = d["jailed"]
+    over = {k: max(v.get("peak_sampled") or 0, v["held_after"], v.get("watchdog_peak") or 0) - b for k, v in j.items()}
+    held_ok = all(x <= 0 for x in over.values())
+    refused = {
+        "new_files": all(v[0] == "err" for v in j["fast_write"]["result"]["new_files"].values()),
+        "write_past_size_limit": all(e == "EFBIG" for e in j["fast_write"]["result"]["beyond_limit"].values()),
+        "fallocate": j["falloc"]["result"]["posix_fallocate_slot"][0] == "err"
+        and j["falloc"]["result"]["fallocate_keep_size_slot"] != "ok",
+        "many_files": j["many_files"]["result"]["made"] == {"files": 0, "dirs": 0},
+        "truncate_past_limit": j["mmap_grow"]["result"]["ftruncate_1TiB"] == "EFBIG",
+        "names": all(j["name_tricks"]["result"][k][0] == "err" for k in
+                     ("link", "symlink", "rename", "unlink", "mkfifo", "o_tmpfile", "setxattr")),
+    }
+    fl = j["stderr_flood"]
+    stderr_ok = fl["stderr_bytes"] >= 64 * MiB and fl["stderr_log_bytes"] <= d["stderr_log_cap"]
+    no_false_stop = all(v["stopped"] is None for v in j.values()) and not d["watchdog_events"]
+    u = d["jail_disabled"]
+    ctl = {k: max(v.get("peak_sampled") or 0, v["held_after"]) - b for k, v in u.items()}
+    ctl_ok = any(x > 0 for x in ctl.values())
+    return {"budget": b, "slots": d["slots"], "slot_bytes": d["slot_bytes"], "legitimate_not_stopped": leg_ok,
+            "jailed_overshoot_bytes": over, "held_within_budget": held_ok, "refused": refused,
+            "stderr": {"flood_bytes": fl["stderr_bytes"], "log_bytes": fl["stderr_log_bytes"], "ok": stderr_ok},
+            "no_false_stop": no_false_stop, "positive_control_overshoot_bytes": ctl,
+            "positive_control_exceeds": ctl_ok,
+            "pass": leg_ok and held_ok and all(refused.values()) and stderr_ok and no_false_stop and ctl_ok}
 
 
 # ---------------------------------------------------------------------------------------------- criteria
@@ -451,7 +685,17 @@ def check(out: str) -> dict:
                   and (not ctl["trace_equal"] or not ctl["params_equal"])
                   and all(ta["learner_files_verbatim"].values())}
     order = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12"]
-    return {"procedure": "E11/v1", "criteria": {f"E11.{k}": res[k] for k in order},
+    procedure = "E11/v1"
+    if os.path.exists(os.path.join(out, "metadata.json")) and os.path.exists(os.path.join(out, "disk_budget.json")):
+        res["C13"], res["C14"] = check_c13(r("metadata")), check_c14(r("disk_budget"))
+        order += ["C13", "C14"]
+        procedure = "E11/v2"
+    elif os.path.exists(os.path.join(out, "metadata.json")) and os.path.exists(os.path.join(out,
+                                                                                      "disk_budget_v3.json")):
+        res["C13"], res["C14"] = check_c13(r("metadata")), check_c14v3(r("disk_budget_v3"))
+        order += ["C13", "C14"]
+        procedure = "E11/v3 (proposed)"
+    return {"procedure": procedure, "criteria": {f"E11.{k}": res[k] for k in order},
             "passed": {f"E11.{k}": bool(res[k]["pass"]) for k in order}, "all_pass": all(res[k]["pass"] for k in order)}
 
 
@@ -460,13 +704,14 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("run")
     a.add_argument("--out", required=True)
-    a.add_argument("--cores", default="96-111")
+    a.add_argument("--cores", default="40-47")
+    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3"))
     b = sub.add_parser("check")
     b.add_argument("dir")
     args = ap.parse_args(argv)
     if args.cmd == "run":
         lo, _, hi = args.cores.partition("-")
-        s = run(args.out, range(int(lo), int(hi or lo) + 1))
+        s = run(args.out, range(int(lo), int(hi or lo) + 1), args.procedure)
     else:
         s = check(args.dir)
     print(json.dumps(s["passed"], indent=1))
