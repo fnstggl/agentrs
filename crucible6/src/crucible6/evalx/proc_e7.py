@@ -457,6 +457,8 @@ def unit_task(task: dict) -> dict:
     examples = []
     cost_checks = task["config"] != "E7-T"
     names = B.obs_names(cfg) if B.obs_names else None
+    rec_app = bool(task.get("record_applicable"))
+    app: dict = {k: [] for k in FAULT_KINDS} if rec_app else {}
     s = state0
     for t in range(T):
         a, u = ctrl(s)
@@ -465,6 +467,8 @@ def unit_task(task: dict) -> dict:
         with transfer_probe(cfg, turns):
             s1, ev = B.step_ref(cfg, params, s, a, u)
         c6.update(check_transfer_tick(cfg, params, state0, s, s1, ev, turns))
+        if rec_app:
+            _record_applicability(cfg, params, s, s1, turns, cost_checks, t, app)
         if cost_checks:
             c1.update(O.check_delivery(cfg, params, s1, ev, impl_inbox=B.inbox(cfg, params, s1)))
             if B.observe_ref is not None:
@@ -475,6 +479,11 @@ def unit_task(task: dict) -> dict:
             for i in np.flatnonzero((np.asarray(s["agent_alive"]) == 1) & (u > 0).any(axis=1)):
                 ra = O.cost_local(B.step_envfree, cfg, params, s, a, u, int(i))
                 rb = O.cost_full(B.step_ref, cfg, params, s, a, u, int(i))
+                if rec_app and ra["kind"] == "exact" and (not app["utterance_charged_twice"] or
+                                                          app["utterance_charged_twice"][-1][0] != t):
+                    for k_ in ("utterance_charged_twice", "utterance_heat_on_neighbour",
+                               "non_energy_change_outside_cone"):
+                        app[k_].append((t, int(i)))
                 c2[ra["kind"]] += 1
                 c3[rb["kind"]] += 1
                 causes.update(rb["causes"])
@@ -496,7 +505,33 @@ def unit_task(task: dict) -> dict:
     return {"config": task["config"], "seed": task["seed"], "seed_used": int(used), "ticks": T,
             "world_file": f"worlds/{stem}.npz", "trajectory_file": f"trajectories/{stem}.npz", "n_reactions": R,
             "c1": dict(c1), "c2": dict(c2), "c3": dict(c3), "c3_causes": dict(causes), "c6": dict(c6),
-            "examples": examples}
+            "examples": examples, **({"applicable": app} if rec_app else {})}
+
+
+def _record_applicability(cfg, params, s, s1, turns, generated: bool, t: int, app: dict) -> None:
+    """E7/v3 C7: the fault kinds with an applicable event at this (unit, tick) (PROCEDURES.md E7/v3), from the real
+    transition s -> s1. Entries are (tick, speaker); speaker -1 where none is needed. The three utterance-cost kinds
+    are recorded by the caller (they need the check-a result)."""
+    if any(r["ok"] and r["kind"] == "E" for r in turns):
+        app["transfer_creates_energy"].append((t, -1))
+    if any(r["ok"] for r in turns):
+        app["recv_off_by_one"].append((t, -1))
+    if not generated:
+        return
+    r, blocked = O.reach(cfg, params, s1)
+    sp = O.speaking(cfg, s1)
+    alive = np.asarray(s1["agent_alive"]) == 1
+    if (r & sp[:, None]).any():
+        app["symbol_altered"].append((t, -1))
+    if (blocked & sp[:, None]).any():
+        app["los_blocked_delivered"].append((t, -1))
+    if alive.any():
+        app["heard_count_off_by_one"].append((t, -1))
+    if cfg.m3.comm_range >= 0:
+        pos = np.asarray(s1["agent_pos"]).astype(int)
+        if any(int(np.abs(pos[i] - pos[j]).max()) > cfg.m3.comm_range
+               for i in np.flatnonzero(sp) for j in np.flatnonzero(alive) if i != j):
+            app["out_of_range_shown"].append((t, -1))
 
 
 # ============================================================================================== designed units
@@ -1026,20 +1061,29 @@ def jax_and_observation_phase(ctx: Context, B: Backends, units: list, designed: 
 
 # ============================================================================================== run
 def run(ctx: Context, backends: Backends | None = None) -> dict:
-    plan = PLANS[ctx.scale]
+    """E7/v2 (registered; kept reproducible)."""
+    return run_common(ctx, backends, version=VERSION, prefix="E7v2", plans=PLANS, seeds_full=SEED_BASE,
+                      seeds_pilot=PILOT_SEED_BASE, record_applicable=False,
+                      power_fn=lambda ctx_, B_, plan_, units_, designed_: power_controls(ctx_, B_, plan_), c7_fn=None)
+
+
+def run_common(ctx: Context, backends, *, version: str, prefix: str, plans: dict, seeds_full: dict, seeds_pilot: dict,
+               record_applicable: bool, power_fn, c7_fn) -> dict:
+    plan = plans[ctx.scale]
     B = backends or detect_backends()
     missing = [k for k in REQUIRED if not B.status.get(k, {}).get("present")]
     if missing and ctx.scale == "full" and not ctx.pilot:
-        raise RuntimeError(f"E7/v2 prerequisites missing: {missing}")
-    seeds = PILOT_SEED_BASE if ctx.pilot else SEED_BASE
+        raise RuntimeError(f"{version} prerequisites missing: {missing}")
+    seeds = seeds_pilot if ctx.pilot else seeds_full
     inline = backends is not None                            # injected fakes are not picklable: run in-process
     tasks = [{"config": n, "seed": seeds[n] + i, "ticks": plan["ticks"], "raw_dir": str(ctx.raw_dir),
-              "backends": B if inline else None} for n in ("E7-A", "E7-B", "E7-C", "E7-T") for i in range(plan["worlds"])]
-    ctx.log(f"E7/v2: prerequisites {({k: v.get('present') for k, v in B.status.items()})}; {len(tasks)} generated "
+              "backends": B if inline else None, "record_applicable": record_applicable}
+             for n in ("E7-A", "E7-B", "E7-C", "E7-T") for i in range(plan["worlds"])]
+    ctx.log(f"{version}: prerequisites {({k: v.get('present') for k, v in B.status.items()})}; {len(tasks)} generated "
             f"units x {plan['ticks']} ticks; designed variants {plan['variants']}")
     t0 = time.time()
     res = pool_map(_safe_call, [(unit_task, t) for t in tasks], 1 if inline else ctx.procs, method="spawn")
-    ctx.log(f"E7/v2: generated units done in {time.time() - t0:.0f} s")
+    ctx.log(f"{version}: generated units done in {time.time() - t0:.0f} s")
     failures = [r for r in res if "error" in r]
     units = [r for r in res if "error" not in r]
     jsonl_write(ctx.path("units.jsonl"), units)
@@ -1057,14 +1101,15 @@ def run(ctx: Context, backends: Backends | None = None) -> dict:
                 failures.append({"error": traceback.format_exc(), "arg": f"{unit} v{v}"})
     jsonl_write(ctx.path("designed.jsonl"), [{k: v for k, v in d.items() if not k.startswith("_") and
                                               k != "trajectories"} for d in designed])
-    ctx.log(f"E7/v2: designed units done in {time.time() - t0:.0f} s")
-    power = power_controls(ctx, B, plan)
+    ctx.log(f"{version}: designed units done in {time.time() - t0:.0f} s")
+    power = power_fn(ctx, B, plan, units, designed)
     jsonl_write(ctx.path("power.jsonl"), power)
-    ctx.log(f"E7/v2: checker power done in {time.time() - t0:.0f} s")
+    ctx.log(f"{version}: checker power done in {time.time() - t0:.0f} s")
     jc = jax_and_observation_phase(ctx, B, units, designed, want_c9=True)
-    ctx.log(f"E7/v2: jaxb / observation phase done in {time.time() - t0:.0f} s")
+    ctx.log(f"{version}: jaxb / observation phase done in {time.time() - t0:.0f} s")
     jsonl_write(ctx.path("failures.jsonl"), failures)
-    return assemble(ctx, plan, B, units, designed, power, jc, failures, seeds)
+    return assemble(ctx, plan, B, units, designed, power, jc, failures, seeds, version=version, prefix=prefix,
+                    c7_fn=c7_fn)
 
 
 def _sum(units, key, cfgs=None) -> Counter:
@@ -1075,7 +1120,8 @@ def _sum(units, key, cfgs=None) -> Counter:
     return c
 
 
-def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds) -> dict:
+def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds, *, version: str = VERSION,
+             prefix: str = "E7v2", c7_fn=None) -> dict:
     full = ctx.scale == "full" and not ctx.pilot
     gen_units = ("E7-A", "E7-B", "E7-C")
     c1 = _sum(units, "c1", gen_units)
@@ -1128,10 +1174,11 @@ def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds) -> dict:
                    **{k: int(c6_t.get(k, 0)) for k in MINIMUMS["C6"]}},
                   not any(c6_all.get(k, 0) for k in ("transfer_turn_mismatch", "recv_mismatch", "identity_violation"))
                   and not short(c6_t, mins["C6"]) and not failures, shortfalls=short(c6_t, mins["C6"])),
-        criterion("E7v2.C7", "checker power: every injected fault reported at its tick; 10/10 kinds",
-                  {"kinds": len(FAULT_KINDS)}, {"detected": len(detected), "injected": len(power),
-                                                "kinds_detected": kinds_detected},
-                  kinds_detected == sorted(FAULT_KINDS) and all(p.get("detected") for p in power)),
+        (c7_fn(ctx, power) if c7_fn is not None else
+         criterion("E7v2.C7", "checker power: every injected fault reported at its tick; 10/10 kinds",
+                   {"kinds": len(FAULT_KINDS)}, {"detected": len(detected), "injected": len(power),
+                                                 "kinds_detected": kinds_detected},
+                   kinds_detected == sorted(FAULT_KINDS) and all(p.get("detected") for p in power))),
         criterion("E7v2.C8", "both backends: every trajectory replayed on jaxb v3 equals the reference (canonical full "
                              "v3 state hash and events after every tick)", {"mismatching": 0},
                   {k: v for k, v in c8.items() if k != "first_mismatch"},
@@ -1142,6 +1189,8 @@ def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds) -> dict:
                   {"failures": 0, "atol": O.C9_ATOL}, {k: v for k, v in c9.items() if k != "examples"},
                   "not_evaluated" not in c9 and c9["ticks"] > 0 and c9["failures"] == 0, examples=c9["examples"]),
     ]
+    for c in criteria:
+        c["id"] = c["id"].replace("E7v2.", prefix + ".")
     if not full:
         for c in criteria:
             c["note"] = "pilot/quick scale: not evidence"
@@ -1150,7 +1199,7 @@ def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds) -> dict:
                "designed_detail": [{k: v for k, v in x.items() if not k.startswith("_") and k != "trajectories"}
                                    for x in designed], "power": power, "c8": c8, "c9": c9,
                "examples": [e for u in units for e in u.get("examples", [])][:20]}
-    return {"version": VERSION, "plan": plan,
+    return {"version": version, "plan": plan,
             "config": {n: build_cfg(n).to_json() for n in ("E7-A", "E7-B", "E7-C", "E7-T")},
             "seeds": {"bases": seeds, "rule": "base + i (i < worlds); gen.generate_admitted",
                       "seeds_used": {n: [u["seed_used"] for u in units if u["config"] == n] for n in seeds},
