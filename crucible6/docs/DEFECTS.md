@@ -201,3 +201,11 @@ evidence, fix commit and regression test when fixed.
   suite under pytest -n 7 on CPUs 40-47 passed (706 passed). In development, C15 and C4' also passed with 8 busy
   loops on those cores.
 
+### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
+* area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
+  injected at the first applicable tick within a scan window; at full scale 5 of 10 kinds were scheduled at ticks
+  104-145, after most random-controller agents had died (~130 ticks), and were never injected ("not applicable within
+  the scanned ticks"). Pilot scale (120 ticks) hid it. Every injected fault was detected. E7/v2 FAILED on C7.
+  Fix (E7/v3, registered before the rerun): choose each injection uniformly (by hash) among the APPLICABLE
+  (unit, tick) events recorded by the run, so every kind is injected; require >= k injections per kind. Owner: WS-N.
+

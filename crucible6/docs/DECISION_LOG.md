@@ -264,3 +264,33 @@ REACT, the current contract rule). The 14 extra v2 action ids (which fail with t
 observation channels stay (no masking); controls use the same spaces. Registrations pin the exact WorldConfig JSON and
 spec hash. jaxb v3 on a v1 base is deferred (low priority, WS-M).
 
+## D6-31 Contract v4 adopted (M4 scientific and mathematical discovery) (2026-12-06)
+INTERFACE_CONTRACTS_v4.md = the architect's draft (c6/arch 2659d43ac) + rulings N1-N14: costed in-world experiments
+(MEASURE incl. mass, dictated INSCRIBE/READ records, int32 storage), held-out mechanism splits with an identifiability
+admission gate, conditional-prediction claims in the law language with an isolated tester (constructed states count
+for E9 only; learning claims need natural + shifted support; default thresholds fixed now, tighten-only), an
+in-house Metamath-subset kernel (workstream H, F0 = implicational propositional calculus + equality, generated
+equational/Horn foundations labelled "generated-theory mathematics", differential testing vs mmverify.py and
+metamath-knife, Lean export only), formal maths fully isolated in M4 (no VERIFY bridge), L9 = sealed-target hit or
+reuse by another learner, evaluator-only prediction probe for L2, and no verdicts returned to agents. Implementation
+order: H (kernel + E8) and CD (gen/ref v4) first; then M (jaxb v4), EL (observe v4, FormalEnv, PL.predict), N
+(evalx.science, E9), F (record attribution), O (leak audit) - while M3 acceptance (E7 run, L3 pilots, E11/v4) proceeds.
+
+## D6-32 E7/v2 result: FAILED on C7 (procedure defect); E7/v3 required (2026-12-06)
+The registered E7/v2 run (feat 74dc11414, clean tree, evaluation seeds, full scale) passed C1-C6, C8, C9 and failed
+C7: five fault kinds were never injected because the procedure scheduled them at ticks where no applicable event
+existed (agents dead). Every injected fault was detected. The result stands as FAILED. Changing the injector after
+seeing this is a post-result change: E7/v3 (only the C7 scheduling rule changes: injections drawn among applicable
+events, with a minimum count per kind) must be registered before a complete rerun of every criterion on fresh
+evaluation seeds, followed by an independent review. No criterion threshold changes.
+
+## D6-33 L1 marked PASSED-SCOPED; process rules from the L1-C review (2026-12-06)
+Independent review M1_L1C_REVIEW: L1-C ACCEPT (fresh-clone re-score bit-identical; independent statistics agree;
+no gaming: reaction energy is a state function, credit/energy attribution 0 mismatches over 7.1M checks). L1 is marked
+PASSED-SCOPED with the reviewer's wording (manifest scope_note); viability is opened as L1-V. Adopted process rules:
+(a) a registration that changes an acceptance criterion updates the manifest's criteria in the same commit, and when an
+earlier experiment on that requirement has failed, gets a DECISION_LOG entry at registration time; (b) run SHA256SUMS
+digests are committed before a seal is minted; SHA256SUMS is written after the final log line; stdout is never
+redirected into a scored output directory; (c) budget deviations are recorded: L1-C ran 3,060 updates per seed
+(50,135,040 agent-steps) vs the registry's 3,052 (+0.27%, identical for every seed, from rounding to whole updates).
+
