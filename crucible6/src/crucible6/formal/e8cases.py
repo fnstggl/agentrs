@@ -1,13 +1,12 @@
 """E8/v2 case builders (evaluator-side; not trusted): kernel-guided random proofs, well-formed random hypotheses,
 a random FormalEnv agent, the trust-boundary / input-size battery, the registry-tamper battery, and the loader of
-R2's independent adversarial-foundation generator (docs/reviews/m4_formal_evidence/weird_diff.py, pinned by
+R2's independent adversarial-foundation generator (vendored verbatim as crucible6.formal.adversarial, pinned by
 sha256). Deterministic in the given formal.rand.Draws.
 """
 from __future__ import annotations
 
 import dataclasses
 import hashlib
-import importlib.util
 import json
 import time
 from pathlib import Path
@@ -16,20 +15,28 @@ from . import kernel
 from .kernel import Budget, Foundation, Theorem
 from .registry import Registry, RegistryError, RegistryView
 
-R2_WEIRD = Path(__file__).resolve().parents[3] / "docs" / "reviews" / "m4_formal_evidence" / "weird_diff.py"
-R2_WEIRD_SHA256 = "64f4c51d924cb4d8c9414e448a1a5852956ff09a9c31b05362395334e8087488"
+ADVERSARIAL_SHA256 = "b046f06a5fb487120de0c83bc9c4d3a3c1c147f666eb4ce7a78bdb299ee0bb74"   # formal/adversarial.py
+R2_ORIGINAL_SHA256 = "64f4c51d924cb4d8c9414e448a1a5852956ff09a9c31b05362395334e8087488"   # its body = R2's weird_diff.py
+ADVERSARIAL_HEADER_LINES = 6
+
+
+def adversarial_digests() -> dict:
+    """sha256 of the vendored generator file and of its body after the attribution header."""
+    from . import adversarial
+    data = Path(adversarial.__file__).read_bytes()
+    body = b"".join(data.splitlines(keepends=True)[ADVERSARIAL_HEADER_LINES:])
+    return {"path": adversarial.__file__, "sha256": hashlib.sha256(data).hexdigest(),
+            "body_sha256": hashlib.sha256(body).hexdigest()}
 
 
 def r2_generator():
-    """R2's weird_diff module (cases_for(seed, per_found) -> (Foundation, [(kind, entries, Theorem)])), loaded by
-    path after checking its pinned sha256."""
-    data = R2_WEIRD.read_bytes()
-    if hashlib.sha256(data).hexdigest() != R2_WEIRD_SHA256:
-        raise RuntimeError(f"{R2_WEIRD} sha256 differs from the pinned {R2_WEIRD_SHA256}")
-    spec = importlib.util.spec_from_file_location("c6_r2_weird_diff", R2_WEIRD)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """R2's adversarial-foundation generator (cases_for(seed, per_found) -> (Foundation, [(kind, entries,
+    Theorem)])), vendored as crucible6.formal.adversarial; its file sha256 is checked against the pin first."""
+    from . import adversarial
+    got = adversarial_digests()
+    if got["sha256"] != ADVERSARIAL_SHA256:
+        raise RuntimeError(f"{got['path']} sha256 {got['sha256']} differs from the pinned {ADVERSARIAL_SHA256}")
+    return adversarial
 
 
 def dup_ehyp_frames(fd: Foundation, entries, thm: Theorem) -> bool:
