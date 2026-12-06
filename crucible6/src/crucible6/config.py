@@ -71,6 +71,20 @@ class WorldConfig:
     def to_json(self) -> str:
         return json.dumps(dataclasses.asdict(self), sort_keys=True, separators=(",", ":"))
 
+    @classmethod
+    def from_json(cls, text: str) -> "WorldConfig":
+        """Inverse of to_json (contract v1.1, B5): unknown keys are an error; tuples are restored."""
+        d = json.loads(text)
+        chem = ChemistryBudget(**d.pop("chemistry"))
+        names = {f.name for f in dataclasses.fields(cls)}
+        unknown = set(d) - names
+        if unknown:
+            raise ValueError(f"unknown WorldConfig fields: {sorted(unknown)}")
+        for f in dataclasses.fields(cls):
+            if f.name in d and isinstance(d[f.name], list):
+                d[f.name] = tuple(d[f.name])
+        return cls(chemistry=chem, **d)
+
     def spec_hash(self, seed: int) -> str:
         h = hashlib.sha256()
         h.update(f"crucible6/world/v{SCHEMA_VERSION}/".encode())

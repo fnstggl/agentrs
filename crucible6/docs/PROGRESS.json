@@ -27,12 +27,14 @@
    "done": [
     "Crucible 5 recovered and pushed (feat/crucible-5-recovered, tag c5-recovered-20261206)",
     "contracts v1 written (config/schema/rng, INTERFACE_CONTRACTS, ARCHITECTURE)",
-    "records created (MASTER_SPEC verbatim, RECOVERY, DECISION_LOG, DEFECTS, ACCEPTANCE_MANIFEST, EXPERIMENT_REGISTRY, WORKSTREAMS)"
+    "records created (MASTER_SPEC verbatim, RECOVERY, DECISION_LOG, DEFECTS, ACCEPTANCE_MANIFEST, EXPERIMENT_REGISTRY, WORKSTREAMS)",
+    "environment provisioned (venv /workspace/venvs/crucible, 8 models, 4/5 datasets; record in docs/env/)",
+    "research: C5 reuse assessment (D6-8) and external implementations survey (D6-10) committed",
+    "contract v1.1 (D6-11)"
    ],
    "running": [
-    "provisioning venv /workspace/venvs/crucible + public datasets + HF weights",
-    "research: external implementations survey",
-    "research: C5 reuse assessment"
+    "WS-A: Crucible 5 regression baseline (c6/a-baseline)",
+    "WS-O: legacy learner-jail fix (c6/o-legacy)"
    ],
    "remaining": [
     "C5 regression baseline with the provisioned env (WS-A)",
@@ -43,7 +45,7 @@
   {
    "id": "M1",
    "title": "Minimal learnable universe",
-   "status": "NOT_STARTED",
+   "status": "IN_PROGRESS",
    "deliverables": [
     "gen + ref backend with exact invariants (E2)",
     "jaxb backend bit-equal to ref (E10 partial) + measured throughput",
@@ -51,6 +53,53 @@
     "OOD chemistry generation (E6)",
     "env observe/signals/VecEnv",
     "Track A random/frozen/recurrent PPO; L1 experiment registered then run"
+   ],
+   "merged": [
+    {
+     "branch": "c6/cd",
+     "merge": "16f0500cd",
+     "what": "generator + reference backend",
+     "lead_verification": "72 tests passed on merged tree; independent spot check 6 fresh worlds x 300 ticks: exact energy/atom balance, bit-identical reruns"
+    },
+    {
+     "branch": "c6/b",
+     "merge": "098cb5baf",
+     "what": "kernel persistence: canon C6S1, RunStore, replay with verification, forks, crash resume (E1/E12 evidence in tests)",
+     "lead_verification": "122 passed / 1 skipped (jaxb pending) on merged tree; independent: 600-tick ref run, replay from tick 0 reproduces final hash, fork ok, 1-bit action-log tamper -> LogCorrupt"
+    },
+    {
+     "branch": "c6/m",
+     "merge": "5d75e46a2",
+     "what": "batched JAX backend, padded params layout, benchmarks",
+     "lead_verification": "138 passed/4 skipped; independent ref-vs-jaxb: 6 fresh worlds x 250 ticks on 2 configs (one non-default 20x24, 6 agents, K=8, R=10), all bit-equal"
+    },
+    {
+     "branch": "c6/el",
+     "merge": "a2c346d3e",
+     "what": "observe/signal/VecEnv + Track A random/frozen/PPO-GRU + L1 scripts",
+     "lead_verification": "169 passed/5 skipped on merged tree"
+    }
+   ],
+   "running": [
+    "L1-A registered runs",
+    "WS-R skeptical M1 review (c6/r)",
+    "WS-N engineering acceptance evidence E1/E2/E6/E10/E12 (c6/n)",
+    "EL: RND intrinsic-motivation learner + proposed L1-B (c6/el)",
+    "architect: contract v2 draft for M2 (c6/arch)",
+    "WS-A Crucible 5 regression baseline (c6/a-baseline)",
+    "WS-O legacy jail fixes C6-REC-3/4 (c6/o-legacy)"
+   ],
+   "experiments": [
+    {
+     "id": "L1-A-ppo_rnn-viability-v1",
+     "registered": "95f6d522f",
+     "status": "RUNNING",
+     "runs": [
+      "/workspace/crucible6-runs/l1/L1A-reg-s012 (seeds 0-2, cores 24-39)",
+      "/workspace/crucible6-runs/l1/L1A-reg-s34 (seeds 3-4, cores 40-55)"
+     ],
+     "pilot_finding": "plain PPO collapses to WAIT at ent 0.01 (survival by inaction, energy acquired 0); ent 0.05 avoids collapse but energy gain vs random not separable in 1-seed pilot"
+    }
    ]
   }
  ],
