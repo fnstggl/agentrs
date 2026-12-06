@@ -245,11 +245,24 @@ def _f0():
     return f0.load_f0(), items, reg
 
 
-ORACLE_MAX_LEN = 600       # symbols in statement + hypotheses; longer is a FAIL (bounds the superlinear parser, N12)
+ORACLE_MAX_LEN = 20_000    # symbols in statement + hypotheses; longer is a FAIL (a safety bound: the oracles parse
+                           # in linear time, gen.parse_fg / f0.parse_f0, R2 N12)
 
 
 def _oracle_len_ok(t) -> bool:
     return len(t.stmt) + sum(len(h) for h in t.ehyps) <= ORACLE_MAX_LEN
+
+
+def _deep(fn, *args):
+    """Call a semantic-oracle function with Python's recursion limit raised to cover ORACLE_MAX_LEN-deep terms (the
+    parsers and evaluators recurse once per nesting level; the kernel's default expr_len, 4,096 symbols, already
+    allows depth > 1,000). CPython 3.12 does not use the C stack for these Python-to-Python calls."""
+    old = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(old, ORACLE_MAX_LEN + 2_000))
+    try:
+        return fn(*args)
+    finally:
+        sys.setrecursionlimit(old)
 
 
 def _replace_proof_tail(thm, label):
@@ -559,7 +572,9 @@ def _t12(u: _Unit, fd, reg, extra, d, episodes: int, goals, holds):
             if ok and e.ehyps and not holds(dataclasses.replace(_thm_of(fd, e), ehyps=())):
                 u.count["env_meaningful_conditional"] += 1
         else:                              # a syntax construction must be a well-formed expression of its typecode
-            ok = g.parse(e.stmt[0], e.stmt[1:]) is not None
+            from ..formal import f0 as _f0m, gen as _gen
+            ok = (_deep(_f0m.parse_f0, e.stmt[0], e.stmt[1:]) if fd.hash == _f0m.F0_SHA256
+                  else _deep(_gen.parse_fg, g, e.stmt[0], e.stmt[1:])) is not None
             u.count["env_syntax_entries"] += 1
         if not ok:
             u.bad("T12b", f"env entry {i} not valid in the oracle: {' '.join(e.stmt)}")
@@ -595,7 +610,7 @@ def t1_unit(args) -> dict:
     g = Grammar(fd)
 
     def holds(t):
-        return _oracle_len_ok(t) and gen.model_rule_holds(g, G.model, t.stmt, t.ehyps)
+        return _oracle_len_ok(t) and _deep(gen.model_rule_holds, g, G.model, t.stmt, t.ehyps)
     f0_hash = _f0()[0].hash if battery else None
     case = 0
     thms = [((), t) for t in refs] + [(reg.entries, t) for t in cites]
@@ -651,7 +666,7 @@ def f0_t1_unit(args) -> dict:
     u = _Unit("T1", "F0", raw, tools)
 
     def holds(t):
-        return _oracle_len_ok(t) and f0.f0_rule_holds(t.stmt, t.ehyps, models)
+        return _oracle_len_ok(t) and _deep(f0.f0_rule_holds, t.stmt, t.ehyps, models)
     case = 0
     for ci, (_n, t, _v) in enumerate(items):
         entries = reg.prefix(ci).entries
@@ -971,7 +986,7 @@ def run(ctx: Context) -> dict:
     crit.append(criterion("E8.T10", "semantic soundness of arbitrary ACCEPTs: kernel-guided random proofs, theorems whose "
                           "proofs cite their hypotheses (meaningful = statement not valid without them), and cut "
                           "theorems (completeness of h.i handling); every one ACCEPTed and valid as a local rule in "
-                          "the semantic oracle (statements over 600 symbols fail); coverage",
+                          "the semantic oracle (statements over 20,000 symbols fail); coverage",
                           {"failures": 0, "coverage": MINIMA["T10"], "coverage_enforced": enforce},
                           {"failures": f10, "coverage": cov10, "hyp_theorems": {k: tot(ok1, f"{k}_hyp_theorems")
                                                                                 for k in ("fg", "f0")},

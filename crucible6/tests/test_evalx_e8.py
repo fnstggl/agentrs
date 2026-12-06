@@ -249,3 +249,20 @@ def test_quick_run_end_to_end(tmp_path):
     assert (runs[0] / "SHA256SUMS").exists() and not (runs[0] / "rows").exists()
     assert len({(s["stream_sha256"], s["foundations_sha256"]) for s in crit["E8.T7"]["value"]["subprocesses"]}) == 1
     assert rec["scope"] == P.SCOPE
+
+
+def test_oracle_handles_terms_deeper_than_the_default_recursion_limit():
+    """A statement within the kernel's default expr_len can nest > 1,000 deep; the oracle (via _deep) evaluates it
+    and restores the recursion limit."""
+    import sys
+    from crucible6.formal import f0
+    t = ("x",)
+    for _ in range(1300):
+        t = ("(", "f") + t + (")",)
+    st = ("|-",) + t + ("=", "0")                # within expr_len, as hypothesis and as statement
+    assert len(st) <= kernel.Budget().expr_len
+    lim = sys.getrecursionlimit()
+    assert P._deep(f0.f0_rule_holds, st, (st,), f0.f0_models_strong()[:4]) is True
+    assert P._deep(f0.f0_rule_holds, st, (), f0.f0_models_strong()) is False
+    assert P._deep(f0.parse_f0, "wff", st[1:]) is not None
+    assert sys.getrecursionlimit() == lim
