@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .. import rng, schema
+from .. import law, rng, schema
 from .draws import PHASE_M2_REACTIONS, PHASE_M2_SCALARS, PHASE_M2_SPECIES, PHASE_M2_VM, Draws
 
 # G1 (proposed L17). Until the lead adds the M2Config fields (ex_gating, gated_activation_range,
@@ -122,6 +122,10 @@ def generate_m2(cfg, seed: int, chem: dict) -> dict:
            "species_econd": as32(econd), "species_excitability": as32(xab), "rx_ex_drop": as32(drop).reshape(R)}
     out.update({k: np.int32(v) for k, v in scalars.items()})
     out["vm_material"] = np.int32(vm_material)
+    # L15 / amendment v2.1: one condition program per reaction (law.generate draws in the reserved phase 18 with
+    # tick 1 + r, so no other param depends on it); all-NOP rows (no condition) when law_conditions is off.
+    out["rx_cond"] = (law.generate(cfg, seed, R) if law.conditions_enabled(cfg)
+                      else law.empty(R, law.budget_of(cfg).length)).astype(np.int32)
     if g1_storable(cfg):
         out[OFFSET_PARAM] = as32(offset).reshape(R)
     return out

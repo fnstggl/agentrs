@@ -289,8 +289,9 @@ def phase_sunlight_sources(w: _World, params: dict, t: int, NA: int) -> tuple[in
 
 def phase_reactions(w: _World, params: dict, activation=None, condition=None) -> np.ndarray:
     """5.3 spontaneous reactions: every non-ROCK cell independently runs r = 0..R-1 in order, each applied at most
-    once. ``activation(r)`` (v2 3.7) may return a per-cell threshold array; ``condition(r, w)`` (v2 L15) may return a
-    per-cell boolean mask evaluated on the current working state. Both default to the v1 rule."""
+    once. ``activation(r)`` (v2 3.7) may return a per-cell threshold array; ``condition(r, w, passing)`` (v2 L15)
+    returns the per-cell boolean condition mask of reaction r (``passing`` = cells where every other test passes).
+    Both default to the v1 rule."""
     R = int(params["rx_reactants"].shape[0])
     not_rock = w.terrain != TERRAIN_ROCK
     rx_cell_count = np.zeros(R, dtype=I64)
@@ -307,8 +308,8 @@ def phase_reactions(w: _World, params: dict, activation=None, condition=None) ->
         act = int(params["rx_activation"][r]) if activation is None else activation(r)
         fire &= w.heat >= act
         fire &= w.heat + de >= 0
-        if condition is not None and fire.any():
-            fire &= condition(r, w)
+        if condition is not None:
+            fire &= condition(r, w, fire)
         n_fire = int(fire.sum())
         if n_fire:
             w.matter[fire] += prod - reac

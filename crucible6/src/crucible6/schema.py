@@ -247,7 +247,7 @@ def param_fields(cfg: WorldConfig, n_reactions: int, n_sources: int) -> list[tup
 V2_SPECIES_PARAMS = ("species_bond_aff", "species_excit", "species_inhib", "species_econd", "species_excitability")
 V2_SCALAR_PARAMS = ("bond_threshold", "bond_melt_heat", "ex_min", "ih_min", "ex_threshold_base", "ex_refractory",
                     "ex_energy", "ex_fire_heat", "econd_min", "vm_material")
-V2_PARAMS = V2_SPECIES_PARAMS + ("rx_ex_drop",) + V2_SCALAR_PARAMS
+V2_PARAMS = V2_SPECIES_PARAMS + ("rx_ex_drop", "rx_cond") + V2_SCALAR_PARAMS   # rx_cond: L15 / amendment v2.1
 
 
 def _v2_param_fields(cfg: WorldConfig, R: int) -> list[tuple[str, str, tuple]]:
@@ -255,7 +255,9 @@ def _v2_param_fields(cfg: WorldConfig, R: int) -> list[tuple[str, str, tuple]]:
     if getattr(cfg, "m2", None) is None:
         return []
     K = cfg.chemistry.n_species
-    return ([(name, "int32", (K,)) for name in V2_SPECIES_PARAMS] + [("rx_ex_drop", "int32", (R,))] +
+    L = int(cfg.m2.law.size_max)                 # condition bytecode length (amendment v2.1 section 5)
+    return ([(name, "int32", (K,)) for name in V2_SPECIES_PARAMS] + [("rx_ex_drop", "int32", (R,)),
+            ("rx_cond", "int32", (R, L))] +
             [(name, "int32", ()) for name in V2_SCALAR_PARAMS])
 
 

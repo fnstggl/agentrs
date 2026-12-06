@@ -15,6 +15,8 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 
+from .law.budget import LawBudget        # dependency-free module (contract amendment v2.1 section 5)
+
 SCHEMA_VERSION = 1           # v1 worlds (m2 is None)
 SCHEMA_VERSION_V2 = 2        # v2 worlds (contract v2 section 0)
 
@@ -88,12 +90,15 @@ class M2Config:
     vm_instr_cost: int = 1
     vm_call_depth: int = 2
     vm_bootstrap: str = "genesis"          # or "material"
+    # generated reaction conditions (ruling L15, contract amendment v2.1 sections 1.1 and 5)
+    law_conditions: bool = True            # False: every condition is the empty program (always true)
+    law: LawBudget = field(default_factory=LawBudget)
 
     @staticmethod
     def all_off(**kw) -> "M2Config":
-        """Every layer toggle off (the section 0 reduction configuration)."""
+        """Every layer toggle off, including law_conditions (the section 0 / v2.1 1.1 reduction configuration)."""
         base = dict(bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False,
-                    vm=False)
+                    vm=False, law_conditions=False)
         base.update(kw)
         return M2Config(**base)
 
@@ -103,6 +108,9 @@ class M2Config:
         unknown = set(d) - names
         if unknown:
             raise ValueError(f"unknown M2Config fields: {sorted(unknown)}")
+        d = dict(d)
+        if isinstance(d.get("law"), dict):
+            d["law"] = LawBudget(**{k: tuple(v) if isinstance(v, list) else v for k, v in d["law"].items()})
         return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()})
 
 
