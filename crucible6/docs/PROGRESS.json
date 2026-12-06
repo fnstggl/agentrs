@@ -1,0 +1,58 @@
+{
+ "schema": "crucible6.progress/1",
+ "note": "Durable orchestration state. A resumed session reads this first, then WORKSTREAMS.md, then docs/status/*.json. Update at every merge and milestone.",
+ "project_status": "M0_IN_PROGRESS",
+ "repository": {
+  "remote": "https://github.com/fnstggl/agentrs",
+  "recovered_branch": "feat/crucible-5-recovered",
+  "recovery_tag": "c5-recovered-20261206",
+  "recovered_head": "7d37da039",
+  "universe_branch": "feat/crucible-6-universe",
+  "worktrees": {
+   "recovered": "/workspace/agentrs-wt-c5recovered",
+   "universe": "/workspace/agentrs-wt-c6"
+  }
+ },
+ "constraints": [
+  "CPU cores 24-111 only (0-23 reserved for live CAM)",
+  "no GPU use (0-1 live CAM, 2-3 CAM pool) until the owner grants one",
+  "never touch feat/cam-* branches, /workspace/agentrs main checkout, CAM venvs or runs",
+  "/workspace is NOT a persistent volume: push every coherent step"
+ ],
+ "milestones": [
+  {
+   "id": "M0",
+   "title": "Recovery and foundations",
+   "status": "IN_PROGRESS",
+   "done": [
+    "Crucible 5 recovered and pushed (feat/crucible-5-recovered, tag c5-recovered-20261206)",
+    "contracts v1 written (config/schema/rng, INTERFACE_CONTRACTS, ARCHITECTURE)",
+    "records created (MASTER_SPEC verbatim, RECOVERY, DECISION_LOG, DEFECTS, ACCEPTANCE_MANIFEST, EXPERIMENT_REGISTRY, WORKSTREAMS)"
+   ],
+   "running": [
+    "provisioning venv /workspace/venvs/crucible + public datasets + HF weights",
+    "research: external implementations survey",
+    "research: C5 reuse assessment"
+   ],
+   "remaining": [
+    "C5 regression baseline with the provisioned env (WS-A)",
+    "fold research findings into contracts (DECISION_LOG)",
+    "fix C5 learner jail (C6-REC-2, WS-O)"
+   ]
+  },
+  {
+   "id": "M1",
+   "title": "Minimal learnable universe",
+   "status": "NOT_STARTED",
+   "deliverables": [
+    "gen + ref backend with exact invariants (E2)",
+    "jaxb backend bit-equal to ref (E10 partial) + measured throughput",
+    "kernel store: checkpoint/restore/replay/fork (E1, E12)",
+    "OOD chemistry generation (E6)",
+    "env observe/signals/VecEnv",
+    "Track A random/frozen/recurrent PPO; L1 experiment registered then run"
+   ]
+  }
+ ],
+ "interrupted_workstreams": []
+}
