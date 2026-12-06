@@ -20,7 +20,9 @@ dev = ["pytest>=8", "pytest-timeout>=2", "hypothesis>=6"]
 v5-calibration = ["scikit-learn>=1.6", "scipy>=1.11", "threadpoolctl>=3.5", "pandas>=2.1", "torch>=2.4"]
 # content encoders and media tools (crucible.semantic.encoders, crucible.semantic.media); all already present in the
 # shared environment, nothing was installed. Also needs the ffmpeg/ffprobe binaries (with libflite) on PATH.
-v5-semantic-encoders = ["torch>=2.4", "transformers>=4.50", "pillow>=10", "huggingface_hub>=0.24", "safetensors>=0.4"]
+# torchvision: crucible.semantic.space.align reads the ImageNet category names of ResNet50_Weights (DEFECTS C6-REC-4)
+v5-semantic-encoders = ["torch>=2.4", "torchvision>=0.19", "transformers>=4.50", "pillow>=10", "huggingface_hub>=0.24",
+                        "safetensors>=0.4"]
 
 [project.scripts]
 crucible = "crucible.cli:main"

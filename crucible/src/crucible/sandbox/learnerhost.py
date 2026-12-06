@@ -350,12 +350,14 @@ class LearnerHost:
 
         def pre():
             os.setsid()
-            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
             resource.setrlimit(resource.RLIMIT_CPU, (lim[1], lim[1] + 5))
             resource.setrlimit(resource.RLIMIT_FSIZE, (lim[2], lim[2]))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             resource.setrlimit(resource.RLIMIT_NPROC, (NPROC, NPROC))   # threads of the jail uid (no new processes)
             resource.setrlimit(resource.RLIMIT_NOFILE, (256, 256))
+            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space limit
+            # is below the inherited size, any further allocation in this function fails
+            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err,
                                      pass_fds=fds, preexec_fn=pre, cwd=self.work,
                                      env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})

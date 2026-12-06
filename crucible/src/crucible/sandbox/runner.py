@@ -168,21 +168,33 @@ def _read_paths(packages: tuple) -> tuple[list[str], list[str]]:
 
 
 def _pkg_dir(cfg: SandboxConfig) -> str:
-    """A directory containing symlinks to the approved packages only (put on the sandbox sys.path)."""
+    """A directory containing symlinks to the approved packages only (put on the sandbox sys.path).
+
+    One directory per site-packages directory (C6-REC-2): the sandbox base directory is shared by every interpreter of
+    the machine, and links an earlier interpreter (another venv) had made in a single `_pkgs` were kept, so they
+    pointed outside this interpreter's Landlock read paths and `import numpy` failed with PermissionError in every
+    sandboxed program."""
     site = sysconfig.get_paths()["purelib"]
-    d = os.path.join(cfg.base_dir, "_pkgs")
+    top = os.path.join(cfg.base_dir, "_pkgs")
+    d = os.path.join(top, hashlib.blake2b(os.path.realpath(site).encode(), digest_size=6).hexdigest())
     os.makedirs(d, exist_ok=True)
+    os.chmod(top, 0o755)
     os.chmod(d, 0o755)
+
+    def link(src: str, dst: str) -> None:
+        if not os.path.lexists(dst):
+            try:
+                os.symlink(src, dst)
+            except FileExistsError:           # another process of this interpreter made the same link meanwhile
+                pass
+
     for pkg in cfg.packages:
         src = os.path.join(site, pkg)
-        dst = os.path.join(d, pkg)
-        if os.path.isdir(src) and not os.path.lexists(dst):
-            os.symlink(src, dst)
+        if os.path.isdir(src):
+            link(src, os.path.join(d, pkg))
         for extra in os.listdir(site):
             if extra.startswith(pkg) and extra.endswith(".libs"):
-                dst2 = os.path.join(d, extra)
-                if not os.path.lexists(dst2):
-                    os.symlink(os.path.join(site, extra), dst2)
+                link(os.path.join(site, extra), os.path.join(d, extra))
     return d
 
 
@@ -317,12 +329,14 @@ class Worker:
 
         def pre():
             mem, cpu, nproc, nofile, fsize = limits
-            resource.setrlimit(resource.RLIMIT_AS, (mem * 2**20, mem * 2**20))
             resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 5))
             resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
             resource.setrlimit(resource.RLIMIT_NOFILE, (nofile, nofile))
             resource.setrlimit(resource.RLIMIT_FSIZE, (fsize * 2**20, fsize * 2**20))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space
+            # limit is below the inherited size, any further allocation in this function fails
+            resource.setrlimit(resource.RLIMIT_AS, (mem * 2**20, mem * 2**20))
 
         backend = getattr(cfg, "backend", None) or os.environ.get("CRUCIBLE_SANDBOX_BACKEND") or "landlock-seccomp"
         from .backends import enforce_min_isolation, require, wrap

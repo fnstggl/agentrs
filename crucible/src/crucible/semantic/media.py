@@ -78,10 +78,12 @@ def _limiter(lim: MediaLimits):
         os.setsid()
         resource.setrlimit(resource.RLIMIT_CPU, (lim.cpu_s, lim.cpu_s + 5))
         mem = lim.mem_mb * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
         fs = lim.max_output_bytes * 4
         resource.setrlimit(resource.RLIMIT_FSIZE, (fs, fs))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent (models loaded); once the
+        # address-space limit is below the inherited size, any further allocation in this function fails
+        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
     return pre
 
 
