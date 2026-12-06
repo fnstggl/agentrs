@@ -913,3 +913,62 @@ report, the open() audit log and the sequence log. A `SHA256SUMS` covers every f
 **What E9 does not show.** It does not show that any learner produces or tests claims (L9). It does not show that
 world-specific claims generalise across the family: shifted sources and N5's learning mode are not exercised here
 (they are unit-tested). It does not show that the sampler covers every relevant condition.
+
+## E9/v2 (proposal) — E9/v1 amended before any run: an in-world inscribable world and one rewritten claim strip
+(`E9/v2`)
+
+Proposed by workstream N (docs/status/N.json, key M5) for registration by the lead before any E9 evidence run.
+E9/v1 (section sha256 38e1c236...) has not been run, and it cannot run as registered, for three reasons:
+* Its scientist worlds have S = 4 symbols, but c6claim/1 symbols are nibbles 1..16 (contract 6.1 needs S >= 16).
+  Speech and records only carry symbols in [0, S].
+* A 12 x 12 world with 16-symbol records cannot hold one bonded strip per claim. A claim of about 37 words needs
+  about 19 cells, and the scientist carries at most 24 units of matter.
+* Dictating ten claims costs the scientist about 7,000 energy, against a stock cap of 2,000.
+
+Everything not listed below is E9/v1 verbatim: tester, mix, N = 512, designer, seeds, used-world rule and criteria
+C0-C8 with their counts.
+
+**Changes.**
+1. **Worlds.** Scientist, designer and tester worlds use `evalx.science.inscribe.e9_config()`, that is
+   `family_config("M4-thermal", n_symbols=16, agent_energy_cap=16384, m4=M4Config(ident_k=4,
+   claim_schema="c6claim/1", record_len=64))`. For every seed its params are bit-identical to the stock
+   M4-thermal config's (same hidden law; tested). Records hold 64 symbols, i.e. 8 claim words.
+2. **Scientist.** The Track D scientist is `evalx.science.inscribe` (`strip_material`, `find_site`, `make_plan`,
+   `setup_state`, `run_plan`) at the registered commit.
+   * Designed setup, recorded in the store: agent 0 alive on the walkway's first cell, facing the strip head,
+     carrying the strip material and holding the energy the plan needs; every other agent dead. Nothing else is
+     edited.
+   * Material: a bondable species that cannot react on its own, in enough units for two cells to reach the bond
+     threshold.
+   * Site: n = ceil(longest claim's symbols / 64) empty, unlit, non-source, non-ROCK cells in a row or column, beside
+     a walkway of passable, unlit, non-source cells.
+   * The scientist RELEASEs the material into each cell and ATTACHes consecutive cells. It then dictates each claim
+     (2 symbols per tick, a 32-tick window per record) and INSCRIBEs record by record, in label order, rewriting
+     the same strip for each claim. Records a shorter claim does not use are written blank.
+   * A claim's checkpoint is the state after its last INSCRIBE. Its ledger tick is the checkpoint tick.
+   * A world without a material or a site is skipped by the used-world rule (designer information only).
+3. **Collection (6.2).** The evaluator replays the scientist's trace (actions and utterances) from the setup state;
+   every state hash must equal the scientist's. At each checkpoint it decodes the strip with WS-F's helper
+   `crucible6.artifacts.claims.strip_symbols(cfg, state, head, along)`. The helper concatenates the records of
+   head, head + along, ... while each cell holds matter and is bonded to the previous one, and cuts the result at
+   the first 0 symbol. The evaluator adds the result to the ClaimLedger (author "scientist", the checkpoint tick)
+   and freezes the ledger to `claims.json` before the tester draws any case.
+4. **Trajectory.** A claim's author hashes are the local hashes of every cell of every state of the scientist's
+   run, from the setup state to the claim's checkpoint. The designer's `hashes` argument is the stand-in trajectory
+   available before the scientist acts: the scientist world without agents, for 128 ticks.
+5. **E9.C3** also requires the replay's state hashes to equal the scientist's.
+6. **E9.C5(a).** The runner installs an audit hook that logs every file the tester process opens; none may lie under
+   the scientist's store (trace, setup, plan), which is the declared learner-readable root. The record also names
+   WS-O's sign-off. (b) and (c) as in E9/v1.
+7. **E9.C6.** A fresh process rebuilds the trajectory by replaying the scientist's trace from its store, rebuilds
+   the ledger from `claims.json` and the tester's worlds from their seeds, and re-runs the tester.
+8. **Runner.** `python -m crucible6.evalx.accept E9 --version E9/v2` (`crucible6.evalx.proc_e9`). It refuses
+   non-pilot runs while WS-F's helper or WS-O's sign-off (`E9_O_SIGNOFF`) is missing. Pilots use N's reference
+   reader, labelled as such in the record.
+
+**Development evidence (pilot seeds only, not evidence).** On pilot seeds (9,972,000+), runner commit 3642ab47c, the
+E9/v2 runner passed C0-C8 at pilot scale (W = 2, m_f = 1; raw outputs
+/workspace/crucible6-work/e9-pilot-runner/E9/pilot-pilot-20261206T201321Z-3642ab47c, SHA256SUMS sha256
+ef7f5863e5a7999aba4c2ede609156fa55fd1403585fb2fb9a2e01d5d4dfbc58): every claim round-tripped in-world, the replay was
+hash-equal, no kept case hash was in the trajectory and the fresh-process re-run was identical. It used N's reference
+strip reader, labelled, because WS-F's helper is not on feat yet.

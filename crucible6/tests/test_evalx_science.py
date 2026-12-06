@@ -251,7 +251,8 @@ def test_supported_overconfident_refuted(nat):
     wrong = one(t, hot_claim(819, pre=[R(M0), C(0), W(L.EQ)]))          # the condition that never heats
     assert wrong["verdict"] == "REFUTED" and wrong["score"]["skill"] < 0
     under = one(t, hot_claim(300))                                   # informative but underconfident
-    assert under["verdict"] == "REFUTED" and under["detail"].startswith("miscalibrated")
+    assert under["verdict"] == "REFUTED" and under["detail"] == "UNDERCONFIDENT"
+    assert wrong["detail"] == "NO-SKILL"
     assert under["score"]["skill_ci"][0] > 0
 
 

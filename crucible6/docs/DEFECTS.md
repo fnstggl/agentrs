@@ -203,7 +203,7 @@ evidence, fix commit and regression test when fixed.
   worktree 2 min 12 s after the start, while the run was in its jaxb/observation phase. Run quarantined, not evidence;
   re-run from a dedicated detached worktree. Rule: evidence runs only in dedicated worktrees.
 
-### C6-FORM-1 (medium, open): formal kernel defects found by independent review M4_FORMAL_REVIEW (R2-F1, F2, F3, F11)
+### C6-FORM-1 (medium, FIXED in c6/h bd41487b1, merged; review of the fix pending in R2's E8/v2 pre-registration review): formal kernel defects found by independent review M4_FORMAL_REVIEW (R2-F1, F2, F3, F11)
 * R2-F1: through the in-process object API, verify / Registry.submit ACCEPT false statements given str/tuple subclasses
   with permissive equality or a Foundation mutated after hashing; an honest text submission citing such an entry then
   proves |- x = y. (No false ACCEPT via the text channel or FormalEnv.) R2-F2: >4,300-digit thm./h. indices raise
@@ -211,8 +211,20 @@ evidence, fix commit and regression test when fixed.
   registries raise instead of a verdict. R2-F11: parse_theorem is quadratic in uncapped $e/$d lines (DoS). Strict-xfail
   regression tests: tests/test_review_formal_kernel.py (8). Candidate patch in docs/reviews/m4_formal_evidence/.
   Owner: WS-H. Must be fixed before any E8 evidence run.
-### C6-FORM-2 (medium, open): registry metadata (submitter, scope) not tamper-evident (R2-F4) - matters for L9 credit
+### C6-FORM-2 (medium, FIXED in c6/h: Registry.anchor + loads(expected=anchor); RegistryError only; renaming-aware dedup): registry metadata (submitter, scope) not tamper-evident (R2-F4) - matters for L9 credit
 ### C6-FORM-3 (medium for L9, open): triviality by kernel steps on concrete statements counts padded instances as
   non-trivial (R2-F8: |- f^20(x) = f^20(x) at beta 400); the trivial prover missed a 199-step proof at beta 200 (R2-F7,
   1 of 12,888). L9 must define triviality on normalised statements before registration. Owners: WS-N with WS-H.
+
+### C6-COMM-1 (medium, open): two communication-evaluation weaknesses found by the M3 pilots (EL)
+* (a) the L3 (c') criterion "trained CIC > initial-network CIC" is met trivially by weight drift: no-channel networks
+  that never received a message show CIC 0.8-2.6e-6 bits, the same order as channel-trained networks (~1.5e-6), vs
+  ~1.6e-9 at init. Any L3 criterion must compare channel-trained CIC against the no-channel-trained (C5) networks'
+  CIC, with an absolute minimum. (b) evalx.comm's MI permutation null shuffles the meaning variable per message while
+  messages within a world are correlated: p-values are anti-conservative (p < 0.05 seen in no-channel runs). The null
+  must permute at the world (cluster) level. Owner: WS-N (evalx.comm) with WS-EL (L3 entry).
+
+### C6-TEST-2 (low, open): CPU-confinement tests need >= 8 cores in the caller's affinity set
+* tests/test_iso_cpu.py::test_cpu_confinement_and_its_positive_control and test_iso_e11 C15 fail on a 4-core run
+  (no target CPU outside the pinned subset) and pass on 8 cores. They should skip with a reason below 8 cores. Owner: WS-O.
 
