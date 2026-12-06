@@ -570,5 +570,16 @@
     "tests/test_evalx_science_audit.py (16)"
    ]
   }
+ },
+ "M7": {
+  "defect": "R-E11v5-3 (docs/reviews/M4_E11v5_REVIEW.md on c6/r 13befdd0b): a c6claim/1 claim with valid magic/CRC and a type-correct pre of LT + ~900 NOT raised RecursionError out of ClaimLedger.add (recursive lang.size/depth; only InvalidProgram caught), aborting science_freeze for every learner",
+  "fix": [
+   "claim.decode_words: programs over the contract's 32 words (WORDS_MAX = SIZE_MAX) are MALFORMED before any decoding (both the n_pre / n_obs fields and the program slices); size and depth computed iteratively (claim.tree_size_depth); RecursionError/MemoryError/ValueError/OverflowError from the decoder -> MALFORMED; decode_words never raises on content",
+   "ledger.ClaimLedger.add never raises on claim content (only a frozen ledger refuses); add_rejected records an unreadable claim (bad symbols, non-integers, missing fields) as MALFORMED hashed over its raw form",
+   "iso.evaluator.science_freeze isolates per-claim failures (bad author/tick/words -> add_rejected) and reports n_rejected_at_intake and n_malformed"
+  ],
+  "tests": "tests/test_evalx_science_robust.py (10): the reviewer's construction (900 NOT) and deeper variants (2,000, 10,000, 200,000 NOT; deep obs 900 and 50,000 ADD), 32-word depth-31 program (iterative depth check), 100,000-deep tree, oversized length field, mixed ledger keeps the good claims OK, evaluator science_freeze with 6 bad claims among 7",
+  "E9_v2_text": "unchanged (the fix only rejects programs the contract already forbids, earlier and without raising)",
+  "full_suite": "1055 passed, 27 skipped, 8 xfailed, 1 failed = test_learn_pop (known flaky C6-TEST-1 under -n 8 load; passes alone) at c6/n7, CPUs 48-55"
  }
 }

@@ -33,6 +33,7 @@ from ...law.evaluate import eval_tree
 
 MAGIC = 0xC6C1A101
 SIZE_MAX, DEPTH_MAX = 32, 8
+WORDS_MAX = SIZE_MAX          # a program of more than 32 words cannot have size <= 32 (no padding in c6claim/1)
 H_MAX, P_MAX, RHO_MAX = 64, 1024, 8
 INT32_MIN, INT32_MAX = -(1 << 31), (1 << 31) - 1
 
@@ -82,7 +83,10 @@ def words_to_symbols(words) -> list[int]:
 
 
 def symbols_to_words(symbols) -> list[int] | Malformed:
-    s = [int(x) for x in symbols]
+    try:
+        s = [int(x) for x in symbols]
+    except (TypeError, ValueError, OverflowError) as e:
+        return Malformed(f"symbols are not integers ({type(e).__name__})")
     if len(s) % 8:
         return Malformed(f"symbol count {len(s)} is not a multiple of 8")
     if any(not 1 <= x <= 16 for x in s):
@@ -94,22 +98,45 @@ def n_fields(K: int) -> int:
     return lang.n_fields(K)
 
 
+def tree_size_depth(t) -> tuple[int, int]:
+    """(size, depth) of a decoded tree, iteratively (no recursion limit; R-E11v5-3)."""
+    size, depth, stack = 0, 0, [(t, 1)]
+    while stack:
+        node, d = stack.pop()
+        size += 1
+        depth = max(depth, d)
+        stack.extend((c, d + 1) for c in node[2])
+    return size, depth
+
+
 def _check_program(words, K_dec: int, root: str, what: str) -> tuple | Malformed:
+    if len(words) > WORDS_MAX:                       # the contract's limit, checked BEFORE decoding (R-E11v5-3)
+        return Malformed(f"{what}: {len(words)} words > {WORDS_MAX}")
     try:
         t = lang.decode(np.asarray([_s32(w) for w in words], dtype=np.int64), K_dec, root_type=root)
     except lang.InvalidProgram as e:
         return Malformed(f"{what}: {e}")
+    except (RecursionError, MemoryError, ValueError, OverflowError) as e:      # never raise on content
+        return Malformed(f"{what}: undecodable ({type(e).__name__})")
     if t is None:
         return Malformed(f"{what}: empty program")
-    if lang.size(t) > SIZE_MAX:
-        return Malformed(f"{what}: size {lang.size(t)} > {SIZE_MAX}")
-    if lang.depth(t) > DEPTH_MAX:
-        return Malformed(f"{what}: depth {lang.depth(t)} > {DEPTH_MAX}")
+    size, depth = tree_size_depth(t)
+    if size > SIZE_MAX:
+        return Malformed(f"{what}: size {size} > {SIZE_MAX}")
+    if depth > DEPTH_MAX:
+        return Malformed(f"{what}: depth {depth} > {DEPTH_MAX}")
     return t
 
 
 def decode_words(words, K: int) -> Claim | Malformed:
-    """c6claim/1 words -> Claim (validated against K species), or Malformed(reason)."""
+    """c6claim/1 words -> Claim (validated against K species), or Malformed(reason). Never raises on content."""
+    try:
+        return _decode_words(words, K)
+    except Exception as e:                                  # noqa: BLE001 - learner-authored input (R-E11v5-3)
+        return Malformed(f"undecodable claim ({type(e).__name__})")
+
+
+def _decode_words(words, K: int) -> Claim | Malformed:
     w = [_u32(x) for x in words]
     if len(w) < 9:
         return Malformed("too few words")
@@ -119,11 +146,15 @@ def decode_words(words, K: int) -> Claim | Malformed:
         return Malformed("CRC mismatch")
     h, p, rho, lo, hi = w[1], w[2], w[3], _s32(w[4]), _s32(w[5])
     n_pre = w[6]
+    if n_pre > WORDS_MAX:
+        return Malformed(f"pre: {n_pre} words > {WORDS_MAX}")
     if 7 + n_pre + 1 > len(w) - 1:
         return Malformed("pre length overruns the claim")
     pre = tuple(_s32(x) for x in w[7:7 + n_pre])
     k = 7 + n_pre
     n_obs = w[k]
+    if n_obs > WORDS_MAX:
+        return Malformed(f"obs: {n_obs} words > {WORDS_MAX}")
     if k + 1 + n_obs != len(w) - 1:
         return Malformed("obs length does not end at the CRC word")
     obs = tuple(_s32(x) for x in w[k + 1:k + 1 + n_obs])
@@ -231,4 +262,5 @@ def make_claim(pre_words, obs_words, lo, hi, h, p, rho=0) -> Claim:
 
 __all__ = ["Claim", "Malformed", "MAGIC", "encode_words", "decode_words", "words_to_symbols", "symbols_to_words",
            "decode_symbols", "claim_sha256", "canonical_key", "pre_tree", "obs_tree", "eval_pre", "eval_obs",
-           "make_claim", "read0", "word", "n_fields", "crc32_words", "SIZE_MAX", "DEPTH_MAX"]
+           "make_claim", "read0", "word", "n_fields", "crc32_words", "SIZE_MAX", "DEPTH_MAX", "WORDS_MAX",
+           "tree_size_depth"]
