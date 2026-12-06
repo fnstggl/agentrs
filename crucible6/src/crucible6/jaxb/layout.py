@@ -21,7 +21,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..config import WorldConfig
-from . import m2spec
+from . import m2spec, m3spec
 
 INT32_MAX = np.iinfo(np.int32).max
 
@@ -62,7 +62,7 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
     if R > rmax or S > smax:
         raise ValueError(f"params have R={R}, S={S}; layout maxima are R_max={rmax}, S_max={smax}")
     out = {}
-    for name, dt, shape in m2spec.param_fields(cfg, R, S):
+    for name, dt, shape in m3spec.param_fields(cfg, R, S):
         a = np.asarray(params[name])
         _check(name, a, dt, shape)
         if name in RX_FIELDS:
@@ -85,7 +85,7 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
     if not (rv[:R].all() and sv[:S].all()):
         raise ValueError("rx_valid/src_valid must mark a prefix")
     out = {}
-    for name, dt, shape in m2spec.param_fields(cfg, R, S):
+    for name, dt, shape in m3spec.param_fields(cfg, R, S):
         a = np.asarray(padded[name])
         if name in RX_FIELDS:
             a = a[:R]
@@ -105,7 +105,7 @@ def params_to_jax(cfg: WorldConfig, params: dict, rmax: int | None = None, smax:
 # ---------------------------------------------------------------- state
 def state_to_numpy_checked(cfg: WorldConfig, state: dict) -> dict:
     out = {}
-    for name, dt, shape in m2spec.state_fields(cfg):
+    for name, dt, shape in m3spec.state_fields(cfg):
         a = np.asarray(np.asarray(state[name]), order="C")
         _check(name, a, dt, shape)
         out[name] = a
@@ -171,7 +171,7 @@ def to_numpy(cfg: WorldConfig, tree: dict, n_reactions=None):
         if is_params(w):
             out.append(unpad_params(cfg, w))
         elif is_state(w):
-            out.append({name: np.asarray(w[name], order="C") for name, _, _ in m2spec.state_fields(cfg)})
+            out.append({name: np.asarray(w[name], order="C") for name, _, _ in m3spec.state_fields(cfg)})
         else:
             ev = dict(w)
             if n_reactions is not None:
