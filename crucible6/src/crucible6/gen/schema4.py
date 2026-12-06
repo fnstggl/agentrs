@@ -34,8 +34,19 @@ CLAIM_SCHEMAS = ("none", "c6claim/1")
 
 @dataclass(frozen=True)
 class SensorProfile4(SensorProfile):
-    """SensorProfile (v3 4.1) plus the v4 body flag ``instruments`` (MEASURE needs it; section 2)."""
+    """SensorProfile (v3 4.1) plus the v4 body flag ``instruments`` (MEASURE needs it; section 2). Staging only:
+    equal to a plain SensorProfile with the same fields when instruments is True (as after the patch, where the
+    flag is a SensorProfile field)."""
     instruments: bool = True
+
+    def __eq__(self, other):
+        if isinstance(other, SensorProfile):
+            return all(getattr(self, f.name) == getattr(other, f.name, True) for f in dataclasses.fields(self))
+        return NotImplemented
+
+    def __hash__(self):
+        base = tuple(getattr(self, f.name) for f in dataclasses.fields(SensorProfile))
+        return hash(base if self.instruments else base + (False,))
 
 
 @dataclass(frozen=True)
@@ -73,8 +84,8 @@ class M4Config:
     # generator knobs (sections 4.2, 4.3; staged here, see contract_issues_v4 V4-1)
     mech_split: tuple = ()            # MechSplit constraints every generated condition (or network) must meet
     ident_k: int = 0                  # N13 identifiability gate: alternatives per target (families: 4; 0 = off)
-    ident_ticks: int = 96             # T_id: experiment length per program (ticks)
-    ident_energy: int = 900           # E_id: energy the experimenter may spend per program
+    ident_ticks: int = 192            # T_id: total experiment ticks per target (trials of 48 ticks)
+    ident_energy: int = 1200          # E_id: total energy the experimenter may spend per target
     ident_targets: int = 1            # targets per world (hash-ordered reactions); 0 = every reaction
 
     def __post_init__(self):

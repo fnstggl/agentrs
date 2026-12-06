@@ -172,6 +172,21 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
                 checks["g3_gated_reaction"] = g3["ok"]
         details["m2"] = m2_details
 
+    m4 = getattr(cfg, "m4", None)
+    if m4 is not None:                                        # contract v4 4.2 / 4.3 (N13)
+        from . import identify, mechsplit
+        if m4.mech_split:
+            bad = mechsplit.violations(cfg, params)
+            checks["mech_split"] = not bad
+            details["mech_split"] = {"violations": len(bad)}
+        if m4.ident_k > 0:
+            if all(checks.values()):                          # the expensive gate runs only on otherwise-admitted worlds
+                rep = identify.identifiable(cfg, params, state0)
+                checks["identifiable"] = bool(rep["ok"])
+                details["identifiability"] = rep
+            else:
+                details["identifiability"] = {"skipped": "other checks failed"}
+
     for name, ok in checks.items():
         if not ok:
             reasons.append(name)
