@@ -158,3 +158,20 @@ evidence, fix commit and regression test when fixed.
 * fix: these ioctls are denied for every role, compared on the low 32 bits (slots.DENY_IOCTLS equals jail.py
   FS_IOCTL_DENY, which is tested); copy_file_range is denied for learners. E11/v4 C14'' (f)/(g) probes every route.
 
+### C6-ISO-7 (medium, FIXED in c6/iso4): cross-learner channel through file locks (fcntl/ioctl rules compared 64 bits)
+* area: isolation (seccomp argument comparison). The deny rules compared all 64 bits of the fcntl/ioctl command while the
+  kernel uses the low 32, so a command with bit 32 set passed. On the registered E11/v3 tree two jailed learners
+  (different uids and chroots) had a working channel: A took a lock on a shared read-only standard-library file and B
+  observed it, with A's pid. **E11.C4 (other learners' private state / channels) was therefore NOT established on the
+  E11/v2 and E11/v3 trees.** Fixed: rules compare the low 32 bits. Found by WS-O. E11/v4 must add a C4' probe (locks,
+  high-bit commands, other covert channels) before registration.
+
+### C6-ISO-8 (high, FIXED in c6/iso4): disk reservation without writing (FS_IOC_RESVSP64 ioctl), extent hint clearing, reflink
+* area: isolation. RESVSP64 reserved 8 MiB in a 1 MiB slot inside the jail, ignoring RLIMIT_FSIZE and the fallocate
+  deny; one call could reserve as much as the disk has free, faster than the watchdog. Present on the E11/v2 and v3
+  trees. Fixed: these routes are denied. Found by WS-O (not tested at large size, for disk safety).
+
+### C6-PROC-2 (low): isolation tests pinned jailed roles to hard-coded CPUs 96-99 regardless of the caller's taskset
+* WS-O's earlier suite runs used CPUs 96-99 (not live-CAM cores, but outside its allowance). Fixed in c6/iso4: the
+  launcher refuses to pin roles outside its own CPU set; verified by affinity sampling during the lead's suite run.
+
