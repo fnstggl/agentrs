@@ -3,9 +3,13 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06",
- "status": "IN_PROGRESS",
- "merged_dependencies": ["c6/cd @ ca2e10399", "c6/m @ c1a6a17ae", "feat/crucible-6-universe @ 64942bd07 (contract v1.1, D6-11)"],
+ "updated": "2026-12-06T04:20Z",
+ "status": "M1_DELIVERED_PENDING_REGISTRATION",
+ "merged_dependencies": [
+  "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
+  "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
+  "feat/crucible-6-universe @ 64942bd07 (contract v1.1, D6-11)"
+ ],
  "implements": {
   "contract_5": {
    "observe": "crucible6/src/crucible6/env/observe.py (numpy and jax.numpy, vmappable; rejects hidden params)",
@@ -19,40 +23,93 @@
    "frozen": "crucible6/src/crucible6/learn/ppo_rnn.py:Frozen (exact initial weights of PPORNN with the same seed)",
    "ppo_rnn": "crucible6/src/crucible6/learn/ppo_rnn.py (purejaxrl/Craftax_Baselines PPO-RNN, written from scratch, cited; valid mask for agents dead before the world resets)",
    "network": "crucible6/src/crucible6/learn/nets.py (2 x 3x3 conv as im2col+Dense, vec MLP, GRU core, actor/critic heads)",
-   "trainers": "crucible6/src/crucible6/learn/train.py (FusedTrainer jitted rollout+update, rollout_metrics, make_evaluator, train_python contract loop)"
+   "trainers": "crucible6/src/crucible6/learn/train.py (FusedTrainer jitted rollout+update, rollout_metrics, make_evaluator, train_python contract loop)",
+   "data_parallel": "FusedTrainer(n_devices=d): pmap over XLA host devices, pmean gradients per minibatch, psum statistics (test: replicas identical + learns, subprocess with 2 devices)"
   },
   "l1": {
    "register": "crucible6/scripts/l1_register.py (prints the proposed registry entry; does not write the registry)",
    "run": "crucible6/scripts/l1_run.py",
    "analyze": "crucible6/scripts/l1_analyze.py",
-   "common": "crucible6/scripts/l1_common.py"
+   "common": "crucible6/scripts/l1_common.py",
+   "diagnostics_trackD": "crucible6/scripts/l1_world_diagnostics.py (privileged; never evidence)"
   }
  },
  "tests": {
-  "files": ["crucible6/tests/test_env_observe.py", "crucible6/tests/test_env_signals.py", "crucible6/tests/test_env_vecenv.py", "crucible6/tests/test_learn_ppo.py"],
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' taskset -c 40-55 PYTHONPATH=src python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
-  "result": "28 passed, 1 skipped (opt-in slow GRU memory test, CRUCIBLE6_SLOW=1) in 68 s on 16 cores"
+  "files": [
+   "crucible6/tests/test_env_observe.py",
+   "crucible6/tests/test_env_signals.py",
+   "crucible6/tests/test_env_vecenv.py",
+   "crucible6/tests/test_learn_ppo.py",
+   "crucible6/tests/test_learn_l1_protocol.py"
+  ],
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 24-39 python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
+  "result": "31 passed, 1 skipped (opt-in slow GRU memory test, CRUCIBLE6_SLOW=1) in 79 s on 16 cores"
  },
  "contract_issues": [
-  {"id": "EL-C1", "severity": "medium", "section": "5 (observe) vs schema.HIDDEN_PARAMS",
+  {
+   "id": "EL-C1",
+   "severity": "medium",
+   "section": "5 (observe) vs schema.HIDDEN_PARAMS",
    "issue": "The `blocked (solid)` observation channel needs `matter . species_mass >= solid_mass`, but species_mass is a hidden param, so observe(xp, cfg, params_public, state) cannot compute it.",
    "resolution_in_EL": "observe takes an extra optional argument `solid` (bool [H,W]) computed on the world side by env.public.cell_solid(xp, cfg, params, state) with the full params; observe only reads that map. Without it, blocked falls back to terrain == ROCK.",
-   "request": "Lead: either add `solid` (or a derived state field cell_solid) to the observe signature in contract 5, or declare solidity a perceivable derived quantity computed by the simulator."},
-  {"id": "EL-C2", "severity": "low", "section": "5 / D6-11 C2",
+   "request": "Lead: either add `solid` (or a derived state field cell_solid) to the observe signature in contract 5, or declare solidity a perceivable derived quantity computed by the simulator."
+  },
+  {
+   "id": "EL-C2",
+   "severity": "low",
+   "section": "5 / D6-11 C2",
    "issue": "The padded batched params carry rx_valid/src_valid masks; rx_valid reveals the number of reactions of the hidden law set but is not in schema.HIDDEN_PARAMS.",
    "resolution_in_EL": "env.public.public_params withholds HIDDEN_PARAMS + (rx_valid, src_valid); observe rejects all of them.",
-   "request": "Lead: add the layout masks to the withheld set in the contract (or to schema)."},
-  {"id": "EL-C3", "severity": "low", "section": "6 (Learner interface)",
+   "request": "Lead: add the layout masks to the withheld set in the contract (or to schema)."
+  },
+  {
+   "id": "EL-C3",
+   "severity": "low",
+   "section": "6 (Learner interface)",
    "issue": "The contract act(ls, obs, key) has no episode-start flags, which a recurrent learner needs to reset its state.",
    "resolution_in_EL": "compatible extension act(ls, obs, key, first=None); obs may have any leading axes; Learner(cfg) also accepts any object with obs_shapes/n_actions (toy tasks).",
-   "request": "Lead: record the `first` argument in contract 6."},
-  {"id": "EL-C4", "severity": "note", "section": "5 (VecEnv)",
+   "request": "Lead: record the `first` argument in contract 6."
+  },
+  {
+   "id": "EL-C4",
+   "severity": "note",
+   "section": "5 (VecEnv)",
    "issue": "The contract does not say how a world's reset key relates to world seeds.",
-   "resolution_in_EL": "world seeds define the pool; the reset key only permutes the visiting order (order='shuffle'); order='sequential' puts pool world b in slot b (evaluation)."}
+   "resolution_in_EL": "world seeds define the pool; the reset key only permutes the visiting order (order='shuffle'); order='sequential' puts pool world b in slot b (evaluation)."
+  },
+  {
+   "id": "EL-C5",
+   "severity": "note",
+   "section": "2 / admission",
+   "issue": "23 of 128 pilot-validation seeds needed admission seed walks (rejections recorded in pool manifests); fine, but world identity = seed actually used, which the pool manifests record."
+  }
  ],
  "pending": [
-  "re-merge c6/cd and c6/m when their D6-11 C4 commits (denergy at death) land, rerun tests",
-  "L1 pilot (1 seed, small budget) and the proposed registry entry"
+  "lead: register L1 (entry printed by l1_register.py) and launch with the private eval salt",
+  "lead: rule on EL-C1 (solid map), EL-C2 (layout masks withheld), EL-C3 (act first=)",
+  "later milestone: intrinsic-motivation variants (RND/ICM/E3B) for the energy-acquisition gap"
  ],
- "commits": []
+ "commits": [],
+ "throughput": {
+  "env_only_jaxb_64_worlds_16_cores_agent_steps_per_s": 23500,
+  "ppo_training_1_device_16_cores": 3580,
+  "ppo_training_4_xla_host_devices_16_cores": 8220,
+  "note": "XLA CPU nn.Conv (grads) made one update take ~80 s; replaced by an im2col 3x3 conv (tested equal to nn.Conv), ~3 s per 16k-sample update"
+ },
+ "l1": {
+  "experiment_id": "L1-A-ppo_rnn-viability-v1",
+  "registry_entry": "python crucible6/scripts/l1_register.py --budget-agent-steps 20000000 --pilot-summary /workspace/crucible6-runs/l1/pilot_summary.json (copy at /workspace/crucible6-runs/l1/proposed_registry_entry.json); not appended to EXPERIMENT_REGISTRY.json (lead)",
+  "design": "co-primary: energy acquired per agent-episode (sum of positive per-tick denergy) and survival ticks, on 128 sealed eval worlds (private-salt derivation, disjoint from 512 training worlds); controls random + frozen (Frozen(s) == PPO seed s initial weights); 5 learner seeds; paired bootstrap over worlds, Holm over 4 tests; PASS iff all 4 CI95 lower bounds > 0 and Holm p < 0.05; WAIT-only Track D diagnostic reported",
+  "metric_change_before_learning_results": "net energy change demoted to secondary: every agent that dies scores exactly -E0 (seen in the smoke run before any pilot learning result)",
+  "budget": "20M agent-steps per seed (1220 updates), ~41 min per seed on 16 cores with --devices 4, ~11 core-hours per seed",
+  "pilots": "/workspace/crucible6-runs/l1/pilot_summary.json",
+  "pilot_readout": {
+   "pilot1_ent0.01": "trained 300.0 ticks / energy acquired 0.0 vs random 129.2 / 1.44, frozen 129.4 / 1.07, WAIT-only 300 / 0: collapsed to WAIT after a transient energy-acquisition rise (2.5-2.8 at 0.6-0.9M steps)",
+   "pilot2a_gamma0.999": "same collapse (297.6 / 0.0)",
+   "pilot2b_ent0.05": "trained 201.3 / 1.92 vs random 129.1 / 1.09, frozen 129.4 / 1.66; energy CI vs random [-0.32, 2.17] (1 seed)",
+   "trackD_privileged_controller": "394 ticks / 1172 energy acquired / net +335: the worlds allow energy acquisition; the gap is learner exploration/credit assignment, not an environment defect",
+   "prediction": "with the registered config survival will very likely pass; energy acquired is uncertain and may fail"
+  },
+  "integrity": "pilot 1 evaluated on the public-default-salt set; afterwards pilots use their own validation set and registered runs refuse to start without the orchestrator's private salt (CRUCIBLE6_L1_EVAL_SALT)"
+ }
 }

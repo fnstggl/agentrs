@@ -110,10 +110,12 @@ def entry(budget_agent_steps: int, cpu_hours_per_seed: float, pilot: dict | None
             "rollout": f"{C.N_WORLDS_PARALLEL} worlds x {C.CFG.n_agents} agents x {hp.n_steps} steps per update",
             "cpu_hours_per_seed_estimate": cpu_hours_per_seed,
             "cpu_hours_total_estimate": round(cpu_hours_per_seed * len(C.LEARNER_SEEDS) * 1.15, 1),
-            "hardware": "CPU only, cores 24-111 subset, <= 32 cores at once (e.g. 2 seeds in parallel x 16 cores)",
+            "hardware": "CPU only, cores 24-111 subset, <= 32 cores at once: 2 seeds in parallel x 16 cores, each with "
+                        "--devices 4 (XLA host devices; pilot: ~8.2k agent-steps/s vs ~3.6k with one device)",
         },
         "pilot": pilot,
-        "procedure": ("python crucible6/scripts/l1_run.py --seeds 0 1 2 3 4 --out /workspace/crucible6-runs/l1/<run_id> "
+        "procedure": ("CRUCIBLE6_L1_EVAL_SALT=<orchestrator secret> python crucible6/scripts/l1_run.py --seeds <s...> "
+                      "--devices 4 --out /workspace/crucible6-runs/l1/<run_id> (pilots used their own validation set) "
                       "then python crucible6/scripts/l1_analyze.py <run dirs>; raw metrics (per-episode, per-seed "
                       "curves, per-world eval scores, wall time, steps, commit, config, versions, hardware) are "
                       "written as JSON/npz with SHA256SUMS"),

@@ -36,7 +36,10 @@ LEARNER_SEEDS = (0, 1, 2, 3, 4)         # PPO init/training seeds; frozen contro
 EVAL_EPISODES = 2                       # policy-sampling repeats per evaluation world (world dynamics deterministic)
 
 # ------------------------------------------------------------------ learner and budget
-PPO = dict(lr=3e-4, anneal_lr=True, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, ent_coef=0.01, vf_coef=0.5,
+# ent_coef 0.05 (not the purejaxrl default 0.01): chosen from the pilots on training worlds + the pilot validation set
+# (never the sealed set). With 0.01 (pilot 1) and with gamma 0.999 (pilot 2a) the policy collapsed to WAIT-only by
+# ~1.5M agent-steps (survival 300, energy acquired 0); with 0.05 (pilot 2b) it kept acting and reacting.
+PPO = dict(lr=3e-4, anneal_lr=True, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, ent_coef=0.05, vf_coef=0.5,
            max_grad_norm=0.5, update_epochs=4, n_minibatches=4, n_steps=64, hidden=128, conv_channels=16,
            vec_hidden=64, head_gain=0.01)
 N_WORLDS_PARALLEL = 64                  # world slots per rollout -> 256 actors (agents) x 64 steps per update
