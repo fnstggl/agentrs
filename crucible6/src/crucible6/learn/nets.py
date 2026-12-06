@@ -29,6 +29,21 @@ class ScannedGRU(nn.Module):
         return carry, y
 
 
+class PatchConv3x3(nn.Module):
+    """3x3 SAME convolution written as im2col + Dense: the 9 zero-padded shifted views are concatenated on the
+    channel axis and mixed by one Dense layer. Mathematically a standard 3x3 conv with zero padding (tested against
+    nn.Conv); used because XLA's CPU convolution kernels (especially their gradients) are far slower than matmuls."""
+    features: int
+    kernel_init: object = orthogonal(np.sqrt(2))
+
+    @nn.compact
+    def __call__(self, x):                         # x [N, V, V, C]
+        V1, V2 = x.shape[1], x.shape[2]
+        xp = jnp.pad(x, ((0, 0), (1, 1), (1, 1), (0, 0)))
+        patches = jnp.concatenate([xp[:, dy:dy + V1, dx:dx + V2, :] for dy in range(3) for dx in range(3)], axis=-1)
+        return nn.Dense(self.features, kernel_init=self.kernel_init, bias_init=constant(0.0))(patches)
+
+
 class ActorCriticGRU(nn.Module):
     n_actions: int
     hidden: int = 128
@@ -41,10 +56,8 @@ class ActorCriticGRU(nn.Module):
         """h f32[N, H]; grid f32[T, N, V, V, C]; vec f32[T, N, D]; first bool[T, N] -> h', logits [T,N,A], value [T,N]."""
         T, N = first.shape
         g = grid.reshape((T * N,) + grid.shape[2:]).astype(jnp.float32)
-        g = nn.relu(nn.Conv(self.conv_channels, (3, 3), padding="SAME", kernel_init=orthogonal(np.sqrt(2)),
-                            bias_init=constant(0.0))(g))
-        g = nn.relu(nn.Conv(self.conv_channels, (3, 3), padding="SAME", kernel_init=orthogonal(np.sqrt(2)),
-                            bias_init=constant(0.0))(g))
+        g = nn.relu(PatchConv3x3(self.conv_channels)(g))
+        g = nn.relu(PatchConv3x3(self.conv_channels)(g))
         g = g.reshape((T * N, -1))
         g = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(g))
         v = vec.reshape((T * N,) + vec.shape[2:]).astype(jnp.float32)

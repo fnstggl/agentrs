@@ -168,3 +168,15 @@ def test_contract_python_loop_and_control_rollouts():
     R = RandomPolicy(fe, 0)
     ms = rollout_metrics(fe, R, R.init(), 4, 16, jax.random.PRNGKey(0), jax.random.PRNGKey(1))
     assert abs(np.mean([m["reward_mean"] for m in ms]) - 0.25) < 0.08
+
+
+def test_patch_conv_equals_standard_conv():
+    import flax.linen as nn
+    from crucible6.learn.nets import PatchConv3x3
+    x = jax.random.normal(jax.random.PRNGKey(0), (3, 5, 5, 4))
+    pc = PatchConv3x3(6)
+    p = pc.init(jax.random.PRNGKey(1), x)
+    conv = nn.Conv(6, (3, 3), padding="SAME")
+    k = p["params"]["Dense_0"]["kernel"].reshape(3, 3, 4, 6)          # (dy, dx, c) order of the patch concat
+    cp = {"params": {"kernel": k, "bias": p["params"]["Dense_0"]["bias"]}}
+    np.testing.assert_allclose(np.asarray(pc.apply(p, x)), np.asarray(conv.apply(cp, x)), rtol=1e-5, atol=1e-5)

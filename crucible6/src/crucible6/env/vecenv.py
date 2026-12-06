@@ -76,7 +76,7 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         p, s = take(pool_p, idx), take(pool_s, idx)
         es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
               "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
-              "e0": s["agent_energy"], "slot_world": idx}
+              "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
         return es, obs_of(p, s)
 
     def step(es, actions):
@@ -101,10 +101,10 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"]}
         # world resets from the pool (optimistic: indexing, no generation)
-        k = jnp.cumsum(world_done.astype(jnp.int32)) - 1
+        k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
         new_idx = es["order"][(es["next"] + k) % P]
-        idx = jnp.where(world_done, new_idx, es["slot_world"])
-        nxt = (es["next"] + jnp.sum(world_done.astype(jnp.int32))) % P
+        idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
+        nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
         fresh_p, fresh_s = take(es["pool_p"], new_idx), take(es["pool_s"], new_idx)
 
         def sel(new, cur):

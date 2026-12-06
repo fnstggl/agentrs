@@ -1,0 +1,256 @@
+#!/usr/bin/env python
+"""L1 experiment runner: train PPO-RNN seeds on the training pool, evaluate trained / frozen / random (+ the Track D
+WAIT-only diagnostic) on the sealed evaluation pool, write raw metrics with checksums.
+
+    python crucible6/scripts/l1_run.py --seeds 0 1 2 3 4 [--agent-steps N] [--out DIR] [--pilot]
+
+Run with CUDA_VISIBLE_DEVICES="" taskset -c <16 cores in 24-111> and XLA_FLAGS intra_op_parallelism_threads=16.
+Output directory (default /workspace/crucible6-runs/l1/<run_id>/):
+  manifest.json            experiment id, commit, dirty flag, config, hyperparameters, seeds (eval as commitment),
+                           budget, versions, hardware, wall times, steps
+  pools/train_pool.json    training pool seeds used and admission rejections
+  pools/eval_pool.json     sealed evaluation pool (stays in the run directory, never in the repository)
+  seed<s>/curve.json       per-update training metrics (losses, episode statistics, action histogram, wall time)
+  seed<s>/learner.msgpack  final learner state (L.save)
+  control_curves.json      random / frozen statistics on the training pool over the same rollout schedule
+  eval/<policy>_seed<s>.npz  per evaluation episode k, world w, agent a: every ep_* statistic [K, W, A] + action hist
+  summary.json             per-policy means (pilot read-out); l1_analyze.py computes the registered statistics
+  SHA256SUMS               sha256 of every file above
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import l1_common as C
+
+import jax  # noqa: E402
+import jax.numpy as jnp  # noqa: E402
+import numpy as np  # noqa: E402
+
+from crucible6.env import VecEnv  # noqa: E402
+from crucible6.env.pool import WorldPool, assert_disjoint  # noqa: E402
+from crucible6.learn import Frozen, PPOHParams, PPORNN, RandomPolicy  # noqa: E402
+from crucible6.learn.base import LearnerBase  # noqa: E402
+from crucible6.learn.train import FusedTrainer, make_evaluator, rollout_metrics  # noqa: E402
+
+
+class WaitOnly(LearnerBase):
+    """Track D diagnostic (scripted, never evidence of learning): every agent always WAITs."""
+    name = "wait_only"
+    trains = False
+
+    def init(self):
+        return {"hidden": self.initial_hidden(self.n_actors)}
+
+    def initial_hidden(self, n):
+        return jnp.zeros((n, 1), jnp.float32)
+
+    def policy_params(self, ls):
+        return {}
+
+    def policy_step(self, params, hidden, obs, first, key):
+        n = obs["grid"].shape[0]
+        return hidden, jnp.zeros((n,), jnp.int32), jnp.zeros((n,), jnp.float32), jnp.zeros((n,), jnp.float32)
+
+    def policy_value(self, params, hidden, obs, first):
+        return jnp.zeros((obs["grid"].shape[0],), jnp.float32)
+
+    def declared_priors(self):
+        return {"track": "D", "learner": self.name, "note": "scripted diagnostic"}
+
+
+def sh(cmd):
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return "unknown"
+
+
+def versions():
+    import flax
+    import optax
+    return {"python": sys.version.split()[0], "jax": jax.__version__, "flax": flax.__version__,
+            "optax": optax.__version__, "numpy": np.__version__}
+
+
+def hardware():
+    model = "unknown"
+    try:
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                model = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    return {"cpu_model": model, "affinity": sorted(os.sched_getaffinity(0)), "n_cpus_visible": os.cpu_count(),
+            "XLA_FLAGS": os.environ.get("XLA_FLAGS", ""), "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", ""),
+            "CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES"), "jax_devices": [str(d) for d in jax.devices()],
+            "host": platform.node()}
+
+
+def write_json(path: Path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=1))
+    os.replace(tmp, path)
+
+
+def checksums(out: Path):
+    lines = []
+    for f in sorted(out.rglob("*")):
+        if f.is_file() and f.name != "SHA256SUMS":
+            lines.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(out)}")
+    (out / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+
+
+def log(msg):
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def evaluate_policy(evaluator, params, n_episodes: int, key_base: int):
+    outs = []
+    for k in range(n_episodes):
+        o = evaluator(params, jax.random.PRNGKey(0), jax.random.PRNGKey(key_base * 1000 + k))
+        outs.append(jax.device_get(o))
+    return {name: np.stack([np.asarray(o[name]) for o in outs]) for name in outs[0]}
+
+
+def summarize(ev: dict) -> dict:
+    s = {k: float(np.mean(v)) for k, v in ev.items() if k.startswith("ep_")}
+    s["recorded_frac"] = float(np.mean(ev["recorded"]))
+    h = ev["action_hist"].sum(0)
+    s["action_frac"] = (h / max(h.sum(), 1)).round(4).tolist()
+    return s
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", type=int, nargs="+", default=list(C.LEARNER_SEEDS))
+    ap.add_argument("--agent-steps", type=int, default=C.BUDGET_AGENT_STEPS)
+    ap.add_argument("--n-worlds", type=int, default=C.N_WORLDS_PARALLEL)
+    ap.add_argument("--n-train-worlds", type=int, default=C.N_TRAIN_WORLDS)
+    ap.add_argument("--n-eval-worlds", type=int, default=C.N_EVAL_WORLDS)
+    ap.add_argument("--eval-episodes", type=int, default=C.EVAL_EPISODES)
+    ap.add_argument("--chunk", type=int, default=10, help="updates per jitted call (logging granularity)")
+    ap.add_argument("--workers", type=int, default=8, help="world-generation processes")
+    ap.add_argument("--pool-cache", default="/workspace/crucible6-runs/pools")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--run-id", default=None)
+    ap.add_argument("--pilot", action="store_true", help="label the run as a pilot (not the registered experiment)")
+    ap.add_argument("--control-rollouts", type=int, default=8)
+    a = ap.parse_args()
+
+    commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
+    dirty = sh(["git", "-C", str(C.ROOT), "status", "--porcelain", "--", "src", "scripts"]) != ""
+    run_id = a.run_id or f"{'pilot-' if a.pilot else ''}{time.strftime('%Y%m%d-%H%M%S')}-{commit[:9]}"
+    out = Path(a.out or f"/workspace/crucible6-runs/l1/{run_id}")
+    out.mkdir(parents=True, exist_ok=True)
+    cfg = C.CFG
+    hp_base = dict(C.PPO)
+    steps_per_update = hp_base["n_steps"] * a.n_worlds * cfg.n_agents
+    n_updates = max(1, -(-a.agent_steps // steps_per_update))
+    n_updates = -(-n_updates // a.chunk) * a.chunk
+    hp = PPOHParams(**hp_base, anneal_updates=n_updates)
+    tr_seeds, ev_seeds = C.train_seeds(a.n_train_worlds), C.eval_seeds(a.n_eval_worlds)
+    manifest = {
+        "experiment": C.EXPERIMENT_ID, "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
+        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": C.MODE,
+        "horizon": C.HORIZON, "ppo": hp.to_dict(), "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
+        "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
+                   "agent_steps_per_seed": n_updates * steps_per_update},
+        "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
+        "eval_world_seeds": {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
+                             "salt_public": C.salt_is_public()},
+        "eval_episodes": a.eval_episodes, "versions": versions(), "hardware": hardware(),
+        "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
+    }
+    write_json(out / "manifest.json", manifest)
+    log(f"run {run_id} -> {out}; {n_updates} updates x {steps_per_update} agent-steps per seed")
+
+    # ---------------------------------------------------------------- pools
+    t0 = time.time()
+    train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
+    eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
+    assert_disjoint(train_pool, eval_pool)
+    write_json(out / "pools" / "train_pool.json", train_pool.manifest())
+    write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
+    manifest["wall_s"]["pools"] = time.time() - t0
+    log(f"pools ready ({len(train_pool)} train, {len(eval_pool)} eval) in {time.time() - t0:.0f}s")
+
+    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds, mode=C.MODE, pool=train_pool, horizon=C.HORIZON, order="shuffle")
+    E_eval = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
+                    order="sequential")
+    fe_tr, fe_ev = E_train.functional(), E_eval.functional()
+
+    # ---------------------------------------------------------------- controls on the training schedule (curves)
+    t0 = time.time()
+    ctrl = {}
+    for name, L in (("random", RandomPolicy(cfg, 0)), ("frozen", Frozen(cfg, a.seeds[0], hp=hp))):
+        ctrl[name] = rollout_metrics(fe_tr, L, L.init(), a.control_rollouts, hp.n_steps, jax.random.PRNGKey(7),
+                                     jax.random.PRNGKey(8))
+    write_json(out / "control_curves.json", ctrl)
+    manifest["wall_s"]["control_curves"] = time.time() - t0
+
+    # ---------------------------------------------------------------- training
+    for s in a.seeds:
+        t0 = time.time()
+        L = PPORNN(cfg, s, hp=hp)
+        trainer = FusedTrainer(fe_tr, L, chunk=a.chunk)
+
+        def lg(row, s=s):
+            log(f"seed {s} update {row['update']} steps {row['agent_steps']:.3g} ret {row.get('ep_return', 0):.2f} "
+                f"energy_net {row.get('ep_energy_net', 0):.1f} len {row.get('ep_len', 0):.1f} "
+                f"react {row.get('ep_react_ok', 0):.2f} ent {row['entropy']:.3f} wall {row['wall_s']:.0f}s")
+
+        ls, _, curve = trainer.run(L.init(), n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
+                                   log=lg)
+        d = out / f"seed{s}"
+        write_json(d / "curve.json", curve)
+        (d / "learner.msgpack").write_bytes(L.save(ls))
+        manifest["wall_s"][f"train_seed{s}"] = time.time() - t0
+        manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / (time.time() - t0)
+        write_json(out / "manifest.json", manifest)
+
+    # ---------------------------------------------------------------- sealed evaluation
+    t0 = time.time()
+    ev_dir = out / "eval"
+    ev_dir.mkdir(exist_ok=True)
+    summary = {}
+    ppo_eval = make_evaluator(fe_ev, PPORNN(cfg, a.seeds[0], hp=hp), C.HORIZON)   # same network for every seed
+    rnd_eval = make_evaluator(fe_ev, RandomPolicy(cfg, 0), C.HORIZON)
+    key_of = {"trained": 1, "frozen": 2, "random": 3}
+    for s in a.seeds:
+        L = PPORNN(cfg, s, hp=hp)
+        trained_ls = L.load((out / f"seed{s}" / "learner.msgpack").read_bytes())
+        F = Frozen(cfg, s, hp=hp)
+        R = RandomPolicy(cfg, s)
+        for name, params, ev_fn in (("trained", trained_ls["params"], ppo_eval),
+                                    ("frozen", F.init()["params"], ppo_eval),
+                                    ("random", R.policy_params(R.init()), rnd_eval)):
+            res = evaluate_policy(ev_fn, params, a.eval_episodes, key_base=key_of[name] * 1000 + s)
+            np.savez_compressed(ev_dir / f"{name}_seed{s}.npz", **res)
+            summary[f"{name}_seed{s}"] = summarize(res)
+            log(f"eval {name} seed {s}: " + json.dumps({k: round(v, 2) for k, v in summary[f'{name}_seed{s}'].items()
+                                                        if k.startswith('ep_')}))
+    W = WaitOnly(cfg, 0)
+    res = evaluate_policy(make_evaluator(fe_ev, W, C.HORIZON), {}, 1, key_base=0)
+    np.savez_compressed(ev_dir / "wait_only.npz", **res)
+    summary["wait_only"] = summarize(res)
+    manifest["wall_s"]["eval"] = time.time() - t0
+    manifest["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    write_json(out / "summary.json", summary)
+    write_json(out / "manifest.json", manifest)
+    checksums(out)
+    log(f"done: {out}")
+
+
+if __name__ == "__main__":
+    main()
