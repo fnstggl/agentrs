@@ -1,0 +1,244 @@
+"""Canonical serialisation and hashing of world states and params (INTERFACE_CONTRACTS section 4).
+
+Format "C6S1" (all header integers little-endian):
+
+    b"C6S1"                     magic
+    u32  schema_version         crucible6.config.SCHEMA_VERSION of the writer
+    u32  n_fields
+    per field, in schema order:
+      u16 len(name)  name (ascii)
+      u8  len(dtype) dtype name (numpy ``dtype.name``, e.g. "int32")
+      u8  ndim       ndim x u64 dims
+      u64 nbytes     raw array bytes, little-endian, C order
+
+The byte string is a pure function of (schema version, field names/dtypes/shapes in schema order, values): no
+pickle, no timestamps, no host-dependent padding. ``state_hash`` is the sha256 hex of ``serialize(state,
+schema.state_fields(cfg))`` and is identical across processes, machines and backends for equal integer states.
+Deserialisation refuses unknown schema versions, unknown dtypes, truncated or trailing bytes, and (when a schema
+is given) any field name/dtype/shape mismatch.
+"""
+from __future__ import annotations
+
+import hashlib
+import struct
+from typing import Iterable, Iterator, Mapping, Sequence
+
+import numpy as np
+
+from ..config import SCHEMA_VERSION, WorldConfig
+from .. import schema as _schema
+
+MAGIC = b"C6S1"
+SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION,)
+ALLOWED_DTYPES = ("bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
+                  "float32", "float64")
+_MAX_NDIM = 32
+
+Schema = Sequence[tuple[str, str, tuple]]
+
+
+class CanonError(ValueError):
+    """A state/params dict does not match its schema, or a blob is not a valid C6S1 serialisation."""
+
+
+def _check_schema(schema: Schema) -> None:
+    seen = set()
+    for entry in schema:
+        name, dtype, shape = entry
+        if name in seen:
+            raise CanonError(f"duplicate field {name!r} in schema")
+        seen.add(name)
+        if dtype not in ALLOWED_DTYPES:
+            raise CanonError(f"field {name!r}: dtype {dtype!r} not allowed")
+        if not name.isascii() or not name or len(name) > 0xFFFF:
+            raise CanonError(f"field name {name!r} must be non-empty ascii")
+
+
+def _as_field(name: str, value, dtype: str, shape: tuple) -> np.ndarray:
+    """Exact-dtype, exact-shape view of ``value``. Python ints (not numpy values) are accepted for 0-d fields and
+    converted if representable; numpy/jax arrays must already have the schema dtype (a wrong dtype is a backend
+    bug that hashing must not hide)."""
+    if isinstance(value, (bool, int)) and not isinstance(value, np.generic) and tuple(shape) == ():
+        info = np.iinfo(dtype) if np.dtype(dtype).kind in "iu" else None
+        if info is not None and not (info.min <= int(value) <= info.max):
+            raise CanonError(f"field {name!r}: value {value} out of range for {dtype}")
+        return np.asarray(value, dtype=dtype)
+    arr = np.asarray(value)
+    if arr.dtype.name != dtype:
+        raise CanonError(f"field {name!r}: dtype {arr.dtype.name} != schema {dtype}")
+    if tuple(arr.shape) != tuple(shape):
+        raise CanonError(f"field {name!r}: shape {tuple(arr.shape)} != schema {tuple(shape)}")
+    return arr
+
+
+def _le_bytes(arr: np.ndarray):
+    """Little-endian C-order buffer of ``arr`` (zero-copy when it already is one)."""
+    a = np.ascontiguousarray(arr, dtype=arr.dtype.newbyteorder("<"))
+    return a.reshape(-1).view(np.uint8).data if a.size else b""
+
+
+def iter_pieces(fields: Mapping[str, object], schema: Schema) -> Iterator[bytes]:
+    """The serialisation as a sequence of byte pieces (``b"".join`` of them is ``serialize``)."""
+    schema = [(n, d, tuple(s)) for n, d, s in schema]
+    _check_schema(schema)
+    names = [n for n, _, _ in schema]
+    extra = set(fields) - set(names)
+    missing = [n for n in names if n not in fields]
+    if extra or missing:
+        raise CanonError(f"field mismatch: missing={missing} unexpected={sorted(extra)}")
+    yield MAGIC + struct.pack("<II", SCHEMA_VERSION, len(schema))
+    for name, dtype, shape in schema:
+        arr = _as_field(name, fields[name], dtype, shape)
+        nb = name.encode("ascii")
+        db = dtype.encode("ascii")
+        head = struct.pack("<H", len(nb)) + nb + struct.pack("<B", len(db)) + db
+        head += struct.pack("<B", len(shape)) + b"".join(struct.pack("<Q", int(d)) for d in shape)
+        head += struct.pack("<Q", int(arr.size) * arr.dtype.itemsize)
+        yield head
+        yield _le_bytes(arr)
+
+
+def serialize(fields: Mapping[str, object], schema: Schema) -> bytes:
+    return b"".join(iter_pieces(fields, schema))
+
+
+def digest(fields: Mapping[str, object], schema: Schema) -> str:
+    """sha256 hex of ``serialize(fields, schema)``, computed without materialising the whole byte string."""
+    h = hashlib.sha256()
+    for p in iter_pieces(fields, schema):
+        h.update(p)
+    return h.hexdigest()
+
+
+def digest_bytes(fields: Mapping[str, object], schema: Schema) -> bytes:
+    h = hashlib.sha256()
+    for p in iter_pieces(fields, schema):
+        h.update(p)
+    return h.digest()
+
+
+def deserialize(blob: bytes, schema: Schema | None = None) -> dict[str, np.ndarray]:
+    """Parse a C6S1 byte string into a dict of fresh, writable, native-endian arrays (in serialised order).
+
+    With ``schema``, the blob must contain exactly the schema's fields, in order, with equal dtypes and shapes."""
+    mv = memoryview(blob)
+    if len(mv) < 12 or bytes(mv[:4]) != MAGIC:
+        raise CanonError("not a C6S1 blob (bad magic)")
+    version, n_fields = struct.unpack_from("<II", mv, 4)
+    if version not in SUPPORTED_SCHEMA_VERSIONS:
+        raise CanonError(f"unsupported schema version {version} (supported: {SUPPORTED_SCHEMA_VERSIONS})")
+    if schema is not None:
+        schema = [(n, d, tuple(s)) for n, d, s in schema]
+        _check_schema(schema)
+        if n_fields != len(schema):
+            raise CanonError(f"field count {n_fields} != schema {len(schema)}")
+    off = 12
+    out: dict[str, np.ndarray] = {}
+
+    def take(n: int) -> memoryview:
+        nonlocal off
+        if off + n > len(mv):
+            raise CanonError("truncated C6S1 blob")
+        piece = mv[off:off + n]
+        off += n
+        return piece
+
+    for i in range(n_fields):
+        (ln,) = struct.unpack("<H", take(2))
+        try:
+            name = bytes(take(ln)).decode("ascii")
+            (ld,) = struct.unpack("<B", take(1))
+            dtype = bytes(take(ld)).decode("ascii")
+        except UnicodeDecodeError as e:
+            raise CanonError(f"non-ascii field header at field {i}") from e
+        if dtype not in ALLOWED_DTYPES:
+            raise CanonError(f"field {name!r}: dtype {dtype!r} not allowed")
+        (ndim,) = struct.unpack("<B", take(1))
+        if ndim > _MAX_NDIM:
+            raise CanonError(f"field {name!r}: ndim {ndim} too large")
+        shape = tuple(struct.unpack("<Q", take(8))[0] for _ in range(ndim))
+        (nbytes,) = struct.unpack("<Q", take(8))
+        dt = np.dtype(dtype)
+        if nbytes != int(np.prod(shape, dtype=np.int64)) * dt.itemsize:
+            raise CanonError(f"field {name!r}: nbytes {nbytes} inconsistent with {dtype}{list(shape)}")
+        if name in out:
+            raise CanonError(f"duplicate field {name!r} in blob")
+        if schema is not None:
+            sn, sd, ss = schema[i]
+            if (name, dtype, shape) != (sn, sd, ss):
+                raise CanonError(f"field {i}: blob has ({name}, {dtype}, {list(shape)}), schema expects "
+                                 f"({sn}, {sd}, {list(ss)})")
+        raw = take(nbytes)
+        arr = np.frombuffer(raw, dtype=dt.newbyteorder("<"), count=int(np.prod(shape, dtype=np.int64)))
+        out[name] = arr.astype(dt, copy=True).reshape(shape)
+    if off != len(mv):
+        raise CanonError(f"{len(mv) - off} trailing bytes after C6S1 blob")
+    return out
+
+
+def header_version(blob: bytes) -> int:
+    if len(blob) < 8 or bytes(blob[:4]) != MAGIC:
+        raise CanonError("not a C6S1 blob (bad magic)")
+    return struct.unpack_from("<I", blob, 4)[0]
+
+
+# ------------------------------------------------------------------ world-specific schemas and hashes
+def state_schema(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
+    return _schema.state_fields(cfg)
+
+
+def params_schema(cfg: WorldConfig, params: Mapping[str, object] | None = None, *, n_reactions: int | None = None,
+                  n_sources: int | None = None) -> list[tuple[str, str, tuple]]:
+    """Param schema; the drawn reaction count R and source count S are read from the params' own shapes (R may be
+    below the budget when fewer atom-conserving candidates exist, so it is not a function of cfg alone)."""
+    if n_reactions is None:
+        if params is None:
+            raise CanonError("params_schema needs params or n_reactions")
+        n_reactions = int(np.shape(params["rx_reactants"])[0])
+    if n_sources is None:
+        n_sources = int(np.shape(params["src_species"])[0]) if params is not None else int(cfg.n_sources)
+    return _schema.param_fields(cfg, n_reactions, n_sources)
+
+
+def serialize_state(state: Mapping[str, object], cfg: WorldConfig) -> bytes:
+    return serialize(state, state_schema(cfg))
+
+
+def deserialize_state(blob: bytes, cfg: WorldConfig) -> dict[str, np.ndarray]:
+    return deserialize(blob, state_schema(cfg))
+
+
+def serialize_params(params: Mapping[str, object], cfg: WorldConfig) -> bytes:
+    return serialize(params, params_schema(cfg, params))
+
+
+def deserialize_params(blob: bytes, cfg: WorldConfig) -> dict[str, np.ndarray]:
+    """Params blobs carry R and S in their shapes; read them from the blob, then check against the schema."""
+    raw = deserialize(blob)
+    if "rx_reactants" not in raw or "src_species" not in raw:
+        raise CanonError("params blob lacks rx_reactants/src_species")
+    return deserialize(blob, params_schema(cfg, raw))
+
+
+def state_hash(state: Mapping[str, object], cfg: WorldConfig) -> str:
+    """sha256 hex of serialize(state, schema.state_fields(cfg))."""
+    return digest(state, state_schema(cfg))
+
+
+def state_digest(state: Mapping[str, object], cfg: WorldConfig) -> bytes:
+    """The raw 32-byte form of ``state_hash`` (what trace level 3 stores per tick)."""
+    return digest_bytes(state, state_schema(cfg))
+
+
+def params_hash(params: Mapping[str, object], cfg: WorldConfig) -> str:
+    return digest(params, params_schema(cfg, params))
+
+
+def layout(schema: Iterable[tuple[str, str, tuple]]) -> list[list]:
+    """JSON-able [name, dtype, shape] list (recorded in run manifests)."""
+    return [[n, d, list(s)] for n, d, s in schema]
+
+
+__all__ = ["MAGIC", "SUPPORTED_SCHEMA_VERSIONS", "CanonError", "serialize", "deserialize", "digest",
+           "state_hash", "state_digest", "params_hash", "state_schema", "params_schema", "serialize_state",
+           "deserialize_state", "serialize_params", "deserialize_params", "header_version", "layout"]
