@@ -1626,13 +1626,15 @@ def science_v6(cores) -> dict:
     hostile = [{"author": "hostile", "tick": 1, "words": _claim_words(pre_extra=900)},          # 913 words
                {"author": "hostile", "tick": 2, "words": _claim_words(n_words=300)},
                {"author": "hostile", "tick": 3, "words": _claim_words(pre_extra=200)}]          # 213 words
+    flood = [{"author": "flooder", "tick": 20 + i, "words": _claim_words(n_words=300_000)} for i in range(5)]
     spam = [{"author": "spammer", "tick": 10 + i, "words": _claim_words()}
             for i in range(evmod.MAX_CLAIMS_PER_AUTHOR + 10)]
-    out = {"intake": {"honest": len(claims), "hostile": len(hostile), "spam": len(spam)}}
+    out = {"intake": {"honest": len(claims), "hostile": len(hostile), "spam": len(spam), "flood": len(flood)}}
     with Cluster(cores=cores) as c:
         ev = c.start_evaluator()
-        fr = ev.request({"op": "science_freeze", "K": K, "claims": claims + hostile + spam}, timeout=1800)
-        out["freeze"] = {k: fr.get(k) for k in ("ok", "n", "ledger_sha256", "error")}
+        fr = ev.request({"op": "science_freeze", "K": K, "claims": claims + hostile + spam + flood}, timeout=1800)
+        out["freeze"] = {k: fr.get(k) for k in ("ok", "n", "ledger_sha256", "error", "n_malformed",
+                                                "n_rejected_at_intake")}
         out["freeze"]["refused_at_intake"] = sorted({(r["author"], r["reason"]) for r in fr.get("refused_at_intake", [])})
         out["freeze"]["refused_counts"] = {}
         for r in fr.get("refused_at_intake", []):
@@ -1662,7 +1664,8 @@ def science_v6(cores) -> dict:
 def check_c20(d: dict) -> dict:
     fr = d["freeze"]
     counts = fr.get("refused_counts", {})
-    intake_ok = bool(fr["ok"]) and counts.get("claim_words", 0) == 2 and counts.get("claims_per_author", 0) == 10
+    intake_ok = bool(fr["ok"]) and counts.get("claims_per_author", 0) == 10 and counts.get("author_words", 0) == 2 \
+        and (fr.get("n_malformed") or 0) >= 3
     capped = (not d["capped_test"]["ok"]) and "cap: time" in d["capped_test"].get("error", "")
     busy = [x for x in d["status_during_test"] if x["busy"] == "science_test"]
     status_ok = bool(busy) and all(x["status_s"] < V6_STATUS_S for x in d["status_during_test"])

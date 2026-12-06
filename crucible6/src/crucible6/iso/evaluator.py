@@ -29,10 +29,11 @@ The orchestrator receives only digests and the audit log. Verdicts stay in the s
 Availability and intake (E11/v6):
 - The control thread answers `status` itself, even while a freeze or test runs on the main thread.
 - A test runs under a CPU-time cap (`cpu_cap_s`, ITIMER_PROF); beyond it, it is refused with a cap: time error.
-- Learner-authored claims are bounded at intake: at most MAX_CLAIMS_PER_AUTHOR claims per author, at most
-  MAX_CLAIM_WORDS words per claim, and a decoder failure of any kind (RecursionError included; review R-E11v5-3)
-  refuses that one claim. The refused claims are recorded with their reason, and the freeze proceeds for everyone
-  else. One learner can no longer abort the freeze.
+- Learner-authored claims are bounded at intake per author: at most MAX_CLAIMS_PER_AUTHOR claims and
+  MAX_WORDS_PER_AUTHOR words. Claims past either limit are refused before the ledger, so one author cannot grow it
+  without bound. Every other claim enters the ledger. WS-N's decoder marks over-long or invalid programs MALFORMED
+  (C6-SCI-1), and any other decoder failure is recorded as a rejected entry (per-claim isolation). One learner can no
+  longer abort the freeze.
 """
 from __future__ import annotations
 
@@ -49,7 +50,7 @@ from crucible6_client import frames
 
 MAX_IN = 1 << 20
 MAX_CLAIMS_PER_AUTHOR = 4096
-MAX_CLAIM_WORDS = 256                    # a c6claim/1 claim: 8 header words + 2 programs of <= 32 words each + CRC
+MAX_WORDS_PER_AUTHOR = 1 << 20           # words of claim data one author may put into the ledger
 
 
 def _seed(salt: bytes, label: str, i: int) -> int:
@@ -135,16 +136,19 @@ class _Evaluator:
             c = c if isinstance(c, dict) else {"author": "?", "tick": -1, "words": None, "raw": repr(c)[:200]}
             author, tick = str(c.get("author", "?"))[:64], c.get("tick", -1)
             words = c.get("words") or []
+            n_words = len(words) if isinstance(words, (list, tuple)) else 0
+            used = per_author.setdefault(author, [0, 0])
             # outer bounds (E11/v6 C20): refused before the ledger, so one author cannot grow it without bound
-            if per_author.get(author, 0) >= MAX_CLAIMS_PER_AUTHOR:
+            if used[0] >= MAX_CLAIMS_PER_AUTHOR:
                 refused.append({"i": i, "author": author, "reason": "claims_per_author"})
                 continue
-            if len(words) > MAX_CLAIM_WORDS:
-                refused.append({"i": i, "author": author, "reason": "claim_words"})
+            if used[1] + n_words > MAX_WORDS_PER_AUTHOR:
+                refused.append({"i": i, "author": author, "reason": "author_words"})
                 continue
-            per_author[author] = per_author.get(author, 0) + 1
+            used[0] += 1
+            used[1] += n_words
             try:                                        # per-claim isolation (WS-N, C6-SCI-1): one bad claim is
-                led.add(author, int(tick), words=[int(w) & 0xFFFFFFFF for w in words])   # recorded as rejected
+                led.add(author, int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in words])   # recorded rejected
             except Exception as e:                      # noqa: BLE001 - learner-authored content
                 n_bad += 1
                 refused.append({"i": i, "author": author, "reason": f"decode:{type(e).__name__}"})
