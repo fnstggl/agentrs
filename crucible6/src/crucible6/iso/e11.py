@@ -310,7 +310,7 @@ def track_a(cores) -> dict:
             "isolated": b, "control_other_seed": ctl, "compare": bundle.compare(a, b),
             "compare_control": bundle.compare(a, ctl),
             "learner_files_verbatim": {rel: open(os.path.join(_pkg(), rel), "rb").read()
-                                       == bundle.bundle_files()["c6learner/" + rel] for rel in bundle.LEARN_FILES}}
+                                       == bundle.bundle_files()["c6learner/" + rel] for rel in bundle.learn_files()}}
 
 
 # ---------------------------------------------------------------------------------------------- criteria

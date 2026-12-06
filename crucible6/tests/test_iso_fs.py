@@ -75,10 +75,11 @@ def test_role_uids_are_claimed_per_instance_and_released():
 def test_the_track_a_bundle_copies_the_learner_modules_verbatim_and_nothing_else_of_crucible6():
     files = bundle.bundle_files()
     pkg = os.path.join(fs.src_root(), "crucible6")
-    for rel in bundle.LEARN_FILES:
+    rels = bundle.learn_files()
+    for rel in rels:
         with open(os.path.join(pkg, rel), "rb") as fh:
             assert files["c6learner/" + rel] == fh.read(), rel
-    assert set(files) == {"c6learner/" + r for r in bundle.LEARN_FILES} | {
+    assert set(files) == {"c6learner/" + r for r in rels} | {
         "c6learner/__init__.py", "c6learner/config.py", "c6learner/schema.py", "c6learner/drive.py"}
     d = bundle.track_a_bundle()
     assert fs.tree_matches(d, files)
