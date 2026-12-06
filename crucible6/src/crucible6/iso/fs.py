@@ -181,7 +181,7 @@ def entries_in_use() -> set:
 
 
 def _tree_bytes(p: str) -> int:
-    marker = os.path.join(p, ".bytes")
+    marker = os.path.join(p, ".complete")          # a base records its size in its (root-only) completion marker
     try:
         with open(marker) as fh:
             return int(fh.read())
@@ -735,7 +735,7 @@ def _root_sources(paths, trees) -> list:
 
 
 def _sources_key(sources) -> str:
-    h = hashlib.sha256(b"crucible6-learner-root/2-private-inodes\n")
+    h = hashlib.sha256(b"crucible6-learner-root/3-private-inodes\n")
     for kind, p in sources:
         h.update(f"{kind}|{p}\n".encode())
         top = os.path.realpath(p)
@@ -789,9 +789,9 @@ def learner_root_base(paths=(), trees=()) -> str:
         os.makedirs(m.dst(BASE), 0o711, exist_ok=True)
         os.chmod(m.dst(BASE), 0o711)
         freeze_atimes(tmp)
-        with open(os.path.join(tmp, ".bytes"), "w") as fh:
-            fh.write(str(_tree_bytes(tmp)))
-        open(os.path.join(tmp, ".complete"), "w").close()
+        size = _tree_bytes(tmp)
+        with open(os.path.join(tmp, ".complete"), "w") as fh:
+            fh.write(str(size))
         os.chmod(os.path.join(tmp, ".complete"), 0o600)
         try:
             os.rename(tmp, dst)
