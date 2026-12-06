@@ -94,3 +94,19 @@ prices frugality, e.g. viability + intake), (b) budget (curves still rising), (c
 * runs: `/workspace/crucible6-runs/intake/{L0-ppo_rnn-intake, L3-ppo_rnn-intake, L0-ppo_count-intake}/` (manifest,
   curves, checkpoints, eval npz, SHA256SUMS) and `report_*.json`
 
+
+## L1-C after the lead's rulings (supersedes the proposal above)
+
+Entry: `crucible6/docs/status/EL_L1C_entry.json` (protocol `scripts/l1c_protocol.py`, sha256 pinned in the entry;
+training code trees pinned). Primary metric ep_net_chem (single definition `env.signals.intake_energy`, used by
+both the signal and the L1-A2 harness, which now cross-checks its own attribution every tick: `credit_mismatch` ->
+INVALID); tests vs random, frozen and WAIT-only, each with minimum effect 25 (Holm, hierarchical bootstrap over
+seeds x sealed worlds, L1-A2 code) PLUS >= 4 of 5 seeds individually positive vs random; survival reported, not
+gating (intake does not reward frugality; the WAIT-only gate guarded against survival-by-inaction, which cannot
+raise ep_net_chem). 5 seeds x 50M agent-steps, plain PPO, level-0 training pool of 1,024 worlds (built and cached;
+pilot validation pool disjoint, not built by registered runs). Sealing as L1-A2: `scripts/l1c_seal.py mint` after
+training (new salt, /root/.crucible6_sealed/l1c, level-0 selection over salt-derived candidates, spot checks of
+selected AND skipped candidates); `scripts/l1c_score.py` in a separate process. Rehearsed end to end on a scratch
+directory (8 worlds, pilot checkpoints, --dry-run): mint, verify, re-mint refused, valid scoring with zero credit
+mismatches; the scratch seal was deleted. Launch (after registration only): `bash crucible6/scripts/l1c_launch.sh`
+(run-A seeds 0 2 4 on CPUs 24-39, run-B seeds 1 3 on CPUs 40-55, resumable).

@@ -75,7 +75,8 @@ DIAGNOSTIC = ("ep_energy_in", "ep_energy_net", "ep_return", "ep_react_ok", "ep_r
               "ep_rx_loss", "ep_cap_spill", "ep_rx_reversals")
 ACC_KEYS = ("ep_net_chem", "ep_rx_gain", "ep_rx_loss", "ep_cap_spill", "ep_spill_unattributed", "ep_react_tries",
             "ep_rx_ok", "ep_rx_reversals")
-CHECK_KEYS = ("energy_checked", "energy_mismatch", "ok_checked", "ok_mismatch", "carry_checked", "carry_mismatch")
+CHECK_KEYS = ("energy_checked", "energy_mismatch", "ok_checked", "ok_mismatch", "carry_checked", "carry_mismatch",
+              "credit_checked", "credit_mismatch")
 
 # ---------------------------------------------------------------------------------------- decision rule
 DECISION = {
@@ -201,7 +202,14 @@ def update_acc(xp, params: dict, acc: dict, att: dict, s_prev: dict, info: dict,
     The caller resets the accumulators of worlds that reset (`reset_acc`)."""
     i64 = xp.int64
     tried, ok = att["tried"], att["ok"]
-    cred = att["credited"].astype(xp.int32)
+    # ONE definition of the credited chemical energy (EL-C6): the environment's `intake` term
+    # (crucible6.env.signals.intake_energy, reported per tick by VecEnv as info["chem_step"], computed before any
+    # auto-reset). This module's pre-tick attribution is kept as an independent cross-check: every tick where the two
+    # differ counts as a credit_mismatch, and any mismatch makes the evaluation INVALID (`validity`).
+    if "chem_step" in info:
+        cred = xp.round(xp.asarray(info["chem_step"])).astype(xp.int32)
+    else:                                       # callers without the VecEnv info (unit tests of this function)
+        cred = att["credited"].astype(xp.int32)
     reac = xp.asarray(params["rx_reactants"]).astype(i64)
     prod = xp.asarray(params["rx_products"]).astype(i64)
     R = reac.shape[1]
@@ -227,6 +235,11 @@ def update_acc(xp, params: dict, acc: dict, att: dict, s_prev: dict, info: dict,
     e_prev = xp.asarray(s_prev["agent_energy"]).astype(i64)
     e_after = xp.asarray(e0_prev).astype(i64) + xp.round(xp.asarray(info["ep_energy_net"])).astype(i64)
     ch = dict(acc["checks"])
+    if "chem_step" in info:
+        alive_prev = xp.asarray(s_prev["agent_alive"]) != 0
+        ch["credit_checked"] = ch["credit_checked"] + xp.sum(alive_prev).astype(i64)
+        ch["credit_mismatch"] = ch["credit_mismatch"] + xp.sum(alive_prev & (cred != att["credited"].astype(xp.int32))
+                                                               ).astype(i64)
     bad_e = tried & ((e_after - e_prev) != att["expected_denergy"])
     ch["energy_checked"] = ch["energy_checked"] + xp.sum(tried).astype(i64)
     ch["energy_mismatch"] = ch["energy_mismatch"] + xp.sum(bad_e).astype(i64)

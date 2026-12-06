@@ -1,0 +1,281 @@
+{
+ "id": "L1-C-L0-ppo_rnn-intake-v1",
+ "acceptance": "L1",
+ "track": "A",
+ "status": "proposed (the lead registers; not run)",
+ "protocol_sha256": "bbeaa1e7e6935ea0cd30f861c8c6d5b50c6dbf08b8eb09be271c9c65e5bcd2ca",
+ "training_code_trees": {
+  "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
+  "scripts": "367a927b43fb186158e8cd44cc6eb83d67dac579"
+ },
+ "proposal_commit": "202967922a1f4147eea37a08865cda3e6d1532fb",
+ "declarations": {
+  "track": "A: random initialisation; no pretrained parts, demonstrations or language",
+  "curriculum_level": "ladder level 0 (crucible6/src/crucible6/env/ladder.py): structural filter on worlds produced by the normal generator and admitted normally; config deposit_fraction 0.35, deposit_max 24; no scripted solutions or recipe hints reach the learner",
+  "signal": "intake (D6-22): per-tick net chemical energy credited to the agent by its own successful REACT / 16 (crucible6.env.signals.intake_energy, the single definition also used by the metric); a RESOURCE signal - this is NOT observation-only learning",
+  "intrinsic_rewards": null
+ },
+ "hypothesis": "A Track A recurrent PPO learner trained from random initialisation, with only its egocentric observations and the declared intake signal, on ladder level-0 worlds, acquires elementary control: on SEALED level-0 worlds never used in training, its agents acquire more NET chemical energy per agent-episode than a uniform random policy, the same network frozen at initialisation and WAIT-only, each by at least 25 energy units.",
+ "learner": {
+  "name": "ppo_rnn",
+  "declared_priors": {
+   "track": "A",
+   "pretrained_weights": null,
+   "pretrained_encoders": null,
+   "demonstrations": null,
+   "language": null,
+   "observation_interface": "crucible6.env.observe v1 (INTERFACE_CONTRACTS 5): egocentric window + internal vector",
+   "action_interface": "flat elementary action ids (crucible6.schema, v1)",
+   "rewards": "only the environment signal mode declared by the experiment; no intrinsic reward in M1",
+   "multi_agent": "one shared policy; every agent slot is an independent actor with its own recurrent state; no access to other agents' observations",
+   "learner": "ppo_rnn",
+   "updates_weights": true,
+   "architecture": {
+    "encoder_grid": "2 x Conv(3x3, 16, SAME, relu) -> Dense(128, relu)",
+    "encoder_vec": "Dense(64, relu)",
+    "merge": "Dense(128, relu)",
+    "core": "GRUCell(128), reset to zeros at episode start",
+    "heads": "actor Dense(128, relu) -> Dense(n_actions); critic Dense(128, relu) -> Dense(1)",
+    "init": "orthogonal: sqrt(2) hidden, 0.01 policy head, 1.0 value head; zero biases; PRNGKey(learner seed)",
+    "param_count": 266951
+   },
+   "algorithm": "PPO (clipped surrogate, clipped value loss, entropy bonus, GAE), Adam",
+   "hyperparameters": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 0,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   },
+   "references": [
+    "purejaxrl ppo_rnn.py (Lu et al. 2022)",
+    "Craftax_Baselines ppo_rnn.py (Matthews et al. 2024)"
+   ]
+  }
+ },
+ "metrics": {
+  "primary": {
+   "ep_net_chem": "signed sum over the agent's successful REACTs of the energy the world credited (rx_delta_e of the applied reaction minus cap spill); single definition env.signals.intake_energy, cross-checked every tick against evalx.l1a2.react_attribution (any mismatch -> INVALID); reaction cycles net <= 0"
+  },
+  "reported_not_gating": {
+   "ep_len": "the declared intake signal does not reward frugality; the L1-A2 WAIT-only survival gate existed to stop survival-by-inaction, which cannot raise ep_net_chem (inaction acquires exactly 0)"
+  },
+  "diagnostics": [
+   "ep_energy_in (gross)",
+   "ep_energy_net",
+   "ep_react_ok",
+   "ep_rx_reversals",
+   "action histograms",
+   "training curves"
+  ],
+  "unit": "an agent's first episode on a sealed world (death or horizon); per-(seed, world) score = mean over the world's agents and its eval episodes"
+ },
+ "controls": {
+  "random": "uniform random actions, seeds = learner seeds",
+  "frozen": "the PPO network at its random initialisation (Frozen(cfg, s) = PPORNN(cfg, s) at init), never updated",
+  "wait_only": "scripted WAIT-only (evalx.l1a2_policies.WaitOnly)"
+ },
+ "seeds": {
+  "learner_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "train_world_seeds": {
+   "rule": "the first 1,024 of crucible6.env.ladder.train_seeds(0, 20480) whose worlds match level 0 and are admitted (WorldPool.build_selected)",
+   "count": 1024
+  },
+  "validation_pool": "the level-0 pilot validation pool (ladder.validation_seeds) is disjoint and is not used by the registered runs",
+  "sealed_eval_world_seeds": {
+   "count": 128,
+   "rule": "candidates_i = sha256('crucible6/L1-C-L0-ppo_rnn-intake-v1/sealed/<salt>/<i>')[:4] little-endian | 2**31, first 3,840 distinct; the sealed set = the first 128 candidates (in order) whose worlds match level 0 and are admitted",
+   "sha256_commitment": "to be recorded by the evaluator at sealing (after training ends)"
+  }
+ },
+ "statistics": {
+  "code": "crucible6.evalx.l1a2.decide / hierarchical_replicates (unchanged) via scripts/l1c_protocol.decide",
+  "decision": {
+   "alpha": 0.05,
+   "ci": "two-sided 95% percentile interval of the hierarchical bootstrap distribution of (candidate - control)",
+   "bootstrap_resamples": 10000,
+   "bootstrap_stream": "crucible6/L1-C/bootstrap/v1",
+   "min_effect": {
+    "ep_net_chem": 25.0,
+    "ep_len": 0.0
+   },
+   "tests": [
+    [
+     "ep_net_chem",
+     "random"
+    ],
+    [
+     "ep_net_chem",
+     "frozen"
+    ],
+    [
+     "ep_net_chem",
+     "wait_only"
+    ]
+   ],
+   "multiplicity": "Holm-Bonferroni over the 3 ep_net_chem tests",
+   "per_seed": {
+    "metric": "ep_net_chem",
+    "control": "random",
+    "min_positive_seeds": 4,
+    "n_seeds": 5,
+    "rule": "learner seed s is positive iff mean over the sealed worlds of trained_s minus the random arm's mean (over its seeds and the worlds) is > 0"
+   },
+   "survival": {
+    "metric": "ep_len",
+    "status": "REPORTED, NOT GATING",
+    "reason": "the declared intake signal does not reward frugality; the L1-A2 WAIT-only survival gate existed to stop survival-by-inaction, which cannot raise ep_net_chem (inaction acquires exactly 0)",
+    "reported": "means and hierarchical-bootstrap CIs of (trained - control) for random, frozen and WAIT-only, margin 0, no test"
+   },
+   "verdict": "PASS iff all 3 ep_net_chem tests pass (Holm p < alpha AND CI95 lower bound - 25 > 0) AND >= 4 of 5 seeds are individually positive vs random; INVALID if any validity check fails (unrecorded agent-episode, any attribution or credit mismatch, survival bound violated); otherwise FAIL"
+  }
+ },
+ "budget": {
+  "agent_steps_per_learner_seed": 50000000,
+  "updates_per_seed": 3052,
+  "rollout": "64 worlds x 4 agents x 64 steps per update",
+  "cpu": "CPUs 24-55: two processes in parallel at 16 CPUs each (--devices 4), seeds {0,2,4} and {1,3}; ~6-7k agent-steps/s per process -> ~2-2.5 h per seed, ~6-7 h wall, ~200 CPU-hours",
+  "checkpoints": "resumable atomic checkpoints every 5 chunks (R-K-4); a crash is resumed, not restarted"
+ },
+ "sealing": {
+  "procedure": "exactly as L1-A2: after training has ended, `python crucible6/scripts/l1c_seal.py mint` (evaluator role) mints a NEW salt (secrets.token_hex(32)) and the sealed level-0 pool under /root/.crucible6_sealed/l1c/ (0700/0600, never in the shared cache); it refuses while any l1_run.py process lives or any salt-like environment variable is set. Scoring: `python crucible6/scripts/l1c_score.py --runs <A> <B> --out <dir>` in a separate process that never trains (verifies registry entry, seal, selection by spot checks of selected and skipped candidates, checkpoints older than the seal and their SHA256SUMS, code trees)",
+  "nothing_sealed_during_training": "training runs use l1_run.py --train-only: no salt, no evaluation pool, no validation pool"
+ },
+ "procedure": "CPUs 24-55, no salt-like environment variable: `bash crucible6/scripts/l1c_launch.sh` (two l1_run.py --train-only --level 0 --mode intake --level-train-worlds 1024 --agent-steps 50000000 --devices 4 processes writing raw outputs, curves, checkpoints and SHA256SUMS to /workspace/crucible6-runs/l1c/run-A and run-B); then l1c_seal.py mint; then l1c_score.py",
+ "pilot": {
+  "note": "pilots on the level-0 VALIDATION pool (64 worlds, disjoint from training and from any sealed set), 15M agent-steps per seed, signal intake; read-outs with the L1-A2 statistics; not evidence",
+  "ppo_rnn_2_seeds": {
+   "means": {
+    "trained": {
+     "ep_net_chem": 28.046875,
+     "ep_len": 147.6357421875
+    },
+    "random": {
+     "ep_net_chem": 0.6337890625,
+     "ep_len": 129.3740234375
+    },
+    "frozen": {
+     "ep_net_chem": 0.9501953125,
+     "ep_len": 129.8203125
+    },
+    "wait_only": {
+     "ep_net_chem": 0.0,
+     "ep_len": 300.0
+    }
+   },
+   "tests": {
+    "ep_net_chem_vs_random": {
+     "delta": 27.4130859375,
+     "margin": 25.0,
+     "ci95": [
+      16.384716796875,
+      39.5302734375
+     ],
+     "p_holm": 1.0,
+     "pass": false,
+     "per_candidate_seed_delta": [
+      24.5029296875,
+      30.3232421875
+     ]
+    },
+    "ep_net_chem_vs_frozen": {
+     "delta": 27.0966796875,
+     "margin": 25.0,
+     "ci95": [
+      16.4980224609375,
+      38.636694335937484
+     ],
+     "p_holm": 1.0,
+     "pass": false,
+     "per_candidate_seed_delta": [
+      24.1865234375,
+      30.0068359375
+     ]
+    },
+    "ep_net_chem_vs_wait_only": {
+     "delta": 28.046875,
+     "margin": 25.0,
+     "ci95": [
+      16.697119140625,
+      40.445361328125
+     ],
+     "p_holm": 1.0,
+     "pass": false,
+     "per_candidate_seed_delta": [
+      25.13671875,
+      30.95703125
+     ]
+    },
+    "ep_len_vs_wait_only": {
+     "delta": -152.3642578125,
+     "margin": 10.0,
+     "ci95": [
+      -158.228564453125,
+      -146.153955078125
+     ],
+     "p_holm": 1.0,
+     "pass": false,
+     "per_candidate_seed_delta": [
+      -154.830078125,
+      -149.8984375
+     ]
+    }
+   },
+   "fraction_of_ceiling": 0.013297379786501123
+  },
+  "ppo_count_1_seed (separate later experiment)": {
+   "means": {
+    "trained": {
+     "ep_net_chem": 33.529296875,
+     "ep_len": 156.69921875
+    },
+    "random": {
+     "ep_net_chem": 0.705078125,
+     "ep_len": 129.3359375
+    },
+    "frozen": {
+     "ep_net_chem": 0.814453125,
+     "ep_len": 129.58984375
+    },
+    "wait_only": {
+     "ep_net_chem": 0.0,
+     "ep_len": 300.0
+    }
+   }
+  },
+  "doc": "crucible6/docs/status/EL_intake.md"
+ },
+ "amendments": [
+  {
+   "at": "2026-12-06T10:12:05+00:00",
+   "by": "technical lead",
+   "reason": "the first launch (10:07Z) crashed at startup before any training update: scripts/l1_run.py train-only path logged len(eval_pool) of a pool that train-only runs never build; one-line fix d23f9c889; no training, sealing or evaluation occurred; decision rule, metric, seeds, budget and protocol unchanged",
+   "old_training_code_trees": {
+    "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
+    "scripts": "c1afc01cc594f146eda9e139143713316a540351"
+   },
+   "new_training_code_trees": {
+    "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
+    "scripts": "367a927b43fb186158e8cd44cc6eb83d67dac579"
+   },
+   "fix_commit": "d23f9c8892949f5649cd41e41739ae856f926f66"
+  }
+ ]
+}
