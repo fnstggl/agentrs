@@ -211,13 +211,13 @@
   "E12": "IN_PROGRESS (kernel runs only)",
   "L1": "IN_PROGRESS (L1-A2 FAILED on sealed set; L1-C registered b0a77f4d6 + amendment ae13520df, training on CPUs 24-55)",
   "others": "NOT_STARTED",
-  "E11": "PASSED SCOPED (v2: C1-C13 reviewed and reproduced; C14 not a disk limit -> C6-ISO-3 high, E11/v3 pending)",
+  "E11": "PASSED SCOPED (v2 confidentiality). E11/v3 REJECTED (C6-ISO-5 disk ~2x B, C6-ISO-6 CPU confinement); E11/v4 in preparation (O)",
   "E7": "E7/v2 REGISTERED (8bc188727; supersedes E7/v1, never run), NOT RUN: waits for env.observe v3 (EL) and jaxb v3 + observe_v3 (M) on feat"
  },
  "known_integration_issues": [],
  "next_priorities": [
   "L1-C: when training ends, seal (l1c_seal.py mint in /workspace/agentrs-wt-c6-el, no l1_run alive), record commitment on feat + c6/el, score in a separate process, archive raw, record verdict",
-  "C6-ISO-3 (high): enforce the learner disk budget (WS-O), register E11/v3 C14', evidence + review, before long jailed runs",
+  "C6-ISO-5/6 (WS-O): honest disk bound + CPU confinement, register E11/v4 (C14'' + C15), evidence + review, before any long jailed run",
   "M3: merge jaxb v3 (M), ref env.observe v3 (EL), register E7/v2 (N), then run E7",
   "E11/v2 criteria (metadata C13, disk budget C14) to register and evidence before long autonomous runs",
   "E10 multi-scale + E12 training resume / negative control",
