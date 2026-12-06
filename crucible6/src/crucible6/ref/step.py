@@ -253,7 +253,9 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, di
         prod = params["rx_products"][r].astype(I64)
         de = int(params["rx_delta_e"][r])
         c = int(params["rx_catalyst"][r])
-        fire = not_rock & np.all(w.matter >= reac, axis=-1)
+        fire = not_rock.copy()
+        for k in np.flatnonzero(reac):                    # matter >= reactants (species with zero need: trivially)
+            fire &= w.matter[:, :, k] >= reac[k]
         if c != -1:
             fire &= w.matter[:, :, c] >= 1
         fire &= w.heat >= int(params["rx_activation"][r])

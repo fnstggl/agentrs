@@ -159,3 +159,15 @@ def draw_reactions(cfg: WorldConfig, seed: int, comp: np.ndarray, mu: np.ndarray
         "rx_delta_e": delta_e.astype(np.int32),
     }
     return rx, len(cands)
+
+
+def generate_chemistry(cfg: WorldConfig, seed: int) -> dict:
+    """The chemistry part of the params (species_* and rx_* fields) plus generator-side facts: hidden atom
+    properties ``atom_e``/``atom_m`` and the candidate-set size ``n_candidates``."""
+    seed = int(seed) & 0xFFFFFFFF
+    atom_e, atom_m = draw_atoms(cfg, seed)
+    comp = draw_compositions(cfg, seed)
+    mu, mass, cond, mobility = species_properties(cfg, seed, comp, atom_e, atom_m)
+    rx, n_candidates = draw_reactions(cfg, seed, comp, mu)
+    return {"species_comp": comp, "species_mu": mu, "species_mass": mass, "species_cond": cond,
+            "species_mobility": mobility, **rx, "atom_e": atom_e, "atom_m": atom_m, "n_candidates": n_candidates}

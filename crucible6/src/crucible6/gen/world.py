@@ -11,7 +11,7 @@ import numpy as np
 from .. import rng, schema
 from ..config import WorldConfig
 from ..schema import A_WAIT, TERRAIN_ROCK
-from .chemistry import draw_atoms, draw_compositions, draw_reactions, species_properties
+from .chemistry import generate_chemistry
 from .draws import PHASE_PLACEMENT, Draws
 from .terrain import TERRAIN_COND, make_deposits, make_sources, make_sun, make_terrain
 
@@ -29,34 +29,25 @@ def _ordered(fields: list, values: dict) -> dict:
 def generate(cfg: WorldConfig, seed: int) -> dict:
     """World params, deterministic in (cfg, seed), in schema.param_fields order."""
     seed = int(seed) & 0xFFFFFFFF
-    atom_e, atom_m = draw_atoms(cfg, seed)
-    comp = draw_compositions(cfg, seed)
-    mu, mass, cond, mobility = species_properties(cfg, seed, comp, atom_e, atom_m)
-    rx, _n_candidates = draw_reactions(cfg, seed, comp, mu)
+    chem = generate_chemistry(cfg, seed)
     terrain = make_terrain(cfg, seed)
     sources = make_sources(cfg, seed, terrain)
     values = {
         "seed": np.uint32(seed),
-        "species_comp": comp, "species_mu": mu, "species_mass": mass, "species_cond": cond,
-        "species_mobility": mobility,
-        **rx,
+        **{k: v for k, v in chem.items() if k.startswith(("species_", "rx_"))},
         "terrain_cond": np.array(TERRAIN_COND, dtype=np.int32),
         "sun": make_sun(cfg, seed),
         **sources,
     }
-    R, S = rx["rx_reactants"].shape[0], sources["src_species"].shape[0]
+    R, S = chem["rx_reactants"].shape[0], sources["src_species"].shape[0]
     return _ordered(schema.param_fields(cfg, R, S), values)
 
 
 def generation_info(cfg: WorldConfig, seed: int) -> dict:
     """Generator-side facts not stored in params (hidden atom properties, candidate-set size)."""
-    seed = int(seed) & 0xFFFFFFFF
-    atom_e, atom_m = draw_atoms(cfg, seed)
-    comp = draw_compositions(cfg, seed)
-    mu, *_ = species_properties(cfg, seed, comp, atom_e, atom_m)
-    rx, n_cand = draw_reactions(cfg, seed, comp, mu)
-    return {"atom_e": atom_e.tolist(), "atom_m": atom_m.tolist(), "n_candidates": n_cand,
-            "n_reactions": int(rx["rx_reactants"].shape[0])}
+    chem = generate_chemistry(cfg, seed)
+    return {"atom_e": chem["atom_e"].tolist(), "atom_m": chem["atom_m"].tolist(),
+            "n_candidates": int(chem["n_candidates"]), "n_reactions": int(chem["rx_reactants"].shape[0])}
 
 
 def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
