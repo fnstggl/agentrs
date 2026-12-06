@@ -1,0 +1,324 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "M",
+ "scope": "batched JAX backend (crucible6.jaxb), bit-equivalence suite vs ref, throughput benchmark",
+ "branch": "c6/m",
+ "updated": "2026-12-06",
+ "code_commit": "e9fb8ed0f",
+ "contract_version": "v1.1 (D6-11, merged at 64942bd07); ref merged from c6/cd at cf2fd60e3 (C4 at b1951b905)",
+ "implemented": {
+  "jaxb.step(cfg, params, state, actions) -> (state, events)": "INTERFACE_CONTRACTS v1.1 3.1/3.2; jit with cfg static (WorldConfig is a frozen, hashable dataclass); pure",
+  "jaxb.batch_step": "vmap over a leading world axis of params, state and actions (params may differ per world); chunk='auto' (default) runs sequential cache-sized world groups via lax.map, chunk=None vmaps all at once; results identical (tested)",
+  "jaxb.rollout / jaxb.batch_rollout": "lax.scan over ticks (actions int32[T, A] / time-major int32[T, B, A]); events stacked [T, ...] / [T, B, ...] or None with keep_events=False; internal species-major matter layout kept across the scan",
+  "conversion": "jaxb.to_jax(cfg, params|state), jaxb.to_numpy(cfg, tree[, n_reactions]) (params unpadded; batched trees -> list of dicts), pad_params/unpad_params, stack/unstack/broadcast; dtype/shape validation against schema",
+  "params layout (adopted by contract v1.1 C2)": "rx_* padded to R_max = cfg.chemistry.n_reactions with inert entries (reactants = products = 0, activation INT32_MAX, catalyst -1, delta_e 0) + rx_valid int32[R_max]; src_* padded to S_max = cfg.n_sources (species 0, y 0, x 0, period 1, phase 0) + src_valid int32[S_max]; real entries are a prefix; padded entries never fire/emit (mask checked) and reactions are inert by value; R = 0, S = 0 and R_max = 0 supported (tested). Documented in crucible6/src/crucible6/jaxb/README.md",
+  "agents": "sequential lax.scan over the slots in rng.agent_order(jnp, params['seed'], tick, A); every action evaluated branch-free and committed with masks (no lax.switch); REACT = first feasible reaction via argmax over a feasibility mask",
+  "cells": "vectorised over the grid; spontaneous reactions r = 0..R-1 in order, each at most once per cell (contract 3.1 step 5.3), unrolled for R_max <= 32 (lax.scan beyond) with the cell condition materialised by lax.optimization_barrier; diffusion/mobility flows exact in int32 via (|d|>>s)*g + (((|d|&(2^s-1))*g)>>s); solidity mass and ledgers in int64",
+  "v1.1 rulings": "C1 source chemical energy into ledger_energy_in/events energy_in; C4 agent_last_denergy for every agent alive at the start of the tick (deaths included); invalid action ids undefined (callers guarantee validity)",
+  "jaxb.oracle": "independent loop-level reading of the contract (not the reference backend) with branch-coverage counters; used before ref existed and as a second reading that exposed CI-1",
+  "jaxb.worlds": "schema-valid stress worlds (solid/near-solid cells, clustered agents, low and near-cap energies, carried reactants+catalysts, sources on rock, ticks near 2^32/2^33, R < R_max) and crowd() for generated worlds",
+  "bench/bench_jaxb.py": "ticks/s and agent-decisions/s vs B in {1,16,64,256,1024}, configs 32x32/4 and 64x64/16, modes 1 XLA device vs n host devices (shard_map over the world axis) on the same n pinned cores, chunk none vs auto; compile time separate from steady state; ref baseline on one core; hardware + jax versions recorded"
+ },
+ "tests": {
+  "at_commit": "e9fb8ed0f",
+  "command_fast": "cd <worktree> && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu OMP_NUM_THREADS=8 PYTHONPATH=crucible6/src taskset -c 28-35 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider crucible6/tests/test_jaxb_equivalence.py",
+  "result_fast": "16 passed, 4 skipped (slow variants) in ~105-135 s wall depending on host load (load average 70-83 during the runs); jaxb == ref bit for bit on 20 worlds x 300 ticks",
+  "command_slow": "same with -m slow",
+  "result_slow": "4 passed in 294 s (24/24/24/20 worlds x 300 ticks per config, vs oracle and vs ref)",
+  "whole_crucible6_suite": "88 passed, 4 skipped in 210 s (load average ~83); includes CD's gen/ref tests and the lead's contract tests",
+  "equivalence_vs_ref": "test_jaxb_equals_ref_20_worlds_300_ticks: 20 worlds (10 crucible6.gen worlds, 5 of them with agents crowded into a compact window and a third of them at low energy, + 10 stress worlds) x 300 ticks of random valid actions, all 20 stepped as ONE mixed jaxb batch; every state field (dtype + all values, schema order) and every event compared with ref.step every tick, plus a canonical sha256 of the state (local digest; kernel.canon.state_hash used automatically once importable). Same worlds/actions as the oracle test, whose coverage assertion requires > 0 of: deaths, MOVE blocked by occupant, same-tick MOVE conflict, MOVE into rock, MOVE into solid matter, RELEASE blocked by occupant, RELEASE making a cell solid, catalysed and endothermic agent reactions, energy-cap excess, catalysed and endothermic cell reactions, source emission, unaffordable action",
+  "slow_variant": "test_slow_equivalence_many_worlds: 24 worlds x 300 ticks for 32x32/4, 16x16/6 and a rich chemistry (24x20/5, NA4 K9 R24, p_cat 0.5) and 20 worlds x 300 ticks for 64x64/16, each against BOTH the oracle and ref.step (92 worlds x 300 ticks vs ref)",
+  "other": "batched-vs-single (6 mixed worlds with different R/S, batch_step vs step every tick, batch_rollout vs rollout vs step loop, events too); chunked == unchunked; shared params via broadcast; layout round trip and inert padding; R = 0 / S = 0 and R_max = 0 / S_max = 0 vs ref; exact flow arithmetic vs int64 for large values; purity and schema dtypes; 3.4 invariants on jaxb trajectories (exact energy/atom balance, non-negativity, one alive agent per cell)"
+ },
+ "measurements": {
+  "hardware": "Intel Xeon Gold 6330 @ 2.00GHz, 2 sockets x 28 cores x 2 threads (CPU n and n+56 are hyperthread siblings), L2 1.25 MiB/core, L3 42 MiB/socket; all runs pinned to physical cores 40-55 (socket 1; not siblings of the reserved 0-23); CPU only, jax/jaxlib 0.12.1, numpy 2.5.4, Python 3.12.16",
+  "caveat": "shared host under heavy load (load average 60-75 during every run; other workloads were active on the same socket and on sibling hyperthreads); steady state = best of 3 timed calls after a warm-up call. Noise: in run2 at B=1 chunk=auto and chunk=none compile to the same program yet measured 8,496 vs 7,112 (32x32) and 4,956 vs 6,453 (64x64) ticks/s, i.e. +-20-25%; a probe between runs saw 32x32 B=1024 8 devices unchunked at 19,430 vs 45,279 in run1. Compare settings within one run only.",
+  "summary_run2_api_default": {
+   "note": "jaxb API default chunk='auto' = no chunking on 1 device, cell-sized groups (4 worlds 32x32, 1 world 64x64) with host devices; values are env ticks/s from bench/results/jaxb_20261206_run2.json (code 2cc27ab0a)",
+   "32x32_a4": {
+    "1 device, 8 cores": {
+     "B=1": 7112,
+     "B=16": 8418,
+     "B=64": 13102,
+     "B=256": 14599,
+     "B=1024": 13608
+    },
+    "8 devices, 8 cores": {
+     "B=16": 53504,
+     "B=64": 54251,
+     "B=256": 57680,
+     "B=1024": 51090
+    },
+    "16 devices, 16 cores": {
+     "B=16": 100402,
+     "B=64": 97205,
+     "B=256": 92700,
+     "B=1024": 116074
+    },
+    "ref, 1 core": 1900,
+    "peak agent decisions/s": 464296
+   },
+   "64x64_a16": {
+    "1 device, 8 cores": {
+     "B=1": 6453,
+     "B=16": 4984,
+     "B=64": 5875,
+     "B=256": 5237,
+     "B=1024": 5640
+    },
+    "8 devices, 8 cores": {
+     "B=16": 24385,
+     "B=64": 23146,
+     "B=256": 21984,
+     "B=1024": 26144
+    },
+    "16 devices, 16 cores": {
+     "B=16": 41068,
+     "B=64": 40712,
+     "B=256": 46717,
+     "B=1024": 50185
+    },
+    "ref, 1 core": 822,
+    "peak agent decisions/s": 802956
+   },
+   "compile_s": "2.0-5.0 s per (config, B, mode) (lower + compile), separate from steady state",
+   "speedup_vs_ref_same_run": "16 cores: 61x (32x32/4, 116,074 vs 1,900) and 61x (64x64/16, 50,185 vs 822); 1 device on 8 cores: 7.7x / 7.8x",
+   "host_devices_vs_one_device_same_cores": "same 8 cores, 8 host devices (auto chunks) vs 1 device (unchunked), B=16/64/256/1024: 32x32 6.4/4.1/4.0/3.8x, 64x64 4.9/3.9/4.2/4.6x (the lead's survey measured 2.9x for Craftax on 8 cores)"
+  },
+  "workload": "crucible6.gen worlds (64 distinct, tiled to B), agents given 100,000 energy so every agent slot acts every tick, uniformly random valid actions, batch_rollout(keep_events=False); env ticks/s = B*T/time; agent decisions/s = ticks/s * n_agents (slots)",
+  "run1_unchunked": {
+   "file": "bench/results/jaxb_20261206_run1.json",
+   "code_commit": "6e7def885",
+   "git_dirty_at_start": true,
+   "loadavg_at_start": [
+    "67.41",
+    "62.97",
+    "59.75"
+   ],
+   "jax": "0.12.1",
+   "env_ticks_per_s": {
+    "default_32x32_a4 | d1_c8 (cores 40-47) | chunk=none": {
+     "B=1": 7149,
+     "B=16": 8781,
+     "B=64": 12420,
+     "B=256": 13296,
+     "B=1024": 10380
+    },
+    "large_64x64_a16 | d1_c8 (cores 40-47) | chunk=none": {
+     "B=1": 4039,
+     "B=16": 4788,
+     "B=64": 4494,
+     "B=256": 3493,
+     "B=1024": 3677
+    },
+    "default_32x32_a4 | d8_c8 (cores 40-47) | chunk=none": {
+     "B=16": 54109,
+     "B=64": 53311,
+     "B=256": 49690,
+     "B=1024": 45279
+    },
+    "large_64x64_a16 | d8_c8 (cores 40-47) | chunk=none": {
+     "B=16": 33125,
+     "B=64": 24051,
+     "B=256": 14916,
+     "B=1024": 9952
+    },
+    "default_32x32_a4 | d16_c16 (cores 40-55) | chunk=none": {
+     "B=16": 93266,
+     "B=64": 96719,
+     "B=256": 88796,
+     "B=1024": 82947
+    },
+    "large_64x64_a16 | d16_c16 (cores 40-55) | chunk=none": {
+     "B=16": 38006,
+     "B=64": 40660,
+     "B=256": 31027,
+     "B=1024": 16391
+    }
+   },
+   "ref_env_ticks_per_s_one_core": {
+    "default_32x32_a4": 1028.4,
+    "large_64x64_a16": 494.4
+   },
+   "compile_s_range": [
+    2.392,
+    4.903
+   ]
+  },
+  "run2_none_vs_auto_chunk": {
+   "file": "bench/results/jaxb_20261206_run2.json",
+   "code_commit": "2cc27ab0a",
+   "git_dirty_at_start": false,
+   "loadavg_at_start": [
+    "61.49",
+    "67.91",
+    "67.81"
+   ],
+   "jax": "0.12.1",
+   "env_ticks_per_s": {
+    "default_32x32_a4 | d1_c8 (cores 40-47) | chunk=none": {
+     "B=1": 7112,
+     "B=16": 8418,
+     "B=64": 13102,
+     "B=256": 14599,
+     "B=1024": 13608
+    },
+    "default_32x32_a4 | d1_c8 (cores 40-47) | chunk=auto": {
+     "B=1": 8496,
+     "B=16": 9922,
+     "B=64": 7792,
+     "B=256": 7028,
+     "B=1024": 6499
+    },
+    "large_64x64_a16 | d1_c8 (cores 40-47) | chunk=none": {
+     "B=1": 6453,
+     "B=16": 4984,
+     "B=64": 5875,
+     "B=256": 5237,
+     "B=1024": 5640
+    },
+    "large_64x64_a16 | d1_c8 (cores 40-47) | chunk=auto": {
+     "B=1": 4956,
+     "B=16": 3654,
+     "B=64": 2696,
+     "B=256": 3251,
+     "B=1024": 3282
+    },
+    "default_32x32_a4 | d8_c8 (cores 40-47) | chunk=none": {
+     "B=16": 48001,
+     "B=64": 50085,
+     "B=256": 62980,
+     "B=1024": 41028
+    },
+    "default_32x32_a4 | d8_c8 (cores 40-47) | chunk=auto": {
+     "B=16": 53504,
+     "B=64": 54251,
+     "B=256": 57680,
+     "B=1024": 51090
+    },
+    "large_64x64_a16 | d8_c8 (cores 40-47) | chunk=none": {
+     "B=16": 28051,
+     "B=64": 23286,
+     "B=256": 18007,
+     "B=1024": 12604
+    },
+    "large_64x64_a16 | d8_c8 (cores 40-47) | chunk=auto": {
+     "B=16": 24385,
+     "B=64": 23146,
+     "B=256": 21984,
+     "B=1024": 26144
+    },
+    "default_32x32_a4 | d16_c16 (cores 40-55) | chunk=none": {
+     "B=16": 80740,
+     "B=64": 98747,
+     "B=256": 106454,
+     "B=1024": 89862
+    },
+    "default_32x32_a4 | d16_c16 (cores 40-55) | chunk=auto": {
+     "B=16": 100402,
+     "B=64": 97205,
+     "B=256": 92700,
+     "B=1024": 116074
+    },
+    "large_64x64_a16 | d16_c16 (cores 40-55) | chunk=none": {
+     "B=16": 46809,
+     "B=64": 40770,
+     "B=256": 33672,
+     "B=1024": 20387
+    },
+    "large_64x64_a16 | d16_c16 (cores 40-55) | chunk=auto": {
+     "B=16": 41068,
+     "B=64": 40712,
+     "B=256": 46717,
+     "B=1024": 50185
+    }
+   },
+   "ref_env_ticks_per_s_one_core": {
+    "default_32x32_a4": 1899.8,
+    "large_64x64_a16": 822.4
+   },
+   "compile_s_range": [
+    2.002,
+    4.968
+   ]
+  },
+  "ref_baseline": "crucible6.ref.step (numpy) on one pinned core, same workload, best of 3 worlds (see ref_env_ticks_per_s_one_core in each run); CD measured ~1.4k ticks/s on a quieter core",
+  "profiling_notes": [
+   "Single device, 32x32/4, B=256 on 16 cores (64-79, earlier session): 152 us/world-tick before optimisation, of which spontaneous reactions ~128 us; species-major planes + materialised reaction conditions -> 59 us; + materialised diffusion flows -> 55 us",
+   "Unrolling the reaction loop WITHOUT the barrier was ~10x slower (XLA re-derives the K-plane condition inside every consumer fusion)",
+   "On one core (taskset -c 32) a 32x32/4 world-tick cost ~109 us (agent scan ~5 us), 64x64/16 ~437 us (agent scan ~26 us): grid processes dominate",
+   "World chunking (probe, 8 devices on 8 cores): 64x64/16 B=1024 10.0k -> 26.0k ticks/s (chunk 1), 32x32/4 B=1024 19.4k -> 43.2k (chunk 8); 1 device 64x64 B=256 2.3k -> 5.5k (chunk 32)"
+  ]
+ },
+ "contract_issues": [
+  {
+   "id": "M-CI-1",
+   "severity": "critical",
+   "section": "3.1 step 5.2 vs 3.4",
+   "issue": "source emissions add species_mu of chemical energy to E(state) but v1 credited only ledger_atoms_in; found independently by the jaxb invariant test (excess per tick == mu of emitted units) and by CD (C1)",
+   "status": "RESOLVED v1.1 (C1); jaxb implements it"
+  },
+  {
+   "id": "M-CI-2",
+   "severity": "high",
+   "section": "3 / schema params (variable R, S)",
+   "issue": "per-world R and S prevent vmapping params",
+   "status": "RESOLVED v1.1 (C2): jaxb padded layout adopted"
+  },
+  {
+   "id": "M-CI-3",
+   "severity": "medium",
+   "section": "3.1 step 6",
+   "issue": "v1 '0 for dead ones' was ambiguous for agents dying during the tick",
+   "status": "RESOLVED v1.1 (C4); jaxb + oracle changed with ref"
+  },
+  {
+   "id": "M-CI-4",
+   "severity": "low",
+   "section": "3.1 step 6 (agent_age)",
+   "issue": "'agent_age += 1 for alive agents' does not say alive at the start or at the end of the tick; after C4 the denergy rule uses start-of-tick alive while ref and jaxb age only agents alive at the END (an agent dying this tick does not age). Suggest stating it explicitly.",
+   "status": "OPEN (jaxb == ref, end-of-tick reading)"
+  },
+  {
+   "id": "M-CI-5",
+   "severity": "low",
+   "section": "3.1 steps 2 (solidity), 5.4, 5.5",
+   "issue": "intermediate width unspecified: |d|*g (heat, up to 16*|d|) and matter . species_mass can exceed int32. ref computes in int64, jaxb exactly in int32 via a shift decomposition (equal for |d| < 2^31) and int64 for the mass; suggest the contract say intermediates are exact (no overflow).",
+   "status": "OPEN (both backends exact)"
+  },
+  {
+   "id": "M-CI-6",
+   "severity": "low",
+   "section": "3.3 equivalence domain",
+   "issue": "ref raises OverflowError when a stored field would leave int32; jaxb cannot raise inside jit and would wrap. Equivalence therefore holds for states whose fields stay in int32 (admission keeps worlds below 2^30). Suggest restricting 3.3 to that domain explicitly.",
+   "status": "OPEN"
+  },
+  {
+   "id": "M-CI-7",
+   "severity": "low",
+   "section": "3.1 step 2 REACT / 3.2",
+   "issue": "unstated details both backends agree on: the energy cap is applied after every charged REACT attempt (no-op unless energy > cap); dead agents keep last_action/last_ok and get events ok = 0; event dtypes are int32 (actions, ok, died, rx counts) and int64 (energy_in, energy_out, atoms_in). Suggest writing them into 3.1/3.2.",
+   "status": "OPEN (clarification only)"
+  },
+  {
+   "id": "M-CI-8",
+   "severity": "info",
+   "section": "task brief vs 3.1 step 5.3",
+   "issue": "the workstream brief said 'first applicable reaction in index order per cell'; the contract says each reaction r = 0..R-1 applies at most once per cell in order (several can fire in one cell per tick). jaxb follows the contract (and ref).",
+   "status": "noted"
+  }
+ ],
+ "known_limitations": [
+  "Invalid action ids and int32 overflow are undefined/wrapping in jaxb (ref raises); equivalence is tested on valid ids and admitted-range states only.",
+  "Throughput numbers come from a heavily loaded shared host (see measurements.caveat); they are measured, best-of-3, and not an isolated-machine budget.",
+  "The benchmark measures the environment transition only (no env.observe, no policy inference, no learner).",
+  "R_max > 32 switches the reaction loop to lax.scan: tested for equality with ref (test_scanned_reaction_loop_beyond_unroll_limit) but not benchmarked.",
+  "Agents are processed sequentially (contract 3.1 conflict order), so per-tick cost grows linearly in n_agents; fine for micro worlds (<= 16 agents measured), meso-scale populations would need contract-level changes.",
+  "kernel.canon.state_hash is not yet available on this branch; the suite uses a local sha256 digest in schema order and switches to canon automatically when the kernel is importable.",
+  "CPU only; no GPU measurements (GPUs reserved)."
+ ],
+ "reproduce": {
+  "tests": "see tests.command_fast / command_slow",
+  "bench": "cd crucible6 && PYTHONPATH=src JAX_PLATFORMS=cpu taskset -c 40 /workspace/venvs/crucible/bin/python bench/bench_jaxb.py --cores 40-47 --wide-cores 40-55 --ref-core 40 --reps 3 --chunks none,auto --out bench/results/jaxb_<date>_runN.json"
+ }
+}
