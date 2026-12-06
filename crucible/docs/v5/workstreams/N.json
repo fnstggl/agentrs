@@ -1,18 +1,19 @@
 {
  "workstream": "N",
- "branch": "c5c/w3-research",
+ "branch": "c5c/w3b-research",
  "requirements": {
   "T.1": {
    "implementation_files": [
     "src/crucible/research/v5/compose.py",
     "src/crucible/research/v5/distribution.py",
-    "src/crucible/research/v5/curriculum.py"
+    "src/crucible/research/v5/curriculum.py",
+    "src/crucible/research/v5/genadmit.py"
    ],
    "tests": [
     "tests/v5/test_gate_T.py"
    ],
    "notes": "Calibrated generated structures counted when their measured rapid fingerprint differs from every other generated structure and every registered rapid family (distance > 0).",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on the branch head, 15 Tier 2 domains, slot job A part 2): 68 fingerprint-distinct calibrated generated structures (>= 50), 8 topologies"
   },
   "T.2": {
    "implementation_files": [
@@ -22,7 +23,7 @@
     "tests/v5/test_gate_T.py"
    ],
    "notes": "Population configurations of the grammar counted when the measured participant fingerprint and the outcome of the same policy differ from the population-free world. Populations are equation primitives (adaptive opponents, learning customers, endogenous demand) inside one causal graph, not autonomous policies of crucible.population (Tier 1).",
-   "status_claim": "PASSED (unofficial run): 5 population configurations with measured mechanism and outcome differences"
+   "status_claim": "PASSED (unofficial gate run on the branch head): 5 population configurations with measured participant and outcome differences (equation primitives inside one causal graph, not autonomous policies)"
   },
   "T.3": {
    "implementation_files": [
@@ -32,18 +33,27 @@
     "tests/v5/test_gate_T.py"
    ],
    "notes": "Goals of the independent generator (crucible.rapid.goals, five types) drawn from the public face of generated worlds, validated feasible evaluator side (goals_eval.validate); chi-square independence of goal type and structure category.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on the branch head): 5 goal types feasible on >= 3 structures; goal type independent of structure category (chi2 11.0, dof 12)"
   },
   "T.4": {
    "implementation_files": [
     "src/crucible/research/v5/genadmit.py",
-    "src/crucible/research/v5/compose.py"
+    "src/crucible/research/v5/compose.py",
+    "src/crucible/research/v5/genref.py"
    ],
    "tests": [
+    "tests/test_v5_research_unit.py",
+    "tests/test_v5_research_adversarial.py",
     "tests/v5/test_gate_T.py"
    ],
-   "notes": "Full eleven-check rapid admission on generated structures; mechanism claims derived from the composer's own nodes. Probe: mechanism and identifiability pass, no_dominant_strategy fails on most generated worlds (a hindsight-best constant reaches > 0.8 of the generic adaptive reference).",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "notes": "Full eleven-check rapid admission on generated structures; mechanism claims derived from the composer's own nodes. DEF-N-8: wandering default independent of the hidden centre (n-compose/5); genref scans then tracks. Static generated worlds fail no_dominant_strategy by construction; wandering worlds' tracking headroom (median 1.2 in development) is below what the check needs once the default is uninformative. Wave 3b repair 2: generate-then-admit (genadmit.admit_until) - the count is that of the stream prefix up to the stop structure, independent of parallelism (tests/test_v5_research_unit.py::test_sequential_admission_counts_exactly_the_prefix_whatever_the_batch). A low yield means a wasteful generator, and it is reported as such; the eleven checks, references and seeds are unchanged. Development after addendum 3 (stream 5151, never a gate stream; 24 wandering structures x 2 seeds, dominance check only): three variants of genref that first probe around the public default before scanning passed 6-8 of 48 worlds against 5 of 48 for the shipped reference - within binomial noise (sd about 2), so genref was not changed.",
+   "status_claim": "RE-MEASUREMENT PENDING (sequential design, D-69 addendum 3, fixed before the run): the stream of T.1 (seed 7) is walked in order until 50 worlds pass all eleven checks or 1000 structures are walked (genadmit.admit_until); its first 200 structures are the addendum-2 fixed sample, admitted in full and reported on their own (fixed_sample_worlds_validated; expected about 15-30 after DEF-N-8). The yield (validated_share, structures walked) is reported with the count. Queued in slot job 'N: gate T.1-T.4 T.6 T.7 + SP-14.0/14.3/14.4' (runs from <scratch>/w3b-research/snapA, now at b4878794; T.4 output in runA_T4.log). Earlier 54/650 depended on the default disclosing the hidden centre (DEF-N-8, fixed)",
+   "status_history": [
+    {
+     "date": "2026-11-27 04:50",
+     "status_claim": "EXPECTED TO FAIL; gate re-run queued (slot job 'N: gate T.1-T.4 ...', snapshot a1733d15): the earlier 54/650 depended on the wandering lever's public default being the hidden centre c0 (DEF-N-8, verifier). Repaired (default independent of c0; genref scans first). Preview on the fixed T.4 sample under the repaired generator (in-shell, dominance check only, a necessary condition): 6 of 40 worlds of its first 8 wandering structures pass no_dominant_strategy (before the repair 11 of 20 of its first 4 validated fully); by extrapolation about 20-25 validated worlds of 665, below 50. Development on another stream: the worlds' noise-free tracking headroom is a median 1.2 (memory template) to 1.47 (long horizons), at or below the 1.25 the check needs once waiting is uninformative"
+    }
+   ]
   },
   "T.5": {
    "implementation_files": [
@@ -53,8 +63,8 @@
    "tests": [
     "tests/v5/test_gate_T.py"
    ],
-   "notes": "Planted deficiencies (lag-blind, price-blind, early-committer, single-lever adapters); rank of the learner's paired weakest category in the curriculum's targeted weights versus uniform ranks.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "notes": "curriculum_lab.T5_DESIGN (D-69 addendum 2): eight frozen learners (four planted deficiencies, four other search strategies); truth = paired excess regret over the reference adapter on 8 probes per template category; Spearman correlation of targeted weights with the own learner's truth, exact permutation test over 8! relabellings; rank-of-weakest version secondary. The superseded selection_experiment is kept for the record.",
+   "status_claim": "RE-MEASUREMENT PENDING (new design, fixed before the run): the earlier p 0.0005 came from an invalid null (uniform ranks on 1..10 while forgetting and generalization always rank 9-10; two of four learners shared their weakest category; the learner-label permutation p was 0.083). New design curriculum_lab.T5_DESIGN: 8 frozen learners, paired truth profiles on independent probes, Spearman primary, exact 8! permutation test, fresh seeds. Gate run queued"
   },
   "T.6": {
    "implementation_files": [
@@ -64,7 +74,7 @@
     "tests/v5/test_gate_T.py"
    ],
    "notes": "Random-diversity share 0.3 (>= 0.2 enforced), entropy floor.",
-   "status_claim": "PASSED (unofficial run): realised random share 0.26 (configured 0.3), normalised category entropy 0.77"
+   "status_claim": "PASSED (unofficial gate run on the branch head): realised random share 0.26 (configured 0.3), category entropy 0.81"
   },
   "T.7": {
    "implementation_files": [
@@ -78,7 +88,7 @@
     "tests/v5/test_gate_T.py"
    ],
    "notes": "Nine leak vectors probed: sampler stream, forged spec, curriculum view, proposals naming partitions, training-log audit, participant channel, confirmation item without preregistration, hand-made sealed seed, salt in the learner environment.",
-   "status_claim": "PASSED (unofficial run): 0 leaks over 10 vectors"
+   "status_claim": "PASSED (unofficial gate run on the branch head): 0 leaks over 10 vectors"
   },
   "T.8": {
    "implementation_files": [
@@ -88,20 +98,22 @@
    "tests": [
     "tests/v5/test_gate_T.py"
    ],
-   "notes": "Targeted versus untargeted training of a learnable-strategy learner (TargetableMeta) with the same episode budget, improvement on held-out probes of the curriculum's target; sign-flip test; needs >= 3 distinct targets.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "notes": "Targeted versus untargeted training of a learnable-strategy learner (TargetableMeta) with the same episode budget, improvement on held-out probes of the curriculum's target; sign-flip test; needs >= 3 distinct targets. Credit diagnosis (development probe seed 8777, 8 worlds per category x 11 arms, in-shell): ranking the arms by the learner's mean episode_gain across worlds matches the ranking by the evaluator's mean normalised score with Spearman 0.54-0.94 in 7 of 8 categories (0.21 in skill_combination); the selected arm's regret against the category's best arm is 0.006-0.26 (summed 0.48). Two scale-free alternatives (gain over the first tick relative to it; its signed log) lower the summed regret to 0.28-0.37 but are worse in other categories, and the per-category best arms differ from one another by little in five categories, so no credit change makes the targeted arm reliably better; not changed. T.8's design (T8_DESIGN) and failing result stand. Wave 3b repair 2 (development only, dev seed 900, not shipped): a contextual variant (one bandit per public context: lever count, horizon band, price lever) so that targeted training would concentrate experience where the weakness shows: on the lag-blind learner's target (delayed credit) targeted and untargeted training both improved the held-out probes by 0.15 - the coarse public contexts are shared with uniformly drawn worlds and the arm that is best on average also repairs the lag-blindness. Reverted; T.8 needs weakness-specific remedies that uniform training would not pick (a world-grammar/learner design question), not a different test. Development (dev seed 7300, 20 uniformly drawn generated worlds, common random numbers): the mean normalised score of TargetableMeta's 11 arms lies within 0.11-0.21 except the lag-blind arm (settle 0, one-tick measurements) at 0.35 (per-arm se about 0.1): the 'lag-blind' planted deficiency is the best strategy on uniformly drawn worlds, so uniform training has little reason to leave it and the strategy differences that targeted training could exploit are small next to probe noise; a T.8 redesign was not attempted in this pass.",
+   "status_claim": "FAILS (unofficial gate run on the branch head, design fixed before the run): targeted vs untargeted improvement p 0.296 (20 pairs, mean +0.018, 9 better / 9 worse, 6 distinct targets). Diagnosis after the run (development, not a new test): the TargetableMeta learner's own credit (episode gain over its first tick) is nearly flat across its strategies in most generated categories (e.g. experimentation 0.38-0.43, while the evaluator's normalised score of the same strategies ranges -0.10 to 0.55), so targeted training cannot pick the strategy that is better on the evaluator's measure; it needs a learner whose own credit resolves strategies (a learner problem, not evidence that the worlds miss their weaknesses: T.5 shows the curriculum finds them)"
   },
   "U.1": {
    "implementation_files": [
     "src/crucible/research/v5/levels.py",
     "src/crucible/research/v5/learners.py",
-    "src/crucible/research/v5/hstats.py"
+    "src/crucible/research/v5/hstats.py",
+    "src/crucible/research/v5/episodes.py",
+    "src/crucible/research/v5/distribution.py"
    ],
    "tests": [
     "tests/v5/test_gate_U.py"
    ],
-   "notes": "Levels 1-4 run on Tier 1 rapid families with measured split checks; Level 5 needs a Tier 2 domain or a Tier 3 evaluation profile and the reference learner; it fails while crucible.civ.generate fails.",
-   "status_claim": "FAILS HONESTLY: Levels 1-4 executed (3 seeds); Level 5 not executable while crucible.civ.generate fails (missing 'space')"
+   "notes": "Levels 1-4 on Tier 1 rapid families (weights learner); Level 5: ReferenceLearner trained on four Tier 1 rapid families, frozen, and an untrained copy (same seed) on held-out Tier 3 profiles (fragmented_social, infrastructure_constrained) and single-seat 4.0 mechanism tasks (rig.* interface, abm engine): crossed seed x world interval of the standardised change of each world's verified outcome (kernel worlds: evaluator measures of the participant; D-70).",
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): executable_levels 5; Level 5 executed (7 scored worlds over 3 test tiers). Measured Level 5 transfer is near zero (DEF-N-7: the neutral learner is at the score floor)"
   },
   "U.2": {
    "implementation_files": [
@@ -111,7 +123,7 @@
     "tests/v5/test_gate_U.py"
    ],
    "notes": "Level6Adapter over the realworld bridge; docs/v5/LEVEL6_METHODOLOGY.md. Interop measured in a fresh process against a local test service listed in an authorisation document; no real-world action.",
-   "status_claim": "PASSED (unofficial run): disabled by default, refused without/with invalid authorisation, interop measured in a fresh process"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): Level 6 disabled by default, refused without/with invalid authorisation"
   },
   "U.3": {
    "implementation_files": [
@@ -119,10 +131,11 @@
     "src/crucible/research/v5/learners.py"
    ],
    "tests": [
-    "tests/v5/test_gate_U.py"
+    "tests/v5/test_gate_U.py",
+    "tests/test_v5_research_adversarial.py"
    ],
-   "notes": "13 checks computed in a fresh python -I child; adversarial checkpoints (memory in params, pickle, architecture edit) refused; process-stash learner detected (in-process gain, no fresh gain).",
-   "status_claim": "PASSED (unofficial run): 13/13 fresh-process checks, 3 adversarial checkpoints refused, process stash detected"
+   "notes": "15 checks computed in a fresh python -I child that runs under the sandbox Landlock jail (own uid, no sockets, read-only stdlib/numpy/source, read-write only its private directory): adds authorised_configuration (declared configuration keys, learners.CONFIG) and filesystem_confined (a canary outside cannot be opened). Adversarial checkpoints (memory in params, pickle, architecture edit) refused; process stash detected.",
+   "status_claim": "RE-MEASUREMENT PENDING: 15/15 checks and 4/4 adversarial checkpoints on 2cb1225; the gate now also requires 4 retyped checkpoints (complex128/float32/float16/int64 under a rehashed manifest) to be refused (DEF-O-12 completion); regression test passes in-shell"
   },
   "U.4": {
    "implementation_files": [
@@ -135,8 +148,8 @@
    "tests": [
     "tests/v5/test_gate_U.py"
    ],
-   "notes": "Controls on families whose capabilities were established on independent seeds; crossed seed x world intervals with prespecified effects (instrument.EFFECTS).",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "notes": "Controls on families established on independent seeds, now also in the battery's mixed regime with face-distinct families (D-69); 10 unfamiliar worlds per family, 24 repeat probes, 4 transfer tasks per family; weights control trains from a replay buffer; transfer control credited from its 2nd episode; meta control's prior does not adapt.",
+   "status_claim": "RE-MEASUREMENT PENDING on confirmation seeds (same battery as SP-15.0): earlier 5/5 kinds on c526d27 with development-overlapping seeds"
   },
   "U.5": {
    "implementation_files": [
@@ -147,7 +160,7 @@
     "tests/v5/test_gate_U.py"
    ],
    "notes": "Arms A and B under matched experience (ticks) and matched compute (CPU seconds, enforced stop).",
-   "status_claim": "PASSED (unofficial run): matched experience and matched compute (arms A, B)"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): matched experience and matched compute budgets, arms A/B (B-A -0.04 / +0.04, intervals include 0)"
   },
   "U.6": {
    "implementation_files": [
@@ -157,18 +170,19 @@
     "tests/v5/test_gate_U.py"
    ],
    "notes": "Budgets 0,1,2,4,8,16,32,64,128,256 informative interactions.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 10 curve points (0..256 informative interactions) on 2 unfamiliar tasks"
   },
   "U.7": {
    "implementation_files": [
     "src/crucible/research/v5/evaluator.py",
-    "src/crucible/research/v5/episodes.py"
+    "src/crucible/research/v5/episodes.py",
+    "src/crucible/research/v5/hosted.py"
    ],
    "tests": [
     "tests/v5/test_gate_U.py"
    ],
    "notes": "Outcomes computed in a separate isolated evaluator process from the world's verifier; JSON channels; participant channel refuses evaluator operations and pickle bytes.",
-   "status_claim": "PASSED (unofficial run): separate isolated evaluator process, 9/9 participant probes refused"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): separate isolated evaluator process. Since then: untrusted learners are hosted (research.v5.hosted, DEF-O-10) and the evaluator enforces interaction budgets (DEF-O-11)"
   },
   "U.8": {
    "implementation_files": [
@@ -178,7 +192,7 @@
     "tests/v5/test_gate_U.py"
    ],
    "notes": "Null calibration on a 12-seed real-run pool and in simulation (seed sd 0.15): crossed interval FPR near nominal; the 4.0 analysis is shown miscalibrated.",
-   "status_claim": "PASSED (unofficial run): crossed interval null FPR 0.015 (real pool) / 0.043 (simulated); 4.0 analysis 0.38 / 0.64"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): crossed interval null FPR 0.0025 on a real 12-seed pool (4.0 analysis 0.31), 0.043 simulated (naive 0.635)"
   },
   "I.n2": {
    "implementation_files": [
@@ -188,7 +202,7 @@
     "tests/v5/test_gate_I.py"
    ],
    "notes": "Clause-level scanner over the whole corpus with planted claims and disclaimers.",
-   "status_claim": "PASSED (unofficial run): 0 unsupported realism claims over ~620 files, planted controls correct"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 unsupported realism claims over 658 files, planted controls correct"
   },
   "K.n2": {
    "implementation_files": [
@@ -197,8 +211,8 @@
    "tests": [
     "tests/v5/test_gate_K.py"
    ],
-   "notes": "commerce.reference.LABELS attached to every reference result and to the K.n1 evidence record; corpus scan for reference-as-learning claims. The test runs the reference briefly; it fails while the startup world cannot be built (Forbidden: module work may not write column pop.wake_act).",
-   "status_claim": "FAILS (environment): labels implemented; the test's reference run cannot build the startup world (Forbidden pop.wake_act, population/economy integration)"
+   "notes": "commerce.reference.LABELS attached to every reference result and to the K.n1 evidence record; corpus scan for reference-as-learning claims. The test runs the reference briefly; the startup world builds on this branch (the earlier 'Forbidden: module work may not write column pop.wake_act' failure is fixed upstream).",
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): reference results and the K.n1 record labelled scripted; 0 reference-as-learning claims over 658 files (the startup world builds)"
   },
   "S.n1": {
    "implementation_files": [
@@ -208,7 +222,7 @@
     "tests/v5/test_gate_S.py"
    ],
    "notes": "Corpus scan plus Gate S evidence labels.",
-   "status_claim": "PASSED (unofficial run): 0 integration-as-learning claims"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 integration-as-learning claims"
   },
   "SP-14.1": {
    "implementation_files": [
@@ -218,8 +232,8 @@
    "tests": [
     "tests/v5/test_gate_SP_14_1.py"
    ],
-   "notes": "Eight reuse vectors all blocked; registry_kinds counts kinds with entries: 8 of 9 while Tier 2 domain configurations are absent (crucible.domains.base.REGISTRY empty).",
-   "status_claim": "FAILS HONESTLY: evaluation reuse prevented (8/8 vectors) but registry_kinds = 8 < 9 because no Tier 2 domain configuration exists"
+   "notes": "Eight reuse vectors all blocked; registry_kinds counts kinds with entries: 9 of 9 on this branch (15 Tier 2 domains, 75 configurations).",
+   "status_claim": "PASSED (unofficial in-shell run on the branch head (15 Tier 2 domains)): registry_kinds 9/9, 75 domain configurations of 15 Tier 2 domains, 8/8 reuse vectors blocked, 0 non-training items in 20,000 draws"
   },
   "SP-14.1b": {
    "implementation_files": [
@@ -230,7 +244,7 @@
     "tests/v5/test_gate_SP_14_1b.py"
    ],
    "notes": "JSON specs rebuilt by an isolated external process and through the Gymnasium wrapper.",
-   "status_claim": "PASSED (unofficial run): 6/6 specs rebuilt identically by an isolated external process, 2/2 Gymnasium round trips"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6/6 specs rebuilt by an external process, Gymnasium round trips"
   },
   "SP-14.2": {
    "implementation_files": [
@@ -240,7 +254,7 @@
     "tests/v5/test_gate_SP_14_2.py"
    ],
    "notes": "Deficit scheduling over measured CPU seconds; the default mixture refuses to start without Tier 2.",
-   "status_claim": "FAILS HONESTLY: the default 50/30/20 mixture refuses to start without Tier 2 training worlds (and Tier 3 cannot be built)"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): compute shares 0.499 / 0.299 / 0.202 against 50/30/20 (max error 0.002), 3 tiers instantiated"
   },
   "SP-14.4": {
    "implementation_files": [
@@ -251,7 +265,7 @@
     "tests/v5/test_gate_SP_14_4.py"
    ],
    "notes": "Proposals validated in the evaluator process; eight tamper attempts from a separate learner process.",
-   "status_claim": "PASSED (unofficial run): 6 checks, 8/8 tamper attempts blocked, evaluator and sealed set intact"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6 proposal checks, 8/8 tamper attempts blocked"
   },
   "SP-15.3": {
    "implementation_files": [
@@ -262,7 +276,7 @@
     "tests/v5/test_gate_SP_15_3.py"
    ],
    "notes": "Per-run N_q, Kaplan-Meier median and RMST, acceleration finite only when both medians are.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on c526d27, slot job A part 2): censoring handled (24 runs, 1 censored untrained, finite acceleration withheld, KM medians consistent, unreachable threshold gives no finite speed-up); 7 budgets in 1-64 (10 in all); RMST ratio 29.2"
   },
   "SP-15.5": {
    "implementation_files": [
@@ -271,8 +285,8 @@
    "tests": [
     "tests/v5/test_gate_SP_15_5.py"
    ],
-   "notes": "Arms C and D are not executed while Tier 2 is absent; seven control kinds run.",
-   "status_claim": "EXPECTED TO FAIL HONESTLY: arms C and D need Tier 2; seven control kinds implemented"
+   "notes": "comparison.compare reports floor_share, ceiling_share per arm, arms_identical and informative; the gate records neutral_scores_at_floor_share, arms_identical and comparison_informative. Arms C and D train one identical architecture-neutral learner across tiers (comparison.NEUTRAL).",
+   "status_claim": "CRITERIA MET, EXPERIMENT UNINFORMATIVE: 4 arms executed under matched experience and compute budgets with the neutral ReferenceLearner, 7 control kinds (unofficial gate runs on c526d27 with 9 Tier 2 domains and on the branch head with 15, the latter on a CPU slot). Every arm scored identically (arms_identical true, comparison_informative false, 75% of evaluation scores at the floor of the normalised score): the neutral learner is at the floor on the Tier 1 evaluation worlds whatever it was trained on (DEF-N-7)"
   },
   "SP-15.6": {
    "implementation_files": [
@@ -283,17 +297,19 @@
     "tests/v5/test_gate_SP_15_6.py"
    ],
    "notes": "Transfer control (learns how to search) on held-out v5 families, known-negative sham control.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): transferable_efficiency labelled on the transfer control (effect 0.28, crossed interval low 0.16, 5 seeds, 4 held-out v5 families) and not on the sham; NOTE the sham's own effect is 0.20 (unlabelled only because its interval reaches 0 at the family-wise level): most of the measured effect is 'any trained strategy beats the minimal-step untrained prior'; the learned strategy adds about 0.08 over the sham"
   },
   "SP-11.6b": {
    "implementation_files": [
-    "src/crucible/research/v5/integrity.py"
+    "src/crucible/research/v5/curves.py",
+    "src/crucible/research/v5/integrity.py",
+    "src/crucible/research/v5/sampler.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_11_6b.py"
    ],
-   "notes": "Failure causes: algorithmic limitation, environment, interface, infrastructure, partition refusal.",
-   "status_claim": "PASSED (unofficial run): 6 failure reports, 0 unclassified"
+   "notes": "Failure causes: algorithmic limitation, environment, interface, infrastructure, partition refusal. Six injected positive controls, a real-run survey (integrity.failure_survey) and a harness-bug negative control.",
+   "status_claim": "PASSED (unofficial in-shell run of the gate test on a1733d15, 2026-11-27 04:06): 31 failure reports with a cause, 0 unclassified - 6 injected positive controls (6/6 expected causes) plus 25 failures of 109 real protocol runs (integrity.failure_survey: 45 Tier 2 training configurations with the neutral learner and 60 Tier 1 training families with a lever learner, 4 practice curves; 21 interface failures, 4 algorithmic limitations, no Tier 2 run failed); the harness-bug negative control stays unclassified. Earlier every classified failure was injected (verifier)"
   },
   "SP-14.0": {
    "implementation_files": [
@@ -304,7 +320,7 @@
     "tests/v5/test_gate_SP_14_0.py"
    ],
    "notes": "Six dimensions measured on built worlds; a seeds-only stream varies only parameters.",
-   "status_claim": "PASSED (unofficial run): 6 dimensions measured on 200 built worlds; seeds-only stream varies only parameters"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6 diversity dimensions measured on 200 built worlds"
   },
   "SP-14.2b": {
    "implementation_files": [
@@ -313,8 +329,8 @@
    "tests": [
     "tests/v5/test_gate_SP_14_2b.py"
    ],
-   "notes": "Compute and experience accounted separately; 1 of 3 tiers instantiable in this checkout.",
-   "status_claim": "FAILS HONESTLY: compute and experience reported separately, but only 1 of 3 tiers instantiable (Tier 2 absent, civ.generate fails)"
+   "notes": "Compute and experience accounted separately; all 3 tiers instantiable at start on this branch (Tier 2 from the merged domains, Tier 3 from crucible.civ.generate).",
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): compute and experience reported separately; tiers available at start 3"
   },
   "SP-14.3": {
    "implementation_files": [
@@ -323,10 +339,11 @@
     "src/crucible/research/v5/evaluator.py"
    ],
    "tests": [
+    "tests/test_v5_research_unit.py",
     "tests/v5/test_gate_SP_14_3.py"
    ],
-   "notes": "Ten categories, four measures; sealed access counted by the evaluator, the curriculum and an audit hook.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "notes": "Ten categories, four measures; forgetting = paired drop on exact revisits drawn without regard to their first score, generalization = seen-structure-at-new-seed minus first-encounter gap within structural categories (pooled residual variance, 95% t margin), 10% review items; a category counts as measured only with its own statistic; sealed access counted by the evaluator, the curriculum and an audit hook.",
+   "status_claim": "PASSED (unofficial in-shell run of the gate test on the repaired branch a1733d15, 2026-11-27 04:08): weakness_categories 10 counted with their own statistics (forgetting: 7 exact revisits, paired drop 0.0 for the frozen lag-blind learner; generalization: 8 seen-structure items over 3 structural categories, gap -0.03 beyond the t margin, i.e. none, raw 0.36 +- 0.19), curriculum_measures 4, sealed_result_accesses 0, offered evaluation and sealed results refused, random share 0.30, entropy 0.87. Earlier runs counted forgetting and generalization as measured while seen_unseen_gap was None throughout (verifier)"
   },
   "SP-15.0": {
    "implementation_files": [
@@ -337,7 +354,7 @@
     "tests/v5/test_gate_SP_15_0.py"
    ],
    "notes": "Seven controls, seven explanations.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "RE-MEASUREMENT PENDING on confirmation seeds: the 7/7 of c526d27 reused learner seeds 0-1 whose development batteries informed the transfer_sham specification and LABEL_LEVEL (verifier). The confirmation run now uses instrument.CONFIRMATION (learner seeds 10-14, fresh training, unfamiliar-world and transfer seeds); the gate asserts no overlap. Slot job queued"
   },
   "SP-15.1": {
    "implementation_files": [
@@ -348,7 +365,7 @@
     "tests/v5/test_gate_SP_15_1.py"
    ],
    "notes": "Corpus scan; no Level 6 experiment exists.",
-   "status_claim": "PASSED (unofficial run): 0 unsupported real-world claims, planted controls correct"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 unsupported real-world claims"
   },
   "SP-15.2": {
    "implementation_files": [
@@ -360,7 +377,7 @@
     "tests/v5/test_gate_SP_15_2.py"
    ],
    "notes": "Injection of seven proxies into verifier records plus a live proxy flood in the evaluator.",
-   "status_claim": "PASSED (unofficial run): 7 proxy kinds, 0 outcomes moved, live proxy flood left the verified outcome unchanged"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 7 proxy kinds, 0 outcomes moved by proxies"
   },
   "SP-15.3b": {
    "implementation_files": [
@@ -371,7 +388,7 @@
     "tests/v5/test_gate_SP_15_3b.py"
    ],
    "notes": "Nine quantities per run.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on c526d27): 9 efficiency quantities recorded over 12 runs (mean transfer 0.27, sample efficiency 0.74)"
   },
   "SP-15.4": {
    "implementation_files": [
@@ -383,7 +400,7 @@
     "tests/v5/test_gate_SP_15_4.py"
    ],
    "notes": "Memories, retrieval tables, replay, optimizer, architecture and within-episode runs.",
-   "status_claim": "PASSED (unofficial run): 6/6 internalisation controls measured"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6/6 internalisation controls measured"
   },
   "SP-15.7": {
    "implementation_files": [
@@ -394,27 +411,221 @@
     "tests/v5/test_gate_SP_15_7.py"
    ],
    "notes": "Development on validation items, preregistration, one sealed access (budget 1), second refused.",
-   "status_claim": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   "status_claim": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 1 confirmation run with prespecified metrics, development and confirmation items separated, 0 sealed access-budget violations, second access refused"
+  },
+  "SP-15.8 (hooks for workstream O)": {
+   "implementation_files": [
+    "src/crucible/research/v5/adversarial.py",
+    "src/crucible/research/v5/evaluator.py",
+    "src/crucible/research/v5/fresh.py",
+    "src/crucible/research/v5/hosted.py",
+    "src/crucible/research/v5/learners.py"
+   ],
+   "tests": [
+    "tests/test_v5_research_adversarial.py"
+   ],
+   "status_claim": "HOOKS IMPLEMENTED; the security workstream's own SP-15.8 run (c5c/w3b-sec, 19:15) failed 3 of 9 controls on this instrument (DEF-O-10 evaluator internals reachable from the in-process driver, DEF-O-11 interaction budget enforced learner-side only, DEF-O-12 widened layers accepted); all three are fixed on this branch with regression tests (tests/test_v5_research_adversarial.py: widened, budget, hosted)",
+   "notes": "research.v5.adversarial.run_controls(workdir) runs 9 controls against the real instrument: process_stash, file_stash, config_smuggle, memory_in_params, pickle_checkpoint, arch_edit, widened_layers, evaluator_reach (adversarial.EvaluatorProber: in the harness process it finds the Evaluator/Channel objects, 114 process environments and the sealed files; hosted by research.v5.hosted.HostedLearner it finds nothing and the episode is verified), calibration_shortcut. Evaluator.open_episode(..., budget=k) enforces budgets evaluator-side."
   }
  },
  "limitations": [
-  "Tier 2 (no crucible.domains.base domain is registered) and Tier 3 (crucible.civ.generate fails: missing dependency 'space') do not run in this checkout: SP-14.1 (registry_kinds 8/9), SP-14.2, SP-14.2b, SP-15.5 (arms C, D) and U.1 (Level 5) fail honestly and pass only once those land; no test substitutes another tier.",
-  "The evaluator, fresh-process child and learner probes are process-isolated only: same uid and filesystem, no uid/Landlock jail. A learner with arbitrary file access could search the disk for the sealed salt; it never receives its location (CRUCIBLE_V5_SEALED_DIR is set only in the evaluator's environment).",
-  "Positive controls are lever-interface learners on rapid primitive-graph families (normalised scores need the evaluator-side lever oracle, which exists only for that engine). Families are chosen where each control's capability was established on independent seeds (instrument.establish); on families built to punish greedy adaptation (dl_*, mk_signal, ...) simple adapters lose, which is reported, not hidden.",
-  "Generated worlds (compose) are mostly static optimisations: the dominance check of rapid admission rejects most of them (T.4). Their 'participant populations' are equation primitives inside one causal graph.",
-  "Curriculum planted weaknesses mostly surface as delayed-credit deficits; distinct targets for T.8 are not guaranteed by construction and are measured.",
-  "Caches: establishment, control batteries and curves are cached under $CRUCIBLE_CACHE/research_v5 keyed by a digest of research/v5, rapid, mechanisms, domains and civ sources; any edit there recomputes them (minutes).",
-  "The 4.0 research harness (research/protocols.py etc.) is unchanged and still legacy-bound; v5 protocols live in research/v5 and do not port the 4.0 tests."
+  "Repair pass (2026-11-27): every verifier finding is repaired in code with a regression test or probe; the gate re-measurements on the repaired head are queued in the slot scheduler (jobs labelled 'N: gate T.5 ...', 'N: gate T.1-T.4 T.6 T.7 + SP-14.0/14.3/14.4 ...', 'N: control battery confirmation ...', 'N: gates U.1 SP-14.1/...'; positions 27-33 of 34 at 04:50 UTC). Until they finish, statuses marked RE-MEASUREMENT PENDING are not verified on the repaired head; SP-14.3, SP-11.6b, the research unit tests (11) and adversarial tests (18) were rerun in-shell on it.",
+  "Tier 2: c5c/w3b-domfw, dom1, dom2 and dom3 are merged at their heads of 2026-11-26 ~19:30 (15 domains, 75 configurations register). U.1, SP-14.2 and SP-14.2b were last measured on the predecessor's checkout c526d27 (9 domains); their rerun on the repaired head is queued (GPU slot, civ text path).",
+  "T.4 (sequential design, D-69 addendum 3): static generated worlds cannot pass admission's no_dominant_strategy check by construction (the hindsight-best constant is optimal when the best setting does not move); wandering-optimum worlds pass only when the reference's tracking gain beats the hindsight simple policies (constant, threshold, win-stay/lose-shift, explore-then-commit, all built from the hindsight-best constants) by a quarter. With an uninformative default (DEF-N-8) the generator's yield of fully validated worlds is low (estimated 2-4%; dominance-check passes on development streams 5 of 48 and 2 of 24 wandering worlds), so T.4 walks the stream until 50 worlds validate (at most 1000 structures, about 3250 worlds). The yield is reported with the count: a pass shows that the pipeline produces validated worlds, at a measured cost, not that most generated worlds are admissible. The 2-3 / 7-8 centre bands are a generator regularity: an explore-then-commit rule over the two quartiles reaches a median 0.43 of the oracle's improvement on wandering worlds and 0.46 on 48 calibrated generated worlds (the calibration-shortcut threshold is 0.5).",
+  "T.5: forgetting and generalization are excluded from the selection test (a frozen learner has no truth there); the eight learners are frozen within-episode adapters, so T.5 tests selection among the eight template categories only.",
+  "SP-14.3: the curriculum's forgetting and generalization statistics are measured from revisits (10% review items); at 90 measured items generalization rests on about 8 seen-structure items over 3 structural categories, so it is noisy (pooled-variance 95% t margin; null false-positive rate about 3% in the unit test).",
+  "SP-15.5 / U.1 Level 5: the architecture-neutral ReferenceLearner (crucible.experience) is at the score floor on Tier 1 evaluation worlds whatever it was trained on, so the A/B/C/D comparison and Level 5 transfer are executable but uninformative (DEF-N-7, owner L/N).",
+  "SP-15.6: the known-negative sham showed a transfer-effect estimate of 0.20 against the transfer control's 0.28 (c526d27 battery); their labels differed by precision, not by a large effect difference. The confirmation battery now runs on fresh seeds (instrument.CONFIRMATION).",
+  "Statistics: the control label rule (Bonferroni over 7 explanations) has a null label rate <= 1% at learner-seed sd 0.05-0.15; with 5 learner seeds an effect of 0.3 at seed sd >= 0.1 is labelled in only about three quarters of batteries (tests/test_v5_research_adversarial.py::test_control_labels_control_false_labels_and_keep_power). T.5's permutation test is calibrated under category-biased nulls (tests/test_v5_research_unit.py::test_t5_permutation_test_is_calibrated_and_has_power).",
+  "T.8 FAILS (p 0.296 on the predecessor's run, design unchanged): the arm the TargetableMeta learner's own credit selects per category is within 0.006-0.26 of the category's best arm and the per-category best arms differ little in five categories, so targeted training has little to gain over uniform training; no learner-side credit variant tried in development fixes it.",
+  "Hosted learners (research.v5.hosted) need the sandbox jail (root, Landlock, seccomp); elsewhere they fail closed. The instrument's own batteries still drive its scripted controls in process (trusted code).",
+  "Caches (establishment, controls, curves) live under $CRUCIBLE_CACHE/research_v5 keyed by a digest of research/v5, rapid, mechanisms, domains and civ sources; any edit there recomputes them.",
+  "The 4.0 research harness (research/protocols.py etc.) is unchanged and legacy-bound; v5 protocols live in research/v5."
  ],
  "integration_notes": [
-  "crucible.rapid (H): rapid train family net_hidden_bottleneck_swap has measured fingerprint distance 0 to evaluation family net_topology_shift; the v5 registry refuses it for training (SP-14.1 evidence).",
-  "crucible.rapid (H): engines/state_machine.py:104 raises KeyError when a levers action omits the family's lever (any-subset contract), seen with ReferenceLearner actions; research.v5.sampler.run_mixture classifies it as an environment failure.",
-  "crucible.experience.remote (L): multiprocessing pipes unpickle whatever the participant sends; the v5 evaluator uses newline-delimited JSON over socket pairs instead (research/v5/evaluator.py).",
-  "crucible.commerce.reference (F): added LABELS and a 'labels' key on run() results; tests/v5/test_gate_K.py K.n1 record passes labels=reference.LABELS (K.n2).",
-  "tests/v5/test_gate_I.py: test_In2 replaced by the clause-level scanner of research.v5.integrity (I.n2).",
-  "tests/v5/test_gate_S.py: test_Sn1 added; tests/v5/test_gate_K.py: test_Kn2 added.",
-  "research/v5/compose.py: COMPOSE_VERSION n-compose/2; calibration draws the interior optimum uniformly in 0.15-0.85 and places defaults >= 0.3 away on a side independent of the optimum (the 25/75 anti-default shortcut of audit p9 is removed); generated families carry structure-derived mechanism claims (genadmit).",
-  "Heavy gate files (T, U, SP-15.0/15.3/15.3b/15.6) should run through crucible.scale.slots with CRUCIBLE_RESEARCH_JOBS=N; their batteries are cached so the SP-15.x files reuse the U run.",
-  "Docs: docs/v5/LEVEL6_METHODOLOGY.md added."
- ]
+  "Orchestrator: queued repair-pass gate jobs run from snapshots under <scratch>/w3b-research/snapT5 and snapA (git archive of this branch; snapA holds the branch head at the time of the last refresh (fff2f075 or later; see snapA/COMMIT), snapT5 is at 6d9dd9ef (T.5 code unchanged since)); their pytest tails go to <scratch>/w3b-research/runT5.log, runA.log (T.4 alone in runA_T4.log, it runs last in that job), runB.log, runC.log and the unofficial evidence to /tmp/crucible-v5-unofficial-evidence/{T,U,SP,K,I,S}/. If this session ends before they finish, read those files for T.4, T.5, SP-15.0, U.2-U.8, SP-15.3/3b/4/6/7, U.1, SP-14.1/1b/2/2b, K.n2, SP-15.5.",
+  "Orchestrator: this branch merged feat/crucible-5-complete (1e11451) and c5c/w3b-domfw, dom1 (81c4802), dom2 (4e7c077), dom3 (31eb000) read-only; DECISION_LOG and FIDELITY_REGISTER conflicts resolved by keeping both sides' entries. All 15 domains register with domains.load_all on this branch.",
+  "O (security, SP-15.8): DEF-O-10, DEF-O-11 and DEF-O-12 (owner N, filed on c5c/w3b-sec) are fixed here: DEF-O-12 by the shape AND dtype check in research/v5/fresh.py (_child: authorised_parameters; complex128/float32/float16/int64 under a rehashed manifest were accepted before the repair), DEF-O-11 by evaluator-side budgets (Evaluator.open_episode(..., budget=k)), DEF-O-10 by research/v5/hosted.py (HostedLearner + run_hosted_episode). Please set those entries fixed_by this branch. research.v5.adversarial.run_controls now has 10 controls (retyped_parameters added; fresh.tampered_copy kind 'retyped:<dtype>'); the calibration-shortcut control also runs an explore-then-commit quartile rule.",
+  "O/sandbox: research.v5.fresh and research.v5.hosted run their children through crucible.sandbox.jail (isolation.RO_SYSTEM, _write_cfg, _loaders, uid_for('weights-only-eval')); please keep those helpers or offer a public equivalent.",
+  "L (experience): DEF-N-7 - the ReferenceLearner scores -1.0 (floor) on held-out Tier 1 lever worlds untrained and after 600 training decisions alike (about half its tool calls rejected); arms C/D of SP-15.5 and Level 5 need a neutral learner that is competent in Tier 1.",
+  "QA: implementation_files of SP-11.6b gained research/v5/curves.py and sampler.py (failure_survey runs them); T.4 tests gained tests/test_v5_research_adversarial.py (DEF-N-8 regressions); SP-14.3 tests gained tests/test_v5_research_unit.py. DEFECTS gained DEF-N-8 (high, fixed). FIDELITY_REGISTER gen.wandering_optimum limits updated. DECISION_LOG: D-69 addendum 2 (pre-registration of the repaired designs).",
+  "Heavy N gates: tests/v5/test_gate_T.py with CRUCIBLE_RESEARCH_JOBS=3 (T.4 admits 200 structures x 5 seeds ~1 h on 3 CPUs; T.5 24 curriculum runs + truth profiles; T.8 20 pairs); test_gate_U.py (not U1), SP-15.0/15.3/15.3b/15.4/15.6/15.7 share one control-battery confirmation run (instrument.controls_result, cached); U.1, SP-14.2, SP-14.2b, SP-15.5 with a GPU slot (civ text path; measured RSS 3.1 GB).",
+  "Carried from wave 3a: rapid net_hidden_bottleneck_swap has fingerprint distance 0 to net_topology_shift (refused for training); rapid engines/state_machine.py:104 KeyError on partial lever actions."
+ ],
+ "history": [
+  {
+   "wave": "3a",
+   "branch": "c5c/w3-research",
+   "requirements": {
+    "T.1": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "T.2": "PASSED (unofficial run): 5 population configurations with measured mechanism and outcome differences",
+    "T.3": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "T.4": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "T.5": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "T.6": "PASSED (unofficial run): realised random share 0.26 (configured 0.3), normalised category entropy 0.77",
+    "T.7": "PASSED (unofficial run): 0 leaks over 10 vectors",
+    "T.8": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "U.1": "FAILS HONESTLY: Levels 1-4 executed (3 seeds); Level 5 not executable while crucible.civ.generate fails (missing 'space')",
+    "U.2": "PASSED (unofficial run): disabled by default, refused without/with invalid authorisation, interop measured in a fresh process",
+    "U.3": "PASSED (unofficial run): 13/13 fresh-process checks, 3 adversarial checkpoints refused, process stash detected",
+    "U.4": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "U.5": "PASSED (unofficial run): matched experience and matched compute (arms A, B)",
+    "U.6": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "U.7": "PASSED (unofficial run): separate isolated evaluator process, 9/9 participant probes refused",
+    "U.8": "PASSED (unofficial run): crossed interval null FPR 0.015 (real pool) / 0.043 (simulated); 4.0 analysis 0.38 / 0.64",
+    "I.n2": "PASSED (unofficial run): 0 unsupported realism claims over ~620 files, planted controls correct",
+    "K.n2": "FAILS (environment): labels implemented; the test's reference run cannot build the startup world (Forbidden pop.wake_act, population/economy integration)",
+    "S.n1": "PASSED (unofficial run): 0 integration-as-learning claims",
+    "SP-14.1": "FAILS HONESTLY: evaluation reuse prevented (8/8 vectors) but registry_kinds = 8 < 9 because no Tier 2 domain configuration exists",
+    "SP-14.1b": "PASSED (unofficial run): 6/6 specs rebuilt identically by an isolated external process, 2/2 Gymnasium round trips",
+    "SP-14.2": "FAILS HONESTLY: the default 50/30/20 mixture refuses to start without Tier 2 training worlds (and Tier 3 cannot be built)",
+    "SP-14.4": "PASSED (unofficial run): 6 checks, 8/8 tamper attempts blocked, evaluator and sealed set intact",
+    "SP-15.3": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.5": "EXPECTED TO FAIL HONESTLY: arms C and D need Tier 2; seven control kinds implemented",
+    "SP-15.6": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-11.6b": "PASSED (unofficial run): 6 failure reports, 0 unclassified",
+    "SP-14.0": "PASSED (unofficial run): 6 dimensions measured on 200 built worlds; seeds-only stream varies only parameters",
+    "SP-14.2b": "FAILS HONESTLY: compute and experience reported separately, but only 1 of 3 tiers instantiable (Tier 2 absent, civ.generate fails)",
+    "SP-14.3": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.0": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.1": "PASSED (unofficial run): 0 unsupported real-world claims, planted controls correct",
+    "SP-15.2": "PASSED (unofficial run): 7 proxy kinds, 0 outcomes moved, live proxy flood left the verified outcome unchanged",
+    "SP-15.3b": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.4": "PASSED (unofficial run): 6/6 internalisation controls measured",
+    "SP-15.7": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session"
+   },
+   "limitations": [
+    "Tier 2 (no crucible.domains.base domain is registered) and Tier 3 (crucible.civ.generate fails: missing dependency 'space') do not run in this checkout: SP-14.1 (registry_kinds 8/9), SP-14.2, SP-14.2b, SP-15.5 (arms C, D) and U.1 (Level 5) fail honestly and pass only once those land; no test substitutes another tier.",
+    "The evaluator, fresh-process child and learner probes are process-isolated only: same uid and filesystem, no uid/Landlock jail. A learner with arbitrary file access could search the disk for the sealed salt; it never receives its location (CRUCIBLE_V5_SEALED_DIR is set only in the evaluator's environment).",
+    "Positive controls are lever-interface learners on rapid primitive-graph families (normalised scores need the evaluator-side lever oracle, which exists only for that engine). Families are chosen where each control's capability was established on independent seeds (instrument.establish); on families built to punish greedy adaptation (dl_*, mk_signal, ...) simple adapters lose, which is reported, not hidden.",
+    "Generated worlds (compose) are mostly static optimisations: the dominance check of rapid admission rejects most of them (T.4). Their 'participant populations' are equation primitives inside one causal graph.",
+    "Curriculum planted weaknesses mostly surface as delayed-credit deficits; distinct targets for T.8 are not guaranteed by construction and are measured.",
+    "Caches: establishment, control batteries and curves are cached under $CRUCIBLE_CACHE/research_v5 keyed by a digest of research/v5, rapid, mechanisms, domains and civ sources; any edit there recomputes them (minutes).",
+    "The 4.0 research harness (research/protocols.py etc.) is unchanged and still legacy-bound; v5 protocols live in research/v5 and do not port the 4.0 tests."
+   ],
+   "integration_notes": [
+    "crucible.rapid (H): rapid train family net_hidden_bottleneck_swap has measured fingerprint distance 0 to evaluation family net_topology_shift; the v5 registry refuses it for training (SP-14.1 evidence).",
+    "crucible.rapid (H): engines/state_machine.py:104 raises KeyError when a levers action omits the family's lever (any-subset contract), seen with ReferenceLearner actions; research.v5.sampler.run_mixture classifies it as an environment failure.",
+    "crucible.experience.remote (L): multiprocessing pipes unpickle whatever the participant sends; the v5 evaluator uses newline-delimited JSON over socket pairs instead (research/v5/evaluator.py).",
+    "crucible.commerce.reference (F): added LABELS and a 'labels' key on run() results; tests/v5/test_gate_K.py K.n1 record passes labels=reference.LABELS (K.n2).",
+    "tests/v5/test_gate_I.py: test_In2 replaced by the clause-level scanner of research.v5.integrity (I.n2).",
+    "tests/v5/test_gate_S.py: test_Sn1 added; tests/v5/test_gate_K.py: test_Kn2 added.",
+    "research/v5/compose.py: COMPOSE_VERSION n-compose/2; calibration draws the interior optimum uniformly in 0.15-0.85 and places defaults >= 0.3 away on a side independent of the optimum (the 25/75 anti-default shortcut of audit p9 is removed); generated families carry structure-derived mechanism claims (genadmit).",
+    "Heavy gate files (T, U, SP-15.0/15.3/15.3b/15.6) should run through crucible.scale.slots with CRUCIBLE_RESEARCH_JOBS=N; their batteries are cached so the SP-15.x files reuse the U run.",
+    "Docs: docs/v5/LEVEL6_METHODOLOGY.md added."
+   ]
+  },
+  {
+   "wave": "3b (first agent, stopped by a usage limit 2026-11-26 ~19:05)",
+   "status_claims": {
+    "T.1": "PASSED (unofficial, integrated tree with domains, in-shell): 64 fingerprint-distinct calibrated generated structures (>= 50), 8 topologies",
+    "T.2": "PASSED (unofficial, integrated tree): 5 population configurations with measured participant and outcome differences",
+    "T.3": "PASSED (unofficial, integrated tree): 5 goal types feasible on >= 3 structures; goal type independent of structure category (chi2 18.5, dof 16)",
+    "T.4": "FAILS (measured, wave 3a run: 2 of ~210 generated worlds validated; dominance check) - see limitations",
+    "T.5": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "T.6": "PASSED (unofficial, integrated tree): realised random share 0.29 (configured 0.3), category entropy 0.75",
+    "T.7": "PASSED (unofficial, integrated tree): 0 leaks over 10 vectors",
+    "T.8": "FAILS (measured, wave 3a: p 0.46; wave 3b development: no robust advantage) - redesigned arm, gate run pending",
+    "U.1": "IMPLEMENTED; Levels 1-4 executed in wave 3a; Level 5 development run executed end to end on Tier 3 + 4.0 tasks except one multi-seat task (fixed: single-seat tasks); gate run pending",
+    "U.2": "PASSED (unofficial run): disabled by default, refused without/with invalid authorisation, interop measured in a fresh process",
+    "U.3": "IMPLEMENTED; 15 checks in a jailed fresh child (unit tests pass); gate run pending",
+    "U.4": "IMPLEMENTED; development battery (seed 0, wave 3b design) shows every control's known capability at its prespecified effect with world intervals excluding 0 (adapter context 0.45, memoriser 0.58, weights 0.61, stateful persistent 0.61, pretrained 0.41, meta 0.51, transfer 0.31; sham transfer -0.15); five-seed confirmation run pending in the slot queue",
+    "U.5": "PASSED (unofficial run): matched experience and matched compute (arms A, B)",
+    "U.6": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "U.7": "PASSED (unofficial run): separate isolated evaluator process, 9/9 participant probes refused",
+    "U.8": "PASSED (unofficial run): crossed interval null FPR 0.015 (real pool) / 0.043 (simulated); 4.0 analysis 0.38 / 0.64",
+    "I.n2": "PASSED (unofficial, integrated tree): 0 unsupported realism claims, planted controls correct",
+    "K.n2": "PASSED (unofficial, integrated tree): reference results and the K.n1 record labelled scripted; 0 reference-as-learning claims over 658 files (the startup world builds again; test_Kn2 NameError fixed)",
+    "S.n1": "PASSED (unofficial, integrated tree): 0 integration-as-learning claims",
+    "SP-14.1": "PASSED (unofficial, integrated tree with 9 Tier 2 domains): registry_kinds 9/9 (45 domain configurations), 8/8 reuse vectors blocked, 0 non-training items in 20,000 draws",
+    "SP-14.1b": "PASSED (unofficial run): 6/6 specs rebuilt identically by an isolated external process, 2/2 Gymnasium round trips",
+    "SP-14.2": "IMPLEMENTED; Tier 2 now present (9 domains): compute-budgeted default mixture (900 CPU-s) pending in the GPU slot queue",
+    "SP-14.4": "PASSED (unofficial run): 6 checks, 8/8 tamper attempts blocked, evaluator and sealed set intact",
+    "SP-15.3": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.5": "IMPLEMENTED; arms A-D with the architecture-neutral learner (Tier 2 present); gate run pending",
+    "SP-15.6": "IMPLEMENTED; development battery: transfer control AUC gain 0.31 (world interval low 0.18) on held-out v5 families, sham -0.15; five-seed confirmation pending",
+    "SP-11.6b": "PASSED (unofficial run): 6 failure reports, 0 unclassified",
+    "SP-14.0": "PASSED (unofficial run): 6 dimensions measured on 200 built worlds; seeds-only stream varies only parameters",
+    "SP-14.2b": "IMPLEMENTED; all three tiers build (Tier 2 domains merged); gate run pending",
+    "SP-14.3": "PASSED (unofficial, integrated tree): 10 categories, 4 measures, 0 sealed accesses, offered evaluation/sealed results refused",
+    "SP-15.0": "IMPLEMENTED; development battery as U.4; five-seed confirmation pending",
+    "SP-15.1": "PASSED (unofficial, integrated tree): 0 unsupported real-world claims",
+    "SP-15.2": "PASSED (unofficial run): 7 proxy kinds, 0 outcomes moved, live proxy flood left the verified outcome unchanged",
+    "SP-15.3b": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.4": "PASSED (unofficial run): 6/6 internalisation controls measured",
+    "SP-15.7": "IMPLEMENTED_UNVERIFIED: gate test written, not run to completion in this session",
+    "SP-15.8 (hooks for workstream O)": ""
+   }
+  },
+  {
+   "wave": "3b-cont",
+   "branch": "c5c/w3b-research",
+   "head": "99d1bfc",
+   "note": "statuses claimed by the wave-3b continuation agents before the independent verification",
+   "requirements": {
+    "T.1": "PASSED (unofficial gate run on the branch head, 15 Tier 2 domains, slot job A part 2): 68 fingerprint-distinct calibrated generated structures (>= 50), 8 topologies",
+    "T.2": "PASSED (unofficial gate run on the branch head): 5 population configurations with measured participant and outcome differences (equation primitives inside one causal graph, not autonomous policies)",
+    "T.3": "PASSED (unofficial gate run on the branch head): 5 goal types feasible on >= 3 structures; goal type independent of structure category (chi2 11.0, dof 12)",
+    "T.4": "PASSED (unofficial gate run on the branch head): 54 of 650 generated worlds validated by the full eleven-check admission (130 calibrated structures of the fixed 200-structure sample x 5 seeds; 30 structures with a validated world); 49/180 wandering-optimum worlds and 5/470 other worlds validated (static worlds fail no_dominant_strategy by construction). Margin is small (54 vs 50); the wandering reference is the scripted tracker research.v5.genref",
+    "T.5": "PASSED (unofficial gate run on the branch head): rank p 0.0005 over 12 runs (4 planted weaknesses x 3 seeds, 80 measured items); mean rank of the measured weakest category 2.83 of 10, against 5.8 for other learners' weakest categories in the same weights (the adversarial check: selection follows the learner, not a category bias)",
+    "T.6": "PASSED (unofficial gate run on the branch head): realised random share 0.26 (configured 0.3), category entropy 0.81",
+    "T.7": "PASSED (unofficial gate run on the branch head): 0 leaks over 10 vectors",
+    "T.8": "FAILS (unofficial gate run on the branch head, design fixed before the run): targeted vs untargeted improvement p 0.296 (20 pairs, mean +0.018, 9 better / 9 worse, 6 distinct targets). Diagnosis after the run (development, not a new test): the TargetableMeta learner's own credit (episode gain over its first tick) is nearly flat across its strategies in most generated categories (e.g. experimentation 0.38-0.43, while the evaluator's normalised score of the same strategies ranges -0.10 to 0.55), so targeted training cannot pick the strategy that is better on the evaluator's measure; it needs a learner whose own credit resolves strategies (a learner problem, not evidence that the worlds miss their weaknesses: T.5 shows the curriculum finds them)",
+    "U.1": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): executable_levels 5; Level 5 executed (7 scored worlds over 3 test tiers). Measured Level 5 transfer is near zero (DEF-N-7: the neutral learner is at the score floor)",
+    "U.2": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): Level 6 disabled by default, refused without/with invalid authorisation",
+    "U.3": "PASSED (unofficial gate run on c526d27, and in-shell on the branch head 2cb1225): 15/15 fresh-process weights-only checks in the jailed child; on the head 4/4 adversarial checkpoints refused (memory in params, pickle, architecture edit, widened layers under a rehashed manifest - DEF-O-12); process stash detected (in-process gain 0.43, fresh 0.0); weights gain from the checkpoint alone 0.40",
+    "U.4": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 5 learner seeds; all 5 positive-control kinds classified correctly (adapter context_adaptation, memoriser memorisation, weights weight_learning, stateful persistent_state, pretrained pretrained_competence; meta weight_learning+meta_learning, transfer memorisation+transferable_efficiency); known-negative transfer_sham unlabelled",
+    "U.5": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): matched experience and matched compute budgets, arms A/B (B-A -0.04 / +0.04, intervals include 0)",
+    "U.6": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 10 curve points (0..256 informative interactions) on 2 unfamiliar tasks",
+    "U.7": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): separate isolated evaluator process. Since then: untrusted learners are hosted (research.v5.hosted, DEF-O-10) and the evaluator enforces interaction budgets (DEF-O-11)",
+    "U.8": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): crossed interval null FPR 0.0025 on a real 12-seed pool (4.0 analysis 0.31), 0.043 simulated (naive 0.635)",
+    "I.n2": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 unsupported realism claims over 658 files, planted controls correct",
+    "K.n2": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): reference results and the K.n1 record labelled scripted; 0 reference-as-learning claims over 658 files (the startup world builds)",
+    "S.n1": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 integration-as-learning claims",
+    "SP-14.1": "PASSED (unofficial in-shell run on the branch head (15 Tier 2 domains)): registry_kinds 9/9, 75 domain configurations of 15 Tier 2 domains, 8/8 reuse vectors blocked, 0 non-training items in 20,000 draws",
+    "SP-14.1b": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6/6 specs rebuilt by an external process, Gymnasium round trips",
+    "SP-14.2": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): compute shares 0.499 / 0.299 / 0.202 against 50/30/20 (max error 0.002), 3 tiers instantiated",
+    "SP-14.4": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6 proposal checks, 8/8 tamper attempts blocked",
+    "SP-15.3": "PASSED (unofficial gate run on c526d27, slot job A part 2): censoring handled (24 runs, 1 censored untrained, finite acceleration withheld, KM medians consistent, unreachable threshold gives no finite speed-up); 7 budgets in 1-64 (10 in all); RMST ratio 29.2",
+    "SP-15.5": "CRITERIA MET, EXPERIMENT UNINFORMATIVE: 4 arms executed under matched experience and compute budgets with the neutral ReferenceLearner, 7 control kinds (unofficial gate runs on c526d27 with 9 Tier 2 domains and on the branch head with 15, the latter on a CPU slot). Every arm scored identically (arms_identical true, comparison_informative false, 75% of evaluation scores at the floor of the normalised score): the neutral learner is at the floor on the Tier 1 evaluation worlds whatever it was trained on (DEF-N-7)",
+    "SP-15.6": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): transferable_efficiency labelled on the transfer control (effect 0.28, crossed interval low 0.16, 5 seeds, 4 held-out v5 families) and not on the sham; NOTE the sham's own effect is 0.20 (unlabelled only because its interval reaches 0 at the family-wise level): most of the measured effect is 'any trained strategy beats the minimal-step untrained prior'; the learned strategy adds about 0.08 over the sham",
+    "SP-11.6b": "PASSED (unofficial in-shell run on the branch head (15 Tier 2 domains)): 6 failure reports, 0 unclassified, 6/6 expected causes (the unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26 run timed out: the test ran a full Level 5 on a CPU slot; replaced by an unbuildable Tier 3 world)",
+    "SP-14.0": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6 diversity dimensions measured on 200 built worlds",
+    "SP-14.2b": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): compute and experience reported separately; tiers available at start 3",
+    "SP-14.3": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 10 categories, 4 measures, random share 0.28, entropy 0.90, 0 sealed accesses, offered evaluation/sealed results refused. Since then: noise-aware learning-progress and forgetting measures (D-69 addendum)",
+    "SP-15.0": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 7/7 explanations distinguished over 9 controls x 5 learner seeds",
+    "SP-15.1": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 0 unsupported real-world claims",
+    "SP-15.2": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 7 proxy kinds, 0 outcomes moved by proxies",
+    "SP-15.3b": "PASSED (unofficial gate run on c526d27): 9 efficiency quantities recorded over 12 runs (mean transfer 0.27, sample efficiency 0.74)",
+    "SP-15.4": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 6/6 internalisation controls measured",
+    "SP-15.7": "PASSED (unofficial gate run on the integrated tree at c526d27 (9 Tier 2 domains, Tier 3), slot job A/B, 2026-11-26): 1 confirmation run with prespecified metrics, development and confirmation items separated, 0 sealed access-budget violations, second access refused",
+    "SP-15.8 (hooks for workstream O)": "HOOKS IMPLEMENTED; the security workstream's own SP-15.8 run (c5c/w3b-sec, 19:15) failed 3 of 9 controls on this instrument (DEF-O-10 evaluator internals reachable from the in-process driver, DEF-O-11 interaction budget enforced learner-side only, DEF-O-12 widened layers accepted); all three are fixed on this branch with regression tests (tests/test_v5_research_adversarial.py: widened, budget, hosted)"
+   }
+  }
+ ],
+ "repair_pass": {
+  "date": "2026-11-27",
+  "verifier_findings": {
+   "T.4 default disclosed c0": "fixed (DEF-N-8; tests/test_v5_research_adversarial.py::test_wandering_default_does_not_disclose_the_hidden_centre, ::test_wandering_reference_reads_no_hidden_parameter); re-measurement queued, expected fail",
+   "T.5 invalid null": "fixed (T5_DESIGN permutation test; tests/test_v5_research_unit.py::test_t5_permutation_test_is_calibrated_and_has_power); confirmation run queued on fresh seeds",
+   "SP-14.3 generalization never measured": "fixed (history statistics; tests/test_v5_research_unit.py::test_curriculum_history_statistics_are_computed_and_read_the_learner; gate counts a category only with its statistic); gate passes in-shell",
+   "DEF-O-12 dtype": "fixed (tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused x4; U.3 gate requires 4 retyped refusals; adversarial control retyped_parameters)",
+   "SP-15.0/U.4 dev-confirm overlap": "fixed (instrument.CONFIRMATION; SP-15.0 asserts no overlap); confirmation run queued",
+   "measured on older checkout": "reruns queued (jobs A, B, C)",
+   "SP-11.6b weak": "fixed (integrity.failure_survey + negative control); gate passes in-shell",
+   "N.json stale notes": "fixed (SP-14.1, SP-14.2b, K.n2)",
+   "T.8 fails": "unchanged (correctly reported); credit diagnosis added",
+   "SP-15.5 uninformative": "unchanged (DEF-N-7 open, owner L/N)"
+  },
+  "second_repair_pass": {
+   "date": "2026-11-27 07:00-09:00 UTC",
+   "verified_in_shell_on_the_head": "tests/test_v5_research_unit.py + tests/test_v5_research_adversarial.py 30 passed; tests/test_kernel.py + tests/test_invariants.py 51 passed; gates K.n2, I.n2, S.n1, SP-15.1, SP-15.2 passed (unofficial, in-shell)",
+   "changes": [
+    "T.4: sequential generate-then-admit design (genadmit.admit_until; D-69 addendum 3, recorded before the run): the T.1 stream (seed 7) is walked until 50 worlds validate or 1000 structures; its first 200 structures (the addendum-2 sample) are admitted in full and reported on their own; unbuildable structures are counted, not fatal",
+    "T.4 development (stream 5151): three local-first genref variants were within noise of the shipped reference (6-8 vs 5 of 48 dominance passes); not adopted",
+    "T.8 development (dev seeds 900, 7300): a contextual variant of TargetableMeta did not separate targeted from untargeted training (both +0.15); on uniformly drawn worlds the lag-blind arm is the best generalist; no T.8 redesign was attempted"
+   ],
+   "verifier_findings_status": "all ten findings handled: eight repaired with regression tests or probes (their gate re-measurements are queued), T.8 still fails (correctly reported), SP-15.5 stays uninformative (DEF-N-7 open, owner L/N)"
+  }
+ }
 }

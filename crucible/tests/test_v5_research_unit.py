@@ -116,6 +116,75 @@ def test_curriculum_refuses_evaluation_results_and_keeps_random_share():
         assert CU.category_of(CU.targeted_structure(w, rng)) == w
 
 
+def _stream(kind: str, n: int = 160, seed: int = 0) -> dict:
+    """Feed a curriculum `n` of its own items, scored by a synthetic learner (unit test of the measurement only:
+    acceptance runs measure real learners on generated worlds). ``frozen``: a score that depends only on the
+    item's structure category plus noise; ``forgets``: exact revisits score 0.4 below the item's first score;
+    ``memorises``: seen structures at new seeds score 0.4 above first encounters."""
+    cur = CU.Curriculum(seed=seed)
+    rng = np.random.default_rng(seed + 1)
+    base = {c: 0.2 + 0.06 * i for i, c in enumerate(CU.WEAKNESSES)}
+    first: dict = {}
+    for _ in range(n):
+        it = cur.next()
+        if "structure" not in it:
+            continue
+        sid = CU.C.structure_id(it["structure"])
+        sc = base[CU.category_of(it["structure"])] + float(rng.normal(0, 0.1))
+        if it.get("revisit_of") is not None and kind == "forgets":
+            sc = cur.items[it["revisit_of"]]["score"] - 0.4 + float(rng.normal(0, 0.05))
+        elif sid in first and it.get("revisit_of") is None and kind == "memorises":
+            sc += 0.4
+        first.setdefault(sid, sc)
+        cur.observe({"partition": "validation", "score": sc}, item=it)
+    return {"profile": cur.prof.profile(), "weakness": cur.weakness(), "stats": cur.stats()}
+
+
+def test_curriculum_history_statistics_are_computed_and_read_the_learner():
+    """SP-14.3 (verifier, wave 3b): forgetting and generalization are measured by their own statistics - the paired
+    drop from an item's first score to its exact revisit, and the gap between seen structures at new seeds and first
+    encounters - and those statistics are computed (not None) on the curriculum's own item stream. A learner that
+    does not change shows neither (revisits are drawn without regard to their first score, so regression to the
+    mean does not fake forgetting); a forgetting learner shows a drop and a memorising one a gap, and each raises
+    exactly its own category's weakness."""
+    fz = [_stream("frozen", seed=s) for s in range(4)]
+    for r in fz:
+        p = r["profile"]
+        assert p["forgetting"]["forgetting_drop"] is not None and p["forgetting"]["revisits"] >= 3
+        assert p["generalization"]["seen_unseen_gap"] is not None
+    assert np.mean([r["weakness"]["forgetting"] for r in fz]) <= 0.05
+    assert np.mean([r["weakness"]["generalization"] for r in fz]) <= 0.05
+    fg = _stream("forgets")
+    assert fg["profile"]["forgetting"]["forgetting_drop"] >= 0.25 and fg["weakness"]["forgetting"] >= 0.25
+    assert fg["weakness"]["generalization"] <= 0.1
+    mm = _stream("memorises")
+    assert mm["profile"]["generalization"]["seen_unseen_gap"] >= 0.15 and mm["weakness"]["generalization"] >= 0.15
+    assert mm["weakness"]["forgetting"] <= 0.1
+
+
+def test_t5_permutation_test_is_calibrated_and_has_power():
+    """T.5's learner-label permutation test (`curriculum_lab.permutation_pvalue`), adversarially: on null matrices
+    (a curriculum that does not read the learner - every learner's weights equally related to every truth, plus
+    category-bias columns that favour some truths whatever the learner is) the p-value is at most 0.05 in about 5%
+    of draws; with five learners (120 relabellings) and a diagonal effect it is small. Exactness: with ties in the
+    truths (two learners sharing a weakest category) the identity's sum is matched by the swap, so p >= 2/L!."""
+    from crucible.research.v5 import curriculum_lab as CL
+    rng = np.random.default_rng(5)
+    L = 5
+    ps = []
+    for _ in range(300):
+        M = rng.normal(0, 1, (L, L)) + rng.normal(0, 2, (1, L))       # truth-column bias, no learner effect
+        ps.append(CL.permutation_pvalue(M)[1])
+    ps = np.array(ps)
+    assert 0.02 <= float(np.mean(ps <= 0.05)) <= 0.09, float(np.mean(ps <= 0.05))
+    hit = np.mean([CL.permutation_pvalue(rng.normal(0, 1, (L, L)) + 2.5 * np.eye(L))[1] <= 0.05 for _ in range(100)])
+    assert hit >= 0.8, hit
+    M = np.eye(L) * 3.0
+    M[:, 1] = M[:, 0]                                                    # learners 0 and 1 share their truth
+    obs, p, n = CL.permutation_pvalue(M)
+    assert n == 120 and p >= 2 / 120 - 1e-12
+
+
 def test_proposal_safety_refuses_partition_fields_and_free_text(reg):
     v = P.validate_proposal(reg, {"topology": "chain", "split": "val"})
     assert not v["accepted"] and not v["checks"]["safety"]
@@ -123,3 +192,28 @@ def test_proposal_safety_refuses_partition_fields_and_free_text(reg):
     assert not v["accepted"]
     v = P.validate_proposal(reg, "not a structure")
     assert not v["accepted"]
+
+
+def test_sequential_admission_counts_exactly_the_prefix_whatever_the_batch():
+    """`genadmit.admit_until` (T.4's generate-then-admit design, D-69 addendum 3) counts the worlds of the stream
+    prefix up to its stop structure only: run on the same three generated structures with batch 1 and with batch 3,
+    the counted prefix, its validated count and its cumulative counts agree, and what a larger batch admitted beyond
+    the stop is reported, never counted; the stop never comes before `at_least` structures."""
+    from crucible.research.v5 import compose as C
+    from crucible.research.v5.genadmit import admit_until
+    rng = np.random.default_rng(31)
+    structs = []
+    while len(structs) < 3:
+        s = CU.random_structure(rng)
+        if C.structure_id(s) not in {C.structure_id(x) for x in structs}:
+            structs.append(s)
+    full = admit_until(structs, seeds=(0,), target=10 ** 6, batch=1)
+    assert not full["reached"] and full["structures_walked"] == 3
+    assert full["cumulative_validated"][-1] == full["validated"] == sum(w["validated"] for w in full["worlds"])
+    assert full["structures_calibrated"] == sum(full["calibrated_flags"])
+    target = full["cumulative_validated"][1]                  # reached at the second structure at the latest
+    a = admit_until(structs, seeds=(0,), target=target, batch=3, at_least=2)
+    assert a["reached"] and a["structures_walked"] == 2
+    assert a["validated"] == target and a["cumulative_validated"] == full["cumulative_validated"][:2]
+    assert a["worlds_admitted_beyond_stop"] == (1 if full["calibrated_flags"][2] else 0)
+    assert [w["checks"] for w in a["worlds"]] == [w["checks"] for w in full["worlds"][:len(a["worlds"])]]

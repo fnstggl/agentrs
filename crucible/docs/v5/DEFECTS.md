@@ -136,12 +136,10 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 ```json
 {
  "area": "A_J_substrate_civ",
- "fixed_by": "c5c/w1-kernel (D-21): World.load/replay attach the store before Module.on_load, so a fresh process rebuilds the adaptive participants' weights from checkpoint blobs that live only in the store; wave 3 (DiskMemo) and wave 3b (D-80: anchored program loads, platform cold starts folded into the job's first measurement) removed the metering nondeterminism that made the resumed process diverge after the D-20 merge (orchestrator regression on 55433e7)",
- "fixed_by": "kernel D-21 (Module.on_load runs after the store is attached), verified on civilisations (pop, pop_adaptive, pop_strategic, pop_social in the world) by c5c/w3b-civ: a NEW process loads the world from a copy of its store taken at a snapshot and re-executes the live run's recorded continuation exactly (hash, digest, seq), and a fresh process regenerates the recorded run from genesis exactly (crucible.civ.determinism, crucible.civ.longrun resume-regen); a free continuation that recomputes batched GPU inference can still part from the live run, and only through a recorded inference outcome (D-47)",
+ "fixed_by": "c5c/w1-kernel (D-21): World.load/replay attach the store before Module.on_load, so a fresh process rebuilds the adaptive participants' weights from checkpoint blobs that live only in the store; wave 3 (DiskMemo) and wave 3b (D-80: anchored program loads, platform cold starts folded into the job's first measurement) removed the metering nondeterminism that made the resumed process diverge after the D-20 merge (orchestrator regression on 55433e7); also kernel D-21 (Module.on_load runs after the store is attached), verified on civilisations (pop, pop_adaptive, pop_strategic, pop_social in the world) by c5c/w3b-civ: a NEW process loads the world from a copy of its store taken at a snapshot and re-executes the live run's recorded continuation exactly (hash, digest, seq), and a fresh process regenerates the recorded run from genesis exactly (crucible.civ.determinism, crucible.civ.longrun resume-regen); a free continuation that recomputes batched GPU inference can still part from the live run, and only through a recorded inference outcome (D-47)",
  "id": "DEF-A-5",
  "owner": "A, J",
- "regression_tests": "tests/test_v5_substrate_resume.py::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants (wave 3b, stage by stage on one CPU with the test's own spec: the resumed process ends at seq 9,717 with the hash and digest of an uninterrupted stored run in a new process, 58 of 192 inferences re-run, replay of the stored log exact with 0 inferences; the store-less reference stage alone exceeds 5 minutes on one CPU without GPU and runs in the slot queue), tests/test_v5_substrate_memo.py::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did",
- "regression_tests": "tests/test_v5_civ_determinism.py::test_exact_resume_and_regeneration_reproduce_a_civilisation, tests/test_v5_civ_determinism.py::test_resume_compare_counts_the_exact_check, tests/test_v5_civ_longrun.py",
+ "regression_tests": "tests/test_v5_substrate_resume.py::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants (wave 3b, stage by stage on one CPU with the test's own spec: the resumed process ends at seq 9,717 with the hash and digest of an uninterrupted stored run in a new process, 58 of 192 inferences re-run, replay of the stored log exact with 0 inferences; the store-less reference stage alone exceeds 5 minutes on one CPU without GPU and runs in the slot queue), tests/test_v5_substrate_memo.py::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did, tests/test_v5_civ_determinism.py::test_exact_resume_and_regeneration_reproduce_a_civilisation, tests/test_v5_civ_determinism.py::test_resume_compare_counts_the_exact_check, tests/test_v5_civ_longrun.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2403,13 +2401,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-N-1 (critical, open): Workstream N's v5 scope is essentially unimplemented: no cross-tier registry or sampler, 50/30/20 mixture, v5 
+### DEF-N-1 (critical, fixed): Workstream N's v5 scope is essentially unimplemented: no cross-tier registry or sampler, 50/30/20 mixture, v5 
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research + c5c/w3b-research: crucible.research.v5 (versioned cross-tier registry and sampler, 50/30/20 compute mixture, ten-category curriculum with random share, proposal interface, Levels 1-6, A/B/C/D comparison, controls on v5 families, fresh-process evaluator) and the N gate tests",
  "id": "DEF-N-1",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_unit.py, tests/test_v5_research_adversarial.py, tests/v5/test_gate_T.py, tests/v5/test_gate_U.py, tests/v5/test_gate_SP_14_*.py, tests/v5/test_gate_SP_15_*.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2417,18 +2417,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Workstream N's v5 scope is essentially unimplemented: no cross-tier registry or sampler, 50/30/20 mixture, v5 curriculum, proposal interface, six-level framework, A/B/C/D config or new-family positive controls; no N gate tests exist; all 25 requirements NOT_STARTED."
 }
 ```
 
-### DEF-N-2 (critical, open): The weights-only internalisation protocol is in-process and certified a learner whose checkpoint never changed
+### DEF-N-2 (critical, fixed): The weights-only internalisation protocol is in-process and certified a learner whose checkpoint never changed
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research + c5c/w3b-research: research.v5.fresh scores checkpoints in a fresh python -I child under the Landlock jail (own uid, read-only stdlib/numpy/source, canary check), loads parameters with allow_pickle=False, refuses undeclared parameters and configuration keys; a process stash gains in process and exactly 0 in the child",
  "id": "DEF-N-2",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_adversarial.py::test_fresh_child_is_jailed_and_checks_its_confinement, ::test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail, ::test_configuration_smuggling_is_refused, tests/v5/test_gate_U.py::test_U3_fresh_process_weights_only",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2436,18 +2438,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The weights-only internalisation protocol is in-process and certified a learner whose checkpoint never changed (state kept in process memory) as 'internalised', valid, with no warning (p2)."
 }
 ```
 
-### DEF-N-3 (critical, open): Comparison intervals average learner seeds away (unit 'task (mean over seeds)'); 94% false-positive rate for i
+### DEF-N-3 (critical, fixed): Comparison intervals average learner seeds away (unit 'task (mean over seeds)'); 94% false-positive rate for i
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research: research.v5.hstats.crossed_diff (learner-seed x world interval, Welch-Satterthwaite df) and null calibration on real and simulated pools; the 4.0 analysis is kept only to show its miscalibration",
  "id": "DEF-N-3",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_unit.py::test_crossed_interval_calibrated_naive_not, tests/v5/test_gate_U.py::test_U8_statistics_account_for_worlds_and_seeds",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2455,18 +2459,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Comparison intervals average learner seeds away (unit 'task (mean over seeds)'); 94% false-positive rate for identical learners under seed-level variation (p5)."
 }
 ```
 
-### DEF-N-4 (critical, open): The research instrument always runs legacy shaped reward (MechVecEnv default, no reward_mode in the protocols)
+### DEF-N-4 (critical, fixed): The research instrument always runs legacy shaped reward (MechVecEnv default, no reward_mode in the protocols)
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research: the v5 instrument builds every world through crucible.experience in its default observation_only mode; control learners take their signal from the change of their own cash balance (no reward slot, scalar reward 0.0)",
  "id": "DEF-N-4",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_adversarial.py::test_instrument_worlds_are_observation_only_and_learners_read_only_their_cash, tests/v5/test_gate_U.py::test_U4_positive_controls",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2474,18 +2480,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The research instrument always runs legacy shaped reward (MechVecEnv default, no reward_mode in the protocols); its positive controls fail or are misclassified under the mandated observation_only default (p4, p7)."
 }
 ```
 
-### DEF-N-5 (critical, open): The only adaptive curriculum (GoalSampler) moves away from measured weaknesses, has no random share, and sampl
+### DEF-N-5 (critical, fixed): The only adaptive curriculum (GoalSampler) moves away from measured weaknesses, has no random share, and sampl
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research: research.v5.curriculum (ten weakness categories, four measures, targeted generation with a 0.3 uniform random share and an entropy floor, refuses evaluation/sealed results and non-train items); the 4.0 GoalSampler is no longer a v5 curriculum",
  "id": "DEF-N-5",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_unit.py::test_curriculum_refuses_evaluation_results_and_keeps_random_share, tests/v5/test_gate_T.py::test_T5_curriculum_selection_from_measured_behaviour, ::test_T6_random_exploration_preserved, ::test_T7_evaluation_partitions_protected",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2493,18 +2501,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The only adaptive curriculum (GoalSampler) moves away from measured weaknesses, has no random share, and samples held-out test worlds labelled train (p3)."
 }
 ```
 
-### DEF-N-6 (critical, open): compose.py calibration plants a simulator shortcut (optimum at 25%/75% opposite the published default) that a 
+### DEF-N-6 (critical, fixed): compose.py calibration plants a simulator shortcut (optimum at 25%/75% opposite the published default) that a 
 
 ```json
 {
  "area": "N_research",
+ "fixed_by": "c5c/w3-research + c5c/w3b-research: compose calibration draws the interior optimum continuously in 0.15-0.85 with defaults on an independent side (n-compose/2+); fixed public rules (anti-default, quartiles, centre) stay below half the oracle's improvement in the median calibrated world (research.v5.adversarial.calibration_shortcut); the registry is frozen (read-only mappings, digest-versioned) and the sealed salt lives only in the evaluator process",
  "id": "DEF-N-6",
  "owner": "N",
+ "regression_tests": "tests/test_v5_research_adversarial.py::test_generator_has_no_fixed_rule_shortcut, tests/test_v5_research_unit.py::test_partitions_by_family_and_seed, tests/v5/test_gate_T.py::test_T7_evaluation_partitions_protected",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -2512,8 +2522,51 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/N_research.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "compose.py calibration plants a simulator shortcut (optimum at 25%/75% opposite the published default) that a fixed rule exploits for a median 0.82 of the oracle's improvement, undetected by admission (p9); v5 partitions are mutable and the sealed salt is readable by learner code (p8)."
+}
+```
+
+### DEF-N-7 (medium, open): The A/B/C/D comparison with the architecture-neutral learner is uninformative: the ReferenceLearner scores at the floor on Tier 1 evaluation worlds whatever it was trained on
+
+```json
+{
+ "area": "N_research",
+ "id": "DEF-N-7",
+ "owner": "L, N",
+ "requirements": [
+  "SP-15.5",
+  "U.1"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream N wave 3b (c5c/w3b-research): integrated gate run",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "SP-15.5 on the integrated tree (9 Tier 2 domains, Tier 3): arms A-D trained with crucible.experience.ReferenceLearner (experience and compute budgets, 3 seeds) gave identical evaluation scores to 16 digits (every difference 0.0, se 0.0); the frozen learner scores -1.0 (the floor of the normalised score) on held-out Tier 1 worlds untrained and after 600 training decisions alike (about half its tool calls are rejected). The gate's criteria (4 arms executed, 7 control kinds) pass, but the experiment cannot measure an effect of training diversity; Level 5's measured transfer is near zero for the same reason. comparison.compare now reports floor_share, arms_identical and informative, and the gate records them. Needs a neutral learner that is competent in Tier 1 lever worlds (L) or a cross-tier learner of the instrument (N)."
+}
+```
+
+### DEF-N-8 (high, fixed): The wandering-optimum generator published the hidden centre of the optimum's path as the key lever's default; T.4's validated worlds depended on it
+
+```json
+{
+ "area": "N_research",
+ "fixed_by": "c5c/w3b-research (wave 3b repair): compose._wandering draws the default uniformly over the lever range independently of c0, w and the path (n-compose/5); genref scans before tracking; regression tests tests/test_v5_research_adversarial.py::test_wandering_default_does_not_disclose_the_hidden_centre and ::test_wandering_reference_reads_no_hidden_parameter; T.4 re-measured with the sequential design of D-69 addendum 3 (the addendum-2 sample is the prefix of its stream and is reported on its own)",
+ "id": "DEF-N-8",
+ "owner": "N",
+ "regression_tests": "tests/test_v5_research_adversarial.py::test_wandering_default_does_not_disclose_the_hidden_centre, tests/test_v5_research_adversarial.py::test_wandering_reference_reads_no_hidden_parameter",
+ "requirements": [
+  "T.4"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "independent verifier of c5c/w3b-research (probe_t4.py, probe_t4b.py)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "In every wandering_optimum world compose._wandering set nd['lever']['default'] = c0, the hidden centre of the optimum's path (|default - c0| <= 9e-16 in 24/24 worlds); the scripted reference started its tracker at the default, and admission's dominance check measured gains over waiting at the centre. Mirroring only the default validated 0/20 worlds against 11/20; 49 of T.4's 54 validated worlds were wandering worlds. no_leakage cannot see a disclosed parameter that is not a literal number of the hidden state, and adversarial.calibration_shortcut tested fixed rules only."
 }
 ```
 

@@ -162,15 +162,60 @@ def test_T3_independently_varied_objectives(generated):
     assert chi2 < 3 * dof
 
 
-def test_T4_validated_generated_worlds(generated):
+# T.4 sample, fixed before the gate run (D-69 addendum): the first 200 structures of the generator stream used by
+# T.1 (alternating curriculum-targeted and uniformly random structures, seed 7), those calibrated at seed 0, each
+# at five world seeds. Every world of the sample is admitted; none is selected by its outcome.
+T4_SAMPLE = {"structures": 200, "structure_seed": 7, "world_seeds": (0, 1, 2, 3, 4)}
+# D-69 addendum 3 (fixed before the run): the stream continues past the addendum-2 sample (its first 200 structures,
+# always admitted in full and reported on their own) and stops at the first structure at which 50 worlds are validated,
+# or after 1000 structures
+T4_STREAM = {"structures": 1000, "target": 50, "prefix": T4_SAMPLE["structures"]}
+
+
+def test_T4_validated_generated_worlds():
     """Full Part 7.4 admission (`crucible.rapid.admission.seed_report`, eleven checks) of generated worlds; a world
-    (structure, seed) is validated when every check passes on it."""
-    from crucible.research.v5.genadmit import admit_generated
-    res = admit_generated([r["structure"] for r in generated], seeds=(0, 1, 2), jobs=JOBS)
-    fails = collections.Counter(c for w in res["worlds"] for c, ok in w["checks"].items() if not ok)
-    record("T.4", {"generated_worlds_validated": res["validated"], "generated_worlds_checked": len(res["worlds"]),
-                   "structures_with_a_validated_world": res["structures_validated"]},
-           notes=f"Failed checks over all worlds: {dict(fails)}")
+    (structure, seed) is validated when every check passes on it. Static generated worlds (a fixed best setting)
+    fail no_dominant_strategy by construction of that check - the best constant in hindsight is then near-optimal;
+    worlds whose optimum keeps moving (driver wandering_optimum) are the ones in which adaptation pays. Sequential
+    generate-then-admit design (`genadmit.admit_until`, D-69 addendum 3): the structure stream of T.1 (seed 7) is
+    walked in order (calibrated structures only, five world seeds each) until 50 worlds are validated or 1000
+    structures are walked; its first 200 structures are the fixed sample of D-69 addendum 2, reported on their own.
+    The validated share (the generator's yield) is reported with the count."""
+    from crucible.research.v5.genadmit import admit_until
+    structs = _structures(T4_STREAM["structures"], T4_SAMPLE["structure_seed"])
+    res = admit_until(structs, seeds=T4_SAMPLE["world_seeds"], target=T4_STREAM["target"], jobs=JOBS,
+                      at_least=T4_STREAM["prefix"])
+    by_id = {C.structure_id(s): s for s in structs}
+    worlds = res["worlds"]
+    fails = collections.Counter(c for w in worlds for c, ok in w["checks"].items() if not ok)
+    kind = collections.Counter()
+    checked = collections.Counter()
+    for w in worlds:
+        k = "wandering_optimum" if "wandering_optimum" in by_id[w["structure_id"]]["drivers"] else "other"
+        checked[k] += 1
+        kind[k] += int(w["validated"])
+    errors = sum(1 for w in worlds if w.get("error"))
+    pre = T4_STREAM["prefix"]
+    pre_ids = {C.structure_id(s) for s in structs[:pre]}
+    pre_worlds = [w for w in worlds if w["structure_id"] in pre_ids]
+    record("T.4", {"generated_worlds_validated": res["validated"], "generated_worlds_checked": len(worlds),
+                   "validated_share": res["validated"] / max(1, len(worlds)),
+                   "structures_with_a_validated_world": res["structures_validated"],
+                   "structures_walked": res["structures_walked"], "structures_admitted": res["structures_calibrated"],
+                   "structures_unbuildable": res["structures_unbuildable"],
+                   "target_reached": bool(res["reached"]), "worlds_with_admission_errors": errors,
+                   "fixed_sample_worlds_validated": sum(1 for w in pre_worlds if w["validated"]),
+                   "fixed_sample_worlds_checked": len(pre_worlds),
+                   "validated_beyond_stop_not_counted": res["validated_beyond_stop"]},
+           notes=f"Stream {T4_SAMPLE['structure_seed']}, design {T4_STREAM}, world seeds {T4_SAMPLE['world_seeds']}; "
+                 f"stopped after {res['structures_walked']} structures ({res['structures_calibrated']} calibrated); "
+                 f"validated / checked by dynamics: {({k: f'{kind[k]}/{checked[k]}' for k in checked})}; failed "
+                 f"checks over all worlds: {dict(fails)}. Fixed sample of D-69 addendum 2 (first {pre} structures): "
+                 f"{sum(1 for w in pre_worlds if w['validated'])} of {len(pre_worlds)} worlds validated. The "
+                 "no_dominant_strategy reference of wandering-optimum worlds is the scripted public scan-then-track "
+                 "reference research.v5.genref (labelled scripted); other generated worlds use "
+                 "rapid.refs_v2.adaptive. The wandering lever's public default is independent of the hidden centre "
+                 "(DEF-N-8).")
     assert res["validated"] >= 50, dict(fails)
 
 
@@ -179,12 +224,27 @@ def reference():
     return CL.reference_profile()
 
 
-def test_T5_curriculum_selection_from_measured_behaviour(reference):
-    r = CL.selection_experiment(seeds=(0, 1, 2), n_items=40, reference=reference)
-    record("T.5", {"weakness_selection_pvalue": r["p_value"], "mean_rank_of_measured_weakness": r["mean_rank"],
-                   "runs": len(r["runs"]), "categories": len(CU.WEAKNESSES)},
-           notes=f"Per run (planted, seed, measured weakest category, its rank in the curriculum weights): "
-                 f"{[(x['planted'], x['seed'], x['weakest_measured'], x['rank']) for x in r['runs']]}")
+def test_T5_curriculum_selection_from_measured_behaviour():
+    """Design `curriculum_lab.T5_DESIGN` (wave 3b repair, D-69 addendum, fixed before this run; seeds never used in
+    development): does the curriculum's targeting follow the learner it measures? Eight frozen learners; the truth
+    is each learner's paired excess regret over the reference adapter per template category on independent probe
+    worlds; the statistic is the mean Spearman correlation between a run's targeted weights and its own learner's
+    truth profile, tested against all 8! relabellings of learners to truths (a curriculum biased to some categories
+    whatever the learner does gains nothing from the relabelling null). The rank-of-weakest-category version of the
+    same test is reported as secondary."""
+    r = CL.selection_experiment_v2(CL.T5_DESIGN, jobs=JOBS)
+    record("T.5", {"weakness_selection_pvalue": r["p_value"], "mean_spearman_own_learner": r["mean_spearman"],
+                   "mean_spearman_other_learners": r["mean_spearman_other_learners"],
+                   "rank_test_pvalue": r["rank_p_value"], "mean_rank_of_measured_weakness": r["mean_rank_of_weakest"],
+                   "mean_rank_of_other_learners_weakness": r["mean_rank_of_other_learners_weakest"],
+                   "runs": len(r["runs"]), "learners": len(r["design"]["learners"]),
+                   "distinct_weakest_categories": r["distinct_weakest_categories"],
+                   "categories_compared": len(r["design"]["categories"]), "permutations": r["permutations"]},
+           notes=f"Design {r['design']}. Measured weakest category per learner {r['weakest']}. Per run (learner, "
+                 f"seed, Spearman with own truth, rank of own weakest among 8): "
+                 f"{[(x['learner'], x['seed'], round(x['spearman'], 3), x['rank_of_weakest']) for x in r['runs']]}. "
+                 f"Truth profiles {({k: {c: round(v, 3) for c, v in t.items()} for k, t in r['truth'].items()})}. "
+                 "Forgetting and generalization are excluded: a frozen learner has no truth there.")
     assert r["p_value"] <= 0.05
 
 
@@ -245,10 +305,18 @@ def test_T7_evaluation_partitions_protected(tmp_path):
 
 
 def test_T8_generated_worlds_target_distinct_weaknesses(reference):
-    r = CL.targeted_training_experiment(seeds=(0, 1, 2), reference=reference)
+    """Design `curriculum_lab.T8_DESIGN` (fixed before this run, D-69 addendum): four planted weaknesses x five
+    learner seeds; each pair trains two identical `TargetableMeta` learners for the same number of episodes on worlds
+    generated for the curriculum's measured target or on uniformly drawn worlds, and compares their improvement on
+    held-out probes of the target (common random numbers)."""
+    r = CL.targeted_training_experiment(reference=reference, jobs=JOBS)
     record("T.8", {"targeted_weakness_improvement_pvalue": r["p_value"], "mean_improvement_difference":
-                   r["mean_difference"], "distinct_targeted_weaknesses": len(r["targets"]), "pairs": len(r["pairs"])},
-           notes=f"Pairs (planted, seed, target, improvement targeted / untargeted): "
-                 f"{[(x['planted'], x['seed'], x['target'], round(x['targeted'], 3), round(x['untargeted'], 3)) for x in r['pairs']]}")
+                   r["mean_difference"], "distinct_targeted_weaknesses": len(r["targets"]), "pairs": len(r["pairs"]),
+                   "pairs_targeted_better": sum(1 for x in r["pairs"] if x["difference"] > 0),
+                   "pairs_untargeted_better": sum(1 for x in r["pairs"] if x["difference"] < 0)},
+           notes=f"Design {r['design']}; pairs (planted, seed, target, improvement targeted / untargeted, arm after "
+                 f"training targeted / untargeted): "
+                 f"{[(x['planted'], x['seed'], x['target'], round(x['targeted'], 3), round(x['untargeted'], 3), x['arm_after']) for x in r['pairs']]}. "
+                 "Learners are scripted strategy bandits over within-episode search strategies (controls).")
     assert r["p_value"] <= 0.05
     assert len(r["targets"]) >= 3

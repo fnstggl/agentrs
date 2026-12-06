@@ -72,7 +72,12 @@ CONTROLS = {
     # it practised; that is part of its known capability, not an error of the instrument (corrected after the
     # 2026-11-26 development run, which labelled it so)
     "transfer": (("transferable_efficiency",), ("persistent_state", "pretrained_competence", "context_adaptation")),
-    "transfer_sham": ((), ("transferable_efficiency", "memorisation", "persistent_state", "pretrained_competence")),
+    # the sham is the transfer control credited with noise: it keeps the same per-task search states, so it too
+    # retains world-specific settings (a random walk from the published defaults, clipped at the range ends, drifts
+    # inward); whether that helps on seen worlds is a property of the worlds' geometry, not something it learned, so
+    # no claim about memorisation was ever established for it - it is the known negative for transfer (corrected
+    # after the 2026-11-26 wave-3b development battery, seed 0: seen-world advantage 0.19, interval low -0.13)
+    "transfer_sham": ((), ("transferable_efficiency", "persistent_state", "pretrained_competence")),
 }
 KIND_OF = {"hold": "cannot_learn", "adapter": "within_episode_only", "memoriser": "memorises_trajectories",
            "weights": "updates_weights", "transfer": "genuine_transfer"}
@@ -86,9 +91,11 @@ class Design:
     seeds: tuple[int, ...] = (0, 1, 2, 3, 4)
     train_tasks: int = 24
     repeats: int = 3
-    eval_seeds: tuple[int, ...] = (1_000_101, 1_000_102, 1_000_103, 1_000_104)
-    transfer_seeds: tuple[int, ...] = (1_000_201, 1_000_202)
-    repeat_probe: int = 12
+    # ten unfamiliar worlds per family, every training world probed again, four held-out tasks per transfer family:
+    # with 4 / 12 / 2 the crossed intervals of real effects (0.13 - 0.49) still reached below zero (2026-11-26 run)
+    eval_seeds: tuple[int, ...] = tuple(range(1_000_101, 1_000_111))
+    transfer_seeds: tuple[int, ...] = (1_000_201, 1_000_202, 1_000_203, 1_000_204)
+    repeat_probe: int = 24
     transfer_budgets: tuple[int, ...] = (0, 1, 2, 4, 8, 16)
     q: float = 0.3
     pretrain_tasks: int = 48
@@ -161,7 +168,7 @@ def establish_transfer(registry: Registry, train: Sequence[str], candidates: Seq
     out = {}
     for f in candidates:
         g = []
-        for s in ESTABLISH_SEEDS[:2]:
+        for s in ESTABLISH_SEEDS:
             T.clear_memory()
             a = CV.practice_curve(registry, {"entry": f, "seed": s}, T, budgets=budgets, rng=rng)["auc"]
             u = CV.practice_curve(registry, {"entry": f, "seed": s}, LR.make("transfer", 998), budgets=budgets,
@@ -172,17 +179,85 @@ def establish_transfer(registry: Registry, train: Sequence[str], candidates: Seq
     return out
 
 
+def public_face(registry: Registry, family: str) -> np.ndarray:
+    """The brief vector a learner is given for `family` (episodes.brief_vector of its public text, establishment seed)."""
+    from .episodes import LeverInterface
+    env = build_env(registry[family], ESTABLISH_SEEDS[0], {}, {"mode": "assigned"})
+    return np.asarray(LeverInterface(env, env.agents()[0]).context()["brief_vec"], dtype=float)
+
+
+def establish_mixed(registry: Registry, families: Sequence[str], *, train_tasks: int = 24, repeats: int = 3,
+                    learner_seeds: Sequence[int] = (0, 1)) -> dict:
+    """The weights learner's capability in the battery's own regime: trained on `families` interleaved
+    (`train_tasks` worlds on establishment-only training seeds, `repeats` episodes each), then scored frozen on the
+    establishment seeds of every family (no protocol uses those seeds). Per family: mean gain over learner seeds
+    and establishment seeds. Single-family establishment alone overstated it: families whose public faces are
+    nearly identical but whose optima differ cannot all be learned by one network (2026-11-26 diagnosis). Cached."""
+    import json
+    fams = list(families)
+    path = _cache_path("establish_mixed", [fams, train_tasks, repeats, list(learner_seeds)])
+    if os.path.exists(path):
+        return json.load(open(path))
+    gains: dict[str, list[float]] = {f: [] for f in fams}
+    for ls in learner_seeds:
+        rng = np.random.default_rng(31 + ls)
+        w = LR.make("weights", 50 + ls)
+        base = {f: [score_episode(registry, f, s, w, learn=False, rng=rng)["score"] for s in ESTABLISH_SEEDS]
+                for f in fams}
+        for i in range(train_tasks):
+            f = fams[i % len(fams)]
+            for _ in range(repeats):
+                run_episode(build_env(registry[f], 710_000 + 1000 * ls + i, {}, {"mode": "assigned"}), w, learn=True,
+                            rng=rng, verify=False)
+        w.frozen = True
+        for f in fams:
+            after = [score_episode(registry, f, s, w, learn=False, rng=rng)["score"] for s in ESTABLISH_SEEDS]
+            gains[f] += [a - b for a, b in zip(after, base[f])]
+    out = {f: {"weights_gain": float(np.mean(g)), "gains": g} for f, g in gains.items()}
+    json.dump(out, open(path, "w"))
+    return out
+
+
+FACE_DISTINCT = 0.9          # maximum cosine between the public faces (brief vectors) of two training families
+
+
 def default_design(registry: Registry | None = None, *, n_train: int = 6, n_transfer: int = 4, **kw) -> Design:
-    """Families on which the controls' capabilities were established independently (`establish`): training and
-    unfamiliar-world families are the `n_train` families with the largest established gains of both the adapter
-    and the weights learner (each at least `ESTABLISH_MIN`); transfer families are the `n_transfer` other families
-    with the largest established transfer gain. All items are validation-partition items."""
+    """Families on which the controls' capabilities were established independently, on seeds no protocol uses:
+
+    1. single-family establishment (`establish`): the adapter's and the weights learner's gains, each at least
+       `ESTABLISH_MIN`; candidates ranked by the smaller of the two;
+    2. public faces distinct (`FACE_DISTINCT`): a candidate whose brief vector is nearly that of a family already
+       taken is skipped - a learner conditioned on what it is shown cannot tell such families apart;
+    3. mixed-regime establishment (`establish_mixed`): the chosen set is trained together as in the battery; a
+       family whose established gain there is below `ESTABLISH_MIN` is replaced by the next candidate (at most
+       three rounds).
+
+    Transfer families are the `n_transfer` other families with the largest established transfer gain
+    (`establish_transfer`, at least `ESTABLISH_MIN`). All measured items are validation-partition items."""
     reg = registry or build_registry()
     est = establish(reg)
-    ok = sorted((f for f, v in est.items() if v["adapter_gain"] >= ESTABLISH_MIN and
-                 v["weights_gain"] >= ESTABLISH_MIN), key=lambda f: -min(est[f]["adapter_gain"],
-                                                                         est[f]["weights_gain"]))
-    train = tuple(sorted(ok[:n_train]))
+    ranked = sorted((f for f, v in est.items() if v["adapter_gain"] >= ESTABLISH_MIN and
+                     v["weights_gain"] >= ESTABLISH_MIN), key=lambda f: -min(est[f]["adapter_gain"],
+                                                                             est[f]["weights_gain"]))
+    faces = {f: public_face(reg, f) for f in ranked}
+
+    def cos(a, b):
+        na, nb = np.linalg.norm(faces[a]), np.linalg.norm(faces[b])
+        return float(faces[a] @ faces[b] / (na * nb)) if na > 0 and nb > 0 else 0.0
+    distinct: list[str] = []
+    for f in ranked:
+        if all(cos(f, g) < FACE_DISTINCT for g in distinct):
+            distinct.append(f)
+    train = distinct[:n_train]
+    pool = distinct[n_train:]
+    for _ in range(3):
+        mixed = establish_mixed(reg, sorted(train))
+        bad = [f for f in train if mixed[f]["weights_gain"] < ESTABLISH_MIN]
+        if not bad or not pool:
+            break
+        train = [f for f in train if f not in bad] + pool[:len(bad)]
+        pool = pool[len(bad):]
+    train = tuple(sorted(train))
     rest = [f for f in est if f not in train]
     tr = establish_transfer(reg, train, rest)
     tf = sorted((f for f in rest if tr[f]["transfer_gain"] >= ESTABLISH_MIN), key=lambda f: -tr[f]["transfer_gain"])
@@ -270,9 +345,16 @@ def hold_baseline(d: Design) -> np.ndarray:
     return _scores(reg, LR.make("hold", 0), W1, np.random.default_rng(0))
 
 
+# Labels are decided at a Bonferroni level across the seven explanations, so the family-wise rate of a false label
+# per control is at most 5%: at the plain 95% level a noisy null explanation got a label in about 2.5% of simulated
+# batteries (5 seeds x 24-50 worlds, seed sd 0.1-0.2, world sd 0.5-0.6), i.e. a run with ~8 noisy null pairs would
+# mislabel some control about one time in six (decided before the wave-3b confirmation run)
+LABEL_LEVEL = 1.0 - 0.05 / len(EXPLANATIONS)
+
+
 def _one(X: np.ndarray) -> dict:
-    """Crossed one-sample test of a [seed, world] matrix of differences against 0."""
-    return HS.crossed_diff(np.zeros_like(X), X)
+    """Crossed one-sample test of a [seed, world] matrix of differences against 0 (interval at `LABEL_LEVEL`)."""
+    return HS.crossed_diff(np.zeros_like(X), X, level=LABEL_LEVEL)
 
 
 def _label(res: Mapping, effect: float) -> bool:
@@ -292,7 +374,7 @@ def classify(runs: Sequence[Mapping], hold: np.ndarray, d: Design) -> dict:
     est = rg["estimate"] - ng["estimate"]
     se = float(np.hypot(rg["se"], ng["se"]))
     df = min(rg["df"], ng["df"])
-    q = HS._t_quantile(0.975, df)
+    q = HS._t_quantile(1 - (1 - LABEL_LEVEL) / 2, df)
     stats["memorisation"] = {"estimate": est, "se": se, "lo": est - q * se, "hi": est + q * se, "df": df,
                              "seeds": rg["seeds"], "rep_gain": rg, "new_gain": ng}
     stats["persistent_state"] = _one(A("in_process", 0) - A("weights_only", 0))
@@ -302,7 +384,7 @@ def classify(runs: Sequence[Mapping], hold: np.ndarray, d: Design) -> dict:
                                                                                    A("untrained", 1)))
     Tu = np.array([[c["auc"] for c in r["transfer_untrained"]] for r in runs])
     Tt = np.array([[c["auc"] for c in r["transfer_trained"]] for r in runs])
-    tr = HS.crossed_diff(Tu, Tt, paired_seeds=True)
+    tr = HS.crossed_diff(Tu, Tt, paired_seeds=True, level=LABEL_LEVEL)
     unt = [dict(c, task=f"{c['entry']}:{c['seed']}", learner_seed=r["seed"]) for r in runs
            for c in r["transfer_untrained"]]
     exp = [dict(c, task=f"{c['entry']}:{c['seed']}", learner_seed=r["seed"]) for r in runs
@@ -357,13 +439,26 @@ def run_controls(archs: Sequence[str], d: Design, *, jobs: int = 1, workdir: str
     return {"design": d.to_json(), "controls": out, "effects": dict(EFFECTS)}
 
 
-def controls_result(archs: Sequence[str] = tuple(CONTROLS), *, seeds: Sequence[int] = (0, 1, 2, 3, 4),
-                    jobs: int | None = None) -> dict:
-    """`run_controls` on the default design (established families), cached on disk by source digest, design and
-    controls, so the gate files that read the same confirmation run (U.3, U.4, SP-15.0, SP-15.4, SP-15.6) share
-    one execution. `jobs` defaults to $CRUCIBLE_RESEARCH_JOBS (run through the slot scheduler)."""
+# Confirmation seeds (wave 3b repair, D-69 addendum 2): the development batteries (learner seeds 0 and 1 on the
+# default seeds) informed the transfer_sham specification and LABEL_LEVEL, so the confirmation run uses learner seeds,
+# training-world seeds, unfamiliar-world seeds and transfer-task seeds that no development run used. Family selection
+# (`default_design`) uses only the establishment seeds, which no battery uses.
+CONFIRMATION = {"seeds": (10, 11, 12, 13, 14), "world_seed0": 3300,
+                "eval_seeds": tuple(range(1_003_101, 1_003_111)),
+                "transfer_seeds": (1_003_201, 1_003_202, 1_003_203, 1_003_204)}
+
+
+def controls_result(archs: Sequence[str] = tuple(CONTROLS), *, seeds: Sequence[int] | None = None,
+                    jobs: int | None = None, confirmation: bool = True) -> dict:
+    """`run_controls` on the default design (established families) at the confirmation seeds (`CONFIRMATION`;
+    `confirmation=False`: the development seeds), cached on disk by source digest, design and controls, so the gate
+    files that read the same confirmation run (U.3, U.4, SP-15.0, SP-15.4, SP-15.6) share one execution. `jobs`
+    defaults to $CRUCIBLE_RESEARCH_JOBS (run through the slot scheduler)."""
     import json
-    d = default_design(seeds=tuple(seeds))
+    kw = dict(CONFIRMATION) if confirmation else {}
+    if seeds is not None:
+        kw["seeds"] = tuple(seeds)
+    d = default_design(**{k: tuple(v) if isinstance(v, (list, tuple)) else v for k, v in kw.items()})
     path = _cache_path("controls", [d.to_json(), list(archs)])
     if os.path.exists(path):
         res = json.load(open(path))
