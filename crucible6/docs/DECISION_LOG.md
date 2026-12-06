@@ -120,3 +120,14 @@ Pilots: neither plain PPO nor PPO+RND acquired net chemical energy or survived b
 (Track D ceiling with hidden params: large gains). Before registering costly learning experiments, a learnability
 ladder (curriculum levels selected by structural properties only) separates learner limitation from environmental
 learnability defects; the highest level where learning succeeds in pilots becomes the positive control (L1-C).
+
+## D6-19 Functional artifacts; construction affordance of generated worlds (2026-12-06)
+F-1: an artifact (a bonded component, contract v2 6.1) is FUNCTIONAL iff the EXCISE probe (its matter removed, the
+removed energy booked to the probe sink) changes O1-O3 within the registered horizon while the null removal and a
+matched placebo do not; it is additionally BOND-FUNCTIONAL iff the UNBOND probe also does. (With contact conduction
+an unbonded line can still conduct, so unbonding alone under-detects function.) E3/E4/E5 are registered on designed
+worlds (Track D, engineering scope). F-2: in generated v2 worlds ambient sunlit heat (~64-190) exceeds every
+reaction's activation (<= 64), so excitation-gated chemistry rarely matters and only 2 of 8 generated worlds admitted
+a functional construction in pilots. Calibration target for the v2 generator (E5g, required before L5): >= 50% of
+admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D
+construction under the excise probe.
