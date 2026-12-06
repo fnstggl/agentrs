@@ -294,3 +294,12 @@ digests are committed before a seal is minted; SHA256SUMS is written after the f
 redirected into a scored output directory; (c) budget deviations are recorded: L1-C ran 3,060 updates per seed
 (50,135,040 agent-steps) vs the registry's 3,052 (+0.27%, identical for every seed, from rounding to whole updates).
 
+## D6-34 E7/v3 and E11/v4.1 registered; residual learner-to-learner timing channels (2026-12-06)
+E7/v3 (C7 scheduling fix, fresh seeds) and E11/v4.1 (C4' covert channels, C14'', C15) are registered before any of their
+evidence runs. Residual timing channels measured by WS-O (page-cache read timing >= 2,000 bit/s, global pid counter
+~200-250 bit/s, shared-core CPU contention 55-207 bit/s) are ACCEPTED as recorded residuals for Track A learners (our
+code, whose only outputs are actions through the environment API, cannot use them) under two conditions: (1) every
+multi-learner experiment pins learners to disjoint cores (measured ~2 bit/s); (2) any experiment with untrusted or
+code-generating learners must close the page-cache channel with separate learner trees (~650 MB disk per learner) and
+re-evaluate the pid channel before it runs. C6-ISO-9 (learner chroot base hard-linked to the host's Python) fixed.
+
