@@ -255,3 +255,12 @@ fail (168.1 vs 300). L1 stays IN_REVIEW: an independent reviewer judges the resu
 The result is reported as "elementary control of resource intake under a declared resource signal on curriculum
 level 0", not as survival competence and not as observation-only learning.
 
+## D6-30 M3 learning runs use the families on a v2-off base (2026-12-06)
+gen.families defines F1/F2 on a v1 base; jaxb implements v3 only on a v2 base (bit-equal to ref v3 there), and the
+reference backend is too slow for RL. Ruling: M3 learning experiments run the families with
+M2Config(bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False) ("v2-off
+base"). Same seed -> identical generated world; dynamics equal the v1 base for v1 action ids except L14 (most-specific
+REACT, the current contract rule). The 14 extra v2 action ids (which fail with the layers off) and the extra zero
+observation channels stay (no masking); controls use the same spaces. Registrations pin the exact WorldConfig JSON and
+spec hash. jaxb v3 on a v1 base is deferred (low priority, WS-M).
+
