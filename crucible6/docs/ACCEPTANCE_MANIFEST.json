@@ -212,14 +212,14 @@
    "kind": "engineering",
    "requirement": "The resulting construction changes downstream world behavior.",
    "planned_milestone": "M2",
-   "status": "FAILED",
+   "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
-    "document": "crucible6/docs/status/F.json section \"E5/v2\"",
-    "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
-    "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
-    "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
-    "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+    "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+    "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+    "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+    "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+    "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+    "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
    },
    "criteria_history": [
     {
@@ -269,6 +269,18 @@
       "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
      },
      "note": "E5/v2 evidence run FAILED E5v2.7; status FAILED pending a new registered version"
+    },
+    {
+     "at": "2026-12-06T06:47:06+00:00",
+     "criteria": {
+      "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+      "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+      "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+      "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+      "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+      "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+     },
+     "note": "E5/v3 registered by the lead before any E5/v3 evidence run, after E5/v2 FAILED (D6-21)"
     }
    ],
    "evidence": [
