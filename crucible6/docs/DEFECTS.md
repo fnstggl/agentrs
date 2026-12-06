@@ -224,7 +224,7 @@ evidence, fix commit and regression test when fixed.
   messages within a world are correlated: p-values are anti-conservative (p < 0.05 seen in no-channel runs). The null
   must permute at the world (cluster) level. Owner: WS-N (evalx.comm) with WS-EL (L3 entry).
 
-### C6-TEST-2 (low, open): CPU-confinement tests need >= 8 cores in the caller's affinity set
+### C6-TEST-2 (low, FIXED c6/iso8 1f8ed371c: tests skip with a reason below 8 CPUs): CPU-confinement tests need >= 8 cores in the caller's affinity set
 * tests/test_iso_cpu.py::test_cpu_confinement_and_its_positive_control and test_iso_e11 C15 fail on a 4-core run
   (no target CPU outside the pinned subset) and pass on 8 cores. They should skip with a reason below 8 cores. Owner: WS-O.
 

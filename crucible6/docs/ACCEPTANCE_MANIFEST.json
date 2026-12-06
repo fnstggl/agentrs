@@ -798,6 +798,12 @@
      "raw": "/workspace/crucible6-work/e11v41-evidence/87e049e28/ (SHA256SUMS sha256 bdf21bebabea9a28b32f954caf4d0f35db6624a116f1a3132f044c60d0953cf3; archive e11v41-raw-87e049e28.tar.zst sha256 99a3150a99489c0862ea4bca03f70b98b6a81be81cacb646c52e95404f4150b2); reviewer /workspace/crucible6-work/e11v41-review/ (SHA256SUMS top 0211ff80...)",
      "commit": "87e049e28",
      "verdict": "ACCEPT (reviewer): all 15 criteria reproduce; adversarial disk/CPU/cross-learner attempts beyond the registered probes refused"
+    },
+    {
+     "record": "crucible6/evidence/E11.json + docs/status/O.json 'E11/v5 evidence' (c6/iso7 e12ab53a4, merged 4c40b1186)",
+     "raw": "/workspace/crucible6-work/e11v5-evidence/38b04c84d/ (SHA256SUMS sha256 eb43e9a58ed175817cc6f7234ee9e0bffd1a55dfd2be70618a7a4697b181bbb8; archive e11v5-raw-38b04c84d.tar.zst sha256 8652ef1f595b0caf4ff97656328ee8d89655cbbb13a8ae79857ddc8d8d14b541)",
+     "commit": "38b04c84d (dedicated detached worktree)",
+     "verdict": "PASS 18/18 (WS-O), IN_REVIEW"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -812,7 +818,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v4.1 PASSED (WS-O evidence + independent fresh-clone re-execution and adversarial review, ACCEPT). Scope and GATING PRECONDITIONS (D6-34, D6-37): residual timing channels between learners remain (page-cache ~1,000 bit/s, pid counter ~150, CPU same-core ~60, disjoint cores <= 5). This acceptance does NOT cover, and these experiment classes must not run under it: (1) untrusted or code-generating learners (need separate learner trees and a pid-channel re-evaluation); (2) two or more learners in a sender/receiver or collusion setup where a covert channel would confound the result, unless learners run on disjoint cores and separate trees; (3) any claim of inter-learner confidentiality under a shared core or tree. Measured cost: ~8% steady-state throughput (seccomp) for isolated Track A learners.",
+   "status_note": "E11/v4.1 PASSED (WS-O evidence + independent fresh-clone re-execution and adversarial review, ACCEPT). Scope and GATING PRECONDITIONS (D6-34, D6-37): residual timing channels between learners remain (page-cache ~1,000 bit/s, pid counter ~150, CPU same-core ~60, disjoint cores <= 5). This acceptance does NOT cover, and these experiment classes must not run under it: (1) untrusted or code-generating learners (need separate learner trees and a pid-channel re-evaluation); (2) two or more learners in a sender/receiver or collusion setup where a covert channel would confound the result, unless learners run on disjoint cores and separate trees; (3) any claim of inter-learner confidentiality under a shared core or tree. Measured cost: ~8% steady-state throughput (seccomp) for isolated Track A learners. | E11/v5 evidence: all 18 pass (WS-O, 38b04c84d), independent review pending.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
