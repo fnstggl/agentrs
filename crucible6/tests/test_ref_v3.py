@@ -10,7 +10,7 @@ from crucible6.config import M2Config, WorldConfig
 from crucible6.gen import schema3
 from crucible6.gen.handmade import set_bond, tiny_config, tiny_params, tiny_state
 from crucible6.gen.schema3 import M3Config, SensorProfile, WorldConfigV3, emit_control
-from crucible6.ref.step3 import bresenham, delivery
+from crucible6.ref.step3 import bresenham, delivery, inbox, reach, step_v3
 from crucible6.schema import A_WAIT, TERRAIN_ROCK
 
 COMP = [[1, 0], [0, 1]]
@@ -193,6 +193,79 @@ def test_pooled_push_off_grid_front_does_not_wrap(tick):
     assert np.array_equal(s1["cell_matter"], s0["cell_matter"])
     assert s1["agent_energy"].tolist() == [1000 - cfg.basal_cost - cfg.m2.push_cost] * 2
     check(cfg, p, s0, s1)
+
+
+# ------------------------------------------------------------------ receiver-side delivery filters (8.3 controls)
+def test_inbox_and_receiver_side_delivery_filters():
+    from crucible6.evalx.comm.controls import OnlineControl
+    cfg = WorldConfigV3(height=12, width=12, n_agents=4, m2=M2Config(law_conditions=False), m3=M3Config(comm_range=4))
+    A, B = cfg.n_agents, schema3.bandwidth(cfg)
+    p = gen.generate(cfg, 3)
+    s = gen.initial_state(cfg, p, 3)
+    r = np.random.default_rng(3)
+    delay = OnlineControl("C4", k=1)
+    prev, n_heard, n_reach_silent = None, 0, 0
+    for t in range(60):
+        a = r.integers(0, schema3.n_actions(cfg), A).astype(np.int32)
+        u = np.where(r.random((A, B)) < 0.5, r.integers(1, cfg.n_symbols + 1, (A, B)), 0).astype(np.int32)
+        s, ev = ref.step(cfg, p, s, a, utter=u)
+        snapshot = {k: np.array(v, copy=True) for k, v in s.items()}
+        heard, rch = delivery(cfg, p, s), reach(cfg, p, s)
+        box = inbox(cfg, p, s)                                         # [receiver, sender, B]
+        assert np.array_equal(box.any(axis=2).T, heard) and np.array_equal(ev["heard_count"], heard.sum(axis=0))
+        for i, j in zip(*np.nonzero(heard)):
+            assert np.array_equal(box[j, i], s["agent_utter"][i])
+        n_heard += int(heard.sum())
+        assert not inbox(cfg, p, s, np.zeros_like).any()               # C1: silence
+        ones = inbox(cfg, p, s, lambda sent: np.ones_like(sent))       # a filter can make silent senders audible,
+        assert np.array_equal(ones.any(axis=2).T, rch)                 # but never changes who is within reach
+        n_reach_silent += int((rch & ~heard).sum())
+        late = inbox(cfg, p, s, lambda sent: delay.deliver(0, t, sent))   # C4: last tick's frames, today's reach
+        want = np.zeros((A, A, B), np.int32) if prev is None else np.where(rch.T[:, :, None], prev, 0)
+        assert np.array_equal(late, want)
+        per = inbox(cfg, p, s, lambda sent: np.broadcast_to(sent, (A, A, B)) * (np.arange(A) == 0)[:, None, None])
+        assert not per[1:].any() and np.array_equal(per[0], box[0])     # per-receiver filter [receiver, sender, B]
+        for k in snapshot:
+            assert np.array_equal(snapshot[k], s[k]), k                # the world state is untouched
+        prev = s["agent_utter"].copy()
+    assert n_heard > 20 and n_reach_silent > 20
+    with pytest.raises(ValueError):
+        inbox(cfg, p, s, lambda sent: sent[:, :1])
+    with pytest.raises(ValueError):
+        inbox(cfg, p, s, lambda sent: sent + cfg.n_symbols + 1)
+
+
+def test_environment_free_counterfactual_isolates_the_utterance_cost():
+    """E7.C1-style silent-speaker re-run: with step 6 skipped (diagnostic flag), the only differences are the
+    speaker's energy / last_denergy (-c), the heat at its post-action cell (+c) and the utterance fields."""
+    cfg = WorldConfigV3(height=14, width=14, n_agents=5, m2=M2Config(), m3=M3Config(comm_range=-1))
+    A, B = cfg.n_agents, schema3.bandwidth(cfg)
+    p = gen.generate(cfg, 4)
+    s = gen.initial_state(cfg, p, 4)
+    r = np.random.default_rng(4)
+    checked = 0
+    for t in range(40):
+        a = r.integers(0, schema3.n_actions(cfg), A).astype(np.int32)
+        u = np.where(r.random((A, B)) < 0.5, r.integers(1, cfg.n_symbols + 1, (A, B)), 0).astype(np.int32)
+        s1, _ = step_v3(cfg, p, s, a, utter=u, environment=False)
+        check(cfg, p, s, s1)
+        for i in np.flatnonzero((s["agent_alive"] == 1) & (u > 0).any(axis=1)):
+            u2 = u.copy()
+            u2[i] = 0
+            s2, _ = step_v3(cfg, p, s, a, utter=u2, environment=False)
+            if not s1["agent_utter"][i].any() or s1["agent_alive"][i] != s2["agent_alive"][i]:
+                continue                                                 # unaffordable, or paid its last energy
+            c = int((u[i] > 0).sum()) * cfg.m3.utter_cost
+            y, x = s1["agent_pos"][i]
+            de = s2["agent_energy"].astype(np.int64) - s1["agent_energy"]
+            dh = s1["cell_heat"].astype(np.int64) - s2["cell_heat"]
+            assert de[i] == c and np.count_nonzero(de) == 1 and dh[y, x] == c and np.count_nonzero(dh) == 1
+            for k in s1:
+                if k not in ("agent_energy", "agent_last_denergy", "cell_heat", "agent_utter"):
+                    assert np.array_equal(s1[k], s2[k]), k
+            checked += 1
+        s, _ = ref.step(cfg, p, s, a, utter=u)
+    assert checked > 50
 
 
 # ------------------------------------------------------------------ respawn (3.9, M7)

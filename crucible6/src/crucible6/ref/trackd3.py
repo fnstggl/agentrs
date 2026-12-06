@@ -2,7 +2,7 @@
 M3 prototypes (docs/research/M3_PROTOTYPES/asymmetry.py): scout / forager (private location), expert / novice
 (private law knowledge, assay body), AND-gated pair (joint action through a v2 AND circuit). Communication is the
 v3 parallel channel of ``ref.step`` (utterance cost after the action, range, line of sight, profiles) and delivery
-is ``ref.step3.delivery`` of the end-of-tick state; scripts read ONLY ``perceive`` (their own profile) plus the
+is ``ref.step3.inbox`` of the end-of-tick state; scripts read ONLY ``perceive`` (their own profile) plus the
 messages delivered to them. Conditions: intact, ablated (receivers get silence; senders still choose and pay).
 Track D shows the world rewards communication; it is never evidence that a learner discovers it.
 """
@@ -20,7 +20,7 @@ from ..gen.schema3 import M3Config, SensorProfile
 from ..schema import DIRS, TERRAIN_ROCK
 from .invariants import invariants
 from .step import step
-from .step3 import delivery
+from .step3 import inbox
 
 N_, E_, S_, W_ = 0, 1, 2, 3
 WAIT, MOVE = schema.A_WAIT, schema.A_MOVE
@@ -36,9 +36,11 @@ def assay(params, m) -> int:
 
 
 class World3:
-    """A reference-v3 run with per-tick invariants, an inbox per agent and a delivery condition."""
+    """A reference-v3 run with per-tick invariants, an inbox per agent and a delivery condition: "intact",
+    "ablated" (receivers get silence) or a receiver-side filter ``f(tick, sent[A, B]) -> [A, B] | [A, A, B]``
+    (``ref.step3.inbox``; e.g. an evalx.comm.controls.OnlineControl bound to an episode)."""
 
-    def __init__(self, cfg, params, state, condition: str = "intact"):
+    def __init__(self, cfg, params, state, condition="intact"):
         self.cfg, self.P, self.st = cfg, params, state
         self.s0 = copy.deepcopy(state)
         self.condition = condition
@@ -57,13 +59,12 @@ class World3:
         self.comm_energy += (sent > 0).sum(axis=1) * cfg.m3.utter_cost
         self.sent.append(sent.copy())
         self.st = s1
-        heard = delivery(cfg, self.P, s1)
-        self.inbox = {j: [] for j in range(cfg.n_agents)}
-        if self.condition != "ablated":
-            for i in range(cfg.n_agents):
-                for j in range(cfg.n_agents):
-                    if heard[i, j]:
-                        self.inbox[j].append((i, tuple(int(v) for v in s1["agent_utter"][i])))
+        t = int(s1["tick"]) - 1
+        filt = (None if self.condition == "intact" else np.zeros_like if self.condition == "ablated" else
+                (lambda sent: self.condition(t, sent)))
+        box = inbox(cfg, self.P, s1, filt)                       # [receiver, sender, B]
+        self.inbox = {j: [(i, tuple(int(v) for v in box[j, i])) for i in range(cfg.n_agents) if box[j, i].any()]
+                      for j in range(cfg.n_agents)}
         return ev
 
     def perceive(self, i):
@@ -424,10 +425,17 @@ FAMILIES = {"scout_forager": (build_scout_forager, 150), "expert_novice": (build
             "and_pair": (build_and_pair, 100)}
 
 
-def run_episode(name: str, seed: int, condition: str = "intact") -> dict:
+def run_episode(name: str, seed: int, condition="intact", episode: int = 0) -> dict:
+    """condition: "intact", "ablated", or a delivery control with ``deliver(episode, tick, sent[A, B])`` (e.g.
+    evalx.comm.controls.OnlineControl; ``episode`` indexes its C0 streams)."""
     build, T = FAMILIES[name]
     cfg, P, st, meta = build(seed)
-    w = World3(cfg, P, st, condition)
+    if hasattr(condition, "deliver"):
+        ctl = condition
+        w = World3(cfg, P, st, lambda t, sent: ctl.deliver(episode, t, sent))
+        condition = getattr(ctl, "cond", "filter")
+    else:
+        w = World3(cfg, P, st, condition)
     if name == "scout_forager":
         pols = [Scout(), Forager(cfg)]
     elif name == "expert_novice":
@@ -448,4 +456,4 @@ def run_episode(name: str, seed: int, condition: str = "intact") -> dict:
         if n > 0 and first_gain is None:
             first_gain = t
     return {"seed": seed, "condition": condition, "outcome": outcome, "first_gain_tick": first_gain,
-            "comm_energy": int(w.comm_energy.sum()), "invariant_failures": w.inv_fail}
+            "comm_energy": int(w.comm_energy.sum()), "invariant_failures": w.inv_fail, "sent": np.stack(w.sent)}

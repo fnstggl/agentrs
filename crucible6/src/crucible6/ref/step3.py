@@ -62,20 +62,19 @@ def speaking(cfg, state) -> np.ndarray:
     return alive & (np.asarray(state["agent_utter"]) > 0).any(axis=1)
 
 
-def delivery(cfg, params, state) -> np.ndarray:
-    """bool[A(sender), A(receiver)] of the end-of-tick state: receiver j hears sender i (i != j, both alive) iff i
-    spoke, their Chebyshev distance is <= comm_range (or comm_range = -1), the line of sight is not blocked by ROCK
-    (when line_of_sight) and j's profile has messages."""
+def reach(cfg, params, state) -> np.ndarray:
+    """bool[A(sender), A(receiver)]: the geometric part of delivery (3.6, M2) in the end-of-tick state, whether or
+    not the sender spoke: i != j, both alive, Chebyshev distance <= comm_range (or comm_range = -1), no ROCK on the
+    Bresenham cells strictly between them (sender to receiver; when line_of_sight) and j's profile has messages."""
     m3 = schema3.m3_of(cfg)
     A = cfg.n_agents
     alive = np.asarray(state["agent_alive"]) == 1
-    spoke = speaking(cfg, state)
     prof = [int(p) for p in np.asarray(params["agent_profile"])]
     pos = np.asarray(state["agent_pos"]).astype(int)
     terrain = np.asarray(state["cell_terrain"])
     out = np.zeros((A, A), bool)
     for i in range(A):
-        if not spoke[i]:
+        if not alive[i]:
             continue
         for j in range(A):
             if j == i or not alive[j] or not m3.profiles[prof[j]].messages:
@@ -88,6 +87,47 @@ def delivery(cfg, params, state) -> np.ndarray:
                 continue
             out[i, j] = True
     return out
+
+
+def delivery(cfg, params, state) -> np.ndarray:
+    """bool[A(sender), A(receiver)] of the end-of-tick state: ``reach`` and the sender spoke (a non-silent
+    agent_utter frame, or agent_signal > 0 in emit mode). ``events["heard_count"]`` is its column sum."""
+    return reach(cfg, params, state) & speaking(cfg, state)[:, None]
+
+
+def sent_frames(cfg, state) -> np.ndarray:
+    """int32[A, B]: what each slot sent during the last tick (agent_utter; emit mode: agent_signal as one symbol)."""
+    if schema3.bandwidth(cfg) == 0:
+        return np.asarray(state["agent_signal"]).astype(np.int32).reshape(-1, 1).copy()
+    return np.asarray(state["agent_utter"]).astype(np.int32).copy()
+
+
+def inbox(cfg, params, state, deliver_filter=None) -> np.ndarray:
+    """int32[A(receiver), A(sender), B]: the symbols receiver j perceives from sender i after the tick that produced
+    ``state`` (0 = nothing; a sender out of reach shows all zeros). The input of the v3 observation (3.6, 4.2).
+
+    ``deliver_filter`` is the optional RECEIVER-SIDE delivery filter of the evaluation controls (evalx.comm.controls,
+    contract v3 8.3): a callable ``f(sent[A, B]) -> int32[A, B]`` (what every receiver gets from each sender slot;
+    e.g. ``lambda sent: ctl.deliver(episode, tick, sent)`` for an ``OnlineControl``) or ``-> int32[A, A, B]`` (per
+    receiver: [receiver, sender, B]). Filtered frames are delivered by ``reach`` of the real world state, so a
+    filter can silence, replace, shuffle or delay what listeners SEE but cannot change who is within reach. Pure:
+    the world state, speakers' costs, events and every hashed field are untouched (the filter only ever sees a
+    copy of the sent frames)."""
+    sent = sent_frames(cfg, state)
+    A, B = sent.shape
+    frames = np.broadcast_to(sent, (A, A, B))
+    if deliver_filter is not None:
+        f = np.asarray(deliver_filter(sent.copy()))
+        if f.shape == (A, B):
+            frames = np.broadcast_to(f, (A, A, B))
+        elif f.shape == (A, A, B):
+            frames = f
+        else:
+            raise ValueError(f"deliver_filter must return [A, B] = {(A, B)} or [A, A, B], got {f.shape}")
+        if (frames < 0).any() or (frames > cfg.n_symbols).any():
+            raise ValueError(f"filtered symbols must be in [0, {cfg.n_symbols}]")
+    mask = reach(cfg, params, state).T[:, :, None]                 # [receiver, sender, 1]
+    return np.where(mask, frames, 0).astype(np.int32)
 
 
 # ---------------------------------------------------------------------------------------------- the agent phase
@@ -311,8 +351,13 @@ def _check_utter(cfg, utter) -> np.ndarray:
     return u
 
 
-def step_v3(cfg, params: dict, state: dict, actions, utter=None) -> tuple[dict, dict]:
-    """One tick of a v3 world. Pure: returns (state, events); inputs untouched."""
+def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment: bool = True) -> tuple[dict, dict]:
+    """One tick of a v3 world. Pure: returns (state, events); inputs untouched.
+
+    ``environment=False`` skips step 6 (environment processes: sunlight, sources, reactions, conduction, mobility,
+    integrity, radiation) and is NOT a world transition: it is a diagnostic for per-tick counterfactual oracles
+    (e.g. E7.C1's silent-speaker re-run), whose end-of-tick comparison otherwise also sees the utterance heat spread
+    by conduction and radiation. Bookkeeping (tick, ages, ledgers, events) runs as usual, so the invariants hold."""
     from .step2 import _agent_action_v2, _World2, env_v2, finish_v2
     m3 = cfg.m3
     utter = _check_utter(cfg, utter)
@@ -343,7 +388,11 @@ def step_v3(cfg, params: dict, state: dict, actions, utter=None) -> tuple[dict, 
         phase_pooled_push(cfg, w, acts)                                                # 2b
     died = phase_deaths(w)                                                             # 4
     births = phase_respawn(cfg, params, w, acts, died, t)                              # 4 (3.9)
-    env = env_v2(cfg, params, w, t) if v2 else env_v1(cfg, params, w, t)               # 5
+    if environment:
+        env = env_v2(cfg, params, w, t) if v2 else env_v1(cfg, params, w, t)           # 5
+    else:
+        env = {"energy_in": 0, "atoms_in": np.zeros(cfg.chemistry.n_atoms, I64), "fired": 0, "broken": 0,
+               "rx_cell_count": np.zeros(int(params["rx_reactants"].shape[0]), I64), "energy_out": 0}
     env["energy_in"] += births                                                         # M7: explicit source
     if v2:
         out, ev = finish_v2(cfg, s, w, acts, energy_before, alive_at_start, died, actions, env)
