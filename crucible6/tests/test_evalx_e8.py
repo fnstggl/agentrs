@@ -33,18 +33,20 @@ def test_constants_and_seed_disjointness():
 
 def test_gate():
     pre = P.prerequisites()
-    review = {"record": {"doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md", "f0_sha256": P.PINS["f0_sha256"],
-                         "verdict": "ACCEPT-SCOPED"}, "doc_exists": True}
-    good = dict(pre, f0_review=review, head_detached=True)
+    review = {"record": {"doc": "crucible6/docs/reviews/F0_REVIEW.json", "f0_sha256": P.PINS["f0_sha256"],
+                         "verdict": "ACCEPT"}, "doc_exists": True, "doc_path": "x", "doc_consistent": True}
+    good = dict(pre, f0_review=review, head_detached=True, python=P.PINS["python"])
     for k, pin in (("mmverify", "mmverify_sha256"), ("knife", "knife_sha256"), ("adversarial", "adversarial_sha256")):
         good[k] = dict(pre[k], sha256=P.PINS[pin])
     assert P.gate(good, pilot=False) is None
     for bad in ({"record": None, "doc_exists": False}, dict(review, doc_exists=False),
+                dict(review, doc_consistent=False),
                 dict(review, record=dict(review["record"], f0_sha256="0" * 64)),
                 dict(review, record=dict(review["record"], verdict="REJECT"))):
         assert "f0_review" in P.gate(dict(good, f0_review=bad), pilot=False)
         assert P.gate(dict(good, f0_review=bad), pilot=True) is None
     assert "detached" in P.gate(dict(good, head_detached=False), pilot=False)
+    assert "Python" in P.gate(dict(good, python="3.12.15"), pilot=True)
     assert "adversarial" in P.gate(dict(good, adversarial=dict(pre["adversarial"], sha256=None)), pilot=True)
     assert "body" in P.gate(dict(good, adversarial=dict(good["adversarial"], body_sha256="0")), pilot=True)
     assert "kernel.py" in P.gate(dict(good, kernel_lines=501), pilot=True)
@@ -53,18 +55,51 @@ def test_gate():
     assert pre["adversarial"]["body_sha256"] == P.PINS["adversarial_body_sha256"] == e8cases.R2_ORIGINAL_SHA256
 
 
-def test_f0_review_read_from_manifest(tmp_path, monkeypatch):
-    from crucible6.evalx import provenance
-    man = {"requirements": [{"id": "E8", "f0_review": {"doc": "rev.md", "f0_sha256": P.PINS["f0_sha256"],
-                                                       "verdict": "ACCEPT"}}]}
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "ACCEPTANCE_MANIFEST.json").write_text(json.dumps(man))
-    monkeypatch.setattr(provenance, "C6_DIR", tmp_path)
-    monkeypatch.setattr(provenance, "REPO_DIR", tmp_path)
+def _fake_head(monkeypatch, files: dict):
+    monkeypatch.setattr(P, "_head_text", lambda path: files.get(path))
+    monkeypatch.setattr(P, "_head_files", lambda prefix: [k for k in files if k.startswith(prefix)])
+
+
+def test_f0_review_read_from_head(monkeypatch):
+    rec = {"doc": "F0_REVIEW.json", "f0_sha256": P.PINS["f0_sha256"], "verdict": "ACCEPT"}
+    man = json.dumps({"requirements": [{"id": "E8", "f0_review": rec}]})
+    _fake_head(monkeypatch, {"crucible6/docs/ACCEPTANCE_MANIFEST.json": man})
     got = P.f0_review_record()
     assert got["record"]["verdict"] == "ACCEPT" and not got["doc_exists"]
-    (tmp_path / "rev.md").write_text("review")
-    assert P.f0_review_record()["doc_exists"]
+    doc = json.dumps({"f0_sha256": P.PINS["f0_sha256"], "verdict": "ACCEPT"})
+    _fake_head(monkeypatch, {"crucible6/docs/ACCEPTANCE_MANIFEST.json": man, "crucible6/docs/reviews/F0_REVIEW.json": doc})
+    got = P.f0_review_record()
+    assert got["doc_exists"] and got["doc_consistent"] is True and got["doc_path"].endswith("F0_REVIEW.json")
+    _fake_head(monkeypatch, {"crucible6/docs/ACCEPTANCE_MANIFEST.json": man,
+                             "crucible6/docs/reviews/F0_REVIEW.json": doc.replace("ACCEPT", "REJECT")})
+    assert P.f0_review_record()["doc_consistent"] is False
+
+
+def test_t8_scans(monkeypatch):
+    scan = P.kernel_isolation_scan()
+    assert scan["pass"] and scan["imports"] == ["__future__", "dataclasses", "hashlib"]
+
+    def rec(version, cid, ok, pilot=False, desc="formal verifier isolation"):
+        return json.dumps({"procedure": {"version": version}, "verdict": "FAIL", "pilot": pilot,
+                           "code": {"commit": "abc"}, "criteria": [{"id": cid, "description": desc, "pass": ok}]})
+    path = "crucible6/evidence/E11.json"
+    for files, want in (({}, False),
+                        ({path: rec("E11/v5", "E11.C16", True)}, True),
+                        ({path: rec("E11/v5", "E11.C16", False)}, False),
+                        ({path: rec("E11/v5", "E11.C16", True, pilot=True)}, False),
+                        ({path: rec("E11/v5.1", "E11.C16", True)}, False),
+                        ({path: rec("E11/v4", "E11.C9", True, desc="VERIFY charged and fails: formal_bridge")}, False),
+                        ({path: rec("E11/v5", "E11.C16x", True)}, False)):
+        _fake_head(monkeypatch, files)
+        assert P.e11_formal_record()["pass"] is want, files
+
+
+def test_t7_eval_mode_is_gated(tmp_path):
+    assert "parent-run" in P.eval_t7_refusal(None)
+    (tmp_path / "run.log").write_text("[00:00:00] E8 E8/v2 commit deadbeef dirty=False pilot=False -> x\n")
+    assert "not this commit" in P.eval_t7_refusal(str(tmp_path))
+    assert P._main(["--t7", "--scale", "quick", "--mode", "eval", "--out", str(tmp_path / "o.json")]) == 2
+    assert not (tmp_path / "o.json").exists()
 
 
 def test_vendored_generator_is_r2s_and_behaves_identically():
@@ -86,18 +121,6 @@ def test_vendored_generator_is_r2s_and_behaves_identically():
                 [(k, len(e), kernel.format_theorem(t)) for k, e, t in b[1]]
 
 
-def test_t8_scans(tmp_path, monkeypatch):
-    scan = P.kernel_isolation_scan()
-    assert scan["pass"] and scan["imports"] == ["__future__", "dataclasses", "hashlib"]
-    from crucible6.evalx import provenance
-    monkeypatch.setattr(provenance, "EVIDENCE_DIR", tmp_path)
-    assert not P.e11_formal_record()["pass"]
-    rec = {"procedure": {"version": "E11/v4.2"}, "verdict": "PASS", "code": {"commit": "abc"},
-           "criteria": [{"id": "E11.C16", "description": "formal kernel only via FormalEnv", "pass": True}]}
-    (tmp_path / "E11.json").write_text(json.dumps(rec))
-    assert P.e11_formal_record()["pass"]
-
-
 def _f0_unit():
     return P.f0_t1_unit((P.SEEDS["pilot"]["F0"], None, False, QUICK))
 
@@ -106,7 +129,62 @@ def test_f0_unit_clean_and_deterministic():
     a, b = _f0_unit(), _f0_unit()
     assert a["fail"] == {} and a["stream_sha256"] == b["stream_sha256"] and a["n_stream"] > 300
     assert a["count"]["T3b_scenarios"] == 1 and a["count"]["T11_object"] > 10 and a["count"]["T11_text"] > 20
-    assert a["count"]["f0_theorems"] > 0
+    assert a["count"]["T11_units"] == 1 and a["count"]["f0_theorems"] > 0
+    assert a["count"]["f0_meaningful_conditional"] > 0 and a["count"]["f0_cuts"] > 0
+
+
+def test_hyp_theorems_depend_on_their_hypotheses():
+    from crucible6.formal import f0
+    from crucible6.formal.rand import Draws
+    from crucible6.formal.registry import RegistryView
+    fd, models = f0.load_f0(), f0.f0_models_strong()
+    d, meaningful = Draws(5, 10), 0
+    for _ in range(60):
+        t = e8cases.hyp_theorem(fd, d)
+        if t is None:
+            continue
+        assert any(x.startswith("h.") for x in t.proof)
+        assert kernel.verify(fd, RegistryView(fd.hash, ()), t).accepted
+        assert f0.f0_rule_holds(t.stmt, t.ehyps, models)
+        meaningful += not f0.f0_rule_holds(t.stmt, (), models)
+    assert meaningful >= 5
+
+
+def _faithful_step_without_e_unification(monkeypatch):
+    import inspect
+    src = inspect.getsource(kernel.step)
+    check = ("            if sum(len(sub[s]) if s in sub else 1 for s in h) != len(entry) or _subst(h, sub) != entry:\n"
+             "                return _reject(\"unification\", f\"{fr.label}@{pos} ehyp {j}\", steps)\n")
+    assert check in src
+    ns = dict(kernel.__dict__)
+    exec(src.replace(check, "            pass\n"), ns)
+    monkeypatch.setattr(kernel, "step", ns["step"])
+
+
+def test_t10_power_against_e_unification_defect(monkeypatch):
+    """R2 N10: a faithful copy of kernel.step without the $e unification check makes T10 fail."""
+    from crucible6.formal import f0
+    from crucible6.formal.logic import Grammar
+    from crucible6.formal.rand import Draws
+    _faithful_step_without_e_unification(monkeypatch)
+    fd, models = f0.load_f0(), f0.f0_models_strong()
+    u = P._Unit("T1", "F0", None, False)
+    P._t10(u, fd, (), Draws(1, 10), 400,
+           lambda t: P._oracle_len_ok(t) and f0.f0_rule_holds(t.stmt, t.ehyps, models), Grammar(fd), "f0")
+    assert u.fail.get("T10", 0) > 0
+
+
+@pytest.mark.skipif(not TOOLS, reason="pinned external verifiers missing")
+def test_t9_power_against_flipped_verdicts(monkeypatch):
+    """R2 N10: a kernel whose ACCEPTs are flipped to REJECT is caught by T9's differential."""
+    real = kernel.verify
+
+    def flipped(fd, registry, thm, budget=kernel.Budget()):
+        v = real(fd, registry, thm, budget)
+        return kernel.Verdict("REJECT", "final_stack", "flipped", v.steps) if v.accepted else v
+    monkeypatch.setattr(kernel, "verify", flipped)
+    r = P.t9_unit((P.SEEDS["pilot"]["T9"], None, dict(P.COUNTS["quick"], per_adv=6)))
+    assert r["fail"].get("T9", 0) > 0
 
 
 @pytest.mark.parametrize("fault", ["accept_final_stack", "ignore_dv", "self_citation", "budget_accept",
