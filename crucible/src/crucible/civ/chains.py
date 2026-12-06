@@ -193,7 +193,12 @@ def _is_tech(ev, sub) -> bool:
 def trace(world, from_seq: int, *, pv: Provenance | None = None, horizon_s: int | None = None,
           max_nodes: int = 50_000) -> list[dict]:
     """Stages reached forward from event `from_seq`: [{subsystem, first_seq, first_t, n_events, types}] in order of
-    first reach (the root's own subsystem first)."""
+    first reach (the root's own subsystem first).
+
+    The root is an action: every event of the root's own transaction (the command or process run that recorded it)
+    belongs to the root stage, whatever module recorded it - a forum post mirrored into the content catalogue by the
+    same command is the post, not a consequence of it in another subsystem (at a54f53d such a mirror was counted as
+    a scripted stage after the root of a scripted agent's chain)."""
     pv = pv or build(world, max(0, from_seq - 1))
     if from_seq not in pv.events:
         raise KeyError(f"event {from_seq} is not in the provenance window")
@@ -210,8 +215,12 @@ def trace(world, from_seq: int, *, pv: Provenance | None = None, horizon_s: int 
             seen.add(v)
             q.append(v)
     stages: dict[str, dict] = {}
+    root_txn = pv.roots.get(from_seq, from_seq)
+    root_sub = pv.subsystem.get(from_seq)
     for s in sorted(seen):
         sub = pv.subsystem.get(s)
+        if sub is not None and root_sub is not None and pv.roots.get(s, s) == root_txn:
+            sub = root_sub                     # part of the root action itself
         if sub is None or sub in NOT_STAGES:
             continue
         ev = pv.events[s]
@@ -244,7 +253,21 @@ def _root_actor(world, pv: Provenance, s: int) -> tuple[str, str, bool]:
     from ..substrate import ids
     if ids.index(actor) is not None:
         kind = "population"
-    return actor, kind, bool(info.get(SCRIPTED_KEY))
+    scripted = bool(info.get(SCRIPTED_KEY)) or str(info.get("controller") or "").startswith("scripted:")
+    return actor, kind, scripted
+
+
+def stage_scripted(world, pv: Provenance, stage: dict) -> bool:
+    """A stage is scripted when every (sampled) event of it belongs to a transaction initiated by a scripted actor
+    (a labelled scripted reference agent) or to a scheduled narrative module (shocks): then nothing autonomous
+    happened in it."""
+    seqs = stage.get("seqs") or [stage["first_seq"]]
+    for s in seqs:
+        if pv.events[s].type.startswith("shocks."):
+            continue
+        if not _root_actor(world, pv, s)[2]:
+            return False
+    return True
 
 
 def candidate_roots(world, pv: Provenance, *, since_seq: int = 0) -> list[int]:
@@ -277,6 +300,9 @@ def mine(world, *, from_seq: int = 0, to_seq: int | None = None, min_stages: int
         subs = [st["subsystem"] for st in stages]
         if len(set(subs)) < min_stages:
             continue
+        for k, st in enumerate(stages):
+            st["scripted"] = stage_scripted(world, pv, st)
+            st["is_root_stage"] = k == 0
         ev = pv.events[s]
         entity = next((e for e, c in pv.created.items() if c == s), None)
         chains.append({"root_seq": s, "root_type": ev.type, "root_t": ev.t, "root_entity": entity, "actor": actor,

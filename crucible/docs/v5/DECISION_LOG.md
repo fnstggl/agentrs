@@ -266,6 +266,49 @@ Numbering note (integration merge): workstreams P and M both wrote D-26 in paral
 D-27 on merge. targets.json still says "adopted_by": "DECISION_LOG D-26" because editing it would change the
 SHA-256 that this entry adopts; that field refers to this entry.
 
+## D-45 Civilisations are typed and strict; long runs checkpoint and resume (2026-11-26, workstream J)
+Every world `crucible.civ.generate` builds is a typed world (`params.typed_events`: every registered event type of
+its modules is validated when emitted; the flag is part of the spec, so snapshots, forks, cross-process resume and
+replay stay typed) and, by default, a strict world (a handler exception that is not a CrucibleError is raised to
+the caller). Long runs (`crucible.civ.longrun`) build non-strict worlds and count every `proc.failed` as an
+unexplained violation, so one module's bug is reported with its day instead of ending a 365-day run. The
+civilisation modules' own event types are registered (`crucible.civ.events`). Long runs write a checkpoint at every
+snapshot and resume there in a new process after an interruption (usage limits stop agents without warning); suites
+keep every run in a persistent directory outside the repository keyed by the digest of the whole `crucible` package
+(`longrun.code_key`), and gate caches (`crucible.civ.gates.cached`) use the same digest, so a result is reused only
+by exactly the code that produced it. Rules out: resuming a run on changed code, caching keyed by one package.
+
+## D-46 What counts as a coupling, a re-demonstrated gate and a vertical slice (2026-11-26, workstream J)
+SP-10.2 counts the executable records of `crucible.civ.couplings.CATALOGUE`; a record whose mechanism waits for
+another workstream (`pending`, today `education_skills`) is listed in the evidence and not counted (it is not a
+coupling of any world). Removability is measured, not declared: each coupling is removed at a fork of a world whose
+mechanism exercises it, against a control fork with the same footprint, and must leave no trace of its mechanism.
+SP-17.1 counts a world gate only when every requirement of that gate was measured with the gate's own measurement
+code on worlds built by `crucible.civ.generate` and meets the manifest's current criteria; a requirement without a
+civilisation measurement is `not_measured` and fails its gate. SP-19.3 slices 5 and 6 use
+`crucible.experience.ReferenceLearner` through the public experience interface (Clarification 1).
+
+## D-47 Determinism of civilisations is checked exactly under contract 1.7 (2026-11-26, workstream J)
+A civilisation's world logic is deterministic, but two of its recorded outcomes are not bit-reproducible: measured
+sandbox CPU time (a measurement beyond the memo tolerance is billed fresh: the first divergence of a fresh-process
+rerun seen in this wave) and batched neural inference (shared-space vectors depend on batch composition and on the
+machine-wide representation cache) - DEF-J-1; this is why contract 1.7 records them in `ext` events. Two
+free runs of one spec and seed can therefore part through one recorded outcome. Decision: the Gate P and SP-10.0
+checks are the exact ones the contract supports, and the free ones are measured and reported beside them, never
+counted in their place. Snapshot and resume (P.3): a NEW process loads the world from a copy of the store taken at the
+resume day and re-executes the live run's recorded continuation through the handlers with its recorded outcomes
+(`crucible.civ.determinism.regenerate_continuation`, the loop of `World.regenerate` from a loaded snapshot); it must
+reach the live hash, digest and seq. Independent replication (SP-10.0): fresh processes regenerate the recorded run
+from genesis from the spec and the store alone (`World.regenerate`: every handler, process, population decision and
+random draw re-executed). Forks (SP-10.0): exact copies at the fork, the parent untouched, an intervened fork
+diverging, and an unchanged fork either equal to its parent or parted first by a recorded outcome
+(`first_divergence`: the transaction of the first differing event has differing `ext` records) - a divergence whose
+transaction's recorded outcomes are equal is the world's logic or the fork, and fails. The interrupted-run test uses
+the same rule and also regenerates the interrupted run's whole record from genesis. Rules out: comparing free reruns
+and calling their noise a resume or fork defect, and calling a logic divergence inference noise. Free-rerun agreement
+becomes an exact criterion once metering resolves anchor exceedances deterministically and the space encodes
+batch-invariantly (DEF-J-1).
+
 ## D-63 Static-tuning hidden-causal families become interventional prediction tasks (2026-11-26, workstream H)
 Measured on the integrated tree (wave 3b): in hc_conditional, cx_competing_causes and cx_balancing_loop a constant
 setting found in hindsight reached the oracle (oracle/simple 0.95-1.0), so no public learner could beat it by the

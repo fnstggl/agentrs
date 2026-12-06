@@ -23,11 +23,12 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 
 <!-- revalidate-since: 55433e7 -->
 
-### DEF-A-1 (critical, open): Tier 3 does not exist: crucible/civ is a 5-line docstring (no generator, profiles, couplings, chains, Mode C p
+### DEF-A-1 (critical, fixed): Tier 3 does not exist: crucible/civ is a 5-line docstring (no generator, profiles, couplings, chains, Mode C p
 
 ```json
 {
  "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w2-civ (crucible.civ: generator, 11 profiles, couplings engine, provenance chains, counterfactual experiments, long-run harness, Mode C provider, tier3 entry, Gate O/P/SP-10 tests) and c5c/w3b-civ (typed strict civilisations, 10 executable couplings, resumable long runs, SP-10.0/10.2/10.3b/2.1b/17.1/19.3 harnesses); requirements still failing are failing on measured values, not on missing code",
  "id": "DEF-A-1",
  "owner": "A, J",
  "qa_triage": [
@@ -40,6 +41,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "likely_fixed"
   }
  ],
+ "regression_tests": "tests/test_v5_civ_core.py, tests/test_v5_civ_longrun.py",
  "requirements": [
   "SP-10"
  ],
@@ -49,16 +51,17 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/A_J_substrate_civ.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Tier 3 does not exist: crucible/civ is a 5-line docstring (no generator, profiles, couplings, chains, Mode C provider, Gate O/P/SP-10 tests). All 13 J requirements are unmet."
 }
 ```
 
-### DEF-A-2 (critical, open): The real population (pop) cannot be combined with the recommender (feed): register_activity is not exported fr
+### DEF-A-2 (critical, fixed): The real population (pop) cannot be combined with the recommender (feed): register_activity is not exported fr
 
 ```json
 {
  "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w3-intfix: crucible.population exports register_activity (ONE_WORLD_CONTRACTS section 1) and every civilisation composes feed with the population (crucible.civ.generator)",
  "id": "DEF-A-2",
  "owner": "A, J",
  "qa_triage": [
@@ -71,6 +74,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "likely_fixed"
   }
  ],
+ "regression_tests": "tests/test_v5_civ_core.py::test_every_profile_composes_one_world",
  "requirements": [
   "C.3"
  ],
@@ -80,7 +84,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/A_J_substrate_civ.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The real population (pop) cannot be combined with the recommender (feed): register_activity is not exported from crucible.population (social/recsys/service.py:179-187). Gate C.3 fails on this; the social gates C2/D/I were built on the stand-in crowd population, which refuses to coexist with pop."
 }
 ```
@@ -133,9 +137,11 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 {
  "area": "A_J_substrate_civ",
  "fixed_by": "c5c/w1-kernel (D-21): World.load/replay attach the store before Module.on_load, so a fresh process rebuilds the adaptive participants' weights from checkpoint blobs that live only in the store; wave 3 (DiskMemo) and wave 3b (D-80: anchored program loads, platform cold starts folded into the job's first measurement) removed the metering nondeterminism that made the resumed process diverge after the D-20 merge (orchestrator regression on 55433e7)",
+ "fixed_by": "kernel D-21 (Module.on_load runs after the store is attached), verified on civilisations (pop, pop_adaptive, pop_strategic, pop_social in the world) by c5c/w3b-civ: a NEW process loads the world from a copy of its store taken at a snapshot and re-executes the live run's recorded continuation exactly (hash, digest, seq), and a fresh process regenerates the recorded run from genesis exactly (crucible.civ.determinism, crucible.civ.longrun resume-regen); a free continuation that recomputes batched GPU inference can still part from the live run, and only through a recorded inference outcome (D-47)",
  "id": "DEF-A-5",
  "owner": "A, J",
  "regression_tests": "tests/test_v5_substrate_resume.py::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants (wave 3b, stage by stage on one CPU with the test's own spec: the resumed process ends at seq 9,717 with the hash and digest of an uninterrupted stored run in a new process, 58 of 192 inferences re-run, replay of the stored log exact with 0 inferences; the store-less reference stage alone exceeds 5 minutes on one CPU without GPU and runs in the slot queue), tests/test_v5_substrate_memo.py::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did",
+ "regression_tests": "tests/test_v5_civ_determinism.py::test_exact_resume_and_regeneration_reproduce_a_civilisation, tests/test_v5_civ_determinism.py::test_resume_compare_counts_the_exact_check, tests/test_v5_civ_longrun.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -168,6 +174,27 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  },
  "status": "fixed",
  "summary": "Subscriber notification advances the emitter's RNG (kernel.py:581), so typed validation or any coupling module changes the trajectory, which confounds the counterfactual removal Gate O/SP-10.3 relies on. The 4.0 sandbox also makes run-to-run hashes differ."
+}
+```
+
+### DEF-J-1 (high, open): Free reruns of one civilisation spec and seed are not bit-reproducible: sandbox CPU metering beyond the memo tolerance, and batch-dependent shared-space vectors with a machine-wide cache
+
+```json
+{
+ "area": "A_J_substrate_civ",
+ "id": "DEF-J-1",
+ "owner": "O/A (D-20/D-21 sandbox metering), D (crucible.semantic.space), J",
+ "requirements": [
+  "SP-10.0",
+  "P.3"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream J wave 3b (c5c/w3b-civ): determinism diagnosis",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "Two free runs of one spec and seed (each recomputing every non-reproducible outcome) part. Measured on balanced seed 41, one simulated day: in-process reruns (memory cache warm, then cleared) and two fresh processes with the space's disk cache off were all identical to the first run; a third fresh process differed first at seq 1790, a hosted site's request billed cpu_ms 4.096 / cu 204.8 instead of 0.101 / 5.05 - a fresh parent-side CPU measurement beyond crucible.sandbox.metering's MEMO_TOL (3x + 1 ms) is billed instead of the remembered anchor, so billing (and everything downstream) depends on machine load. Over 3 days, 8 sequential in-process runs of balanced seed 5 gave 4 distinct trajectories. A second mechanism is latent: crucible.semantic.space computes missing representations in batches whose composition depends on the world's record and on the process-wide and machine-wide RepCache (~/.cache/crucible/space, shared by every process of every agent), and padded batched encoding is not batch-invariant (CPU probe: 5 of 6 padded texts differ from their single encoding by 0.9e-7..7.2e-7; the unpadded one is bitwise equal). Both outcomes are recorded (contract 1.7), so regeneration and replay are exact and P.3/P.4/SP-10.0 are measured with them (D-47). Fix: metering - resolve an anchor exceedance deterministically (e.g. bill the anchor and flag, or re-measure until two measurements agree) instead of billing the noisy fresh value; space - encode padding-free (group by exact token length, or one item per forward pass) and test bitwise equality of batched vs single encoding on CPU and GPU."
 }
 ```
 

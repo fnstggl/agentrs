@@ -4,7 +4,8 @@ Every metric is measured on a generated civilisation (crucible.civ.generate) wit
 (event provenance), not on which modules are loaded (crucible.civ.integration, crucible.civ.gates):
 
     O.1   subsystems_in_one_world      Mode C subsystems present AND active AND connected to another subsystem by
-                                       provenance in one run (raw present/active counts are recorded too)
+                                       provenance in one run (raw present/active counts are recorded too, and per
+                                       subsystem whether the population's own decisions carry activity in it)
     O.2   duplicate_shared_facts       data-level scan of the world's tables for the same kind of fact in two places
           identity_consistency_violations  dangling principals/accounts, population principals without a row
     O.3   ledger_invariant_violations  bank invariants plus every balance recomputed from its postings
@@ -44,10 +45,12 @@ def _note(run):
 def test_O_1_all_subsystems_in_one_world(run):
     s = run["subsystems"]
     m = {"subsystems_in_one_world": s["strict"], "subsystems_present": s["present"], "subsystems_active": s["active"],
-         "not_active_or_not_connected": ",".join(s["missing"]) or "none"}
+         "not_active_or_not_connected": ",".join(s["missing"]) or "none",
+         "subsystems_with_population_activity": len(s["with_population_activity"]),
+         "present_without_population_activity": ",".join(s["without_population_activity"]) or "none"}
     evidence.record("O.1", m, command=CMD, notes=_note(run) + "; per subsystem: " + "; ".join(
-        f"{k}: present={v['present']} events={v['events']} cross_edges={v['cross_edges']}"
-        for k, v in s["subsystems"].items()))
+        f"{k}: present={v['present']} events={v['events']} cross_edges={v['cross_edges']} "
+        f"population_events={v['population_events']}" for k, v in s["subsystems"].items()))
     assert s["strict"] >= 17, s["missing"]
 
 
@@ -58,10 +61,13 @@ def test_O_2_shared_state_and_identities(run):
     m = {"duplicate_shared_facts": d["duplicate_shared_facts"],
          "identity_consistency_violations": i["identity_consistency_violations"],
          "persons_outside_population": i["persons_outside_population"]}
-    evidence.record("O.2", m, command=CMD, notes=_note(run) + f"; kinds held in several tables: "
-                    f"{d['kinds_in_several_tables']}; facts duplicated: {d['duplicate_facts']}; identity detail: "
-                    f"{i['detail'][:5]}")
-    assert d["duplicate_shared_facts"] == 0, d["kinds_in_several_tables"]
+    kc = d.get("kernel_check", {})
+    evidence.record("O.2", m, command=CMD, notes=_note(run) + f"; duplicate kinds: {d.get('duplicate_kinds')}; "
+                    f"kinds held in several tables: {d['kinds_in_several_tables']}; facts duplicated: "
+                    f"{d['duplicate_facts']}; kernel check (crucible.substrate.facts): second copies holding facts "
+                    f"{[(x['table'], x['rows'], x['owner'], x['owner_rows']) for x in kc.get('known_duplicates_holding_facts', [])]}"
+                    f", problems {kc.get('problems')}; identity detail: {i['detail'][:5]}")
+    assert d["duplicate_shared_facts"] == 0, (d.get("duplicate_kinds"), d["kinds_in_several_tables"], kc)
     assert i["identity_consistency_violations"] == 0, i["detail"]
 
 
@@ -102,7 +108,7 @@ def test_O_5_cross_domain_effect_types():
     m = {"cross_domain_effect_types": r["cross_domain_effect_types"],
          "confirmed_categories": ",".join(map(str, r["confirmed_categories"])) or "none",
          "pending_categories": ",".join(map(str, r["pending_categories"])) or "none",
-         "seeds": len(gates.EFFECT_SEEDS)}
+         "seeds": len(gates.EFFECT_SEEDS), "failed_process_runs_in_arms": r.get("proc_failed")}
     evidence.record("O.5", m, command=CMD, notes="; ".join(rows))
     assert r["cross_domain_effect_types"] >= 6, rows
 
@@ -113,7 +119,7 @@ def test_O_6_multi_stage_chains():
     from crucible.civ import gates
     r = gates.chain_results()
     m = {"multi_stage_chains": r["multi_stage_chains"], "min_chain_stages": r["min_chain_stages"],
-         "chains_evaluated": len(r["chains"])}
+         "chains_evaluated": len(r["chains"]), "failed_process_runs_in_arms": r.get("proc_failed")}
     evidence.record("O.6", m, command=CMD, notes="; ".join(
         f"{c['experiment']}/{c['arm']} ({c['class']}, removed {c['removed']}): confirmed stages "
         f"{c['confirmed_stages']}, mined with provenance in {c['mined_in_reference_arm']} reference runs "

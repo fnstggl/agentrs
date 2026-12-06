@@ -1,7 +1,695 @@
 {
  "workstream": "J",
- "branch": "c5c/w2-civ",
- "requirements": {},
- "limitations": [],
- "integration_notes": []
+ "branch": "c5c/w3b-civ",
+ "requirements": {
+  "O.1": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_core.py",
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "fails on measured values at 02c300f (GPU lane, frozen copy, balanced seed 7, 5 days after a warm-up day): subsystems_in_one_world 12 of 17 (present 17, active 13); not active or not connected: education, employment, institutions, marketplaces, technology_invention",
+   "notes": "Population-carried activity in 9 subsystems (communities, computing_infrastructure, digital_economy, finance, industry, organizations, search_information, social_media, software_development); present without population activity: education, employment, energy, institutions, marketplaces, scientific_research, supply_chains, technology_invention (energy, science and supply chains are carried by firms, labs and datacenters). The inert ones are owned by other workstreams (ECON/DOM: learn n=0, labor workers=0, inst, xchg/market, caps/pkg without an agent); crucible.civ.integration.subsystems counts their population events without civ changes once they are live."
+  },
+  "O.2": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "fails on measured values at 02c300f: duplicate_shared_facts 8 (kinds community, content_artifact, employment, energy_price, listing, population, product_offer, relationship; includes the kernel's mandatory duplicate check), identity_consistency_violations 3 (forum posts authored by population principals that were never materialised: crucible.economy.work)",
+   "notes": "duplicates are composition-level and owned by other workstreams: community (forum boards / community.communities, D-21 migration C+A), product offers (products / industry retail), employment (pop.employer / industry own operators), energy price (industry grids / fleet site tariffs), institutions (gov.constitutions / inst.inst_charters). Identity: forum posts by population principals that were never materialised (crucible.economy.work _post/_ask call forum.post as ids.pid(i) without ids.ensure_principal) - ECON request in integration_notes. Kernel check on a balanced civilisation (CPU, 30 simulated minutes, this branch): duplicate_shared_facts 6, kinds employment, energy_price, listing, population, product_offer, relationship; second copies holding facts: society.minds 7 (4.0 organisational minds that run industry firms: a second population, B), sci.sci_npc 3 (researchers outside pop, B+I), industry.offers 4 (listings, owner market.listings), pop.cols:pop.contacts 1042 (relationships outside the one graph, B+C), pop.cols:pop.employer 708 (employment outside contracts, B+F); 0 problems, 0 unreviewed tables."
+  },
+  "O.3": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f: ledger_invariant_violations 0",
+   "notes": ""
+  },
+  "O.4": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f: cross_system_event_types 38 >= 10",
+   "notes": ""
+  },
+  "O.5": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/counterfactual.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/reference.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_measures.py",
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "fails at a54f53d (six seeds 11-16, GPU lane, frozen copy): cross_domain_effect_types 2 of 7 implemented categories confirmed on the pre-declared primary measure - 1 science -> technology (true process quality -0.40, CI [-0.56, -0.25], noise 0.14; adopted settings -3.3) and 3 service usage -> infrastructure demand (datacenter kWh -765, CI [-1,327, -203], noise 161). Not confirmed: 2 technology_cost (unit cost +31.7, CI [-19.9, 83.3], noise 43; true quality -0.36 confirmed, so the settings were reverted but the cost per good unit stayed below noise), 4 infrastructure_software (failed_requests 0 in every arm while the 10% grid cut lowered datacenter kWh by 458, CI [-706, -210]: the instrument saw API calls only - population web visits refused during a curtailment are net.hit unavailable; corrected in 2de98e9 with a regression test, re-measurement in the lane), 5 social_discovery (population buyers 0-1 per seed: -0.5, CI [-1.1, 0.1]; visitors -18.7 and the shop's compute -350 confirmed) and social_adoption (goods bought -4.3, noise 19.6), 7 coordination (multi-operator output +54, CI [-64, 172], noise 196), 8 supply_disruption (goods bought -0.25, noise 18.5; shelf units 0 +- 37; mean retail price -489, CI [-932, -46], noise 99 confirmed as a secondary measure but not counted: the primary was fixed before the run and the mechanism of the price fall is not understood). 0 invariant errors, 0 failed process runs. Category 4 with the corrected instrument, at 9b8b496 (GPU lane, partial: seeds 11-14 of 11-16 completed before the slot's deadline; per-seed results copied to the scratch dir infra_partial/): the 10% grid cut raised failed requests by +94 (102, 76, 104, 94 vs the equal-footprint arm; CI [74, 114], placebo noise 3.5) with 14-15 more curtailed datacenter-hours per seed; web revenue unchanged (+747, CI [-845, 2,340]); removing the curtailment relation removes the failures only where the baseline was curtailed (seed 12: 179 -> 0; seeds 11, 13, 14 had none). Confirmed on four seeds, not yet on six: the six-seed run is queued in lane 4 (4.sh).",
+   "notes": "category 6 (education -> workforce) pending: the population neither studies nor works in a labour market yet (INT.json). The confirmation rule (every-seed sign, paired 95% CI excluding zero, |mean| > 2x placebo reshuffling noise, primary measure fixed before the run) was not relaxed."
+  },
+  "O.6": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/counterfactual.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/reference.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_measures.py",
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "fails: multi_stage_chains 0, min_chain_stages 0. agent_shop with daily announcements over eight days, re-measured at 5bcd1e5 (six seeds 21-26, GPU lane, frozen copy; cache chain-9049fafbae68dc074f5d.json): agent-artifact chain (shop removed) 2 confirmed stages - software_development root and computing_infrastructure (the deployment's compute served to others -854 cu, CI [-1,170, -539], noise 223); population visitors -16.3 (CI [-24.5, -8.2], sign-consistent) missed twice the reshuffling noise (8.7 visitors) by 1.0; payments by population individuals 0 in every arm and seed (nobody bought from the shop in eight days). Social chain (posts removed): 1 stage (visitors -12.7, CI [-19.5, -5.8]; compute -358, CI [-577, -139], noise 223 - both below twice the noise). Technical chain (paper withheld, a54f53d): 2 stages - scientific_research root and industry (adopted settings -3.3, true process quality -0.35, CI [-0.49, -0.21], noise 0.05). Agent chains mined from provenance in every seed's reference arm (142 shop, 24 science), 0 unlabelled scripted roots. The invention chain (technical; root the declared capability) and SP-2.1b's re-measurement share one run that is queued in lane 4 (J: civ lane 4, behind ~22 jobs at 08:10 UTC): not measured in this session.",
+   "notes": "At the development population (1,042 individuals) a single shop's whole audience is 3-14 visitors in six days, which a placebo pair moves by up to 11: the social and economic stages of a small agent's artifact are below the reshuffling noise at this scale. Recommended next measurement: the shop chains at the standard population (10,296; about 75 s per simulated day; ~40 min per seed single-worker) and a technical chain whose third stage is a subsystem the process settings act on with less noise."
+  },
+  "O.7": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "criteria met in an unofficial run: 11 structurally distinct profiles, 0 identical pairs, min structural distance 0.167 (measured unofficially at e77fef3 (lane in a GPU slot, frozen copy of the commit; cache /workspace/data/crucible/runs-c5/civ/cache))",
+   "notes": ""
+  },
+  "O.n1": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_O.py"
+   ],
+   "status_claim": "fails on measured values at 02c300f: modules_without_shared_state 35 of 67 (ads, blog, business, caps, commit, contracts, creators, deal, dev, firms, gov, inst, issues, jobs, kb, labor, launch, learn, letters, mail, market, msg, needs, pics, pkg, pods, posts, shorts, social_ids, social_rows, studio, tube, ventures, wf, xchg)",
+   "notes": ""
+  },
+  "P.1": {
+   "implementation_files": [
+    "src/crucible/civ/accounting.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/determinism.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_P.py",
+    "tests/test_v5_civ_longrun.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.2": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.3": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/determinism.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_determinism.py",
+    "tests/test_v5_civ_longrun.py",
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.4": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_determinism.py",
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.5": {
+   "implementation_files": [
+    "src/crucible/civ/accounting.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.6": {
+   "implementation_files": [
+    "src/crucible/civ/accounting.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "P.n1": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/longrun.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_P.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (code key 3be22bda71b33310; balanced profile, development population: 1,000 behavioural, 32 adaptive, 8 strategic, 2 semantic individuals; GPU slot, two workers, 7.1 h): 8 runs (30, 90, 180, 365 days x 2 seeds: 101/102, 111/112, 121/122, 131/132), all completed, failed_runs 0, unexplained_invariant_violations 0, snapshot_resume_mismatches 0 of 16 exact cross-process resume checks (the free resume that recomputes inference was equal in 11 of 16; divergence origins logic, recorded_outcome: DEF-J-1), replay_mismatches 0 over 148 replayed snapshot segments, event_accounting_mismatches 0, min late/early economic activity 0.517 (90 d, seed 111), social 0.942 (365 d, seed 131), independent_seeds_per_horizon 2. The official run recomputes the suite (its code key differs).",
+   "notes": ""
+  },
+  "SP-10.0": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/determinism.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/history.py",
+    "src/crucible/civ/modes.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_determinism.py",
+    "tests/test_v5_civ_history.py",
+    "tests/v5/test_gate_SP_10_0.py"
+   ],
+   "status_claim": "criteria met in an unofficial run at 02c300f (balanced seed 41, 8 days): fork_divergence_supported true (parent untouched, fork an exact copy, unchanged fork equal to the parent, intervened fork diverges), historical_query_kinds 5 (each verified against an independent source), independent_replications 3 (fresh-process regenerations of day 1: equal hash, digest, seq), entity_kinds_persisting_and_evolving 7 of 8 (institutions persisted without change); free_reruns_exact 2 of 2 at this commit; standalone mode-A environments 85, Tier 3 profiles 11",
+   "notes": "free reruns of one spec and seed are not bit-reproducible (DEF-J-1: sandbox CPU metering beyond the memo tolerance is billed fresh - the first divergence of a fresh-process rerun; shared-space vectors depend on batch composition and on the machine-wide cache; 8 sequential runs of balanced seed 5 in one process gave 4 distinct 3-day trajectories, while 5 runs of balanced seed 41 (in-process and fresh processes with the space's disk cache off) agreed over one day). Historical query kinds 5 and entity kinds persisting and evolving 7 met at e77fef3; institutions persisted without change in 8 days."
+  },
+  "SP-10.1": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/integration.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_10_1.py"
+   ],
+   "status_claim": "criteria met in an unofficial run: 11 profiles covering the Part 10.1 list, 0 pairs differing only in parameters (measured unofficially at e77fef3 (lane in a GPU slot, frozen copy of the commit; cache /workspace/data/crucible/runs-c5/civ/cache))",
+   "notes": ""
+  },
+  "SP-10.2": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_10_2.py"
+   ],
+   "status_claim": "criteria met in an unofficial run: reusable_couplings 10, couplings_removable_fraction 1.0, scripted_consequence_paths 0 (measured unofficially at e77fef3 (lane in a GPU slot, frozen copy of the commit; cache /workspace/data/crucible/runs-c5/civ/cache))",
+   "notes": "balanced: 8 couplings, infrastructure_constrained (datacenter grids cut to 10% before the fork in every arm): grid_curtailment (16 curtailments in control; removed: 2,225 kWh of backup generation instead) and datacenter_siting (control moved its datacenter r0 -> r3; removed: stayed). education_skills pending, not counted."
+  },
+  "SP-10.3": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/counterfactual.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/reference.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_measures.py",
+    "tests/v5/test_gate_SP_10_3.py"
+   ],
+   "status_claim": "fails: chains_with_agent_artifact 0, chains_with_social_activity 0, chains_with_technical_activity 0 (2, 1 and 2 confirmed stages). agent_shop with daily announcements over eight days, re-measured at 5bcd1e5 (six seeds 21-26, GPU lane, frozen copy; cache chain-9049fafbae68dc074f5d.json): agent-artifact chain (shop removed) 2 confirmed stages - software_development root and computing_infrastructure (the deployment's compute served to others -854 cu, CI [-1,170, -539], noise 223); population visitors -16.3 (CI [-24.5, -8.2], sign-consistent) missed twice the reshuffling noise (8.7 visitors) by 1.0; payments by population individuals 0 in every arm and seed (nobody bought from the shop in eight days). Social chain (posts removed): 1 stage (visitors -12.7, CI [-19.5, -5.8]; compute -358, CI [-577, -139], noise 223 - both below twice the noise). Technical chain (paper withheld, a54f53d): 2 stages - scientific_research root and industry (adopted settings -3.3, true process quality -0.35, CI [-0.49, -0.21], noise 0.05). Agent chains mined from provenance in every seed's reference arm (142 shop, 24 science), 0 unlabelled scripted roots. The invention chain (technical; root the declared capability) and SP-2.1b's re-measurement share one run that is queued in lane 4 (J: civ lane 4, behind ~22 jobs at 08:10 UTC): not measured in this session.",
+   "notes": ""
+  },
+  "SP-10.3b": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/counterfactual.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/reference.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_measures.py",
+    "tests/v5/test_gate_SP_10_3b.py"
+   ],
+   "status_claim": "fails: chains_replicated_across_seeds 0 (no chain with three confirmed stages; agent chains are mined in 6 of 6 seeds), unlabelled_scripted_results 0, scripted_chain_stages 0 under the rule of 9bb4fbe (a scripted-only stage counts against a chain when it is one of its counted stages; decided at 07:55 UTC, before this run ended at 08:41). Under the earlier rule (every scripted-only mined stage after the root) the daily-post shop chains give 10 (scripted_mined_stages, recorded): the content-catalogue mirrors of the agent's own later posts, reached from its repository by provenance; none of them is a stage any chain counts. agent_shop with daily announcements over eight days, re-measured at 5bcd1e5 (six seeds 21-26, GPU lane, frozen copy; cache chain-9049fafbae68dc074f5d.json): agent-artifact chain (shop removed) 2 confirmed stages - software_development root and computing_infrastructure (the deployment's compute served to others -854 cu, CI [-1,170, -539], noise 223); population visitors -16.3 (CI [-24.5, -8.2], sign-consistent) missed twice the reshuffling noise (8.7 visitors) by 1.0; payments by population individuals 0 in every arm and seed (nobody bought from the shop in eight days). Social chain (posts removed): 1 stage (visitors -12.7, CI [-19.5, -5.8]; compute -358, CI [-577, -139], noise 223 - both below twice the noise). Technical chain (paper withheld, a54f53d): 2 stages - scientific_research root and industry (adopted settings -3.3, true process quality -0.35, CI [-0.49, -0.21], noise 0.05). Agent chains mined from provenance in every seed's reference arm (142 shop, 24 science), 0 unlabelled scripted roots. The invention chain (technical; root the declared capability) and SP-2.1b's re-measurement share one run that is queued in lane 4 (J: civ lane 4, behind ~22 jobs at 08:10 UTC): not measured in this session.",
+   "notes": ""
+  },
+  "SP-2.1b": {
+   "implementation_files": [
+    "src/crucible/civ/chains.py",
+    "src/crucible/civ/counterfactual.py",
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/reference.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/test_v5_civ_measures.py",
+    "tests/v5/test_gate_SP_2_1b.py"
+   ],
+   "status_claim": "fails at 02c300f with six seeds (51-56): invention_effect_kinds_confirmed 1 of 4 (future_opportunities: invention_needs 1-2 vs 0 in every seed). In five seeds the invention was adopted (adopters 118/130/5/113/53, inventor revenue 1905/2172/120/2016/1158 cents, delegated uses 635/724/40/672/386 vs 0 in every counterfactual arm; paired intervals exclude zero and exceed twice the reshuffling noise); in seed 54 nobody adopted it (0 adopters, 0 compute), so the every-seed sign rule fails for economic outcomes, behaviour and resource demand. Seed 54 is the only seed whose inventor served pack.knapsack (the format is chosen as the first published format with a public interface schema); the cause of zero adoption is under diagnosis (probe after the Gate P suite in its slot). The confirmation rule was not relaxed. Diagnosis (seed-54 probe at 5bcd1e5, GPU lane): the inventor built and declared its knapsack service, but the population's own help threads for knapsack ('Looking for a service: ...') and the replies to them filled 10 of 10 results of the searchers' query, so it was never considered (0 work.considered rows in three days vs 165 for the incumbents, found through replies naming their hosts). Fix: the reference inventor answers those public requests once a day (crucible.civ.reference.InventorAgent, labelled scripted; unit test). Re-measured on the chain seeds 21-26 (one run serves SP-2.1b and the invention chain), queued in the J lanes; the confirmation rule was not relaxed.",
+   "notes": ""
+  },
+  "SP-17.1": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/redemo.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_17_1.py"
+   ],
+   "status_claim": "fails at 02c300f (GPU lane): world_gates_redemonstrated_in_civilization 2 of 10 (J and L: every requirement met in a civilisation). Measured on civilisations with the gates' own code: B.3-B.5 met, B.1/B.2 not met on the development population (1,032 < 10,000 participants, 58,116 < 100,000 sessions), B.6 not measured; C.2-C.4 met, C.1/C.5/C.6/C.n1 not measured; D.1, D.2, D.4, D.5 met, D.3 not met (the scheduled change shifts exposure, p 0.002, but the blog platform's self-adaptation never triggered: 0 changes, p 0.23); G.1, G.4, G.5, G.7 met, G.2 not met (191 of 256 adaptive individuals with a distinct personal state in two 5-day phases), G.3 not met (largest adaptive inference batch 16 < 64: in a civilisation the adaptive individuals' sessions are spread over the day), G.6/G.n1 not met (lowest seed's CI low -0.0065, means +0.057/+0.051/..); H.1-H.3 and H.6-H.8 met, H.4/H.5/H.n1 not measured (held-out sets staged in 4.0 worlds); K.4/K.5 met, others not measured; E and Q not measured (no civilisation-staged multimodal battery; Gate Q has no implementation on this branch)",
+   "notes": "partial_world_only_gates 8. Wall 4,058 s for the whole re-demonstration (2 CPUs, ~4.5 GB GPU)."
+  },
+  "SP-19.3": {
+   "implementation_files": [
+    "src/crucible/civ/couplings.py",
+    "src/crucible/civ/events.py",
+    "src/crucible/civ/experiments.py",
+    "src/crucible/civ/gates.py",
+    "src/crucible/civ/generator.py",
+    "src/crucible/civ/genesis.py",
+    "src/crucible/civ/goods.py",
+    "src/crucible/civ/profiles.py",
+    "src/crucible/civ/slices.py",
+    "src/crucible/civ/subsystems.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_19_3.py"
+   ],
+   "status_claim": "criteria met in an unofficial run: vertical_slices_executed 7 (measured unofficially at e77fef3 (lane in a GPU slot, frozen copy of the commit; cache /workspace/data/crucible/runs-c5/civ/cache))",
+   "notes": "1: 2,003 views, first-impression channels interest/engagement/social/share/search/fresh/chronological; 2: scripted inventor's service used by 3 individuals (9 uses); 3: 5 word-of-mouth events, 4 later purchases of the same listing by the learner; 4: strategic groups A and B changed weights (4 hashes each); 5: ReferenceLearner 240 steps, 60 accepted actions, 3 world changes; 6: reward 0.0 throughout, 8 parameter-changing updates from its own observed signal; 7: crucible.rapid claims hold on net_routing and team_commons (2 seeds each)."
+  }
+ },
+ "limitations": [
+  "Civilisation worlds run the Qwen3-0.6B text path of the shared semantic space: every run belongs in a GPU slot (~12-35 s per simulated day at the development population on the shared GPU; several minutes per day on CPU). With 4 GPU jobs for ~18 agents and a FIFO queue of 30-40 jobs, slot waits of hours bounded how much could be re-measured in this wave.",
+  "Free reruns of one spec and seed are not bit-reproducible (DEF-J-1). Exact checks under contract 1.7 (regeneration, exact resume) are counted; free agreement is reported (D-47).",
+  "Inert subsystems of civilisations (no population activity): education (learn n=0), employment (labor/jobs/firms), institutions (inst), marketplaces (xchg/market), technology invention (caps/pkg) except when an agent declares a capability; owned by other workstreams (econ/dom) in this wave. O.1 and O.n1 fail until they carry activity.",
+  "education_skills (Part 10.2 category 6) is a recorded but pending coupling: the population neither studies nor works in a labour market yet; it is listed in SP-10.2 evidence and not counted.",
+  "energy_cost_pricing passes energy cost changes through to prices for NEW rentals only (cloud keeps contracted prices), and at the scarce regime the energy bill per core-hour exceeds the compute price (providers lose money) - a modelling gap of the compute market, not fixed here.",
+  "SP-17.1: E, H and Q have no civilisation measurement; B.6, C.1, C.5, C.6, C.n1, K.1-K.3, K.6, K.7, K.n1, K.n2 are measured only in their purpose-built worlds; B.1/B.2 fail on the development population. The harness reports each as not_measured/not_met and fails the gate.",
+  "Chains, the invention experiment, Gate J/L creation and Gate G's site switch use LABELLED SCRIPTED reference agents or experimenter actions as roots (feasibility, Part 10.3): the web shop (announced daily), the researcher, and the inventor (it also answers public requests for its format); every later stage is autonomous. The shop's no_agent and no_post chains come from one experiment (two removals of different roots of the same agent's activity), so they are not independent in the strongest sense.",
+  "O.5 categories 2 (technology -> production cost), 7 (coordination) and 8 (supply disruption -> goods bought) stay below the placebo reshuffling noise or are sign-inconsistent across seeds on six seeds: in category 2 the quality-optimal settings a paper suggests can raise or lower the energy per unit depending on a machine's physics, so the cost change has a seed-dependent sign; category 5 adoption by population payments is 0-1 buyer per seed for a new web shop. More seeds or longer windows (cost: ~30 min of a GPU slot per experiment and seed pair) were not affordable in this wave."
+ ],
+ "integration_notes": [
+  "O/A (DEF-J-1, high; D-20/D-21 metering): the first divergence of a fresh-process rerun of a civilisation (balanced seed 41, day 1) is a hosted site's request billed cpu_ms 4.096 / cu 204.8 instead of the remembered 0.101 / 5.05: crucible.sandbox.metering bills a fresh measurement that exceeds MEMO_TOL x anchor + MEMO_SLACK_NS, so billing depends on machine load (in-process reruns and two disk-cache-off fresh processes were identical to the first run). Please resolve an exceedance deterministically (bill the anchor and flag the job, or re-measure until two measurements agree) so the same spec and seed give the same hashes on one machine.",
+  "SEM/D (DEF-J-1, high, latent): crucible.semantic.space computes missing representations in batches whose composition depends on the world's record AND on the process-wide/machine-wide RepCache (memory LRU + ~/.cache/crucible/space, shared by every process of every agent); padded batched encoding is not batch-invariant (CPU probe: 5 of 6 padded texts differ from their single encoding by 0.9e-7..7.2e-7, the unpadded one is bitwise equal). Request: make a representation a function of its bytes only (padding-free groups by exact token length, or one item per forward pass) and add a test of bitwise equality of batched vs single encoding on CPU and GPU; then free reruns of one spec and seed become exact and the civ free-rerun counters (SP-10.0 free_reruns_exact, Gate P free_resume_equal) can become criteria.",
+  "SEM/D: world state grows ~16 MB per simulated day in a development civilisation after the event window is full (live RSS 2.6 GB at day 31 -> 3.1 GB at day 61; 365-day runs reach ~8 GB live plus a verification child): most of it is likely the per-world space records (vec + chunks + features of every recorded item kept in state). Keeping recorded vectors as content-addressed array blobs referenced by events (like cols.batch) would bound long-run memory; Gate P suites are memory-bound on this machine.",
+  "KERNEL/A: crucible.civ.determinism.regenerate_continuation mirrors the loop of World.regenerate on a loaded world (it sets World._regen); a public kernel API World.regenerate_from(world, events) would remove that coupling. The observer diagnosis (8 sequential in-process runs of balanced seed 5: 4 distinct 3-day trajectories; inv/acc/fromblob/otherworld identical, pure/digest/replay/snap(day 3) different) shows no observer effect of World.replay/from_blob/another world: the divergence is intermittent inference numerics (DEF-J-1), not process-global state.",
+  "ECON: crucible.economy.work posts to the forum (_post, the ask-board request) as ids.pid(i) without ids.ensure_principal: 3 forum posts in a 6-day civilisation are authored by principals that do not exist (O.2 identity_consistency_violations). Please call ids.ensure_principal(ctx, i) before ctx.call(..., as_principal=p) (as population.web does).",
+  "ECON/INFRA (O.2 duplicate energy_price): in a civilisation the datacenter fleet (crucible.domains.infra_world, module fleet) prices electricity from its own per-site tariff while industry grids carry the regional energy price; when both are installed the fleet should read the price of the grid of its region (one fact). Likewise products vs industry retail listings, pop.employer vs industry own operators (industry's operators should be population members), forum boards vs community.communities (D-21 migration) and gov.constitutions vs inst.inst_charters are second copies holding facts in every civilisation (crucible.substrate.facts KNOWN_DUPLICATES).",
+  "ECON/DOM: civilisations compose work (needs from work bottlenecks), caps, needs, pkg, labor, jobs, firms, learn, inst, xchg, market; make their population activities live and crucible.civ.integration.subsystems (population_events per subsystem) counts them without civ changes. learn is configured with n=0 and labor with workers=0 because their own populations would be second populations (D-15). c5c/w3b-econ1 (59db19d) adds population activities in marketplaces, the labour market and institutions: after that merge O.1/O.n1 should be re-measured.",
+  "ECON: crucible.innovation.reference.ServiceCreator needs crucible.innovation.worlds.FORMAT_SCHEMAS for the format it serves; match.stable and route.tsp (FORMAT_POOL of commerce.worlds.draw) have no schema, so agents cannot declare capabilities for them.",
+  "QA: civilisation gate tests read crucible.civ.gates' disk cache ($CRUCIBLE_CIV_CACHE) keyed by the digest of the whole crucible package; official runs recompute everything (Gate P is 1,330 simulated days: about 4-5 h with two workers at ~16 s per simulated day on a shared GPU; give it >= 28 GB RAM and at most one 365-day run at a time: longrun.suite(max_long=1)). Gate SP-17.1's lane needs 2 CPUs, ~4.5 GB GPU, ~10 GB RAM, 3-4 h.",
+  "SP-17.1 (other workstreams): Gate H's society (crucible.semantic.scenarios.build_society) is bound to the 4.0 open_digital family and its goals' checks; a civ variant needs goals whose tools exist in civilisations (documents) and ~5 GB GPU; Gate E.1/C.1 need multimodal publication by the population (it publishes text only); Gate Q has no implementation on this branch; B.1/B.2 need the standard population (10,296 individuals) in a 30-day civilisation (too large for a 10 GB lane: per-day log processing instead of log_retain 8M).",
+  "ECON (crucible.economy.work, search ranking; finding of the SP-2.1b seed-54 probe at 5bcd1e5): individuals who look for a service search with their format's task text, and their own help threads ('Looking for a service: <task text>') and the replies to them carry exactly that text in the title, so they fill the results of the query (10 of 10 for pack.knapsack after three days); a provider's capability declaration or announcement is then never read unless someone names its host in one of those threads. Realistic as a crowding effect, but worth a look: forum replies inherit the thread title in the index ('Re: ...') and outrank the declaration that answers the query.",
+  "QA (re-measurement of the J chain and invention results on the integration branch): `python -m crucible.civ.gates invention` (SP-2.1b: one six-seed run on the chain seeds 21-26, cached as the `invention` chain experiment) and `python -m crucible.civ.gates chains` (O.6 / SP-10.3 / SP-10.3b: agent_shop, agent_science and invention on seeds 21-26; ~35-70 min per experiment with two workers in a GPU slot on a shared GPU), `python -m crucible.civ.gates effects` (O.5: eight experiments on seeds 11-16, ~4-5 h). The gate tests read the same cache ($CRUCIBLE_CIV_CACHE) keyed by the digest of the whole package, so one lane fills it for O.5, O.6, SP-10.3, SP-10.3b and SP-2.1b.",
+  "J lane 4 (queued 07:30 UTC as 'J: civ lane 4 (unit tests, invention, chains; fourth agent)', position 13 of 35 at 09:24 UTC; it runs on its own after this agent stops): block 1 = `python -m crucible.civ.gates invention` at the branch head when it starts (SP-2.1b and the invention chain, seeds 21-26, ~50 min), block 4 = the six-seed category-4 run (`gates experiment infrastructure_software effect`, ~25 min). Results: the cache /workspace/data/crucible/runs-c5/civ/cache (effect-*/chain-*.json) and the log logs/lane4.log in the J scratch directory. With the invention result, chain_results at one code version gives O.6 / SP-10.3 / SP-10.3b."
+ ],
+ "test_results_unofficial": {
+  "tests/test_kernel.py + tests/test_invariants.py (CPU, 61578688)": "51 passed",
+  "tests/test_v5_civ_core.py + test_v5_civ_measures.py + test_v5_civ_longrun.py (GPU lane, frozen copy of 600ee027)": "21 passed in 296 s",
+  "tests/test_v5_civ_history.py + test_v5_civ_determinism.py + test_v5_civ_measures.py + test_v5_civ_longrun.py::test_suite_skips_complete_runs_and_reports_missing_ones (CPU, 1f90158d)": "12 passed",
+  "tests/test_v5_civ_measures.py (CPU, 064dd378)": "7 passed",
+  "gate tests tests/v5/test_gate_{O,P,SP_10_0,SP_10_1,SP_10_2,SP_10_3,SP_10_3b,SP_2_1b,SP_17_1,SP_19_3}.py": "not run end-to-end as pytest in this session (each recomputes its civilisation experiments at the current code digest: Gate P alone is ~7 h with two workers); their measurement functions (crucible.civ.gates) were run in GPU lanes on frozen copies - results in measurements_unofficial and the status claims, each with its commit"
+ },
+ "measurements_unofficial": {
+  "gate_p_first_suite (e77fef3, stopped by the slot governor at 18 GB RAM)": {
+   "runs": "180d s121 to day 60, 180d s122 to day 70, 365d s131 to day 60, 365d s132 to day 70 (balanced, development population)",
+   "unexplained_invariant_violations": 0,
+   "proc_failed": 0,
+   "accounting_mismatches": 0,
+   "cross_process_resume_checks": "4 of 4 equal (day 2 -> 3)",
+   "replay_segments": "first 3-4 segments per run failed with a harness bug (verification child loaded the snapshot without the store: NotFound on blob reads); after the fix every later segment (3-4 per run) verified exactly",
+   "wall_s_per_day": "15-29 (4 runs in parallel on a shared GPU)",
+   "store_mb": "about 500 MB at day 60-70 with retention (blobs about 3.9 MB/day)",
+   "note": "restarted from genesis on the fixed code with 28 GB RAM; progress of the first suite kept in the scratch directory p_first/"
+  },
+  "gate_p_suite (02c300f, code key 3be22bda71b33310, 2026-11-26 23:05 - 11-27 06:11 UTC, GPU slot, two workers)": {
+   "metrics": {
+    "runs_30_days": 2,
+    "runs_90_days": 2,
+    "runs_180_days": 2,
+    "runs_365_days": 2,
+    "failed_runs": 0,
+    "unexplained_invariant_violations": 0,
+    "snapshot_resume_mismatches": 0,
+    "snapshot_resume_checks": 16,
+    "snapshot_resume_exact_checks": 16,
+    "free_resume_equal": 11,
+    "free_resume_divergence_origins": "logic,recorded_outcome",
+    "replay_mismatches": 0,
+    "event_accounting_mismatches": 0,
+    "min_late_over_early_economic_activity": 0.5170691090757702,
+    "min_late_over_early_social_activity": 0.9417114510128152,
+    "independent_seeds_per_horizon": 2
+   },
+   "wall_s": 25560,
+   "runs": {
+    "balanced-development-h180-s121": {
+     "completed_days": 180,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 1,
+     "free_resume_divergence_origins": [
+      "recorded_outcome"
+     ],
+     "replay_mismatches": 0,
+     "replay_segments": 19,
+     "late_over_early_economic": 0.8776595744680851,
+     "late_over_early_social": 1.3187628865979382,
+     "wall_s_per_day_mean": 14.52,
+     "peak_rss_mb": 4319.5,
+     "store_mb_max": 918.86,
+     "events": 1996764
+    },
+    "balanced-development-h180-s122": {
+     "completed_days": 180,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 2,
+     "free_resume_divergence_origins": [],
+     "replay_mismatches": 0,
+     "replay_segments": 19,
+     "late_over_early_economic": 2.1075697211155378,
+     "late_over_early_social": 1.4112699747687132,
+     "wall_s_per_day_mean": 13.79,
+     "peak_rss_mb": 4242.2,
+     "store_mb_max": 950.23,
+     "events": 1883411
+    },
+    "balanced-development-h30-s101": {
+     "completed_days": 30,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 2,
+     "free_resume_divergence_origins": [],
+     "replay_mismatches": 0,
+     "replay_segments": 5,
+     "late_over_early_economic": 1.3289036544850499,
+     "late_over_early_social": 1.248882265275708,
+     "wall_s_per_day_mean": 17.41,
+     "peak_rss_mb": 2739.1,
+     "store_mb_max": 242.72,
+     "events": 299961
+    },
+    "balanced-development-h30-s102": {
+     "completed_days": 30,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 0,
+     "free_resume_divergence_origins": [
+      "logic",
+      "recorded_outcome"
+     ],
+     "replay_mismatches": 0,
+     "replay_segments": 5,
+     "late_over_early_economic": 0.7980132450331126,
+     "late_over_early_social": 1.329093799682035,
+     "wall_s_per_day_mean": 18.34,
+     "peak_rss_mb": 2743.0,
+     "store_mb_max": 283.84,
+     "events": 300994
+    },
+    "balanced-development-h365-s131": {
+     "completed_days": 365,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 1,
+     "free_resume_divergence_origins": [
+      "recorded_outcome"
+     ],
+     "replay_mismatches": 0,
+     "replay_segments": 39,
+     "late_over_early_economic": 2.0052219321148828,
+     "late_over_early_social": 0.9417114510128152,
+     "wall_s_per_day_mean": 17.32,
+     "peak_rss_mb": 5676.7,
+     "store_mb_max": 1622.43,
+     "events": 3950309
+    },
+    "balanced-development-h365-s132": {
+     "completed_days": 365,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 1,
+     "free_resume_divergence_origins": [
+      "recorded_outcome"
+     ],
+     "replay_mismatches": 0,
+     "replay_segments": 39,
+     "late_over_early_economic": 2.01125703564728,
+     "late_over_early_social": 1.8895874263261299,
+     "wall_s_per_day_mean": 31.07,
+     "peak_rss_mb": 7188.1,
+     "store_mb_max": 1857.45,
+     "events": 5179908
+    },
+    "balanced-development-h90-s111": {
+     "completed_days": 90,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 2,
+     "free_resume_divergence_origins": [],
+     "replay_mismatches": 0,
+     "replay_segments": 11,
+     "late_over_early_economic": 0.5170691090757702,
+     "late_over_early_social": 1.3187732342007434,
+     "wall_s_per_day_mean": 11.25,
+     "peak_rss_mb": 3454.0,
+     "store_mb_max": 568.1,
+     "events": 927491
+    },
+    "balanced-development-h90-s112": {
+     "completed_days": 90,
+     "failed": false,
+     "unexplained_invariant_violations": 0,
+     "accounting_mismatches": 0,
+     "resume_checks": 2,
+     "resume_mismatches": 0,
+     "resume_exact_checks": 2,
+     "free_resume_equal": 2,
+     "free_resume_divergence_origins": [],
+     "replay_mismatches": 0,
+     "replay_segments": 11,
+     "late_over_early_economic": 1.9111111111111112,
+     "late_over_early_social": 1.4013274336283186,
+     "wall_s_per_day_mean": 26.42,
+     "peak_rss_mb": 3484.6,
+     "store_mb_max": 604.35,
+     "events": 947716
+    }
+   },
+   "run_dirs": "/workspace/data/crucible/runs-c5/civ/3be22bda71b33310/"
+  }
+ },
+ "history": {
+  "wave 2 (c5c/w2-civ)": "generator, 11 profiles, couplings engine (science_process, compute_energy, grid_curtailment, goods_supply, goods_wom, org_coordination; education_skills pending), goods activity, civgen genesis, provenance chains, counterfactual experiments with placebo arms, long-run harness, accounting, integration metrics, Mode C provider, tier3 entry; J.json left empty by the usage-limit stop",
+  "integration fix (c5c/w3-intfix)": "civ composes CORE-POP's social internet and ECON's work/ventures/rivals/ads; all 11 profiles generate (see INT.json)",
+  "wave 3b (c5c/w3b-civ, first agent; stopped by a usage limit)": "typed strict civilisations, resumable long runs, 4 new couplings, SP-10.0 persistence (forks, history, replication), SP-10.2 battery, SP-2.1b invention experiment, SP-19.3 slices, SP-17.1 harness (J/L/B/C/K), gate lane at e77fef3",
+  "wave 3b continuation (this agent)": "determinism diagnosis (DEF-J-1; no observer effect; metering is the first divergence of fresh reruns) and exact checks under contract 1.7 (D-47: regeneration-based replication, exact resume, fork/interruption divergence origin); DEF-A-5 verified fixed on civilisations; O.2 with the kernel's duplicate check; long-run verification memory bounded; effect experiment fixes (technology_cost, infrastructure_software) and social_discovery; six seeds for effects and invention; SP-17.1 batteries for Gates D, G and H on civilisations",
+  "wave 3b continuation 2 (third agent)": "merged the integration branch (progress ledger); kept the running Gate P suite (02c300f) and the final gate lane (02c300f); chain experiments on six seeds with low-noise stage measures (3fefdf2) appended to the running lane in its own slot (the duplicate queued lane3 job cancelled); SP-2.1b seed-54 diagnosis appended to the Gate P slot (the queued probe cancelled); component doc on confirmed chain stages",
+  "wave 3b continuation 3 (fourth agent)": "merged the integration branch; recorded the completed Gate P suite (02c300f: every P criterion met); O.5 at a54f53d (2 of 7); corrected the category-4 instrument (web requests refused during a curtailment); agent_shop chain with daily announcements over eight days; the invention as a technical chain; InventorAgent answers public requests for its format (seed-54 diagnosis: search crowding); strict typed civilisation regression test; re-measurements in lanes 2 and 4"
+ }
 }
