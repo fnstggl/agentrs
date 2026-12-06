@@ -139,9 +139,11 @@ def joint_logp_entropy(logits, sym, action, utter):
     return lp, ent
 
 
-def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams):
+def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_ent_coef=None):
     """PPO (as ppo_rnn.ppo_update) on the factorised policy: batch grid/vec [T, N, ...], first/action/logp/value/
-    reward/done/valid [T, N], utter [T, N, Bw], init_hidden [N, H], last_value [N]."""
+    reward/done/valid [T, N], utter [T, N, Bw], init_hidden [N, H], last_value [N]. The entropy bonus is
+    hp.ent_coef * H(action head) + c_s * sum of H(symbol heads), c_s = sym_ent_coef (None: hp.ent_coef)."""
+    c_sym = hp.ent_coef if sym_ent_coef is None else float(sym_ent_coef)
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
                                hp.gamma, hp.gae_lambda)
     N = batch["first"].shape[1]
@@ -155,7 +157,9 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams):
         m = mb["valid"].astype(F32)
         msum = jnp.maximum(jnp.sum(m), 1.0)
         mean = lambda z: jnp.sum(z * m) / msum  # noqa: E731
-        logp, ent = joint_logp_entropy(logits, sym, mb["action"], mb["utter"])
+        logp, _ = joint_logp_entropy(logits, sym, mb["action"], mb["utter"])
+        ent_a = nets.categorical_entropy(logits)
+        ent_s = jnp.sum(nets.categorical_entropy(sym), axis=-1)
         vc = mb["value"] + jnp.clip(value - mb["value"], -hp.clip_eps, hp.clip_eps)
         vl = 0.5 * mean(jnp.maximum(jnp.square(value - t), jnp.square(vc - t)))
         am = mean(a)
@@ -163,9 +167,9 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams):
         lr = logp - mb["logp"]
         ratio = jnp.exp(lr)
         pg = mean(-jnp.minimum(ratio * advn, jnp.clip(ratio, 1 - hp.clip_eps, 1 + hp.clip_eps) * advn))
-        e = mean(ent)
-        total = pg + hp.vf_coef * vl - hp.ent_coef * e
-        return total, {"loss": total, "pg_loss": pg, "v_loss": vl, "entropy": e,
+        e_a, e_s = mean(ent_a), mean(ent_s)
+        total = pg + hp.vf_coef * vl - hp.ent_coef * e_a - c_sym * e_s
+        return total, {"loss": total, "pg_loss": pg, "v_loss": vl, "entropy": e_a + e_s, "entropy_sym": e_s,
                        "approx_kl": mean((ratio - 1.0) - lr)}
 
     grad_fn = jax.value_and_grad(loss_fn, has_aux=True)
@@ -197,13 +201,13 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams):
     return params, opt_state, rng, {k: jnp.mean(v) for k, v in aux.items()}
 
 
-def _update_fn(net, hp: PPOHParams):
-    return jax.vmap(functools.partial(fppo_update, net=net, tx=make_optimizer(hp), hp=hp))
+def _update_fn(net, hp: PPOHParams, sym_ent_coef=None):
+    return jax.vmap(functools.partial(fppo_update, net=net, tx=make_optimizer(hp), hp=hp, sym_ent_coef=sym_ent_coef))
 
 
 @functools.lru_cache(maxsize=None)
-def _jit_update(net, hp: PPOHParams):
-    return jax.jit(_update_fn(net, hp))
+def _jit_update(net, hp: PPOHParams, sym_ent_coef=None):
+    return jax.jit(_update_fn(net, hp, sym_ent_coef))
 
 
 # ------------------------------------------------------------------------------------------- the population learner
@@ -211,8 +215,10 @@ class PopLearner:
     name = "pop_ppo_rnn"
     version = 1
 
-    def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None):
+    def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
+                 sym_ent_coef: float | None = None):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
+        self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
         self.A = cfg.n_agents
         self.obs_shapes, self.n_actions = spec_of(cfg)
         from ..config import WorldConfig
@@ -393,7 +399,8 @@ class PopLearner:
                 continue
             st = _stack([{k: groups[g][k] for k in ("params", "opt_state", "rng")} for g in tg])
             gb = _stack([self._group_batch(batch, g) for g in tg])
-            p, o, r, m = update_of(self.nets[tg[0]], self.hps[tg[0]])(st["params"], st["opt_state"], gb, st["rng"])
+            p, o, r, m = update_of(self.nets[tg[0]], self.hps[tg[0]], self.sym_ent_coef)(
+                st["params"], st["opt_state"], gb, st["rng"])
             for i, g in enumerate(tg):
                 groups[g] = {"params": jax.tree_util.tree_map(lambda x, i=i: x[i], p),
                              "opt_state": jax.tree_util.tree_map(lambda x, i=i: x[i], o),
@@ -416,15 +423,20 @@ class PopLearner:
                     architecture={"policy": "FactorisedActorCriticGRU: action head + utter_bandwidth symbol heads "
                                             "over 0..S (0 = silence), joint log-probability = sum of the heads",
                                   "per_group_hparams": [h.to_dict() for h in self.hps],
+                                  "symbol_entropy_coef": self.sym_ent_coef if self.sym_ent_coef is not None
+                                  else "= ent_coef",
                                   "agent_id_input": self.id_input},
                     rewards="the environment signal mode declared by the experiment (e.g. team_intake, D6-25); no "
                             "reward for communicating",
                     references=["purejaxrl ppo_rnn.py (Lu et al. 2022)", "Craftax_Baselines ppo_rnn.py"])
 
     def header(self) -> dict:
-        return {"learner": self.name, "version": self.version, "spec": self.spec.to_dict(),
-                "obs_shapes": {k: list(v) for k, v in self.obs_shapes.items()}, "n_actions": self.n_actions,
-                "Bw": self.Bw, "S": self.S, "hparams": [h.to_dict() for h in self.hps]}
+        h = {"learner": self.name, "version": self.version, "spec": self.spec.to_dict(),
+             "obs_shapes": {k: list(v) for k, v in self.obs_shapes.items()}, "n_actions": self.n_actions,
+             "Bw": self.Bw, "S": self.S, "hparams": [h.to_dict() for h in self.hps]}
+        if self.sym_ent_coef is not None:
+            h["sym_ent_coef"] = self.sym_ent_coef
+        return h
 
     def save(self, ls) -> bytes:
         keep = {"groups": ls["groups"], "hidden": ls["hidden"]}
@@ -472,20 +484,12 @@ def train_python(E, PL: PopLearner, ls, n_updates: int, key, n_steps: int = 16):
     return ls, curve
 
 
-def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
-    """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
-    same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
-    `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
-    slots' valid steps (train_mask = 0 slots act but are never learned from).
-
-        init, train = make_pop_train(fe, PL, n_steps)
-        carry = init(ls, key)
-        carry, metrics = train(carry, n_updates)          # jitted; call repeatedly (checkpoint between calls)
-        ls = carry["ls"]                                 # PopLearner state (groups, hidden)
-    metrics: per group g/{loss, pg_loss, v_loss, entropy, approx_kl} and reward_mean, each [n_updates]."""
-    B, A, Bw, G = fe.n_worlds, fe.n_agents, PL.Bw, len(PL.groups)
-    if (fe.n_agents, int(getattr(fe, "utter_bandwidth", 0))) != (PL.A, Bw):
-        raise ValueError("the environment and the population disagree on n_agents or utter_bandwidth")
+def make_pop_act(PL: PopLearner, B: int):
+    """Traceable acting / value functions of a population over B worlds (PopLearner.act / values inside jit, with
+    the same per-class vmapped step and per-group keys fold_in(key, g)):
+        act(groups, hidden, obs, first, key) -> (actions [B, A], utter [B, A, Bw], logp [B, A], value [B, A], hidden)
+        values(groups, hidden, obs, first) -> value [B, A]"""
+    A, Bw, G = PL.A, PL.Bw, len(PL.groups)
 
     def scatter(parts, tail, dtype):
         out = jnp.zeros((B, A) + tail, dtype)
@@ -494,7 +498,6 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
         return out
 
     def act(groups, hidden, obs, first, k):
-        """PopLearner.act, traceable (same per-class vmapped step and per-group keys fold_in(k, g))."""
         acts, utts, lps, vals, hid = ([None] * G for _ in range(5))
         for cls in PL.classes:
             O, F, H = PL._class_inputs(cls, obs, first, hidden)
@@ -516,6 +519,28 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
                 out[g] = v[i]
         return scatter(out, (), F32)
 
+    return act, values
+
+
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
+    """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
+    same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
+    `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
+    slots' valid steps (train_mask = 0 slots act but are never learned from).
+
+        init, train = make_pop_train(fe, PL, n_steps)
+        carry = init(ls, key)
+        carry, metrics = train(carry, n_updates)          # jitted; call repeatedly (checkpoint between calls)
+        ls = carry["ls"]                                 # PopLearner state (groups, hidden)
+    metrics: per group g/{loss, pg_loss, v_loss, entropy, approx_kl}, reward_mean and, when the env reports episodes,
+    stats/{n_agent_ep, n_world_ep, ep_return_sum, ep_len_sum, ep_chem_net_sum} (sums over the update's rollout), each
+    [n_updates]."""
+    B, A, Bw, G = fe.n_worlds, fe.n_agents, PL.Bw, len(PL.groups)
+    if (fe.n_agents, int(getattr(fe, "utter_bandwidth", 0))) != (PL.A, Bw):
+        raise ValueError("the environment and the population disagree on n_agents or utter_bandwidth")
+
+    act, values = make_pop_act(PL, B)
+
     def env_step(es, a, u):
         return fe.step(es, a, u) if Bw else fe.step(es, a)
 
@@ -531,6 +556,14 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
             row = {"grid": obs["grid"], "vec": obs["vec"], "first": first, "action": a, "utter": u, "logp": lp,
                    "value": v, "reward": r.astype(F32), "done": done.astype(bool),
                    "valid": info["valid"].astype(bool)}
+            if "ep_done" in info:                          # episode statistics for training curves (not learned from)
+                ed = info["ep_done"].astype(F32)
+                row["_stats"] = {"n_agent_ep": jnp.sum(ed),
+                                 "n_world_ep": jnp.sum(info["world_done"].astype(F32)) if "world_done" in info
+                                 else jnp.zeros((), F32)}
+                for kk in ("ep_return", "ep_len", "ep_chem_net"):
+                    if kk in info:
+                        row["_stats"][kk + "_sum"] = jnp.sum(info[kk].astype(F32) * ed)
             return (es2, obs2, done.astype(bool), hid, key), row
 
         (es, obs, first, hidden, key), batch = jax.lax.scan(
@@ -539,6 +572,8 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
         groups, mets = PL._update_groups(ls["groups"], batch, _update_fn)
         vm = batch["valid"].astype(F32)
         mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
+        for kk, vv in batch.get("_stats", {}).items():
+            mets["stats/" + kk] = jnp.sum(vv)
         return {"es": es, "obs": obs, "first": first, "key": key, "ls": dict(ls, groups=groups, hidden=hidden)}, mets
 
     def init(ls, key):

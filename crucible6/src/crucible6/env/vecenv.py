@@ -144,13 +144,21 @@ V3_INFO_KEYS = ("valid", "ep_done", "world_done", "born", "heard_count") + EP_KE
 
 
 def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
-                       order: str = "shuffle") -> FunctionalEnv:
+                       order: str = "shuffle", deliver: str = "intact") -> FunctionalEnv:
     """v3 worlds on the jax backend (contract v3 6): jaxb.batch_step with the utterance, the reference observation
     env.observe v3 traced with jnp from the simulator-side jax sensing input (env.public.sensing_v3_jax), the same
     episode semantics as _RefVecEnvV3 (respawn: the birth tick ends the dead slot's episode with done = True and
     starts fresh accumulators; a world resets at the horizon, or when all agents are dead and respawn is off).
     step(env_state, actions int32[B, A], utter int32[B, A, Bw]) in parallel mode; step(env_state, actions) in emit
-    mode (Bw = 0)."""
+    mode (Bw = 0).
+
+    Receiver-side delivery (what the returned observation shows; the world state, costs and events are untouched):
+    deliver = "intact" (default) or "ablated" (receivers always get silence: the no-channel training condition C5 /
+    evaluation control C1, same world, action and observation spaces); or per step `frames` int32[B, A(receiver),
+    A(sender), B_obs], the frames each receiver gets from each sender in the returned observation (evaluation
+    controls C2 / C3 / C4 on the jax backend), masked by reach; `frames` may also be a traceable function of this
+    tick's sent frames int32[B, A, B_obs] returning that array. info adds `sent` [B, A, B_obs] (frames sent this
+    tick) and `reach` [B, A(receiver), A(sender)] (delivery geometry of the end-of-tick state, before any reset)."""
     from .. import jaxb                                    # enables x64
     import jax
     import jax.numpy as jnp
@@ -165,8 +173,18 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
 
-    def obs_of(p, s):
-        return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, sensing=sensing_v3_jax(cfg, pp, ss)))(p, s)
+    if deliver not in ("intact", "ablated"):
+        raise ValueError("deliver must be 'intact' or 'ablated'")
+    Bo = schema.obs_bandwidth(cfg)
+
+    def obs_of(p, s, frames=None):
+        if frames is None and deliver == "ablated":
+            frames = jnp.zeros((B, A, A, Bo), jnp.int32)
+        if frames is None:
+            return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss,
+                                                   sensing=sensing_v3_jax(cfg, pp, ss)))(p, s)
+        return jax.vmap(lambda pp, ss, ff: observe(jnp, cfg, public_params(pp), ss,
+                                                   sensing=sensing_v3_jax(cfg, pp, ss, ff)))(p, s, frames)
 
     def take(tree, idx):
         return {k: jnp.take(v, idx, axis=0) for k, v in tree.items()}
@@ -174,6 +192,13 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
     def zeros_acc():
         return {k: jnp.zeros((B, A), jnp.float32) for k in ("ret", "ein", "react", "chem")} | \
             {"len": jnp.zeros((B, A), jnp.int32)}
+
+    def reach_sent(p, s1):
+        from ..jaxb.core_v2 import delivery
+        rch = jax.vmap(lambda pp, ss: delivery(cfg, pp, ss["cell_terrain"], ss["agent_pos"].astype(jnp.int32),
+                                               ss["agent_alive"] != 0))(p, s1)
+        sent = s1["agent_utter"].astype(jnp.int32) if Bw else s1["agent_signal"].astype(jnp.int32)[..., None]
+        return rch, sent
 
     def reset(key):
         if order == "sequential":
@@ -187,13 +212,16 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
               "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
         return es, obs_of(p, s)
 
-    def step(es, actions, utter=None):
+    def step(es, actions, utter=None, frames=None):
         p, s = es["params"], es["state"]
         if Bw:
             utter = jnp.zeros((B, A, Bw), jnp.int32) if utter is None else jnp.asarray(utter, jnp.int32)
             s1, ev = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32), utter)
         else:
             s1, ev = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
+        rch, sent = reach_sent(p, s1)
+        if callable(frames):                               # traced receiver-side filter of this tick's sent frames
+            frames = frames(sent)
         r = signal(jnp, cfg, mode, s, s1)
         alive_prev = s["agent_alive"] > 0
         alive_next = s1["agent_alive"] > 0
@@ -216,7 +244,7 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
                 "ep_return": acc["ret"], "ep_len": acc["len"],
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
-                "chem_step": chem}
+                "chem_step": chem, "sent": sent, "reach": rch}
         acc = {kk: jnp.where(born, jnp.zeros_like(v), v) for kk, v in acc.items()}      # newborns: fresh episode
         e0 = jnp.where(born, s1["agent_energy"], es["e0"])
         k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
@@ -235,10 +263,10 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
         acc = {kk: jnp.where(wd, jnp.zeros_like(v), v) for kk, v in acc.items()}
         es2 = dict(es, params=p2, state=s2, t=jnp.where(world_done, 0, t1), acc=acc, next=nxt, slot_world=idx,
                    e0=jnp.where(wd, s2["agent_energy"], e0))
-        return es2, obs_of(p2, s2), r, done, info
+        return es2, obs_of(p2, s2, frames), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
-                         reset=reset, step=step, horizon=int(horizon), info_keys=V3_INFO_KEYS,
+                         reset=reset, step=step, horizon=int(horizon), info_keys=V3_INFO_KEYS + ("sent", "reach"),
                          utter_bandwidth=Bw, n_symbols=int(cfg.n_symbols))
 
 
@@ -393,7 +421,9 @@ class _RefVecEnvV3:
                 "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
                 "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
                 "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy(),
-                "chem_step": chem}
+                "chem_step": chem,
+                "sent": np.stack([step3.sent_frames(cfg, s) for s in nxt]).astype(np.int32),
+                "reach": np.stack([step3.reach(cfg, self.params[b], nxt[b]).T for b in range(B)])}
         self.state = nxt
         for k in a:                                      # newborns start a fresh episode
             a[k][born] = 0
@@ -414,7 +444,7 @@ class VecEnv:
     def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
                  pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
-                 deliver_filter=None):
+                 deliver_filter=None, deliver: str = "intact"):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -434,6 +464,12 @@ class VecEnv:
         self.n_symbols = int(cfg.n_symbols)
         if self.v3:
             if backend == "ref":
+                if deliver == "ablated":
+                    if deliver_filter is not None:
+                        raise ValueError("deliver='ablated' and a deliver_filter are exclusive")
+                    deliver_filter = lambda b, sent: np.zeros_like(sent)           # noqa: E731 (receivers: silence)
+                elif deliver != "intact":
+                    raise ValueError("deliver must be 'intact' or 'ablated'")
                 self._fe = None
                 self._impl = _RefVecEnvV3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver_filter)
                 return
@@ -443,7 +479,7 @@ class VecEnv:
                 raise ValueError("deliver_filter (evaluation controls) runs on backend='ref'")
             if getattr(cfg, "m2", None) is None:
                 raise NotImplementedError("jaxb implements v3 on a v2 base only (cfg.m2 set); use backend='ref'")
-            self._fe = make_functional_v3(cfg, pool, self.n_worlds, mode, self.horizon, order)
+            self._fe = make_functional_v3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver=deliver)
             self._impl = ObjectEnv(self._fe)
             return
         if backend == "jax":
