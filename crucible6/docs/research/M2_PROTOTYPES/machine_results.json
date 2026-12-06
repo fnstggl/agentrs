@@ -1,0 +1,537 @@
+{
+ "E3_wire": {
+  "id": 1,
+  "record": [
+   {
+    "tick": 44,
+    "kind": "create",
+    "id": 1,
+    "parents": []
+   }
+  ],
+  "summary": {
+   "cells": 7,
+   "bond_units": 12,
+   "composition": [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "created": 44,
+   "kind": "create",
+   "parents": [],
+   "absorbed": [
+    2
+   ],
+   "builders": {
+    "0": 12
+   },
+   "users": {},
+   "parts": [
+    1
+   ]
+  }
+ },
+ "E4_incorporation": {
+  "wire_id": 1,
+  "chamber_id": 2,
+  "composite_id": 1,
+  "older_id_survives": true,
+  "merge_records": [
+   {
+    "tick": 134,
+    "kind": "merge",
+    "id": 1,
+    "absorbed": [
+     2
+    ]
+   }
+  ],
+  "composite": {
+   "cells": 9,
+   "bond_units": 16,
+   "composition": [
+    9,
+    0,
+    12,
+    12,
+    0,
+    0
+   ],
+   "created": 44,
+   "kind": "create",
+   "parents": [],
+   "absorbed": [
+    2
+   ],
+   "builders": {
+    "0": 12,
+    "1": 2
+   },
+   "users": {},
+   "parts": [
+    1,
+    2
+   ]
+  }
+ },
+ "push": {
+  "pile_east": {
+   "ok": 1,
+   "pile_now_at": [
+    [
+     14,
+     21
+    ],
+    [
+     14,
+     22
+    ],
+    [
+     15,
+     21
+    ],
+    [
+     15,
+     22
+    ]
+   ],
+   "id_after": 3,
+   "id_before": 3,
+   "work_energy": 19
+  },
+  "pile_into_obstacle": {
+   "ok": 0
+  },
+  "machine_too_large": {
+   "ok": 0,
+   "machine_cells": 9,
+   "push_max_cells": 8
+  }
+ },
+ "invariant_failures_construction": 0,
+ "construction_ticks": 250,
+ "factual": {
+  "reactions_r0": 12,
+  "Z_in_chamber": 6,
+  "agent1_carry_Z": 6,
+  "X_left": 0,
+  "composite_users": {},
+  "composite_users_after_run": {
+   "0": 10
+  },
+  "invariant_failures": 0
+ },
+ "idle_control": {
+  "Z_in_chamber": 0,
+  "max_heat_chamber": 84
+ },
+ "probes": {
+  "composite_unbond": {
+   "mode": "unbond",
+   "footprint_cells": 9,
+   "first_divergence_tick": {
+    "O1": 45,
+    "O2": 7,
+    "O3": null,
+    "O4": 6
+   },
+   "functional": true,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 0,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     0,
+     0
+    ]
+   ]
+  },
+  "wire_part_unbond": {
+   "mode": "unbond",
+   "footprint_cells": 7,
+   "first_divergence_tick": {
+    "O1": 45,
+    "O2": 7,
+    "O3": 7,
+    "O4": 6
+   },
+   "functional": true,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 0,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     0,
+     0
+    ]
+   ]
+  },
+  "chamber_part_unbond": {
+   "mode": "unbond",
+   "footprint_cells": 2,
+   "first_divergence_tick": {
+    "O1": 45,
+    "O2": 7,
+    "O3": null,
+    "O4": 7
+   },
+   "functional": true,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 0,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     0,
+     0
+    ]
+   ]
+  },
+  "inert_pile_unbond": {
+   "mode": "unbond",
+   "footprint_cells": 4,
+   "first_divergence_tick": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null
+   },
+   "functional": false,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 12,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ]
+  },
+  "null_removal": {
+   "mode": "unbond",
+   "footprint_cells": 0,
+   "first_divergence_tick": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null
+   },
+   "functional": false,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 12,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ]
+  },
+  "composite_excise": {
+   "mode": "excise",
+   "footprint_cells": 9,
+   "first_divergence_tick": {
+    "O1": 45,
+    "O2": 7,
+    "O3": null,
+    "O4": 6
+   },
+   "functional": true,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 0,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     0,
+     0
+    ]
+   ]
+  },
+  "inert_pile_excise": {
+   "mode": "excise",
+   "footprint_cells": 4,
+   "first_divergence_tick": {
+    "O1": null,
+    "O2": null,
+    "O3": null,
+    "O4": null
+   },
+   "functional": false,
+   "invariants_ok_counterfactual": true,
+   "O2_rx_factual": 12,
+   "O2_rx_counterfactual": 12,
+   "final_carry_factual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ],
+   "final_carry_counterfactual": [
+    [
+     33,
+     0,
+     3,
+     0,
+     0,
+     12
+    ],
+    [
+     8,
+     0,
+     8,
+     8,
+     6,
+     0
+    ]
+   ]
+  }
+ },
+ "E5_pass": true,
+ "dependency": {
+  "composite_parts": [
+   1,
+   2
+  ],
+  "wire_part_functional_in_composite": true,
+  "chamber_part_functional_in_composite": true,
+  "dependency_depth": 1
+ },
+ "tracker_records": [
+  {
+   "tick": 44,
+   "kind": "create",
+   "id": 1,
+   "parents": []
+  },
+  {
+   "tick": 129,
+   "kind": "create",
+   "id": 2,
+   "parents": []
+  },
+  {
+   "tick": 134,
+   "kind": "merge",
+   "id": 1,
+   "absorbed": [
+    2
+   ]
+  },
+  {
+   "tick": 183,
+   "kind": "create",
+   "id": 3,
+   "parents": []
+  },
+  {
+   "tick": 185,
+   "kind": "create",
+   "id": 4,
+   "parents": []
+  },
+  {
+   "tick": 191,
+   "kind": "merge",
+   "id": 3,
+   "absorbed": [
+    4
+   ]
+  }
+ ],
+ "wall_s": 3.6
+}

@@ -1,0 +1,152 @@
+{
+ "host": "b4da2dd42aed",
+ "cpu_affinity": [
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111
+ ],
+ "jax": "0.12.1",
+ "numpy": "2.5.4",
+ "date": "2026-12-06T04:39Z",
+ "equality": {
+  "label": {
+   "equal": 486,
+   "total": 486
+  },
+  "flood_full": {
+   "equal": 3840,
+   "total": 3840
+  },
+  "flood_window": {
+   "equal": 3840,
+   "total": 3840
+  }
+ },
+ "stats": {
+  "32x32_rho0.6_p0.3": {
+   "label_iters_mean": 4.583333333333333,
+   "label_iters_max": 7,
+   "largest_component_mean": 9.433333333333334,
+   "flood_ok_fraction_N16": 1.0
+  },
+  "32x32_rho0.6_p0.6": {
+   "label_iters_mean": 8.9,
+   "label_iters_max": 14,
+   "largest_component_mean": 37.333333333333336,
+   "flood_ok_fraction_N16": 0.8979166666666667
+  },
+  "32x32_rho0.9_p0.7": {
+   "label_iters_mean": 20.483333333333334,
+   "label_iters_max": 48,
+   "largest_component_mean": 857.3666666666667,
+   "flood_ok_fraction_N16": 0.14166666666666666
+  },
+  "32x32_rho1.0_p0.9": {
+   "label_iters_mean": 7.016666666666667,
+   "label_iters_max": 8,
+   "largest_component_mean": 1023.65,
+   "flood_ok_fraction_N16": 0.0
+  },
+  "32x32_snake": {
+   "label_iters": 36,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  },
+  "32x32_snake_rev": {
+   "label_iters": 36,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  },
+  "32x32_spiral": {
+   "label_iters": 63,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  },
+  "64x64_rho0.6_p0.3": {
+   "label_iters_mean": 6.116666666666666,
+   "label_iters_max": 9,
+   "largest_component_mean": 13.216666666666667,
+   "flood_ok_fraction_N16": 1.0
+  },
+  "64x64_rho0.6_p0.6": {
+   "label_iters_mean": 12.1,
+   "label_iters_max": 19,
+   "largest_component_mean": 49.78333333333333,
+   "flood_ok_fraction_N16": 0.8479166666666667
+  },
+  "64x64_rho0.9_p0.7": {
+   "label_iters_mean": 31.816666666666666,
+   "label_iters_max": 68,
+   "largest_component_mean": 3483.016666666667,
+   "flood_ok_fraction_N16": 0.125
+  },
+  "64x64_rho1.0_p0.9": {
+   "label_iters_mean": 8.083333333333334,
+   "label_iters_max": 10,
+   "largest_component_mean": 4095.1833333333334,
+   "flood_ok_fraction_N16": 0.0
+  },
+  "64x64_snake": {
+   "label_iters": 69,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  },
+  "64x64_snake_rev": {
+   "label_iters": 69,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  },
+  "64x64_spiral": {
+   "label_iters": 127,
+   "converged": true,
+   "single_component": true,
+   "equal_np_jax": true
+  }
+ },
+ "costs": {
+  "32x32": {
+   "label_numpy_ms": 3.1792618334293365,
+   "label_jax_single_ms": 0.18937811255455017,
+   "label_jax_vmap64_per_world_us": 698.0349309742451,
+   "label_iters_vmap64_max": 42,
+   "label_jax_laxmap64_per_world_us": 120.91812677681446,
+   "label_numpy_sparse_ms": 0.4230231046676636,
+   "flood_numpy_N8_us": 289.25634920597076,
+   "flood_jax_full_N8_vmap64_per_world_us": 14.215809642337263,
+   "flood_jax_window_N8_vmap64_per_world_us": 4.628693568520248,
+   "push_scan_A4_N8_vmap64_per_world_tick_us": 12.050155783072114,
+   "flood_numpy_N16_us": 585.1477384567261,
+   "flood_jax_full_N16_vmap64_per_world_us": 24.01361125521362,
+   "flood_jax_window_N16_vmap64_per_world_us": 32.295892015099525,
+   "push_scan_A4_N16_vmap64_per_world_tick_us": 79.81281378306448,
+   "v1_jaxb_step_vmap64_per_world_tick_us": 105.00791177037172
+  },
+  "64x64": {
+   "label_numpy_ms": 13.227467238903046,
+   "label_jax_single_ms": 0.8458232507109642,
+   "label_jax_vmap64_per_world_us": 2679.6228252351284,
+   "label_iters_vmap64_max": 71,
+   "label_jax_laxmap64_per_world_us": 644.2692945711315,
+   "label_numpy_sparse_ms": 2.4227850139141083,
+   "flood_numpy_N8_us": 388.96217942237854,
+   "flood_jax_full_N8_vmap64_per_world_us": 38.72381639666855,
+   "flood_jax_window_N8_vmap64_per_world_us": 6.574223516508937,
+   "push_scan_A4_N8_vmap64_per_world_tick_us": 21.07279433403164,
+   "flood_numpy_N16_us": 736.9790226221085,
+   "flood_jax_full_N16_vmap64_per_world_us": 89.64545268099755,
+   "flood_jax_window_N16_vmap64_per_world_us": 35.13129486236721,
+   "push_scan_A4_N16_vmap64_per_world_tick_us": 172.00924339704216,
+   "v1_jaxb_step_vmap64_per_world_tick_us": 239.06704063847428
+  }
+ }
+}
