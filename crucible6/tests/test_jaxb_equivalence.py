@@ -351,6 +351,23 @@ def test_chunked_batches_equal_unchunked():
         assert np.array_equal(np.asarray(e1[k]), np.asarray(e2[k])), k
 
 
+def test_auto_chunk_rule():
+    """chunk='auto' never chunks on one XLA device (review C6-M-1: chunking halved single-device throughput) and,
+    with host devices, only for per-device batches of >= AUTO_CHUNK_MIN_CELLS cells (where it measured faster)."""
+    from crucible6.jaxb.core import AUTO_CHUNK_MIN_CELLS, _chunk_size
+    c32, c64 = WorldConfig(), CFG_LARGE
+    for B in (1, 16, 64, 256, 1024, 4096):
+        assert _chunk_size(B, "auto", c32, n_devices=1) == B
+        assert _chunk_size(B, "auto", c64, n_devices=1) == B
+    assert _chunk_size(32, "auto", c32, n_devices=8) == 32               # 32 x 1024 cells < 65536: no chunking
+    assert _chunk_size(64, "auto", c32, n_devices=8) == 4                # 64 x 1024 cells: 4 worlds per group
+    assert _chunk_size(128, "auto", c32, n_devices=8) == 4
+    assert _chunk_size(8, "auto", c64, n_devices=8) == 8                 # 8 x 4096 cells: no chunking
+    assert _chunk_size(16, "auto", c64, n_devices=16) == 1               # 16 x 4096 cells: one world per group
+    assert AUTO_CHUNK_MIN_CELLS == 65536
+    assert _chunk_size(6, 4, c32) == 3 and _chunk_size(6, None, c32) == 6 and _chunk_size(6, 8, c32) == 6
+
+
 def test_shared_params_broadcast_batch():
     cfg = CFG_SMALL
     p, s = worlds.stress_world(cfg, 7)

@@ -334,17 +334,26 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions):
     return _step_impl(cfg, params, state, actions)
 
 
-AUTO_CHUNK_CELLS = 4096     # chunk="auto" with several XLA devices: ~this many cells per world group (1 world at 64x64)
+AUTO_CHUNK_CELLS = 4096        # chunk="auto", when it chunks: ~this many cells per world group (1 world at 64x64)
+AUTO_CHUNK_MIN_CELLS = 65536   # chunk="auto" chunks only if one device's batch holds at least this many cells
 
 
-def _chunk_size(B: int, chunk, cfg: WorldConfig) -> int:
-    """Worlds per sequential group: the largest divisor of B that is <= chunk; None or >= B: no chunking.
-    "auto": no chunking on a single XLA device (XLA spreads each large op over its threads; measured chunking 1.4-2x
-    slower there), AUTO_CHUNK_CELLS // (H * W) worlds per group when several host devices share the cores (about one
-    core per device; measured up to 2.5x faster at B=1024, neutral at small B; bench/results/jaxb_20261206_run2.json).
-    Chunking never changes results (worlds are independent)."""
+def _chunk_size(B: int, chunk, cfg: WorldConfig, n_devices: int | None = None) -> int:
+    """Worlds per sequential group: the largest divisor of B that is <= chunk; None or >= B: no chunking. B is the
+    batch one device processes (inside shard_map/pmap: the per-device shard).
+
+    "auto" chunks only where it measurably helped (review finding C6-M-1; measurements:
+    bench/results/jaxb_20261206_run2.json and jaxb_20261206_run3_chunks.json, chunk none/auto/1/4 per mode):
+      * never on a single XLA device: XLA spreads each large op over its intra-op threads, and sequential small groups
+        were 1.5-2x SLOWER (reviewer: 0.51x at B=1024);
+      * with several host devices (about one core each) only if the device's batch holds >= AUTO_CHUNK_MIN_CELLS
+        cells (e.g. >= 64 worlds of 32x32, >= 16 of 64x64), then AUTO_CHUNK_CELLS cells per group; below that size
+        the working set already fits the per-core cache and chunking was neutral or slower.
+    Chunking never changes results (worlds are independent; tested)."""
     if chunk == "auto":
-        chunk = None if jax.device_count() == 1 else max(1, AUTO_CHUNK_CELLS // (cfg.height * cfg.width))
+        n_dev = jax.device_count() if n_devices is None else int(n_devices)
+        cells = cfg.height * cfg.width
+        chunk = (max(1, AUTO_CHUNK_CELLS // cells) if n_dev > 1 and B * cells >= AUTO_CHUNK_MIN_CELLS else None)
     if chunk is None or chunk >= B:
         return B
     c = max(1, int(chunk))
