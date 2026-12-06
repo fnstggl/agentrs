@@ -177,8 +177,9 @@ class ExperienceTokenizer(nn.Module):
         exposure = torch.ones(B, T, V, dtype=torch.float64)
         texts: List[List[str]] = []
         refs: List[List[str]] = []
+        images: List[List[str]] = []
         for bi, c in enumerate(ctxs):
-            row_t, row_r = [""] * T, [""] * T
+            row_t, row_r, row_i = [""] * T, [""] * T, [""] * T
             for ti, it in enumerate(c):
                 if it.kind not in KIND_ID:
                     raise ValueError(f"unknown item kind {it.kind!r}")
@@ -186,7 +187,7 @@ class ExperienceTokenizer(nn.Module):
                 time[bi, ti] = float(it.ts)
                 kind_ids[bi, ti] = KIND_ID[it.kind]
                 trust_ids[bi, ti] = TRUST_ID.get(it.trust, 0)
-                row_t[ti], row_r[ti] = it.text or "", it.ref or ""
+                row_t[ti], row_r[ti], row_i[ti] = it.text or "", it.ref or "", getattr(it, "image", "") or ""
                 has_text[bi, ti] = bool(it.text)
                 vi = 0
                 for q in it.quantities:
@@ -207,7 +208,8 @@ class ExperienceTokenizer(nn.Module):
                 time[bi, len(c):] = float(c[-1].ts)
             texts.append(row_t)
             refs.append(row_r)
-        return {"texts": texts, "refs": refs, "pad_mask": pad, "has_text": has_text, "time": time,
+            images.append(row_i)
+        return {"texts": texts, "refs": refs, "images": images, "pad_mask": pad, "has_text": has_text, "time": time,
                 "kind_ids": kind_ids, "trust_ids": trust_ids, "values": values, "value_mask": vmask,
                 "name_ids": name_ids, "unit_ids": unit_ids, "qkind": qkind, "exposure": exposure}
 
@@ -288,7 +290,7 @@ def _chunk(item: ExperienceItem, max_values: int) -> List[ExperienceItem]:
     if max_values <= 0 or len(qs) <= max_values:
         return [item]
     return [ExperienceItem(kind=item.kind, text=item.text, ts=item.ts, quantities=qs[i:i + max_values],
-                           ref=item.ref, trust=item.trust) for i in range(0, len(qs), max_values)]
+                           ref=item.ref, trust=item.trust, image=item.image) for i in range(0, len(qs), max_values)]
 
 
 def relation_item(subject: str, predicate: str, obj: str, ts: float = 0.0, ref: str = "",
@@ -328,6 +330,17 @@ def resource_items(state: Dict[str, Any], ts: float = 0.0, ref: str = "", prefix
                                  trust=Trust.OPERATOR), max_values)
 
 
+def image_ref(obs: Observation) -> str:
+    """MM: the stored image an observation shows (``refs["image"]`` of an image observation: a browser / visual
+    screenshot or a perceived image file), or "". Only ``kind == "image"`` observations count: a page or document
+    observation keeps its text as its content even when an image was captured alongside it (that capture is its own
+    image observation)."""
+    if getattr(obs, "kind", "") != "image":
+        return ""
+    ref = (getattr(obs, "refs", None) or {}).get("image", "")
+    return str(ref) if ref else ""
+
+
 def to_items(record: Any, **kw: Any) -> List[ExperienceItem]:
     """Convert a contract record into experience items.
 
@@ -364,6 +377,10 @@ def to_items(record: Any, **kw: Any) -> List[ExperienceItem]:
     if isinstance(record, Observation):
         out = item(_OBS_KIND.get(record.kind, ItemKind.OBSERVATION), record.text, record.ts, record.quantities,
                    record.obs_id, record.provenance.trust)
+        img = image_ref(record)
+        if img:                              # MM: the stored image travels with the item (model-free reference)
+            for it in out:
+                it.image = img
         for e in record.entities[: int(kw.get("max_entities", 4))]:
             out += item(ItemKind.ENTITY, str(e), record.ts, [], record.obs_id, record.provenance.trust)
         return out

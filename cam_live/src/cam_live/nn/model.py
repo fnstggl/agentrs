@@ -13,12 +13,13 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
 from torch import Tensor, nn
 
-from ..config import CamLiveConfig, CoreConfig
+from ..config import VISION_KEYS, CamLiveConfig, CoreConfig
 from ..contracts import CONTRACT_VERSION, ActionSpec, ExperienceItem, ItemKind, OutcomeKind, OutcomeQuery, Trust
 from .api import (GROUP_ADAPTERS, GROUP_BACKBONE_FROZEN, GROUP_EXPERIENTIAL, GROUP_HEADS, GROUP_REWARD, GROUPS,
                   KIND_INDEX, CoreOutput, CoreState, LatentModelAPI, TokenBatch)
@@ -123,6 +124,14 @@ class CamLiveModel(LatentModelAPI):
         self.persistent: Any = None
         #: EU: fill ``TokenBatch.content`` in :meth:`tokenize` (set when a head reads the window by content)
         self.keep_content = False
+        #: MM (cam_live/docs/multimodal.md): image items (``ExperienceItem.image``) take their content from the
+        #: backbone's native vision path. Only with ``backbone.vision`` on a backbone that has one ("qwen3_5"); off,
+        #: nothing below reads an item's image and the pipeline is the text-only one, bit for bit.
+        self.vision = bool(getattr(cfg.backbone, "vision", False)) and callable(getattr(backbone, "embed_visual", None))
+        #: MM: ``ref -> path | bytes | PIL image | None`` for image references that are not files (the agent attaches
+        #: one for in-memory screenshots, ``memory:<obs_id>``). None = existing files only.
+        self.image_resolver: Any = None
+        self.vision_stats: Dict[str, int] = {"image_items": 0, "image_fallback_text": 0}
 
     @property
     def device(self) -> torch.device:
@@ -131,6 +140,29 @@ class CamLiveModel(LatentModelAPI):
     # ---- semantic backbone -------------------------------------------------------------------------------------------
     def embed_texts(self, texts: Sequence[str], *, with_grad: bool = False) -> Tensor:
         return self.backbone.embed(texts, with_grad=with_grad)
+
+    def embed_images(self, images: Sequence[Any]) -> Tensor:
+        """MM: [n, d_sem] detached content embeddings of images (paths, bytes or PIL images) in the text embedding
+        space; requires ``backbone.vision``."""
+        if not self.vision:
+            raise RuntimeError("backbone.vision is off (or the backbone has no native vision path)")
+        return self.backbone.embed_visual(images)
+
+    def resolve_image(self, ref: str) -> Any:
+        """MM: what the vision path reads for an item's image reference, or None when it is not available (the item
+        then keeps its text content)."""
+        if not ref:
+            return None
+        if self.image_resolver is not None:
+            try:
+                got = self.image_resolver(ref)
+            except Exception:  # noqa: BLE001 - an unavailable image is a fallback, never a failure of the step
+                got = None
+            if got is not None:
+                return got
+        if not ref.startswith("memory:") and os.path.isfile(ref):
+            return ref
+        return None
 
     def generate(self, prompts: Sequence[str], *, latent: Optional[Tensor] = None, max_new_tokens: int = 256,
                  temperature: float = 0.8, num_return_sequences: int = 1, seed: Optional[int] = None
@@ -169,12 +201,43 @@ class CamLiveModel(LatentModelAPI):
         return self.backbone.embedding_vjp(cotangents, params)
 
     # ---- experience encoding ---------------------------------------------------------------------------------------------
+    def _visual_positions(self, batch: Dict[str, Any]) -> Dict[Tuple[int, int], Any]:
+        """MM: {(b, t): image} of the real items whose image resolves (vision on only)."""
+        imgs = batch.get("images")
+        if not self.vision or not imgs:
+            return {}
+        pad = batch["pad_mask"]
+        out: Dict[Tuple[int, int], Any] = {}
+        for b, row in enumerate(imgs):
+            for t, ref in enumerate(row):
+                if ref and bool(pad[b, t]):
+                    got = self.resolve_image(ref)
+                    self.vision_stats["image_items"] += 1
+                    if got is None:
+                        self.vision_stats["image_fallback_text"] += 1
+                    else:
+                        out[(b, t)] = got
+        return out
+
     def _semantic(self, batch: Dict[str, Any], with_grad: bool, grad_last: Optional[int] = None) -> Tensor:
-        """[B, T, d_sem] embeddings of the item texts of a collated batch (zeros where an item has no text)."""
+        """[B, T, d_sem] embeddings of the item texts of a collated batch (zeros where an item has no text). MM: with
+        ``backbone.vision`` on, an item whose image resolves takes the image's native embedding instead (detached),
+        and counts as having content (``batch["has_text"]`` is set there)."""
         pad, has_text, texts = batch["pad_mask"], batch["has_text"], batch["texts"]
         B, T = pad.shape
         sem = torch.zeros(B, T, self.d_sem, device=self.device)
-        where = [(b, t) for b in range(B) for t in range(T) if bool(pad[b, t]) and bool(has_text[b, t])]
+        vis = self._visual_positions(batch)
+        if vis:
+            vi = list(vis)
+            emb = self.backbone.embed_visual([vis[p] for p in vi])
+            bi = torch.tensor([b for b, _ in vi], device=self.device)
+            ti = torch.tensor([t for _, t in vi], device=self.device)
+            sem = sem.index_put((bi, ti), emb.to(sem.dtype))
+            has_text = has_text.clone()
+            has_text[bi.to(has_text.device), ti.to(has_text.device)] = True
+            batch["has_text"] = has_text
+        where = [(b, t) for b in range(B) for t in range(T)
+                 if bool(pad[b, t]) and bool(has_text[b, t]) and (b, t) not in vis]
         if not where:
             return sem
         n_real = pad.sum(1).tolist()
@@ -424,6 +487,9 @@ class CamLiveModel(LatentModelAPI):
         ``trainable_state()`` compute the same functions."""
         c = self.core_cfg
         bcfg = {k: v for k, v in dataclasses.asdict(self.cfg.backbone).items() if k not in _OPERATIONAL_BACKBONE_KEYS}
+        if not bcfg.get("vision"):               # MM: a vision-off model is signature-identical to a pre-vision one
+            for k in VISION_KEYS:
+                bcfg.pop(k, None)
         return json.loads(json.dumps({"contract_version": CONTRACT_VERSION, "encoding_version": ENCODING_VERSION, "scale": c.scale,
                 "core": {k: getattr(c, k) for k in ("d_model", "n_layers", "n_heads", "d_ff", "n_slots",
                                                     "n_features", "max_context", "max_values", "dropout")},

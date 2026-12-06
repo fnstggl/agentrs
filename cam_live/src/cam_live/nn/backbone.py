@@ -1632,7 +1632,8 @@ class Qwen35Backbone(SemanticBackbone):
     * the cache is the model's own hybrid cache (key / value for attention layers, conv / recurrent states for
       DeltaNet layers); generation always asks for it (the checkpoint's config may disable it: Ornith-1.5-9B does).
 
-    The vision tower is loaded with the checkpoint but never used. Qwen3-4B (``loader = "causal_lm"``) is not
+    The vision tower is loaded with the checkpoint and parked on the host; with ``backbone.vision`` on,
+    :meth:`embed_visual` wakes it on demand (MM, cam_live/docs/multimodal.md), otherwise it is never used. Qwen3-4B (``loader = "causal_lm"``) is not
     affected by anything here."""
 
     def __init__(self, cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 768,
@@ -1773,16 +1774,78 @@ class Qwen35Backbone(SemanticBackbone):
             self._processor = proc
         return proc
 
+    def _vision_image(self, im: Any) -> Tuple[str, Any]:
+        """(cache key, RGB PIL image bounded to ``vision_max_pixels``) of an image given as a file path, encoded bytes
+        (PNG / JPEG ...) or a PIL image. The key is the SHA-256 of the encoded bytes (a PIL image: of its mode, size
+        and pixels) plus the pixel bound, so the same picture is embedded once per adapter state."""
+        import io as _io
+        from PIL import Image
+        if isinstance(im, (str, os.PathLike)):
+            with open(im, "rb") as f:
+                im = f.read()
+        if isinstance(im, (bytes, bytearray, memoryview)):
+            raw = bytes(im)
+            sha = hashlib.sha256(raw).hexdigest()
+            with Image.open(_io.BytesIO(raw)) as src:
+                pil = src.convert("RGB")
+        else:
+            pil = im
+            h = hashlib.sha256(f"{pil.mode}:{pil.size[0]}x{pil.size[1]}:".encode())
+            h.update(pil.tobytes())
+            sha = h.hexdigest()
+            pil = pil.convert("RGB")
+        cap = int(getattr(self.cfg, "vision_max_pixels", 0) or 0)
+        w, hgt = pil.size
+        if cap > 0 and w * hgt > cap:                    # deterministic downscale, aspect kept
+            r = math.sqrt(cap / float(w * hgt))
+            pil = pil.resize((max(1, int(w * r)), max(1, int(hgt * r))), Image.BICUBIC)
+        return f"img:{sha}:{cap}", pil
+
+    def _vision_inputs(self, pil: Any, text: str = "") -> Dict[str, Tensor]:
+        """Processor inputs (on the text device) of one image in Ornith's own chat template, optionally followed by
+        ``text`` in the same user turn."""
+        proc = self._vision_processor()
+        content: List[Dict[str, Any]] = [{"type": "image", "image": pil}]
+        if text:
+            content.append({"type": "text", "text": text})
+        msg = [{"role": "user", "content": content}]
+        tmpl = proc.apply_chat_template(msg, tokenize=False, add_generation_prompt=False)
+        inputs = proc(text=[tmpl], images=[pil], return_tensors="pt")
+        return {k: (v.to(self.device) if torch.is_tensor(v) else v) for k, v in inputs.items()}
+
+    def _image_token_id(self) -> int:
+        cfg = getattr(self.lm, "config", None)
+        return int(getattr(cfg, "image_token_id",
+                           getattr(getattr(cfg, "text_config", object()), "image_token_id", -1)))
+
+    @contextlib.contextmanager
+    def _vision_awake(self) -> Iterator[None]:
+        """The vision tower on the text device for the duration; back on the host afterwards (also on error)."""
+        dev = self.device
+        self.visual_tower(dev)
+        try:
+            yield
+        finally:
+            self.visual_tower("cpu")
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+
     def embed_visual(self, images: Sequence[Any], *, with_grad: bool = False) -> Tensor:
         """[n, d_sem] float32 standardised multi-depth embeddings of images, in the SAME content space as
-        :meth:`embed` for text (MM / native multimodal cognition, cam_live/docs/multimodal.md).
+        :meth:`embed` for text (MM / native multimodal cognition, cam_live/docs/multimodal.md). ``images``: file
+        paths, encoded image bytes or PIL images.
 
         The checkpoint's own vision tower (parked on the host by ``__init__``) is woken to the text device for the
-        call and returned to the host afterwards. Each image is run through Ornith's native image->merger->text path
-        and read out with the identical multi-depth tap masked-mean as text, pooled over the image's own token
-        positions (causal attention makes those states a function of the image alone, given the fixed template), then
-        standardised with the same calibration statistics -- so an image's content vector is directly comparable to a
-        text's and flows unchanged through the experiential core, trunk and heads."""
+        call and returned to the host afterwards. Each image runs alone through Ornith's native image -> merger ->
+        text path (in its chat template), and is read out with the text path's own layer hooks (:meth:`_layer_hook`:
+        the same multi-depth taps, latent bridge inactive) as the masked mean over the image's token positions, then
+        standardised with the same calibration statistics. A forward of one image has a shape fixed by that image, so
+        its embedding is a function of the image alone. Embeddings are cached (float16, host) in the text cache under
+        an image key, so adapter updates invalidate them exactly like text embeddings.
+
+        Image embeddings are always detached: the vision tower is frozen and image items enter the experiential
+        model as fixed content (``with_grad`` is accepted for interface symmetry and counted in
+        ``stats["grad_skipped_images"]``)."""
         if not getattr(self.cfg, "vision", False):
             raise RuntimeError("backbone.vision is off: the vision tower stays parked and the text-only pipeline is "
                                "bit-identical (recoverable baseline). Set backbone.vision=true to enable the native "
@@ -1790,37 +1853,48 @@ class Qwen35Backbone(SemanticBackbone):
         imgs = list(images)
         if not imgs:
             return torch.zeros(0, self.d_sem, device=self.device)
-        proc = self._vision_processor()
-        cfg = getattr(self.lm, "config", None)
-        img_tok = int(getattr(cfg, "image_token_id",
-                              getattr(getattr(cfg, "text_config", object()), "image_token_id", -1)))
-        dev = self.device
-        tap1 = [t + 1 for t in self.tap_ids]            # hidden_states[0] = embeddings; layer i's output = [i + 1]
-        self.visual_tower(dev)                           # on-demand wake to the text device
-        rows: List[Tensor] = []
-        ctx = contextlib.nullcontext() if with_grad else torch.no_grad()
-        try:
-            with ctx:
-                for im in imgs:
-                    im = im.convert("RGB") if hasattr(im, "convert") else im
-                    msg = [{"role": "user", "content": [{"type": "image", "image": im}]}]
-                    text = proc.apply_chat_template(msg, tokenize=False, add_generation_prompt=False)
-                    inputs = proc(text=[text], images=[im], return_tensors="pt").to(dev)
-                    out = self.lm(**inputs, output_hidden_states=True, use_cache=False)
-                    hs = out.hidden_states
-                    ids = inputs["input_ids"][0]
-                    m = (ids == img_tok)
-                    if not bool(m.any()):                # no placeholder resolved: pool the whole sequence
-                        m = torch.ones_like(ids, dtype=torch.bool)
+        t0 = time.time()
+        st = self.stats
+        if with_grad:
+            st["grad_skipped_images"] = st.get("grad_skipped_images", 0) + len(imgs)
+        self.sync_caches()
+        keyed = [self._vision_image(im) for im in imgs]
+        todo: "OrderedDict[str, Any]" = OrderedDict()
+        for k, pil in keyed:
+            if k in self._cache:
+                self._cache.move_to_end(k)
+                st["image_cache_hits"] = st.get("image_cache_hits", 0) + 1
+            elif k not in todo:
+                todo[k] = pil
+        fresh: Dict[str, Tensor] = {}
+        if todo:
+            img_tok = self._image_token_id()
+            with self._vision_awake(), self._bridged(None), torch.no_grad():
+                for k, pil in todo.items():
+                    inputs = self._vision_inputs(pil)
+                    prev, self._capture = self._capture, {}
+                    try:
+                        self.lm.model(**inputs, use_cache=False)
+                        cap = self._capture
+                    finally:
+                        self._capture = prev
+                    m = inputs["input_ids"] == img_tok                       # [1, L]
+                    if not bool(m.any()):                                    # no placeholder resolved: whole sequence
+                        m = torch.ones_like(m, dtype=torch.bool)
                     mm = m.to(torch.float32).unsqueeze(-1)
-                    raw = torch.cat([(hs[t][0].to(torch.float32) * mm).sum(0) / mm.sum(0).clamp_min(1.0)
-                                     for t in tap1], -1)
-                    rows.append(self._standardise(raw))
-        finally:
-            self.visual_tower("cpu")                     # return the tower to host memory
-            if dev.type == "cuda":
-                torch.cuda.empty_cache()
-        return torch.stack(rows, 0)
+                    raw = torch.cat([(cap[t].to(torch.float32) * mm).sum(1) / mm.sum(1) for t in self.tap_ids], -1)
+                    e = self._standardise(raw)[0].to(torch.float16).cpu()
+                    fresh[k] = e
+                    if self.cfg.embed_cache_items > 0:
+                        self._cache[k] = e
+                    st["embedded_images"] = st.get("embedded_images", 0) + 1
+                    st["image_tokens"] = st.get("image_tokens", 0) + int(m.sum())
+                    del cap
+            while len(self._cache) > self.cfg.embed_cache_items:
+                self._cache.popitem(last=False)
+        out = torch.stack([fresh[k] if k in fresh else self._cache[k] for k, _ in keyed], 0)
+        st["embed_visual_s"] = st.get("embed_visual_s", 0.0) + time.time() - t0
+        return out.to(self.device).to(torch.float32)
 
     def info(self) -> Dict[str, Any]:
         out = super().info()

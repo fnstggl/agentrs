@@ -59,15 +59,25 @@ GPUs (2–3) only, never on the live GPUs 0–1 or the live run directories.
 
 ## Staging
 
-- **Stage 1a — the encoder primitive (this commit).** `backbone.vision` flag (`config.py`, default off);
+- **Stage 1a — the encoder primitive (landed, e7222c31b).** `backbone.vision` flag (`config.py`, default off);
   `Qwen35Backbone.embed_visual(images)` (`nn/backbone.py`) — wakes the tower to the text device, runs Ornith's
   native path, returns the standardised `d_sem` tap embedding, returns the tower to the host after. Tests
   (`tests/nn/test_mm_vision.py`): CPU unit test on a tiny qwen3_5+vision checkpoint (image shares text's `d_sem`,
   standardised, deterministic per image, tower parked after; flag-off refuses and keeps the tower parked); a
   `gpu`-marked check on the real Ornith-9B.
-- **Stage 1b — pipeline wiring (next).** `perception.py` records an observation's image artifact in `data["image"]`
-  (staying model-free); `tokens.py`/`model.py` use `embed_visual` for an image item's `content` when the flag is
-  on; a bit-identical-to-text-only regression guard with the flag off.
+- **Stage 1b — pipeline wiring (landed).** Image observations already carry their stored image in
+  `refs["image"]` (browser / visual screenshots, perceived image files). `nn.tokens.to_items` copies it into the new
+  model-free `ExperienceItem.image` (serialised only when set, so every existing replay item keeps its bytes and
+  content hash); `collate` exposes `images`; `CamLiveModel._semantic` gives an item whose image resolves the image's
+  native embedding (detached; `has_text` set so the learned no-text fallback is not used) and falls back to the text
+  embedding when the file is gone (`vision_stats`). `embed_visual` now reads out through the text path's own layer
+  hooks (`_layer_hook`, identical taps, bridge inactive), skips the LM head, bounds pixels (`vision_max_pixels`,
+  deterministic downscale) and caches by image content in the text embedding cache (adapter updates invalidate both).
+  The vision settings (`config.VISION_KEYS`) enter the architecture signature only while `vision` is on.
+  **Regression guard:** in-repo (flag off ⇒ items with images tokenize exactly like items without; no vision keys in
+  the signature; tower never woken) and cross-commit (pre-MM commit 8072851d7 vs this branch, flag off, same weights
+  and inputs: tokens, core belief and architecture signature **bit-identical**). Replay items keep their image
+  reference, so a vision-on learner can re-embed past screenshots from the run's artifacts.
 - **Stage 2 — decision-time sight.** Image inputs on the proposer `generate` path.
 - **Stage 3 — training + benchmark vs text-only (GPUs 2–3).** A *general* micro-benchmark (does seeing the page
   change the belief/decision on benign navigation/reading?), with the flag-off baseline as the control arm.

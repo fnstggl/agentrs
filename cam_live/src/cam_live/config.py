@@ -29,6 +29,12 @@ REPO_ROOT = os.path.abspath(os.path.join(PROJECT_ROOT, ".."))
 GPU_LOCK_PATH = os.environ.get("CAM_LIVE_GPU_LOCK", os.path.join(REPO_ROOT, "runs", "gpu_heavy.lock"))
 
 
+#: MM: BackboneConfig settings of the native vision path; they enter the architecture signature only while
+#: ``vision`` is on (nn.model.CamLiveModel.arch_signature), so a vision-off model is signature-identical to one
+#: built before they existed.
+VISION_KEYS = ("vision", "vision_max_pixels", "vision_decide")
+
+
 @dataclass
 class BackboneConfig:
     #: "tiny" = a small randomly initialised causal transformer LM with the same interface (CPU tests and
@@ -81,8 +87,16 @@ class BackboneConfig:
     #: own vision tower (parked on the host otherwise) so a visual observation is embedded into the SAME multi-depth
     #: ``d_sem`` content space as text and enters the experiential latent. Default ``False`` = the vision tower stays
     #: parked and nothing calls the visual path: the text-only pipeline is bit-identical (recoverable baseline).
-    #: Ignored by "causal_lm" and "tiny". See cam_live/docs/multimodal.md.
+    #: Ignored by "causal_lm" and "tiny". See cam_live/docs/multimodal.md. While ``False`` neither this nor the other
+    #: ``vision_*`` settings enter the model's architecture signature (``VISION_KEYS``): checkpoints stay compatible.
     vision: bool = False
+    #: MM: an image larger than this many pixels is downscaled (aspect kept, deterministic) before the vision tower,
+    #: bounding its tokens (Ornith: 32x32 px per merged token -> ~1000 tokens at 1 Mpx; a full-page capture would
+    #: otherwise be tens of thousands).
+    vision_max_pixels: int = 1_048_576
+    #: MM Stage 2 (decision-time sight): the proposer's generation prompt carries the current screenshot as a native
+    #: image input (``Qwen35Backbone.generate_think_act(images=...)``). Needs ``vision``.
+    vision_decide: bool = False
     #: pipeline split of a pretrained backbone over two devices (2026-11-30: Ornith-1.5-9B's 16.7 GB of weights left
     #: too little of one 24 GB GPU for the learning steps). Empty = one device (the model's ``device``, unchanged).
     #: ``("cuda:0", "cuda:1")``: decoder layers ``[split_layer:]`` and the final norm run on the second device; the

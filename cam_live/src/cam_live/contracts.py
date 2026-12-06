@@ -246,6 +246,15 @@ class ExperienceItem(Record):
     quantities: List[Quantity] = field(default_factory=list)
     ref: str = ""                    # id of the record it came from
     trust: str = Trust.UNTRUSTED
+    #: MM: reference to the stored image an image observation shows (its ``refs["image"]``: a file path, or
+    #: ``memory:<obs_id>``). Model-free: the model embeds the image natively only with ``backbone.vision`` on.
+    image: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        d = dataclasses.asdict(self)
+        if not d.get("image"):              # items without an image serialise exactly as before the field existed
+            d.pop("image", None)            # (stored refs / content hashes of existing replay items are unchanged)
+        return d
 
 
 # --------------------------------------------------------------------------------------------------------------
