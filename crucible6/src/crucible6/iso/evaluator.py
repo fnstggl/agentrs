@@ -130,28 +130,32 @@ class _Evaluator:
         from crucible6.evalx.science import ClaimLedger
         led = ClaimLedger(int(req["K"]))
         per_author: dict = {}
-        refused = []
+        refused, n_bad = [], 0
         for i, c in enumerate(req["claims"]):
-            author = str(c["author"])[:64]
+            c = c if isinstance(c, dict) else {"author": "?", "tick": -1, "words": None, "raw": repr(c)[:200]}
+            author, tick = str(c.get("author", "?"))[:64], c.get("tick", -1)
             words = c.get("words") or []
+            # outer bounds (E11/v6 C20): refused before the ledger, so one author cannot grow it without bound
             if per_author.get(author, 0) >= MAX_CLAIMS_PER_AUTHOR:
                 refused.append({"i": i, "author": author, "reason": "claims_per_author"})
                 continue
             if len(words) > MAX_CLAIM_WORDS:
                 refused.append({"i": i, "author": author, "reason": "claim_words"})
                 continue
-            try:
-                led.add(author, int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in words])
-            except (RecursionError, MemoryError, ValueError, OverflowError) as e:
-                refused.append({"i": i, "author": author, "reason": f"decode:{type(e).__name__}"})
-                continue
             per_author[author] = per_author.get(author, 0) + 1
+            try:                                        # per-claim isolation (WS-N, C6-SCI-1): one bad claim is
+                led.add(author, int(tick), words=[int(w) & 0xFFFFFFFF for w in words])   # recorded as rejected
+            except Exception as e:                      # noqa: BLE001 - learner-authored content
+                n_bad += 1
+                refused.append({"i": i, "author": author, "reason": f"decode:{type(e).__name__}"})
+                led.add_rejected(author, tick, f"rejected at intake ({type(e).__name__})", raw=repr(c)[:4096])
         man = led.freeze(os.path.join(self.dir, "claims.json"))
         with open(os.path.join(self.dir, "claims.json"), "rb") as fh:
             self.ledger_file_sha256 = hashlib.sha256(fh.read()).hexdigest()   # the committed bytes, held in memory
         self.ledger = led
         return {"ok": True, "ledger_sha256": man["ledger_sha256"], "file_sha256": self.ledger_file_sha256,
-                "n": man["n_claims"], "refused_at_intake": refused}
+                "n": man["n_claims"], "refused_at_intake": refused, "n_rejected_at_intake": n_bad,
+                "n_malformed": sum(1 for r in man["claims"] if r["status"] == "MALFORMED")}
 
     def science_test(self, req: dict) -> dict:
         import sys

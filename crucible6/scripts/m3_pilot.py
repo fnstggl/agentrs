@@ -65,9 +65,17 @@ def tree_hash(sub: str = "crucible6") -> str:
         return "unknown"
 
 
-def pools(family, level, val=True):
-    tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * N_TRAIN), N_TRAIN, 8, POOLS)
-    va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * N_VAL), N_VAL, 8, POOLS) if val else None
+POOL_SIZES = {"L1i": (1024, 128)}       # (train, validation) per level; the L0-L2 pilots used (256, 64)
+
+
+def pool_sizes(level):
+    return POOL_SIZES.get(MF.norm_level(level), (N_TRAIN, N_VAL))
+
+
+def pools(family, level, val=True, workers=8):
+    nt, nv = pool_sizes(level)
+    tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * nt), nt, workers, POOLS)
+    va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * nv), nv, workers, POOLS) if val else None
     return tr, va
 
 
@@ -82,7 +90,7 @@ def learner(cfg, arm, seed, n_updates, silence_bias=0.0):
 def cmd_train(a):
     import jax
     from crucible6.env import VecEnv
-    from crucible6.learn import make_pop_train
+    from crucible6.learn import make_pop_train, unreplicate
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     log = open(out / "train.log", "a")
@@ -95,7 +103,10 @@ def cmd_train(a):
 
     cfg = MF.pilot_cfg(a.family, a.level)
     tr, _ = pools(a.family, a.level, val=False)
-    E = VecEnv(cfg, "jax", n_worlds=N_WORLDS, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
+    D = int(a.devices)
+    if N_WORLDS % D:
+        raise ValueError(f"{N_WORLDS} worlds do not split over {D} devices")
+    E = VecEnv(cfg, "jax", n_worlds=N_WORLDS // D, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
                deliver="ablated" if a.arm == "nochannel" else "intact")
     fe = E.functional()
     PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias)
@@ -117,9 +128,11 @@ def cmd_train(a):
             "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
             "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
             "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
-            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start}
+            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start,
+            "devices": int(a.devices), "worlds_per_device": N_WORLDS // int(a.devices)}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
-    init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"])
+    init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"], n_devices=D)
+    state_of = (lambda c: c["ls"]) if D == 1 else (lambda c: unreplicate(c))  # noqa: E731
     carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
     done, t0 = start, time.time()
     curve = open(out / "curve.jsonl", "a")
@@ -127,6 +140,8 @@ def cmd_train(a):
         k = min(a.chunk, a.updates - done)
         carry, m = train(carry, k)
         m = jax.device_get(m)
+        if D > 1:                                       # metrics are reduced across devices: identical replicas
+            m = {kk: np.asarray(v)[0] for kk, v in m.items()}
         for i in range(k):
             row = {kk: float(np.asarray(v)[i]) for kk, v in m.items()}
             row["update"] = done + i + 1
@@ -139,11 +154,11 @@ def cmd_train(a):
             f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
             f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
         if done % a.ckpt_every == 0 or done == a.updates:
-            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(carry["ls"]))
+            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(state_of(carry)))
         if a.deadline and time.time() > a.deadline:
             say(f"deadline reached after {done} updates")
             break
-    (out / "final.msgpack").write_bytes(PL.save(carry["ls"]))
+    (out / "final.msgpack").write_bytes(PL.save(state_of(carry)))
     meta.update(updates_run=done, agent_steps_run=done * meta["agent_steps_per_update"], wall_s=time.time() - t0)
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
     say(f"FINAL updates_run={done} agent_steps={meta['agent_steps_run']:,} wall={meta['wall_s']:.0f}s")
@@ -313,7 +328,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     # ---------------------------------------------------------------- communication read-outs (C0, trained)
     comm = {}
     if True:
-        msgs, z_f2, z_f1 = [], [], []
+        msgs, z_f2, z_f1, gw = [], [], [], []           # gw: the world of each message (cluster null, C6-COMM-1b)
         for e, (c0, rec) in logs.items():
             sent = np.asarray(c0["sent"])
             live = np.asarray(c0["live"]).astype(bool)
@@ -328,22 +343,25 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
                             msgs.append((i,) + tuple(int(v) for v in sent[t, w, i]))
                             z_f2.append((int(fuel[w]),))
                             z_f1.append(tuple(int(v) for v in zd[t, w]))
+                            gw.append(int(w))
         comm["n_messages"] = len(msgs)
         silent = sum(int(np.asarray(c0["alive"]).sum()) for c0, _ in logs.values()) - len(msgs)
         comm["silence_fraction"] = silent / max(silent + len(msgs), 1)
         if len(msgs) >= 20:
             only = [m[1:] for m in msgs]
             comm["H_M_bits"] = metrics.entropy(only)
-            comm["mi_fuel_species"] = {k: v for k, v in metrics.mi_test(only, z_f2, n_perm=200, seed=1).items()
-                                       if k != "null"}
+            comm["mi_fuel_species"] = {k: v for k, v in metrics.mi_test(only, z_f2, n_perm=200, seed=1,
+                                                                         groups=gw).items() if k != "null"}
             comm["mi_speaker_slot"] = {k: v for k, v in metrics.mi_test(only, [(m[0],) for m in msgs], n_perm=200,
-                                                                         seed=2).items() if k != "null"}
+                                                                         seed=2, groups=gw).items() if k != "null"}
             sp = [k for k, m in enumerate(msgs) if m[0] == 0]                # slot 0: scout / assay body
             if len(sp) >= 20:
                 comm["mi_slot0_fuel_species"] = {k: v for k, v in metrics.mi_test(
-                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3).items() if k != "null"}
+                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3,
+                    groups=[gw[k] for k in sp]).items() if k != "null"}
                 comm["mi_slot0_fuel_direction"] = {k: v for k, v in metrics.mi_test(
-                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4).items() if k != "null"}
+                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4,
+                    groups=[gw[k] for k in sp]).items() if k != "null"}
     # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention), trained and initial networks
     def cic_of(ls, logs_):
         records, pool_msgs = [], []
@@ -465,7 +483,7 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     t = sp.add_parser("train")
     t.add_argument("--family", required=True)
-    t.add_argument("--level", type=int, default=0)
+    t.add_argument("--level", type=MF.norm_level, default=0)
     t.add_argument("--arm", choices=["channel", "nochannel", "shared"], required=True)
     t.add_argument("--signal", default="team_intake")
     t.add_argument("--seed", type=int, default=0)
@@ -475,6 +493,8 @@ def main():
     t.add_argument("--deadline", type=float, default=0.0)
     t.add_argument("--out", required=True)
     t.add_argument("--silence-bias", type=float, default=0.0)
+    t.add_argument("--devices", type=int, default=1, help="XLA host devices (data parallel; set XLA_FLAGS="
+                                                          "--xla_force_host_platform_device_count)")
     t.add_argument("--resume", default="")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
@@ -484,7 +504,7 @@ def main():
     e.add_argument("--max-records", type=int, default=400)
     d = sp.add_parser("trackd")
     d.add_argument("--family", required=True)
-    d.add_argument("--level", type=int, default=0)
+    d.add_argument("--level", type=MF.norm_level, default=0)
     d.add_argument("--n-worlds", type=int, default=16)
     d.add_argument("--out", default=str(RUNS / "trackd"))
     a = ap.parse_args()

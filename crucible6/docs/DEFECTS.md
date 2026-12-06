@@ -244,7 +244,7 @@ evidence, fix commit and regression test when fixed.
   - parse and verify under the cap, then the ACCEPTed append with SIGPROF blocked, so a capped request never
     reloads (0.31 s of CPU against a 0.3 s cap, 0 reloads);
   - a capped rebuild only for an interrupted FormalEnv step, failing closed past its cap.
-### C6-SCI-1 (medium, open): one claim aborts the science freeze for all learners (R-E11v5-3)
+### C6-SCI-1 (medium, FIXED c6/n7 539b8caca, merged): one claim aborts the science freeze for all learners (R-E11v5-3)
 * valid-CRC claim with ~900 nested NOTs raises RecursionError out of ClaimLedger.add. Owner: WS-N. Blocks the E9 evidence run.
 * guard at the evaluator boundary (WS-O, c6/iso9; proposed E11/v6 C20): claims over 256 words or past 4,096 per
   author are refused at intake, and a decoder failure refuses only that claim, so the freeze proceeds. WS-N's decoder

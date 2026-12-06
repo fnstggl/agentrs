@@ -28,15 +28,27 @@ class ClaimLedger:
         self.frozen_sha256: str | None = None
 
     def add(self, author: str, tick: int, words=None, symbols=None) -> dict:
+        """Record one claim. Never raises on claim content (R-E11v5-3): anything undecodable is MALFORMED; only a
+        frozen ledger refuses."""
         if self.frozen_sha256 is not None:
             raise LedgerError("the ledger is frozen: claims are committed before testing")
+        try:
+            return self._add(author, tick, words, symbols)
+        except LedgerError:
+            raise
+        except Exception as ex:                             # noqa: BLE001 - learner-authored content
+            return self.add_rejected(author, tick, f"undecodable ({type(ex).__name__})",
+                                     raw=repr(symbols if symbols is not None else words))
+
+    def _add(self, author, tick, words, symbols) -> dict:
         if symbols is not None:
             words = symbols_to_words(symbols)
             if isinstance(words, Malformed):
-                e = {"idx": len(self.entries), "author": str(author), "tick": int(tick), "sha256": hashlib.sha256(
-                    bytes(int(s) & 0xFF for s in symbols)).hexdigest(), "words": None, "status": "MALFORMED",
-                     "reason": words.reason, "claim": None}
-                self.entries.append(e)
+                e = self.add_rejected(author, tick, words.reason)
+                try:                                         # the strip's own bytes (as before this fix)
+                    e["sha256"] = hashlib.sha256(bytes(int(x) & 0xFF for x in symbols)).hexdigest()
+                except (TypeError, ValueError, OverflowError):
+                    e["sha256"] = hashlib.sha256(repr(list(symbols)).encode("utf-8", "replace")).hexdigest()
                 return e
         words = [int(w) & 0xFFFFFFFF for w in words]
         c = decode_words(words, self.K)
@@ -46,6 +58,21 @@ class ClaimLedger:
             e.update(status="MALFORMED", reason=c.reason, claim=None)
         else:
             e.update(status="OK", reason=None, claim=c, key=canonical_key(c, self.K))
+        self.entries.append(e)
+        return e
+
+    def add_rejected(self, author, tick, reason: str, raw: str = "") -> dict:
+        """A claim that could not be read as words (bad symbols, non-integers, transport errors): MALFORMED, hashed
+        over its raw representation, so one bad claim never stops the freeze of the others."""
+        if self.frozen_sha256 is not None:
+            raise LedgerError("the ledger is frozen: claims are committed before testing")
+        try:
+            t = int(tick)
+        except (TypeError, ValueError, OverflowError):
+            t = -1
+        e = {"idx": len(self.entries), "author": str(author)[:256], "tick": t,
+             "sha256": hashlib.sha256(str(raw).encode("utf-8", "replace")).hexdigest(), "words": None,
+             "status": "MALFORMED", "reason": str(reason)[:200], "claim": None}
         self.entries.append(e)
         return e
 
