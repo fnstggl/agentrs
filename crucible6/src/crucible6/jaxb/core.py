@@ -34,6 +34,12 @@ I32 = jnp.int32
 I64 = jnp.int64
 ROCK = schema.TERRAIN_ROCK
 
+# Contract issue CI-1 (docs/status/M.json): 3.1 step 5.2 credits source emissions to ledger_atoms_in only, which
+# contradicts the 3.4 energy identity (an emitted unit carries species_mu of chemical energy). The reference backend
+# resolves it by adding species_mu[species] to ledger_energy_in and events["energy_in"] (CD clarification C1);
+# jaxb follows ref (bit-equivalence) pending the lead's decision. The contract oracle reads the same switch.
+SOURCE_MU_TO_ENERGY_LEDGER = True
+
 
 def _mulshift(ad, g, s: int):
     """floor(ad * g / 2**s) for int32 ad >= 0, g >= 0, exact without forming ad * g."""
@@ -202,6 +208,8 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
             & (terrain[sy, sx] != ROCK))
     matter = matter.at[sy, sx, sk].add(fire.astype(I32))
     atoms_in = jnp.sum(jnp.where(fire[:, None], p["species_comp"][sk].astype(I64), 0), axis=0)
+    if SOURCE_MU_TO_ENERGY_LEDGER:
+        energy_in = energy_in + jnp.sum(jnp.where(fire, p["species_mu"][sk].astype(I64), 0))
 
     # 5.3 spontaneous reactions: index order, each at most once per cell, all cells at once
     def rx_body(carry, r):

@@ -106,7 +106,11 @@ def equivalence_worlds(cfg, n, seed0=0):
         for j in range(n // 2):
             seed = seed0 + 1000 + j
             p = gen.generate(cfg, seed)
-            out.append((p, gen.initial_state(cfg, p, seed), f"gen{seed}"))
+            s0 = gen.initial_state(cfg, p, seed)
+            if j % 2 == 1:                    # crowded copy: same generated world, agents packed, some low energy
+                out.append((p, worlds.crowd(cfg, p, s0, seed), f"gen{seed}-crowded"))
+            else:
+                out.append((p, s0, f"gen{seed}"))
     j = 0
     while len(out) < n:
         p, s = worlds.stress_world(cfg, seed0 + j, full=(j % 3 == 0))
@@ -295,9 +299,13 @@ def _energy_atoms(p, s):
 
 
 def _source_chem_energy(p, s_before):
-    """Chemical energy (mu) of the matter the sources inject during the tick that starts at s_before.
-    CONTRACT ISSUE CI-1 (docs/status/M.json): 3.1 step 5.2 credits source matter to ledger_atoms_in only, so the
-    3.4 energy identity E(s_t) = E(s_0) + ledger_energy_in - ledger_energy_out misses exactly this term."""
+    """Chemical energy (mu) of the matter the sources inject during the tick that starts at s_before, when it is NOT
+    already credited to ledger_energy_in. CONTRACT ISSUE CI-1 (docs/status/M.json): 3.1 step 5.2 as written credits
+    source matter to ledger_atoms_in only, so the 3.4 energy identity misses exactly this term; ref (and jaxb, via
+    SOURCE_MU_TO_ENERGY_LEDGER) add it to ledger_energy_in, in which case this returns 0."""
+    from crucible6.jaxb.core import SOURCE_MU_TO_ENERGY_LEDGER
+    if SOURCE_MU_TO_ENERGY_LEDGER:
+        return 0
     t = int(s_before["tick"])
     e = 0
     for i in range(p["src_species"].shape[0]):

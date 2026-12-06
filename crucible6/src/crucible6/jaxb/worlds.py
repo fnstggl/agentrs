@@ -189,3 +189,28 @@ def stress_actions(cfg: WorldConfig, g: np.random.Generator, n_ticks: int) -> np
     w[schema.a_emit(cfg, 0):] = 0.5
     w /= w.sum()
     return g.choice(n, size=(n_ticks, cfg.n_agents), p=w).astype(np.int32)
+
+
+def crowd(cfg: WorldConfig, params: dict, state: dict, seed: int) -> dict:
+    """Copy of `state` with the alive agents packed into the most compact window of passable non-solid cells (so
+    MOVEs conflict within a tick) and a third of them given little energy (so they die). Keeps the state valid:
+    distinct cells, never on ROCK or solid matter."""
+    g = np.random.default_rng([0xC6, 0xC0, int(seed)])
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    s = {k: np.array(v, copy=True) for k, v in state.items()}
+    mass = params["species_mass"].astype(np.int64)
+    free = (s["cell_terrain"] != schema.TERRAIN_ROCK) & ((s["cell_matter"].astype(np.int64) @ mass) < cfg.solid_mass)
+    alive = np.flatnonzero(s["agent_alive"] == 1)
+    for box in range(int(np.ceil(np.sqrt(len(alive) * 1.6))), max(H, W) + 1):
+        starts = [(y, x) for y in range(0, H - box + 1) for x in range(0, W - box + 1)
+                  if free[y:y + box, x:x + box].sum() >= len(alive)]
+        if starts:
+            y0, x0 = starts[int(g.integers(len(starts)))]
+            cells = [(y, x) for y in range(y0, y0 + box) for x in range(x0, x0 + box) if free[y, x]]
+            break
+    pick = g.permutation(len(cells))[:len(alive)]
+    for j, i in enumerate(alive):
+        s["agent_pos"][i] = cells[pick[j]]
+        if g.random() < 0.33:
+            s["agent_energy"][i] = int(g.integers(1, 30))
+    return s

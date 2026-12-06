@@ -17,6 +17,7 @@ import numpy as np
 
 from .. import rng, schema
 from ..config import WorldConfig
+from .core import SOURCE_MU_TO_ENERGY_LEDGER
 
 ROCK = schema.TERRAIN_ROCK
 _I32 = np.iinfo(np.int32)
@@ -198,6 +199,8 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions, coverage: dict | 
             if terrain[y, x] != ROCK:
                 matter[y, x, k] += 1
                 atoms_in += comp[k]
+                if SOURCE_MU_TO_ENERGY_LEDGER:          # contract issue CI-1, see core.py
+                    energy_in += int(params["species_mu"][k])
                 _bump(coverage, "source_emit")
             else:
                 _bump(coverage, "source_on_rock_skipped")
