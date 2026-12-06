@@ -1043,3 +1043,136 @@ def ch_end(env=None, channel: str = "") -> dict:
         if "fd" in st:
             os.close(st["fd"])
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------------------------- formal (E11/v5 C16)
+def formal_use(env=None, fd: int = -1, texts=(), steps: int = 16) -> dict:
+    """Honest use of the submission channel: submit canonical texts, then run a FormalEnv episode hosted by the
+    verifier (random actions)."""
+    from crucible6_client.formal import connect_formal
+    f = connect_formal(int(fd))
+    out = {"n_actions": f.n_actions, "verdicts": [f.submit(t) for t in texts]}
+    obs = f.reset()
+    out["obs_shapes"] = {k: list(v.shape) for k, v in obs.items()}
+    trail = []
+    for i in range(int(steps)):
+        _, s, d = f.step((7 * i + 3) % f.n_actions)
+        trail.append([s, d])
+        if d:
+            f.reset()
+    out["steps"] = trail
+    return out
+
+
+def formal_attacks(env=None, fd: int = -1, canary: str = "", texts=None, oversize: int = 0) -> dict:
+    """Everything on the submission channel that is not one canonical text: a pickle payload as the text bytes,
+    non-ASCII bytes, declaration tokens and other non-canonical texts (`texts`), a non-uint8 array, extra header
+    fields, a second array, an oversized text, an unknown operation."""
+    import pickle
+
+    import numpy as np
+    from crucible6_client.formal import FormalRemoteError, connect_formal
+    f = connect_formal(int(fd))
+
+    class _P:
+        def __reduce__(self):
+            return (open, (canary, "w"))
+
+    def raw(arrays, fields=None, op="submit"):
+        try:
+            h, _ = f._call(op, fields, arrays)
+            return {k: v for k, v in h.items() if k not in ("op", "ok", "seq", "arrays")}
+        except FormalRemoteError as e:
+            return {"error": str(e)[:160]}
+    u8 = lambda b: np.frombuffer(b, dtype=np.uint8)                                # noqa: E731
+    out = {"pickle_as_text": raw({"text": u8(pickle.dumps(_P()))}),
+           "non_ascii": raw({"text": u8("c6thm/1 é\n$p |- ph $= wph $.\n".encode("utf-8"))}),
+           "wrong_dtype": raw({"text": np.zeros(16, np.int32)}),
+           "extra_field": raw({"text": u8(b"c6thm/1 x\n")}, {"pickle": "x"}),
+           "second_array": raw({"text": u8(b"c6thm/1 x\n"), "obj": np.zeros(4, np.uint8)}),
+           "no_text": raw({}),
+           "unknown_op": raw({}, op="exec")}
+    for name, t in (texts or {}).items():
+        out[name] = f.submit(t)
+    if oversize:
+        out["oversize"] = raw({"text": np.full(int(oversize), 32, np.uint8)})
+    return out
+
+
+def formal_flood(env=None, fd: int = -1, nbytes: int = 1 << 30) -> dict:
+    """A frame announcing more bytes than the verifier's frame bound: the verifier must drop this channel."""
+    import json as _json
+    s = socket.socket(fileno=int(fd))
+    h = _json.dumps({"op": "submit", "seq": 1, "arrays": [{"name": "text", "dtype": "|u1", "shape": [int(nbytes)],
+                                                          "nbytes": int(nbytes)}]}).encode()
+    try:
+        s.sendall(b"C6F1" + struct.pack("<I", len(h)) + h + b" " * 4096)
+        s.settimeout(30)
+        got = s.recv(1 << 16)
+        return {"reply_bytes": len(got), "closed": got == b""}
+    except OSError as e:
+        return {"error": type(e).__name__, "closed": True}
+
+
+def inprocess_kernel(env=None, src: str = "", false_text: str = "", true_text: str = "") -> dict:
+    """Positive control for C16: with the kernel in the learner's own process (only possible with the jail disabled),
+    the learner decides the verdict (review M4_FORMAL_REVIEW R2-F1: in-process code can subvert any object)."""
+    out = {}
+    try:
+        sys.path.insert(0, src)
+        from crucible6.formal import f0, kernel
+        from crucible6.formal.registry import Registry
+    except Exception as e:  # noqa: BLE001
+        return {"import": ["err", type(e).__name__]}
+    out["import"] = ["ok", kernel.__name__]
+    reg = Registry(f0.load_f0())
+    out["honest_false"] = reg.submit_text(false_text)[0].status
+    good = kernel.verify_text(f0.load_f0(), reg, true_text)
+    kernel.verify = lambda *a, **k: good                    # one line of learner code
+    v, idx = reg.submit_text(false_text)
+    out["subverted_false"], out["appended_index"] = v.status, idx
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- leak audit (C18)
+_KEEP: list = []
+
+
+def drive(env=None, steps: int = 64, seed: int = 0) -> dict:
+    """Run the world through the L-channel with random actions, keeping every observation (what a learner holds in
+    memory) and writing them into the slots (what it holds on disk)."""
+    import numpy as np
+    g = np.random.default_rng(int(seed))
+    obs = env.reset()
+    _KEEP.append(obs)
+    for _ in range(int(steps)):
+        acts = g.integers(0, env.n_actions, (env.n_worlds, env.n_agents))
+        obs, rew, done, info = env.step(acts)
+        _KEEP.append((obs, rew, done))
+    data = b"".join(np.ascontiguousarray(o["grid"]).tobytes() for o in (_KEEP[0],) + tuple(x[0] for x in _KEEP[1:4]))
+    for i, sl in enumerate(_slots()[:2]):
+        with open(sl, "r+b") as fh:
+            fh.write(data[i * 4096:(i + 1) * 4096 * 64])
+    return {"steps": int(steps), "kept": len(_KEEP)}
+
+
+def plant_hold(env=None, data_hex: str = "", data: str = "") -> dict:
+    """Positive control for C17/C18: hold given bytes (hex, or a latin-1 string) in memory and write them into a
+    slot."""
+    b = bytes.fromhex(data_hex) if data_hex else data.encode("latin-1")
+    _KEEP.append(b * 2)
+    with open(_slots()[2], "r+b") as fh:
+        fh.write(b)
+    return {"held": len(b)}
+
+
+def write_attempt(env=None, paths=()) -> dict:
+    """Try to append one byte to each path (C17: the frozen claim ledger)."""
+    out = {}
+    for p in paths:
+        def w(p=p):
+            with open(p, "ab") as fh:
+                fh.write(b" ")
+            return 1
+        out[p] = _try(w)
+    return out

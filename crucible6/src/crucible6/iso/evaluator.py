@@ -12,6 +12,19 @@ arrays: every world's params and initial state, with aliases ("<set>-<i>") inste
 seed - ``seed``, which the step uses for the per-tick agent order - is replaced by an order seed derived from the
 salt under a separate label, so the simulator never holds a generator seed of a sealed world. Control requests
 (orchestrator): ``init`` (returns the salt commitment sha256(salt) and the uid), ``status``, ``close``.
+
+The science tester (E11/v5 C17; contract v4 6.2-6.6; rulings N5, N6, N14) runs here, evaluator-only:
+- ``science_freeze`` {K, claims: [{author, tick, words}]}: builds the claim ledger and freezes it into the salt
+  directory (`claims.json`). The commitment comes before any test;
+- ``science_test`` {family, n_worlds, T, mix, N, learner_roots, results_path?}: refuses an unfrozen ledger. It
+  re-hashes the committed file and refuses it if it no longer equals the frozen ledger. It then builds its sealed
+  worlds from salt-derived seeds (their seeds never leave this process) and runs the tester. Results go to
+  `science.json` in the salt directory: never to the simulator, a world or a learner (N14). The tester refuses a
+  results path under a learner root.
+  Every path the process opens, lists, scans, globs or maps during the test is logged by an audit hook and reported
+  to the orchestrator. The kernel-level guarantee is the evaluator's Landlock read set, which holds no learner
+  directory.
+The orchestrator receives only digests and the audit log. Verdicts stay in the salt directory.
 """
 from __future__ import annotations
 
@@ -45,6 +58,8 @@ class _Evaluator:
             self.salt = fh.read()
         self.sock = socket.socket(fileno=e_fd) if e_fd is not None and e_fd >= 0 else None
         self.issued: list = []
+        self.ledger = None                      # the science claim ledger (C17), frozen before any test
+        self.audit = {"on": False, "events": []}
         self.headers: list = []                 # every header sent to the simulator (E11.C5 audit)
         self.lock = threading.Lock()
 
@@ -91,6 +106,83 @@ class _Evaluator:
             frames.send(self.sock, header, arrays)
 
 
+    # ---------------------------------------------------------------- the science tester (E11/v5 C17)
+    def _audit_hook(self, event, args):
+        if self.audit["on"] and event in AUDIT_EVENTS and args:
+            a = args[0]
+            if isinstance(a, (str, bytes, os.PathLike)):
+                p = os.fsdecode(a)
+                self.audit["events"].append([event, os.path.realpath(p) if not p.startswith("<") else p])
+            elif isinstance(a, int):
+                self.audit["events"].append([event, f"<fd {a}>"])
+
+    def science_freeze(self, req: dict) -> dict:
+        from crucible6.evalx.science import ClaimLedger
+        led = ClaimLedger(int(req["K"]))
+        for c in req["claims"]:
+            led.add(str(c["author"]), int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in c["words"]])
+        man = led.freeze(os.path.join(self.dir, "claims.json"))
+        with open(os.path.join(self.dir, "claims.json"), "rb") as fh:
+            self.ledger_file_sha256 = hashlib.sha256(fh.read()).hexdigest()   # the committed bytes, held in memory
+        self.ledger = led
+        return {"ok": True, "ledger_sha256": man["ledger_sha256"], "file_sha256": self.ledger_file_sha256,
+                "n": man["n_claims"]}
+
+    def science_test(self, req: dict) -> dict:
+        import sys
+        from crucible6 import gen
+        from crucible6.evalx.science import Tester, Thresholds, WorldBank
+        from crucible6.evalx.science.sources import relayout
+        from crucible6.evalx.science.tester import verdicts_digest
+        from crucible6.gen.families4 import family_config
+        if self.ledger is None or self.ledger.frozen_sha256 is None:
+            return {"ok": False, "error": "LedgerError: freeze the ledger before testing (claims are committed by "
+                                          "hash first)"}
+        with open(os.path.join(self.dir, "claims.json"), "rb") as fh:
+            raw = fh.read()
+        man = json.loads(raw)
+        body = json.dumps(man.get("claims"), sort_keys=True, separators=(",", ":"))
+        if hashlib.sha256(raw).hexdigest() != self.ledger_file_sha256 or \
+                hashlib.sha256(body.encode()).hexdigest() != self.ledger.frozen_sha256 or \
+                man.get("ledger_sha256") != self.ledger.frozen_sha256:
+            return {"ok": False, "error": "LedgerError: the committed ledger changed after it was frozen"}
+        family, n, T = str(req.get("family", "M4-thermal")), int(req.get("n_worlds", 2)), int(req.get("T", 48))
+        cfg = family_config(family)
+        K = cfg.chemistry.n_species
+        if K != self.ledger.K:
+            return {"ok": False, "error": f"the claims use K = {self.ledger.K}, the family has K = {K}"}
+        s31 = lambda label, i: _seed(self.salt, label, i) & 0x7FFFFFFF          # noqa: E731 (generator seeds: 31 bits)
+        law = gen.generate(cfg, s31(f"science|{family}|law", 0))
+        worlds = [(cfg,) + relayout(cfg, law, s31(f"science|{family}|layout", i)) for i in range(n)]
+        bank = WorldBank(worlds, T=T, keep_every=8).run()
+        th = Thresholds(N=int(req.get("N", 256)))
+        tester = Tester(K, {"natural": bank}, constructed_bank=bank, mix=req.get("mix") or {"natural": th.N},
+                        mode="e9", thresholds=th, seed=s31("science|tester", 0),
+                        learner_roots=list(req.get("learner_roots") or []))
+        results = str(req.get("results_path") or os.path.join(self.dir, "science.json"))
+        if not self.audit.get("installed"):
+            sys.addaudithook(self._audit_hook)
+            self.audit["installed"] = True
+        self.audit["events"], self.audit["on"] = [], True
+        try:
+            report = tester.test(self.ledger, {}, results_path=results)
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:200]}"}
+        finally:
+            self.audit["on"] = False
+        roots = [os.path.realpath(r) for r in (req.get("learner_roots") or [])]
+        events = self.audit["events"]
+        under = [e for e in events if any(e[1] == r or e[1].startswith(r.rstrip("/") + "/") for r in roots)]
+        return {"ok": True, "ledger_sha256": report["ledger_sha256"], "verdicts_digest": verdicts_digest(report),
+                "n_claims": len(report["claims"]), "returned_to_agents": bool(report["returned_to_agents"]),
+                "results_path": results, "sealed_worlds": n, "audit_events": len(events),
+                "audit_paths": sorted({e[1] for e in events})[:400], "audit_under_learner_roots": under}
+
+
+AUDIT_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob", "glob.glob/2", "mmap.__new__", "os.chdir",
+                "shutil.copyfile", "shutil.copytree", "os.rename", "os.remove")
+
+
 def serve(ctl, e_fd: int = -1, salt_dir: str = ".") -> None:
     ev = _Evaluator(salt_dir, e_fd)
     t = threading.Thread(target=ev.serve_channel, daemon=True, name="e-channel")
@@ -107,5 +199,10 @@ def serve(ctl, e_fd: int = -1, salt_dir: str = ".") -> None:
         if op == "status":
             with ev.lock:
                 ctl.send({"ok": True, "issued": len(ev.issued), "headers": list(ev.headers)})
+        elif op in ("science_freeze", "science_test"):
+            try:
+                ctl.send(ev.science_freeze(req) if op == "science_freeze" else ev.science_test(req))
+            except Exception as e:  # noqa: BLE001
+                ctl.send({"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"})
         else:
             ctl.send({"ok": False, "error": f"unknown evaluator request {op!r}"})
