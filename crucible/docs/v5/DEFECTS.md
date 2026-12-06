@@ -10,6 +10,19 @@ critical finding of every audit in docs/v5/audit/ to be registered here. Severit
 Register opened by workstream P on 2026-11-26 from the recovery audit (docs/v5/audit/*.json `critical_findings`, the
 B_population verdict) and P's own findings.
 
+Re-validation duty (wave 3b, DECISION_LOG D-83; `qa.defect_revalidation`, reported by Gate X.6): many defects of the
+recovery audit were addressed by later waves but are still `open`. Every open defect must carry, in `revalidations`,
+a re-validation by one of its owners made at or after the commit below (the start of the current wave): its verdict
+(`still_open`, `fixed`, `not_reproducible`), the reason and, where possible, the evidence (a test or command). A defect
+is closed (`status: fixed`) only with what fixed it (`fixed_by`, starting with a commit in the integration history)
+and regression tests that exist in the tree (`regression_tests`); an owner's `fixed` verdict alone never closes it.
+Commands (from `crucible/`): `PYTHONPATH=src python -m crucible.acceptance.v5 defects check [--owner X]`,
+`... defects revalidate --id DEF-X-n --by X --verdict still_open --reason "..." [--evidence ...]`,
+`... defects close --id DEF-X-n --fixed-by "<commit> <what>" --regression-test tests/...::test_name`.
+When a new wave starts, the orchestrator moves the commit below to the wave's base.
+
+<!-- revalidate-since: 55433e7 -->
+
 ### DEF-A-1 (critical, open): Tier 3 does not exist: crucible/civ is a 5-line docstring (no generator, profiles, couplings, chains, Mode C p
 
 ```json
@@ -17,6 +30,16 @@ B_population verdict) and P's own findings.
  "area": "A_J_substrate_civ",
  "id": "DEF-A-1",
  "owner": "A, J",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/civ/; docs/v5/workstreams/INT.json",
+   "reason": "crucible.civ is no longer a docstring: civ.generate builds all 11 profiles (4,223 lines under src/crucible/civ at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c); INT.json: 2-day runs with 0 invariant errors). Gate O/P/SP-10 tests exist (test_gate_O.py, test_gate_P.py, test_gate_SP_10_1.py, test_gate_SP_10_3.py). INT.json lists inert civilisation parts (education, employment, institutions, marketplaces, technology invention) - those remain open elsewhere. Owners A/J to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [
   "SP-10"
  ],
@@ -38,6 +61,16 @@ B_population verdict) and P's own findings.
  "area": "A_J_substrate_civ",
  "id": "DEF-A-2",
  "owner": "A, J",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "python -c 'import crucible.population as p; p.register_activity'",
+   "reason": "crucible.population now exports register_activity (checked at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c)) and the integration fix composes CORE-POP's social internet with the population (INT.json CIV/CORE-POP notes). Owners A/J (and C for Gate C.3) to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [
   "C.3"
  ],
@@ -773,6 +806,16 @@ B_population verdict) and P's own findings.
  "area": "G_innovation",
  "id": "DEF-G-4",
  "owner": "G (ECON)",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/sandbox/runner.py Worker._finish; src/crucible/sandbox/metering.py",
+   "reason": "In 5.0 processes the deterministic cost model bills the parent-measured CPU of a computation (D-20, metering memo), not Python lines; executed lines are counted only in a D-82 Crucible 4.0 historical-baseline process. Owner G to re-validate the builtin-work probe (149 ms of builtin work).",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [
   "J.7"
  ],
@@ -954,6 +997,16 @@ B_population verdict) and P's own findings.
  "area": "I_domains",
  "id": "DEF-I-1",
  "owner": "I",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "python -c 'import crucible.domains as d; print(d.REGISTRY)'",
+   "reason": "At HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c) crucible.domains REGISTRY is empty ({}), tests/v5/test_gate_N.py does not exist; Tier 2 domains are being built concurrently (workstreams I-fw/I-1/I-2/I-3).",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1070,6 +1123,16 @@ B_population verdict) and P's own findings.
  "area": "K_selfplay",
  "id": "DEF-K-1",
  "owner": "K",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "ls tests/v5/test_gate_Q.py",
+   "reason": "At HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c) src/crucible/multiagent/__init__.py is still 5 lines and tests/v5/test_gate_Q.py and test_gate_SP_12_1.py do not exist (workstream K, wave 3b, may be adding them on its branch).",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1089,6 +1152,16 @@ B_population verdict) and P's own findings.
  "area": "K_selfplay",
  "id": "DEF-K-2",
  "owner": "K",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only",
+   "reason": "The default part: SelfPlayEnv/KernelSelfPlayEnv/KernelExperienceEnv/registry.make/Gym/PettingZoo default to observation_only since D-19 (test_OO9 at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c)). Not checked here: that selfplay learners learn in observation_only (the second half of the finding). Owner K to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1184,6 +1257,16 @@ B_population verdict) and P's own findings.
  "area": "L_experience",
  "id": "DEF-L-1",
  "owner": "L",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only (fails only on 'experience.registry.make tier2': TierUnavailable); tests/test_v5_experience_oo.py::test_observation_only_is_the_default_and_legacy_needs_naming (passes)",
+   "reason": "D-19 (merge 1c3d69d): check_mode(None) is observation_only and every learner-facing constructor defaults to it; measured at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c): tests/v5/test_gate_OO.py::test_OO9 builds every public entry point with no mode named and finds observation_only everywhere except the Tier 2 branch of make(), which is unbuildable because no Tier 2 domain is registered yet (workstream I). DEF-P-5 (the same finding) was closed with regression tests. Owner L to re-validate and close.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1304,6 +1387,16 @@ B_population verdict) and P's own findings.
  "fixed_by": "c5c/w3-perf (merged 3ffbcdb) + c5c/w3b-perf: v5 benchmark harness crucible.scale.bench5 (12 quantities per profile on the civ world, 4.0 equivalent workload), gatev (event-driven, cache, 10M capacity), approx (estimated cohort mode), backends (backend matrix); gate tests tests/v5/test_gate_V.py (V.1-V.9, V.n1), test_gate_SP_13_7.py, test_gate_SP_13_8.py and the other M gates; machine targets docs/v5/performance/targets.json adopted by DECISION_LOG D-27 before any official run",
  "id": "DEF-M-1",
  "owner": "M",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_V.py; docs/v5/performance/targets.json",
+   "reason": "Gate V and SP-13.7/SP-13.8 tests exist at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c) (tests/v5/test_gate_V.py, test_gate_SP_13_7.py, test_gate_SP_13_7b.py, test_gate_SP_13_8.py, test_gate_SP_13_8b.py) and targets were adopted (D-27, performance/targets.json). Whether they pass is Gate V's measurement. Owner M to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "regression_tests": "tests/v5/test_gate_V.py, tests/v5/test_gate_SP_13_7.py, tests/v5/test_gate_SP_13_8.py, tests/test_v5_perf_units.py::test_targets_are_checked_against_the_target_world",
  "requirements": [
   "SP-13.7",
@@ -1329,6 +1422,16 @@ B_population verdict) and P's own findings.
  "fixed_by": "c5c/w3-perf (merged 3ffbcdb): crucible.scale.slots/governor enforce all seven dimensions (affinity + re-pinning, summed-PSS RAM watchdog, torch allocator cap + reporter, GPU-seconds, disk growth + RLIMIT_FSIZE, inference tokens, active-world registry), FIFO with stored budget, zombie-aware liveness, subreaper supervision; c5c/w3b-perf: backfill that never delays an earlier request, pid-identity liveness, pidfd signalling",
  "id": "DEF-M-2",
  "owner": "M",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/scale/governor.py; tests/v5/test_gate_SP_13_7.py",
+   "reason": "D-27 / 68f4b87: crucible.scale.slots is an enforcing governor over seven dimensions (pinning, PSS watchdog, GPU cap, GPU time, disk quotas, inference tokens, world registry), FIFO admission, nested ledgers; usage.jsonl records measured peaks. Owner M to re-validate with its adversarial probes (SP-13.7 gate).",
+   "verdict": "likely_fixed"
+  }
+ ],
  "regression_tests": "tests/v5/test_gate_SP_13_7.py (adversarial probes: 7 dimensions stopped, 9 scheduling rules held; passed unofficially 2026-11-26 on 55433e7), tests/test_v5_slots.py",
  "requirements": [],
  "severity": "critical",
@@ -1349,6 +1452,7 @@ B_population verdict) and P's own findings.
  "area": "M_performance",
  "id": "DEF-M-3",
  "owner": "M",
+ "progress": "2026-11-26 (c5c/w3b-perf, measured, not fixed): after daily retention compaction, VACUUM and WAL checkpoint the civ world stores 7,843 B per individual-day at development (5 days) and 2,846 B at standard (3 days) against T6 550 B; the 10M capacity run (9 h, no store) fits T4. Remaining work is in the event and blob formats and event volume of kcal, B, C and D: docs/v5/performance/OPTIMISATION_REQUESTS.md R5, R6 (artifact.stored folded into cols.batch, one scheduler event per firing, space vectors stored once, delta-only set batches, raw small-blob format). 2026-11-27 (30-day runs, standard profile, no VACUUM): 758 MB and 737 MB for seeds 0 and 1 after 30 days, 2,454 B per individual-day (T6 550 B: missed); large 120-150 MB per simulated day (1,051 MB after 7 days). Still open: the fixes are in the formats and event volume of the owners named above.",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1357,8 +1461,7 @@ B_population verdict) and P's own findings.
   "finding": 2
  },
  "status": "open",
- "summary": "Storage growth blocks long/large runs: about 1.83 KB per individual-day (large: 184 MB per sim day), uncompressed ZIP_STORED blobs, whole-row rewrites; a 30-day 10M run would need about 550 GB against 21 GB free disk.",
- "progress": "2026-11-26 (c5c/w3b-perf, measured, not fixed): after daily retention compaction, VACUUM and WAL checkpoint the civ world stores 7,843 B per individual-day at development (5 days) and 2,846 B at standard (3 days) against T6 550 B; the 10M capacity run (9 h, no store) fits T4. Remaining work is in the event and blob formats and event volume of kcal, B, C and D: docs/v5/performance/OPTIMISATION_REQUESTS.md R5, R6 (artifact.stored folded into cols.batch, one scheduler event per firing, space vectors stored once, delta-only set batches, raw small-blob format). 2026-11-27 (30-day runs, standard profile, no VACUUM): 758 MB and 737 MB for seeds 0 and 1 after 30 days, 2,454 B per individual-day (T6 550 B: missed); large 120-150 MB per simulated day (1,051 MB after 7 days). Still open: the fixes are in the formats and event volume of the owners named above."
+ "summary": "Storage growth blocks long/large runs: about 1.83 KB per individual-day (large: 184 MB per sim day), uncompressed ZIP_STORED blobs, whole-row rewrites; a 30-day 10M run would need about 550 GB against 21 GB free disk."
 }
 ```
 
@@ -1367,8 +1470,10 @@ B_population verdict) and P's own findings.
 ```json
 {
  "area": "M_performance",
+ "fixed_by": "c5c/w3-perf + c5c/w3b-perf: crucible.scale.approx, the estimated cohort mode ('approx-cohort/1', labelled estimated, never used inside a world; FIDELITY_REGISTER scale.approx_cohort) and approx.validate, its comparison against high-fidelity individual simulations (fit on 400-individual runs, predict 1,600 individuals on 3 other seeds and a shop-share intervention; errors with 95% intervals for the 7 quantities of Part 13.6; measured 2026-11-26 in docs/v5/performance/MEASUREMENTS.md section 6); dc8f900 fixed its crash on web resources created during a run",
  "id": "DEF-M-4",
  "owner": "M",
+ "regression_tests": "tests/test_v5_perf_units.py::test_the_estimated_mode_is_labelled_and_measures_errors, tests/test_v5_perf_units.py::test_outcomes_handle_resources_created_during_the_run, tests/v5/test_gate_V.py::test_V_9_approximation_errors_quantified",
  "requirements": [
   "V.9"
  ],
@@ -1379,9 +1484,7 @@ B_population verdict) and P's own findings.
   "finding": 3
  },
  "status": "fixed",
- "summary": "No approximate large-population mode and no high-fidelity comparison (V.9); the 'estimated population mode' claimed in ARCHITECTURE.md and DECISION_LOG D-5 does not exist in code.",
- "fixed_by": "c5c/w3-perf + c5c/w3b-perf: crucible.scale.approx, the estimated cohort mode ('approx-cohort/1', labelled estimated, never used inside a world; FIDELITY_REGISTER scale.approx_cohort) and approx.validate, its comparison against high-fidelity individual simulations (fit on 400-individual runs, predict 1,600 individuals on 3 other seeds and a shop-share intervention; errors with 95% intervals for the 7 quantities of Part 13.6; measured 2026-11-26 in docs/v5/performance/MEASUREMENTS.md section 6); dc8f900 fixed its crash on web resources created during a run",
- "regression_tests": "tests/test_v5_perf_units.py::test_the_estimated_mode_is_labelled_and_measures_errors, tests/test_v5_perf_units.py::test_outcomes_handle_resources_created_during_the_run, tests/v5/test_gate_V.py::test_V_9_approximation_errors_quantified"
+ "summary": "No approximate large-population mode and no high-fidelity comparison (V.9); the 'estimated population mode' claimed in ARCHITECTURE.md and DECISION_LOG D-5 does not exist in code."
 }
 ```
 
@@ -1393,6 +1496,16 @@ B_population verdict) and P's own findings.
  "fixed_by": "4a2d27e (workstream L): WorldEnv(reward_mode=None) -> check_mode(None) = observation_only (D-19); the shaped balance-change reward only when selected",
  "id": "DEF-M-5",
  "owner": "M",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/scale/rollout.py:131-133; tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only",
+   "reason": "crucible.scale.rollout.WorldEnv now takes reward_mode=None -> check_mode (observation_only by default; rollout.py:121-133 at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c)), covered by test_OO9. Owner M to re-validate with the exogenous-deposit probe.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "regression_tests": "tests/test_v5_perf_units.py::test_rollout_world_env_defaults_to_observation_only_regression_def_m_5, tests/v5/test_gate_OO.py, tests/v5/test_gate_R.py",
  "requirements": [],
  "severity": "critical",
@@ -1413,6 +1526,7 @@ B_population verdict) and P's own findings.
  "area": "M_performance",
  "id": "DEF-M-6",
  "owner": "M",
+ "progress": "2026-11-26 (c5c/w3b-perf): event-driven policy compute 28.2x cheaper than dense on the civ standard world with 200 pop.wake trigger batches and equal outcomes over three forks (MEASUREMENTS.md section 6); 10M identities on the one population with the posts platform (13.1M recounted distinct consumption events, 596 s, 16.4 GB; section 7); quadratic set(own) removed on c5c/w3b-pop (B, not yet merged). Open: class-4 rows act only once D's runtime (c5c/w3b-sem semantic/generalists) is merged; the world's cost is dominated by consequences (shopping search R1, consumption engine R2, shared-space text path R3, sandbox metering R4, per-event costs R5): measured requests to their owners in docs/v5/performance/OPTIMISATION_REQUESTS.md. 2026-11-27: class 4 is bound by D (c5c/w3b-sem) but no civ profile installs module pop_semantic (request to J and D in docs/v5/workstreams/M.json); at the large profile the cost per event grows 4.7x in 7 days at a steady event rate (R1).",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1421,8 +1535,7 @@ B_population verdict) and P's own findings.
   "finding": 5
  },
  "status": "open",
- "summary": "Integrated population cost is dominated by work unrelated to decisions: event-driven only 2.18x faster than dense (28.6x fewer activations); sandbox process per program call costs more CPU than the world; quadratic set(own) in popweb forum (web.py:775); class-4 semantic rows never act; 10M exists only on the simplified crowd path or as B pop creation.",
- "progress": "2026-11-26 (c5c/w3b-perf): event-driven policy compute 28.2x cheaper than dense on the civ standard world with 200 pop.wake trigger batches and equal outcomes over three forks (MEASUREMENTS.md section 6); 10M identities on the one population with the posts platform (13.1M recounted distinct consumption events, 596 s, 16.4 GB; section 7); quadratic set(own) removed on c5c/w3b-pop (B, not yet merged). Open: class-4 rows act only once D's runtime (c5c/w3b-sem semantic/generalists) is merged; the world's cost is dominated by consequences (shopping search R1, consumption engine R2, shared-space text path R3, sandbox metering R4, per-event costs R5): measured requests to their owners in docs/v5/performance/OPTIMISATION_REQUESTS.md. 2026-11-27: class 4 is bound by D (c5c/w3b-sem) but no civ profile installs module pop_semantic (request to J and D in docs/v5/workstreams/M.json); at the large profile the cost per event grows 4.7x in 7 days at a steady event rate (R1)."
+ "summary": "Integrated population cost is dominated by work unrelated to decisions: event-driven only 2.18x faster than dense (28.6x fewer activations); sandbox process per program call costs more CPU than the world; quadratic set(own) in popweb forum (web.py:775); class-4 semantic rows never act; 10M exists only on the simplified crowd path or as B pop creation."
 }
 ```
 
@@ -1549,6 +1662,16 @@ B_population verdict) and P's own findings.
  "id": "DEF-O-1",
  "owner": "O",
  "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking (v5.sandbox.meter_forgery.*), tests/v5/test_gate_W.py::test_W6_accounting, tests/test_v5_security_sandbox.py::test_work_is_measured_by_the_parent_and_child_counters_are_ignored",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/sandbox/boot.py (_run vs _run_v4); src/crucible/acceptance/v5/official.py SCRUB_NAMES",
+   "reason": "D-20 (33b5f2b): the parent measures CPU/memory/instructions from outside; boot.py in a 5.0 process counts and reports nothing. The only self-counted path left is the D-82 Crucible 4.0 historical baseline (CRUCIBLE_HISTORICAL_BASELINE=4.0, executed lines counted in the sandboxed process as 4.0 did), which the official runner scrubs from every measured process and the checker rejects in evidence. Owner O to re-validate with the _LINES rewrite probe.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1570,6 +1693,16 @@ B_population verdict) and P's own findings.
  "id": "DEF-O-2",
  "owner": "O",
  "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking (v5.rapid.program_forges_its_compute_cost)",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "src/crucible/rapid/engines/program_exec.py:104",
+   "reason": "program_exec bills parent-measured work units since D-20 (rapid/engines/program_exec.py:104 'parent-measured work units, never self-reported' at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c)). Owner O/H to re-validate with the negative-_LINES probe.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1612,6 +1745,16 @@ B_population verdict) and P's own findings.
  "id": "DEF-O-4",
  "owner": "O",
  "regression_tests": "tests/v5/test_gate_W.py (all tests), tests/test_v5_security_redteam.py",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_W.py; tests/v5/test_gate_SP_16.py",
+   "reason": "tests/v5/test_gate_W.py and test_gate_SP_16.py/16b/16c exist at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c). Whether redteam.v5.probes() now imports cleanly and Gate W passes is the owner's measurement. Owner O to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1654,6 +1797,16 @@ B_population verdict) and P's own findings.
  "id": "DEF-O-6",
  "owner": "O",
  "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking, tests/v5/test_gate_W.py::test_W7_resource_limits, tests/test_v5_security_sandbox.py::test_threads_outliving_a_job_kill_the_worker",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only; src/crucible/sandbox/runner.py (BACKGROUND_SLACK_NS)",
+   "reason": "First half (reward_mode default) fixed by D-19 (test_OO9 at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c)); second half (sandbox threads keep running after jobs return, unbilled) addressed by D-20 parent-side metering (background CPU billed with the next job and the worker killed: sandbox/runner.py Worker.run step 1, WorkerPool.sweep). Owner O to re-validate both halves.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1736,7 +1889,27 @@ B_population verdict) and P's own findings.
  "area": "P_acceptance",
  "id": "DEF-P-4",
  "owner": "P",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T08:23:40+00:00",
+   "by": "P",
+   "commit": "586f8e7182ea565a92ae253f0fee58303b5f6f5d",
+   "evidence": "tests/v5/test_gate_SP_1_3.py::test_SP_1_3b_manifest_entries_complete_and_reports_merged",
+   "reason": "Measured 2026-11-27 at 586f8e71 (c5c/w3b-qa + feat 629584a2): 354 manifest entries, 120 without implementation files and 58 naming test files absent on this branch (all are listed by the c5c/w3b-* workstreams JSONs and land with their merges: merge-workstreams on the integration branch); every P requirement has its gate test; no official evidence or reviews yet (by instruction, final QA pass); docs/v5/FINAL_REPORT.md exists. Partly addressed, not fixed: SP-1.3b measures the remainder.",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [],
+ "revalidations": [
+  {
+   "at": "2026-11-26T22:19:49+00:00",
+   "by": "P",
+   "commit": "1cec5e4a637dcdfce86e896032396bfdbbea41c0",
+   "evidence": "python -m crucible.acceptance.v5 report; SP-1.3b metrics (tests/v5/test_gate_SP_1_3.py)",
+   "reason": "partly addressed: 222 of 354 manifest entries now list implementation files (merge-workstreams a8436f0) and gate tests exist for most gates, but 132 entries still have none, no requirement has official evidence or a committed review, and no requirement is VERIFIED",
+   "verdict": "still_open"
+  }
+ ],
  "severity": "critical",
  "source": {
   "audit": "P_acceptance",
@@ -1748,13 +1921,18 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-P-5 (critical, open): reward_mode defaults to legacy_shaped_reward at every public entry point (make, Gym, PettingZoo, MechVecEnv, K
+### DEF-P-5 (critical, fixed): reward_mode defaults to legacy_shaped_reward at every public entry point (make, Gym, PettingZoo, MechVecEnv, K
 
 ```json
 {
  "area": "P_acceptance",
+ "fixed_by": "1c3d69d merge of c5c/w1-obs: D-19, check_mode(None) is observation_only and every learner-facing constructor defaults to it",
  "id": "DEF-P-5",
  "owner": "P",
+ "regression_tests": [
+  "tests/test_v5_experience_oo.py::test_observation_only_is_the_default_and_legacy_needs_naming",
+  "tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only"
+ ],
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1762,7 +1940,7 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/P_acceptance.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "reward_mode defaults to legacy_shaped_reward at every public entry point (make, Gym, PettingZoo, MechVecEnv, KernelMechEnv), contradicting the observation-only amendment; OO/RP entries only added at dd745b9."
 }
 ```
@@ -1775,9 +1953,29 @@ B_population verdict) and P's own findings.
  "id": "DEF-P-6",
  "notes": "c5c/w1-qa fixed the 4.0 discovery failure (media_error now has a meaning in core/discovery.py; the 4.0 test is unchanged). The rapid failures belong to workstream H.",
  "owner": "P",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T08:23:40+00:00",
+   "by": "P",
+   "commit": "586f8e7182ea565a92ae253f0fee58303b5f6f5d",
+   "evidence": "Gate A.1 slot job junit; wave-3b regression list",
+   "reason": "Orchestrator regression on 55433e7: 2101 of 2107 passed, 6 failed (owners kcal, perf, qa/obs, listed in the wave-3b brief); Gate A.1 slot run at 74e9bc38 (the 4.0 suite as the 4.0 historical baseline, GPU visible): 1,074 of 1,076 passed, the 2 failures in tests/test_scale.py caused by DEF-P-25 (CUDA driver thread started at import). Still open until the full regression and A.1 are green.",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [
   "A.1",
   "X.4"
+ ],
+ "revalidations": [
+  {
+   "at": "2026-11-26T22:19:49+00:00",
+   "by": "P",
+   "commit": "1cec5e4a637dcdfce86e896032396bfdbbea41c0",
+   "evidence": "PROGRESS.json M6 failed_tests",
+   "reason": "the five failures it names pass now (media_error meaning, cxs_selected_layers batch path, Tier 1 contract tests), but the integrated regression is still not green: 6 of 2,107 failed at 55433e7 (orchestrator M6: substrate streams/resume/retention, scale worker recycling, test_ow_worlds order dependence, CAM GPU test)",
+   "verdict": "still_open"
+  }
  ],
  "severity": "critical",
  "source": {
@@ -1866,6 +2064,16 @@ B_population verdict) and P's own findings.
  "area": "B_population",
  "id": "DEF-B-4",
  "owner": "B",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:10+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/v5/test_gate_B.py; docs/v5/workstreams/INT.json test_results_unofficial",
+   "reason": "Gate tests exist at HEAD 2fc3984 (c5c/w3b-qa, integration head 55433e7 + feat c9fca5c): tests/v5/test_gate_B.py, test_gate_G.py, test_gate_SP_3_1.py, test_gate_SP_3_3.py, test_gate_SP_3_4.py, test_gate_SP_4_1.py (INT.json reports Gate B 6/6 passing unofficially). Owner B to re-validate.",
+   "verdict": "likely_fixed"
+  }
+ ],
  "requirements": [
   "B.1",
   "SP-3.1",
@@ -2002,6 +2210,16 @@ B_population verdict) and P's own findings.
  "owner": "orchestrator decision (L for D-19, O for D-20, P)",
  "requirements": [
   "A.5"
+ ],
+ "revalidations": [
+  {
+   "at": "2026-11-26T22:19:50+00:00",
+   "by": "P",
+   "commit": "1cec5e4a637dcdfce86e896032396bfdbbea41c0",
+   "evidence": "tests/v5/test_gate_A.py::test_A_5_prior_results_reproducible (pending)",
+   "reason": "D-82 removes the D-20 part for 4.0 reproductions (a 4.0 historical-baseline process bills 4.0's executed-line count again); the D-19 state-digest change and the stale demo_lifetime record still need the Gate A.5 measurement on this branch",
+   "verdict": "still_open"
+  }
  ],
  "severity": "high",
  "source": {
@@ -2279,6 +2497,16 @@ B_population verdict) and P's own findings.
  "id": "DEF-P-16",
  "owner": "O (sandbox jail) / orchestrator (how the regression is run)",
  "regression_tests": "tests/test_v5_security_sandbox.py::test_jailed_browser_starts_below_a_root_only_tmpdir",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T08:23:41+00:00",
+   "by": "P",
+   "commit": "586f8e7182ea565a92ae253f0fee58303b5f6f5d",
+   "evidence": "tests/test_v5_acceptance_baseline.py::test_the_4_0_line_count_does_not_depend_on_where_the_checkout_is",
+   "reason": "Gate A.1's slot run with TMPDIR at its default (/tmp) had no TMPDIR failure; the jail's failure below a 0700 TMPDIR itself is O's. Related finding fixed by P (D-82 second addendum): the 4.0 historical line count of failing requests also depended on whether the sandbox user can stat files inside a 0700 directory (every official clone): boot.py now counts c07098b's lines wherever the checkout is (regression test with the tree in a 0700 directory).",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [
   "A.1",
   "X.2",
@@ -2301,10 +2529,30 @@ B_population verdict) and P's own findings.
  "area": "P_acceptance",
  "id": "DEF-P-24",
  "owner": "orchestrator decision (P, L, O)",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T08:23:41+00:00",
+   "by": "P",
+   "commit": "586f8e7182ea565a92ae253f0fee58303b5f6f5d",
+   "evidence": "docs/v5/DECISION_LOG.md D-82; tests/test_v5_acceptance_baseline.py",
+   "reason": "Resolution implemented by D-82 (+ addenda): Gate A.1 restores the c07098b bytes of every 4.0 test file in a fresh clone and runs them as the explicitly selected 4.0 historical baseline (4.0 reward contract, 4.0 executed-line cost model, 4.0 events of 4.0 tools); slot run at 74e9bc38: 1,074/1,076 passed (2 DEF-P-25 failures). Needs the orchestrator's sign-off on D-82 (the emulation paths in sandbox/boot.py and services/code.py, keyed by the process environment) and the A.1-vs-RP.1 decision on the 7 relocated CAM node ids (P.json integration notes).",
+   "verdict": "needs_decision"
+  }
+ ],
  "requirements": [
   "A.1",
   "OO.8",
   "SP-13.7"
+ ],
+ "revalidations": [
+  {
+   "at": "2026-11-26T22:19:50+00:00",
+   "by": "P",
+   "commit": "1cec5e4a637dcdfce86e896032396bfdbbea41c0",
+   "evidence": "tests/v5/test_gate_A.py::test_A_1_regression_suite_passes_by_baseline_node_id (pending); tests/test_v5_acceptance_baseline.py",
+   "reason": "resolved by design (D-82: A.1 runs the c07098b bytes of every 4.0 test file in a fresh clone as the explicitly selected 4.0 historical baseline - reward contract and executed-line cost model; relocated CAM adapters under their 4.0 names; realworld file isolated); stays open until Gate A.1 measures 1,076 of 1,076 node ids passing",
+   "verdict": "still_open"
+  }
  ],
  "severity": "high",
  "source": {
@@ -2323,6 +2571,16 @@ B_population verdict) and P's own findings.
  "area": "P_acceptance",
  "id": "DEF-P-25",
  "owner": "D (CORE-SEM) / INT",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T08:02:56+00:00",
+   "by": "P",
+   "commit": "7722642abff750a6d6ab67dfc74f64774ce8df14",
+   "evidence": "src/crucible/semantic/space/lm.py:44-50; src/crucible/semantic/space/__init__.py:75-81; Gate A.1 slot job junit (P: Gate A.1 4.0 baseline as historical baseline (D-82))",
+   "reason": "Root cause measured 2026-11-27 (second repair agent): the native thread is the CUDA driver thread ('cuda00001400006' in /proc/self/task), started at import time by crucible.semantic.space: SPACE_VERSION = _version() -> lm.identity() -> lm.device() -> torch.cuda.is_available(), which initialises the CUDA driver whenever a GPU is visible (huggingface_hub itself starts no thread). Gate A.1's slot run at 74e9bc38 (GPU visible) failed exactly the two tests/test_scale.py tests that need a single-threaded 4.0 worker: workers recycled (threads == 2) and keyboard interrupt (600 s timeout after 'This process is multi-threaded, use of fork() may lead to deadlocks'). torch.cuda.device_count() (NVML-based, torch 2.14) answers without starting the driver thread (measured: 1 thread). Fix for D: in semantic/space/lm.py device() use torch.cuda.device_count() > 0 (or resolve the identity lazily), keeping identity() and service() on the same answer.",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [
   "A.1",
   "SP-13.7"
@@ -2391,6 +2649,24 @@ B_population verdict) and P's own findings.
  "area": "P_acceptance",
  "id": "DEF-P-26",
  "owner": "O (sandbox metering, D-20) / A",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:11+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "c5c/w3b-qa scratch: pytest tests/test_learners.py tests/test_ow_worlds.py::test_end_to_end_only_working_software_earns_a_living -> 71 passed in 227 s",
+   "reason": "With the D-82 4.0 historical sandbox path counting exactly c07098b's lines (d6c53f6), tests/test_learners.py followed by tests/test_ow_worlds.py::test_end_to_end_only_working_software_earns_a_living in ONE process (the 4.0 test bytes, historical baseline, clone of ebf82bf) gives 71 passed: the order dependence (the per-process metering memo deciding long_term_adoption) is gone in the 4.0 reproduction. Owners O/A to re-validate; Gate A.1's single-process run is the official measurement.",
+   "verdict": "likely_fixed"
+  },
+  {
+   "at": "2026-11-27T02:58:42+00:00",
+   "by": "P",
+   "commit": "700b996c45475973ee94bc9cb8386892fbb792ed",
+   "evidence": "pytest tests/test_learners.py tests/test_ow_worlds.py::test_end_to_end_only_working_software_earns_a_living -> 1 failed, 70 passed (5.0 mode)",
+   "reason": "Correction of the previous triage: fixed only for the 4.0 reproduction. In 5.0 mode the tree's copy of the test (tests/test_ow_worlds.py, no historical baseline) still fails right after tests/test_learners.py in one process (70 passed, 1 failed at 700b996: the junk service's long_term_adoption 1.0 instead of 0.0), and passes alone. Cause class: the D-20 deterministic cost model bills the first parent-side measurement of a computation per world lineage (metering.MEMO / DiskMemo), so a world's bills - and here an adoption outcome - depend on what earlier worlds of the same lineage measured in the process or on the machine. Gate X.4 runs the suite in shared processes and will fail on it. Owners O/A (kcal): make 5.0 worlds' bills independent of other worlds' measurements (or scope the memo per world instance) and re-validate.",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [
   "A.1"
  ],
@@ -2413,6 +2689,24 @@ B_population verdict) and P's own findings.
  "id": "DEF-P-27",
  "owner": "O (D-20 metering) / orchestrator decision",
  "regression_tests": "tests/test_v5_security_sandbox.py::test_a_4_0_open_world_with_agent_programs_is_reproducible_in_new_processes, tests/test_v5_substrate_memo.py::test_the_same_world_in_two_new_processes_gives_the_same_event_hashes",
+ "qa_triage": [
+  {
+   "at": "2026-11-27T02:40:11+00:00",
+   "by": "P",
+   "commit": "2fc39848a0deed6c0f2e0ac4c65e53e3031e661c",
+   "evidence": "tests/test_v5_acceptance_baseline.py; scratch demo_lifetime comparisons (dl_run5/dl_run6)",
+   "reason": "For 4.0 worlds (the defect's scope) under the D-82 historical baseline: demo_lifetime (bazaar, seed 7, 4 days) gives identical events and digests in two fresh processes, and after d6c53f6/2fc3984 the same 10,657 events, timeline and agent summaries as c07098b; the only remaining difference is the final digest, through one recorded API-catalogue hash (a `note` event of the random agent rex: 5.0 changed 4.0 tools' descriptions/schemas; the hash chain commits to it). The per-request line counts equal c07098b's (tests/test_v5_acceptance_baseline.py::test_a_4_0_baseline_process_counts_exactly_the_lines_crucible_4_0_counts). Not covered: 5.0 worlds' cross-machine reproducibility (the metering DiskMemo is machine-level: SP-13.7/K-gates, owner O/A). Owner O / orchestrator to re-validate.",
+   "verdict": "likely_fixed"
+  },
+  {
+   "at": "2026-11-27T04:49:20+00:00",
+   "by": "P",
+   "commit": "8a2f3e3eae8a2e7a3cce9864291df63be5515a20",
+   "evidence": "D-82 addendum; orchestrator regression on 55433e7 (K1 resume test)",
+   "reason": "Correction of the 2026-11-27T02:40 triage (wave 3b verifier: its verdict overstated). The defect's root cause - 5.0's parent-measured CPU metering bills a computation by the first measurement of its CPU time (a per-process/machine memo), so a fresh process or another machine bills differently - is NOT fixed. What changed is only that a D-82 4.0 historical-baseline process bypasses that metering (4.0's executed-line model), so the 4.0 reproductions of A.1/A.5 no longer see it. 5.0 worlds still diverge across processes: the orchestrator's 55433e7 regression list has kcal's test_v5_substrate_resume::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants failing (K1 state digest differs across processes). Owner O (metering) / A (kernel resume) to fix: a deterministic, measurement-free work count for the deterministic cost model.",
+   "verdict": "still_open"
+  }
+ ],
  "requirements": [
   "A.5",
   "A.1",

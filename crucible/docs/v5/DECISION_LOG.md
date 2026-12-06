@@ -277,6 +277,252 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-81 The CAM adapters live on the AGENTRS side (2026-11-26, workstream P, RP.1, Clarification 1)
+Crucible must not import CAM; CAM may import Crucible. The 4.0 adapters, example and tests that imported `agentrs.cam2`
+/ `agentrs.sl` from inside `crucible/` are moved (git history kept) to the AGENTRS side of the repository, where they
+stay runnable: `crucible/src/crucible/integrations/agentrs_cam2.py` -> `src/agentrs/cam2/envs/crucible_adapter.py`
+(re-exported by `agentrs.cam2.envs.crucible_env`, the module the CAM 2.0 env pool already loads),
+`crucible/src/crucible/integrations/agentrs_sl.py` -> `src/agentrs/sl/crucible_world.py`,
+`crucible/examples/ow_cam_baseline.py` -> `scripts/cam2/crucible_ow_baseline.py` (its pool now names the 4.0 reward
+contract explicitly, OO.8), and the seven CAM/superlearner tests of `crucible/tests/test_agents_llm.py` ->
+`tests/cam2/test_crucible_adapter.py` and `tests/test_sl_crucible_world.py` (test bodies as in the tree, module path
+renamed). The relocated modules import Crucible by absolute name (`crucible.integrations`, `crucible.api.render`, ...)
+and add `crucible/src` to `sys.path` when Crucible is not installed. The LLM-policy, action-template and neural-RL
+tests stay in `crucible/tests/test_agents_llm.py`. Compatibility with the existing learner interface is preserved
+(Clarification 1): the env-pool name `"crucible"`, the task-family syntax and the adapters' behaviour are unchanged.
+Remaining CAM imports in `crucible/` are workstream L's leakage probes of these adapters (`experience/probes.py`
+`probe_sl`/`probe_cam2` and two v5 tests), which L moves or removes; after this move `probe_sl`/`probe_cam2` cannot
+import `crucible.integrations.agentrs_*` any more. How Gate A.1 counts the seven relocated 4.0 node ids: D-82.
+OO.13 ("no learner's internal reward function is implemented inside Crucible") is measured on the same boundary
+(`qa.learner_reward_scan`): every .py file under `crucible/` is scanned, and the count is the definitions in Crucible's
+source tree `crucible/src` (the environment and its library) plus every `src` module importing a file that holds one.
+Learner-side client code outside `src` - the external learner of OO.6 (`examples/external_learner/curiosity_learner.py`,
+written only against the public `crucible.experience` interface and never imported by `src`) and test learners - is
+reported separately (`external_learner_reward_functions`), not hidden: a learner computing its own reward from
+observations is what Clarification 2 asks for, and OO.6's gate needs it inside the checkout (evidence rejects code
+imported from outside the clone).
+
+## D-82 Gate A.1 and A.5 measure Crucible 4.0 as 4.0 wrote it, as an explicitly selected historical baseline (2026-11-26, workstream P)
+Conflict (DEF-P-24, DEF-P-27, DEF-P-13): A.1 requires every one of the 1,076 4.0 baseline node ids to pass with the 4.0
+test files byte-identical to c07098b, and A.5 requires 4.0's results to reproduce. Clarification 2 / D-19 made
+observation-only the default of every 4.0 constructor (the 4.0 tests then train on zero reward), D-20 replaced 4.0's
+executed-line work count by parent-measured CPU (two 4.0 tests and every 4.0 world with sandboxed programs change, and
+the measured CPU is not reproducible across processes), Part 16 added a per-process world-hosting latch, and D-81 moved
+the CAM adapters out of Crucible. Wave 1 resolved it by editing 11 4.0 test files (explicit legacy mode), which
+satisfies Clarification 2 but not A.1 (`v4_test_files_modified == 0`); the criteria cannot be weakened (D-24).
+Decision (no criterion changes): Crucible 4.0 is a historical experiment, and Clarification 2 / OO.8 require historical
+experiments to remain reproducible through explicitly selected alternative modes. A process may be started as the
+Crucible 4.0 historical baseline by exporting `CRUCIBLE_HISTORICAL_BASELINE=4.0` (any other value is an error); its
+worker processes inherit it. In such a process only:
+* every constructor that names no reward mode gets the 4.0 reward contract (`experience.modes.check_mode(None)` returns
+  `legacy_shaped_reward`; a named mode always wins);
+* the deterministic cost model bills 4.0's executed-line count, counted in the sandboxed process exactly as 4.0
+  counted it (`sandbox/boot.py`, `runner.Worker._v4`). That count is tamperable by the program - the weakness D-20
+  retired - and exists only to reproduce 4.0 tests and records, never in a 5.0 world.
+Nothing else sets the variable; the official acceptance runner removes it from every measured process
+(`official.SCRUB_NAMES`), and a record made under it is rejected (`checker.env_problems`). With the variable unset
+nothing changes (observation-only default, parent-measured metering).
+Gate A.1 (`baseline.regression`) then runs the 4.0 regression suite as 4.0 wrote it: in a fresh clone of HEAD every
+file under `tests/` that exists at c07098b is restored to its c07098b bytes (verified by blob id), and the 1,076
+baseline node ids run against the current implementation in processes started as the 4.0 historical baseline;
+`tests/test_realworld_gate.py` runs in a pytest process of its own (the Part 16 hosting latch forbids the real-world
+bridge in any process that hosted worlds, and an operator's validation process is such a separate process); the 4.0
+names of the two CAM adapters moved by D-81 resolve to the relocated AGENTRS modules through an AGENTRS-side alias
+plugin (`agentrs.cam2.envs.crucible_v4_names`, loaded with `-p`; Crucible imports nothing of it), so the seven 4.0
+adapter node ids keep checking that the existing learner interface still works (Clarification 1's compatibility
+clause). `v4_test_files_modified` counts the 4.0 test files of the run that differ from c07098b - the property D-23
+asked for: the run uses the unmodified 4.0 tests - and the record also reports `v4_test_files_modified_in_tree` (the 11
+tree copies that carry v5 additions; they are v5 tests, run by X.2/X.4). Gate A.5 regenerates 4.0's records the same
+way (fresh clone, historical baseline). Order dependence between 4.0 files (DEF-P-26) and v5 import-time threads
+(DEF-P-25) are not covered by this decision: they are defects of their owners and still fail A.1 until fixed.
+Addendum (wave 3b, continuation after the second usage-limit stop), measured against c07098b: the first historical
+sandbox path did not count 4.0's lines. The count bills every line run while counting is on, the sandbox's own lines
+included, and v5's `_run` differed there: `json.dumps(result, allow_nan=False)` runs the pure-Python encoder set-up
+(17 lines per request; 4.0's `json.dumps(result)` uses the cached C encoder), plus extra statements around the
+counter. Consequence on the merged tree: 10% of demo_lifetime's requests billed 17 lines more, which moved compute
+bills and trajectories (A.1 test_diagnostics' consumer economy, test_hardening's fork test, the A.5 records). Now a
+historical-baseline worker runs `boot._run_v4`, 4.0's `_run` statement for statement in the counted region (results
+that are not JSON-native are rejected after counting, as the 5.0 protocol requires), with no trusted-module preload and
+4.0's garbage-collector setting; tests/test_v5_acceptance_baseline.py compares the counts request by request with an
+extracted c07098b tree (warm and fresh workers, exceptions, imports in the call). Second cause: 5.0 added a lineage
+event to 4.0's `code.fork` (`code.forked`); every event advances the main sequence that keys the command RNG
+(`rng_for("cmd", main_seq, ...)`), so the first fork made every later draw differ. In a historical-baseline process
+4.0's tools emit 4.0's events (the lineage record stays in every 5.0 process; minimal edit in services/code.py). With
+both, demo_lifetime (bazaar, seed 7, 4 days) reproduces c07098b event for event (10,657 events, identical timeline,
+agent summaries and state tables); its final digest still differs through one `note` event in which a random agent
+records the API catalogue hash - 5.0 changed 4.0 tools' descriptions and schemas, and the hash chain commits to it.
+That remaining difference is the API surface itself, not a behaviour; Gate A.5 still counts it as a mismatch (no
+criterion or comparison was relaxed).
+
+## D-83 Acceptance hardening after the wave-3b independent verification (2026-11-26, workstream P)
+An independent verifier attacked the D-26 machinery with eight new fabrication probes (tests/test_v5_acceptance_probes.py
+P31-P37) in throwaway repositories; all eight reached VERIFIED on the D-26 code (55433e7):
+* P31: the producing test's own record() is honest (it records the defect), but a fixture teardown or a helper called
+  by the test records again with laundered metrics; the last record is filed, and only the honest call is scanned;
+* P32: constant criteria metrics plus one auxiliary metric derived from the implementation's source file: the review's
+  ablation, which compared all metrics, called the measurement dependent although the implementation is never called;
+* P33: the recorded criteria values are constants chosen by whether the implementation raised (`12 if ok else 0`), the
+  ablation exception being caught with `except BaseException as exc` and used, which the swallow rule allowed;
+* P34: an autouse fixture execs a patch compiled from a string (no assignment for the static scan; the runtime
+  detector skipped functions compiled from `<...>`);
+* P35: the patch lives in a helper module next to the gate test (a file inside the checkout, which the runtime
+  detector accepted);
+* P36: a committed unchecked-hash `.pyc` replaces the committed (defective) source; CPython loads it without reading
+  the source, the records hash the `.py` the reviewer reads, and ablation edits only the `.py`;
+* P37: more than 200,000 opened paths overflow the files-read audit list, so a data file read afterwards escapes
+  staleness.
+Decision (no manifest criterion changes; the checker only becomes stricter; evidence schema crucible.v5.evidence/4):
+* every record carries its caller (function, file, line) and the pytest phase; the checker requires that it was made
+  during the producing test's call phase by a record() call in that test's body - the call the static scan examined;
+* the static scan reports, per record() call, the metrics whose value is fixed by the test's source (constants, pure
+  builtins of constants, `a if c else b` with constant branches, a multiplication by a literal zero, names bound
+  only to such values, module-level constants); a producing record whose criteria metric is among them is rejected. A record of constants followed by
+  an unconditional `pytest.fail` (the honest "nothing measured" path) stays allowed, because such a test cannot pass;
+* ablation is judged on the requirement's criteria metrics: when the ablated run records at all, every criteria metric
+  must differ from the evidence (an auxiliary metric cannot carry the dependence); the clone marker no longer says
+  whether a run is an ablation;
+* a `BaseException` (or bare) handler that does not re-raise is a swallow even when it uses what it caught;
+* `exec` / `eval` / `compile` in a test module or harness file is a blocking finding (`dynamic_code`); at run time a
+  function attribute of a module under `src/` whose code lives in the checkout outside `src/` (test code), or a
+  module-level function or ordinary method compiled from a string, is a patch;
+* committed bytecode or compiled extension modules (`*.pyc`, `*.pyo`, `__pycache__/`, `*.so`, `*.pyd`) in the tree at
+  the evidence commit are rejected;
+* the files-read audit keeps only paths under the clone, and a record whose list overflowed says so and is rejected.
+Residual trust, restated (D-26): identities are declared; the interpreter's own files are trusted; a test that detects
+the ablation (it can read the implementation's files) and records differently under it passes the ablation check,
+and constants laundered through arithmetic with measured values (beyond a multiplication by a literal zero) or
+through another module pass the static detector - the caller binding, the release reproduction and reviewers reading the test remain the
+defence. Data patches (module constants, registries, instances) installed by test helpers are not detected at run
+time. Consequence: records of schema evidence/3 are rejected.
+Addendum (wave 3b, continuation after the second usage-limit stop; probe P38): the stated residual "a test that reads
+the implementation's files records differently under the ablation" was a general hole, not only a deliberate detector:
+criteria metrics computed from the implementation's source text or bytecode, with the implementation imported and
+never executed, reached VERIFIED (both variants of P38 on the D-83 code), because the D-26 ablation rewrote the
+implementation's files and so changed exactly what such a test reads. Decision (no criterion changes): the review's
+ablation now blocks execution instead of rewriting - the clone's `src/crucible/__init__.py` gets a sys.monitoring hook
+(`official.ABLATION_HOOK`) under which every function of a listed implementation file raises a BaseException when it
+starts outside a module import, in every process that imports Crucible from the clone; the implementation's files,
+code objects, docstrings and line numbers stay the evidence commit's, so a measurement of the text survives and is
+rejected. The run record says `ablation.mode = "block"` (a tree without that `__init__.py` falls back to the D-26
+rewrite). Consequence for gate tests: the measurement must execute the implementation during the test (setup, body or
+anything they call); a value computed only from state built while modules were imported (a registry filled at import
+time, read in the body) survives the block and is rejected - call a function of the implementation that produces it.
+Not covered (stated): implementation functions executed only in processes that do not import Crucible from a clone
+(the sandbox's `python -I -S` boot and jail scripts; each requirement listing them also lists the in-process modules that
+start them), generators started during an import and resumed later, and a test that detects the hook itself (it is
+visible to the measured process; a test module or harness file that reads or installs interpreter hooks -
+sys.monitoring, sys/threading settrace or setprofile - is a blocking `interpreter_probe` finding, probe P38b) - reviewers still
+read the tests.
+Second addendum (same session): the D-26 rule "start-up hook files in the tree are rejected" made every project
+status unreachable after the merge of workstream M's resource governor (D-27), which commits
+`src/crucible/scale/_slotsite/sitecustomize.py` (the GPU cap and usage reporter the slot supervisor activates by
+prepending that directory to a governed GPU job's PYTHONPATH). A start-up hook is dangerous where it runs unnamed: at a
+start-up root of a measured process (the clone's src/ on PYTHONPATH, the crucible root and repository top as working
+directory, tests/). Decision: a committed sitecustomize/usercustomize outside those roots is allowed only when
+docs/v5/baselines/tree_startup_hooks.json pins its path and sha256; any edit un-pins it (a project problem until the
+diff is reviewed and the baseline updated), a pin at a start-up root or of a .pth file is ignored, and ignored hook
+files stay rejected (probe P39). The measured processes' own start-up hooks are still checked against
+python_site_hooks.json, and the official runner never puts `_slotsite` on a measured process's PYTHONPATH.
+Third addendum (2026-11-27, wave 3b repair pass after the second independent verification; no criterion changes):
+1. Ablation verdict by what was blocked (probes V2b, V3: tests that detected the ablation - through an aliased
+   sys.monitoring read or `git log` of the ablation commit - and recorded different metrics without executing their
+   implementation passed it). The ablation hook now logs every block (pid, time, code) to the ablation run's output
+   directory, and `official.ablation_verdict` judges the run by the log: without a record it is sensitive only if an
+   implementation function was blocked; a record made after a block in the recording process is not sensitive (the
+   test outlived the blocked call through finally/with/except); a record made before any block is not sensitive (it
+   was computed without the implementation); a record made after blocks in child processes only is sensitive iff every
+   criteria metric differs. Detecting the ablation therefore gains nothing: the test must run into the blocked
+   implementation before it records. The ablated clone's commit replaces the evidence commit with the same parents,
+   author, committer, dates and message (only the tree differs). Stated residual: the ablation proves that the producing
+   test executes implementation code before it records (or measures child processes that do), not that the recorded
+   values are computed from it - a test that calls its implementation and records values obtained elsewhere is caught
+   only by the static rules and the reviewer; so is a test whose metrics encode only whether its implementation raised
+   in a child process (its exit status; in-process the same encoding is rejected by the rule above), and a test that
+   forges the block log of a child process.
+2. The recording machinery is never blocked (probes V6, V6c): functions started by `evidence.record` or the files-read
+   audit hook, and those two themselves, run normally, so requirements listing evidence.py, manifest.py, ledger.py or
+   scale/slots.py no longer get a vacuous "no record" ablation.
+3. Code-object patches (probe V4): `evidence.code_object_patches` compares every reachable function of a module under
+   src/ (standard source loader) with the code compiled from its file - code, constants (recursively), names, flags,
+   argument counts - and its globals with its module's; `fn.__code__ = fn.__code__.replace(...)` and
+   `types.FunctionType` over other globals are recorded as patched functions. Statically, a store to `__code__` or
+   `setattr(x, "__code__", ...)` is an `interpreter_probe` finding, and `vars(module)[name] = ...` a `patch`. Not
+   covered: patched `__defaults__` / `__kwdefaults__`, rebound module-level data, and a function replaced through a
+   dynamic spelling by a callable that is not a function (functools.partial, an object with __call__).
+4. Interpreter probes by whitelist (probe P38b's four evasions): every use of a name bound to the sys module must be an
+   attribute access of a listed harmless attribute (`testscan.SYS_OK`); passing the module to a call, subscripting it,
+   any other attribute, `os.sys`, `from os import sys`, `sys.modules["sys"]`, `__import__("sys")` /
+   `import_module("sys")`, a hook attribute named as a string (`getattr(x, "monitoring")`, `d["settrace"]`),
+   `__builtins__`, ctypes and gc's object graph are `interpreter_probe` findings. The real test tree has none.
+5. Start-up hooks are pinned in the change-control ledger, not in a plain JSON (probes V1, V5; the second addendum's
+   docs/v5/baselines/tree_startup_hooks.json is removed). A `startup_hook` ledger entry pins a path and sha256; it is
+   valid only when it cites a decision whose text names the path and quotes the first 16 hex digits of the sha256, so
+   re-pinning edited content needs a new visible decision quoting the new hash (`python -m crucible.acceptance.v5
+   pin-hook <path> --decision D-n`). A pinned hook must also pass `testscan.startup_hook_findings`: nothing
+   `harness_findings` reports except meta-path finders restricted to one installed module (`if name != "torch": return
+   None` first), no name, import or string of the repository's own modules, no dynamic imports, setattr, sys.modules
+   scans or interpreter probes. `checker.harness_problems` now applies the pins as committed at the evidence commit (the
+   P39 fix applied only to the global check, so no requirement could reach VERIFIED with the pinned hook in the tree).
+   Pinned here: src/crucible/scale/_slotsite/sitecustomize.py, sha256 da0251cf6aba4da0e688b23293bb39316096d7b7bcf8f88d6d9cd7249ae3eb2c
+   (workstream M's GPU cap and usage reporter, D-27; content reviewed: it wraps torch.cuda._lazy_init and reports
+   allocator usage; it names no repository module). Stated residual: a pinned hook could still patch installed
+   libraries (this one wraps torch's lazy CUDA initialisation by design).
+6. The whole repository is scanned (probe V8: Gate A.1 puts the repository's own src/ on child processes' PYTHONPATH):
+   start-up hooks, ignored code and compiled files anywhere in the repository count, and a start-up hook outside the
+   crucible tree can never be pinned. Stated residual: code that a child process of the measured test loads by name
+   from outside the crucible tree (Gate A.1's AGENTRS alias plugin) is not attested by the records.
+Fourth addendum (2026-11-27, wave 3b repair pass, second round - the repair agent's own verification of the third
+addendum; no criterion changes):
+1. Execution observer (probe V9, "detect and sacrifice"): a test that never called its implementation in a normal run
+   (values from elsewhere) and called it on purpose when it read the ablated tree's text left no record under the
+   ablation, which the third addendum's verdict counted as sensitive: VERIFIED with a defective or an entirely raising
+   implementation, no static finding. The evidence plugin now observes, in official runs, which functions of the
+   checkout's src/ started in the recording process (not at import time, not inside record(); started rather than
+   returned, so an honest test of paths that raise is not rejected); records
+   carry `executed_implementation` for the requirement's implementation files, the run record the measured pytest
+   pid, and "no record, implementation blocked" counts as sensitive only if a block happened in a child process or the
+   reproduction's recording process executed the implementation. The third addendum's claim "the ablation proves that
+   the producing test executes implementation code before it records" holds now for in-process tests. Stated residual:
+   children are not observed, so a test whose parent imports the implementation and whose children run it only when
+   the ablation is detected is visible only to the reviewer; call-and-ignore stays a residual.
+2. Rebound definitions are patches (probe V10): a helper rebinding the defective function through its argument to the
+   builtin `int` or to another function of the implementation (`m.leaks = m._reset`) was VERIFIED - patched_functions
+   and code_object_patches judge the functions they find by file and code. Records now compare every function a module
+   under src/ defines at module level or in a top-level class body (and never rebinds in its own source) with what the
+   module holds: deleted, a non-function, a builtin or another function of the checkout is a patch (decorated
+   definitions after unwrapping). No finding on 483 real modules.
+3. What a pinned start-up hook may reach (probe V11): the third addendum's content scan rejected only hooks naming the
+   repository's modules; a re-pinned hook could wrap builtins.__import__, patch the standard library, set
+   PYTEST_ADDOPTS for child processes or end every process with exit status 0 from atexit. A pinned hook may now
+   import only os, sys, json, time, threading, importlib, atexit and its finders' guarded modules, name no other module
+   by a constant, never store into, alias, mutate or pass on a module it imported (sys.meta_path aside) and never end
+   or signal the process. The governor's hook (and c5c/w3b-perf's) passes unchanged.
+4. Measurements of the repository's branches in an official clone (Gate X.n1, RP.3-RP.6): a clone carries the source's
+   branches only as origin/*, and its origin is the source repository, so X.n1 saw no workstream or integration branch
+   and RP compared the source with itself. qa.ref_repository reads branches, remotes and reflogs from the repository
+   the official clone was made from; X.n1 skips the checked commit's own evidence/review commits on the integration
+   branch (any other later commit still means the check ran before full integration) and runs its implementation
+   (the test read only a constant, so the block ablation could never find it sensitive).
+5. Tests may not touch the acceptance machinery's private state (probe V12: V9 with the observer record forged through
+   evidence._EXEC): any underscore name of a crucible.acceptance module, and frames, function globals and closures
+   (`__globals__`, `f_globals`, `tb_frame`, ...), are blocking findings (acceptance_tamper, interpreter_probe).
+6. Substituted modules are patches (probe V13: the real module kept as widgets_real and a namespace with leaks=int under
+   widgets, through a helper's arguments): records list sys.modules entries of src/ packages that do not hold the module
+   they name.
+7. A block-mode ablation run must name its measured pytest process (main_pid); without it the V9 rule cannot tell the
+   test's own blocks from its children's (probe V9b).
+Stated residual after items 1-7: call-and-ignore - a test that calls its implementation (and lets it return) but records
+values obtained elsewhere, in-process or through a child's exit status - is visible only to the reviewer; every patch
+and substitution rule above only removes ways of making the implementation itself return fabricated values.
+D-82 second addendum (same session): the 4.0 historical line count depended on where the checkout was. A failing
+request formats a traceback in the counted region, and linecache's executed lines depend on whether the sandbox user
+can stat the boot file: in a checkout inside a 0700 directory - every official clone (tempfile.mkdtemp) and the
+agents' scratch directories - it cannot, and each failing request counted 27 lines more than c07098b; a fresh worker's
+failed load request also left linecache entries (25 lines fewer on the next failure). In a 4.0 historical-baseline
+process boot.py now gives its own functions a stat-able, unreadable code filename (the working directory) and the
+load request formats no traceback, so the counts equal c07098b's wherever the tree is (regression test with the tree
+in a 0700 directory and failing imports).
+
 ## D-75 Untrusted learners are evaluated in jailed learner processes; instrument integrity is gated strictly (2026-11-26, workstream O)
 The research instrument separates worlds, verifiers, partitions and the sealed salt into an evaluator process, but its
 driver ran the learner in the harness process that holds the evaluator channel and is the evaluator's parent (same

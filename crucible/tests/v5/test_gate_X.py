@@ -26,6 +26,10 @@ from crucible.acceptance.v5.checker import X_EXCLUDED, unmet, verify_all
 from crucible.acceptance.v5.evidence import record
 
 CMD = "PYTHONPATH=src python -m crucible.acceptance.v5 run --gate X --agent <qa agent>"
+# X.2/X.4 wait for the whole suite, submitted job by job to the shared slot queue (baseline.suite_plan; no deadline
+# while queued): the measuring test must outlive that wait. 8 h - the earlier limit - is less than the queue's own
+# waits on a busy day, so the test was killed before the suite finished (wave 3b repair pass). Default 96 h.
+SUITE_TEST_TIMEOUT_S = int(os.environ.get("CRUCIBLE_GATE_X_SUITE_TIMEOUT_S", str(96 * 3600)))
 ROOT = M.crucible_root()
 SELF = ("tests/v5/test_gate_X.py", "tests/v5/test_gate_A.py")
 
@@ -46,7 +50,13 @@ def _suite() -> dict:
                           *files], cwd=ROOT, env=env, capture_output=True, text=True)
     collected = {ln.strip() for ln in col.stdout.splitlines() if "::" in ln and not ln.startswith(" ")}
     out = tempfile.mkdtemp(prefix="gateX-suite-", dir=B.scratch_dir())
-    res = B.run_pytest_groups(ROOT, files, out, int(os.environ.get("CRUCIBLE_GATE_X_WORKERS", "1")))
+    # through the slot scheduler by default (baseline.suite_plan: one slot job per gate file and about an hour of
+    # unit-test files per job, each with its class's CPU/GPU and its measured RAM and wall time, at most
+    # CRUCIBLE_GATE_X_INFLIGHT jobs submitted at once); CRUCIBLE_GATE_X_VIA_SLOTS=0 runs the groups in this process's
+    # own slot
+    via = None if os.environ.get("CRUCIBLE_GATE_X_VIA_SLOTS", "1") == "0" else "P: Gate X.2/X.4 suite"
+    res = B.run_pytest_groups(ROOT, files, out, int(os.environ.get("CRUCIBLE_GATE_X_WORKERS", "1")),
+                              timeout=30 * 3600, isolate=("tests/test_realworld_gate.py",), via_slots=via)
     ran = {(c["classname"], c["name"]): c["outcome"] for c in res["cases"]}
 
     def key(node: str) -> tuple[str, str]:
@@ -70,7 +80,7 @@ def test_X_1_all_manifest_requirements_verified():
 
 
 @pytest.mark.slow
-@pytest.mark.timeout(8 * 3600)
+@pytest.mark.timeout(SUITE_TEST_TIMEOUT_S)
 def test_X_2_all_required_tests_executed():
     s = _suite()
     man = M.load(ROOT)
@@ -97,7 +107,7 @@ def test_X_3_clean_checkout_reproduction():
 
 
 @pytest.mark.slow
-@pytest.mark.timeout(8 * 3600)
+@pytest.mark.timeout(SUITE_TEST_TIMEOUT_S)
 def test_X_4_working_integrated_branch():
     s = _suite()
     o = s["outcomes"]
@@ -119,9 +129,14 @@ def test_X_5_complete_documentation():
 
 def test_X_6_no_open_critical_or_high_defects():
     res = qa.defects(ROOT)
-    m = res["metrics"]
+    rv = qa.defect_revalidation(ROOT)          # the register's re-validation duty (D-83), reported with X.6
+    m = {**res["metrics"], **rv["metrics"]}
     record("X.6", m, command=CMD, notes=f"open critical/high: {res['open_critical_high'][:40]}; unregistered audit "
-                                        f"findings: {res['unregistered'][:20]}; malformed: {res['malformed'][:10]}")
+                                        f"findings: {res['unregistered'][:20]}; malformed: {res['malformed'][:10]}; "
+                                        f"re-validation due by owner since {rv['since']}: "
+                                        f"{ {k: len(v) for k, v in rv['due_by_owner'].items()} }; owners report fixed: "
+                                        f"{rv['to_close'][:10]}; fixed without regression tests: "
+                                        f"{rv['fixed_without_regression_test'][:10]}")
     bad = unmet("X.6", m)
     assert not bad, (bad, res["open_critical_high"][:10], res["unregistered"][:5])
 
@@ -155,24 +170,13 @@ def test_X_9_accurate_final_evidence_report():
 
 
 def test_X_n1_run_after_full_integration():
-    """Every workstream branch (c5c/*, recovery/c5-*, and the branches named in docs/v5/workstreams/*.json) is merged
-    into the checked commit, and the checked commit is the head of the integration branch."""
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    refs = subprocess.run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/c5c/", "refs/heads/recovery/"],
-                          cwd=ROOT, capture_output=True, text=True).stdout.split()
-    for f in glob.glob(os.path.join(M.docs_dir(ROOT), "workstreams", "*.json")):
-        b = re.search(r'"branch":\s*"([^"]+)"', open(f).read())
-        if b:
-            refs.append(b.group(1))
-    refs = sorted(set(refs))
-    exists = [r for r in refs if subprocess.run(["git", "rev-parse", "--verify", "-q", r], cwd=ROOT,
-                                                capture_output=True).returncode == 0]
-    unmerged = [r for r in exists if subprocess.run(["git", "merge-base", "--is-ancestor", r, head],
-                                                    cwd=ROOT).returncode != 0]
-    integ = subprocess.run(["git", "rev-parse", qa.INTEGRATION_BRANCH], cwd=ROOT, capture_output=True,
-                           text=True).stdout.strip()
-    m = {"run_after_full_integration": not unmerged and integ == head, "unmerged_workstream_branches": len(unmerged),
-         "workstream_branches_checked": len(exists)}
-    record("X.n1", m, command=CMD, notes=f"unmerged: {unmerged}; head {head[:9]}; integration branch {integ[:9]}")
+    """Every workstream branch (c5c/*, recovery/*, and the branches named in docs/v5/workstreams/*.json) is merged
+    into the checked commit, and the checked commit is the head of the integration branch (its own evidence and
+    review commits aside). In an official clone the branches are read from the repository it was cloned from."""
+    res = qa.integration_state(ROOT)
+    m = res["metrics"]
+    record("X.n1", m, command=CMD, notes=f"unmerged: {res['unmerged']}; head {res['head'][:9]}; integration branch "
+                                         f"{res['integration_tip'][:9]} ({res['record_commits_skipped']} record "
+                                         f"commits skipped; {res['repository']})")
     bad = unmet("X.n1", m)
-    assert not bad, (bad, unmerged)
+    assert not bad, (bad, res["unmerged"])

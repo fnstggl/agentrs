@@ -262,6 +262,10 @@ class Worker:
         self.uid: int | None = None
         self.gid: int | None = None
         self._last_bytes = 0
+        # Crucible 4.0 historical cost model (D-82): only with the deterministic cost model, in a process explicitly
+        # started as the 4.0 historical baseline (CRUCIBLE_HISTORICAL_BASELINE=4.0); never in a 5.0 world
+        from ..experience.modes import historical_baseline
+        self._v4 = bool(self.cfg.count_lines) and historical_baseline() == "4.0"
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> "Worker":
@@ -305,7 +309,8 @@ class Worker:
         boot_cfg = {"uid": uid, "gid": gid, "read_paths": reads,
                     "sys_path": syspath + [pkgs], "out_bytes": cfg.out_bytes, "allow_root": cfg.allow_root,
                     "require_landlock": not cfg.allow_weak, "require_seccomp": not cfg.allow_weak,
-                    "preload": preload_list(self.files, tuple(cfg.packages))}
+                    "preload": [] if self._v4 else preload_list(self.files, tuple(cfg.packages)),  # 4.0: none (D-82)
+                    "v4_count_lines": self._v4}               # 4.0 historical cost model only (D-82, boot.py)
         env = {"PATH": "/nonexistent", "LANG": "C.UTF-8", "PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "1",
                "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "HOME": self.workdir}
         limits = (cfg.mem_mb, cfg.cpu_s, cfg.nproc, cfg.nofile, cfg.fsize_mb)
@@ -464,8 +469,9 @@ class Worker:
 
     def _finish(self, ok: bool, result: Any, error: dict | None, stdout: str, *, cpu: int, job: dict,
                 transcript: list, wall_s: float, meter: dict, proto_bytes: int = 0, load: int = 0,
-                fold: int = 0, warmup: bool = False) -> dict:
-        """The job's outcome with the parent's measurements; the deterministic cost model bills through the memo.
+                fold: int = 0, warmup: bool = False, v4_lines: Any = None) -> dict:
+        """The job's outcome with the parent's measurements; the deterministic cost model bills through the memo
+        (or, in a Crucible 4.0 historical baseline process, by 4.0's executed-line count: D-82).
         Workstream A (kcal wave 3b, D-80): `load` is the program's anchored billable load CPU when this job loaded it
         in a restarted or unmanaged worker - added to the bill, kept out of the job's own anchor and tolerance check;
         `fold` is that load when the job ran on a platform cold start (the pool's first worker for its key in this
@@ -477,6 +483,13 @@ class Worker:
         stdout = self._clean(stdout or "")[: self.cfg.out_bytes]
         cpu = max(0, int(cpu))
         load, fold = max(0, int(load)), max(0, int(fold))
+        if self._v4 and isinstance(v4_lines, int) and not isinstance(v4_lines, bool):
+            # 4.0 historical baseline (D-82): 4.0 had no load billing, so the bill is the job's CPU alone
+            meter = {**meter, "cpu_ns": cpu, "billed_ns": cpu, "wall_ms": round(wall_s * 1000.0, 3),
+                     "cost_model": "crucible-4.0 executed lines (historical baseline, D-82)"}
+            return {"ok": bool(ok), "result": result if ok else None, "error": error, "stdout": stdout,
+                    "cpu_ms": round(cpu / 1e6, 4), "wall_ms": meter["wall_ms"], "rpc_calls": len(transcript),
+                    "meter": meter, "work_lines": max(0, v4_lines)}
         billed, memo = cpu + fold, None
         if self.cfg.count_lines:
             outcome = {"ok": ok, "result": result if ok else None,
@@ -685,7 +698,8 @@ class Worker:
                 return self._finish(ok, msg.get("result"), err, msg.get("stdout") or "", cpu=used + bg, load=load_bill,
                                     fold=fold, warmup=loaded_now and self.cold == "process",
                                     job=job, transcript=transcript, wall_s=time.monotonic() - t0 - broker_s,
-                                    meter=meter, proto_bytes=proto + _size(msg.get("result")) + len(msg.get("stdout") or ""))
+                                    meter=meter, proto_bytes=proto + _size(msg.get("result")) + len(msg.get("stdout") or ""),
+                                    v4_lines=msg.get("v4_work_lines") if self._v4 else None)
             reason = {"eof": "process exited (crash, memory or CPU limit)", "overflow": "output too large",
                       "garbage": "protocol violation"}.get(op, f"protocol violation (unexpected {op!r} message)")
             return died(reason, c_start=c_start, extra=load_bill)

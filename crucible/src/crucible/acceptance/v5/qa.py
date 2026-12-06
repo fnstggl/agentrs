@@ -54,6 +54,67 @@ def _rel(root: str, p: str) -> str:
     return os.path.relpath(p, root)
 
 
+# ------------------------------------------------------------------------------------- the repository's branches
+RECORD_ONLY_DIRS = ("docs/v5/evidence/", "docs/v5/reviews/")      # paths of acceptance records (commit prefixes)
+
+
+def ref_repository(root: str) -> str:
+    """The repository whose branches and remotes a measurement of the integration state reads: the checkout's own,
+    or - in an official run's clone (the runner's marker in its git directory, origin a local path) - the repository
+    it was cloned from. A clone carries the source's branches only as origin/* and its origin is the source, not the
+    hosted remote, so measured in the clone X.n1 saw no workstream branch and no integration branch, and RP.5 compared
+    the source with itself (wave 3b repair pass)."""
+    from .evidence import MARKER
+    gd = _git(root, "rev-parse", "--absolute-git-dir").strip()
+    if gd and os.path.exists(os.path.join(gd, MARKER)):
+        url = _git(root, "remote", "get-url", "origin").strip()
+        if url and os.path.isdir(url):
+            sub = os.path.relpath(os.path.realpath(root),
+                                  os.path.realpath(_git(root, "rev-parse", "--show-toplevel").strip()))
+            alt = os.path.normpath(os.path.join(url, sub))
+            return alt if os.path.isdir(alt) else url       # the same directory of the source's work tree
+    return root
+
+
+def _only_records(repo: str, commit: str, prefix: str) -> bool:
+    """Does `commit` change only acceptance records (evidence, reviews) relative to its first parent?"""
+    names = _git(repo, "diff", "--name-only", f"{commit}^", commit).split()
+    return bool(names) and all(n.startswith(tuple(prefix + d for d in RECORD_ONLY_DIRS)) for n in names)
+
+
+def integration_state(root: str | None = None) -> dict:
+    """X.n1: every workstream branch (c5c/*, recovery/*, and the branches named in docs/v5/workstreams/*.json) of the
+    repository is merged into the checked commit, and the checked commit is the integration branch's head - after
+    skipping the head's own acceptance-record commits (evidence and reviews filed for this very commit come after
+    it on the branch; any later code or document commit means the check ran before full integration)."""
+    root = root or M.crucible_root()
+    repo = ref_repository(root)
+    top = _git(repo, "rev-parse", "--show-toplevel").strip()
+    prefix = os.path.relpath(os.path.realpath(root), os.path.realpath(_git(root, "rev-parse", "--show-toplevel").strip()))
+    prefix = "" if prefix == "." else prefix + "/"
+    head = _git(root, "rev-parse", "HEAD").strip()
+    refs = _git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads/c5c/", "refs/heads/recovery/").split()
+    for f in glob.glob(os.path.join(M.docs_dir(root), "workstreams", "*.json")):
+        b = re.search(r'"branch":\s*"([^"]+)"', open(f).read())
+        if b:
+            refs.append(b.group(1))
+    refs = sorted(set(refs))
+    exists = [r for r in refs if subprocess.run(["git", "rev-parse", "--verify", "-q", f"refs/heads/{r}"], cwd=repo,
+                                                capture_output=True).returncode == 0]
+    known = subprocess.run(["git", "cat-file", "-e", f"{head}^{{commit}}"], cwd=repo, capture_output=True).returncode == 0
+    unmerged = [r for r in exists if not known or subprocess.run(
+        ["git", "merge-base", "--is-ancestor", f"refs/heads/{r}", head], cwd=repo, capture_output=True).returncode != 0]
+    tip = _git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{INTEGRATION_BRANCH}").strip()
+    content_tip, skipped = tip, 0
+    while content_tip and content_tip != head and skipped < 50 and _only_records(top, content_tip, prefix):
+        content_tip = _git(repo, "rev-parse", f"{content_tip}^").strip()
+        skipped += 1
+    return {"metrics": {"run_after_full_integration": bool(tip) and not unmerged and content_tip == head,
+                        "unmerged_workstream_branches": len(unmerged), "workstream_branches_checked": len(exists)},
+            "unmerged": unmerged, "head": head, "integration_tip": tip, "record_commits_skipped": skipped,
+            "repository": "source of the official clone" if repo != root else "checkout"}
+
+
 # ------------------------------------------------------------------------------------------------- X.7
 def _recorded_ids(src: str, ids: set[str]) -> set[str]:
     tree = ast.parse(src)
@@ -205,6 +266,203 @@ def defects(root: str | None = None, audits: str | None = None) -> dict:
                         "defects_malformed": len(malformed), "open_critical_high_defects": len(open_ch),
                         "audit_reports_read": audits_read, "audit_critical_findings_unregistered": len(unregistered)},
             "open_critical_high": open_ch, "malformed": malformed, "unregistered": unregistered[:30]}
+
+
+# ------------------------------------------------------------------------------------------------- X.6 re-validation
+REVALIDATION_VERDICTS = ("still_open", "fixed", "not_reproducible")
+SINCE = re.compile(r"<!--\s*revalidate-since:\s*([0-9a-f]{7,40})\s*-->")
+
+
+def defects_header_and_since(root: str | None = None) -> tuple[str, str | None]:
+    text = open(os.path.join(M.docs_dir(root), "DEFECTS.md"), encoding="utf-8").read()
+    i = text.find("\n### ")
+    header = text if i < 0 else text[:i + 1]
+    m = SINCE.search(header)
+    return header, (m.group(1) if m else None)
+
+
+def _owners(d: dict) -> list[str]:
+    """The workstream letters (or 'orchestrator') named in a defect's owner field."""
+    o = str(d.get("owner") or "")
+    out = sorted(set(re.findall(r"(?<![\w-])([A-P])(?![\w-])", o)))
+    if "orchestrator" in o.lower():
+        out.append("orchestrator")
+    if "all workstreams" in o.lower():
+        out.append("all")
+    return out or [o]
+
+
+def _strip_notes(text: str) -> str:
+    """The text without parenthesised remarks ('tests/x.py (7 probes, 9 rules), tests/y.py' -> 'tests/x.py , ...')."""
+    out, depth = [], 0
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth:
+            depth -= 1
+        elif not depth:
+            out.append(ch)
+    return "".join(out)
+
+
+def _regression_nodes(spec) -> list[str]:
+    """`regression_tests` as node ids or test files: a list, or a comma-separated string (parenthesised remarks
+    ignored) whose '::name' items reuse the previous item's file."""
+    items = spec if isinstance(spec, list) else [x.strip() for x in _strip_notes(str(spec or "")).split(",")
+                                                 if x.strip()]
+    out, last = [], None
+    for it in items:
+        if it.startswith("::") and last:
+            it = last + it
+        if "::" in it:
+            last = it.split("::", 1)[0]
+        out.append(it)
+    return out
+
+
+def _test_exists(root: str, node: str) -> bool:
+    """A test node id (file::name) whose function exists, or a test file (tests/.../test_*.py) with at least one test
+    function: owners cite whole gate files as the regression tests of a closed defect."""
+    f, _, name = node.partition("::")
+    path = os.path.join(root, f)
+    if not f.endswith(".py") or not os.path.exists(path):
+        return False
+    try:
+        tree = ast.parse(open(path, encoding="utf-8").read())
+    except SyntaxError:
+        return False
+    tests = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    if not name:
+        return os.path.basename(f).startswith("test_") and any(n.name.startswith("test_") for n in tests)
+    name = name.split("::")[-1].split("[", 1)[0]
+    return any(n.name == name for n in tests)
+
+
+def _in_history(root: str, commit: str, since: str | None = None) -> bool:
+    if not commit or subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root,
+                                    capture_output=True).returncode != 0:
+        return False
+    if subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root).returncode != 0:
+        return False
+    return since is None or subprocess.run(["git", "merge-base", "--is-ancestor", since, commit], cwd=root).returncode == 0
+
+
+def defect_revalidation(root: str | None = None) -> dict:
+    """The re-validation duty of the register (wave 3b, D-83): every OPEN defect carries, in `revalidations`, a
+    re-validation by one of its owners made at a commit at or after the register's `revalidate-since` commit (the
+    start of the current wave, an HTML comment in DEFECTS.md's header): its verdict (`still_open`, `fixed`,
+    `not_reproducible`) and reason. A defect an owner reports fixed or not reproducible while it is still open is
+    listed for closing. Every FIXED defect names what fixed it (`fixed_by`) and regression tests (`regression_tests`)
+    that exist in the tree; a defect is never closed without both. Returns metrics plus, per owner, what is due."""
+    root = root or M.crucible_root()
+    ds = parse_defects(root)
+    _, since = defects_header_and_since(root)
+    due: dict[str, list[str]] = {}
+    not_reval, to_close, bad_reval, fixed_no_test = [], [], [], []
+    for d in ds:
+        if d.get("status") == "open":
+            revs = [r for r in d.get("revalidations") or [] if isinstance(r, dict)]
+            owners = _owners(d)
+            ok = [r for r in revs if r.get("verdict") in REVALIDATION_VERDICTS and (r.get("reason") or "").strip()
+                  and _in_history(root, r.get("commit") or "", since) and
+                  (r.get("by") in owners or "all" in owners or any(o in str(r.get("by")) for o in owners))]
+            bad_reval += [f"{d['id']}: {r}" for r in revs if r not in ok][:3]
+            if not ok:
+                not_reval.append(d["id"])
+                for o in owners:
+                    due.setdefault(o, []).append(d["id"])
+            elif ok[-1]["verdict"] != "still_open":
+                to_close.append(f"{d['id']} ({ok[-1]['verdict']} per {ok[-1]['by']})")
+        elif d.get("status") == "fixed":
+            nodes = _regression_nodes(d.get("regression_tests"))
+            if not d.get("fixed_by") or not nodes or not all(_test_exists(root, n) for n in nodes):
+                fixed_no_test.append(d["id"])
+    triaged = {d["id"]: (d.get("qa_triage") or [{}])[-1].get("verdict") for d in ds
+               if d.get("status") == "open" and d.get("qa_triage")}
+    return {"metrics": {"defects_checked": len(ds), "open_defects_not_revalidated": len(not_reval),
+                        "open_defects_qa_triaged": len(triaged),
+                        "open_defects_qa_likely_fixed": sum(v == "likely_fixed" for v in triaged.values()),
+                        "open_defects_reported_fixed_by_owner": len(to_close),
+                        "fixed_defects_without_regression_test": len(fixed_no_test),
+                        "revalidation_base_set": bool(since)},
+            "since": since, "due_by_owner": {k: v for k, v in sorted(due.items())}, "not_revalidated": not_reval,
+            "to_close": to_close, "fixed_without_regression_test": fixed_no_test, "invalid_revalidations": bad_reval,
+            "qa_triage": triaged}
+
+
+def _rewrite_defects(root: str, ds: list[dict]) -> None:
+    header, _ = defects_header_and_since(root)
+    with open(os.path.join(M.docs_dir(root), "DEFECTS.md"), "w", encoding="utf-8") as fh:
+        fh.write(render_defects(ds, header).rstrip() + "\n")
+
+
+def revalidate_defect(root: str | None, defect: str, *, by: str, verdict: str, reason: str,
+                      evidence: str = "") -> dict:
+    """Record an owner's re-validation of an open defect at HEAD (DEFECTS.md is rewritten, entry order kept)."""
+    root = root or M.crucible_root()
+    if verdict not in REVALIDATION_VERDICTS:
+        raise ValueError(f"verdict must be one of {REVALIDATION_VERDICTS}")
+    if not reason.strip():
+        raise ValueError("a re-validation states its reason")
+    ds = parse_defects(root)
+    d = next((x for x in ds if x.get("id") == defect), None)
+    if d is None:
+        raise KeyError(defect)
+    head = _git(root, "rev-parse", "HEAD").strip()
+    import datetime as _dt
+    d.setdefault("revalidations", []).append({"by": by, "commit": head, "verdict": verdict, "reason": reason,
+                                              "evidence": evidence,
+                                              "at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")})
+    _rewrite_defects(root, ds)
+    return d
+
+
+QA_TRIAGE_VERDICTS = ("likely_fixed", "still_open", "needs_decision", "not_reproducible")
+
+
+def triage_defect(root: str | None, defect: str, *, verdict: str, reason: str, evidence: str = "",
+                  by: str = "P") -> dict:
+    """The independent QA workstream's re-triage of an open defect at HEAD (`qa_triage`, wave 3b): what QA measured
+    or read and what it concludes. It never closes or re-validates a defect - the owner re-validates, and closing
+    needs a fix and regression tests (`close_defect`) - but it tells the owner and the orchestrator where to look."""
+    root = root or M.crucible_root()
+    if verdict not in QA_TRIAGE_VERDICTS:
+        raise ValueError(f"verdict must be one of {QA_TRIAGE_VERDICTS}")
+    if not reason.strip():
+        raise ValueError("a triage states its reason")
+    ds = parse_defects(root)
+    d = next((x for x in ds if x.get("id") == defect), None)
+    if d is None:
+        raise KeyError(defect)
+    if d.get("status") != "open":
+        raise ValueError(f"{defect} is not open")
+    head = _git(root, "rev-parse", "HEAD").strip()
+    import datetime as _dt
+    d.setdefault("qa_triage", []).append({"by": by, "commit": head, "verdict": verdict, "reason": reason,
+                                          "evidence": evidence,
+                                          "at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")})
+    _rewrite_defects(root, ds)
+    return d
+
+
+def close_defect(root: str | None, defect: str, *, fixed_by: str, regression_tests: list[str], note: str = "") -> dict:
+    """Close a defect: only with what fixed it (a commit in HEAD's history) and regression tests that exist."""
+    root = root or M.crucible_root()
+    ds = parse_defects(root)
+    d = next((x for x in ds if x.get("id") == defect), None)
+    if d is None:
+        raise KeyError(defect)
+    sha = fixed_by.split()[0]
+    if not _in_history(root, sha):
+        raise ValueError(f"fixed_by must start with a commit in HEAD's history, got {fixed_by!r}")
+    missing = [n for n in regression_tests if not _test_exists(root, n)]
+    if not regression_tests or missing:
+        raise ValueError(f"a defect is closed only with existing regression tests (missing: {missing or 'none given'})")
+    d.update(status="fixed", fixed_by=fixed_by, regression_tests=list(regression_tests))
+    if note:
+        d["notes"] = (d.get("notes", "") + " " + note).strip()
+    _rewrite_defects(root, ds)
+    return d
 
 
 def render_defects(entries: list[dict], header: str) -> str:
@@ -469,8 +727,136 @@ def cam_scan(root: str | None = None) -> dict:
     gates_cam = [e["id"] for e in m["requirements"] if re.search(r"\bCAM\b", e["requirement"]) and
                  not re.search(r"not CAM|\(not CAM\)|including CAM|independent of CAM|CAM's|without .*CAM|"
                                r"in place of CAM|replaces CAM|CAM integration\)|future CAM|CAM or any", e["requirement"])]
+    runs = gates_running_agentrs_code(root, m)
+    gates = sorted(set(gates_cam) | set(runs))
     return {"metrics": {"crucible_files_scanned": n, "cam_imports_in_crucible": len(hits),
-                        "gates_depending_on_cam": len(gates_cam)}, "imports": hits, "gates": gates_cam}
+                        "gates_depending_on_cam": len(gates)}, "imports": hits, "gates": gates,
+            "gates_by_text": gates_cam, "gates_running_agentrs_code": runs}
+
+
+AGENTRS_NAME = re.compile(r"^agentrs(\.|$)")
+
+
+def _agentrs_hits(node, f: str) -> list[str]:
+    out = []
+    for n in ast.walk(node):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and AGENTRS_NAME.match(n.value):
+            out.append(f"{f}:{n.lineno}: {n.value[:80]}")
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            names = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""]
+            out += [f"{f}:{n.lineno}: import {x}" for x in names if AGENTRS_NAME.match(x)]
+    return out
+
+
+def _names(node) -> set[str]:
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} | \
+        {n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)}
+
+
+class _ModuleIndex:
+    """Per module: what each top-level function reaches of AGENTRS code (its own body, the module constants and the
+    module's other functions it names, transitively), and what the module does at import time."""
+    def __init__(self, path: str, rel: str):
+        self.funcs: dict[str, tuple[list[str], set[str]]] = {}
+        self.consts: dict[str, tuple[list[str], set[str]]] = {}
+        self.import_time: list[str] = []
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except (OSError, SyntaxError):
+            return
+        for n in tree.body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                self.funcs[n.name] = (_agentrs_hits(n, rel), _names(n))
+            elif isinstance(n, (ast.Assign, ast.AnnAssign)) and n.value is not None and all(
+                    isinstance(t, ast.Name) for t in (n.targets if isinstance(n, ast.Assign) else [n.target])):
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                    self.consts[t.id] = (_agentrs_hits(n.value, rel), _names(n.value))
+            else:
+                self.import_time += _agentrs_hits(n, rel)
+        self._memo: dict[str, list[str]] = {}
+
+    def reach(self, name: str) -> list[str]:
+        if name in self._memo:
+            return self._memo[name]
+        self._memo[name] = []
+        seen, todo, out = set(), [name], []
+        while todo:
+            k = todo.pop()
+            if k in seen:
+                continue
+            seen.add(k)
+            hits, names = self.funcs.get(k) or self.consts.get(k) or ([], set())
+            out += hits
+            todo += [x for x in names if x in self.funcs or x in self.consts]
+        self._memo[name] = sorted(set(out))
+        return self._memo[name]
+
+
+def _producing_functions(tree: ast.Module, rid: str) -> list[ast.AST]:
+    """The test functions of a gate file that record `rid`, plus the module-level helpers they name (transitively)."""
+    tops = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    start = [n for n in tops.values() if n.name.startswith("test") and any(
+        isinstance(c, ast.Call) and testscan._is_record_call(c) and c.args and
+        isinstance(c.args[0], ast.Constant) and c.args[0].value == rid for c in ast.walk(n))]
+    seen, todo, out = set(), list(start), []
+    while todo:
+        n = todo.pop()
+        if n.name in seen:
+            continue
+        seen.add(n.name)
+        out.append(n)
+        todo += [tops[x] for x in _names(n) if x in tops and x not in seen]
+    return out
+
+
+def gates_running_agentrs_code(root: str, m: dict | None = None) -> dict[str, list[str]]:
+    """Requirements whose measurement loads AGENTRS (CAM, superlearner) code (wave 3b verifier: Gate A.1 loads the
+    AGENTRS alias plugin `agentrs.cam2.envs.crucible_v4_names` and the relocated CAM adapters in its child processes,
+    which RP.1's scan of requirement texts could not see). What a requirement runs: every test of its non-canonical
+    test files (all must pass), and the test functions of its canonical gate file that record it with the helpers they
+    name; plus every function of its implementation modules those tests name, transitively within the module. A hit is
+    an `agentrs` module named as a string (a plugin to load, a module to import in a child) or imported.
+    id -> [file:line: what]."""
+    m = m or M.load(root)
+    idx: dict[str, _ModuleIndex] = {}
+    trees: dict[str, ast.Module | None] = {}
+
+    def tree(f):
+        if f not in trees:
+            try:
+                trees[f] = ast.parse(open(os.path.join(root, f), encoding="utf-8").read())
+            except (OSError, SyntaxError):
+                trees[f] = None
+        return trees[f]
+    out: dict[str, list[str]] = {}
+    for e in m["requirements"]:
+        canon = M.canonical_test(e["id"], root)
+        nodes: list = []
+        for t in e.get("tests", []):
+            tr = tree(t) if t.endswith(".py") else None
+            if tr is None:
+                continue
+            if t == canon:
+                nodes += _producing_functions(tr, e["id"])
+                nodes += [n for n in tr.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+            else:
+                nodes.append(tr)
+        hits = [h for t in e.get("tests", []) for n in nodes for h in _agentrs_hits(n, t)
+                if n in (trees.get(t),) or n in getattr(trees.get(t), "body", [])]
+        names = set().union(*(_names(n) for n in nodes)) if nodes else set()
+        for f in e.get("implementation_files", []):
+            if not f.endswith(".py"):
+                continue
+            if f not in idx:
+                idx[f] = _ModuleIndex(os.path.join(root, f), f)
+            mi = idx[f]
+            hits += mi.import_time
+            for k in names:
+                if k in mi.funcs:
+                    hits += mi.reach(k)
+        if hits:
+            out[e["id"]] = sorted(set(hits))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- RP.2
@@ -507,9 +893,10 @@ def ls_remote(root: str, ref: str) -> str | None:
 
 def remote_state(root: str | None = None, milestones: list[dict] | None = None) -> dict:
     root = root or M.crucible_root()
-    remote_head = ls_remote(root, f"refs/heads/{INTEGRATION_BRANCH}")
-    local_head = _git(root, "rev-parse", INTEGRATION_BRANCH).strip()
     head = _git(root, "rev-parse", "HEAD").strip()
+    root = ref_repository(root)                 # an official clone: the source repository's branches and remote
+    remote_head = ls_remote(root, f"refs/heads/{INTEGRATION_BRANCH}")
+    local_head = _git(root, "rev-parse", "--verify", "-q", f"refs/heads/{INTEGRATION_BRANCH}").strip()
     unpushed = []
     for ms in milestones or []:
         c = ms.get("commit")
@@ -597,7 +984,7 @@ def secrets_scan(root: str | None = None) -> dict:
 def remote_forward_only(root: str | None = None) -> dict:
     """The pushed integration branch only moved forward: the reflog of its remote-tracking ref never records a
     forced update (and the remote head descends from every recorded value)."""
-    root = root or M.crucible_root()
+    root = ref_repository(root or M.crucible_root())
     ref = f"refs/remotes/origin/{INTEGRATION_BRANCH}"
     vals = _git(root, "reflog", "show", "--format=%H %gs", ref).splitlines()
     forced = [v for v in vals if "forced-update" in v]
@@ -618,10 +1005,11 @@ def artifacts(root: str | None = None) -> dict:
         return {"metrics": {"required_artifacts_listed": 0, "required_artifacts_unpreserved": 1,
                             "artifact_hash_mismatches": 0, "artifacts_without_location": 1}, "problems": ["no list"]}
     tracked = set(_git(root, "ls-files").split())
-    remote = ls_remote(root, f"refs/heads/{INTEGRATION_BRANCH}") or ""
+    repo = ref_repository(root)                 # an official clone: the source repository's remote
+    remote = ls_remote(repo, f"refs/heads/{INTEGRATION_BRANCH}") or ""
     pushed_tree = set()
-    if remote and _git(root, "cat-file", "-t", remote).strip() == "commit":
-        pushed_tree = set(_git(root, "ls-tree", "-r", "--name-only", remote).split())
+    if remote and _git(repo, "cat-file", "-t", remote).strip() == "commit":
+        pushed_tree = set(_git(repo, "ls-tree", "-r", "--name-only", remote).split())
     unpreserved, mism, noloc, problems = [], [], [], []
     for a in reg["artifacts"]:
         if not a.get("location") or a.get("durability") not in DURABILITY:
@@ -655,20 +1043,47 @@ LEARNER_REWARD = re.compile(r"\b(def|class)\s+\w*(intrinsic_reward|learned_rewar
 
 
 def learner_reward_scan(root: str | None = None) -> dict:
-    """OO.13: definitions of a learner's internal reward function (intrinsic/learned reward, curiosity, novelty bonus,
-    empowerment, CAM reward) anywhere under crucible/ (src, tests, examples, benchmarks). Environment-side legacy
-    rewards are not learner rewards."""
+    """OO.13 (D-81): definitions of a learner's internal reward function (intrinsic/learned reward, curiosity, novelty
+    bonus, empowerment, CAM reward) in Crucible itself - the environment and its library, `crucible/src` - and every
+    `src` module that imports a file holding one. Every .py file under crucible/ is scanned; definitions in learner-side
+    client code outside `src` (the external-learner example of OO.6 under examples/, test learners under tests/, written
+    only against the public interface) are reported separately: a learner that computes its own reward from
+    observations is what Clarification 2 asks for, as long as Crucible never contains or uses it. Environment-side
+    legacy rewards are not learner rewards."""
     root = root or M.crucible_root()
-    hits, n = [], 0
+    hits, n, files_with = [], 0, set()
     for dp, dn, fn in os.walk(root):
         dn[:] = [x for x in dn if x not in (".git", "__pycache__", "node_modules", ".venv")]
         for f in fn:
             if f.endswith(".py"):
                 n += 1
+                rel = _rel(root, os.path.join(dp, f))
                 for k, line in enumerate(open(os.path.join(dp, f), encoding="utf-8", errors="replace"), 1):
                     if LEARNER_REWARD.search(line):
-                        hits.append(f"{_rel(root, os.path.join(dp, f))}:{k}: {line.strip()[:90]}")
-    return {"metrics": {"crucible_files_scanned": n, "learner_reward_functions_in_crucible": len(hits)}, "hits": hits}
+                        hits.append(f"{rel}:{k}: {line.strip()[:90]}")
+                        files_with.add(rel)
+    inside = [h for h in hits if h.startswith("src/")]
+    client = [h for h in hits if not h.startswith("src/")]
+    mods = {os.path.splitext(f)[0].replace(os.sep, ".").split("src.", 1)[-1] for f in files_with}
+    stems = {os.path.splitext(os.path.basename(f))[0] for f in files_with if not f.startswith("src/")}
+    uses = []                                  # src modules importing learner-side code that holds a reward function
+    for dp, dn, fn in os.walk(os.path.join(root, "src")):
+        dn[:] = [x for x in dn if x != "__pycache__"]
+        for f in fn:
+            if not f.endswith(".py"):
+                continue
+            try:
+                tree = ast.parse(open(os.path.join(dp, f), encoding="utf-8", errors="replace").read())
+            except SyntaxError:
+                continue
+            for x in ast.walk(tree):
+                names = [a.name for a in x.names] if isinstance(x, ast.Import) else \
+                    [x.module or ""] if isinstance(x, ast.ImportFrom) else []
+                if any(nm in mods or nm.split(".")[-1] in stems or nm.split(".")[0] in stems for nm in names):
+                    uses.append(f"{_rel(root, os.path.join(dp, f))}:{x.lineno}")
+    return {"metrics": {"crucible_files_scanned": n, "learner_reward_functions_in_crucible": len(inside) + len(uses),
+                        "external_learner_reward_functions": len(client)},
+            "hits": inside + uses, "client_hits": client}
 
 
 def oo_independence(root: str | None = None) -> dict:

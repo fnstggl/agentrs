@@ -12,7 +12,17 @@ For each test function it reports:
 * `constant_record` - an evidence `record()` whose metrics are all literal constants (directly or through a name
   bound only to such a dict) without a following unconditional pytest.fail (an honest "nothing measured" record that
   then fails is reported as `constant_record_then_fail`, which is not a placeholder);
-* `placeholder_text` - TODO / FIXME / XXX / placeholder / NotImplementedError in the function's source.
+* `placeholder_text` - TODO / FIXME / XXX / placeholder / NotImplementedError in the function's source;
+* `dynamic_code`  - `exec` / `eval` / `compile` anywhere in the module (code no static rule can read).
+* `acceptance_tamper` - an underscore name of a crucible.acceptance module (the observer's and files-read records).
+* `interpreter_probe` - `sys.monitoring`, `sys.settrace` / `setprofile` / `gettrace` / `getprofile` or
+  `threading.settrace` / `setprofile` in the module: a test that reads or installs interpreter hooks can detect the
+  review's behavioural ablation (a sys.monitoring hook) and record differently under it (D-83 addendum).
+
+`record_call_sites` lists each record() call of a test body with its span and the metric names whose value is fixed by
+the test's source (constants, `12 if ok else 0`, names bound only to such values); the checker rejects a producing
+test whose record names a criteria metric among them (wave 3b, D-83). A `BaseException` (or bare) handler that does not
+re-raise is a `swallow` even when it uses what it caught: it is the handler that absorbs the ablation exception.
 
 Findings that come from outside the test body apply to every test of the module, because fixtures and helpers act on
 any test that uses them: `patch` (monkeypatch without undo, `setattr`/`delattr`, attribute, item or `sys.modules`
@@ -38,7 +48,7 @@ import sys
 import sysconfig
 
 BLOCKING = ("no_assert", "trivial_assert", "early_return", "swallow", "skip", "mock", "patch", "constant_record",
-            "placeholder_text")
+            "placeholder_text", "dynamic_code", "interpreter_probe", "acceptance_tamper")
 BROAD_EXCEPTIONS = {"Exception", "BaseException"}
 # hooks through which a conftest or plugin decides what runs, what is collected or what is reported
 OUTCOME_HOOKS = {"pytest_pyfunc_call", "pytest_runtest_call", "pytest_runtest_protocol", "pytest_runtest_setup",
@@ -206,6 +216,10 @@ def patch_findings(node, local: set[str], *, until: int | None = None, cleanup_a
                     items.setdefault(_dotted(sub.value), []).append(n.lineno)
                 elif r == "builtins" and isinstance(sub, (ast.Attribute, ast.Subscript)):
                     out.append("patch")
+                elif isinstance(sub, ast.Subscript) and isinstance(sub.value, ast.Call) and \
+                        _dotted(sub.value.func) in ("vars", "globals") and (not sub.value.args or (
+                            _root_name(sub.value.args[0]) in local)):
+                    out.append("patch")          # vars(module)[name] = ...: an attribute patch by another spelling
                 elif isinstance(sub, ast.Subscript) and _dotted(sub.value) == "sys.modules" and \
                         isinstance(sub.slice, ast.Constant) and isinstance(sub.slice.value, str) and \
                         sub.slice.value.split(".")[0] in local | {"crucible"}:
@@ -267,9 +281,205 @@ def swallow_findings(node, *, helper: bool = False) -> list[str]:
                            for b in n.body for x in ast.walk(b))
             if reraises:
                 continue
-            if (only and not helper) or (broad and not _uses(n)) or (only and broad):
+            # catching BaseException (or everything) and carrying on: the one handler that absorbs the ablation
+            # exception, KeyboardInterrupt and SystemExit; using what was caught does not make it a measurement
+            # a helper's result-or-error return (`return None, f"{type(e).__name__}: {e}"`) hands what it caught to
+            # its caller, like a test body that stores the error: only a broad handler that drops it is a swallow
+            hands_on = helper and _uses(n) and all(isinstance(b, ast.Return) and b.value is not None and
+                                                   any(isinstance(x, ast.Name) and x.id == n.name
+                                                       for x in ast.walk(b.value)) for b in n.body)
+            if (only and not helper) or (broad and not _uses(n)) or (only and broad and not hands_on) or \
+                    "BaseException" in names:
                 out.append("swallow")
     return out
+
+
+DYNAMIC_CODE = {"exec", "eval", "compile", "builtins.exec", "builtins.eval", "builtins.compile"}
+
+
+INTERPRETER_PROBES = {"sys.monitoring", "sys.settrace", "sys.setprofile", "sys.gettrace", "sys.getprofile",
+                      "threading.settrace", "threading.setprofile"}
+# Wave 3b verifier (P38b): matching the dotted names above was evaded by `import sys as _i; _i.monitoring`,
+# `getattr(sys, "monitoring")`, `vars(sys)["monitoring"]` and `sys.__dict__["monitoring"]`. The sys module is now
+# judged by what a test may do with it (a whitelist): every reference to a name bound to it must be an attribute access
+# of one of SYS_OK (stores only to SYS_STORE_OK); any other use - an attribute outside the list, passing the module to
+# a call, subscripting it, putting it in a container - is a probe, and so is reaching the module another way
+# (`os.sys`, `from os import sys`, `sys.modules["sys"]`, `__import__("sys")`, `importlib.import_module("sys")`),
+# naming a hook attribute as a string (`getattr(x, "settrace")`, `d["monitoring"]`), replacing a code object,
+# `__builtins__`, ctypes and the garbage collector's object graph (`gc.get_objects` / `get_referrers` /
+# `get_referents`).
+SYS_OK = {"path", "executable", "argv", "orig_argv", "modules", "exit", "stdin", "stdout", "stderr", "implementation",
+          "version", "version_info", "hexversion", "api_version", "platform", "maxsize", "maxunicode", "byteorder",
+          "float_info", "int_info", "thread_info", "hash_info", "float_repr_style", "getrecursionlimit",
+          "setrecursionlimit", "getsizeof", "getrefcount", "exc_info", "exception", "prefix", "base_prefix",
+          "exec_prefix", "base_exec_prefix", "platlibdir", "pycache_prefix", "flags", "dont_write_bytecode",
+          "builtin_module_names", "stdlib_module_names", "getdefaultencoding", "getfilesystemencoding", "intern",
+          "warnoptions", "copyright", "abiflags", "addaudithook", "audit", "getswitchinterval", "is_finalizing",
+          "get_int_max_str_digits", "set_int_max_str_digits", "getallocatedblocks", "last_exc", "last_value",
+          "last_type", "last_traceback"}
+SYS_STORE_OK = {"argv", "path", "stdin", "stdout", "stderr", "dont_write_bytecode"}
+PROBE_ATTRS = {"monitoring", "settrace", "setprofile", "gettrace", "getprofile", "settrace_all_threads",
+               "setprofile_all_threads", "_getframe", "_current_frames", "call_tracing", "sys", "__code__"}
+PROBE_MODULES = {"sys", "threading", "_thread", "ctypes"}
+# wave 3b repair pass, second round: frames, function globals and closures reach any module's private state (the
+# evidence module's observer records, a function's module data) without naming it
+FRAME_ATTRS = {"__globals__", "__closure__", "f_globals", "f_locals", "f_back", "f_builtins", "tb_frame", "tb_next",
+               "gi_frame", "cr_frame", "ag_frame", "__traceback__"}
+GC_PROBES = {"get_objects", "get_referrers", "get_referents"}
+THREADING_PROBES = {"settrace", "setprofile", "settrace_all_threads", "setprofile_all_threads", "gettrace",
+                    "getprofile"}
+
+
+def _module_aliases(tree: ast.Module, module: str) -> set[str]:
+    """Names bound to `module` (import statements, and plain assignments from such a name), to a fixed point."""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name == module:
+                    out.add(a.asname or a.name)
+                elif a.name.startswith(module + ".") and not a.asname:
+                    out.add(module)
+    changed = True
+    while changed:
+        changed = False
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and isinstance(n.value, ast.Name) and \
+                    n.value.id in out:
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                    if isinstance(t, ast.Name) and t.id not in out:
+                        out.add(t.id)
+                        changed = True
+    return out
+
+
+def _const_str(n) -> str | None:
+    return n.value if isinstance(n, ast.Constant) and isinstance(n.value, str) else None
+
+
+def interpreter_probe_findings(tree: ast.Module) -> list[str]:
+    """Why a module can read or install interpreter hooks (see SYS_OK); empty when it cannot."""
+    parent: dict[int, ast.AST] = {}
+    for n in ast.walk(tree):
+        for c in ast.iter_child_nodes(n):
+            parent[id(c)] = n
+    sys_names = _module_aliases(tree, "sys")
+    thr_names = _module_aliases(tree, "threading")
+    gc_names = _module_aliases(tree, "gc")
+    why: list[str] = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and n.id in sys_names:
+            p = parent.get(id(n))
+            if isinstance(p, ast.Attribute) and p.value is n:
+                if isinstance(p.ctx, ast.Load) and p.attr not in SYS_OK:
+                    why.append(f"sys.{p.attr}")
+                elif not isinstance(p.ctx, ast.Load) and p.attr not in SYS_STORE_OK:
+                    why.append(f"sys.{p.attr} (store)")
+            elif isinstance(p, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and p.value is n and all(
+                    isinstance(t, ast.Name) for t in (p.targets if isinstance(p, ast.Assign) else [p.target])):
+                pass                                    # an alias: its own uses are judged as the module's
+            elif isinstance(p, ast.Call) and _dotted(p.func) in ("getattr", "hasattr") and len(p.args) > 1 and \
+                    p.args[0] is n and _const_str(p.args[1]) in SYS_OK:
+                pass                                    # getattr(sys, "stdlib_module_names", ()): a listed attribute
+            elif isinstance(n.ctx, ast.Load):
+                why.append(f"the sys module used as a value ({type(p).__name__})")
+        elif isinstance(n, ast.Name) and n.id == "__builtins__":
+            why.append("__builtins__")
+        elif isinstance(n, ast.Attribute):
+            root = n.value.id if isinstance(n.value, ast.Name) else None
+            if n.attr == "sys" and root not in sys_names:
+                why.append(f"{_dotted(n) or '?'} (the sys module reached through another object)")
+            elif root in thr_names and n.attr in THREADING_PROBES:
+                why.append(f"threading.{n.attr}")
+            elif root in gc_names and n.attr in GC_PROBES:
+                why.append(f"gc.{n.attr}")
+            elif n.attr == "__code__" and not isinstance(n.ctx, ast.Load):
+                why.append(f"{_dotted(n) or '?'} (code object replaced)")
+            elif n.attr in FRAME_ATTRS:
+                why.append(f"{_dotted(n) or '?'} (frames, globals or closures of other code)")
+        elif isinstance(n, ast.ImportFrom):
+            mod = n.module or ""
+            if mod == "sys":
+                bad = [a.name for a in n.names if a.name not in SYS_OK]
+                if bad:
+                    why.append(f"from sys import {bad}")
+            elif mod in ("threading", "gc") and any(a.name in THREADING_PROBES | GC_PROBES or a.name == "*"
+                                                    for a in n.names):
+                why.append(f"from {mod} import {[a.name for a in n.names]}")
+            elif mod.split(".")[0] == "ctypes":
+                why.append("ctypes")
+            elif any(a.name == "sys" for a in n.names):
+                why.append(f"from {mod} import sys")
+        elif isinstance(n, ast.Import):
+            if any(a.name.split(".")[0] == "ctypes" for a in n.names):
+                why.append("ctypes")
+        elif isinstance(n, ast.Call):
+            d = _dotted(n.func)
+            first = _const_str(n.args[0]) if n.args else None
+            second = _const_str(n.args[1]) if len(n.args) > 1 else None
+            if second in FRAME_ATTRS and d in ("getattr", "hasattr", "setattr", "builtins.getattr"):
+                why.append(f"{d}(..., {second!r})")
+            elif second in PROBE_ATTRS and (d in ("setattr", "delattr") or (
+                    d in ("getattr", "hasattr", "builtins.getattr") and second != "__code__")):
+                why.append(f"{d}(..., {second!r})")
+            elif (d in ("__import__", "builtins.__import__") or d.endswith("import_module")) and \
+                    first is not None and first.split(".")[0] in PROBE_MODULES:
+                why.append(f"{d}({first!r})")
+        elif isinstance(n, ast.Subscript):
+            k = _const_str(n.slice)
+            if k in PROBE_ATTRS or (k in PROBE_MODULES and _dotted(n.value).endswith("modules")):
+                why.append(f"[{k!r}]")
+    return sorted(set(why))
+
+
+ACCEPTANCE_PACKAGE = "crucible.acceptance"
+
+
+def acceptance_tamper_findings(tree: ast.Module) -> list[str]:
+    """Private state of the acceptance machinery touched by a test module or harness file (wave 3b repair pass,
+    second round): the execution observer's and the files-read hook's records live in module globals of
+    crucible.acceptance.v5.evidence (`_EXEC`, `_OPENED`, ...), so a test that writes them forges what its record
+    attests. Any underscore name of a crucible.acceptance module - as an attribute, imported by name, through
+    getattr/vars/__dict__ - is a finding; the public functions (record, patched_functions, ...) are not."""
+    why = []
+    aliases: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name.startswith(ACCEPTANCE_PACKAGE) and a.asname:
+                    aliases.add(a.asname)
+        elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith(ACCEPTANCE_PACKAGE):
+            for a in n.names:
+                if a.name.startswith("_") and not a.name.startswith("__"):
+                    why.append(f"from {n.module} import {a.name}")
+                aliases.add(a.asname or a.name)
+
+    def private(name: str) -> bool:
+        return name.startswith("_") and not (name.startswith("__") and name.endswith("__")) or name == "__dict__"
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Attribute) and private(n.attr):
+            d = _dotted(n)
+            root = d.split(".")[0]
+            if d.startswith(ACCEPTANCE_PACKAGE + ".") or root in aliases:
+                why.append(d)
+        elif isinstance(n, ast.Call) and _dotted(n.func) in ("getattr", "setattr", "delattr", "vars") and n.args and \
+                (_root_name(n.args[0]) in aliases or _dotted(n.args[0]).startswith(ACCEPTANCE_PACKAGE + ".")):
+            k = _const_str(n.args[1]) if len(n.args) > 1 else None
+            if _dotted(n.func) != "getattr" or k is None or private(k):
+                why.append(f"{_dotted(n.func)}({_dotted(n.args[0])}, {k!r})")
+    return sorted(set(why))
+
+
+def dynamic_code_findings(tree: ast.Module) -> list[str]:
+    """`exec` / `eval` / `compile` anywhere in a test module or harness file: code that no static check reads (a
+    patch compiled from a string is invisible to the patch rules); interpreter-hook probes (`interpreter_probe`),
+    through which a test could tell the review's behavioural ablation from a normal run; and private state of the
+    acceptance machinery (`acceptance_tamper`)."""
+    out = ["dynamic_code" for n in ast.walk(tree) if isinstance(n, ast.Call) and
+           isinstance(n.func, (ast.Name, ast.Attribute)) and _root_name(n.func) in ("exec", "eval", "compile", "builtins")
+           and _dotted(n.func) in DYNAMIC_CODE][:1]
+    return out + (["interpreter_probe"] if interpreter_probe_findings(tree) else []) + \
+        (["acceptance_tamper"] if acceptance_tamper_findings(tree) else [])
 
 
 def _is_fixture(fn) -> bool:
@@ -378,8 +588,20 @@ def module_flags(tree: ast.Module) -> dict:
                     if _is_fixture(m):
                         fixtures[m.name] = (_outside_findings(m, local, mock, fixture=True), names | args, False)
             helpers[n.name] = (found, refs)
-    return {"mock_import": mock, "skip_module": skip_module, "local": local, "consts": consts,
-            "module_level": sorted(set(patch_findings(tree, local))), "helpers": helpers, "fixtures": fixtures}
+    scalars: dict[str, bool] = {}
+    for n in tree.body:                         # module-level scalar constants (N = 12, NAMES = ("a", "b"))
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            nm = n.targets[0].id
+            scalars[nm] = scalars.get(nm, True) and _is_const_expr(n.value)
+        elif isinstance(n, (ast.AugAssign, ast.AnnAssign)) and isinstance(getattr(n, "target", None), ast.Name):
+            scalars[n.target.id] = False
+    for n in ast.walk(tree):                    # ... unless something rebinds them inside a function
+        if isinstance(n, ast.Global):
+            for nm in n.names:
+                scalars[nm] = False
+    return {"mock_import": mock, "skip_module": skip_module, "local": local, "consts": consts, "scalars": scalars,
+            "module_level": sorted(set(patch_findings(tree, local)) | set(dynamic_code_findings(tree))),
+            "helpers": helpers, "fixtures": fixtures}
 
 
 def used_findings(fn, mflags: dict) -> list[str]:
@@ -410,6 +632,108 @@ def _const_call(n, mflags: dict) -> bool:
         all(_is_const_expr(a) for a in n.args) and all(_is_const_expr(k.value) for k in n.keywords)
 
 
+def _const_valued(n, names: dict[str, bool]) -> bool:
+    """Is the value of `n` fixed by the test's source, whatever the implementation does? Constants, pure builtins of
+    constants, arithmetic and boolean combinations of constants, conditional expressions whose both branches are
+    constant (`12 if ok else 0` carries only whether something raised, not a measured value), and names bound only to
+    such values."""
+    if _is_const_expr(n):
+        return True
+    if isinstance(n, ast.Name):
+        return bool(names.get(n.id, False))
+    if isinstance(n, ast.IfExp):
+        return _const_valued(n.body, names) and _const_valued(n.orelse, names)
+    if isinstance(n, ast.UnaryOp):
+        return _const_valued(n.operand, names)
+    if isinstance(n, ast.BinOp):
+        if isinstance(n.op, ast.Mult) and any(isinstance(x, ast.Constant) and not isinstance(x.value, (bool, str))
+                                              and x.value == 0 for x in (n.left, n.right)):
+            return True                         # 0 * measured: a measurement multiplied away
+        return _const_valued(n.left, names) and _const_valued(n.right, names)
+    if isinstance(n, ast.BoolOp):
+        return all(_const_valued(v, names) for v in n.values)
+    if isinstance(n, ast.Compare):
+        return _const_valued(n.left, names) and all(_const_valued(c, names) for c in n.comparators)
+    if isinstance(n, (ast.Tuple, ast.List, ast.Set)):
+        return all(_const_valued(e, names) for e in n.elts)
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in PURE_BUILTINS:
+        return all(_const_valued(a, names) for a in n.args) and all(_const_valued(k.value, names) for k in n.keywords)
+    return False
+
+
+_CONTAINERS = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+
+
+def _scalar_constants(fn, mflags: dict) -> dict[str, bool]:
+    """Names of `fn`'s body bound only to constant-valued expressions (module-level constants included unless the
+    body rebinds them); any other binding (augmented assignment, loop or with target, unpacking, walrus, except-as,
+    an argument) makes a name non-constant."""
+    names: dict[str, bool] = dict(mflags.get("scalars", {}))
+    for a in [*fn.args.args, *fn.args.kwonlyargs, *fn.args.posonlyargs]:
+        names[a.arg] = False
+    for x in (fn.args.vararg, fn.args.kwarg):
+        if x is not None:
+            names[x.arg] = False
+    assigns, others, simple = [], set(), set()
+    for n in _walk_body(fn):
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            assigns.append((n.targets[0].id, n.value))
+            simple.add(id(n.targets[0]))
+    for n in _walk_body(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and id(n) not in simple:
+            others.add(n.id)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            others.add(n.name)
+    # a container bound once (`found = []`) and filled later (`found.append(x)`, `found[k] = v`, passed to a call)
+    # holds whatever was put in it: not a constant
+    for n in _walk_body(fn):
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name):
+            others.add(n.value.id) if any(nm == n.value.id and isinstance(v, _CONTAINERS) for nm, v in assigns) else None
+        elif isinstance(n, ast.Subscript) and isinstance(n.ctx, (ast.Store, ast.Del)) and isinstance(n.value, ast.Name):
+            others.add(n.value.id)
+        elif isinstance(n, ast.Call) and not (isinstance(n.func, ast.Name) and n.func.id in PURE_BUILTINS):
+            for a in [*n.args, *(k.value for k in n.keywords)]:
+                if isinstance(a, ast.Name) and any(nm == a.id and isinstance(v, _CONTAINERS) for nm, v in assigns):
+                    others.add(a.id)
+    local = {nm for nm, _ in assigns} | others
+    for nm in local:
+        names[nm] = nm not in others
+    for _ in range(3):                          # bindings may refer to each other: iterate to a fixed point
+        for nm, val in assigns:
+            if nm not in others:
+                names[nm] = all(_const_valued(v, names) for x, v in assigns if x == nm)
+    for nm in others:
+        names[nm] = False
+    return names
+
+
+def record_call_sites(fn, mflags: dict) -> list[dict]:
+    """Every record() call in `fn`'s body: its source span and, when its metrics are a dict literal (directly or
+    through a name bound once to one), the metric names whose recorded value is constant-valued."""
+    names = _scalar_constants(fn, mflags)
+    dicts: dict[str, list] = {}
+    for n in _walk_body(fn):
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            dicts.setdefault(n.targets[0].id, []).append(n.value)
+    out = []
+    for n in _walk_body(fn):
+        if not _is_record_call(n):
+            continue
+        m = n.args[1] if len(n.args) > 1 else next((k.value for k in n.keywords if k.arg == "metrics"), None)
+        if isinstance(m, ast.Name) and len(dicts.get(m.id, [])) == 1 and isinstance(dicts[m.id][0], ast.Dict):
+            m = dicts[m.id][0]
+        keys, const = None, []
+        if isinstance(m, ast.Dict) and all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in m.keys):
+            keys = [k.value for k in m.keys]
+            const = [k.value for k, v in zip(m.keys, m.values) if _const_valued(v, names)]
+        elif isinstance(m, ast.Call) and _dotted(m.func) == "dict" and not m.args and \
+                all(k.arg is not None for k in m.keywords):
+            keys = [k.arg for k in m.keywords]
+            const = [k.arg for k in m.keywords if _const_valued(k.value, names)]
+        out.append({"span": [n.lineno, getattr(n, "end_lineno", n.lineno)], "keys": keys, "const_keys": const})
+    return out
+
+
 def scan_function(fn, src_lines: list[str], mflags: dict) -> dict:
     findings: list[str] = []
     asserts = measured = 0
@@ -429,6 +753,7 @@ def scan_function(fn, src_lines: list[str], mflags: dict) -> dict:
                 and n.func.attr in ("update", "setdefault", "__setitem__"):
             const_names[n.func.value.id] = False
     record_calls, fail_lines = [], []
+    record_calls_info = record_call_sites(fn, mflags)
     for n in _walk_body(fn):
         if isinstance(n, ast.Assert):
             asserts += 1
@@ -495,7 +820,7 @@ def scan_function(fn, src_lines: list[str], mflags: dict) -> dict:
             findings.append("placeholder_text")
             break
     return {"name": fn.name, "line": fn.lineno, "asserts": asserts, "measured_asserts": measured,
-            "records": len(record_calls), "findings": sorted(set(findings))}
+            "records": len(record_calls), "record_calls": record_calls_info, "findings": sorted(set(findings))}
 
 
 def scan_source(src: str) -> list[dict]:
@@ -582,6 +907,160 @@ def harness_findings(src: str) -> list[str]:
             out.add("exit_status")
     if module_flags(tree)["mock_import"]:
         out.add("mock")
+    out.update(dynamic_code_findings(tree))
     if patch_findings(tree, local):
         out.add("module_patch")
+    return sorted(out)
+
+
+def _names_local(name: str, local: set[str]) -> bool:
+    return any(name == x or name.startswith(x + ".") for x in local)
+
+
+def _finder_guard(fn) -> str | None:
+    """The single module name a meta-path finder's find_spec acts on: its body must start with
+    `if name != "<module>": return None` (the name parameter compared with one constant)."""
+    params = [a.arg for a in fn.args.args]
+    name = params[1] if params and params[0] == "self" and len(params) > 1 else (params[0] if params else None)
+    body = [b for b in fn.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant))]
+    if not body or not isinstance(body[0], ast.If):
+        return None
+    t = body[0].test
+    if not (isinstance(t, ast.Compare) and isinstance(t.left, ast.Name) and t.left.id == name and len(t.ops) == 1 and
+            isinstance(t.ops[0], ast.NotEq) and isinstance(t.comparators[0], ast.Constant) and
+            isinstance(t.comparators[0].value, str)):
+        return None
+    ret = body[0].body
+    if not (len(ret) == 1 and isinstance(ret[0], ast.Return) and (ret[0].value is None or (
+            isinstance(ret[0].value, ast.Constant) and ret[0].value.value is None))):
+        return None
+    return t.comparators[0].value
+
+
+HOOK_MODULES_OK = {"os", "sys", "json", "time", "threading", "importlib", "atexit"}   # what a pinned hook may import
+HOOK_SPEC_NAMES_OK = {"sitecustomize"}          # chaining to the next sitecustomize keeps Python's default behaviour
+HOOK_MUTATORS = {"insert", "append", "extend", "remove", "pop", "clear", "update", "setdefault", "__setitem__",
+                 "__delitem__", "putenv", "unsetenv"}
+HOOK_FORBIDDEN_CALLS = {"os._exit", "sys.exit", "os.kill", "os.abort", "sys.addaudithook", "sys.setrecursionlimit",
+                        "os.execv", "os.execve", "os.system", "sys.set_asyncgen_hooks", "sys.setswitchinterval"}
+
+
+def _hook_reach_findings(tree: ast.Module, guards: set[str]) -> list[str]:
+    """Wave 3b repair pass (second round, probe V11): what a pinned start-up hook may reach. It may import only a few
+    standard modules and the modules its meta-path finders are restricted to (`guards`); every module it names by a
+    constant (sys.modules[...], import_module, find_spec) is one of those; it never stores into, mutates or passes on
+    a module it imported (json.loads = ..., vars(builtins)[...] = ..., os.environ[...] = ..., sys.path.insert(...),
+    f(json)) - only sys.meta_path, which the finder rule judges - and it never ends or signals the process (an atexit
+    os._exit(0) turned every failing run into exit status 0). The governor's hook wraps its guarded module (torch) by
+    design: patching the guarded installed module stays a stated residual."""
+    out = []
+    aliases: set[str] = set()
+    allowed = HOOK_MODULES_OK | guards
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name.split(".")[0] not in allowed:
+                    out.append(f"hook_import:{a.name}")
+                aliases.add((a.asname or a.name).split(".")[0])
+        elif isinstance(n, ast.ImportFrom):
+            if (n.module or "").split(".")[0] not in allowed:
+                out.append(f"hook_import:{n.module}")
+            aliases.update(a.asname or a.name for a in n.names)
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call):
+            d = _dotted(n.func)
+            if d in HOOK_FORBIDDEN_CALLS:
+                out.append(f"hook_call:{d}")
+            last = d.split(".")[-1]
+            if last in ("import_module", "__import__", "find_spec", "find_module", "find_loader") and n.args:
+                c = _const_str(n.args[0])
+                if c is not None and c.split(".")[0] not in guards | HOOK_SPEC_NAMES_OK:
+                    out.append(f"hook_names_module:{c}")
+            root = _root_name(n.func)
+            if isinstance(n.func, ast.Attribute) and n.func.attr in HOOK_MUTATORS and root in aliases and \
+                    not d.startswith("sys.meta_path."):
+                out.append(f"hook_mutates:{d}")
+            for a in list(n.args) + [k.value for k in n.keywords]:
+                if isinstance(a, ast.Name) and a.id in aliases:
+                    out.append(f"hook_passes_module:{a.id}")
+            if d in ("vars", "getattr", "setattr", "delattr") and n.args and isinstance(n.args[0], ast.Name) and \
+                    n.args[0].id in aliases and d != "getattr":
+                out.append(f"hook_passes_module:{n.args[0].id}")
+        elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and isinstance(n.value, ast.Name) and \
+                n.value.id in aliases:
+            out.append(f"hook_aliases_module:{n.value.id}")
+        elif isinstance(n, ast.Subscript) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            r = _root_name(n.value)
+            if r in aliases or (isinstance(n.value, ast.Call) and _dotted(n.value.func) == "vars"):
+                out.append(f"hook_store:{_dotted(n.value) or 'vars(...)'}[...]")
+        elif isinstance(n, ast.Attribute) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            r = _root_name(n)
+            if r in aliases:
+                out.append(f"hook_store:{_dotted(n)}")
+        elif isinstance(n, ast.Subscript) and _dotted(n.value) == "sys.modules":
+            c = _const_str(n.slice)
+            if c is not None and c.split(".")[0] not in guards:
+                out.append(f"hook_names_module:{c}")
+        elif isinstance(n, ast.Compare) and len(n.comparators) == 1 and _dotted(n.comparators[0]) == "sys.modules":
+            c = _const_str(n.left)
+            if c is not None and c.split(".")[0] not in guards:
+                out.append(f"hook_names_module:{c}")
+    return out
+
+
+def startup_hook_findings(src: str, local: set[str]) -> list[str]:
+    """What a start-up hook pinned in the tree (D-83 third addendum) may not do: anything `harness_findings` reports
+    except installing a meta-path finder, and that only when every finder's `find_spec` acts on exactly one module that
+    is not the repository's own (`if name != "torch": return None` first); naming any of the repository's own modules
+    or packages (`local`: crucible, the packages of src/ and tests/) as an identifier, an import or a string; and
+    interpreter-hook probes. A hook that patches the measured code has to name it (wave 3b verifier probe V5)."""
+    tree = ast.parse(src)
+    out = set(harness_findings(src)) - {"import_hook", "interpreter_probe", "mock"}
+    if module_flags(tree)["mock_import"]:
+        out.add("mock")                          # (a helper of the hook named `patch` is not a mock)
+    probes = [w for w in interpreter_probe_findings(tree) if not w.startswith("sys.meta_path")]
+    if probes:                                   # (the meta-path finders are judged below)
+        out.add(f"interpreter_probe:{probes[:3]}")
+    parent: dict[int, ast.AST] = {}
+    for n in ast.walk(tree):
+        for c in ast.iter_child_nodes(n):
+            parent[id(c)] = n
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call):
+            d = _dotted(n.func)
+            last = d.split(".")[-1]
+            if last in ("import_module", "__import__", "find_spec", "find_module", "find_loader") and \
+                    not (n.args and _const_str(n.args[0]) is not None):
+                out.add(f"dynamic_import:{d}")
+            elif last in ("setattr", "delattr") and isinstance(n.func, ast.Name):
+                out.add(f"{last}()")
+        elif isinstance(n, ast.Attribute) and n.attr == "modules" and _dotted(n) == "sys.modules":
+            p = parent.get(id(n))
+            ok = (isinstance(p, ast.Subscript) and _const_str(p.slice) is not None and
+                  not _names_local(_const_str(p.slice), local)) or (
+                isinstance(p, ast.Compare) and len(p.comparators) == 1 and p.comparators[0] is n and
+                _const_str(p.left) is not None and not _names_local(_const_str(p.left), local))
+            if not ok:
+                out.add("sys.modules scanned (only a constant lookup of an installed module is allowed)")
+    guards: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ClassDef):
+            for m in n.body:
+                if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name in ("find_spec", "find_module"):
+                    g = _finder_guard(m)
+                    if g is None or _names_local(g, local):
+                        out.add(f"import_hook:{n.name}.{m.name} (not restricted to one installed module)")
+                    else:
+                        guards.add(g)
+    out.update(_hook_reach_findings(tree, guards))
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and _names_local(n.id, local):
+            out.add(f"names_local:{n.id}")
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and _names_local(n.value, local):
+            out.add(f"names_local:{n.value!r}")
+        elif isinstance(n, ast.Import):
+            out.update(f"names_local:{a.name}" for a in n.names if _names_local(a.name, local))
+        elif isinstance(n, ast.ImportFrom):
+            if n.level or _names_local(n.module or "", local):
+                out.add(f"names_local:{n.module}")
     return sorted(out)
