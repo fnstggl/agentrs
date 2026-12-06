@@ -5,6 +5,12 @@ lead ruling **L15** of INTERFACE_CONTRACTS_v2.md (MASTER_SPEC Part 6; review fin
 is binding for `gen` (workstream CD), `ref` (CD) and `jaxb` (M) once the lead adopts it. Everything not restated here
 is v2 (and v1.1 where v2 is silent). Code-level source of truth: `crucible6/src/crucible6/law/`.
 
+**Revision 2** (same day, with the implementation; marked [rev. 2] where it occurs): the batched evaluator is an
+unrolled loop, not a `lax.scan` (3.3, measured); a budget-level stack bound `stack_max` (default 8) defines the
+machine's slot count M and is part of validity (3.2, 3.3, 4.4, 5) - it removes an XLA fusion cliff at L = 32 and
+changes no default-budget program; the `exact` fingerprint level carries the species role (7.1). The registered E6
+sets, seeds and statistic of 7.3 are unchanged, and the E6 report is bit-identical before and after rev. 2.
+
 Section map: 1 where conditions act; 2 types, grammar, integer semantics; 3 bytecode and machine; 4 generator; 5
 params and config; 6 interfaces; 7 structural fingerprint and the registered E6 statistic; 8 cost; 9 integration
 notes; 10 calibration record.
@@ -131,8 +137,10 @@ size_max** words: the expression's words first, then NOP padding (0) to L. The a
 A program is **valid** iff: the non-NOP words form a prefix; every opcode is 1..14; CONST `abs(arg) < 2^26`, READ
 `0 <= arg < F`, SHR `1 <= arg <= 31`, every other opcode `arg = 0`; the typed stack simulation never underflows and
 every operand has its signature type; exactly one value remains and it has type B (or nothing remains: the empty
-program). A valid program of length <= L never needs more than `(2L + 1) // 3` stack slots (each ternary op consumes
-two more values than it pushes, so a program has at most `(2L + 1) // 3` leaves).
+program); [rev. 2] and its maximal stack depth is at most `M = max(3, min(stack_max, (2L + 1) // 3))`. Any
+well-formed program of length <= L has at most `(2L + 1) // 3` leaves (each ternary op consumes two more values than it
+pushes), hence never a deeper stack, so for L <= 11 (the default L = 8: M = 5) the stack bound excludes nothing.
+Measured need of generated programs: <= 4 slots at L = 8, <= 5 at L = 16, <= 6 at L = 32 (stack_max = 8).
 
 **Invalid programs are impossible by construction:** (i) the generator only serialises typed trees (section 4), so
 type errors, stack underflow and leftover values cannot be produced; (ii) `gen.admit` re-validates every row of
@@ -142,7 +150,7 @@ one defined result, identical on both backends (tested on random garbage words),
 crash a backend nor make the backends diverge.
 
 ### 3.3 The machine (`law.eval_np_machine` = `law.eval_jax`)
-Stack of `M = max(3, (2L + 1) // 3)` int32 slots per cell, held **top first** (`s0` = top), zero-initialised; a depth
+Stack of `M = max(3, min(stack_max, (2L + 1) // 3))` [rev. 2] int32 slots per cell, held **top first** (`s0` = top), zero-initialised; a depth
 counter `sp = 0` that does not depend on the cell (no data-dependent control flow anywhere). For each of the L words
 in order: decode `op, arg`; reserved opcodes become NOP; NOP leaves everything unchanged. Otherwise compute `res`
 from `s0, s1, s2` and `arg` (binary ops use `x = s1, y = s0`; ITE uses `c = s2, x = s1, y = s0`; READ clamps j to
@@ -156,9 +164,19 @@ sp    <- min(max(sp - pops, 0) + 1, M)
 Popping an empty slot reads 0. Result: `s0` if `sp >= 1`, else 1. On valid programs this equals the tree semantics of
 2.3 (and none of the clamps or drops ever triggers).
 
-**Batched evaluation:** a fixed-length `lax.scan` over the L words, vectorised over every cell (and `vmap`ped over
-reactions and worlds). Each step computes every opcode's result branch-free and selects by opcode; the stack shift is
-a select among four static slices (pops 0, 1, 2, 3). There are no gathers on the stack, no `lax.switch`, no int64.
+**Batched evaluation:** a fixed-length loop over the L words, **unrolled at trace time** (L is static), vectorised
+over every cell (and `vmap`ped over reactions and worlds). Each step computes every opcode's result branch-free and
+selects by opcode class; the stack shift is a select among four static slices (pops 0, 1, 2, 3). There are no gathers
+on the stack, no `lax.switch`, no int64. [rev. 2] Unrolling replaced the drafted `lax.scan`, which was ~100-250x
+slower (at L = 8, 64 worlds x 8 conditions: 3.9 ms vs ~15 us per world-tick): XLA fuses the unrolled program into
+one elementwise loop over the cells, whereas a scan (or a scan over unrolled chunks, or optimization barriers between
+chunks) writes every stack plane and intermediate to memory at every boundary. Per step the opcode results are
+grouped into 9 classes (ADD/SUB share one saturating adder via `x - y = x + ~y + 1`; MIN/MAX one select; the five
+boolean opcodes one 4-entry truth-table lookup), which keeps the fused graph below the size at which XLA stops
+fusing (without the grouping and the stack bound, L = 32 ran ~50x slower than L = 24). Two exact
+static bounds skip dead stack work for any words: before step i only slots 0..i-1 can be nonzero (each step pushes
+at most one value), and after step i a slot j > 2 (L - 1 - i) can never reach the top again (each step lifts a value
+by at most two slots).
 
 ## 4. The generator (`law.generate(cfg, seed, n_reactions) -> int32[n_reactions, L]`)
 
@@ -186,6 +204,8 @@ Achievable sizes are a finite table per (type, depth, cap), computed exactly.
 
 ### 4.4 Degenerate expressions are rejected, never simplified
 A drawn tree is checked in this order; the first failing check is the recorded rejection reason:
+0. `stack_depth` [rev. 2]: its postorder serialisation needs more than M machine slots (never at L <= 11; not
+   observed at all on the registered E6 sets).
 1. `const_subtree`: an operator node whose operands are all constants (it folds to a constant).
 2. `double_negation`: NOT directly over NOT.
 3. `constant_node`: an operator node (any, including the root) whose value is the same on every cell of the probe
@@ -232,6 +252,7 @@ reports the real per-world behaviour (9.1).
 | `nontrivial_1024` | 32 | q x 1024 for the trivial-root check |
 | `max_tries` | 64 | draws per size target |
 | `family_weights` | (1, 1, 1, 1) | read-family weights (heat, excite, bond, matter) |
+| `stack_max` | 8 | [rev. 2] machine slots `M = max(3, min(stack_max, (2L + 1) // 3))`; part of validity |
 
 The reference out-of-distribution law budget used by E6 is `LawBudget(depth_max=6, size_max=16)` (L = 16).
 
@@ -244,9 +265,11 @@ law.empty(R, L)                                                 # all-NOP rows (
 f   = law.cell_fields(xp, heat, excite, deg, matter_planes)     # int32[F, H, W]; matter_planes int32[K, H, W]
 deg = law.bond_degree(xp, cell_bond)                            # int32[H, W] from int32[H, W, 2]
 law.eval_np(bc, f)          # reference: typed tree evaluation -> int32[R, H, W] (0/1)
-law.eval_np_machine(bc, f)  # the total machine of 3.3 in numpy (any words)
-law.eval_jax(bc, f)         # batched machine; jit/vmap-compatible; bc int32[..., L], f int32[F, *cells]
-law.validate(bc, K, size_max, depth_max); law.decode(row, K) -> tree | None; law.encode(tree, L)
+law.eval_np_machine(bc, f, stack_max=8)  # the total machine of 3.3 in numpy (any words)
+law.eval_jax(bc, f, stack_max=8)         # batched machine; jit/vmap; bc int32[..., L], f int32[F, *cells];
+                                         # stack_max is static: pass the world's LawBudget.stack_max
+law.validate(bc, K, size_max, depth_max, stack_max); law.decode(row, K) -> tree | None; law.encode(tree, L)
+law.machine_slots(L, stack_max); law.stack_depth(row)
 law.fingerprint(bc, K, level, rx=None) -> tuple[str]            # section 7
 law.network_fingerprint(bc, K, rx) -> str
 law.pretty(row, K) -> str                                       # evaluator-side reports only
@@ -266,7 +289,7 @@ strings (ADD and MUL are associative up to saturation, which only matters at int
 
 | level | leaves | operators |
 |---|---|---|
-| `exact` (L2) | constants with values, `m<k>` species index, `N.` for neighbour sums | names, SHR with k |
+| `exact` (L2) | constants with values, `m<k><role>` species index and role [rev. 2: role added so that exact-equal implies shape-equal across worlds], `N.` for neighbour sums | names, SHR with k |
 | `shape` (L1) | constants -> `c`; matter -> role of the species in the gated reaction (`mR` reactant, `mP` product, `mC` catalyst, `mO` other); heat / excite / bond by family; `N.` kept | names, SHR without k |
 | `ops` (L0+) | every leaf -> `x` | names (commutative children re-sorted) |
 | `skeleton` (L0) | every leaf -> `x` | arity classes: A = {+ - * min max}, U = >>, T = ITE, C = {< ==}, B = {and or}, N = not; all children sorted |
@@ -308,8 +331,28 @@ distinct skeletons per set. `shape`/`exact`/network levels are identity-level at
 same-budget world is almost always new there) and are reported to show exactly that, not as novelty evidence.
 
 ## 8. Cost (for workstream M's budget)
-Measured in section 10 after implementation: `eval_jax` time per cell per condition for L = 8, 16, 32 on 32 x 32
-grids x R reactions, CPU, cores 80-95.
+Measured with `jit(vmap(world))`, 64 worlds, 32 x 32 grid, K = 6, CPU (jax 0.12.1, x64 off), cores 80-87 **shared with
+other workstreams' jobs**; interleaved with the v1 `jaxb.batch_step` on the same cores as a yardstick, minimum over 25
+interleaved repeats (scratch script; reproducible with `python -m crucible6.law.bench` for the condition rows).
+"fields" = `cell_fields` + `bond_degree` (18 planes); "cond" = `eval_jax` of R conditions of length L.
+
+| per world-tick (64 worlds vmapped) | wall us | CPU us (all threads) | compile s |
+|---|---|---|---|
+| v1 `jaxb.batch_step` (yardstick) | 104.6 | 235 | |
+| fields only | 27.4 | 52 | |
+| fields + cond, L = 8, R = 8 (default) | 50.9 | 112 | 3.0 |
+| fields + cond, L = 8, R = 32 | 106.0 | 215 | 1.8 |
+| fields + cond, L = 16, R = 8 (OOD budget) | 112.1 | 214 | 3.5 |
+| fields + cond, L = 16, R = 32 | 327.3 | 669 | 5.8 |
+| fields + cond, L = 32, R = 8 | 191.8 | 385 | 10.6 |
+| fields + cond, L = 32, R = 32 | 689.8 | 1682 | 12.9 |
+
+Conditions alone cost about 0.3-0.6 ns per cell per condition word: 2.4-2.9 ns per cell-condition at L = 8, 9-10 ns at
+L = 16, 20 ns at L = 32. At the default budget, L15 adds about +49% to a v1 step (more than half of it building the
+18 field planes; jaxb can cut that by reusing the step's padded planes and computing only the neighbour sums the
+world's programs read). Unbatched (B = 1) calls are overhead-dominated (about 200-600 us per call). Rejected
+implementations and their measured cost are listed in 3.3; without the rev. 2 stack bound and opcode grouping,
+L = 32 ran at 2.3-43 ms per world-tick (XLA stops fusing the unrolled graph).
 
 ## 9. Integration notes
 ### 9.1 gen (CD)
@@ -320,8 +363,8 @@ where all other tests passed, and the number of reactions whose condition never 
 "some spontaneous reaction fires" now also depends on the conditions.
 ### 9.2 ref (CD) / jaxb (M)
 ref: `cond = law.eval_np(rx_cond, fields) != 0` once at the start of 5.4, AND it into each reaction's fire mask.
-jaxb: `law.eval_jax(rx_cond, fields) != 0` once per tick, before the unrolled reaction loop (vmapped over worlds by
-the caller; `rx_cond` padded with NOP rows to R_max). Fields: `law.cell_fields(jnp, heat, e', law.bond_degree(jnp,
+jaxb: `law.eval_jax(rx_cond, fields, cfg.m2.law.stack_max) != 0` once per tick, before the unrolled reaction loop
+(vmapped over worlds by the caller; `rx_cond` padded with NOP rows to R_max; `stack_max` is a static Python int). Fields: `law.cell_fields(jnp, heat, e', law.bond_degree(jnp,
 cell_bond), matter_planes)`.
 
 ## 10. Calibration record
@@ -329,4 +372,46 @@ The default budget and the fingerprint levels were calibrated on a pilot with se
 before this text was committed. Pilot (1,000 REF-like / 500 SAME-like / 200 OOD-LAW-like / 200 OOD-CHEM-like worlds):
 skeleton vocabulary 37; world_unseen_skeleton SAME 0.000, OOD-CHEM 0.000, OOD-LAW 0.935; shape level SAME 0.94
 (identity-level, as stated in 7.3). Mean condition size 5.5 (default) vs 9.4 (OOD-LAW); rejection rate 0.82 vs 0.96;
-0 fallbacks. Registered measurements follow in a later revision of this section.
+0 fallbacks.
+
+### 10.1 Registered E6 measurement (sets of 7.3; `tests/test_law_e6.py`; report archived at
+`/workspace/crucible6-runs/law-d2/e6_report.json`)
+REF vocabularies: skeleton 36, ops 475, shape 3,615, exact 4,451 (from 5,204 conditions in 1,000 worlds).
+
+| set | worlds / conditions | mean size / depth | rejection rate | world_unseen skeleton / ops / shape / exact | mech_unseen skeleton / ops / shape / exact | net_unseen | M1 simple fp unseen |
+|---|---|---|---|---|---|---|---|
+| SAME | 500 / 2,710 | 5.48 / 3.26 | 0.817 | **0.000** / 0.184 / 0.942 / 0.982 | 0.000 / 0.038 / 0.578 / 0.790 | 0.986 | 0.302 |
+| OOD-LAW | 200 / 1,016 | 9.57 / 4.44 | 0.955 | **0.895** / 0.900 / 0.940 / 0.960 | 0.611 / 0.626 / 0.827 / 0.911 | 0.965 | 0.280 |
+| OOD-CHEM | 200 / 660 | 5.50 / 3.25 | 0.815 | **0.000** / 0.100 / 0.770 / 0.820 | 0.000 / 0.032 / 0.608 / 0.814 | 1.000 | 1.000 |
+
+The proposed criterion holds (SAME 0.000 <= 0.05, OOD-CHEM 0.000 <= 0.05, OOD-LAW 0.895 >= 0.5). Reading:
+* The skeleton statistic has an in-distribution floor of exactly 0 (all 36 default skeletons occur among 1,000 worlds)
+  and is blind to the parametric change that produced the M1 artefact (OOD-CHEM 0.000, while the M1 "simple
+  fingerprint" calls 100% of OOD-CHEM and 30% of fresh same-budget worlds new).
+* OOD-LAW novelty is entirely in compositions the default budget cannot produce: its 394 conditions within the default
+  limits (size <= 8, depth <= 4) have 0.000 unseen skeletons; its 622 conditions beyond them have 0.998 unseen, with
+  487 distinct new skeletons (517 skeletons in 200 OOD worlds vs 36 in 1,000 default worlds). This is the intended
+  property (structure grows with the budget), not a fingerprint artefact, and it is also its limit: a world with the
+  default budget never shows a skeleton outside the default vocabulary.
+* shape / exact / network levels call 94-99% of fresh same-budget worlds new: they are identity-level hashes at this
+  budget and are not novelty evidence (asserted in `test_identity_level_fingerprints_are_not_novelty_evidence`).
+
+### 10.2 Other measurements (`tests/test_law_generate.py`, archived output `law-d2/tests_full.txt`)
+* Complexity ladder (50 worlds x 8 conditions each): D3/S5 size 4.05, depth 2.67, 5 distinct skeletons; default
+  D4/S8 5.51, 3.32, 31; D6/S16 9.20, 4.33, 229; D8/S32 14.58, 5.57, 332 (sizes cover the whole range up to S).
+  Operator use grows too: ITE needs size >= 8 inside a comparison, so at the default budget it is feasible but rare
+  (ITE nodes in 400 conditions: 0 at D3/S5, 4 at the default, 34 at D6/S16, 83 at D8/S32).
+* Rejection rates (draws rejected / drawn): 0.73 (D3/S5), 0.82 (default), 0.96 (D6/S16); dominated by
+  `constant_node` and `const_subtree`; 0 fallbacks anywhere.
+* Nontrivial dynamics on realistic fields (real heat and matter from 8 v1 worlds run by `ref.step` for 100/200/300
+  ticks, 21,624 non-rock cells; 1,600 default conditions): with a synthetic built-structure overlay (bonds and
+  excitation on 1/4 of matter cells) 0.6% of conditions are always true and 0.4% always false. Without any structure
+  (bond = excite = 0 everywhere, as in a v1 state) 23.8% are always true and 24.1% always false: about half of the
+  default conditions depend on bonds or excitation, so in a world where nothing is built or excited about a quarter of
+  the reactions never fire spontaneously. This is a design consequence for CD/lead (intervention opportunities vs
+  spontaneous dynamics; admission (c)); `family_weights` tunes it without code changes.
+* numpy == JAX: 11,000 typed programs (1,200 + 800 generated at the default and OOD budgets, 9,000 raw typed trees at
+  L = 5..32 with constants up to 2^24) x 2,048 cells (realistic, uniform int32, extreme and mixed values): 0
+  mismatches, int32 saturation exercised (704 saturating (program, node) pairs in a 1,500-program sample); random
+  garbage words at L = 1..32 with stack_max 3, 8 and 64: 0 mismatches between `eval_np_machine` and `eval_jax`; the
+  same with `jax_enable_x64` on and off (subprocesses).

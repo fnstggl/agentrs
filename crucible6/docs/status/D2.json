@@ -1,0 +1,145 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "D2",
+ "scope": "typed, bounded law-expression language for generated local mechanisms (MASTER_SPEC Part 6; contract v2 ruling L15; review finding C6-E6-1 / M1_REVIEW R-E6-1): grammar, postfix bytecode, numpy reference and JAX batched evaluators, generator, structural fingerprints, E6 evidence, cost",
+ "branch": "c6/d2",
+ "updated": "2026-12-06",
+ "contract_commit": "6c559fd9f (v2.1 amendment committed before the implementation); revision 2 with the implementation commit",
+ "contract_version": "docs/INTERFACE_CONTRACTS_v2_1_LAW.md rev. 2 (not yet adopted by the lead)",
+ "implemented": {
+  "law.lang": "types I/B; 15 opcodes in 5-bit words (word = op + 32 * arg); postfix encode/decode with typed validation; field layout F = 2 (3 + K): heat, excite, bond degree, matter[k], then their 4-neighbour sums; stack bound machine_slots(L, stack_max) = max(3, min(stack_max, (2L+1)//3)); pretty-printer (evaluator side only)",
+  "law.evaluate": "eval_np = typed-tree reference on int64 with int32 saturation after every arithmetic node; eval_np_machine = literal transcription of the total stack machine (any int32 words); cell_fields / bond_degree / neighbour_sum for numpy and jax.numpy (saturating N,E,S,W sums)",
+  "law.jax_eval": "eval_jax: unrolled fixed-length loop over the L words, vectorised over cells, vmapped over reactions/worlds, top-first stack planes with static liveness bounds, opcodes grouped into 9 classes (shared saturating adder for ADD/SUB, one select for MIN/MAX, a 4-entry truth table for LT/EQ/AND/OR/NOT); int32 only (saturating mul via wrapped product + float32 magnitude bound), exact with x64 on and off",
+  "law.generator": "generate(cfg, seed, n_reactions) -> int32[R, L]: size target uniform over feasible sizes in [3, S], operator uniform among feasible productions, split uniform among feasible splits; draws hash4(seed, tick = 1 + r, STREAM_GEN, (18 << 24) + i), independent per reaction; rejection of degenerate trees (stack_depth, const_subtree, double_negation, constant_node, passthrough, trivial_root, irrelevant) on a fixed 2,048-cell probe bank; generate_with_info records rejections",
+  "law.structure": "canonical forms at 4 nested levels (skeleton, ops, shape, exact; AC-canonical), fingerprint(bc, K, level, rx), network_fingerprint (WL over stoichiometric + regulatory read edges)",
+  "law.budget": "LawBudget (dependency-free, all ints): depth_max 4, size_max 8 (= L), const_bits 9, shift_max 4, p_const_1024 256, p_neg_1024 128, nontrivial_1024 32, max_tries 64, family_weights (1,1,1,1), stack_max 8; budget_of(cfg) reads cfg.m2.law",
+  "law.bench": "python -m crucible6.law.bench: eval cost grid (L x R x B)"
+ },
+ "tests": {
+  "files": [
+   "tests/test_law_lang.py (17)",
+   "tests/test_law_equivalence.py (9)",
+   "tests/test_law_generate.py (5)",
+   "tests/test_law_e6.py (2)"
+  ],
+  "result": "33 passed in 255 s",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 88-95 /workspace/venvs/crucible/bin/python -m pytest -q -s tests/test_law_*.py",
+  "archived_output": "/workspace/crucible6-runs/law-d2/tests_full.txt"
+ },
+ "measurements": {
+  "numpy_eq_jax": "11,000 typed programs (2,000 generated at default/OOD budgets + 9,000 raw typed trees L = 5..32, constants up to 2^24) x 2,048 cells incl. int32 extremes: 0 mismatches; saturation exercised; garbage words L = 1..32, stack_max 3/8/64: 0 mismatches machine vs jax; x64 on and off: 0 mismatches",
+  "E6_registered": {
+   "report": "/workspace/crucible6-runs/law-d2/e6_report.json",
+   "vocabulary_REF": {
+    "skeleton": 36,
+    "ops": 475,
+    "shape": 3615,
+    "exact": 4451
+   },
+   "world_unseen_skeleton": {
+    "SAME": 0.0,
+    "OOD-CHEM": 0.0,
+    "OOD-LAW": 0.895
+   },
+   "mech_unseen_skeleton": {
+    "SAME": 0.0,
+    "OOD-CHEM": 0.0,
+    "OOD-LAW": 0.611
+   },
+   "world_unseen_ops": {
+    "SAME": 0.184,
+    "OOD-CHEM": 0.1,
+    "OOD-LAW": 0.9
+   },
+   "world_unseen_shape_exact_net_SAME": [
+    0.942,
+    0.982,
+    0.986
+   ],
+   "OOD-LAW_within_default_limits": {
+    "conditions": 394,
+    "unseen_skeleton": 0.0
+   },
+   "OOD-LAW_beyond_default_limits": {
+    "conditions": 622,
+    "unseen_skeleton": 0.998,
+    "distinct_new_skeletons": 487
+   },
+   "M1_simple_fingerprint_unseen": {
+    "SAME": 0.302,
+    "OOD-CHEM": 1.0,
+    "OOD-LAW": 0.28
+   },
+   "proposed_criterion": "PASS (SAME <= 0.05, OOD-CHEM <= 0.05, OOD-LAW >= 0.5 on world_unseen_skeleton)"
+  },
+  "complexity_ladder_50_worlds": {
+   "D3_S5": {
+    "size": 4.05,
+    "depth": 2.67,
+    "skeletons": 5
+   },
+   "D4_S8_default": {
+    "size": 5.51,
+    "depth": 3.32,
+    "skeletons": 31
+   },
+   "D6_S16": {
+    "size": 9.2,
+    "depth": 4.33,
+    "skeletons": 229
+   },
+   "D8_S32": {
+    "size": 14.58,
+    "depth": 5.57,
+    "skeletons": 332
+   }
+  },
+  "rejection_rates": {
+   "D3_S5": 0.73,
+   "default": 0.82,
+   "D6_S16": 0.96,
+   "fallbacks": 0
+  },
+  "realistic_dynamics_1600_default_conditions": {
+   "v1_fields_with_structure_overlay": {
+    "always_true": 0.006,
+    "always_false": 0.004
+   },
+   "v1_fields_no_structure": {
+    "always_true": 0.238,
+    "always_false": 0.241
+   }
+  },
+  "cost_64_worlds_32x32_us_per_world_tick_wall": {
+   "jaxb_v1_batch_step_yardstick": 104.6,
+   "fields_only": 27.4,
+   "L8_R8": 50.9,
+   "L8_R32": 106.0,
+   "L16_R8": 112.1,
+   "L16_R32": 327.3,
+   "L32_R8": 191.8,
+   "L32_R32": 689.8,
+   "compile_s": "1.8-12.9",
+   "note": "fields+conditions; min of 25 interleaved repeats on cores 80-87 shared with other workstreams' jobs; CPU-time column in /workspace/crucible6-runs/law-d2/cost_yardstick.json"
+  }
+ },
+ "contract_issues": [
+  "Evaluator is an unrolled loop, not the lax.scan suggested in the brief: every materialising variant measured 10-500x slower (contract 3.3).",
+  "stack_max (budget field, default 8) added in rev. 2 to keep the fused graph below XLA's fusion cliff at L = 32; excludes nothing at L <= 11 and no generated program on the E6 sets (E6 report bit-identical).",
+  "M2Config needs law_conditions: bool = True and law: LawBudget (import from crucible6.law.budget); gen.draws must reserve phases 18 (law) and 19 (probe bank); rx_cond added to HIDDEN_PARAMS / env.public.WITHHELD.",
+  "About half of default conditions depend on bonds/excitation: in structure-free states ~24% of reactions never fire spontaneously (affects CD admission (c)); family_weights tunes this."
+ ],
+ "known_limitations": [
+  "Skeleton-level novelty for OOD-LAW comes only from compositions beyond the default size/depth limits (within limits: 0% unseen); a default-budget world never shows a skeleton outside the 36-skeleton vocabulary, while shape/exact levels are identity-level at the default budget.",
+  "Heat is under-represented in accepted conditions (heat compared with small quantities is usually degenerate and rejected); reactions keep their heat activation threshold.",
+  "ITE is feasible but rare at the default budget (size 8 only).",
+  "The probe bank is synthetic; per-world condition behaviour must be reported by gen admission (contract 9.1, m5).",
+  "Cost numbers are from shared cores (other jobs on 80-95); relative cost vs the interleaved jaxb step is the robust figure.",
+  "Not integrated into gen/ref/jaxb (workstreams CD and M)."
+ ],
+ "reproduce": {
+  "tests": "see tests.command",
+  "e6_json": "LAW_E6_OUT=<path> pytest -q tests/test_law_e6.py -k structural",
+  "cost": "python -m crucible6.law.bench --out <path> ; interleaved yardstick: /workspace/crucible6-runs/law-d2/yardstick.py (needs crucible6.jaxb)"
+ }
+}
