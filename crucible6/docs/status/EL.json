@@ -3,8 +3,8 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T08:50Z",
- "status": "intake signal + resumable checkpoints done; intake pilots running (L3, count arm)",
+ "updated": "2026-12-06T09:55Z",
+ "status": "intake pilots done (docs/status/EL_intake.md); L1-C proposed (predicted FAIL under L1-A2 verbatim)",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
   "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
@@ -51,7 +51,7 @@
    "crucible6/tests/test_learn_rnd.py"
   ],
   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 80-95 python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
-  "result": "35 passed, 2 skipped (opt-in slow: GRU memory, 2-device subprocess; CRUCIBLE6_SLOW=1) in 105 s on 16 CPUs at machine load ~80"
+  "result": "46 passed, 2 skipped (opt-in slow) in 185 s while sharing CPUs 80-95 with a pilot"
  },
  "contract_issues": [
   {
@@ -663,23 +663,62 @@
  },
  "intake_pilots": {
   "doc": "crucible6/docs/status/EL_intake.md",
-  "L0_ppo_rnn": {
-   "trained": {
-    "ep_net_chem": 28.046875,
-    "ep_len": 147.6357421875
+  "reports": {
+   "L0_ppo_rnn": {
+    "trained": {
+     "ep_net_chem": 28.046875,
+     "ep_len": 147.6357421875
+    },
+    "random": {
+     "ep_net_chem": 0.6337890625,
+     "ep_len": 129.3740234375
+    },
+    "frozen": {
+     "ep_net_chem": 0.9501953125,
+     "ep_len": 129.8203125
+    },
+    "wait_only": {
+     "ep_net_chem": 0.0,
+     "ep_len": 300.0
+    }
    },
-   "random": {
-    "ep_net_chem": 0.6337890625,
-    "ep_len": 129.3740234375
+   "L3_ppo_rnn": {
+    "trained": {
+     "ep_net_chem": -0.12451171875,
+     "ep_len": 130.7099609375
+    },
+    "random": {
+     "ep_net_chem": -0.16796875,
+     "ep_len": 128.99853515625
+    },
+    "frozen": {
+     "ep_net_chem": -0.2119140625,
+     "ep_len": 129.34912109375
+    },
+    "wait_only": {
+     "ep_net_chem": 0.0,
+     "ep_len": 300.0
+    }
    },
-   "frozen": {
-    "ep_net_chem": 0.9501953125,
-    "ep_len": 129.8203125
-   },
-   "wait_only": {
-    "ep_net_chem": 0.0,
-    "ep_len": 300.0
+   "L0_ppo_count": {
+    "trained": {
+     "ep_net_chem": 33.529296875,
+     "ep_len": 156.69921875
+    },
+    "random": {
+     "ep_net_chem": 0.705078125,
+     "ep_len": 129.3359375
+    },
+    "frozen": {
+     "ep_net_chem": 0.814453125,
+     "ep_len": 129.58984375
+    },
+    "wait_only": {
+     "ep_net_chem": 0.0,
+     "ep_len": 300.0
+    }
    }
-  }
+  },
+  "L1C_entry": "/workspace/crucible6-runs/intake/proposed_registry_entry_L1C_L0_intake.json"
  }
 }
