@@ -328,7 +328,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     # ---------------------------------------------------------------- communication read-outs (C0, trained)
     comm = {}
     if True:
-        msgs, z_f2, z_f1 = [], [], []
+        msgs, z_f2, z_f1, gw = [], [], [], []           # gw: the world of each message (cluster null, C6-COMM-1b)
         for e, (c0, rec) in logs.items():
             sent = np.asarray(c0["sent"])
             live = np.asarray(c0["live"]).astype(bool)
@@ -343,22 +343,25 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
                             msgs.append((i,) + tuple(int(v) for v in sent[t, w, i]))
                             z_f2.append((int(fuel[w]),))
                             z_f1.append(tuple(int(v) for v in zd[t, w]))
+                            gw.append(int(w))
         comm["n_messages"] = len(msgs)
         silent = sum(int(np.asarray(c0["alive"]).sum()) for c0, _ in logs.values()) - len(msgs)
         comm["silence_fraction"] = silent / max(silent + len(msgs), 1)
         if len(msgs) >= 20:
             only = [m[1:] for m in msgs]
             comm["H_M_bits"] = metrics.entropy(only)
-            comm["mi_fuel_species"] = {k: v for k, v in metrics.mi_test(only, z_f2, n_perm=200, seed=1).items()
-                                       if k != "null"}
+            comm["mi_fuel_species"] = {k: v for k, v in metrics.mi_test(only, z_f2, n_perm=200, seed=1,
+                                                                         groups=gw).items() if k != "null"}
             comm["mi_speaker_slot"] = {k: v for k, v in metrics.mi_test(only, [(m[0],) for m in msgs], n_perm=200,
-                                                                         seed=2).items() if k != "null"}
+                                                                         seed=2, groups=gw).items() if k != "null"}
             sp = [k for k, m in enumerate(msgs) if m[0] == 0]                # slot 0: scout / assay body
             if len(sp) >= 20:
                 comm["mi_slot0_fuel_species"] = {k: v for k, v in metrics.mi_test(
-                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3).items() if k != "null"}
+                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3,
+                    groups=[gw[k] for k in sp]).items() if k != "null"}
                 comm["mi_slot0_fuel_direction"] = {k: v for k, v in metrics.mi_test(
-                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4).items() if k != "null"}
+                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4,
+                    groups=[gw[k] for k in sp]).items() if k != "null"}
     # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention), trained and initial networks
     def cic_of(ls, logs_):
         records, pool_msgs = [], []
