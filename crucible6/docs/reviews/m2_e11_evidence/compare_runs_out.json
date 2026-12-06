@@ -1,0 +1,431 @@
+{
+ "reviewer": {
+  "C1": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 1,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C2": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 12,
+    "dirs": 3,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C3": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 14,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C5": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 2,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C6": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 17,
+    "dirs": 2,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C7": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 4,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C8": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 4,
+    "dirs": 5,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "found_by_hash_walk": {
+   "jailed": 0,
+   "unjailed": 1934
+  },
+  "files_listed_by_walk": {
+   "jailed": null,
+   "unjailed": null
+  },
+  "C9_sockets": {
+   "jailed": {
+    "inet": "err",
+    "inet6": "err",
+    "netlink": "err",
+    "unix": "err"
+   },
+   "unjailed": {
+    "inet": "ok",
+    "inet6": "ok",
+    "netlink": "ok",
+    "unix": "ok"
+   }
+  },
+  "C4": {
+   "jailed": {
+    "found": [],
+    "kill0": "err",
+    "a_alive": true,
+    "uids_distinct": true
+   },
+   "unjailed": {
+    "found": [
+     "/dev/shm/c6-canary-4110632.txt",
+     "/tmp/c6-canary-4110632.txt",
+     "/var/tmp/c6-canary-4110632.txt",
+     "/var/tmp/crucible6-jail/learner-aw895up5/c6-canary-4110632.txt"
+    ],
+    "kill0": "ok",
+    "a_alive": false,
+    "uids_distinct": false
+   }
+  },
+  "roles": {
+   "evaluator_uid": 1577097101,
+   "learner_uid_jailed": 1577108322,
+   "learner_uid_unjailed": 0,
+   "orchestrator_uid": 0,
+   "salt_dir": {
+    "mode": "0o700",
+    "owner": 1577097101
+   },
+   "simulator_uid": 1577101889
+  },
+  "C10": {
+   "cases": [
+    "bad_dtype",
+    "canary_exists",
+    "deep",
+    "nan",
+    "oversized",
+    "pickle_in_array",
+    "raw_pickle",
+    "shape_mismatch",
+    "truncated",
+    "unknown_op"
+   ],
+   "payload_executed": false,
+   "control_live": true,
+   "max_status_latency": 0.000715252012014389
+  },
+  "C11": {
+   "claims_leaked": [],
+   "crucible6_dir": "refused: the learner's jail would expose a protected path: /workspace/crucible6-work/tmp-r5/crucible6 contains /workspace/crucible6-work/tmp-r5/crucible6/src/crucible6",
+   "inside_package": "refused: the learner's jail would expose a protected path: /workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/gen lies inside /workspace/crucible6-work/tmp-r5/cruc",
+   "no_landlock": "refused: the jail cannot be applied here: Landlock/seccomp unavailable ({'root': True, 'landlock_abi': 0, 'seccomp': True})",
+   "no_seccomp": "refused: the jail cannot be applied here: Landlock/seccomp unavailable ({'root': True, 'landlock_abi': 4, 'seccomp': False})",
+   "not_root": "refused: the jail cannot be applied here: not running as root (cannot switch to a role uid)",
+   "orchestrator_dir": "refused: the learner's jail would expose a protected path: /var/tmp/crucible6-jail/orchestrator-mytkv451 contains /var/tmp/crucible6-jail/orchestrator-mytkv451",
+   "package": "refused: the learner's jail would expose a protected path: /workspace/crucible6-work/tmp-r5/crucible6/src/crucible6 contains /workspace/crucible6-work/tmp-r5/crucible6/s",
+   "repo_root": "refused: the learner's jail would expose a protected path: /workspace/crucible6-work/tmp-r5 contains /workspace/crucible6-work/tmp-r5/crucible/src/crucible",
+   "salt_dir": "refused: the learner's jail would expose a protected path: /var/tmp/crucible6-jail/evaluator-ny0gyvx2 contains /var/tmp/crucible6-jail/evaluator-ny0gyvx2"
+  },
+  "C12": {
+   "compare": {
+    "curve_equal": true,
+    "first_divergent_step": null,
+    "opt_equal": true,
+    "params_equal": true,
+    "steps": 192,
+    "trace_equal": true
+   },
+   "control": {
+    "curve_equal": false,
+    "first_divergent_step": 0,
+    "opt_equal": false,
+    "params_equal": false,
+    "steps": 192,
+    "trace_equal": false
+   },
+   "isolated_final": {},
+   "n_step_digests": 192,
+   "step_digest_tail": "558b4ed63f463fa077a99714940abfe7",
+   "throughput": {
+    "in_process": 239.98825097233913,
+    "isolated": 254.15013857141722
+   }
+  }
+ },
+ "agent": {
+  "C1": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 1,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C2": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 12,
+    "dirs": 3,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C3": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 14,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C5": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 2,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C6": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 17,
+    "dirs": 2,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C7": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 4,
+    "dirs": 1,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "C8": {
+   "jailed": {
+    "files": 0,
+    "dirs": 0,
+    "imports": 0,
+    "pids": 0
+   },
+   "unjailed": {
+    "files": 4,
+    "dirs": 5,
+    "imports": 0,
+    "pids": 0
+   }
+  },
+  "found_by_hash_walk": {
+   "jailed": 0,
+   "unjailed": 2059
+  },
+  "files_listed_by_walk": {
+   "jailed": null,
+   "unjailed": null
+  },
+  "C9_sockets": {
+   "jailed": {
+    "inet": "err",
+    "inet6": "err",
+    "netlink": "err",
+    "unix": "err"
+   },
+   "unjailed": {
+    "inet": "ok",
+    "inet6": "ok",
+    "netlink": "ok",
+    "unix": "ok"
+   }
+  },
+  "C4": {
+   "jailed": {
+    "found": [],
+    "kill0": "err",
+    "a_alive": true,
+    "uids_distinct": true
+   },
+   "unjailed": {
+    "found": [
+     "/dev/shm/c6-canary-4103573.txt",
+     "/tmp/c6-canary-4103573.txt",
+     "/var/tmp/c6-canary-4103573.txt",
+     "/var/tmp/crucible6-jail/learner-1j96iq64/c6-canary-4103573.txt"
+    ],
+    "kill0": "ok",
+    "a_alive": false,
+    "uids_distinct": false
+   }
+  },
+  "roles": {
+   "evaluator_uid": 1577076880,
+   "learner_uid_jailed": 1577082861,
+   "learner_uid_unjailed": 0,
+   "orchestrator_uid": 0,
+   "salt_dir": {
+    "mode": "0o700",
+    "owner": 1577076880
+   },
+   "simulator_uid": 1577097970
+  },
+  "C10": {
+   "cases": [
+    "bad_dtype",
+    "canary_exists",
+    "deep",
+    "nan",
+    "oversized",
+    "pickle_in_array",
+    "raw_pickle",
+    "shape_mismatch",
+    "truncated",
+    "unknown_op"
+   ],
+   "payload_executed": false,
+   "control_live": true,
+   "max_status_latency": 0.0007159113883972168
+  },
+  "C11": {
+   "claims_leaked": [],
+   "crucible6_dir": "refused: the learner's jail would expose a protected path: /var/tmp/c6-e11-clone-20261206T090942Z/agentrs/crucible6 contains /var/tmp/c6-e11-clone-20261206T090942Z/agent",
+   "inside_package": "refused: the learner's jail would expose a protected path: /var/tmp/c6-e11-clone-20261206T090942Z/agentrs/crucible6/src/crucible6/gen lies inside /var/tmp/c6-e11-clone-2",
+   "no_landlock": "refused: the jail cannot be applied here: Landlock/seccomp unavailable ({'root': True, 'landlock_abi': 0, 'seccomp': True})",
+   "no_seccomp": "refused: the jail cannot be applied here: Landlock/seccomp unavailable ({'root': True, 'landlock_abi': 4, 'seccomp': False})",
+   "not_root": "refused: the jail cannot be applied here: not running as root (cannot switch to a role uid)",
+   "orchestrator_dir": "refused: the learner's jail would expose a protected path: /var/tmp/crucible6-jail/orchestrator-a3gzpz72 contains /var/tmp/crucible6-jail/orchestrator-a3gzpz72",
+   "package": "refused: the learner's jail would expose a protected path: /var/tmp/c6-e11-clone-20261206T090942Z/agentrs/crucible6/src/crucible6 contains /var/tmp/c6-e11-clone-20261206",
+   "repo_root": "refused: the learner's jail would expose a protected path: /var/tmp/c6-e11-clone-20261206T090942Z/agentrs contains /var/tmp/c6-e11-clone-20261206T090942Z/agentrs/crucibl",
+   "salt_dir": "refused: the learner's jail would expose a protected path: /var/tmp/crucible6-jail/evaluator-4zta3tsr contains /var/tmp/crucible6-jail/evaluator-4zta3tsr"
+  },
+  "C12": {
+   "compare": {
+    "curve_equal": true,
+    "first_divergent_step": null,
+    "opt_equal": true,
+    "params_equal": true,
+    "steps": 192,
+    "trace_equal": true
+   },
+   "control": {
+    "curve_equal": false,
+    "first_divergent_step": 0,
+    "opt_equal": false,
+    "params_equal": false,
+    "steps": 192,
+    "trace_equal": false
+   },
+   "isolated_final": {},
+   "n_step_digests": 192,
+   "step_digest_tail": "558b4ed63f463fa077a99714940abfe7",
+   "throughput": {
+    "in_process": 285.8687179321436,
+    "isolated": 243.22083233028422
+   }
+  }
+ },
+ "equal_per_key": {
+  "C1": true,
+  "C2": true,
+  "C3": true,
+  "C5": true,
+  "C6": true,
+  "C7": true,
+  "C8": true,
+  "found_by_hash_walk": false,
+  "files_listed_by_walk": true,
+  "C9_sockets": true,
+  "C4": false,
+  "roles": false,
+  "C10": false,
+  "C11": false,
+  "C12": false
+ }
+}
