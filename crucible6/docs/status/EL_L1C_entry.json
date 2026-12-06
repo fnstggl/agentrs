@@ -6,7 +6,7 @@
  "protocol_sha256": "bbeaa1e7e6935ea0cd30f861c8c6d5b50c6dbf08b8eb09be271c9c65e5bcd2ca",
  "training_code_trees": {
   "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
-  "scripts": "c1afc01cc594f146eda9e139143713316a540351"
+  "scripts": "367a927b43fb186158e8cd44cc6eb83d67dac579"
  },
  "proposal_commit": "202967922a1f4147eea37a08865cda3e6d1532fb",
  "declarations": {
@@ -261,5 +261,21 @@
    }
   },
   "doc": "crucible6/docs/status/EL_intake.md"
- }
+ },
+ "amendments": [
+  {
+   "at": "2026-12-06T10:12:05+00:00",
+   "by": "technical lead",
+   "reason": "the first launch (10:07Z) crashed at startup before any training update: scripts/l1_run.py train-only path logged len(eval_pool) of a pool that train-only runs never build; one-line fix d23f9c889; no training, sealing or evaluation occurred; decision rule, metric, seeds, budget and protocol unchanged",
+   "old_training_code_trees": {
+    "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
+    "scripts": "c1afc01cc594f146eda9e139143713316a540351"
+   },
+   "new_training_code_trees": {
+    "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
+    "scripts": "367a927b43fb186158e8cd44cc6eb83d67dac579"
+   },
+   "fix_commit": "d23f9c8892949f5649cd41e41739ae856f926f66"
+  }
+ ]
 }
