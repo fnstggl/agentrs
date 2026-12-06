@@ -133,9 +133,18 @@ patch, read through `m4spec.py`) on a v3-on-v2 world, bit-equal to `ref.step4.st
   non-blank symbols (per-symbol part unaffordable: fails, base kept); READ needs the marks flag and a non-blank
   record; VERIFY is charged `verify_step_cost` and fails (N10). Events measure_q / inscribed / read_ok /
   verify_status / verify_steps (the last two always 0).
-* Records `cell_record` [H, W, L_rec] are held as L_rec planes [L, H, W] (like matter), padded like every grid, and
-  move with their matter in BOTH PUSH paths (the v2 sequential PUSH window and the pooled PUSH while-loop window);
-  5.7 integrity clears them on emptied cells.
+* Records `cell_record` [H, W, L_rec] never enter the action scan or the PUSH windows. PUSH moves a cell's whole
+  content (matter, bonds, excitation, mark, origin, record) as one unit, and the only other in-scan change is
+  INSCRIBE, so the record of a cell after step 2b is the start-of-tick record of its content's origin unless an
+  INSCRIBE wrote that content during the scan. One int32 "writer id" plane (slot + 1 of the last writer, 0 = none)
+  rides with the content exactly like `origin` in BOTH PUSH paths (v2 sequential window, pooled while-loop window);
+  READ looks the front record up from (origin, writer) at the agent's turn, and the record grid is rebuilt once per
+  tick after 2b (one gather of L_rec x H x W). 5.7 integrity then clears records on emptied cells.
+* Performance note: the per-agent scalar reads of MEASURE / READ (heat, excitation, bonds, origin, writer at the
+  front) are tied to the carry planes with `lax.optimization_barrier` before the agent's own in-place updates;
+  without it XLA copied the whole batched planes every agent step to keep the old values (v4 at 0.63x of v3 instead
+  of 0.88x, 64 agents, B = 128). History: bench run7 (records carried through the scan, 0.33-0.76x of v3), run8
+  (writer-id plane), run9 (final; also sequential-PUSH worlds as the M4 families use).
 * Refused: `formal_bridge = True` (NotImplementedError; contract 3.10, N10) and B_s > L_rec with records on
   (ValueError; contract issue M-V4-1: the FIFO has no frame and ref raises inside the step).
 

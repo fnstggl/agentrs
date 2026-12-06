@@ -331,6 +331,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         rec0 = s["cell_record"].reshape(L4, H * W)                      # internal [L, H, W] -> [L, H*W]
         wid = padg(jnp.zeros((H, W), I32))
         speech0 = s["agent_speech"]                                     # INSCRIBE dictates the start-of-tick buffer
+        n_sym_all = jnp.sum(speech0 > 0, axis=1, dtype=I32)             # its non-blank symbols per slot
         prof4 = p["agent_profile"]
         instr_tab = jnp.asarray([m4spec.profile_instruments(pr) for pr in m3.profiles], bool)
         marks_tab = jnp.asarray([bool(pr.marks) for pr in m3.profiles], bool)
@@ -567,18 +568,28 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             is_read = a == d4 + Q4 + 1
             is_ver = a == d4 + Q4 + 2
             qv = jnp.clip(a - d4, 0, Q4 - 1).astype(I32)
-            deg_f = bond[0, Fy, Fx] + bond[1, Fy, Fx] + bond[0, Fy, Fx - 1] + bond[1, Fy - 1, Fx]
+            # one gather for the four bond slots of f (its east and south, the west neighbour's east, the north
+            # neighbour's south: deg), the quantity chosen by a select (no dynamic index)
+            bq = bond[jnp.asarray([0, 1, 0, 1]), jnp.stack([Fy, Fy, Fy, Fy - 1]), jnp.stack([Fx, Fx, Fx - 1, Fx])]
             mf64 = mf.astype(I64)
-            vals = jnp.concatenate([heat[Fy, Fx].astype(I64)[None], mf64,
-                                    jnp.stack([excite[Fy, Fx].astype(I64), deg_f.astype(I64),
-                                               jnp.sum(mf64 * mass64)])])
-            val = vals[qv] if noise is None else vals[qv] + noise[i]
+            vals = jnp.concatenate([heat[Fy, Fx][None].astype(I64), mf64, excite[Fy, Fx][None].astype(I64),
+                                    jnp.sum(bq, dtype=I64)[None], jnp.sum(mf64 * mass64)[None]])
+            val = jnp.sum(jnp.where(jnp.arange(Q4) == qv, vals, 0))
+            if noise is not None:
+                val = val + noise[i]
             ok_meas = inb & can_measure[i]
-            buf = speech0[i]
-            n_sym = jnp.sum(buf > 0, dtype=I32)
+            n_sym = n_sym_all[i]
             extra = n_sym * I32(m4.inscribe_cost)
             ok_ins = inb & notrock & holds_f & (e1 >= extra)
-            rec_f = _record_at(rec0, speech0, origin[Fy, Fx], wid_g[Fy, Fx])   # the front record right now
+            o_f, w_f = origin[Fy, Fx], wid_g[Fy, Fx]                  # the front record right now is determined
+            # by its content's (origin, last writer). These scalar reads must happen BEFORE this agent's in-place
+            # updates of heat / excite / bond / the writer plane: tied to them here, otherwise XLA keeps the old
+            # values by copying the whole (batched) planes every agent step (measured: v4 at 0.63x of v3 -> 0.88x,
+            # 64 agents, B = 128)
+            val, o_f, w_f, heat, excite, bond, wid_g = lax.optimization_barrier(
+                (val, o_f, w_f, heat, excite, bond, wid_g))
+            x4 = (wid_g,) + x4[1:]
+            rec_f = _record_at(rec0, speech0, o_f, w_f)
             ok_read = inb & can_read[i] & jnp.any(rec_f != 0)
             if not m4.records:
                 ok_ins = jnp.zeros((), bool)
@@ -660,14 +671,14 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 d_int = d_int.at[i].set(d)
             x3 = (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int)
         if m4 is not None:
-            wid_g, reading, rd, mq, insc, rok = x4
+            wid_g, row = x4
             wid_g = wid_g.at[Fy, Fx].set(jnp.where(e_ins, i + 1, wid_g[Fy, Fx]))   # INSCRIBE: this slot wrote here
-            reading = reading.at[i].set(jnp.where(e_meas, jnp.stack([qv + 1, val.astype(I32)]), reading[i]))
-            rd = rd.at[i].set(jnp.where(e_read, rec_f, rd[i]))
-            mq = mq.at[i].set(jnp.where(e_meas, qv, mq[i]))
-            insc = insc.at[i].set(jnp.where(e_ins, n_sym, insc[i]))
-            rok = rok.at[i].set(jnp.where(e_read, 1, rok[i]))
-            x4 = (wid_g, reading, rd, mq, insc, rok)
+            # one per-slot row (each slot acts once per tick): reading (q + 1, value), the read record's source
+            # (origin, writer; the L_rec symbols are gathered once after the scan), measure_q, inscribed, read_ok
+            row = row.at[i].set(jnp.stack([jnp.where(e_meas, qv + 1, 0), jnp.where(e_meas, val, 0).astype(I32),
+                                           o_f, w_f, jnp.where(e_meas, qv, -1), jnp.where(e_ins, n_sym, 0),
+                                           e_read.astype(I32)]))
+            x4 = (wid_g, row)
         return (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
                 rxa, front, adir, pmass, made, x3, x4), None
 
@@ -678,9 +689,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         x3 = (jnp.zeros((A, BW), I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32),
               jnp.zeros(A, bool), jnp.zeros((A, 2), I32), jnp.zeros(A, I32))
     x4 = ()
-    if m4 is not None:                         # (writer ids, agent_reading, agent_read, measure_q, inscribed, read_ok)
-        x4 = (wid, jnp.zeros((A, 2), I32), jnp.zeros((A, L4), I32), jnp.full(A, -1, I32), jnp.zeros(A, I32),
-              jnp.zeros(A, I32))
+    if m4 is not None:                         # (writer ids, per-slot v4 rows; see agent_body)
+        x4 = (wid, jnp.zeros((A, 7), I32).at[:, 4].set(-1))
     init = (heat, matter, bond, excite, mark, origin, stim, pos, s["agent_dir"], energy, s["agent_carry"],
             jnp.zeros(A, I32), s["agent_last_action"], s["agent_last_ok"], jnp.zeros(A, I32), jnp.zeros(R, I32),
             jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32), x3, x4)
@@ -919,13 +929,14 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         events["push_group"] = push_group if push_group is not None else jnp.full(A, -1, I32)
         events["born"] = born.astype(I32) if born is not None else jnp.zeros(A, I32)
     if m4 is not None:                           # v4 3.1 / 3.9 (appended; verify_* always present and zero, V4-3)
-        _, reading, rd, mq, insc, rok = x4
-        out["agent_reading"] = reading
+        row = x4[1]
+        rok = row[:, 6]
+        out["agent_reading"] = row[:, 0:2]
         out["agent_speech"] = speech_next
-        out["agent_read"] = rd
+        out["agent_read"] = jnp.where((rok != 0)[:, None], _record_at(rec0, speech0, row[:, 2], row[:, 3]), 0)
         out["cell_record"] = record
-        events["measure_q"] = mq
-        events["inscribed"] = insc
+        events["measure_q"] = row[:, 4]
+        events["inscribed"] = row[:, 5]
         events["read_ok"] = rok
         events["verify_status"] = jnp.zeros(A, I32)
         events["verify_steps"] = jnp.zeros(A, I32)

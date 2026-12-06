@@ -64,6 +64,9 @@ for _a in (4, 16, 64):
     # PUSH rate): isolates the cost of carrying the v4 machinery (records in the PUSH windows, FIFO) from the mix
     CONFIGS[f"v4v3ids_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True, m4=True,
                                            v3_ids=True)
+    # sequential (v2) PUSH instead of the pooled one, as the M4 families use (gen.families4: push_pool=False)
+    CONFIGS[f"v3seq_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3="seq")
+    CONFIGS[f"v4seq_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3="seq", m4=True)
 V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
 
 
@@ -72,7 +75,8 @@ def make_cfg(name):
     kw = dict(CONFIGS[name])
     kw.pop("v3_ids", None)
     m2 = m2spec.M2Config() if kw.pop("m2", False) else None
-    m3 = m3spec.M3Config() if kw.pop("m3", False) else None
+    m3v = kw.pop("m3", False)
+    m3 = m3spec.M3Config(push_pool=False) if m3v == "seq" else (m3spec.M3Config() if m3v else None)
     m4 = m4spec.M4Config() if kw.pop("m4", False) else None
     return m4spec.make_cfg(m2=m2, m3=m3, m4=m4, **kw)
 
