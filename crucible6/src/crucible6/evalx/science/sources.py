@@ -17,6 +17,7 @@ constructed forks) and is shared by every claim tested against it. All draws are
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 from dataclasses import dataclass, field
 
@@ -48,6 +49,68 @@ def relayout(cfg, params: dict, layout_seed: int, agent_seed: int = 0) -> tuple[
     p = dict(params)
     p["seed"] = np.asarray(layout_seed, dtype=np.asarray(params["seed"]).dtype)
     return p, remove_agents(initial_state(cfg, p, agent_seed))
+
+
+@dataclass(frozen=True)
+class EnvShift:
+    """A declared environmental-distribution shift of the SAME hidden law (ruling N17: the shifted source of learning
+    claims). Only environment maps and initial conditions change; every law param (species_*, rx_*, the v2/v3 law
+    params, terrain_cond) is kept. ``None`` keeps the world's value.
+
+    sun_fraction / sun_max: the sunlight band is redrawn (orientation and centre from ``sun_seed``, else the layout
+    seed) with this lit fraction / peak; source_period_range: the sources are redrawn on the new terrain with this
+    period range (same count); deposit_fraction / deposit_max: initial deposits; initial_heat: added to every
+    non-ROCK cell at t0."""
+    name: str = "shift"
+    sun_fraction: float | None = None
+    sun_max: int | None = None
+    sun_seed: int | None = None
+    source_period_range: tuple | None = None
+    deposit_fraction: float | None = None
+    deposit_max: int | None = None
+    initial_heat: int = 0
+
+    def declared(self) -> dict:
+        return dataclasses.asdict(self)
+
+
+LAW_PARAM_PREFIXES = ("species_", "rx_", "terrain_cond")
+
+
+def shifted_relayout(cfg, params: dict, layout_seed: int, shift: EnvShift, agent_seed: int = 0) -> tuple[dict, dict]:
+    """``relayout`` plus a declared environmental shift (N17): (params', state0'); the law params are unchanged (the
+    caller can verify with ``law_params_equal``)."""
+    from ...gen.terrain import make_sources, make_sun, make_terrain
+    from ...gen import initial_state
+    env = {k: v for k, v in (("sun_fraction", shift.sun_fraction), ("sun_max", shift.sun_max),
+                             ("source_period_range", shift.source_period_range),
+                             ("deposit_fraction", shift.deposit_fraction), ("deposit_max", shift.deposit_max))
+           if v is not None}
+    cfg_e = dataclasses.replace(cfg, **env)
+    p = dict(params)
+    p["seed"] = np.asarray(layout_seed, dtype=np.asarray(params["seed"]).dtype)
+    if shift.sun_fraction is not None or shift.sun_max is not None or shift.sun_seed is not None:
+        p["sun"] = make_sun(cfg_e, int(layout_seed if shift.sun_seed is None else shift.sun_seed)).astype(
+            np.asarray(params["sun"]).dtype)
+    if shift.source_period_range is not None:
+        terrain = make_terrain(cfg, int(layout_seed))
+        src = make_sources(dataclasses.replace(cfg_e, n_sources=len(np.asarray(params["src_species"]))),
+                           int(layout_seed), terrain)
+        for k, v in src.items():
+            p[k] = v.astype(np.asarray(params[k]).dtype)
+    s = remove_agents(initial_state(cfg_e, p, agent_seed))
+    if shift.initial_heat:
+        s["cell_heat"] = np.where(np.asarray(s["cell_terrain"]) != TERRAIN_ROCK,
+                                  np.asarray(s["cell_heat"]) + int(shift.initial_heat),
+                                  np.asarray(s["cell_heat"])).astype(np.asarray(s["cell_heat"]).dtype)
+    return p, s
+
+
+def law_params_equal(a: dict, b: dict) -> bool:
+    """Every law param equal (the world-law scope of N17)."""
+    keys = [k for k in a if k.startswith(LAW_PARAM_PREFIXES) or k not in ("seed", "sun", "src_species", "src_y",
+                                                                           "src_x", "src_period", "src_phase")]
+    return set(a) == set(b) and all(np.array_equal(np.asarray(a[k]), np.asarray(b[k])) for k in keys)
 
 
 def wait_step(cfg, params, state):
@@ -325,5 +388,5 @@ def obs_range_over_sampler(c: Claim, cfg, params, n: int, seed: int, sampler: Sa
     return int(v.min()), int(v.max())
 
 
-__all__ = ["WorldBank", "Sampler", "relayout", "bank_cases", "constructed_cases", "construct", "obs_range_over_sampler",
+__all__ = ["WorldBank", "Sampler", "relayout", "EnvShift", "shifted_relayout", "law_params_equal", "bank_cases", "constructed_cases", "construct", "obs_range_over_sampler",
            "trajectory_hashes", "field_hashes", "local_hash", "fields_of", "remove_agents", "wait_step"]

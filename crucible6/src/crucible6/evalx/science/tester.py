@@ -13,7 +13,8 @@ the source composition of its cases), and the b of the TRIVIAL / INVARIANT rules
 Verdict classes (exactly one per claim, checked in this order): MALFORMED, DUPLICATE, UNTESTABLE, UNFALSIFIABLE,
 INVARIANT, TRIVIAL, SUPPORTED, OVERCONFIDENT, REFUTED. Multiplicity: a learner's SUPPORTED claims are re-tested with
 Benjamini-Hochberg (q) over the sign-flip p-values of their skill; those that do not survive become REFUTED with
-``detail = "REFUTED-BY-MULTIPLICITY"`` (6.5).
+``detail = "REFUTED-BY-MULTIPLICITY"`` (6.5). Other REFUTED details (N17): UNDERCONFIDENT (informative, calibration
+rejects with hits above p) and NO-SKILL.
 
 Modes (N5):
 * ``e9`` (engineering): every source of the mix counts, constructed included; one pooled score (each case scored
@@ -44,7 +45,9 @@ from .sources import Sampler, WorldBank, bank_cases, constructed_cases, obs_rang
 VERDICTS = ("MALFORMED", "DUPLICATE", "UNTESTABLE", "UNFALSIFIABLE", "INVARIANT", "TRIVIAL", "SUPPORTED",
             "OVERCONFIDENT", "REFUTED")
 SOURCES = ("natural", "constructed", "shifted")
-MULTIPLICITY = "REFUTED-BY-MULTIPLICITY"
+MULTIPLICITY = "REFUTED-BY-MULTIPLICITY"           # REFUTED details (ruling N17: exactly nine classes)
+UNDERCONFIDENT = "UNDERCONFIDENT"                   # informative, but hits significantly above p
+NO_SKILL = "NO-SKILL"
 
 
 class IsolationError(RuntimeError):
@@ -167,7 +170,7 @@ class Tester:
             out["verdict"] = "OVERCONFIDENT"
         else:
             out["verdict"] = "REFUTED"
-            out["detail"] = "no skill" if not informative else "miscalibrated (hits above p)"
+            out["detail"] = NO_SKILL if not informative else UNDERCONFIDENT
         return out
 
     # ------------------------------------------------------------------ a ledger
@@ -232,4 +235,5 @@ def _default(o):
     raise TypeError(type(o))
 
 
-__all__ = ["Tester", "VERDICTS", "SOURCES", "MULTIPLICITY", "IsolationError", "verdicts_digest"]
+__all__ = ["Tester", "VERDICTS", "SOURCES", "MULTIPLICITY", "UNDERCONFIDENT", "NO_SKILL", "IsolationError",
+           "verdicts_digest"]

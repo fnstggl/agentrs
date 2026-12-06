@@ -33,6 +33,7 @@ REQUIREMENTS = {
     "E10": "Multiple world scales share validated semantics (M1 scope: reference vs batched JAX backend).",
     "E12": "Experiments resume reproducibly after process or machine interruption.",
     "E8": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
+    "E9": "Agent-produced science can be independently tested under unseen conditions.",
 }
 
 
