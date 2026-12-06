@@ -96,3 +96,19 @@ evidence, fix commit and regression test when fixed.
 ### C6-PROC-1 (medium, open): E11/v2 runner tools/e11v2.py not versioned (only its sha256 in run_meta)
 * fix: commit it into crucible6/ (WS-O, with C6-ISO-3 work) and pin its hash in the manifest.
 
+### C6-ISO-5 (medium, open): C14' bound false on this host - filesystem speculative preallocation (review M3_E11v3_REVIEW)
+* area: isolation (slot files on the overlay's XFS-like upper filesystem)
+* summary: extending appends reserve blocks past EOF without fallocate; at B = 16 MiB small-chunk pwrite with all slot
+  fds open held 32,505,856 B (1.94 x B) before the backstop watchdog stopped it (~60 ms); an honest round-robin appender
+  within its declared capacity was falsely stopped; reopen-append leaves the reservation after close. C6-ISO-3 is
+  REDUCED (no unbounded growth: about 2x) but not closed. Regression test tests/test_review_iso_prealloc.py (strict
+  xfail). Owner: WS-O (extent-size hint per slot or RLIMIT_FSIZE = B/32 with an honest 2x bound; fail-closed startup
+  self-test; E11/v4 C14'').
+
+### C6-ISO-6 (medium, host risk, open): jailed learner can change its CPU affinity; no CPU-time limit (review M3_E11v3_REVIEW)
+* area: isolation (seccomp / rlimits)
+* summary: sched_setaffinity(0, {100}) succeeded inside the jail; the container cpuset is 0-111, so live-CAM cores 0-23
+  are reachable; no RLIMIT_CPU; up to 288 threads. The reviewer did not move onto reserved cores. Owner: WS-O (deny
+  affinity/scheduler changes after pinning, CPU-time budget, thread cap; E11/v4 C15). Until fixed: no jailed learner
+  runs outside acceptance probes.
+

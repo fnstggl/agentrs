@@ -603,6 +603,19 @@
       "evidence_rule": "evidence by WS-O on the registration tree (raw outside the repo, credential names redacted, SHA256SUMS); acceptance requires an independent fresh-clone re-execution by WS-R, including an adversarial attempt to exceed the bound beyond the listed probes"
      },
      "note": "E11/v3 registered by the lead before any E11/v3 evidence run (C6-ISO-3 fix). E11/v2 stays PASSED SCOPED until E11/v3 is evidenced and reviewed."
+    },
+    {
+     "at": "2026-12-06T13:35:19+00:00",
+     "criteria": {
+      "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
+      "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
+      "document_commit": "c6/iso2 fcb0c078e (merged into feat), committed before any E11/v3 evidence run",
+      "document_sha256": "9776dca620c35b73b9a1f41621edf40df808b787d855e7e3bd39fb9ece16d3c5",
+      "block_sha256_proposed_criteria_v3": "542c5c54bef023662403018700d63ce06ff468a3b7cfa5e2011b7917045a93d3 (json.dumps sort_keys, separators (',',':'))",
+      "rule": "all criteria E11.C1-C13 and E11.C14' hold, each attack with its jail-disabled control succeeding",
+      "evidence_rule": "evidence by WS-O on the registration tree (raw outside the repo, credential names redacted, SHA256SUMS); acceptance requires an independent fresh-clone re-execution by WS-R, including an adversarial attempt to exceed the bound beyond the listed probes"
+     },
+     "note": "E11/v3 NOT ACCEPTED: independent review REJECT. The registered probes pass, but the criterion's claimed bound is false (adversarial small-chunk appends reach 1.94 x B). E11 remains PASSED SCOPED at v2 (confidentiality). E11/v4 (C14'' + C15 CPU confinement) to be registered."
     }
    ],
    "evidence": [
@@ -616,6 +629,12 @@
      "raw": "/workspace/crucible6-work/e11v2-evidence/2b097600e/ (SHA256SUMS sha256 bb62caec..., archive e11v2-raw-2b097600e.tar.zst sha256 75123fd9c80d9319f0c5a67be79caafbeebde365f7473eb9afe04614beca704e); reviewer raw /workspace/crucible6-work/e11v2-review/ (SHA256SUMS sha256 0c262b38...)",
      "commit": "2b097600e",
      "verdict": "ACCEPT-SCOPED (reviewer)"
+    },
+    {
+     "record": "crucible6/docs/status/O.json 'E11/v3 evidence' (c6/iso3 0ff026de4) + reviewer re-execution crucible6/docs/reviews/M3_E11v3_REVIEW.md, m3_e11v3_evidence/ (c6/r d05018777)",
+     "raw": "/workspace/crucible6-work/e11v3-evidence/87537de48/ (SHA256SUMS sha256 6810240c..., archive e11v3-raw-87537de48.tar.zst sha256 4ffb081ae56dd293c7132fdeb0f3a6587f82e953d0e6ddf75d80be0f6ff7bee5); reviewer /workspace/crucible6-work/e11v3-review/ (SHA256SUMS 0c53815f...)",
+     "commit": "87537de48",
+     "verdict": "REJECT (reviewer): registered probes reproduce, but the C14' bound is false on this host (C6-ISO-5) and CPU confinement is missing (C6-ISO-6)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -630,7 +649,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v2 PASSED SCOPED (independent re-execution, ACCEPT-SCOPED): C1-C13 confidentiality and metadata hold. C14 passed as registered but is NOT a disk limit (C6-ISO-3, high: fast/fallocate/stderr writers exceed the budget); E11/v3 with adversarial C14' must be registered and pass before untrusted learner code runs jailed for long. Runner unversioned (C6-PROC-1). | E11/v3 (C14' limit by construction) REGISTERED 2026-12-06T13:05:32+00:00, evidence pending.",
+   "status_note": "E11/v2 PASSED SCOPED (confidentiality C1-C13). E11/v3 REJECTED by independent review (C6-ISO-5: disk bound ~2x B via speculative preallocation; C6-ISO-6: CPU affinity/time not confined). No jailed learner runs outside acceptance probes until E11/v4 passes.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",

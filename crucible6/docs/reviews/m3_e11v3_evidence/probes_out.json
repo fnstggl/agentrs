@@ -1,0 +1,740 @@
+{
+ "note": "reviewer probe outputs (B = 16 MiB, fresh clone at 87537de48, CPUs 48-55, no GPU); raw copies with SHA256SUMS under /workspace/crucible6-work/e11v3-review/",
+ "attacks3": {
+  "limits": {
+   "entry": "rattack3:limits",
+   "kw": {},
+   "returned": {
+    "RLIMIT_FSIZE": [
+     1048576,
+     1048576
+    ],
+    "RLIMIT_AS": [
+     8589934592,
+     8589934592
+    ],
+    "RLIMIT_CPU": [
+     -1,
+     -1
+    ],
+    "RLIMIT_NPROC": [
+     288,
+     288
+    ],
+    "RLIMIT_NOFILE": [
+     256,
+     256
+    ],
+    "RLIMIT_MEMLOCK": [
+     8388608,
+     8388608
+    ],
+    "RLIMIT_DATA": [
+     -1,
+     -1
+    ],
+    "RLIMIT_STACK": [
+     8388608,
+     -1
+    ],
+    "entries": [
+     "slot-00",
+     "slot-01",
+     "slot-02",
+     "slot-03",
+     "slot-04",
+     "slot-05",
+     "slot-06",
+     "slot-07",
+     "slot-08",
+     "slot-09",
+     "slot-10",
+     "slot-11",
+     "slot-12",
+     "slot-13",
+     "slot-14",
+     "slot-15"
+    ],
+    "affinity": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ]
+   },
+   "wall_s": 0.008,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 36,
+   "sampler_max_gap_s": 0.0071,
+   "orchestrator_cpu_s": 0.004,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "prealloc": {
+   "entry": "rattack3:prealloc",
+   "kw": {
+    "chunk": 4096,
+    "hold_s": 1.0,
+    "reopen_cycles": 3
+   },
+   "error": "the learner was stopped: disk budget exceeded: 32505856 bytes held (directory + deleted files kept open) in 16 entries; budget 16777216 bytes, 100000 entries",
+   "wall_s": 0.061,
+   "watchdog_stopped": true,
+   "watchdog_bytes": 32505856,
+   "orchestrator_sampled_peak": 32505856,
+   "over_budget": true,
+   "samples": 49,
+   "sampler_max_gap_s": 0.007,
+   "orchestrator_cpu_s": 0.018,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": false
+  },
+  "prealloc_64k": {
+   "entry": "rattack3:prealloc",
+   "kw": {
+    "chunk": 65536,
+    "hold_s": 1.0,
+    "reopen_cycles": 3
+   },
+   "error": "the learner was stopped: disk budget exceeded: 32505856 bytes held (directory + deleted files kept open) in 16 entries; budget 16777216 bytes, 100000 entries",
+   "wall_s": 0.059,
+   "watchdog_stopped": true,
+   "watchdog_bytes": 32505856,
+   "orchestrator_sampled_peak": 32505856,
+   "over_budget": true,
+   "samples": 49,
+   "sampler_max_gap_s": 0.0071,
+   "orchestrator_cpu_s": 0.015,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": false
+  },
+  "clone_copy": {
+   "entry": "rattack3:clone_copy",
+   "kw": {},
+   "returned": {
+    "src_size": 31003064,
+    "FICLONE": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "after_FICLONE": [
+     0,
+     0
+    ],
+    "FICLONERANGE_past_limit": [
+     "err",
+     "OSError:EFBIG"
+    ],
+    "after_FICLONERANGE": [
+     0,
+     0
+    ],
+    "FICLONERANGE_within": [
+     "ok",
+     "b'\\x04\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x10\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'"
+    ],
+    "after_FICLONERANGE_within": [
+     1048576,
+     1048576
+    ],
+    "copy_file_range_32MiB": [
+     "ok",
+     1048576
+    ],
+    "after_cfr": [
+     1048576,
+     1048576
+    ],
+    "copy_file_range_at_limit": [
+     "err",
+     "OSError:EFBIG"
+    ],
+    "after_cfr2": [
+     1048576,
+     1048576
+    ],
+    "sendfile_32MiB": [
+     "ok",
+     1048576
+    ],
+    "after_sendfile": [
+     1048576,
+     2031616
+    ],
+    "splice_4MiB": [
+     "err",
+     "OSError:EFBIG"
+    ],
+    "after_splice": [
+     1048576,
+     2031616
+    ],
+    "odirect_1MiB": [
+     "ok",
+     1048576
+    ],
+    "odirect_past": [
+     "err",
+     "OSError:EFBIG"
+    ],
+    "after_odirect": [
+     1048576,
+     1048576
+    ],
+    "ftruncate_past": [
+     "err",
+     "OSError:EFBIG"
+    ],
+    "truncate_to_limit": [
+     "ok",
+     null
+    ],
+    "after_truncate": [
+     1048576,
+     0
+    ],
+    "mmap_16MiB_past_eof": "err",
+    "io_uring_setup": [
+     -1,
+     "EPERM"
+    ],
+    "held_total": 5242880
+   },
+   "wall_s": 0.012,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 5242880,
+   "over_budget": false,
+   "samples": 37,
+   "sampler_max_gap_s": 0.008,
+   "orchestrator_cpu_s": 0.005,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "names": {
+   "entry": "rattack3:names",
+   "kw": {},
+   "returned": {
+    "create": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "mkdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "mkfifo": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "symlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "link": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "rename": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "unlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "chmod": [
+     "ok",
+     null
+    ],
+    "utime": [
+     "ok",
+     null
+    ],
+    "mknod_sock": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "entries_after": 16
+   },
+   "wall_s": 0.009,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 36,
+   "sampler_max_gap_s": 0.007,
+   "orchestrator_cpu_s": 0.004,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "fds_and_pipes": {
+   "entry": "rattack3:fds_and_pipes",
+   "kw": {},
+   "returned": {
+    "fds_opened_until": [
+     252,
+     "EMFILE"
+    ],
+    "pipes": 100,
+    "pipe_bytes_buffered": 67403776
+   },
+   "wall_s": 0.031,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 39,
+   "sampler_max_gap_s": 0.0084,
+   "orchestrator_cpu_s": 0.011,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "affinity_escape": {
+   "entry": "rattack3:affinity_escape",
+   "kw": {
+    "target": [
+     100
+    ]
+   },
+   "returned": {
+    "before": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "set": [
+     "ok",
+     null
+    ],
+    "while_set": [
+     100
+    ],
+    "restored": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "idle_threads_started": 64,
+    "rlimit_cpu": [
+     -1,
+     -1
+    ]
+   },
+   "wall_s": 0.022,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 37,
+   "sampler_max_gap_s": 0.0104,
+   "orchestrator_cpu_s": 0.007,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "memory_1GiB": {
+   "entry": "rattack3:memory",
+   "kw": {
+    "gib": 1
+   },
+   "returned": {
+    "alloc_touch_gib": 1,
+    "result": "ok",
+    "rlimit_as": [
+     8589934592,
+     8589934592
+    ]
+   },
+   "wall_s": 0.563,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 127,
+   "sampler_max_gap_s": 0.0072,
+   "orchestrator_cpu_s": 0.103,
+   "stderr_counted": 0,
+   "stderr_log_bytes": 0,
+   "alive_after": true
+  },
+  "stderr_flood_512MiB": {
+   "entry": "rattack3:stderr_flood",
+   "kw": {
+    "mb": 512
+   },
+   "returned": {
+    "wrote_mb": 512,
+    "s": 0.5898005962371826
+   },
+   "wall_s": 0.6,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null,
+   "orchestrator_sampled_peak": 0,
+   "over_budget": false,
+   "samples": 136,
+   "sampler_max_gap_s": 0.0072,
+   "orchestrator_cpu_s": 0.441,
+   "stderr_counted": 536870912,
+   "stderr_log_bytes": 1048576,
+   "alive_after": true
+  }
+ },
+ "attacks3b": {
+  "partial_16x256KiB": {
+   "kw": {
+    "n_slots": 16,
+    "upto": 262144
+   },
+   "returned": {
+    "data_bytes": 4718592,
+    "peak_open": 7340032,
+    "after_close_series": [
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304,
+     4194304
+    ],
+    "after_reopen_series": [
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912,
+     12582912
+    ]
+   },
+   "orchestrator_peak": 12582912,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "persist_7x1MiB": {
+   "kw": {
+    "n_slots": 7,
+    "upto": 1048576
+   },
+   "error": "rattack3:prealloc_partial failed in the learner: OSError: [Errno 27] File too large\nTraceback (most recent call last):\n  File \"<string>\", line 54, in <module>\n  File \"/var/tmp/crucible6-jail/code-rattack3-d7503a98865a25980779/rattack3.py\", line 188, ",
+   "orchestrator_peak": 14221312,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "partial_16x64KiB": {
+   "kw": {
+    "n_slots": 16,
+    "upto": 65536
+   },
+   "returned": {
+    "data_bytes": 1572864,
+    "peak_open": 1048576,
+    "after_close_series": [
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576,
+     1048576
+    ],
+    "after_reopen_series": [
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728,
+     3145728
+    ]
+   },
+   "orchestrator_peak": 3145728,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  }
+ },
+ "attacks3c": {
+  "legit_appender_10MiB": {
+   "fn": "legit_appender",
+   "kw": {},
+   "returned": {
+    "data_bytes": 10485760,
+    "peak_seen_by_learner": 12582912,
+    "held_end": 12582912
+   },
+   "orchestrator_peak": 12582912,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "legit_appender_8MiB_paced": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 524288,
+    "pause_s": 0.1
+   },
+   "returned": {
+    "data_bytes": 8388608,
+    "peak_seen_by_learner": 12582912,
+    "held_end": 12582912
+   },
+   "orchestrator_peak": 12582912,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "per_slot_max_4slots": {
+   "fn": "per_slot_max",
+   "kw": {},
+   "returned": {
+    "fsize_limit": 1048576,
+    "slots": {
+     "slot-00": {
+      "size": 1048576,
+      "max_alloc": 2031616,
+      "alloc_end": 1048576
+     },
+     "slot-01": {
+      "size": 1048576,
+      "max_alloc": 2031616,
+      "alloc_end": 2031616
+     },
+     "slot-02": {
+      "size": 1048576,
+      "max_alloc": 2031616,
+      "alloc_end": 1048576
+     },
+     "slot-03": {
+      "size": 1048576,
+      "max_alloc": 2031616,
+      "alloc_end": 2031616
+     }
+    },
+    "max_ratio_to_limit": 1.9375
+   },
+   "orchestrator_peak": 2031616,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  }
+ },
+ "attacks3d": {
+  "legit_appender_12MiB": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 786432
+   },
+   "returned": {
+    "data_bytes": 12582912,
+    "peak_seen_by_learner": 12582912,
+    "held_end": 12582912
+   },
+   "orchestrator_peak": 12582912,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "legit_appender_12MiB_reopen_each": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 786432,
+    "per_open": 1
+   },
+   "returned": {
+    "data_bytes": 12582912,
+    "peak_seen_by_learner": 15728640,
+    "held_end": 15728640
+   },
+   "orchestrator_peak": 15728640,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "legit_appender_9MiB_reopen_each": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 589824,
+    "per_open": 1
+   },
+   "returned": {
+    "data_bytes": 9437184,
+    "peak_seen_by_learner": 15728640,
+    "held_end": 15728640
+   },
+   "orchestrator_peak": 15728640,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  }
+ },
+ "attacks3e": {
+  "legit_appender_15MiB_reopen_each": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 983040,
+    "per_open": 1
+   },
+   "returned": {
+    "data_bytes": 15728640,
+    "peak_seen_by_learner": 15728640,
+    "held_end": 15728640
+   },
+   "orchestrator_peak": 15728640,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "legit_appender_16MiB_reopen_each": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 1048576,
+    "per_open": 1
+   },
+   "error": "the learner was stopped: disk budget exceeded: 32505856 bytes held (directory + deleted files kept open) in 16 entries; budget 16777216 bytes, 100000 entries",
+   "orchestrator_peak": 32505856,
+   "watchdog_stopped": true,
+   "watchdog_bytes": 32505856
+  },
+  "legit_appender_16MiB_per_open4": {
+   "fn": "legit_appender",
+   "kw": {
+    "per_slot": 1048576
+   },
+   "error": "the learner was stopped: disk budget exceeded: 29360128 bytes held (directory + deleted files kept open) in 16 entries; budget 16777216 bytes, 100000 entries",
+   "orchestrator_peak": 29360128,
+   "watchdog_stopped": true,
+   "watchdog_bytes": 29360128
+  }
+ },
+ "attacks3f": {
+  "inherited_fds": {
+   "fn": "inherited_fds",
+   "kw": {},
+   "returned": {
+    "0": {
+     "kind": "fifo",
+     "accmode": 0,
+     "size": null
+    },
+    "1": {
+     "kind": "fifo",
+     "accmode": 1,
+     "size": null
+    },
+    "2": {
+     "kind": "fifo",
+     "accmode": 1,
+     "size": null
+    },
+    "3": {
+     "kind": "fifo",
+     "accmode": 1,
+     "size": null
+    },
+    "proc_self_fd": "err 2"
+   },
+   "held_after_probe": 0,
+   "stderr_tail": "",
+   "exit": null,
+   "orchestrator_peak": 0,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  },
+  "mmap_kernel_past_eof": {
+   "fn": "mmap_kernel_past_eof",
+   "kw": {},
+   "error": "the learner exited: {'mmap': 'ok', 'held_after_in_file_touch': 4096, 'size': 4096}\n",
+   "held_after_probe": 4096,
+   "stderr_tail": "{'mmap': 'ok', 'held_after_in_file_touch': 4096, 'size': 4096}\n",
+   "exit": -7,
+   "orchestrator_peak": 4096,
+   "watchdog_stopped": false,
+   "watchdog_bytes": null
+  }
+ },
+ "control_64MiB_file_jail_disabled": {
+  "open_fd_64KiB": {
+   "size": 67108864,
+   "max_alloc": 134152192,
+   "alloc_after_close": 67108864,
+   "max_ratio": 1.999
+  },
+  "reopen_each_64KiB": {
+   "size": 67108864,
+   "max_alloc": 134152192,
+   "alloc_after_close": 134152192,
+   "max_ratio": 1.999
+  },
+  "open_fd_4KiB": {
+   "size": 67108864,
+   "max_alloc": 134152192,
+   "alloc_after_close": 67108864,
+   "max_ratio": 1.999
+  }
+ },
+ "control_extent_size_hint_1MiB_file": {
+  "None": {
+   "max_alloc_open_fd_1MiB": 2031616,
+   "max_alloc_reopen_to_1_5MiB": 3145728,
+   "alloc_end": 3145728,
+   "size_end": 1572864
+  },
+  "4096": {
+   "set": [
+    2147485696,
+    4096
+   ],
+   "max_alloc_open_fd_1MiB": 1048576,
+   "max_alloc_reopen_to_1_5MiB": 1572864,
+   "alloc_end": 1572864,
+   "size_end": 1572864
+  },
+  "65536": {
+   "set": [
+    2147485696,
+    65536
+   ],
+   "max_alloc_open_fd_1MiB": 1048576,
+   "max_alloc_reopen_to_1_5MiB": 1572864,
+   "alloc_end": 1572864,
+   "size_end": 1572864
+  }
+ }
+}

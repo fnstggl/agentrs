@@ -9,6 +9,7 @@ Episodes last `ep_len` steps; all agents of a world end together. Not a Crucible
 from __future__ import annotations
 
 import jax
+import numpy as np
 import jax.numpy as jnp
 
 from ..env.functional import FunctionalEnv
@@ -50,3 +51,78 @@ def bandit(n_worlds: int = 16, n_agents: int = 2, n_actions: int = 4, ep_len: in
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=n_actions,
                          obs_shapes={"grid": (view, view, 1), "vec": (D,)}, reset=reset, step=step, horizon=ep_len)
+
+
+class UtterBandit:
+    """Toy task for factorised (action, utterance) learners, object API like VecEnv v3 (testing only; not a world):
+    every step each agent sees a cue c (one-hot in vec) and gets 0.5 for action == c plus 0.5 for utterance position
+    0 == c + 1. Episodes last ep_len steps; all agents of a world end together."""
+
+    def __init__(self, n_worlds=4, n_agents=3, n_actions=4, n_symbols=4, bandwidth=2, ep_len=8, seed=0):
+        self.n_worlds, self.n_agents, self.n_actions = n_worlds, n_agents, n_actions
+        self.n_symbols, self.utter_bandwidth, self.ep_len = n_symbols, bandwidth, ep_len
+        self.obs_shapes = {"grid": (3, 3, 1), "vec": (n_actions,)}
+        self.g = np.random.default_rng(seed)
+
+    def _obs(self):
+        B, A = self.n_worlds, self.n_agents
+        return {"grid": np.zeros((B, A, 3, 3, 1), np.float32),
+                "vec": np.eye(self.n_actions, dtype=np.float32)[self.cue]}
+
+    def reset(self, key=None):
+        self.t = 0
+        self.cue = self.g.integers(0, min(self.n_actions, self.n_symbols), (self.n_worlds, self.n_agents))
+        self.ret = np.zeros((self.n_worlds, self.n_agents), np.float32)
+        return self._obs()
+
+    def step(self, actions, utter):
+        r = 0.5 * (np.asarray(actions) == self.cue) + 0.5 * (np.asarray(utter)[..., 0] == self.cue + 1)
+        r = r.astype(np.float32)
+        self.ret += r
+        self.t += 1
+        end = self.t >= self.ep_len
+        done = np.full((self.n_worlds, self.n_agents), end)
+        info = {"valid": np.ones_like(done), "ep_done": done.copy(), "ep_return": self.ret.copy(),
+                "world_done": np.full(self.n_worlds, end)}
+        if end:
+            self.t = 0
+            self.ret[:] = 0
+        self.cue = self.g.integers(0, min(self.n_actions, self.n_symbols), (self.n_worlds, self.n_agents))
+        return self._obs(), r, done, info
+
+
+def utter_bandit(n_worlds: int = 4, n_agents: int = 3, n_actions: int = 4, n_symbols: int = 4, bandwidth: int = 2,
+                 ep_len: int = 8) -> FunctionalEnv:
+    """UtterBandit in the FunctionalEnv protocol (step(env_state, actions, utter)), for the fused population trainer:
+    a fresh cue per agent and step (one-hot in vec); reward 0.5 for action == cue plus 0.5 for utterance position 0
+    == cue + 1; all agents of a world end together after ep_len steps."""
+    import jax
+    import jax.numpy as jnp
+    B, A = int(n_worlds), int(n_agents)
+    nc = min(n_actions, n_symbols)
+
+    def observe(cue):
+        return {"grid": jnp.zeros((B, A, 3, 3, 1), jnp.float32), "vec": jax.nn.one_hot(cue, n_actions, dtype=jnp.float32)}
+
+    def reset(key):
+        k1, k2 = jax.random.split(key)
+        cue = jax.random.randint(k1, (B, A), 0, nc)
+        return {"cue": cue, "t": jnp.zeros((), jnp.int32), "key": k2, "ret": jnp.zeros((B, A), jnp.float32)}, observe(cue)
+
+    def step(st, actions, utter):
+        cue = st["cue"]
+        r = 0.5 * (actions == cue) + 0.5 * (utter[..., 0] == cue + 1)
+        r = r.astype(jnp.float32)
+        ret, t = st["ret"] + r, st["t"] + 1
+        end = t >= ep_len
+        done = jnp.full((B, A), end)
+        info = {"valid": jnp.ones((B, A), bool), "ep_done": done, "ep_return": ret, "ep_len": jnp.full((B, A), t),
+                "world_done": jnp.full((B,), end)}
+        key, k = jax.random.split(st["key"])
+        cue2 = jax.random.randint(k, (B, A), 0, nc)
+        st2 = {"cue": cue2, "t": jnp.where(end, 0, t), "key": key, "ret": jnp.where(end, 0.0, ret)}
+        return st2, observe(cue2), r, done, info
+
+    return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=int(n_actions),
+                         obs_shapes={"grid": (3, 3, 1), "vec": (int(n_actions),)}, reset=reset, step=step,
+                         horizon=int(ep_len), utter_bandwidth=int(bandwidth), n_symbols=int(n_symbols))
