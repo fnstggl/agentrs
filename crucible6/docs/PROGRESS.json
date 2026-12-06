@@ -45,7 +45,7 @@
   {
    "id": "M1",
    "title": "Minimal learnable universe",
-   "status": "IN_PROGRESS",
+   "status": "IN_PROGRESS (engineering done; positive learning control not yet established)",
    "deliverables": [
     "gen + ref backend with exact invariants (E2)",
     "jaxb backend bit-equal to ref (E10 partial) + measured throughput",
@@ -99,23 +99,16 @@
     }
    ],
    "running": [
-    "L1-A training (to finish; re-scored by L1-A2)",
-    "L1-A2 corrected evaluator (c6/l1a2)",
-    "WS-N engineering evidence (c6/n)",
-    "EL RND learner + L1-B proposal (c6/el)",
-    "WS-A C5 baseline (c6/a-baseline)",
-    "B store bug fixes (c6/b)"
+    "EL: intake signal mode + training resume + pilots (L1-C candidate)"
    ],
    "experiments": [
     {
-     "id": "L1-A-ppo_rnn-viability-v1",
-     "registered": "95f6d522f",
-     "status": "RUNNING, marked COMPROMISED in the registry before any sealed result (decision moves to L1-A2)",
-     "runs": [
-      "/workspace/crucible6-runs/l1/L1A-reg-s012 (seeds 0-2, cores 24-39)",
-      "/workspace/crucible6-runs/l1/L1A-reg-s34 (seeds 3-4, cores 40-55)"
-     ],
-     "pilot_finding": "plain PPO collapses to WAIT at ent 0.01 (survival by inaction, energy acquired 0); ent 0.05 avoids collapse but energy gain vs random not separable in 1-seed pilot"
+     "id": "L1-A",
+     "status": "COMPROMISED (gameable metric, broken seal) - superseded"
+    },
+    {
+     "id": "L1-A2",
+     "status": "FAIL: net chem +0.012, survival 292.2 < WAIT 300 (sealed, evaluator-scored)"
     }
    ],
    "review_outcome": {
@@ -148,10 +141,9 @@
    "status": "IN_PROGRESS",
    "contract": "INTERFACE_CONTRACTS_v2.md (D6-16, rulings L1-L15)",
    "running": [
-    "CD: apply schema patch + v2 observe (one-time grant)",
-    "M: jaxb v2 + chunk fix",
-    "D2: law-expression language",
-    "F: artifact tracker + removal probe"
+    "CD: generator calibration for E5g (construction-capable generated worlds) then law integration into gen/ref",
+    "N: E6/v2 procedure (runs after law integration)",
+    "M: v2 performance (PUSH flood) - not yet assigned"
    ],
    "merged": [
     {
@@ -160,8 +152,34 @@
      "what": "contract v2 in gen+ref, VM ref-only, Track D constructions reproduce prototypes",
      "lead_verification": "275 passed at merge; independent v2 spot check ok"
     }
+   ],
+   "done": [
+    "contract v2 + rulings L1-L16",
+    "gen/ref v2 (CD) incl. VM ref-only",
+    "jaxb v2 bit-equal to ref v2 (M)",
+    "schema patch + v2 observe + v2 canon (CD)",
+    "law-expression language v2.1 (D2): E6 measurement 0.895 vs 0.000",
+    "artifact system: tracker, removal probe, placebo-distribution verdict (F)",
+    "E3/E4/E5 PASSED on designed worlds (Track D)"
+   ],
+   "open": [
+    "E5g: generated worlds afford construction in ~15% upper bound (inert immobile structural material scarce)",
+    "L5 (learned invention) blocked until a positive learning control exists (L1) and E5g is met",
+    "jaxb v2 0.08-0.41x v1 throughput"
    ]
   }
  ],
- "interrupted_workstreams": []
+ "interrupted_workstreams": [],
+ "acceptance_snapshot": {
+  "E1": "PASSED (v1)",
+  "E2": "PASSED (v1)",
+  "E3": "PASSED (Track D, designed)",
+  "E4": "PASSED (Track D, designed)",
+  "E5": "PASSED (E5/v4, Track D, designed, not blind)",
+  "E6": "FAILED v1; E6/v2 registered (law conditions)",
+  "E10": "IN_PROGRESS (micro ref==jaxb only)",
+  "E12": "IN_PROGRESS (kernel runs only)",
+  "L1": "IN_PROGRESS (L1-A2 FAILED on sealed set; intake-signal pilots next)",
+  "others": "NOT_STARTED"
+ }
 }
