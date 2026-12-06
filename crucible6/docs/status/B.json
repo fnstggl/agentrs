@@ -1,0 +1,150 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "B",
+ "scope": "universe kernel persistence layer (crucible6.kernel): canonical serialisation, content-addressed run store, checkpoint/restore, action-log replay with verification, counterfactual forks, trace levels, learner-state checkpoints, crash-safe resume",
+ "branch": "c6/b",
+ "updated": "2026-12-06",
+ "code_commit": "c6fc6ec37 (kernel code and tests; status file and one extra E12 crash case at 9c0261e49)",
+ "contract_version": "INTERFACE_CONTRACTS v1.1 section 4 (section 4 unchanged from v1); merged c6/cd at cf2fd60e3 (gen + ref, contract v1.1)",
+ "implemented": {
+  "kernel.canon": "C6S1 format: magic 'C6S1', u32 schema version, u32 field count, per field in schema order u16 name, u8 dtype name, u8 ndim + u64 dims, u64 nbytes, little-endian C-order bytes. serialize/deserialize, state_hash/state_digest/params_hash (sha256 of the canonical bytes), state/params schemas (params R and S read from the params' own shapes, per v1.1 canonical unpadded params). Refuses unknown schema versions, bad magic, unknown dtypes, truncated/trailing bytes, missing/extra fields, wrong dtype or shape (no silent casts; Python ints accepted for 0-d fields when in range). Representation independent (byte order, memory layout). Golden hash pinned in tests.",
+  "kernel.store.RunStore(root)": "store root with shared blobs/ and runs/<run_id>/ (one directory per run). init(cfg, seed, params, meta, trace_level) writes params blob + manifest.json (format, run_id, schema_version, cfg + exact cfg_json, seed, spec_hash, params_hash, state/params layouts, trace level, parent, code commit + dirty flag, created_at, host versions, meta). checkpoint(state, learner_state) -> state sha: blobs/<sha>.c6s (deduplicated across checkpoints, runs and forks) + blobs/<sha>.lrn learner blob with its own hash, one joint record checkpoints/<tick>.json; the state must be the run's head (checkpoints lie on segment boundaries). load(sha) / load_learner(sha) hash-verify. append(tick0, actions[T,A], events, tick_hashes, end_state_hash, summary, trace_level) writes one segment: actions .npy (always), per-tick events as a C6S1 blob (trace >= 2), uint8[T,32] per-tick state digests (trace 3), and a chunk record written last as the commit, holding file checksums, the per-chunk summary (trace >= 1: sums of every event field), the end-of-chunk state hash and prev = sha256 of the previous record (hash chain anchored at the run's start state). history_digest = last record sha (identity of the whole recorded history). replay(from_sha, to_tick, step_fn=None, backend='ref', verify=True) re-executes recorded actions across the fork lineage, verifying every recorded checkpoint hash, chunk-end hash and summary, and per tick the events (trace 2) and state hash (trace 3); raises ReplayDivergence(tick, kind, last_verified_tick). verify() replays a whole lineage. fork(sha, branch) -> child run whose manifest references (parent run, sha, tick); history below the fork tick is read from ancestors, no blob or log copied (O(1)). resume() -> (state, tick, sha, learner_state) at the last joint checkpoint covered by the committed log; later chunks, uncommitted payloads and temp files are moved to abandoned/<n>/; resume(replay_tail=True) instead re-executes and verifies the committed tail. Atomic writes (temp + fsync + rename + dir fsync with durable=True); exclusive flock per written run (released on SIGKILL).",
+  "kernel.runner.run": "run(cfg, seed, policy_fn, n_ticks, store, checkpoint_every, trace_level, step_fn, *, backend, params, state0, chunk_ticks=64, save_learner, load_learner, on_step, meta): initialises a fresh run (gen.generate_admitted unless params/state0 given; seed_used/tries recorded in meta) or resumes an existing one and restores the learner; segment boundaries are absolute (tick % chunk_ticks, checkpoint ticks, final tick) so a re-invoked run writes byte-identical chunks; checkpoints at tick % checkpoint_every == 0 and at the end with save_learner() bytes; wall time only in runner.jsonl metadata. Returns RunResult(run_id, state, tick, sha, ticks_run, resumed_from, wall_s, history_digest).",
+  "kernel.store.resolve_step": "'ref' -> crucible6.ref.step; 'jaxb' -> adapter padding params to the jaxb layout once and truncating padded rx_* event counts back to canonical R (validated out of tree against c6/m@fd8f8ac46, see observations)",
+  "kernel.testing": "dummy world/step (pure, integer, action-sensitive) used by tests before ref existed; hash_policy (stateless) and CounterLearner (stateful, save/load) policies",
+  "kernel.bench": "python -m crucible6.kernel.bench: checkpoint size/time, load time, raw ref step, recording and replay throughput per trace level, kernel-only cost via a lookup step, storage bytes per tick, fork and resume times"
+ },
+ "tests": {
+  "files": [
+   "tests/test_kernel_canon.py (13)",
+   "tests/test_kernel_store.py (19)",
+   "tests/test_kernel_resume.py (7)",
+   "tests/test_kernel_ref.py (11, 1 skipped until jaxb is merged)"
+  ],
+  "result": "49 passed, 1 skipped (kernel); full crucible6 suite on c6/b after merging c6/cd: 121 passed",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py",
+  "evidence": {
+   "round_trip": "every allowed dtype (bool, int8..uint64, float32/64) x shapes (), (5,), (2,3,4), (0,), (3,0,2); extreme integer values; world state and params (incl. R below budget)",
+   "hash_stability": "two fresh subprocesses (PYTHONHASHSEED=random) give the in-process state and params hashes; golden state hash pinned",
+   "replay_bit_for_bit": "dummy world at trace 0-3 and generated admitted worlds (default 32x32/4 agents seeds 7 and 21; 16x16/6 agents/8 species/12 reactions seed 3) with ref: replay to arbitrary ticks equals the in-memory trajectory on every field and dtype; recorded events and per-tick hashes equal ref's",
+   "divergence_detection": "a consistently forged action at tick 137 (payload checksum and hash chain rewritten) is reported at tick 138 kind tick_hash at trace 3 (exact), tick 138 kind events at trace 2, the chunk end 160 at trace 1, checkpoint 200 at trace 0; same exact-tick result on real worlds; a backend that differs at one tick is caught at that tick; raw tampering of log files, blobs or records -> LogCorrupt without replay",
+   "fork_independence": "child forked at tick 100 with a different policy diverges; parent files unchanged and parent still verifies and continues to tick 300 after the fork; child verifies across the lineage (parent ticks 0-100 + own log); fork of a fork at an ancestor checkpoint; no blob copied",
+   "E12_resume_after_crash": "job process SIGKILLed mid-tick, between a chunk's payload and its record, between a chunk commit and the checkpoint, between checkpoint blobs and record, right after a checkpoint, externally at a random moment, and 5 times in a row (incl. before the first checkpoint); re-invoking the same command reaches the uninterrupted final state hash and history digest, writes byte-identical log and checkpoint directories, and the resumed run verifies end to end (trace 3). Also on the default generated world with ref (kill at tick 101, resume from 80). Durable writes, stateful learner checkpointed beside the world.",
+   "no_metadata_in_hashed_records": "two identical runs produce byte-identical blobs, chunk records and checkpoint records"
+  }
+ },
+ "measurements": {
+  "host_note": "shared host, load average ~70 on the 88 allowed cores: wall-clock throughput varies up to ~2x between runs; CPU time and the kernel-only measurement are the stable numbers",
+  "raw_file": "/workspace/crucible6-runs/kernel-bench-20261206T033043/bench.json (code 147e82285, clean); earlier runs in /workspace/crucible6-runs/kernel-bench-*",
+  "world": "default WorldConfig (32x32, 4 agents, 6 species, R=4 drawn), seed 7, random hash policy, 3000 ticks, chunk 64, checkpoint every 500",
+  "checkpoint": {
+   "state_bytes": 33803,
+   "zlib1_bytes_if_compressed": 1198,
+   "params_bytes": 5305,
+   "write_ms_durable": 1.0,
+   "write_ms_no_fsync": 0.43,
+   "load_ms_verified": 0.47,
+   "serialize_us": 17,
+   "state_hash_us": 53,
+   "deserialize_us": 306
+  },
+  "ref_step_us_per_tick": "730-1120 across runs (all agents dead by the end of the 3000 ticks under the random policy)",
+  "kernel_only_cpu_us_per_tick_excl_policy": {
+   "bench_json": {
+    "trace0": 25.4,
+    "trace1": 103.9,
+    "trace2": 127.8,
+    "trace3": 226.6
+   },
+   "ad_hoc_repeat": {
+    "trace0": 25,
+    "trace1": 39,
+    "trace3": 147
+   },
+   "note": "lookup step serving a precomputed trajectory; the ad hoc repeat also used a precomputed action table (not saved to a file). The spread is host noise; in every run the kernel cost is well below the ref step (730-1120 us/tick)."
+  },
+  "log_bytes_per_tick": {
+   "trace0": 24.1,
+   "trace1": 27.9,
+   "trace2": 155.9,
+   "trace3": 192.4,
+   "checkpoint_blob_bytes_per_tick_at_every_500": 67.6
+  },
+  "replay_verified_ticks_per_s_ref": "1000-1500 (verification adds <= ~150 us/tick at trace 3, ~7 us at trace 0)",
+  "fork_ms": "5-20 (dominated by the code-commit lookup on first use)",
+  "resume_ms": "9-23",
+  "final_state_hash_equal_across_trace_levels": true
+ },
+ "contract_issues": [
+  {
+   "id": "B1",
+   "severity": "low",
+   "section": "4 RunStore(root)",
+   "issue": "'one directory per run' and 'fork without copying' need blobs shared between runs.",
+   "reading_taken": "root is a store directory: blobs/ shared by all runs, runs/<run_id>/ per run; RunStore(root, run_id) binds to a run.",
+   "status": "OPEN (documentation)"
+  },
+  {
+   "id": "B2",
+   "severity": "low",
+   "section": "4 append",
+   "issue": "append(tick0, actions, events_summary) cannot support trace 2 (per-tick events) or trace 3 (per-tick state hashes) with a summary alone.",
+   "reading_taken": "append(tick0, actions, events=None, *, tick_hashes, end_state_hash, summary, trace_level): events are per-tick (list or stacked); the trace-1 summary is computed from them unless given; trace 3 takes one state digest per tick; an end-of-chunk state hash is recorded at trace >= 1.",
+   "status": "OPEN (documentation)"
+  },
+  {
+   "id": "B3",
+   "severity": "low",
+   "section": "4 replay",
+   "issue": "replay(from_sha, to_tick, backend) has no way to inject a step function (tests, cross-backend checks).",
+   "reading_taken": "replay(from_sha, to_tick=None, step_fn=None, backend='ref', *, verify=True).",
+   "status": "OPEN (documentation)"
+  },
+  {
+   "id": "B4",
+   "severity": "medium",
+   "section": "4 checkpoint",
+   "issue": "The contract does not say which state a checkpoint may record.",
+   "reading_taken": "a checkpoint must be the run's head state (state.tick == end of the committed log), so checkpoints lie on segment boundaries and resume() can truncate exactly; the runner flushes the segment before checkpointing.",
+   "status": "OPEN (please confirm)"
+  },
+  {
+   "id": "B5",
+   "severity": "low",
+   "section": "config.py",
+   "issue": "WorldConfig has to_json but no inverse; replay and manifests need cfg from JSON.",
+   "reading_taken": "kernel.store.config_from_json reconstructs WorldConfig (lists -> tuples) and verifies the JSON round-trips exactly; suggest moving it to config.py.",
+   "status": "OPEN"
+  },
+  {
+   "id": "B6",
+   "severity": "low",
+   "section": "2 generate_admitted / config.spec_hash",
+   "issue": "generate_admitted walks seeds, so params['seed'] (seed_used) may differ from the requested seed that spec_hash(cfg, seed) uses.",
+   "reading_taken": "manifest 'seed' and spec_hash use the requested seed (the walk is deterministic); meta.generator records seed_used, tries and rejections.",
+   "status": "OPEN (please confirm)"
+  },
+  {
+   "id": "B7",
+   "severity": "info",
+   "section": "4 trace levels",
+   "issue": "Contract v1 trace levels are per run; nothing says whether they may change.",
+   "reading_taken": "the level is recorded per chunk (default from the manifest), so it may change at segment boundaries; replay verifies what each chunk holds.",
+   "status": "OPEN (documentation)"
+  }
+ ],
+ "observations": [
+  "Cross-backend replay through the kernel, run out of tree with c6/m@fd8f8ac46's jaxb on a ref-recorded default world (seed 7, hash policy 1): every tick is bit-equal up to tick 111, then the state at tick 112 differs only in agent_last_denergy of an agent dying during tick 111 (ref -2, jaxb 0). This is contract v1.1 C4, which ref implements (b1951b905) and that jaxb commit does not yet. tests/test_kernel_ref.py::test_cross_backend_replay_jaxb will check it once jaxb is merged."
+ ],
+ "known_limitations": [
+  "One world per run: no batched recorder yet for vmapped jaxb worlds (B worlds x K ticks per segment write) and no device-side digests; per-tick hashing is host sha256 of the full canonical state (~53 us at 32x32), not a chunk Merkle tree.",
+  "Checkpoint blobs are stored uncompressed (zlib would shrink the default state ~28x); no garbage collection of unreferenced blobs (orphans from crashes are harmless, content-addressed).",
+  "Machine interruption is covered by fsync + rename ordering, but only process kills (SIGKILL) were tested, not power loss.",
+  "resume() returns the last joint checkpoint; work after it is redone (deterministic, byte-identical). With learner state there is no finer resume point by design.",
+  "Learner blobs are opaque bytes; the kernel does not validate their format (learn owns save/load)."
+ ],
+ "reproduce": [
+  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py",
+  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m crucible6.kernel.bench --ticks 3000"
+ ]
+}
