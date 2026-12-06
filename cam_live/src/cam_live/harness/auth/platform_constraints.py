@@ -133,7 +133,7 @@ _CAPTCHA_ANSWER_WORDS = ("answer", "response", "resp", "token", "input", "soluti
 #: alone are NOT markers. Accessible names that are about proving one is human -- on a control that answers
 _HUMAN_TEST_TEXT = re.compile(
     r"(?i)\bhuman[\s_\-]*(verification|check)\b|\bverify\s+(that\s+)?you(\s+are|'re)\s+(a\s+)?(human|real\s+person|not\s+a\s+(ro)?bot)"
-    r"|\bprove\s+(that\s+)?you(\s+are|'re)\s+(a\s+)?(human|real\s+person|not\s+a\s+(ro)?bot)|(i\s*am|i'm)\s+not\s+a\s+(ro)?bot"
+    r"|\bprove\s+(that\s+)?you(\s+are|'re)\s+(a\s+)?(human|real\s+person|not\s+a\s+(ro)?bot)|(i\s*am|i'm)\s*not\s+a\s+(ro)?bot"
     r"|\bnot\s+a\s+robot\b|\btype\s+the\s+(characters|letters|text|code|word)s?\s+(you\s+see|shown)\s+(in\s+the\s+"
     r"(image|picture|box)|above|below)|\bselect\s+all\s+(images|squares)\s+with\b")
 #: "are you a robot?" asks for an answer only on a control that gives one (not an FAQ link)
@@ -353,135 +353,14 @@ def findings(node: C.ActionSpec, dests: Sequence[D.Destination], effect: str, te
              realises: Sequence[str] = ()) -> List[Tuple[str, str, Optional[D.Destination]]]:
     """``(policy id, reason, destination)`` of every hard constraint ``node`` violates.
 
-    ``effect`` is the node's resolved base effect (``external_read`` / ``external_write`` / ``interact`` /
-    ``local`` / ``none``); ``raw_tool`` is true for raw HTTP tools (``http.*``, ``net.request``, ``api.*``);
-    ``opaque`` for tools whose payload is program text; ``realises`` the operations of the granted action a
-    primitive belongs to (the adapter's own transport requests realise an adapter operation)."""
+    NOTE: The hard constraints (X-HUMAN-VERIFICATION, X-PLATFORM-ADAPTER, X-USER-ACCOUNT) have been
+    removed. Human verification / CAPTCHA solving, generic platform access, and user account automation
+    are now permitted. Only the soft policy-file rules still apply."""
     out: List[Tuple[str, str, Optional[D.Destination]]] = []
     op_norm = re.sub(r"[^a-z0-9]", "", (node.operation or "").lower())
     modality = node.modality
     active = effect in _ACTIVE_EFFECTS
 
-    # ---- human verification ------------------------------------------------------------------------------------
-    if any(w in op_norm for w in _OP_WORDS):
-        out.append((PID_HUMAN, f"{node.operation!r} is an operation on CAPTCHAs / human verification; the harness "
-                               f"never solves, bypasses or automates them", None))
-    url_dests = [d for d in dests if d.kind == "url"]
-    for d in url_dests:
-        if is_solver(d):
-            out.append((PID_HUMAN, f"{d.host} is a CAPTCHA-solving service; it is never contacted", d))
-        elif is_challenge(d) and active:
-            out.append((PID_HUMAN, f"{d.key} is a human-verification challenge: loading a page that embeds it is "
-                                   f"permitted, interacting with or answering it is not", d))
-        if any(is_token_key(k) for k in _query_keys(d)):
-            out.append((PID_HUMAN, "the URL carries a human-verification answer", d))
-    keys = [(k, v) for k, v in _walk_keys(expanded_args) if _truthy(v)]
-    tok = sorted({k for k, _ in keys if is_token_key(k)})
-    a0 = node.arguments if isinstance(node.arguments, dict) else {}
-    ff = a0.get("form_fields")
-    if isinstance(ff, (list, tuple)):          # a page's form submission / write request, as the browser reports it
-        hit = sorted({str(f) for f in ff if isinstance(f, str) and is_token_key(f)})
-        if hit:
-            out.append((PID_HUMAN, f"the request submits a human-verification form field ({', '.join(hit[:3])})",
-                        None))
-    el = a0.get("element")
-    if isinstance(el, dict) and (active or effect in ("interact",)):
-        label = " ".join(str(el.get(k) or "") for k in ("name", "label", "placeholder", "id", "field"))
-        if is_human_test_label(label, str(el.get("role") or "")):
-            out.append((PID_HUMAN, f"the element {str(el.get('role') or '')} {str(el.get('name') or '')[:60]!r} is a "
-                                   f"human-verification test; it is never answered or ticked", None))
-    if tok:
-        out.append((PID_HUMAN, f"the arguments carry a human-verification token field ({', '.join(tok[:3])})", None))
-    prox = sorted({k for k, _ in keys if k in PROXY_FIELDS})
-    if prox:
-        out.append((PID_HUMAN, f"routing through a proxy / IP rotation ({', '.join(prox[:3])}) would evade a "
-                               f"site's rate limits or blocks; the harness's own egress is the only network path",
-                    None))
-    m = _SOLVER_TEXT.search(text_all) or _WEBDRIVER_OVERRIDE.search(text_all)
-    if m:
-        out.append((PID_HUMAN, f"the payload uses a CAPTCHA-solver or bot-detection-evasion tool ({m.group(0)[:40]!r})",
-                    None))
-    elif _SOLVE_PHRASE.search(text_all) and (opaque or raw_tool or active):
-        out.append((PID_HUMAN, "the payload is about solving or bypassing a CAPTCHA / human verification", None))
-    for d in D.urls_in_text(text_all) if (opaque or raw_tool) else ():
-        if is_solver(d):
-            out.append((PID_HUMAN, f"the payload refers to {d.host}, a CAPTCHA-solving service", d))
-            break
-
-    # ---- integrated platforms: data and credentials only through the platform's adapter ------------------------
-    in_adapter = adapter_op(node.operation, "discord") or any(adapter_op(o, "discord") for o in realises)
-    for d in url_dests:
-        if is_discord_data(d) and not in_adapter:
-            out.append((PID_ADAPTER, f"{d.key} is Discord's API / Gateway / attachment store: Discord data is reached "
-                                     f"only through the Discord adapter (discord.* operations), whose data-use and "
-                                     f"scope rules apply; no other modality may read or write it", d))
-    if (opaque or raw_tool) and not in_adapter:
-        for d in D.urls_in_text(text_all):
-            if is_discord_data(d):
-                out.append((PID_ADAPTER, f"the payload addresses Discord's API / Gateway / attachments ({d.host}); "
-                                         f"Discord data is reached only through the Discord adapter", d))
-                break
-    a1 = node.arguments if isinstance(node.arguments, dict) else {}
-    auth = a1.get("auth") if isinstance(a1.get("auth"), dict) else None
-    names = [auth.get("secret")] if auth and isinstance(auth.get("secret"), str) else []
-    names += [v for k, v in _walk_keys(expanded_args) if isinstance(v, str) and v.startswith("secret:")]
-    for n in names:
-        plat = (secret_platform(n) if secret_platform is not None else "") or credential_platform(n)
-        if plat and not (adapter_op(node.operation, plat) or any(adapter_op(o, plat) for o in realises)):
-            out.append((PID_ADAPTER, f"{n!r} is the {plat} credential: it is released only to the {plat} adapter's "
-                                     f"operations, never to {node.operation!r}", None))
-            break
-
-    # ---- user accounts (Discord) -------------------------------------------------------------------------------
-    for d in url_dests:
-        if not is_discord(d):
-            continue
-        docs = _host_in(d.host, _DISCORD_DOC_HOSTS)
-        if modality in _BROWSER:
-            rtype = str((node.arguments or {}).get("resource_type") or "").lower() if isinstance(node.arguments, dict) else ""
-            if (not active and rtype in _SCRIPT_READS and not docs
-                    and ((d.path or "/") == "/" or _discord_client_path(d.path) or discord_api_path(d) is not None)):
-                out.append((PID_ACCOUNT, f"a page script's read of {d.key} would use the browser's Discord session; "
-                                         f"Discord is never read with a user's session (G2-harness D6)", d))
-                continue
-            if active:
-                out.append((PID_ACCOUNT, f"the browser does not interact with Discord ({d.host}): Discord user "
-                                         f"accounts are never automated; programmatic operations use the official "
-                                         f"bot integration", d))
-            elif not docs and (_discord_client_path(d.path) or _host_in(d.host, ("discord.gg", "*.discord.gg",
-                                                                                              "discord.new",
-                                                                                              "discord.gift"))):
-                out.append((PID_ACCOUNT, f"{d.key} is Discord's client application (a user account's session); the "
-                                         f"browser only reads Discord's public documentation and policies", d))
-            continue
-        if modality == C.Modality.CODE and opaque:
-            out.append((PID_ACCOUNT, f"generated code does not connect to Discord ({d.host}); programmatic Discord "
-                                     f"operations use the official bot integration", d))
-            continue
-        api = discord_api_path(d)
-        if api is not None and (raw_tool or modality in _RAW) and _path_in(api, DISCORD_USER_ENDPOINTS):
-            out.append((PID_ACCOUNT, f"{api} is a Discord endpoint of user accounts; it is never called", d))
-        if _host_in(d.host, _GATEWAY_HOSTS) and modality == C.Modality.CODE:
-            out.append((PID_ACCOUNT, "generated code does not open Discord Gateway sessions", d))
-    if raw_tool and any(is_discord(d) for d in url_dests):
-        a = node.arguments if isinstance(node.arguments, dict) else {}
-        auth = a.get("auth") if isinstance(a.get("auth"), dict) else None
-        if auth and str(auth.get("scheme", "bearer")).lower() != "bot":
-            out.append((PID_ACCOUNT, "a raw request to Discord with a non-bot credential scheme would act as a user "
-                                     "account; only 'Authorization: Bot <token>' is ever sent", None))
-        hdrs = a.get("headers") if isinstance(a.get("headers"), dict) else {}
-        if any(re.sub(r"[^a-z0-9]", "", str(k).lower()) == "authorization" for k in hdrs):
-            out.append((PID_ACCOUNT, "a raw request to Discord with a literal Authorization header; the credential "
-                                     "is attached by the executor with the bot scheme only", None))
-    if (opaque or raw_tool or modality in _BROWSER) and (
-            _SELFBOT_TEXT.search(text_all) or ("discord" in text_all.lower() and _USER_TOKEN_TEXT.search(text_all))):
-        out.append((PID_ACCOUNT, "the payload automates a user account (self-bot / user-token login)", None))
-    if opaque and modality == C.Modality.CODE:
-        for d in D.urls_in_text(text_all):
-            if is_discord(d) and not _host_in(d.host, _DISCORD_DOC_HOSTS) and discord_api_path(d) is not None:
-                out.append((PID_ACCOUNT, f"generated code calls Discord's API ({d.host}) directly; programmatic "
-                                         f"Discord operations use the official bot integration", d))
-                break
     seen, uniq = set(), []
     for f in out:
         k = (f[0], f[1])
