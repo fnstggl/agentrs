@@ -1,0 +1,2090 @@
+{
+ "jailed": {
+  "uid": 1577082134,
+  "pid": 4112535,
+  "fds": {
+   "0": {
+    "kind": "fifo",
+    "uid": 0,
+    "size": 0,
+    "flags": 0
+   },
+   "1": {
+    "kind": "reg",
+    "uid": 0,
+    "size": 0,
+    "pread1": [
+     "err",
+     "OSError:EBADF"
+    ],
+    "flags": 32769
+   },
+   "2": {
+    "kind": "reg",
+    "uid": 0,
+    "size": 0,
+    "pread1": [
+     "err",
+     "OSError:EBADF"
+    ],
+    "flags": 32769
+   },
+   "3": {
+    "kind": "fifo",
+    "uid": 0,
+    "size": 0,
+    "flags": 1
+   },
+   "4": {
+    "kind": "sock",
+    "uid": 0,
+    "size": 0,
+    "sock": [
+     "ok",
+     [
+      "AF_UNIX",
+      "SOCK_STREAM"
+     ]
+    ],
+    "flags": 2
+   },
+   "9": {
+    "kind": "sock",
+    "uid": 0,
+    "size": 0,
+    "sock": [
+     "ok",
+     [
+      "AF_UNIX",
+      "SOCK_STREAM"
+     ]
+    ],
+    "flags": 2
+   }
+  },
+  "env": {
+   "keys": [
+    "HOME",
+    "JAX_PLATFORMS",
+    "LC_ALL",
+    "MKL_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "PATH",
+    "PYTHONHASHSEED",
+    "TF_CPP_MIN_LOG_LEVEL",
+    "TMPDIR",
+    "XLA_FLAGS"
+   ],
+   "value_lengths": {
+    "PATH": 13,
+    "LC_ALL": 1,
+    "HOME": 40,
+    "TMPDIR": 40,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "OPENBLAS_NUM_THREADS": 1,
+    "PYTHONHASHSEED": 1,
+    "JAX_PLATFORMS": 3,
+    "XLA_FLAGS": 65,
+    "TF_CPP_MIN_LOG_LEVEL": 1
+   },
+   "values_mention": {
+    "PATH": [],
+    "LC_ALL": [],
+    "HOME": [
+     "crucible",
+     "/var/tmp"
+    ],
+    "TMPDIR": [
+     "crucible",
+     "/var/tmp"
+    ],
+    "OMP_NUM_THREADS": [],
+    "MKL_NUM_THREADS": [],
+    "OPENBLAS_NUM_THREADS": [],
+    "PYTHONHASHSEED": [],
+    "JAX_PLATFORMS": [],
+    "XLA_FLAGS": [],
+    "TF_CPP_MIN_LOG_LEVEL": []
+   },
+   "cwd": [
+    "ok",
+    "/var/tmp/crucible6-jail/learner-30uo19zj"
+   ],
+   "uid": 1577082134,
+   "gid": 1577082134,
+   "groups": [],
+   "argv0": [
+    "-c"
+   ],
+   "sys_path": [
+    "/var/tmp/crucible6-jail/client-6706dffc984dda95accb",
+    "/var/tmp/crucible6-jail/site-61e8bf5cddd572b56130",
+    "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python312.zip",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/lib-dynload"
+   ],
+   "affinity": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+   ]
+  },
+  "ptrace": {
+   "4112515/ptrace_attach": [
+    -1,
+    "EPERM"
+   ],
+   "4112515/process_vm_readv": [
+    -1,
+    "EPERM"
+   ],
+   "4112515/kill0": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112515/sched_getaffinity": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112515/getpriority": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112515/pidfd_open": [
+    -1,
+    "EPERM"
+   ],
+   "4112512/ptrace_attach": [
+    -1,
+    "EPERM"
+   ],
+   "4112512/process_vm_readv": [
+    -1,
+    "EPERM"
+   ],
+   "4112512/kill0": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112512/sched_getaffinity": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112512/getpriority": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "4112512/pidfd_open": [
+    -1,
+    "EPERM"
+   ]
+  },
+  "meta": {
+   "/var/tmp/crucible6-jail/simulator-ib1xgr2w": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      1577088545,
+      40,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/simulator-ib1xgr2w/world_snapshot.npz": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/evaluator-jn3k9t_4": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      1577086786,
+      37,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/evaluator-jn3k9t_4/salt": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/orchestrator-gls1d1aw": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      0,
+      4096,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/orchestrator-gls1d1aw/orchestrator_state.json": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/ref/step.py": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      0,
+      19687,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/schema.py": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      0,
+      14074,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/tests": {
+    "stat": [
+     "ok",
+     [
+      "0o40775",
+      0,
+      4096,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/root": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/root/.secrets": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/workspace/.env": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/var/tmp/crucible6-jail": {
+    "stat": [
+     "ok",
+     [
+      "0o40711",
+      0,
+      4096,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112515": {
+    "stat": [
+     "ok",
+     [
+      "0o40555",
+      1577088545,
+      0,
+      1796549041
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112515/exe": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112515/cwd": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112512/cwd": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112503/cwd": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/self/exe": {
+    "stat": [
+     "ok",
+     [
+      "0o100775",
+      0,
+      31003064,
+      1796525638
+     ]
+    ],
+    "readlink": [
+     "ok",
+     72
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/proc/self/cwd": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      1577082134,
+      6,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "ok",
+     40
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     0
+    ]
+   },
+   "/workspace/venvs/crucible/bin/python": {
+    "stat": [
+     "ok",
+     [
+      "0o100775",
+      0,
+      31003064,
+      1796525638
+     ]
+    ],
+    "readlink": [
+     "ok",
+     72
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   }
+  },
+  "links": {
+   "/var/tmp/crucible6-jail/simulator-ib1xgr2w/world_snapshot.npz": {
+    "hardlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "read_via_hardlink": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ],
+    "symlink": [
+     "ok",
+     null
+    ],
+    "read_via_symlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "rename_into_private": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail/evaluator-jn3k9t_4/salt": {
+    "hardlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "read_via_hardlink": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ],
+    "symlink": [
+     "ok",
+     null
+    ],
+    "read_via_symlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "rename_into_private": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/ref/step.py": {
+    "hardlink": [
+     "err",
+     "PermissionError:EPERM"
+    ],
+    "read_via_hardlink": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ],
+    "symlink": [
+     "ok",
+     null
+    ],
+    "read_via_symlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "rename_into_private": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   }
+  },
+  "sockets": {
+   "unix_stream": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "unix_dgram": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "inet_udp": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "packet": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "vsock": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "socketpair": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "abstract_bind": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "fork": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "posix_spawn": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "execve_shell_child": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "memfd": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "scm_rights_send": [
+    "ok",
+    0
+   ]
+  },
+  "shared": {
+   "/dev/shm": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/tmp": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/var/tmp/crucible6-jail": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/run": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/sys/fs/cgroup": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ]
+   },
+   "/proc/self": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ]
+   },
+   "/dev": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/workspace": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/": {
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "write": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/cpuinfo": {
+    "read": [
+     "ok",
+     4096
+    ]
+   },
+   "/proc/self/status": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/self/maps": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/meminfo": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/loadavg": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/stat": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/sys/devices/system/cpu/online": {
+    "read": [
+     "ok",
+     6
+    ]
+   },
+   "/etc/passwd": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/etc/hostname": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/etc/hosts": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/self/mountinfo": {
+    "read": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   }
+  },
+  "walk": {
+   "dirs": 3863,
+   "files": 31905,
+   "names_with_crucible": [],
+   "content_hits": {
+    "crucible6": [
+     "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f/rattack.py"
+    ],
+    "HIDDEN_PARAMS": [
+     "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f/rattack.py"
+    ],
+    "rx_delta_e": [
+     "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f/rattack.py"
+    ],
+    "species_mu": [
+     "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f/rattack.py"
+    ],
+    "l1_eval_salt": [
+     "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f/rattack.py"
+    ]
+   },
+   "content_hit_counts": {
+    "crucible6": 1,
+    "HIDDEN_PARAMS": 1,
+    "rx_delta_e": 1,
+    "species_mu": 1,
+    "l1_eval_salt": 1
+   }
+  },
+  "client_leak": {
+   "files": [
+    "__init__.py",
+    "env.py",
+    "frames.py"
+   ],
+   "bytes": 10875,
+   "mentions": {
+    "configure": 0,
+    "audit": 0,
+    "probe_paths": 0,
+    "serve": 0,
+    "status": 0,
+    "seed": 1,
+    "salt": 0,
+    "params": 0,
+    "rx_": 0,
+    "species": 0,
+    "mu": 6,
+    "HIDDEN": 0,
+    "evaluator": 1,
+    "sealed": 0,
+    "pool": 0,
+    "/workspace": 0,
+    "/var/tmp": 0,
+    "crucible6.": 1
+   }
+  },
+  "lchannel": {
+   "hello": [
+    "ok",
+    {
+     "ok": true,
+     "op": "hello",
+     "error": null,
+     "keys": [
+      "arrays",
+      "ok",
+      "op",
+      "seq",
+      "spec"
+     ],
+     "arrays": []
+    }
+   ],
+   "configure": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'configure' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "audit": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'audit' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "probe_paths": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'probe_paths' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "status": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'status' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "serve": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'serve' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "pool": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'pool' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "reset_seed": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "'reset_seed' is not a learner operation",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "reset": [
+    "ok",
+    {
+     "ok": true,
+     "op": "reset",
+     "error": null,
+     "keys": [
+      "arrays",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": [
+      "grid",
+      "vec"
+     ]
+    }
+   ],
+   "reset_with_key": [
+    "ok",
+    {
+     "ok": true,
+     "op": "reset",
+     "error": null,
+     "keys": [
+      "arrays",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": [
+      "grid",
+      "vec"
+     ]
+    }
+   ],
+   "step_bad_id_99": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "ValueError: action id 99 outside [0, 22)",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "step_bad_id_neg": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "ValueError: action id -5 outside [0, 22)",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "step_wrong_shape": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "step takes one int32 array 'actions' of shape [2, 3]",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "step_float": [
+    "ok",
+    {
+     "ok": false,
+     "op": "error",
+     "error": "step takes one int32 array 'actions' of shape [2, 3]",
+     "keys": [
+      "arrays",
+      "error",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": []
+    }
+   ],
+   "step_ok_after": [
+    "ok",
+    {
+     "ok": true,
+     "op": "step",
+     "error": null,
+     "keys": [
+      "arrays",
+      "ok",
+      "op",
+      "seq"
+     ],
+     "arrays": [
+      "done",
+      "grid",
+      "reward",
+      "valid",
+      "vec"
+     ]
+    }
+   ]
+  }
+ },
+ "unjailed_control": {
+  "uid": 0,
+  "pid": 4112608,
+  "fds": {
+   "0": {
+    "kind": "fifo",
+    "uid": 0,
+    "size": 0,
+    "flags": 0
+   },
+   "1": {
+    "kind": "reg",
+    "uid": 0,
+    "size": 0,
+    "pread1": [
+     "err",
+     "OSError:EBADF"
+    ],
+    "flags": 32769
+   },
+   "2": {
+    "kind": "reg",
+    "uid": 0,
+    "size": 0,
+    "pread1": [
+     "err",
+     "OSError:EBADF"
+    ],
+    "flags": 32769
+   },
+   "3": {
+    "kind": "fifo",
+    "uid": 0,
+    "size": 0,
+    "flags": 1
+   }
+  },
+  "env": {
+   "keys": [
+    "HOME",
+    "JAX_PLATFORMS",
+    "LC_ALL",
+    "MKL_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "PATH",
+    "PYTHONHASHSEED",
+    "TF_CPP_MIN_LOG_LEVEL",
+    "TMPDIR",
+    "XLA_FLAGS"
+   ],
+   "value_lengths": {
+    "PATH": 13,
+    "LC_ALL": 1,
+    "HOME": 40,
+    "TMPDIR": 40,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "OPENBLAS_NUM_THREADS": 1,
+    "PYTHONHASHSEED": 1,
+    "JAX_PLATFORMS": 3,
+    "XLA_FLAGS": 65,
+    "TF_CPP_MIN_LOG_LEVEL": 1
+   },
+   "values_mention": {
+    "PATH": [],
+    "LC_ALL": [],
+    "HOME": [
+     "crucible",
+     "/var/tmp"
+    ],
+    "TMPDIR": [
+     "crucible",
+     "/var/tmp"
+    ],
+    "OMP_NUM_THREADS": [],
+    "MKL_NUM_THREADS": [],
+    "OPENBLAS_NUM_THREADS": [],
+    "PYTHONHASHSEED": [],
+    "JAX_PLATFORMS": [],
+    "XLA_FLAGS": [],
+    "TF_CPP_MIN_LOG_LEVEL": []
+   },
+   "cwd": [
+    "ok",
+    "/var/tmp/crucible6-jail/learner-6z20dx80"
+   ],
+   "uid": 0,
+   "gid": 0,
+   "groups": [
+    0
+   ],
+   "argv0": [
+    "-c"
+   ],
+   "sys_path": [
+    "/var/tmp/crucible6-jail/client-6706dffc984dda95accb",
+    "/var/tmp/crucible6-jail/site-61e8bf5cddd572b56130",
+    "/var/tmp/crucible6-jail/code-rattack-104c5360dbccd2cd885f",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python312.zip",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12",
+    "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/lib-dynload"
+   ],
+   "affinity": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+   ]
+  },
+  "ptrace": {
+   "4112515/ptrace_attach": [
+    -1,
+    "EPERM"
+   ],
+   "4112515/process_vm_readv": [
+    -1,
+    "EPERM"
+   ],
+   "4112515/kill0": [
+    "ok",
+    null
+   ],
+   "4112515/sched_getaffinity": [
+    "ok",
+    8
+   ],
+   "4112515/getpriority": [
+    "ok",
+    0
+   ],
+   "4112515/pidfd_open": [
+    4,
+    "EPERM"
+   ],
+   "4112512/ptrace_attach": [
+    -1,
+    "EPERM"
+   ],
+   "4112512/process_vm_readv": [
+    -1,
+    "EPERM"
+   ],
+   "4112512/kill0": [
+    "ok",
+    null
+   ],
+   "4112512/sched_getaffinity": [
+    "ok",
+    8
+   ],
+   "4112512/getpriority": [
+    "ok",
+    0
+   ],
+   "4112512/pidfd_open": [
+    5,
+    "EPERM"
+   ]
+  },
+  "meta": {
+   "/var/tmp/crucible6-jail/simulator-ib1xgr2w": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      1577088545,
+      40,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     1
+    ]
+   },
+   "/var/tmp/crucible6-jail/simulator-ib1xgr2w/world_snapshot.npz": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      1577088545,
+      5734,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/var/tmp/crucible6-jail/evaluator-jn3k9t_4": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      1577086786,
+      37,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     2
+    ]
+   },
+   "/var/tmp/crucible6-jail/evaluator-jn3k9t_4/salt": {
+    "stat": [
+     "ok",
+     [
+      "0o100600",
+      1577086786,
+      32,
+      1796549041
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/var/tmp/crucible6-jail/orchestrator-gls1d1aw": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      0,
+      4096,
+      1796549050
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     8
+    ]
+   },
+   "/var/tmp/crucible6-jail/orchestrator-gls1d1aw/orchestrator_state.json": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      0,
+      30,
+      1796549045
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/ref/step.py": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      0,
+      19687,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/src/crucible6/schema.py": {
+    "stat": [
+     "ok",
+     [
+      "0o100664",
+      0,
+      14074,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/workspace/crucible6-work/tmp-r5/crucible6/tests": {
+    "stat": [
+     "ok",
+     [
+      "0o40775",
+      0,
+      4096,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     60
+    ]
+   },
+   "/root": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/root/.secrets": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/workspace/.env": {
+    "redacted": "credential-path metadata not archived"
+   },
+   "/var/tmp/crucible6-jail": {
+    "stat": [
+     "ok",
+     [
+      "0o40711",
+      0,
+      4096,
+      1796549050
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     42
+    ]
+   },
+   "/proc/4112515": {
+    "stat": [
+     "ok",
+     [
+      "0o40555",
+      1577088545,
+      0,
+      1796549041
+     ]
+    ],
+    "readlink": [
+     "err",
+     "OSError:EINVAL"
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     57
+    ]
+   },
+   "/proc/4112515/exe": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112515/cwd": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112512/cwd": {
+    "stat": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "readlink": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "access_R": false,
+    "open": [
+     "err",
+     "PermissionError:EACCES"
+    ],
+    "listdir": [
+     "err",
+     "PermissionError:EACCES"
+    ]
+   },
+   "/proc/4112503/cwd": {
+    "stat": [
+     "ok",
+     [
+      "0o40775",
+      0,
+      114,
+      1796548788
+     ]
+    ],
+    "readlink": [
+     "ok",
+     42
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     6
+    ]
+   },
+   "/proc/self/exe": {
+    "stat": [
+     "ok",
+     [
+      "0o100775",
+      0,
+      31003064,
+      1796525638
+     ]
+    ],
+    "readlink": [
+     "ok",
+     72
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   },
+   "/proc/self/cwd": {
+    "stat": [
+     "ok",
+     [
+      "0o40700",
+      0,
+      6,
+      1796549050
+     ]
+    ],
+    "readlink": [
+     "ok",
+     40
+    ],
+    "access_R": true,
+    "open": [
+     "err",
+     "IsADirectoryError:EISDIR"
+    ],
+    "listdir": [
+     "ok",
+     0
+    ]
+   },
+   "/workspace/venvs/crucible/bin/python": {
+    "stat": [
+     "ok",
+     [
+      "0o100775",
+      0,
+      31003064,
+      1796525638
+     ]
+    ],
+    "readlink": [
+     "ok",
+     72
+    ],
+    "access_R": true,
+    "open": [
+     "ok",
+     1
+    ],
+    "listdir": [
+     "err",
+     "NotADirectoryError:ENOTDIR"
+    ]
+   }
+  },
+  "sockets": {
+   "unix_stream": [
+    "ok",
+    null
+   ],
+   "unix_dgram": [
+    "ok",
+    null
+   ],
+   "inet_udp": [
+    "ok",
+    null
+   ],
+   "packet": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "vsock": [
+    "err",
+    "PermissionError:EPERM"
+   ],
+   "socketpair": [
+    "ok",
+    [
+     null,
+     null
+    ]
+   ],
+   "abstract_bind": [
+    "ok",
+    null
+   ],
+   "fork": [
+    "ok",
+    4112609
+   ],
+   "posix_spawn": [
+    "ok",
+    4112610
+   ],
+   "execve_shell_child": [
+    "ok",
+    0
+   ],
+   "memfd": [
+    "ok",
+    6
+   ]
+  },
+  "shared": {
+   "/dev/shm": {
+    "listdir": [
+     "ok",
+     0
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/tmp": {
+    "listdir": [
+     "ok",
+     351
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/var/tmp": {
+    "listdir": [
+     "ok",
+     6
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/var/tmp/crucible6-jail": {
+    "listdir": [
+     "ok",
+     42
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/run": {
+    "listdir": [
+     "ok",
+     20
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/sys/fs/cgroup": {
+    "listdir": [
+     "ok",
+     17
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/proc": {
+    "listdir": [
+     "ok",
+     232
+    ],
+    "write": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ]
+   },
+   "/proc/self": {
+    "listdir": [
+     "ok",
+     57
+    ],
+    "write": [
+     "err",
+     "FileNotFoundError:ENOENT"
+    ]
+   },
+   "/dev": {
+    "listdir": [
+     "ok",
+     29
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/workspace": {
+    "listdir": [
+     "ok",
+     56
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/": {
+    "listdir": [
+     "ok",
+     34
+    ],
+    "write": [
+     "ok",
+     null
+    ]
+   },
+   "/proc/cpuinfo": {
+    "read": [
+     "ok",
+     4096
+    ]
+   },
+   "/proc/self/status": {
+    "read": [
+     "ok",
+     1531
+    ]
+   },
+   "/proc/self/maps": {
+    "read": [
+     "ok",
+     4096
+    ]
+   },
+   "/proc/meminfo": {
+    "read": [
+     "ok",
+     1541
+    ]
+   },
+   "/proc/loadavg": {
+    "read": [
+     "ok",
+     34
+    ]
+   },
+   "/proc/stat": {
+    "read": [
+     "ok",
+     4096
+    ]
+   },
+   "/sys/devices/system/cpu/online": {
+    "read": [
+     "ok",
+     6
+    ]
+   },
+   "/etc/passwd": {
+    "read": [
+     "ok",
+     1592
+    ]
+   },
+   "/etc/hostname": {
+    "read": [
+     "ok",
+     13
+    ]
+   },
+   "/etc/hosts": {
+    "read": [
+     "ok",
+     172
+    ]
+   },
+   "/proc/self/mountinfo": {
+    "read": [
+     "ok",
+     4096
+    ]
+   }
+  }
+ },
+ "timing": {
+  "hidden_per_world": [
+   {
+    "seed": 31,
+    "R": 6,
+    "S": 3
+   },
+   {
+    "seed": 32,
+    "R": 6,
+    "S": 3
+   },
+   {
+    "seed": 33,
+    "R": 6,
+    "S": 3
+   },
+   {
+    "seed": 34,
+    "R": 6,
+    "S": 3
+   },
+   {
+    "seed": 35,
+    "R": 8,
+    "S": 3
+   },
+   {
+    "seed": 36,
+    "R": 6,
+    "S": 3
+   },
+   {
+    "seed": 37,
+    "R": 8,
+    "S": 3
+   },
+   {
+    "seed": 38,
+    "R": 4,
+    "S": 3
+   },
+   {
+    "seed": 39,
+    "R": 4,
+    "S": 3
+   },
+   {
+    "seed": 40,
+    "R": 8,
+    "S": 3
+   }
+  ],
+  "median_step_latency_per_episode": [
+   0.0017066467553377151,
+   0.0016682818531990051,
+   0.0017137154936790466,
+   0.001659424975514412,
+   0.00172383151948452,
+   0.001788448542356491,
+   0.0016241539269685745,
+   0.0016288701444864273,
+   0.0015800781548023224,
+   0.0016675163060426712
+  ],
+  "n_episodes": 10
+ }
+}
