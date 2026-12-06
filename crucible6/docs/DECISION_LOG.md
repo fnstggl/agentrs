@@ -331,3 +331,10 @@ learners need separate trees and a pid-channel re-evaluation; collusion-sensitiv
 isolation (e.g. L3/L8) need disjoint cores AND separate learner trees; no inter-learner confidentiality claim under a
 shared core or tree. The ~8% seccomp throughput cost is budgeted for isolated learning runs.
 
+## D6-38 jaxb v4 and evalx.science merged; ruling N17; E9/v1 registered (2026-12-06)
+jaxb v4 (M) is bit-equal to ref v4 (lead's independent check: 5 worlds x 200 ticks, all 56 action ids) and keeps v1-v3
+programs unchanged; M-V4-1 is enforced in schema.check_v4_config. evalx.science (N) is merged; ruling N17 settles claim
+scope (world-law vs family), per-source base rates, verdict details and E9 design questions. E9/v1 is registered
+verbatim from N's proposal (section sha256 38e1c236...) before any run; it needs WS-F's claim-strip helper, N's Track
+D inscription script and a runner.
+

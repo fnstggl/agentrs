@@ -54,6 +54,19 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   kernel-checked instance of it); weaker specialisations of the target do not count. Target selection belongs to
   WS-N with WS-H. The kernel's extra strictness over Metamath (listed in H.json) is accepted. F0 at 32 labels is
   accepted ("about 40" was an estimate) and is reviewed by an independent reviewer before E8 evidence counts.
+* **N17** (2026-12-06, D6-38; WS-N open questions, docs/status/N.json M4): **claim scope** - a claim declares its scope.
+  A *world-law* claim is tested on unseen conditions of the SAME hidden law (relayouts with new terrain/deposits,
+  shifted environmental distributions, constructed states); a *family* claim is tested on other worlds of the family
+  (different hidden parameters) and belongs to L4/L9 generalisation. E9 uses world-law scope (Q-E9-2). For learning
+  claims (N5) the shifted source is a relayout with a declared environmental-distribution shift of the same law.
+  Per-source base rates are adopted (stricter than one pooled rate; Q-T1). Exactly nine verdict classes stay;
+  under-confident claims are REFUTED with detail UNDERCONFIDENT, multiplicity failures REFUTED with detail
+  REFUTED-BY-MULTIPLICITY (Q-T2, Q-T3). Near-unsatisfiable preconditions are UNTESTABLE (Q-T4). Exact 3x3 hashing
+  stays; discard rates are reported (Q-T5). A law-derived dissipation bound is an acceptable INVARIANT for E9 (Q-E9-3).
+  Skipping worlds where the designer cannot script every claim is acceptable because the decision uses designer
+  information only, never tester outcomes (Q-E9-4). E9's N = 512 is a declared tightening (N6). The E9 claim-strip
+  helper is WS-F's; the Track D inscription script is WS-N's (Q-E9-1). L2's design condition must be verified on
+  M4-thermal before L2 registration (Q-L-1).
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*
