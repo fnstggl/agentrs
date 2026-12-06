@@ -492,7 +492,7 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
     "document": "crucible6/docs/status/O.json E11/v1 section",
@@ -511,11 +511,29 @@
       "rule": "all criteria E11.C1-C12 hold, each attack with its jail-disabled control succeeding"
      },
      "note": "DEVIATION recorded: the criteria were committed (95a0ed825) before any evidence run, but registered by the lead only after the first evidence runs (4a540e91c, 8844d40e5). Acceptance requires an independent re-execution of the evidence by the reviewer after this registration."
+    },
+    {
+     "at": "2026-12-06T09:27:34+00:00",
+     "criteria": {
+      "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
+      "document": "crucible6/docs/status/O.json E11/v1 section",
+      "document_commit": "c6/iso 95a0ed825 (committed before any evidence run)",
+      "document_sha256": "4ad3d54606b4a05d153eae9c1f691b553cbba79fc2153695ae8a2b0db72f5813",
+      "rule": "all criteria E11.C1-C12 hold, each attack with its jail-disabled control succeeding"
+     },
+     "note": "PASSED (scoped) after the reviewer re-executed the evidence from a fresh clone after registration"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/docs/status/O.json (c6/iso d479ae93c) + reviewer re-execution crucible6/docs/reviews/m2_e11_evidence/ (c6/r bb1fd3597)",
+     "raw": "/workspace/crucible6-work/e11-evidence/8844d40e5/ sha256 435327b4...0a + reviewer fresh-clone run",
+     "commit": "8844d40e5"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "E11/v1 PASSED: CPU learners in a Landlock+seccomp jail under separate uids, reference/jaxb simulator, evaluator-held seeds. Not covered: orchestrator runs as root; GPU learners; kernel/side-channel attacks beyond the timing probe. Open defects: R-E11-1 (low) stat/readlink of guessed paths reveal metadata (not contents); R-E11-2 (medium) no per-learner disk quota (only 1 GiB per-file limit). Isolation cost: ~16-28% throughput."
   },
   {
    "id": "E12",

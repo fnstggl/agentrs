@@ -56,3 +56,13 @@ evidence, fix commit and regression test when fixed.
 ### C6-M-1 (medium, open): jaxb chunk='auto' halves single-device throughput; the cited 2-2.6x results were not committed. Owner: WS-M.
 
 ### C6-REACT-1 (medium, open): REACT applies the first matching reaction; pre-empts 17.6% of exothermic reactions counted usable by admission; 70% need two different carried species. To be addressed in contract v2 (reaction choice) — owner: lead/architect.
+
+### C6-ISO-1 (low, open): jailed learner can stat/readlink guessed paths (review R-E11-1)
+* Landlock in this kernel does not restrict stat/readlink; metadata (owner, mtime, sizes, /proc/<pid> existence) of
+  guessed paths is visible, contents are not. Fix options: seccomp filter on stat-family syscalls outside allowed
+  roots, or a private mount namespace if available. Owner: WS-O.
+
+### C6-ISO-2 (medium, open): no per-learner disk quota (review R-E11-2)
+* O.json promised a quota; only a 1 GiB per-file RLIMIT_FSIZE applies on a shared, ~80%-full disk. Fix: a watchdog
+  that measures each learner directory and stops the learner above a configured budget (and/or a loop-mounted quota
+  file system if permitted). Required before long autonomous runs. Owner: WS-O.
