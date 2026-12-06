@@ -1,0 +1,530 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E12",
+ "kind": "engineering",
+ "requirement": "Experiments resume reproducibly after process or machine interruption.",
+ "procedure": {
+  "version": "E12/v1",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "PASS",
+ "criteria": [
+  {
+   "id": "E12.C1",
+   "description": ">= 10 runs, each interrupted by >= 1 SIGKILL that landed before completion; >= 20 landed kills in total, >= 8 external (random time) and >= 8 internal (write-protocol stage or mid-tick)",
+   "threshold": {
+    "runs": 10,
+    "landed": 20,
+    "external": 8,
+    "internal": 8
+   },
+   "value": {
+    "runs": 12,
+    "planned_kills": 29,
+    "landed": 27,
+    "external": 14,
+    "internal": 13,
+    "every_run_landed": true,
+    "failed_units": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E12.C2",
+   "description": "every interrupted run, re-invoked with the identical command, completes with the uninterrupted run's final state hash",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C3",
+   "description": "history digest (hash-chained log) and final learner state equal the uninterrupted run",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C4",
+   "description": "the committed log and checkpoint directories are byte-identical to the uninterrupted run's (abandoned tails set aside), no referenced blob missing",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C5",
+   "description": "every resumed run passes a full verified replay (every tick's state hash)",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "runs": 12,
+  "planned_kills": 29,
+  "landed_kills": 27,
+  "landed_external": 14,
+  "landed_internal": 13,
+  "landed_by_kind": {
+   "external": 14,
+   "append:actions_written": 6,
+   "append:events_written": 1,
+   "append:hashes_written": 1,
+   "append:committed": 1,
+   "checkpoint:blobs_written": 2,
+   "checkpoint:committed": 2,
+   "mid_tick": 0
+  },
+  "killed_after_final_checkpoint": 2,
+  "kills_that_missed": 0,
+  "abandoned_files_total": 160,
+  "per_run": [
+   {
+    "config": "default",
+    "seed_used": 5000000,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "checkpoint:blobs_written",
+      "target": "stage:checkpoint:blobs_written:1",
+      "landed": true,
+      "progress_at_kill": -1,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 194,
+      "landed": true,
+      "progress_at_kill": 200,
+      "resume_point_before": 0
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "default",
+    "seed_used": 5000001,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1295,
+      "landed": true,
+      "progress_at_kill": 1325,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "append:events_written",
+      "target": "stage:append:events_written:2",
+      "landed": true,
+      "progress_at_kill": 1325,
+      "resume_point_before": 1300
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "default",
+    "seed_used": 5000002,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 176,
+      "landed": true,
+      "progress_at_kill": 200,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:13",
+      "landed": true,
+      "progress_at_kill": 500,
+      "resume_point_before": 200
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "default",
+    "seed_used": 5000003,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1342,
+      "landed": true,
+      "progress_at_kill": 1350,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:1",
+      "landed": true,
+      "progress_at_kill": 1300,
+      "resume_point_before": 1300
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "default",
+    "seed_used": 5000004,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:42",
+      "landed": true,
+      "progress_at_kill": 1025,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1141,
+      "landed": true,
+      "progress_at_kill": 1150,
+      "resume_point_before": 1000
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "default",
+    "seed_used": 5000005,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "checkpoint:committed",
+      "target": "stage:checkpoint:committed:1",
+      "landed": true,
+      "progress_at_kill": -1,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 933,
+      "landed": true,
+      "progress_at_kill": 950,
+      "resume_point_before": 0
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "dense",
+    "seed_used": 5100000,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "checkpoint:blobs_written",
+      "target": "stage:checkpoint:blobs_written:11",
+      "landed": true,
+      "progress_at_kill": 1000,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1467,
+      "landed": false,
+      "progress_at_kill": 1500,
+      "resume_point_before": 900
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1500,
+      "landed": false,
+      "progress_at_kill": 1500,
+      "resume_point_before": 1500
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "dense",
+    "seed_used": 5100001,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "append:hashes_written",
+      "target": "stage:append:hashes_written:13",
+      "landed": true,
+      "progress_at_kill": 300,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1067,
+      "landed": true,
+      "progress_at_kill": 1100,
+      "resume_point_before": 300
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1227,
+      "landed": true,
+      "progress_at_kill": 1250,
+      "resume_point_before": 1100
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "dense",
+    "seed_used": 5100002,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:20",
+      "landed": true,
+      "progress_at_kill": 475,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 768,
+      "landed": true,
+      "progress_at_kill": 775,
+      "resume_point_before": 400
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1009,
+      "landed": true,
+      "progress_at_kill": 1025,
+      "resume_point_before": 700
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "ood_chem",
+    "seed_used": 4183070185,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 969,
+      "landed": true,
+      "progress_at_kill": 975,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:6",
+      "landed": true,
+      "progress_at_kill": 1025,
+      "resume_point_before": 900
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "ood_chem",
+    "seed_used": 501578812,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 739,
+      "landed": true,
+      "progress_at_kill": 750,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "append:actions_written",
+      "target": "stage:append:actions_written:19",
+      "landed": true,
+      "progress_at_kill": 1150,
+      "resume_point_before": 700
+     },
+     {
+      "mode": "internal",
+      "stage": "append:committed",
+      "target": "stage:append:committed:13",
+      "landed": true,
+      "progress_at_kill": 1425,
+      "resume_point_before": 1100
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   },
+   {
+    "config": "ood_chem",
+    "seed_used": 3550474152,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "checkpoint:committed",
+      "target": "stage:checkpoint:committed:6",
+      "landed": true,
+      "progress_at_kill": 500,
+      "resume_point_before": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 753,
+      "landed": true,
+      "progress_at_kill": 775,
+      "resume_point_before": 500
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "target": 1141,
+      "landed": true,
+      "progress_at_kill": 1150,
+      "resume_point_before": 700
+     }
+    ],
+    "final_hash_equal": true,
+    "bytes_identical": true,
+    "verify_ok": true
+   }
+  ]
+ },
+ "plan": {
+  "counts": {
+   "default": 6,
+   "dense": 3,
+   "ood_chem": 3
+  },
+  "ticks": 1500,
+  "checkpoint_every": 100,
+  "chunk_ticks": 25
+ },
+ "config": {
+  "default": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "dense": "{\"agent_energy_cap\":1510,\"agent_energy_init\":1500,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":12,\"n_species\":8,\"p_catalysed\":0.6},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":12,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":60,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":12}",
+  "ood_chem": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":5,\"max_coeff\":2,\"n_atoms\":5,\"n_reactions\":8,\"n_species\":10,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}"
+ },
+ "seeds": {
+  "rule": "worlds.seed_base('E12', config) + i; gen.generate_admitted",
+  "generator_seeds": [
+   5000000,
+   5000001,
+   5000002,
+   5000003,
+   5000004,
+   5000005,
+   5100000,
+   5100001,
+   5100002,
+   5200000,
+   5200001,
+   5200002
+  ],
+  "seeds_used": [
+   5000000,
+   5000001,
+   5000002,
+   5000003,
+   5000004,
+   5000005,
+   5100000,
+   5100001,
+   5100002,
+   4183070185,
+   501578812,
+   3550474152
+  ],
+  "learner_seed_rule": "seed_used + 307",
+  "kill_plan_rule": "proc_e12.kill_plan(seed_used)"
+ },
+ "code": {
+  "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+  "branch": "c6/n",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "88-103",
+  "n_affinity_cores": 16,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   117.189453125,
+   95.44677734375,
+   89.18701171875
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": "1",
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   92.84765625,
+   92.79931640625,
+   88.85107421875
+  ]
+ },
+ "started_at": "2026-12-06T05:27:13Z",
+ "finished_at": "2026-12-06T05:28:49Z",
+ "wall_s": 93.9,
+ "cpu_s": 229.1,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E12/20261206T052713Z-b30608a42",
+  "sha256sums_sha256": "15c45284607f2dcaf7681e63bec5a97b1bf5d29f033378e1500a945120a89326",
+  "n_files": 7185,
+  "bytes": 23527837,
+  "top_level_files": [
+   "SHA256SUMS",
+   "failures.jsonl",
+   "result.json",
+   "run.log",
+   "runs.jsonl",
+   "worlds.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout b30608a42274f29895d7680b33aa8a41db5cd049 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E12 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "PASSED (pending independent review)"
+}

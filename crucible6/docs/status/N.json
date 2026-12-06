@@ -4,7 +4,7 @@
  "scope": "scientific evaluation and acceptance (crucible6.evalx): registry helper, statistics, acceptance runner and the first engineering acceptance evidence for M1 (E1, E2, E6, E10, E12)",
  "branch": "c6/n",
  "updated": "2026-12-06",
- "state": "PREREGISTERED: procedures and numeric criteria committed in crucible6/evidence/PROCEDURES.md; evidence runs wait for the lead to register the criteria in ACCEPTANCE_MANIFEST.json (R-PROC-1)",
+ "state": "EVIDENCE RECORDED: E1/E2/E10/E12 PASS, E6 FAIL at commit b30608a42274f29895d7680b33aa8a41db5cd049 (procedures pinned by the lead in ACCEPTANCE_MANIFEST b84eff9d3; PROCEDURES.md sha256 a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25)",
  "implemented": {
   "evalx.stats": "paired_bootstrap (percentile CI + one-sided bootstrap p, identical to scripts/l1_common.py bit for bit), one_sided_bootstrap_p, holm / holm_dict, proportion_ci (Wilson), mean_ci, sign_flip_p, unpaired_bootstrap; ported from C5 research/stats.py with attribution; non-finite values raise unless on_nonfinite='drop' (C5 assessment fix)",
   "evalx.registry": "validate_entry / validate_registry (learning and engineering kinds per the registry rules), criteria_fingerprint, append_results (writes only results/status of one entry, binds each result to the criteria fingerprint, refuses criteria fields, atomic write in the registry's own format), register_superseding (criteria changes need a new entry)",
@@ -22,13 +22,20 @@
    "tests/test_evalx_invariants.py",
    "tests/test_evalx_accept.py"
   ],
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_evalx_*.py  (CRUCIBLE6_SLOW=1 adds the E6/E10 quick runs)"
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_evalx_*.py  (CRUCIBLE6_SLOW=1 adds the E6/E10 quick runs)",
+  "result_at_b30608a42": "tests/test_evalx_*.py: 26 passed, 2 skipped (CRUCIBLE6_SLOW=1: +2 passed)"
  },
  "registry": {
   "existing_L1_entry_valid": true,
   "proposed_entries": "crucible6/evidence/REGISTRY_PROPOSALS.json (E1-persistence-v1, E2-invariants-v1, E6-ood-law-structure-v1, E10-ref-jaxb-equivalence-v1, E12-resume-after-kill-v1); not written to docs/EXPERIMENT_REGISTRY.json (lead-owned)"
  },
- "proposed_manifest_changes": "after the evidence runs",
+ "proposed_manifest_changes": {
+  "E1": "PASSED pending independent review (scope: kernel-recorded world runs with a stand-in stateful learner; C6-K-1..3 and learner training resume not covered)",
+  "E2": "PASSED pending independent review (reference backend; jaxb by E10 equivalence)",
+  "E10": "PASSED for the M1 scope (reference vs batched JAX backend) pending independent review; the M7 'world scales' sense stays open",
+  "E12": "PASSED for kernel-recorded world experiments pending independent review; learning experiments (L1 PPO training) cannot resume yet (R-K-4), so the lead may prefer IN_PROGRESS until EL adds training checkpoints",
+  "E6": "FAILED for M1 (contract v1 law forms are a fixed schema); rerun as E6/v2 on law-expression-language worlds"
+ },
  "proposals_to_other_workstreams": [
   {
    "to": "EL",
@@ -42,5 +49,125 @@
    "to": "lead/D2",
    "what": "E6/v1 is expected to FAIL under contract v1 (14 law forms under every budget); rerun as E6/v2 on law-expression-language worlds"
   }
+ ],
+ "evidence": {
+  "E1": {
+   "verdict": "PASS",
+   "procedure": "E1/v1",
+   "record": "crucible6/evidence/E1.json",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E1/20261206T052124Z-b30608a42",
+   "sha256sums_sha256": "da4fa2d0f1ace4cbb3c1f1e47bd659537069ffb7e76ad47dd18fd9995c26d193",
+   "raw_files": 8323,
+   "raw_bytes": 42866048,
+   "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+   "dirty": false,
+   "wall_s": 346.1,
+   "cpu_s": 711.7,
+   "criteria": {
+    "E1.C1": true,
+    "E1.C2": true,
+    "E1.C3": true,
+    "E1.C4": true,
+    "E1.C5": true,
+    "E1.C6": true,
+    "E1.C7": true,
+    "E1.C8": true
+   }
+  },
+  "E2": {
+   "verdict": "PASS",
+   "procedure": "E2/v1",
+   "record": "crucible6/evidence/E2.json",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E2/20261206T051512Z-b30608a42",
+   "sha256sums_sha256": "1c492f750f4a2728e43e669820a900a78f024f2cadb85d1db42af7f0b01d62a8",
+   "raw_files": 6,
+   "raw_bytes": 167634,
+   "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+   "dirty": false,
+   "wall_s": 74.0,
+   "cpu_s": 755.0,
+   "criteria": {
+    "E2.C1": true,
+    "E2.C2": true,
+    "E2.C3": true,
+    "E2.C4": true,
+    "E2.C5": true,
+    "E2.C6": true
+   }
+  },
+  "E6": {
+   "verdict": "FAIL",
+   "procedure": "E6/v1",
+   "record": "crucible6/evidence/E6.json",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E6/20261206T052849Z-b30608a42",
+   "sha256sums_sha256": "41197114940e5e1853e445df29308c3b938828d9aafd15763f4d865b3bb2c244",
+   "raw_files": 7,
+   "raw_bytes": 1472507,
+   "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+   "dirty": false,
+   "wall_s": 538.4,
+   "cpu_s": 5425.3,
+   "criteria": {
+    "E6.C1": true,
+    "E6.C2": false,
+    "E6.C3": true,
+    "E6.C4": false,
+    "E6.C5": false
+   }
+  },
+  "E10": {
+   "verdict": "PASS",
+   "procedure": "E10/v1",
+   "record": "crucible6/evidence/E10.json",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E10/20261206T051626Z-b30608a42",
+   "sha256sums_sha256": "e9f3b364aa8d7027f69c0e7e03a338b6e3650d7abb048a978334834370a0f3a4",
+   "raw_files": 172,
+   "raw_bytes": 12849685,
+   "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+   "dirty": false,
+   "wall_s": 296.7,
+   "cpu_s": 862.2,
+   "criteria": {
+    "E10.C1": true,
+    "E10.C2": true,
+    "E10.C3": true,
+    "E10.C4": true,
+    "E10.C5": true
+   }
+  },
+  "E12": {
+   "verdict": "PASS",
+   "procedure": "E12/v1",
+   "record": "crucible6/evidence/E12.json",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E12/20261206T052713Z-b30608a42",
+   "sha256sums_sha256": "15c45284607f2dcaf7681e63bec5a97b1bf5d29f033378e1500a945120a89326",
+   "raw_files": 7185,
+   "raw_bytes": 23527837,
+   "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+   "dirty": false,
+   "wall_s": 93.9,
+   "cpu_s": 229.1,
+   "criteria": {
+    "E12.C1": true,
+    "E12.C2": true,
+    "E12.C3": true,
+    "E12.C4": true,
+    "E12.C5": true
+   }
+  }
+ },
+ "evidence_summary": {
+  "E1": "12 worlds x 2,000 ticks (trace 3) + 1 x 20,000 ticks (trace 1): 263 checkpoints restored (state + learner) equal to the live run; 44000 ticks replay-verified on ref (24000 per-tick hashes) and again on jaxb; fresh-process continuation, counterfactual fork (diverges at the first tick after the fork, parent byte-identical), replicate fork and forged-log rejection (exact tick at trace 3, chunk end at trace 1) 13/13",
+  "E2": "220000 transitions (55 worlds x 2 policies x 2,000 ticks), 0 violations of 23 checks; 67/67 injected faults detected, 9/9 kinds; coverage above every preregistered minimum",
+  "E10": "110 trajectories x 1,000 ticks: jaxb.step and jaxb.batch_step equal to ref (state + events) at every tick (110000 ticks per path), rollout/batch_rollout final states equal; perturbation flagged at exactly its tick 4/4",
+  "E12": "12 runs, 29 planned SIGKILLs, 27 landed (14 external random-time, 13 internal write-protocol), 2 landed after the final checkpoint (not counted); every run equal to its uninterrupted reference (final hash, history digest, learner state, byte-identical log/ and checkpoints/) and replay-verified",
+  "E6": "law forms: OOD 0/200 novel vs same-budget baseline 0/200; training vocabulary 14 of 14 possible forms, the same 14 under every v1 budget -> FAIL (expected, review R-E6-1). Secondary atom-level rewrite classes: OOD 168/200 vs baseline 0/200 (composition-size extrapolation of the same law form, not gating)"
+ },
+ "observations": [
+  "E10: every world of a config had S = S_max sources (6 or 24), so source padding of the batched layout was not exercised; reaction padding was (R in {2,4,6,8} vs R_max 8 in default/ood_chem/large; dense always R = 12).",
+  "E12: the hash-drawn kill plan included no mid-tick kill (it was exercised in the pilot and quick runs); 13 internal kills covered all six write-protocol stages.",
+  "E1: in the 20,000-tick long run every agent was dead by the second checkpoint, so its counterfactual fork is at tick 0 (preregistered fallback rule); its forged action is at tick 138, caught at the chunk end (tick 200).",
+  "E2: the checker found zero violations in 220,000 transitions; the instrument was validated by 67 fault injections and by two pilots that changed only the instrument (dense energy cap, fault timing).",
+  "E6 secondary (not gating): atom-level rewrite classes separate the budgets completely (OOD 168/200 novel, all outside the enumerated 166-class default support; same-budget baseline 0/200 with 156/166 classes seen in 1,000 training worlds; 166/168 novel worlds functional), size motifs likewise (161/200 vs 0/200), WL topology does not (baseline 125/200). The rewrite-class novelty is hidden composition: 550 of 593 novel occurrences involve 4-5-atom molecules, the rest 4-5 interacting atom types; agents see only species, whose law forms are identical. It is evidence that the v1 generator extrapolates along the composition-size axis, not that it produces new law forms."
  ]
 }
