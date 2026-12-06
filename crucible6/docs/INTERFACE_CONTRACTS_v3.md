@@ -42,6 +42,14 @@ ablation). The draft text below is binding except where the rulings in section L
   comm_range > view // 2 or unlimited), and is not perceived otherwise. Hearing does not depend on sight. (Erratum
   2026-12-06: the first text said "if the profile has hear_far"; hear_far is not a profile field. Meaning unchanged:
   delivery already requires the receiver's profile to have messages.)
+* **M15** (added 2026-12-06, D6-28; lead's comparison of the two independent observation implementations) emit-mode
+  observation: delivery (3.6, M12-M14) applies to `agent_signal` frames exactly as to utterances. The base grid
+  channels `signal_{s}` show only delivered frames, at the sender's sensed cell; delivered senders outside the sensed
+  window go to `heard_{q}_0_{s}` when hear_far is on. The observer's own last frame appears in `own_utter_0_{s}`
+  and never in the grid. B_obs = 1 in emit mode (`schema.obs_bandwidth`); no `msg_*` channels. In parallel mode
+  `signal_{s}` is all zero. Observation layouts are `schema.obs_grid_channels` / `obs_vec_fields` (v3 appended per
+  section 4.2). The reduction property of section 0 concerns state fields; the emit-mode observation is not the v1/v2
+  observation (range, line of sight and profiles filter signals; the own signal moves to the vec).
 
 # Crucible 6.0 interface contracts v3: DRAFT (milestone M3: multi-agent learning and communication)
 
