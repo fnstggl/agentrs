@@ -314,3 +314,20 @@ run's provenance cannot be guaranteed although it reported PASS on every criteri
 worktree at 87e049e28. **Rule:** every evidence run executes in its own detached worktree at the registration commit,
 which nothing else modifies until the run ends; the integration worktree is never used for evidence runs.
 
+## D6-36 Formal system merged; ruling N16; E8/v1 registered (2026-12-06)
+crucible6.formal (WS-H, c6/h 8a8dba103) merged: 449-line kernel, F0 (32 labels), generated foundations, registry,
+provers, differential harness (development: 13,970 cases, 0 disagreements with mmverify.py and metamath-knife; both
+external tools accept a smuggled axiom in a submitter-written database, the kernel rejects it). Ruling N16 answers H's
+seven questions (STREAM_FORMAL = 6 reserved; trivial-prover limits; operational triviality; L9 hit = equal up to
+renaming or strictly more general). E8/v1 registered verbatim from H's proposal (section sha256 a2982099...) before any
+E8 evidence run; an independent review of F0 and the kernel is required before E8 evidence counts.
+
+## D6-37 E11 PASSED at v4.1; residual-channel conditions become gating preconditions (2026-12-06)
+Independent review M3_E11v41_REVIEW: ACCEPT (fresh-clone re-execution reproduces all 15 criteria; extra adversarial
+routes refused: raw sched_setaffinity, clone3, unshare(CLONE_NEWUSER), userfaultfd, rlimit raising, io_uring,
+fallocate variants, reflink/dedupe, copy_file_range, fragmentation). E11 is marked PASSED. On the reviewer's
+recommendation the D6-34 conditions are bound in the manifest as gating preconditions: untrusted/code-generating
+learners need separate trees and a pid-channel re-evaluation; collusion-sensitive multi-learner experiments under
+isolation (e.g. L3/L8) need disjoint cores AND separate learner trees; no inter-learner confidentiality claim under a
+shared core or tree. The ~8% seccomp throughput cost is budgeted for isolated learning runs.
+

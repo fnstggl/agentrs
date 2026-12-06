@@ -1,0 +1,35 @@
+{
+ "schema": "crucible6.formal-tools/1",
+ "purpose": "independent Metamath verifiers for differential testing of crucible6.formal.kernel (contract v4 5.6 T6; ruling N7)",
+ "fetched": "2026-12-06T15:41:50Z",
+ "location": "/workspace/crucible6-work/formal-tools (outside the repo; override with C6_FORMAL_TOOLS)",
+ "script": "crucible6/docs/env/provision-scripts/fetch_formal_tools.sh",
+ "mmverify": {
+  "source": "https://github.com/david-a-wheeler/mmverify.py",
+  "commit": "63a2aa3815cd5bf67892dbfc7f2048cbb177524c",
+  "license": "MIT",
+  "file": "src/mmverify.py/mmverify.py",
+  "sha256": "a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8",
+  "run": "<venv python 3.12.16> -I mmverify.py FILE (accept iff exit 0)"
+ },
+ "metamath_knife": {
+  "source": "https://github.com/metamath/metamath-knife",
+  "tag": "v0.3.9",
+  "commit": "5268bcfccbbea251e9b24568938c184ee17fb604",
+  "license": "MIT OR Apache-2.0",
+  "build": "cargo build --release --locked -j 8 (no prebuilt release binaries are published)",
+  "cargo_lock_sha256": "1e4ef9f4e07b49a99a1066a8172514dcebcf5ae7843d67b4462ecf8098d1b005",
+  "binary": "bin/metamath-knife",
+  "binary_sha256": "99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd",
+  "binary_note": "the build is not claimed bit-reproducible; the sha256 identifies the binary used for the recorded runs",
+  "version": "metamath-knife 0.3.9",
+  "run": "metamath-knife --verify FILE (accept iff exit 0 and '0 diagnostics issued')"
+ },
+ "rust_toolchain": {
+  "rustup_init_sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+  "rustup_init_verified_against": "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init.sha256",
+  "rustc": "rustc 1.83.0 (90b35a623 2024-11-26)",
+  "cargo": "cargo 1.83.0 (5ffbef321 2024-10-29)",
+  "profile": "minimal; RUSTUP_HOME/CARGO_HOME under the tools directory; --no-modify-path"
+ }
+}

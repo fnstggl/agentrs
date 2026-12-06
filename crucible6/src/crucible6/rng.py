@@ -14,6 +14,7 @@ STREAM_GEN = 2          # world generation (used only by the generator, outside 
 STREAM_INIT = 3         # initial agent placement
 STREAM_ENV = 4          # stochastic environment processes (reserved; M1 transitions use none)
 STREAM_LEARNER = 5      # reserved for learner-side seeding helpers (never used by the world)
+STREAM_FORMAL = 6       # crucible6.formal (formal/rand.py): generated foundations, provers, mutations (never the world)
 
 _M1 = 0x7FEB352D
 _M2 = 0x846CA68B

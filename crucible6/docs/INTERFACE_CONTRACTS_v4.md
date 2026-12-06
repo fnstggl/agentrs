@@ -45,6 +45,15 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   neighbour-cell loading and their gate pass rates are re-measured. V4-11 the v4 observation names in schema are
   confirmed by EL when observe v4 is implemented. V4-12 proc_e7 keeps the 3-argument handler hook for v3; the
   4-argument form is used for v4.
+* **N16** (2026-12-06, D6-36; WS-H open questions, docs/status/H.json): STREAM_FORMAL = 6 is reserved in rng.py.
+  The 8 contract rejection reasons stay; foundation-hash mismatch, a registry from another foundation and a
+  smuggled registry dependency are REJECT malformed with detail codes. Trivial-prover limits default to
+  beta_triv = 200 (generated foundations) and 400 (F0); WS-N may calibrate them for L9 at registration. "Trivial"
+  is defined operationally by H's lifted saturation search (exhaustive proof search is infeasible). L9 math hit: the
+  learner's theorem equals the sealed target up to variable renaming, or is strictly more general (the target is a
+  kernel-checked instance of it); weaker specialisations of the target do not count. Target selection belongs to
+  WS-N with WS-H. The kernel's extra strictness over Metamath (listed in H.json) is accepted. F0 at 32 labels is
+  accepted ("about 40" was an estimate) and is reviewed by an independent reviewer before E8 evidence counts.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*
