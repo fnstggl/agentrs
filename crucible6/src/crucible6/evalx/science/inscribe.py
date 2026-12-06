@@ -328,18 +328,38 @@ class _Run:
             raise ScriptError(f"tick {len(self.acts)}: the scientist left the walkway at {(y, x)}")
         cur = site.walk.index((y, x))
         step = site.along if j > cur else (site.along + 2) % 4
+        nxt = site.walk[cur + (1 if j > cur else -1)]
+        if self.solid(nxt) and int(self.s["agent_carry"][0].sum()) >= self.cfg.carry_cap:
+            return self.dump_action((y, x), d)
         t = _turn(d, step)
         if t is not None:
             return t
-        nxt = site.walk[cur + (1 if j > cur else -1)]
         if self.solid(nxt):
             m = np.asarray(self.s["cell_matter"])[nxt]
-            if int(self.s["agent_carry"][0].sum()) >= self.cfg.carry_cap:
-                raise ScriptError(f"tick {len(self.acts)}: {nxt} is solid and the carry is full")
             k = int(np.argmax(m * self.mass))
             self.plan.events.append({"tick": len(self.acts), "event": "clear", "cell": nxt, "species": k})
             return schema.a_grasp(self.cfg, k)
         return schema.A_MOVE
+
+    def dump_action(self, here, d):
+        """Carry full while clearing: RELEASE carried matter into the cell on the far side of the walkway (away
+        from the strip), turning to it first."""
+        away = (self.plan.site.face + 2) % 4
+        c = (here[0] + DIRS[away][0], here[1] + DIRS[away][1])
+        H, W = self.cfg.height, self.cfg.width
+        if not (0 <= c[0] < H and 0 <= c[1] < W) or int(self.s["cell_terrain"][c]) == TERRAIN_ROCK:
+            raise ScriptError(f"tick {len(self.acts)}: a walkway cell is solid, the carry is full and {c} cannot "
+                              f"take the matter")
+        carry = np.asarray(self.s["agent_carry"][0]).astype(np.int64).copy()
+        carry[self.plan.species] = 0                         # never the strip material
+        if carry.sum() == 0:
+            raise ScriptError(f"tick {len(self.acts)}: a walkway cell is solid and the carry is full of strip material")
+        t = _turn(d, away)
+        if t is not None:
+            return t
+        k = int(np.argmax(carry))
+        self.plan.events.append({"tick": len(self.acts), "event": "dump", "cell": c, "species": k})
+        return schema.a_release(self.cfg, k)
 
     def go(self, j: int, frames=None, budget: int = 10_000):
         """Navigate to walk[j] facing the strip, consuming ``frames`` (utterances) one per tick if given."""

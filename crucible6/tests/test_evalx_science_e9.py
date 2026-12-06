@@ -371,3 +371,28 @@ def test_site_rules_source_clearance_and_forward_safety(world):
     assert not chk["ok"] and chk["max_walk_mass"] >= I.WALK_MASS_FRACTION * CFG.solid_mass
     picked, checks = I.choose_site(CFG, p, st, 5, 40)
     assert picked != site and checks[0]["ok"] is False
+
+
+def test_clearing_dumps_carried_matter_when_the_carry_is_full(world):
+    p, s0 = world
+    claims = _small_claims()
+    site = I.find_site(CFG, p, s0, 5)
+    k, u = I.strip_material(CFG, p)
+    plan = I.make_plan(CFG, p, site, k, u, claims)
+    st = I.setup_state(CFG, p, s0, plan)
+    mass = np.asarray(p["species_mass"]).astype(int)
+    mob = np.asarray(p["species_mobility"]).astype(int)
+    if not (mob == 0).any():
+        pytest.skip("no immobile species for a stable obstacle")
+    light = int(np.argmin(np.where(mob == 0, mass, 10 ** 9)))     # immobile: dumped matter stays where it is put
+    away = (site.face + 2) % 4
+    far = (site.walk[2][0] + I.DIRS[away][0], site.walk[2][1] + I.DIRS[away][1])
+    if not (0 <= far[0] < CFG.height and 0 <= far[1] < CFG.width) or int(st["cell_terrain"][far]) == 1:
+        pytest.skip("no cell beyond the walkway to dump into")
+    st["cell_matter"][site.walk[3]] = 0
+    st["cell_matter"][site.walk[3]][light] = (CFG.solid_mass // int(mass[light])) + CFG.carry_cap + 2
+    res = I.run_plan(CFG, p, st, plan)
+    ev = [e["event"] for e in res["events"]]
+    assert "clear" in ev and "dump" in ev
+    for lab, (tick, s) in res["checkpoints"].items():
+        assert symbols_to_words(I.reference_strip_symbols(CFG, s, site.head, site.along)) == list(claims[lab])
