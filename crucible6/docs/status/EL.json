@@ -3,8 +3,8 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T09:55Z",
- "status": "intake pilots done (docs/status/EL_intake.md); L1-C proposed (predicted FAIL under L1-A2 verbatim)",
+ "updated": "2026-12-06T10:40Z",
+ "status": "L1-C proposal per the lead's rulings committed; awaiting registration before launch",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
   "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
@@ -51,7 +51,7 @@
    "crucible6/tests/test_learn_rnd.py"
   ],
   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 80-95 python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
-  "result": "46 passed, 2 skipped (opt-in slow) in 185 s while sharing CPUs 80-95 with a pilot"
+  "result": "76 passed, 2 skipped (EL suite + test_l1a2_*) in 206 s on CPUs 80-95"
  },
  "contract_issues": [
   {
@@ -97,7 +97,8 @@
    "section": "layering (env -> evalx)",
    "issue": "the intake signal must equal the L1-A2 metric's per-tick term, but env cannot import evalx",
    "resolution_in_EL": "single definition env.signals.intake_energy; equality with evalx.l1a2.react_attribution enforced by a fuzz test",
-   "request": "evalx.l1a2 could import env.signals.intake_energy"
+   "request": "evalx.l1a2 could import env.signals.intake_energy",
+   "status": "resolved at 202967922: evalx.l1a2 takes the per-tick credit from env.signals.intake_energy (VecEnv info chem_step) and keeps its attribution as a cross-check (credit_mismatch)"
   }
  ],
  "pending": [
@@ -720,5 +721,15 @@
    }
   },
   "L1C_entry": "/workspace/crucible6-runs/intake/proposed_registry_entry_L1C_L0_intake.json"
+ },
+ "L1C": {
+  "entry": "crucible6/docs/status/EL_L1C_entry.json",
+  "entry_sha256": "b3db42596326e402ce7ed00810373df15da6911fdaa4e931f70cc509dc964444",
+  "protocol": "crucible6/scripts/l1c_protocol.py",
+  "code_commit": "202967922",
+  "launch": "bash crucible6/scripts/l1c_launch.sh (after registration only)",
+  "seal": "crucible6/scripts/l1c_seal.py mint (after training)",
+  "score": "crucible6/scripts/l1c_score.py",
+  "training_pool": "level 0, 1,024 worlds, cached (seeds 3,000,000..3,003,240 selected)"
  }
 }
