@@ -314,3 +314,11 @@ run's provenance cannot be guaranteed although it reported PASS on every criteri
 worktree at 87e049e28. **Rule:** every evidence run executes in its own detached worktree at the registration commit,
 which nothing else modifies until the run ends; the integration worktree is never used for evidence runs.
 
+## D6-36 Formal system merged; ruling N16; E8/v1 registered (2026-12-06)
+crucible6.formal (WS-H, c6/h 8a8dba103) merged: 449-line kernel, F0 (32 labels), generated foundations, registry,
+provers, differential harness (development: 13,970 cases, 0 disagreements with mmverify.py and metamath-knife; both
+external tools accept a smuggled axiom in a submitter-written database, the kernel rejects it). Ruling N16 answers H's
+seven questions (STREAM_FORMAL = 6 reserved; trivial-prover limits; operational triviality; L9 hit = equal up to
+renaming or strictly more general). E8/v1 registered verbatim from H's proposal (section sha256 a2982099...) before any
+E8 evidence run; an independent review of F0 and the kernel is required before E8 evidence counts.
+

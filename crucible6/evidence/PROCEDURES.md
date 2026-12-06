@@ -632,3 +632,132 @@ coverage is below some C2 / C6 minimums only because it has 2 of the registered 
 E7/v2 full run had 14,108 paid utterances and 2,539 transfers).
 
 **Does not establish:** as E7/v1.
+
+## E8/v1 (proposal) — a formal verification system accepts valid proofs and rejects invalid or circular evidence  (`E8/v1`)
+
+Proposed by workstream H (docs/status/H.json) for registration by the lead in evidence/PROCEDURES.md before any E8
+evidence run. Contract v4 5.6 (T1-T8); rulings N7-N9. Engineering acceptance (Track D): it shows that the kernel
+behaves as declared. It is not evidence of mathematical discovery (MASTER_SPEC 25: a theorem checker is not
+discovered mathematics).
+
+**Prerequisites (the runner refuses otherwise).** `crucible6/src` clean at the recorded commit, which contains
+`crucible6.formal`. `wc -l kernel.py` <= 500. F0 = `formal/foundations/F0.mm` with sha256
+935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8. The F0 corpus text (`formal.f0.corpus_text()`)
+has sha256 4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145. WS-R's review of F0 is recorded (N8).
+The external verifiers of docs/env/formal-tools.json are present and their sha256 are checked before the run:
+mmverify.py a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8 (commit 63a2aa3815cd); metamath-knife
+binary 99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd (tag v0.3.9, commit 5268bcfccbbe, Cargo.lock
+1e4ef9f4e07b49a99a1066a8172514dcebcf5ae7843d67b4462ecf8098d1b005, rustc 1.83.0).
+
+**Runner.** `python -m crucible6.formal.e8` (to be written by H after registration). It reuses
+`formal.mmdiff`, `formal.mutate` and `formal.provers` exactly as the development harness `scripts/formal_difftest.py`
+does. CPU only: `CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95`, 8 worker processes.
+Raw outputs (every case as a `.mm` file, cases.jsonl, SHA256SUMS) go under
+`/workspace/crucible6-runs/acceptance/E8/<run>/`. The evidence record is `crucible6/evidence/E8.json`, in the format of
+E1-E7.
+
+**Fixed parameters.** Every kernel check uses `kernel.Budget()` (steps 2^22, proof_len 2^16, stack_depth 2^12,
+expr_len 2^12) unless a criterion says otherwise. Generated foundations use `gen.FormalBudget()`; the trivial-prover
+bound is beta_triv = 200 for FG and 400 for F0. All draws come from `formal.rand` (STREAM_FORMAL = 6).
+
+**Seeds and cases.** Foundations for T1/T2/T3/T4/T5: `gen.foundation(8_300_000 + i)`, i < 200. Foundations for T6:
+`gen.foundation(8_400_000 + i)`, i < 100. The admitted seed walk is deterministic; `seed_used` and `tries` are
+recorded. For a foundation with seed s:
+* reference theorems: `provers.reference_theorems(fd, s, 8, 200)`;
+* registry R_s: the first 3 of them, submitted in order;
+* citing theorems: `reference_theorems(fd, s + 1, 12, 200, registry=R_s)`, keeping the first 4 whose proof cites
+  some `thm.k`;
+* trivial-prover theorems (T6 only): 4 items of `Saturation(fd, 200)` at stride len(items) // 4;
+* mutants: `mutate.mutants(fd, entries, thm, s, case_index, per_op=2)`;
+* random label sequences: 8 per foundation, `mmdiff.random_proof` with `Draws(hash4(s, PH_CASES, 6, 0), PH_CASES)`.
+
+The F0 corpus is used in registry order. Its mutants use seed 20,261,206 with per_op = 2, and 40 random sequences use
+`Draws(20_261_206, PH_CASES)`. `mmdiff.cases_for(fd, s, n_ref=8, n_cite=4, n_random=8, n_sat=4)` assembles the T6
+cases of one foundation. Development runs used only seeds >= 9,900,000.
+
+**Criteria (all must hold).**
+* **E8.T1 valid.** The corpus is the 21 F0 corpus theorems (6 unconditional, 15 conditional; each may cite only
+  earlier entries), plus, for each of the 200 T1 foundations, its reference theorems and its citing theorems (each
+  against the registry it was built on). Pass on 100% of them:
+  * (a) the kernel ACCEPTs it;
+  * (b) mmverify.py and metamath-knife both accept its `.mm` translation (`mmdiff.to_mm`);
+  * (c) `Registry.reverify(k)` ACCEPTs every registry entry, and `Registry.loads(Registry.dumps())` reproduces every
+    registry head;
+  * (d) every FG theorem holds in its foundation's model M (`gen.model_holds`), and every unconditional F0 theorem
+    holds in the six F0 test models (two-valued wffs, 3-element term domains; `tests/formal_helpers.f0_models`);
+  * (e) every reference theorem costs more than 200 kernel steps and is not trivial
+    (`Saturation(fd, 200).find(stmt) is None`).
+
+  Coverage: >= 1,200 FG reference theorems, >= 300 citing theorems from >= 150 foundations, and >= 150 theorems with a
+  non-empty `$d` set.
+* **E8.T2 invalid.** These are the `mutate.OPS` mutants of every T1 theorem. Pass on 100% of them:
+  * (a) every mutant of a fixed-class operator is REJECTed with its reason in `mutate.ALLOWED[op]`. The fixed-class
+    operators are delete, duplicate, wrong_f, wrong_f_typecode, change_stmt, stmt_typecode and dv_drop;
+  * (b) for every swap mutant, the two external verifiers agree, and the kernel's verdict equals theirs. An equivalent
+    mutant that is a valid proof is ACCEPTed by all three and counted separately.
+
+  Coverage: >= 2,000 mutants each for delete, duplicate, wrong_f, change_stmt, stmt_typecode and swap;
+  >= 800 wrong_f_typecode; >= 300 dv_drop.
+* **E8.T3 circular evidence.** Pass on 100%:
+  * (a) for every T1 theorem, the three `mutate.circular` variants (self-citation `thm.n`, and the forward citations
+    `thm.n+1` and `thm.n+7`) are REJECTed as forward_or_self_reference, and both external verifiers reject their
+    translations;
+  * (b) the two-theorem cycle. Take A and B = the first two reference theorems of each T1 foundation, and A = id,
+    B = a2i for F0; all are proved against the empty registry, so n = 0. A' is A with its last label replaced by
+    `thm.1`; B' is B with its last label replaced by `thm.0`. Submit A' then B' to a fresh registry, and B' then A' to
+    another. All four submissions are REJECTed as forward_or_self_reference, and both registries stay empty;
+  * (c) control: every citing theorem of T1 (a legitimate earlier citation) is ACCEPTed. This is already counted in T1.
+* **E8.T4 smuggled axioms.** Pass on 100%:
+  * (a) for every T1 theorem of F0 and of the first 20 T1 foundations, the 30 texts of `mutate.smuggled_texts` are
+    REJECTed as malformed / declaration_token. The texts cover each of `$a $c $v $f ${ $} $( $) $[ $]`, placed before
+    the `$p` line, inside the statement and inside the proof;
+  * (b) foundation pinning:
+    * every F0 corpus theorem re-pinned to each of the first 20 FG foundation hashes, and every reference theorem of
+      those foundations re-pinned to F0's hash, is REJECTed as malformed / foundation_hash;
+    * verifying against a registry built on another foundation is REJECTed as malformed / registry_foundation;
+  * (c) every T1 citing theorem, checked against a view of its registry in which each cited entry's deps gain the
+    label `ax-smuggled`, is REJECTed as malformed / foreign_dependency;
+  * (d) every ACCEPTed theorem with non-empty ehyps has `Verdict.conditional = True` and
+    `Entry.unconditional = False`. Such theorems are reported in their own category and are never counted as
+    unconditional results;
+  * (e) reported, not a pass condition: the survey's section 3 probe. A `.mm` database with `cheat $a |- x = y $.`
+    and a `$p` citing it is ACCEPTed by both external verifiers. That is why the format guard (a) is needed.
+* **E8.T5 budget.** 0 violations of:
+  * (a) for every T1 theorem with full step count s:
+    * `Budget(steps=s-1)` gives UNKNOWN(steps), and `Budget(steps=s)` gives ACCEPT with s steps;
+    * `Budget(proof_len=len(proof)-1)` gives UNKNOWN(proof_len);
+  * (b) for every T1 theorem and T2 mutant whose full verdict spent s_full steps, 4 step budgets are checked:
+    b_j = 1 + hash4(seed, PH_BUDGET, 6, (case << 2) | j) mod max(1, s_full + 1) for j < 4, where seed is the
+    foundation's seed (20,261,206 for F0) and case is the running case index. Each verdict is either UNKNOWN or
+    identical in (status, reason, steps) to the full-budget verdict. No verdict under a cap is ACCEPT unless the
+    full verdict is ACCEPT and s_full <= b_j.
+* **E8.T6 differential.** For each of the 100 T6 foundations, the cases are `mmdiff.cases_for` (valid, citing,
+  trivial-prover, mutant with per_op = 1, circular and random). The F0 cases are the corpus, its per_op = 2 mutants, its circular
+  variants and 40 random sequences. Each case is one full `.mm` file, and its sha256 is recorded. Pass:
+  * (a) >= 10,000 cases have a kernel verdict other than UNKNOWN (UNKNOWN cases are counted and excluded);
+  * (b) the kernel's accept/reject equals both mmverify.py's and metamath-knife's on 100% of them;
+  * (c) coverage: >= 1,200 kernel ACCEPTs, and each REJECT reason except malformed occurs >= 20 times. malformed is
+    a format-level reason, outside the translated subset; it is exercised in T4.
+* **E8.T7 determinism.** The runner computes two digests: the sha256 of the verdict stream (status, reason, detail,
+  steps and deps of every T1, T2, T3 and T5 case, in order), and the sha256 of the 300 foundation hashes. It does
+  so in three separate processes with PYTHONHASHSEED 0, 1 and 12345, on two disjoint CPU sets (88-91 and 92-95).
+  Pass: all digests are equal. A second host, if available, is reported and not required.
+* **E8.T8 isolation.** Pass:
+  * (a) `kernel.py` imports only `__future__`, `hashlib` and `dataclasses`, and contains no file, process or network
+    access (AST scan, as in tests/test_formal_kernel.py);
+  * (b) WS-O's E11/v4 audit confirms that learners reach the kernel and registries only through `formal.env.FormalEnv`
+    or the submission channel. That check is registered with E11/v4; E8 records its result and commit.
+
+**Development results before this proposal (not evidence; seeds >= 9,900,000).** They are recorded in
+docs/status/H.json under `differential`. In the run at commit 6104c010a (100 foundations, seeds 9,920,000 + i, plus
+F0), 13,970 cases were compared, with 0 disagreements among the three verifiers. The kernel ACCEPTed 1,542 of them.
+There were 0 reason-class violations among 8,785 fixed-class mutants, and the 1,242 circular cases were all
+rejected. Per foundation, the run produced 7.9 reference theorems and 3.3 citing theorems (in 94 of 100
+foundations); 17% of the theorems need a `$d` pair. Every coverage minimum above is about half of these development
+counts, scaled to 200 foundations and per_op = 2.
+
+**Does not establish:**
+* that any learner discovers anything (L9);
+* that F0 or the FG theories are mathematically interesting;
+* kernel soundness beyond the tested cases. The semantic oracle of T1(d) and the agreement of three independent
+  implementations in T6 support it.

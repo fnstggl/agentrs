@@ -486,9 +486,33 @@
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
+   "status": "IN_PROGRESS (E8/v1 registered)",
+   "criteria": {
+    "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
+    "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
+    "document_commit": "feat (this commit), text from c6/h 8a8dba103 docs/status/H.json E8_v1_proposal",
+    "section_sha256": "a2982099a1d10000d3df86d35f6beae3ab9e9dfae0900f653052bd000090734f",
+    "document_sha256": "d4a42e42429e1f77474ce736448f7613af4a939247359977e07705ef739e6e73",
+    "rule": "all criteria E8.T1-T8 hold",
+    "seeds": "evaluation foundations 8,300,000+ (T1-T5) and 8,400,000+ (T6); development used >= 9,900,000 only",
+    "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T17:09:35+00:00",
+     "criteria": {
+      "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
+      "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
+      "document_commit": "feat (this commit), text from c6/h 8a8dba103 docs/status/H.json E8_v1_proposal",
+      "section_sha256": "a2982099a1d10000d3df86d35f6beae3ab9e9dfae0900f653052bd000090734f",
+      "document_sha256": "d4a42e42429e1f77474ce736448f7613af4a939247359977e07705ef739e6e73",
+      "rule": "all criteria E8.T1-T8 hold",
+      "seeds": "evaluation foundations 8,300,000+ (T1-T5) and 8,400,000+ (T6); development used >= 9,900,000 only",
+      "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
+     },
+     "note": "E8/v1 registered by the lead before any evidence run"
+    }
+   ],
    "evidence": [],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
