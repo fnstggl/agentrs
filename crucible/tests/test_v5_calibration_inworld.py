@@ -188,10 +188,9 @@ def test_stamped_decisions_without_runtime_evaluation_do_not_count():
         w.advance_time(w.now + 16 * DAY)
         au = IW.audit(w)
         m = IW.provenance_metrics(w, au)
-        assert m["fitted_models_used_in_world"] == 0, m["_used"]
-        assert m["_runtime_backing"] and not any(v["ok"] for v in m["_runtime_backing"].values())
-        with pytest.raises(IW.NotWired):
-            IW.in_world_reports(w, au=au)
+        # the population's own daily decisions are wired and count (D-30); the stamped ones must not - patch from
+        # workstream B's integration notes
+        assert not [b for b in au.counted() if b["kind"].startswith("calibstamp.")], m["_used"]
     finally:
         w.close()
 

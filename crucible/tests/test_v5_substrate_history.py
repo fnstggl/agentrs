@@ -81,17 +81,23 @@ def test_record_history_follows_one_account_through_time(stored):
 
 @pytest.mark.timeout(600)
 def test_events_of_an_individual_include_its_cohort_decisions(stored):
+    from crucible.substrate import artifacts
     w, st = stored["world"], stored["store"]
-    evs = history.events_of((st, "hist"), ids.pid(7), types=["cols.batch"])
+    # since D-30 whether an individual is active on a day is a fitted decision, so a fixed row may take no session in
+    # the fixture's day; use an individual that did (pop.learn writes satisfaction for those) - patch from
+    # workstream B's integration notes
+    learn = next(e for e in w.log if e.type == "cols.batch" and e.payload["kind"] == "pop.learn")
+    r = int(artifacts.get_array_blob(w, learn.payload["ref"])["idx"][0])
+    evs = history.events_of((st, "hist"), ids.pid(r), types=["cols.batch"])
     cohort = [e for e in evs if e["role"] == "cohort"]
-    assert cohort and all(e["row"] == 7 and e["payload"]["table"] == "pop" for e in cohort)
-    # the decisions agree with the column's recorded history: every change of the cell is a cohort event of row 7
+    assert cohort and all(e["row"] == r and e["payload"]["table"] == "pop" for e in cohort)
+    # the decisions agree with the column's recorded history: every change of the cell is a cohort event of row r
     col = next(c for c in ("satisfaction", "interests", "attention_spent_min") if c in
                columns._registry(w)["pop"]["columns"])
-    ch = history.column_history((st, "hist"), "pop", col, 7)
+    ch = history.column_history((st, "hist"), "pop", col, r)
     changed = {h["seq"] for h in ch[1:]}
     assert changed and changed <= {e["seq"] for e in cohort}
-    assert np.allclose(np.asarray(ch[-1]["value"]), np.asarray(columns.col(w, "pop", col)[7]))
+    assert np.allclose(np.asarray(ch[-1]["value"]), np.asarray(columns.col(w, "pop", col)[r]))
     # an agent principal: its own commands and the events addressed to it
     mine = history.events_of(w, stored["a"], since_seq=stored["marks"][0][0] - 50)
     assert any(e["role"] == "actor" and e["type"] == "cmd" for e in mine)

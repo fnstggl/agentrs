@@ -36,7 +36,10 @@ def test_demand_comes_from_population_individuals_paying_their_own_money(startup
         assert st.tables["accounts"][s["account"]]["owner"] == s["customer"], "paid from its own account"
     assert not any(m["name"] in ("patrons", "consumers", "shoppers") for m in spec.modules)
     # decisions are recorded with their decision model (provenance)
-    dec = [e for e in w.log if e.type == "cols.batch" and (e.payload.get("extra") or {}).get("decision")]
+    # the population records its own decisions with provenance too (D-30: pop.day_active, pop.learn, popweb.*),
+    # so only the economy's own kinds are checked (patch from workstream B's integration notes)
+    dec = [e for e in w.log if e.type == "cols.batch" and e.payload["kind"].startswith("work.")
+           and (e.payload.get("extra") or {}).get("decision")]
     assert dec and all(e.payload["extra"]["decision"]["model_id"] == "work.value" for e in dec)
 
 
