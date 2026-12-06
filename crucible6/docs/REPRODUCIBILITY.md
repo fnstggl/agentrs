@@ -21,3 +21,11 @@ cd crucible6 && PYTHONPATH=src python -m pytest -q tests
 ## Experiments
 Every experiment is registered in `EXPERIMENT_REGISTRY.json` before it runs; raw outputs go to durable storage with
 checksums and a committed manifest (never only /tmp). Large checkpoints are not pushed to GitHub.
+
+## Durable evidence archives
+Raw outputs too large for git are published as GitHub pre-release assets with checksums (container storage is not
+persistent):
+
+| Archive | Release | sha256 | Contents |
+|---|---|---|---|
+| `c6-m1-acceptance-raw-b30608a42.tar.zst` (12.2 MB) | `c6-m1-evidence-20261206` (target c6/n d76f7407f) | `9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7` | raw outputs of E1, E2, E6, E10, E12 (PROCEDURES.md v1) with per-run SHA256SUMS |
