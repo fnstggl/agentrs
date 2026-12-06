@@ -44,7 +44,8 @@ TRACK_A_COMMON = {
 def spec_of(cfg) -> tuple[dict, int]:
     """(obs_shapes, n_actions) of a WorldConfig or of an object exposing them (FunctionalEnv, VecEnv)."""
     if isinstance(cfg, WorldConfig):
-        return schema.obs_shapes(cfg), schema.n_actions(cfg)
+        from ..env.observe import shapes
+        return shapes(cfg), schema.n_actions(cfg)            # v1/v2: schema.obs_shapes; v3: env layout (EL-V3-1)
     return {k: tuple(v) for k, v in cfg.obs_shapes.items()}, int(cfg.n_actions)
 
 

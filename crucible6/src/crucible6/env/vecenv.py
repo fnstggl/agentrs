@@ -207,11 +207,104 @@ class _RefVecEnv:
         return self._obs(), r, done, info
 
 
+# ---------------------------------------------------------------------------------------------- v3 reference backend
+class _RefVecEnvV3:
+    """v3 worlds (contract v3 6) on the reference backend: ref.step3.step_v3 per world, observations from the reference
+    env.observe v3 with the simulator-side sensing input (env.public.sensing_v3; optional receiver-side
+    deliver_filter(b, sent) for the evaluation controls).
+
+    step(actions[B, A], utter[B, A, Bw] or None) -> obs, r[B, A], done[B, A], info. Bw = the parallel bandwidth
+    (None / ignored in emit mode, where EMIT ids are the channel). Episodes (respawn, contract v3 3.9): an agent's
+    episode ends at its death or at the world horizon; a dead slot that is BORN again starts a new episode: done is
+    also True on the birth tick (so the newborn's first action has first = True and a fresh recurrent state) and its
+    accumulators and start energy restart. A world resets at the horizon, or when every agent is dead and respawn is
+    off. info: valid, ep_done, world_done, born, heard_count (events, M13) and the episode totals of EP_KEYS."""
+
+    def __init__(self, cfg, pool, n_worlds, mode, horizon, order, deliver_filter=None):
+        if mode not in MODES:
+            raise ValueError(f"unknown signal mode {mode!r}")
+        self.cfg, self.pool, self.B, self.mode, self.horizon, self.order_kind = cfg, pool, n_worlds, mode, horizon, order
+        self.A, self.P = cfg.n_agents, len(pool)
+        self.Bw = schema.utter_bandwidth(cfg)
+        self.deliver_filter = deliver_filter
+
+    def _obs(self):
+        from .public import sensing_v3
+        cfg = self.cfg
+        outs = []
+        for b, (p, s) in enumerate(zip(self.params, self.state)):
+            f = None if self.deliver_filter is None else (lambda sent, b=b: self.deliver_filter(b, sent))
+            outs.append(observe(np, cfg, public_params(p), s, sensing=sensing_v3(cfg, p, s, deliver_filter=f)))
+        return {k: np.stack([o[k] for o in outs]) for k in ("grid", "vec")}
+
+    _load = _RefVecEnv._load
+
+    def reset(self, key):
+        return _RefVecEnv.reset(self, key)
+
+    def step(self, actions, utter=None):
+        from ..ref import step3
+        cfg, B, A = self.cfg, self.B, self.A
+        actions = np.asarray(actions, np.int32)
+        if self.Bw:
+            utter = np.zeros((B, A, self.Bw), np.int32) if utter is None else np.asarray(utter, np.int32)
+            if utter.shape != (B, A, self.Bw):
+                raise ValueError(f"utter must be int32[{B}, {A}, {self.Bw}], got {utter.shape}")
+        prev = self.state
+        res = [step3.step_v3(cfg, self.params[b], prev[b], actions[b], utter[b] if self.Bw else None)
+               for b in range(B)]
+        nxt = [r_[0] for r_ in res]
+        ev = {k: np.stack([r_[1][k] for r_ in res]) for k in ("born", "heard_count")}
+        keys = ("agent_alive", "agent_last_denergy", "agent_energy", "agent_last_action", "agent_last_ok",
+                "agent_recv_energy", "agent_utter")
+        stackp = {k: np.stack([s[k] for s in prev]) for k in keys}
+        stackn = {k: np.stack([s[k] for s in nxt]) for k in keys}
+        r = signal(np, cfg, self.mode, stackp, stackn)
+        alive_prev, alive_next = stackp["agent_alive"] > 0, stackn["agent_alive"] > 0
+        born = ev["born"] > 0
+        t1 = self.t + 1
+        horizon_hit = t1 >= self.horizon
+        respawn = bool(cfg.m3.respawn)
+        world_done = horizon_hit | (~alive_next.any(-1) & (not respawn))
+        agent_done = alive_prev & (~alive_next | horizon_hit[:, None])
+        done = agent_done | world_done[:, None] | born
+        vf = alive_prev.astype(np.float32)
+        den = stackn["agent_last_denergy"].astype(np.float32)
+        a = self.acc
+        a["ret"] = a["ret"] + r
+        a["ein"] = a["ein"] + np.maximum(den, 0) * vf
+        react_ok = ((stackn["agent_last_action"] == schema.a_react(cfg)) & (stackn["agent_last_ok"] > 0)) * vf
+        chem = intake_energy(np, cfg, stackp, stackn).astype(np.float32)
+        a["react"] = a["react"] + react_ok
+        a["chem"] = a["chem"] + chem
+        a["len"] = a["len"] + alive_prev.astype(np.int32)
+        info = {"valid": alive_prev, "ep_done": agent_done | (world_done[:, None] & alive_prev),
+                "world_done": world_done, "born": born, "heard_count": ev["heard_count"],
+                "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
+                "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
+                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy(),
+                "chem_step": chem}
+        self.state = nxt
+        for k in a:                                      # newborns start a fresh episode
+            a[k][born] = 0
+        self.e0 = np.where(born, stackn["agent_energy"], self.e0)
+        for b in range(B):
+            if world_done[b]:
+                self._load(b, int(self.order[self.next % self.P]))
+                self.next = (self.next + 1) % self.P
+                for k in a:
+                    a[k][b] = 0
+                self.e0[b] = self.state[b]["agent_energy"]
+        self.t = np.where(world_done, 0, t1).astype(np.int32)
+        return self._obs(), r, done, info
+
+
 # ---------------------------------------------------------------------------------------------- public class
 class VecEnv:
     def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
-                 pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None):
+                 pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
+                 deliver_filter=None):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -221,9 +314,20 @@ class VecEnv:
             raise ValueError("order must be 'shuffle' or 'sequential'")
         self.cfg, self.pool, self.backend, self.mode = cfg, pool, backend, mode
         self.n_worlds, self.n_agents = int(n_worlds), cfg.n_agents
-        self.n_actions, self.obs_shapes = schema.n_actions(cfg), schema.obs_shapes(cfg)
+        from .observe import shapes as obs_shapes
+        self.n_actions, self.obs_shapes = schema.n_actions(cfg), obs_shapes(cfg)
         self.horizon = int(horizon if horizon is not None else cfg.horizon)
         self.order = order
+        self.v3 = getattr(cfg, "m3", None) is not None
+        # factorised v3 action space (contract v3 6): one action head + utter_bandwidth symbol heads over 0..S
+        self.utter_bandwidth = schema.utter_bandwidth(cfg)
+        self.n_symbols = int(cfg.n_symbols)
+        if self.v3:
+            if backend == "ref":
+                self._fe = None
+                self._impl = _RefVecEnvV3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver_filter)
+                return
+            raise NotImplementedError("VecEnv v3 on the jax backend needs jaxb v3 (c6/m), not merged yet")
         if backend == "jax":
             self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order)
             self._impl = ObjectEnv(self._fe)
@@ -241,5 +345,9 @@ class VecEnv:
     def reset(self, key):
         return self._impl.reset(key)
 
-    def step(self, actions):
+    def step(self, actions, utter=None):
+        if self.v3:
+            return self._impl.step(actions, utter)
+        if utter is not None:
+            raise ValueError("utter exists only in v3 worlds")
         return self._impl.step(actions)
