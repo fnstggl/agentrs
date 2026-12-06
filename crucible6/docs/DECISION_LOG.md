@@ -303,3 +303,14 @@ multi-learner experiment pins learners to disjoint cores (measured ~2 bit/s); (2
 code-generating learners must close the page-cache channel with separate learner trees (~650 MB disk per learner) and
 re-evaluate the pid channel before it runs. C6-ISO-9 (learner chroot base hard-linked to the host's Python) fixed.
 
+## D6-35 CD's v4 issues ruled (N15); schema4 applied; evidence runs only from dedicated worktrees (2026-12-06)
+Ruling N15 (INTERFACE_CONTRACTS_v4) adopts CD's readings V4-1..V4-12; only M4-thermal may be used for L2/L4 pilots
+until the identifiability trial library gains ATTACH and neighbour loading (regulatory 2/8, mixed 1/8 gate rates).
+schema4 patch applied (sha256 6e6be642...). **Process defect C6-PROC-3:** the first registered E7/v3 run (started
+16:36:43 from the clean integration worktree at 87e049e28) overlapped a `git merge` of c6/cd4 into the SAME worktree
+at 16:38:55, during its jaxb/observation phase; source files (ref/step*.py, gen/*) changed on disk mid-run, so the
+run's provenance cannot be guaranteed although it reported PASS on every criterion. That run is quarantined
+(/workspace/crucible6-runs/acceptance/E7-compromised/) and is NOT evidence; E7/v3 is re-run from a dedicated detached
+worktree at 87e049e28. **Rule:** every evidence run executes in its own detached worktree at the registration commit,
+which nothing else modifies until the run ends; the integration worktree is never used for evidence runs.
+

@@ -34,6 +34,17 @@ docs/research/M4_FORMAL_SYSTEMS.md.
 * **N13** Identifiability admission (k = 4 alternatives) is adopted as a family gate.
 * **N14** No claim verdicts are returned to agents in any M4 acceptance experiment. A Track B "peer review" signal
   experiment may be proposed later and is never evidence of independent discovery.
+* **N15** (2026-12-06, D6-35; CD issues V4-1..V4-12, docs/status/CD.json): CD's readings are adopted, with these
+  points. V4-1 the split, k, identification budgets and noise live in M4Config (in the schema4 patch). V4-2
+  SensorProfile.instruments is omitted from JSON when True, so v3 world hashes do not change. V4-3 VERIFY is
+  charged and fails (formal_bridge refused, N10); verify events are always present and zero. V4-8 the
+  identifiability gate uses a designed lab kit (world after 256 no-agent ticks, trials as independent rebuilds):
+  it certifies that a WORLD is identifiable with learner-available actions, while gathering the kit is a learner skill
+  and is not part of the gate. V4-9 only M4-thermal (gate 6/8) may be used for L2/L4 pilots now; M4-regulatory
+  (2/8) and M4-mixed (1/8) may not be registered for any learning test until the trial library gains ATTACH and
+  neighbour-cell loading and their gate pass rates are re-measured. V4-11 the v4 observation names in schema are
+  confirmed by EL when observe v4 is implemented. V4-12 proc_e7 keeps the 3-argument handler hook for v3; the
+  4-argument form is used for v4.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*

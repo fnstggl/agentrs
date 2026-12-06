@@ -198,3 +198,8 @@ evidence, fix commit and regression test when fixed.
   Fix (E7/v3, registered before the rerun): choose each injection uniformly (by hash) among the APPLICABLE
   (unit, tick) events recorded by the run, so every kind is injected; require >= k injections per kind. Owner: WS-N.
 
+### C6-PROC-3 (medium, FIXED by process rule D6-35): an evidence run shared its worktree with a concurrent merge
+* The first E7/v3 registered run (87e049e28) ran in the lead's integration worktree; the lead merged c6/cd4 into that
+  worktree 2 min 12 s after the start, while the run was in its jaxb/observation phase. Run quarantined, not evidence;
+  re-run from a dedicated detached worktree. Rule: evidence runs only in dedicated worktrees.
+
