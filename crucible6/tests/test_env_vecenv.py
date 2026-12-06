@@ -63,7 +63,7 @@ def test_sequential_slots_start_from_pool_worlds(pool):
 @pytest.mark.parametrize("backend", ["jax", "ref"])
 def test_episode_termination_death_and_horizon(pool, backend):
     p = _with_energies(pool, [[4, 8, 300], [2, 2, 2], [300, 300, 300]])
-    E = VecEnv(CFG, backend, n_worlds=2, mode="survival", pool=p, order="sequential", horizon=10)
+    E = VecEnv(CFG, backend, n_worlds=2, mode="viability", pool=p, order="sequential", horizon=10)
     E.reset(None)
     wait = np.zeros((2, 3), np.int32)
     hist = [E.step(wait) for _ in range(10)]
@@ -75,8 +75,11 @@ def test_episode_termination_death_and_horizon(pool, backend):
     assert list(np.flatnonzero(done[:, 0, 2])) == [9] and list(np.flatnonzero(wd[:, 0])) == [9]
     assert valid[:4, 0, 0].all() and not valid[4:, 0, 0].any()
     info3 = hist[3][3]
-    assert info3["ep_done"][0, 0] and info3["ep_len"][0, 0] == 4 and info3["ep_return"][0, 0] == 3
-    assert info3["ep_energy_net"][0, 0] == -4
+    assert info3["ep_done"][0, 0] and info3["ep_len"][0, 0] == 4 and info3["ep_energy_net"][0, 0] == -4
+    # contract v1.1 (D6-11 C4): the death tick's energy loss is in agent_last_denergy, so the viability return over
+    # the episode equals the net energy change / 16 (the signal sees death)
+    assert info3["ep_return"][0, 0] == pytest.approx(-4 / 16)
+    assert hist[3][1][0, 0] == pytest.approx(-1 / 16) and hist[4][1][0, 0] == 0      # dead agents get 0 afterwards
     info9 = hist[9][3]
     assert info9["ep_done"][0].tolist() == [False, False, True] and info9["ep_len"][0, 2] == 10
     assert info9["ep_energy_net"][0, 2] == -10
