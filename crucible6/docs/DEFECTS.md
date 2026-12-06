@@ -175,3 +175,9 @@ evidence, fix commit and regression test when fixed.
 * WS-O's earlier suite runs used CPUs 96-99 (not live-CAM cores, but outside its allowance). Fixed in c6/iso4: the
   launcher refuses to pin roles outside its own CPU set; verified by affinity sampling during the lead's suite run.
 
+### C6-TEST-1 (low, open): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
+* tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
+  tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
+  likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
+  load-independent assertions. Evidence procedures must not depend on machine load.
+
