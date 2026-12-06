@@ -3,8 +3,8 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T07:20Z",
- "status": "learnability ladder done (docs/status/EL_ladder.md); no L1-C recommended",
+ "updated": "2026-12-06T08:50Z",
+ "status": "intake signal + resumable checkpoints done; intake pilots running (L3, count arm)",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
   "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
@@ -18,7 +18,8 @@
    "VecEnv": "crucible6/src/crucible6/env/vecenv.py (backend jax via jaxb.batch_step, ref via ref.step; same semantics, tested equal)",
    "world_pools": "crucible6/src/crucible6/env/pool.py (gen.generate_admitted on the host in spawned workers, padded params, disk cache, disjointness check; optimistic indexed resets)",
    "functional_api": "crucible6/src/crucible6/env/functional.py (FunctionalEnv for jitted trainers, ObjectEnv adapter)",
-   "net_chemical_energy": "VecEnv info ep_chem_net (both backends): signed sum of the agent's own REACT energy; reaction/reverse cycles net 0 (test). ep_energy_in kept as GROSS, gameable (R-L1-1)."
+   "net_chemical_energy": "VecEnv info ep_chem_net (both backends): signed sum of the agent's own REACT energy; reaction/reverse cycles net 0 (test). ep_energy_in kept as GROSS, gameable (R-L1-1).",
+   "intake": "signal mode 'intake' (D6-22): env.signals.intake_energy, equal bit for bit to evalx.l1a2.react_attribution['credited'] (fuzz test, both backends), reaction cycles net 0"
   },
   "contract_6": {
    "random_policy": "crucible6/src/crucible6/learn/random_policy.py",
@@ -27,7 +28,9 @@
    "network": "crucible6/src/crucible6/learn/nets.py (2 x 3x3 conv as im2col+Dense, vec MLP, GRU core, actor/critic heads)",
    "trainers": "crucible6/src/crucible6/learn/train.py (FusedTrainer jitted rollout+update, rollout_metrics, make_evaluator, train_python contract loop)",
    "data_parallel": "FusedTrainer(n_devices=d): pmap over XLA host devices, pmean gradients per minibatch, psum statistics (test: replicas identical + learns, subprocess with 2 devices)",
-   "ppo_rnd": "crucible6/src/crucible6/learn/rnd.py: PPO-RNN + RND (Burda et al. 2019; Craftax_Baselines ppo_rnd.py, MIT, attribution in header). Intrinsic bonus computed by the learner from its own next observations inside update_ex; target fixed, predictor trained; running obs normalisation; reward forward-filter normalisation; 2 value heads; A = A_ext + int_coef * A_int (int_coef 1.0); episodic intrinsic. Trainer batches carry the environment signal only; intrinsic metrics logged under separate keys."
+   "ppo_rnd": "crucible6/src/crucible6/learn/rnd.py: PPO-RNN + RND (Burda et al. 2019; Craftax_Baselines ppo_rnd.py, MIT, attribution in header). Intrinsic bonus computed by the learner from its own next observations inside update_ex; target fixed, predictor trained; running obs normalisation; reward forward-filter normalisation; 2 value heads; A = A_ext + int_coef * A_int (int_coef 1.0); episodic intrinsic. Trainer batches carry the environment signal only; intrinsic metrics logged under separate keys.",
+   "checkpoints": "learn/checkpoint.py + FusedTrainer.run(ckpt_dir): atomic, sha256, whole training carry; kill-and-resume bit-identical (tests/test_learn_checkpoint.py); l1_run resumes automatically",
+   "ppo_count": "learn/count.py: episodic SimHash count bonus (non-decaying exploration)"
   },
   "l1": {
    "register": "crucible6/scripts/l1_register.py (prints the proposed registry entry; does not write the registry)",
@@ -87,6 +90,14 @@
    "severity": "note",
    "section": "2 / admission",
    "issue": "23 of 128 pilot-validation seeds needed admission seed walks (rejections recorded in pool manifests); fine, but world identity = seed actually used, which the pool manifests record."
+  },
+  {
+   "id": "EL-C6",
+   "severity": "low",
+   "section": "layering (env -> evalx)",
+   "issue": "the intake signal must equal the L1-A2 metric's per-tick term, but env cannot import evalx",
+   "resolution_in_EL": "single definition env.signals.intake_energy; equality with evalx.l1a2.react_attribution enforced by a fuzz test",
+   "request": "evalx.l1a2 could import env.signals.intake_energy"
   }
  ],
  "pending": [
@@ -649,5 +660,26 @@
   "check_E": "level 0 with net-chemical-energy reward (no costs): +14.9 net chem, no collapse (viability: +0.5)",
   "diagnosis": "not an environment defect (ceilings 1,150-2,100 at every level); learning fails already at level 0: the viability signal's dense cost gradient makes WAIT the best response for a not-yet-competent agent (collapse once the critic is accurate), and the multi-step acquisition skill is slow to learn even without costs",
   "L1C": "not recommended; conditional entry for level 0 at /workspace/crucible6-runs/ladder/proposed_registry_entry_L1C_L0.json"
+ },
+ "intake_pilots": {
+  "doc": "crucible6/docs/status/EL_intake.md",
+  "L0_ppo_rnn": {
+   "trained": {
+    "ep_net_chem": 28.046875,
+    "ep_len": 147.6357421875
+   },
+   "random": {
+    "ep_net_chem": 0.6337890625,
+    "ep_len": 129.3740234375
+   },
+   "frozen": {
+    "ep_net_chem": 0.9501953125,
+    "ep_len": 129.8203125
+   },
+   "wait_only": {
+    "ep_net_chem": 0.0,
+    "ep_len": 300.0
+   }
+  }
  }
 }
