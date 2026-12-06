@@ -1,0 +1,500 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E2",
+ "kind": "engineering",
+ "requirement": "Physical and material interactions obey declared invariants and resource accounting.",
+ "procedure": {
+  "version": "E2/v1",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "PASS",
+ "criteria": [
+  {
+   "id": "E2.C1",
+   "description": ">= 50 admitted worlds, every world run under both policies for 2000 ticks without error",
+   "threshold": {
+    "worlds": 50,
+    "runs": 110
+   },
+   "value": {
+    "worlds": 55,
+    "runs_complete": 110,
+    "failed_units": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E2.C2",
+   "description": "zero violations of the contract 3.4 invariants (energy and atom balance, non-negativity, one alive agent per cell, agents in bounds and off rock, rock holds no matter, no move into a solid cell) over every checked transition",
+   "threshold": 0,
+   "value": {
+    "energy_balance": 0,
+    "atom_balance": 0,
+    "nonnegative": 0,
+    "one_alive_agent_per_cell": 0,
+    "agents_in_bounds": 0,
+    "agents_not_on_rock": 0,
+    "rock_holds_no_matter": 0,
+    "no_move_into_solid": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E2.C3",
+   "description": "zero resource-accounting violations (per-tick energy/atom change equals the tick's recorded inputs minus outputs; ledgers equal the events; no matter sink)",
+   "threshold": 0,
+   "value": {
+    "tick_energy_accounting": 0,
+    "tick_atom_accounting": 0,
+    "ledger_matches_events": 0,
+    "events_nonnegative": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E2.C4",
+   "description": "zero lifecycle/kinematic rule violations (contract 3.1 consequences)",
+   "threshold": 0,
+   "value": {
+    "tick_increment": 0,
+    "terrain_static": 0,
+    "no_resurrection": 0,
+    "dead_agents_inert": 0,
+    "death_events_consistent": 0,
+    "energy_cap": 0,
+    "moves_single_step": 0,
+    "turn_rules": 0,
+    "signal_rules": 0,
+    "action_record": 0,
+    "denergy_rule": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E2.C5",
+   "description": "coverage: the runs exercised each listed interaction at least the preregistered number of times",
+   "threshold": {
+    "deaths": 300,
+    "react_ok": 20000,
+    "agent_reactions_catalysed": 2000,
+    "agent_reactions_endothermic": 5000,
+    "cell_reactions": 1500000,
+    "cell_reactions_catalysed": 50000,
+    "cell_reactions_endothermic": 500000,
+    "source_atom_units_in": 100000,
+    "heavy_cell_ticks": 500000,
+    "move_blocked_by_heavy_cell": 300,
+    "move_conflicts_same_front_cell": 3,
+    "energy_cap_agent_ticks": 1,
+    "release_ok": 800,
+    "apply_heat_ok": 2000,
+    "emit_ok": 5000,
+    "grasp_ok": 2000,
+    "move_ok": 5000
+   },
+   "value": {
+    "deaths": 640,
+    "react_ok": 55842,
+    "agent_reactions_catalysed": 7424,
+    "agent_reactions_endothermic": 27750,
+    "cell_reactions": 6198059,
+    "cell_reactions_catalysed": 184876,
+    "cell_reactions_endothermic": 3100233,
+    "source_atom_units_in": 360376,
+    "heavy_cell_ticks": 1797448,
+    "move_blocked_by_heavy_cell": 879,
+    "move_conflicts_same_front_cell": 47,
+    "energy_cap_agent_ticks": 13,
+    "release_ok": 2536,
+    "apply_heat_ok": 6892,
+    "emit_ok": 23569,
+    "grasp_ok": 6758,
+    "move_ok": 19477
+   },
+   "pass": true,
+   "shortfalls": {}
+  },
+  {
+   "id": "E2.C6",
+   "description": "checker power: every injected fault is detected at its tick by all of its expected checks, and every fault kind was injected at least once",
+   "threshold": {
+    "detected_fraction": 1.0,
+    "kinds": [
+     "agent_onto_rock",
+     "agents_share_cell",
+     "atom_creation",
+     "heat_leak",
+     "ledger_forgery",
+     "move_into_heavy_cell",
+     "negative_heat",
+     "resurrection",
+     "teleport"
+    ]
+   },
+   "value": {
+    "injected": 67,
+    "detected": 67,
+    "kinds_injected": [
+     "agent_onto_rock",
+     "agents_share_cell",
+     "atom_creation",
+     "heat_leak",
+     "ledger_forgery",
+     "move_into_heavy_cell",
+     "negative_heat",
+     "resurrection",
+     "teleport"
+    ]
+   },
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "worlds": 55,
+  "runs": 110,
+  "transitions_checked": 220000,
+  "violations_total": 0,
+  "violations_by_check": {},
+  "coverage_total": {
+   "transitions": 220000,
+   "alive_agent_ticks": 234157,
+   "deaths": 640,
+   "react_ok": 55842,
+   "grasp_ok": 6758,
+   "release_ok": 2536,
+   "move_ok": 19477,
+   "move_failed": 9543,
+   "apply_heat_ok": 6892,
+   "emit_ok": 23569,
+   "unaffordable_or_failed": 88087,
+   "agent_reactions": 55842,
+   "agent_reactions_catalysed": 7424,
+   "agent_reactions_endothermic": 27750,
+   "cell_reactions": 6198059,
+   "cell_reactions_catalysed": 184876,
+   "cell_reactions_endothermic": 3100233,
+   "source_atom_units_in": 360376,
+   "ticks_with_source_emission": 108508,
+   "heavy_cell_ticks": 1797448,
+   "ticks_with_heavy_cells": 194817,
+   "energy_cap_agent_ticks": 13,
+   "move_conflicts_same_front_cell": 47,
+   "max_cell_heat": 366,
+   "max_cell_matter": 800,
+   "move_blocked_by_heavy_cell": 879
+  },
+  "power_injected": 67,
+  "power_detected": 67,
+  "power_by_fault": {
+   "heat_leak": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "atom_creation": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "ledger_forgery": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "negative_heat": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "agent_onto_rock": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "agents_share_cell": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "move_into_heavy_cell": [
+    true,
+    true,
+    true
+   ],
+   "teleport": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "resurrection": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "per_config": {
+   "default": {
+    "runs": 60,
+    "transitions": 120000,
+    "violations": 0,
+    "alive_agent_ticks": 30314,
+    "react_ok": 5578
+   },
+   "dense": {
+    "runs": 20,
+    "transitions": 40000,
+    "violations": 0,
+    "alive_agent_ticks": 101518,
+    "react_ok": 18761
+   },
+   "ood_chem": {
+    "runs": 20,
+    "transitions": 40000,
+    "violations": 0,
+    "alive_agent_ticks": 35173,
+    "react_ok": 9581
+   },
+   "large": {
+    "runs": 10,
+    "transitions": 20000,
+    "violations": 0,
+    "alive_agent_ticks": 67152,
+    "react_ok": 21922
+   }
+  }
+ },
+ "plan": {
+  "counts": {
+   "default": 30,
+   "dense": 10,
+   "ood_chem": 10,
+   "large": 5
+  },
+  "ticks": 2000,
+  "power_worlds_per_config": 2
+ },
+ "config": {
+  "default": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "dense": "{\"agent_energy_cap\":1510,\"agent_energy_init\":1500,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":12,\"n_species\":8,\"p_catalysed\":0.6},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":12,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":60,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":12}",
+  "ood_chem": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":5,\"max_coeff\":2,\"n_atoms\":5,\"n_reactions\":8,\"n_species\":10,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "large": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":64,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":16,\"n_sources\":24,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":64}"
+ },
+ "seeds": {
+  "rule": "worlds.seed_base('E2', config) + i; gen.generate_admitted seed walk",
+  "generator_seeds": [
+   2000000,
+   2000001,
+   2000002,
+   2000003,
+   2000004,
+   2000005,
+   2000006,
+   2000007,
+   2000008,
+   2000009,
+   2000010,
+   2000011,
+   2000012,
+   2000013,
+   2000014,
+   2000015,
+   2000016,
+   2000017,
+   2000018,
+   2000019,
+   2000020,
+   2000021,
+   2000022,
+   2000023,
+   2000024,
+   2000025,
+   2000026,
+   2000027,
+   2000028,
+   2000029,
+   2100000,
+   2100001,
+   2100002,
+   2100003,
+   2100004,
+   2100005,
+   2100006,
+   2100007,
+   2100008,
+   2100009,
+   2200000,
+   2200001,
+   2200002,
+   2200003,
+   2200004,
+   2200005,
+   2200006,
+   2200007,
+   2200008,
+   2200009,
+   2300000,
+   2300001,
+   2300002,
+   2300003,
+   2300004
+  ],
+  "seeds_used": [
+   2000000,
+   2000001,
+   2000002,
+   927756131,
+   4190363607,
+   2000005,
+   2000006,
+   2000007,
+   2000008,
+   2000009,
+   2000010,
+   2000011,
+   2000012,
+   2000013,
+   2000014,
+   2000015,
+   429236876,
+   2000017,
+   2000018,
+   2000019,
+   2000020,
+   2000021,
+   1761887333,
+   2000023,
+   2000024,
+   2000025,
+   2000026,
+   2000027,
+   4278702393,
+   2000029,
+   2338030652,
+   2100001,
+   2100002,
+   2597166150,
+   2100004,
+   2100005,
+   1152481315,
+   2100007,
+   2100008,
+   2100009,
+   2200000,
+   2200001,
+   2200002,
+   1093045062,
+   2200004,
+   2200005,
+   2200006,
+   2200007,
+   2200008,
+   3492653001,
+   2300000,
+   3833366455,
+   2300002,
+   2300003,
+   2300004
+  ],
+  "policy_seed_rule": "seed_used + {random: 17, chemist: 29}"
+ },
+ "code": {
+  "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+  "branch": "c6/n",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "88-103",
+  "n_affinity_cores": 16,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   86.3671875,
+   87.40478515625,
+   86.8916015625
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": "1",
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   93.32373046875,
+   89.822265625,
+   87.8046875
+  ]
+ },
+ "started_at": "2026-12-06T05:15:12Z",
+ "finished_at": "2026-12-06T05:16:26Z",
+ "wall_s": 74.0,
+ "cpu_s": 755.0,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E2/20261206T051512Z-b30608a42",
+  "sha256sums_sha256": "1c492f750f4a2728e43e669820a900a78f024f2cadb85d1db42af7f0b01d62a8",
+  "n_files": 6,
+  "bytes": 167634,
+  "top_level_files": [
+   "SHA256SUMS",
+   "failures.jsonl",
+   "power.jsonl",
+   "result.json",
+   "run.log",
+   "runs.jsonl",
+   "worlds.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout b30608a42274f29895d7680b33aa8a41db5cd049 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E2 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "PASSED (pending independent review)"
+}

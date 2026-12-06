@@ -1,0 +1,380 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E10",
+ "kind": "engineering",
+ "requirement": "Multiple world scales share validated semantics (M1 scope: reference vs batched JAX backend).",
+ "procedure": {
+  "version": "E10/v1",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "PASS",
+ "criteria": [
+  {
+   "id": "E10.C1",
+   "description": ">= 50 admitted worlds x 2 policies x 1000 ticks recorded on the reference backend, and every trajectory compared",
+   "threshold": {
+    "worlds": 50,
+    "trajectories": 110
+   },
+   "value": {
+    "worlds": 55,
+    "trajectories": 110,
+    "compared": 110,
+    "failed_units": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E10.C2",
+   "description": "jaxb.step equals ref.step: canonical state hash AND events equal after every tick of every trajectory",
+   "threshold": {
+    "mismatching_trajectories": 0
+   },
+   "value": {
+    "state": 0,
+    "events": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E10.C3",
+   "description": "jaxb.batch_step (all trajectories of a config in one batch, mixed reaction/source counts) equals ref.step after every tick",
+   "threshold": {
+    "mismatching_trajectories": 0
+   },
+   "value": {
+    "state": 0,
+    "events": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E10.C4",
+   "description": "jaxb.rollout and jaxb.batch_rollout final states equal the reference final state",
+   "threshold": {
+    "mismatching_trajectories": 0
+   },
+   "value": {
+    "rollout": 0,
+    "batch_rollout": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E10.C5",
+   "description": "comparison power: a single changed action is flagged at exactly its tick (one trajectory per config)",
+   "threshold": {
+    "detected_exactly": "4/4"
+   },
+   "value": {
+    "detected_exactly": 4,
+    "controls": 4
+   },
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "worlds": 55,
+  "trajectories": 110,
+  "ticks_compared_per_path": 110000,
+  "state_comparisons_total": 220220,
+  "step_mismatch": {
+   "state": 0,
+   "events": 0
+  },
+  "batch_mismatch": {
+   "state": 0,
+   "events": 0
+  },
+  "scan_mismatch": {
+   "rollout": 0,
+   "batch_rollout": 0
+  },
+  "coverage_total": {
+   "alive_agent_ticks": 237654,
+   "deaths": 640,
+   "agent_reactions": 62563,
+   "cell_reactions": 3391015
+  },
+  "power": [
+   {
+    "config": "default",
+    "file": "trajectories/default-3000000-random.npz",
+    "perturbed_tick": 117,
+    "agent": 0,
+    "scheduled_tick": 117,
+    "first_mismatch": 117,
+    "detected_exactly": true
+   },
+   {
+    "config": "dense",
+    "file": "trajectories/dense-3100000-random.npz",
+    "perturbed_tick": 375,
+    "agent": 0,
+    "scheduled_tick": 375,
+    "first_mismatch": 375,
+    "detected_exactly": true
+   },
+   {
+    "config": "ood_chem",
+    "file": "trajectories/ood_chem-3200002-random.npz",
+    "perturbed_tick": 334,
+    "agent": 0,
+    "scheduled_tick": 334,
+    "first_mismatch": 334,
+    "detected_exactly": true
+   },
+   {
+    "config": "large",
+    "file": "trajectories/large-3300000-random.npz",
+    "perturbed_tick": 189,
+    "agent": 0,
+    "scheduled_tick": 189,
+    "first_mismatch": 189,
+    "detected_exactly": true
+   }
+  ],
+  "per_config": {
+   "default": {
+    "trajectories": 60,
+    "reaction_counts": [
+     2,
+     4,
+     6,
+     8
+    ],
+    "source_counts": [
+     6
+    ]
+   },
+   "dense": {
+    "trajectories": 20,
+    "reaction_counts": [
+     12
+    ],
+    "source_counts": [
+     6
+    ]
+   },
+   "ood_chem": {
+    "trajectories": 20,
+    "reaction_counts": [
+     2,
+     4,
+     6,
+     8
+    ],
+    "source_counts": [
+     6
+    ]
+   },
+   "large": {
+    "trajectories": 10,
+    "reaction_counts": [
+     4,
+     6,
+     8
+    ],
+    "source_counts": [
+     24
+    ]
+   }
+  }
+ },
+ "plan": {
+  "counts": {
+   "default": 30,
+   "dense": 10,
+   "ood_chem": 10,
+   "large": 5
+  },
+  "ticks": 1000
+ },
+ "config": {
+  "default": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "dense": "{\"agent_energy_cap\":1510,\"agent_energy_init\":1500,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":12,\"n_species\":8,\"p_catalysed\":0.6},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":12,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":60,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":12}",
+  "ood_chem": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":5,\"max_coeff\":2,\"n_atoms\":5,\"n_reactions\":8,\"n_species\":10,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "large": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":64,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":16,\"n_sources\":24,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":64}"
+ },
+ "seeds": {
+  "rule": "worlds.seed_base('E10', config) + i; gen.generate_admitted seed walk",
+  "generator_seeds": [
+   3000000,
+   3000001,
+   3000002,
+   3000003,
+   3000004,
+   3000005,
+   3000006,
+   3000007,
+   3000008,
+   3000009,
+   3000010,
+   3000011,
+   3000012,
+   3000013,
+   3000014,
+   3000015,
+   3000016,
+   3000017,
+   3000018,
+   3000019,
+   3000020,
+   3000021,
+   3000022,
+   3000023,
+   3000024,
+   3000025,
+   3000026,
+   3000027,
+   3000028,
+   3000029,
+   3100000,
+   3100001,
+   3100002,
+   3100003,
+   3100004,
+   3100005,
+   3100006,
+   3100007,
+   3100008,
+   3100009,
+   3200000,
+   3200001,
+   3200002,
+   3200003,
+   3200004,
+   3200005,
+   3200006,
+   3200007,
+   3200008,
+   3200009,
+   3300000,
+   3300001,
+   3300002,
+   3300003,
+   3300004
+  ],
+  "seeds_used": [
+   3000000,
+   3000001,
+   3000002,
+   2817377624,
+   723777242,
+   3000005,
+   3000006,
+   3000007,
+   3000008,
+   1283848754,
+   3000010,
+   3603441438,
+   3000012,
+   3000013,
+   3000014,
+   3000015,
+   3000016,
+   3000017,
+   109791547,
+   3000019,
+   3000020,
+   3000021,
+   3256201402,
+   3000023,
+   3000024,
+   3000025,
+   3000026,
+   3000027,
+   3000028,
+   3000029,
+   3100000,
+   3100001,
+   3100002,
+   3100003,
+   2495361090,
+   1632427881,
+   3100006,
+   3100007,
+   3100008,
+   3100009,
+   3200000,
+   3200001,
+   3200002,
+   70647160,
+   913518542,
+   3200005,
+   1545934178,
+   1673336984,
+   3107598905,
+   3200009,
+   3300000,
+   3300001,
+   3300002,
+   3300003,
+   3300004
+  ],
+  "policy_seed_rule": "seed_used + {random: 101, chemist: 103}"
+ },
+ "code": {
+  "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+  "branch": "c6/n",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39",
+  "jax": "0.12.1",
+  "jaxlib": "0.12.1"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "88-103",
+  "n_affinity_cores": 16,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   93.32373046875,
+   89.822265625,
+   87.8046875
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": "1",
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   78.98974609375,
+   83.60009765625,
+   85.78466796875
+  ]
+ },
+ "started_at": "2026-12-06T05:16:26Z",
+ "finished_at": "2026-12-06T05:21:23Z",
+ "wall_s": 296.7,
+ "cpu_s": 862.2,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E10/20261206T051626Z-b30608a42",
+  "sha256sums_sha256": "e9f3b364aa8d7027f69c0e7e03a338b6e3650d7abb048a978334834370a0f3a4",
+  "n_files": 172,
+  "bytes": 12849685,
+  "top_level_files": [
+   "SHA256SUMS",
+   "equivalence.jsonl",
+   "failures.jsonl",
+   "power.jsonl",
+   "result.json",
+   "run.log",
+   "trajectories.jsonl",
+   "worlds.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout b30608a42274f29895d7680b33aa8a41db5cd049 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E10 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "PASSED (pending independent review)"
+}

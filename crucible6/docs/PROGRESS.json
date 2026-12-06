@@ -1,7 +1,7 @@
 {
  "schema": "crucible6.progress/1",
  "note": "Durable orchestration state. A resumed session reads this first, then WORKSTREAMS.md, then docs/status/*.json. Update at every merge and milestone.",
- "project_status": "M0_IN_PROGRESS",
+ "project_status": "M1_IN_REVIEW_M2_IN_PROGRESS",
  "repository": {
   "remote": "https://github.com/fnstggl/agentrs",
   "recovered_branch": "feat/crucible-5-recovered",
@@ -78,27 +78,87 @@
      "merge": "a2c346d3e",
      "what": "observe/signal/VecEnv + Track A random/frozen/PPO-GRU + L1 scripts",
      "lead_verification": "169 passed/5 skipped on merged tree"
+    },
+    {
+     "branch": "c6/r",
+     "merge": "cdfba5209",
+     "what": "independent M1 review + adversarial tests (11 strict xfails = documented defects)",
+     "lead_verification": "184 passed / 5 skipped / 11 xfailed"
+    },
+    {
+     "branch": "c6/b",
+     "merge": "367e6ab3b",
+     "what": "run-store fixes C6-K-1..3",
+     "lead_verification": "192 passed; 3 review xfails flipped to regression tests"
+    },
+    {
+     "branch": "c6/n",
+     "merge": "d419e9d2f",
+     "what": "evalx + engineering evidence: E1 PASS, E2 PASS, E10 PASS (M1 scope), E12 PASS (kernel world runs), E6 FAIL (as preregistered)",
+     "lead_verification": "301 passed; raw evidence archived as GitHub pre-release c6-m1-evidence-20261206 (sha256 9890590f...); manifest status pending independent acceptance review (c6/r)"
     }
    ],
    "running": [
-    "L1-A registered runs",
-    "WS-R skeptical M1 review (c6/r)",
-    "WS-N engineering acceptance evidence E1/E2/E6/E10/E12 (c6/n)",
-    "EL: RND intrinsic-motivation learner + proposed L1-B (c6/el)",
-    "architect: contract v2 draft for M2 (c6/arch)",
-    "WS-A Crucible 5 regression baseline (c6/a-baseline)",
-    "WS-O legacy jail fixes C6-REC-3/4 (c6/o-legacy)"
+    "L1-A training (to finish; re-scored by L1-A2)",
+    "L1-A2 corrected evaluator (c6/l1a2)",
+    "WS-N engineering evidence (c6/n)",
+    "EL RND learner + L1-B proposal (c6/el)",
+    "WS-A C5 baseline (c6/a-baseline)",
+    "B store bug fixes (c6/b)"
    ],
    "experiments": [
     {
      "id": "L1-A-ppo_rnn-viability-v1",
      "registered": "95f6d522f",
-     "status": "RUNNING",
+     "status": "RUNNING, marked COMPROMISED in the registry before any sealed result (decision moves to L1-A2)",
      "runs": [
       "/workspace/crucible6-runs/l1/L1A-reg-s012 (seeds 0-2, cores 24-39)",
       "/workspace/crucible6-runs/l1/L1A-reg-s34 (seeds 3-4, cores 40-55)"
      ],
      "pilot_finding": "plain PPO collapses to WAIT at ent 0.01 (survival by inaction, energy acquired 0); ent 0.05 avoids collapse but energy gain vs random not separable in 1-seed pilot"
+    }
+   ],
+   "review_outcome": {
+    "critical": [
+     "C6-L1-1 L1 metric gameable (reaction/reverse cycling)",
+     "C6-L1-2 sealed set computed in training process and cached in plaintext"
+    ],
+    "high": [
+     "L1 rule weak (no min effect, no WAIT-only gate, seed variation ignored)",
+     "C6-E6-1 E6 novelty was a fingerprint artefact - E6 NOT established",
+     "no E criteria registered"
+    ],
+    "confirmed": [
+     "exact conservation",
+     "ref==jaxb in reachable range",
+     "integer deterministic transitions",
+     "observe never reads hidden params",
+     "frozen control exact",
+     "seed sets disjoint",
+     "kernel replay/resume robust"
+    ]
+   },
+   "learning_findings": [
+    "plain PPO and PPO+RND: no net chemical energy, no survival beyond WAIT-only in default M1 worlds (validation pilots); learnability ladder running (D6-18)"
+   ]
+  },
+  {
+   "id": "M2",
+   "title": "Construction and cumulative affordances",
+   "status": "IN_PROGRESS",
+   "contract": "INTERFACE_CONTRACTS_v2.md (D6-16, rulings L1-L15)",
+   "running": [
+    "CD: apply schema patch + v2 observe (one-time grant)",
+    "M: jaxb v2 + chunk fix",
+    "D2: law-expression language",
+    "F: artifact tracker + removal probe"
+   ],
+   "merged": [
+    {
+     "branch": "c6/cd",
+     "merge": "(v2) see git log",
+     "what": "contract v2 in gen+ref, VM ref-only, Track D constructions reproduce prototypes",
+     "lead_verification": "275 passed at merge; independent v2 spot check ok"
     }
    ]
   }

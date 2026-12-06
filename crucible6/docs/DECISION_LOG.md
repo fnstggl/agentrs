@@ -108,3 +108,15 @@ the machine functional and an inert pile not; v1 reduction 0 mismatches vs ref) 
 contact conduction core; DETACH returns bond energy to the agent; firing costs 1 energy (radiated); composition-
 dependent firing thresholds; REACT picks the most specific applicable reaction (C6-REACT-1); a typed bounded
 law-expression language for generated reaction conditions (C6-E6-1), specified by workstream D2 as amendment v2.1.
+
+## D6-17 Artifact tracker location; fork lineage digests (2026-12-06)
+The artifact identity/lineage tracker and the removal probe live in `crucible6.artifacts` (evaluator side, workstream
+F); contract v2 section 6's `kernel.artifacts.Tracker` name is superseded. The kernel provides fork/replay only.
+Fork manifests record `parent.history_digest`; superseded history under `abandoned/` may be depended on by forks and
+must be kept by any future clean-up (B8).
+
+## D6-18 L1-B held; learnability ladder first (2026-12-06)
+Pilots: neither plain PPO nor PPO+RND acquired net chemical energy or survived beyond WAIT-only in default M1 worlds
+(Track D ceiling with hidden params: large gains). Before registering costly learning experiments, a learnability
+ladder (curriculum levels selected by structural properties only) separates learner limitation from environmental
+learnability defects; the highest level where learning succeeds in pilots becomes the positive control (L1-C).
