@@ -367,19 +367,33 @@ def cmd_trackd(a):
                     va.summaries[:a.n_worlds])
     E = VecEnv(cfg, "ref", n_worlds=a.n_worlds, mode="team_intake", pool=sub, order="sequential",
                horizon=cfg.horizon)
-    E.reset(None)
-    pols = [ChemistPolicy(cfg, p, 99 + w) for w, p in enumerate(sub.params)]
-    team = np.zeros(a.n_worlds)
-    live = np.ones(a.n_worlds, bool)
+    from crucible6.env import ladder
+    from l1_world_diagnostics import oracle_actions
     Bw = E.utter_bandwidth
-    for t in range(cfg.horizon):
-        acts = np.stack([pols[w](E._impl.state[w]) for w in range(a.n_worlds)])
-        _, r, done, info = E.step(acts, np.zeros((a.n_worlds, cfg.n_agents, Bw), np.int32) if Bw else None)
-        team += np.asarray(info["chem_step"]).sum(1) * live
-        live &= ~np.asarray(info["world_done"])
-    out = {"family": a.family, "level": a.level, "policy": "evalx.policies.ChemistPolicy (privileged chemistry, "
-           "no channel, Track D; never evidence)", "n_worlds": a.n_worlds, "team_chem": team.tolist(),
-           "team_chem_mean": float(team.mean())}
+    out = {"family": a.family, "level": a.level, "n_worlds": a.n_worlds, "track": "D (privileged; never evidence)"}
+    targets = [ladder.best_option(cfg, p, s0, 0 if a.level == 0 else None) for p, s0 in zip(sub.params, sub.states)]
+    for name in ("oracle", "chemist"):
+        E.reset(None)
+        g = np.random.default_rng(5)
+        pols = [ChemistPolicy(cfg, p, 99 + w) for w, p in enumerate(sub.params)]
+        team = np.zeros(a.n_worlds)
+        live = np.ones(a.n_worlds, bool)
+        for t in range(cfg.horizon):
+            idle = np.zeros(cfg.n_agents, np.int32)        # a finished world slot reloads another world: WAIT there
+            if name == "oracle":
+                acts = np.stack([oracle_actions(cfg, E._impl.params[w], E._impl.state[w], targets[w], g)
+                                 if live[w] else idle for w in range(a.n_worlds)])
+            else:
+                acts = np.stack([pols[w](E._impl.state[w]) if live[w] else idle for w in range(a.n_worlds)])
+            _, r, done, info = E.step(acts, np.zeros((a.n_worlds, cfg.n_agents, Bw), np.int32) if Bw else None)
+            team += np.asarray(info["chem_step"]).sum(1) * live
+            live &= ~np.asarray(info["world_done"])
+        out[name] = {"team_chem": team.tolist(), "team_chem_mean": float(team.mean())}
+    out["policies"] = {"oracle": "l1_world_diagnostics.oracle_actions: reads the hidden reaction table and the full "
+                                 "state, walks greedily to the nearest needed reactant, grasps, REACTs (every slot; "
+                                 "no channel)", "chemist": "evalx.policies.ChemistPolicy (privileged chemistry, "
+                                                           "random walk; no channel)"}
+    out["team_chem_mean"] = out["oracle"]["team_chem_mean"]
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / f"trackd_{a.family}_L{a.level}.json").write_text(json.dumps(out))
     print(json.dumps({k: out[k] for k in ("family", "level", "team_chem_mean")}), flush=True)
