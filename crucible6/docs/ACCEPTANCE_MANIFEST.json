@@ -502,16 +502,15 @@
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E8/v1 registered; superseding E8/v2 to be registered BEFORE any run to close review gaps G1-G11)",
+   "status": "IN_PROGRESS (E8/v2 rev 3 registered)",
    "criteria": {
-    "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
-    "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
-    "document_commit": "feat (this commit), text from c6/h 8a8dba103 docs/status/H.json E8_v1_proposal",
-    "section_sha256": "a2982099a1d10000d3df86d35f6beae3ab9e9dfae0900f653052bd000090734f",
-    "document_sha256": "d4a42e42429e1f77474ce736448f7613af4a939247359977e07705ef739e6e73",
-    "rule": "all criteria E8.T1-T8 hold",
-    "seeds": "evaluation foundations 8,300,000+ (T1-T5) and 8,400,000+ (T6); development used >= 9,900,000 only",
-    "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
+    "procedure": "E8/v2 rev 3 (supersedes E8/v1, never run): T1-T12 incl. T9 adversarial-shape differential (vendored generator), T10 semantic checks with meaningful conditional theorems (registered minima), T11 object-API/input-size battery, T12 registry tamper + FormalEnv in the verifier role; T8(b) requires the committed non-pilot E11 record with version 'E11/v5' and E11.C16 passing; exceptions, crashes, timeouts count as FAIL",
+    "document": "crucible6/evidence/PROCEDURES.md section E8/v2",
+    "document_commit": "text from c6/h ba47a6e88 docs/status/H.json E8_v2_proposal (rev 3)",
+    "section_sha256": "08077787a88c4d2687f837199dff7bd64a6bf80a6468ec990f754c0d6f47e9a0",
+    "document_sha256": "5724d99a9170532eb40eba337fa1fd6d14209e099b5fb49a501d2bd1fed8d50a",
+    "rule": "all E8/v2 criteria T1-T12 hold",
+    "note": "registered after WS-R2's pre-registration review (ACCEPT-SCOPED; B1, R1-R4 addressed in rev 3); evidence from a dedicated detached worktree"
    },
    "criteria_history": [
     {
@@ -527,6 +526,19 @@
       "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
      },
      "note": "E8/v1 registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T22:51:35+00:00",
+     "criteria": {
+      "procedure": "E8/v2 rev 3 (supersedes E8/v1, never run): T1-T12 incl. T9 adversarial-shape differential (vendored generator), T10 semantic checks with meaningful conditional theorems (registered minima), T11 object-API/input-size battery, T12 registry tamper + FormalEnv in the verifier role; T8(b) requires the committed non-pilot E11 record with version 'E11/v5' and E11.C16 passing; exceptions, crashes, timeouts count as FAIL",
+      "document": "crucible6/evidence/PROCEDURES.md section E8/v2",
+      "document_commit": "text from c6/h ba47a6e88 docs/status/H.json E8_v2_proposal (rev 3)",
+      "section_sha256": "08077787a88c4d2687f837199dff7bd64a6bf80a6468ec990f754c0d6f47e9a0",
+      "document_sha256": "5724d99a9170532eb40eba337fa1fd6d14209e099b5fb49a501d2bd1fed8d50a",
+      "rule": "all E8/v2 criteria T1-T12 hold",
+      "note": "registered after WS-R2's pre-registration review (ACCEPT-SCOPED; B1, R1-R4 addressed in rev 3); evidence from a dedicated detached worktree"
+     },
+     "note": "E8/v2 rev 3 registered by the lead before any E8 evaluation-seed run; supersedes E8/v1"
     }
    ],
    "evidence": [],
@@ -548,7 +560,7 @@
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E9/v2 registered)",
+   "status": "FAILED (E9/v2); diagnosis and E9/v3 by WS-N",
    "criteria": {
     "procedure": "E9/v2 (pre-run amendment of E9/v1, never run: scientist worlds = M4-thermal with n_symbols 16, record_len 64, agent_energy_cap 16384, claim_schema c6claim/1 (same hidden law, params bit-identical); one bonded strip rewritten per claim with a checkpoint after each claim, decoded by the evaluator at each checkpoint; scientist trajectory defined; replay equality added to C3; C5(a)/C6 procedures precised; everything else E9/v1 verbatim)",
     "document": "crucible6/evidence/PROCEDURES.md section E9/v2",
@@ -589,7 +601,14 @@
      "note": "E9/v2 registered by the lead; supersedes E9/v1 before any run"
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E9v2.json (E9/v2 registered run, dedicated detached worktree at 18ace69b9)",
+     "raw": "crucible6/evidence/raw/c6-E9v2-raw-18ace69b9.tar.zst sha256 393bb41bb391d6597bc6c926ec54c55641a6361039f3cc6e0ecc0ccbf6461470 (run SHA256SUMS sha256 87d4105712d743bc20157dd14d04fdd0fcceb24a18123b436dd19c3a431c6b32)",
+     "verdict": "FAIL",
+     "summary": "C2-C8 PASS (claims round-trip in-world, 0 leaks, audit clean, fresh-process re-run equal, ledger frozen first); C0 FAIL: world 7's scripted scientist raised ScriptError at tick 698 (record e_invariant/0 at (0,4) not as intended), so not every unit completed; C1 FAIL only because world 7 has no verdicts (15 other worlds: every deterministic class correct)"
+    }
+   ],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
   },

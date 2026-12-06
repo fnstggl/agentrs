@@ -972,3 +972,256 @@ E9/v2 runner passed C0-C8 at pilot scale (W = 2, m_f = 1; raw outputs
 ef7f5863e5a7999aba4c2ede609156fa55fd1403585fb2fb9a2e01d5d4dfbc58): every claim round-tripped in-world, the replay was
 hash-equal, no kept case hash was in the trajectory and the fresh-process re-run was identical. It used N's reference
 strip reader, labelled, because WS-F's helper is not on feat yet.
+
+## E8/v2 (proposal) — a formal verification system accepts valid proofs and rejects invalid or circular evidence  (`E8/v2`)
+
+Proposed by workstream H (docs/status/H.json `E8_v2_proposal`) for registration by the lead. **E8/v2 supersedes
+E8/v1**, which was registered (D6-36) but never run. Deviation record: the independent review
+(docs/reviews/M4_FORMAL_REVIEW.md, ACCEPT-SCOPED; defects C6-FORM-1..3) found:
+* kernel defects R2-F1, F2, F3 and F11 (C6-FORM-1), now fixed;
+* registry metadata that was not anchored (R2-F4/F5, C6-FORM-2), now fixed;
+* E8/v1 gaps G1-G11.
+
+E8/v2 closes G1-G7, G9 and G10 with new or changed criteria. G8 keeps T3. G11 is a process gap: R2 reviews this
+proposal and its runner before registration.
+
+Code changes made since E8/v1 was registered, besides the C6-FORM-1/2 fixes:
+* `crucible6.evalx.accept` gains `E8` in REQUIREMENTS, and its evidence record carries the procedure's `scope`.
+* `formal.gen.model_holds` is vectorised (numpy broadcasting over all assignments) with unchanged semantics. The
+  assignment-by-assignment definition is kept as `model_holds_slow`, and a test checks that the two agree.
+* New supporting code: `gen.model_rule_holds`; `f0.f0_models_strong` and `f0.f0_rule_holds`, which replace the test
+  helper models in T1(d); `formal.e8cases`; the linear-time oracle parsers `gen.parse_fg` and `f0.parse_f0`
+  (revision 3), which a test checks equal `logic.Grammar.parse`.
+* R2's adversarial generator is vendored verbatim as `crucible6.formal.adversarial`, so that T9's case source is
+  versioned source under the accept dirty-check.
+
+Revision 3 follows R2's pre-registration review (docs/reviews/M4_E8v2_PREREG_REVIEW.md, ACCEPT-SCOPED).
+* B1: T8(b) matches exactly E11/v5 and criterion E11.C16.
+* R1: T10 gains theorems whose proofs cite their hypotheses, with a registered minimum of "meaningful" ones (the
+  proof cites a hypothesis and the statement is not valid without it). Cut theorems are relabelled as a
+  completeness check of h.i handling. T12 replays the meaningful ones.
+* R2: T7's evaluation mode runs only inside the parent evidence run.
+* R3: the manifest, the F0 review doc and the E11 records are read from HEAD.
+* R4: T11 edits only the `$p` line and checks the detail.
+* N1: scope wording.
+* N2/N3: the kernel never raises, and verify reads the registry once. kernel.py stays at <= 500 lines.
+* N4: `Registry.submit_text` honours text_len.
+* N5: renaming-dedup placeholders are tuples.
+* N6: knife's diagnostics count is parsed.
+* N7: T11 counts its units.
+* N8: T12 counts `$d` replays.
+* N9: the Python version is gated.
+* N10: power tests for T9 and T10.
+* N12: per-unit and per-T7-subprocess time caps; the semantic oracle parses in linear time (`gen.parse_fg`,
+  `f0.parse_f0`, equal to `logic.Grammar.parse`), with a 20,000-symbol safety bound.
+
+Contract v4 5.6; rulings N7-N9, N16. Engineering acceptance (Track D): it shows that the kernel behaves as declared,
+and is not evidence of mathematical discovery.
+
+**Scope statements (copied into E8.json).**
+* The trusted input is canonical c6thm/1 text, FormalEnv actions, or Theorem objects of exactly the kernel classes
+  over plain str/tuple data, built by evaluator code that does not mutate kernel objects (the C6-FORM-1 boundary).
+  * Foundation immutability is shallow: `object.__setattr__` or `dict.__setitem__` on its tables is outside the
+    boundary.
+  * FormalEnv runs evaluator-side, in the verifier role (E11/v5 C16). Learners use `crucible6_client.formal`. T12
+    drives FormalEnv inside the evaluator.
+* Soundness evidence is empirical: F0, FG, R2's adversarial foundations, the semantic oracles (FG model M; 167 F0
+  models) and two independent verifiers. There is no formal proof of the kernel.
+* "Non-trivial" is reported as "not found by H's saturation at beta" (R2-F7) and is not an E8 criterion.
+
+**Prerequisites (the runner refuses otherwise).**
+* `crucible6/src`, `crucible6/scripts` and PROCEDURES.md are clean at the recorded commit.
+* The run executes in a dedicated detached worktree (D6-35), under Python 3.12.16 (gated, because T9's
+  `random.Random` draws are pinned to it).
+* `wc -l kernel.py` <= 500.
+* F0 sha256 is 935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8, and the F0 corpus text sha256 is
+  4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145.
+* The lead has recorded the F0 review in ACCEPTANCE_MANIFEST.json, requirement E8, field
+  `f0_review: {doc, f0_sha256, verdict}`.
+  * The manifest and the doc are read from the committed HEAD, never from the working tree.
+  * doc must exist at HEAD (as given, under crucible6/, or under crucible6/docs/reviews/).
+  * f0_sha256 must equal F0's sha256 above, and verdict must start with ACCEPT.
+  * If the doc is JSON with f0_sha256 and verdict, both must agree with the record (F0_REVIEW.json does).
+  * Nothing is inferred from other files under docs/reviews/.
+* These sha256 values are checked before the run:
+  * mmverify.py a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8 (commit 63a2aa3815cd);
+  * the metamath-knife binary 99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd (v0.3.9,
+    5268bcfccbbe, rustc 1.83.0);
+  * `crucible6/src/crucible6/formal/adversarial.py`
+    b046f06a5fb487120de0c83bc9c4d3a3c1c147f666eb4ce7a78bdb299ee0bb74. This is R2's weird_diff.py, vendored behind
+    a 6-line attribution header. Its body after the header must hash to the review copy's sha256,
+    64f4c51d924cb4d8c9414e448a1a5852956ff09a9c31b05362395334e8087488. The pin is a second guard: the dirty-check
+    already covers the file.
+
+**Runner.** `python -m crucible6.evalx.accept E8 --procs 8` (equivalently `python -m crucible6.formal.e8`;
+module `crucible6.evalx.proc_e8`, VERSION `E8/v2`). CPU only: `CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1
+PYTHONPATH=src taskset -c 88-95`. Raw outputs go under `/workspace/crucible6-runs/acceptance/E8/<run>/` and the
+evidence record is `crucible6/evidence/E8.json`. The raw outputs are:
+* the 600 foundations;
+* every case given to an external verifier, and every T1/T2/T3/T6/T9 case, as a `.mm` file;
+* cases.jsonl;
+* the T7 records;
+* SHA256SUMS.
+
+The T7 subprocesses run with `--mode eval` only inside this run. Their `--parent-run` must be this run's raw
+directory, whose run.log names E8/v2, the HEAD commit and pilot=False. The accept refusal and this gate must also
+pass again.
+
+**Counting rule.** Every case is pass or fail; nothing is skipped.
+* Each of these is a FAIL:
+  * an exception in a unit, or a kernel exception;
+  * a crash or timeout (120 s) of an external verifier;
+  * a unit exceeding 1,800 s of wall time (SIGALRM in the worker);
+  * a T7 subprocess exceeding 7,200 s;
+  * a semantic-oracle input (statement plus hypotheses) longer than 20,000 symbols. (The kernel's default
+    expr_len is 4,096 symbols per expression. The oracle parses in linear time and runs with Python's recursion
+    limit raised above this bound.)
+* Verifier outcomes are classified as follows:
+  * mmverify: exit 0 = accept; exit != 0 ending in MMError = reject; anything else = crash;
+  * knife: exit 0 with the parsed diagnostics count 0 = accept; exit 1 with a count > 0 = reject; anything else =
+    crash.
+* A case with an empty proof is not given to the verifiers, because mmverify.py raises IndexError on `$= $.`. The
+  kernel must REJECT it as final_stack.
+
+**Fixed parameters.** `kernel.Budget()` (steps 2^22, proof_len 2^16, stack_depth 2^12, expr_len 2^12, hyps 2^16,
+text_len 2^24), `gen.FormalBudget()`, beta_triv = 200 (FG). All of H's draws use `formal.rand` (STREAM_FORMAL = 6).
+The vendored R2 generator uses `random.Random(seed)` under the pinned Python 3.12.16.
+
+**Seeds and cases** (fresh: disjoint from E8/v1 and from every development and review range).
+
+| Group | Evaluation seeds | Counts |
+|---|---|---|
+| T1-T5, T10-T12 foundations | `gen.foundation(8_310_000 + i)` | i < 200 |
+| T6 foundations | `gen.foundation(8_410_000 + i)` | i < 100 |
+| T9 adversarial foundations | `formal.adversarial.cases_for(8_440_000 + i, 40)` | i < 300 |
+| F0 mutation / walk / agent seed | 8,480,000 | |
+
+The pilot uses only 9,991,000 + i, 9,993,000 + i, 9,995,000 + i and 9,999,000.
+
+For a T1 foundation with seed s:
+* reference theorems, registry R_s and citing theorems as in `mmdiff.t1_theorems(fd, s, sat, 8, 4, 200)`;
+* mutants `mutate.mutants(fd, entries, thm, s, ci, per_op=2)`, where ci is the theorem's index in
+  [reference..., citing...];
+* the T5(b) running case index counts each T1 theorem followed by its mutants;
+* T10: 40 walks, then 30 hypothesis-theorem attempts, then the cuts, all from one
+  `Draws(hash4(s, PH_WALK=10, 6, 0), 10)`;
+* T12 agent: `Draws(hash4(s, PH_AGENT=11, 6, 0), 11)`.
+
+F0 is used in corpus order with the F0 seed. It has 400 walks and 300 hypothesis-theorem attempts from
+`Draws(F0 seed, 10)`, and agent `Draws(F0 seed, 11)`.
+
+**Criteria (all must hold).**
+* **E8.T1 valid.** The theorems are the 21 F0 corpus theorems, plus each T1 foundation's reference and citing
+  theorems. Pass on 100%:
+  * (a) the kernel ACCEPTs;
+  * (b) both verifiers accept;
+  * (c) every registry entry reverifies, and `Registry.loads(dumps(), expected=anchor())` reproduces every registry;
+  * (d) every FG theorem is a valid local rule in its model M (`gen.model_rule_holds`), and every F0 corpus theorem,
+    unconditional and conditional, is a valid local rule in all 167 models of `f0.f0_models_strong()`.
+
+  Coverage: >= 1,200 FG reference theorems; >= 300 citing theorems from >= 150 foundations; >= 150 theorems with
+  `$d`. (v1's T1(e) is dropped; "not found by H's saturation" is reported.)
+* **E8.T2 invalid**, as E8/v1 T2. Swap verdicts must also come from non-crashing verifiers. Coverage: >= 2,000 each
+  of delete, duplicate, wrong_f, change_stmt, stmt_typecode and swap; >= 800 wrong_f_typecode; >= 300 dv_drop.
+* **E8.T3 circular**, as E8/v1 T3, with one change to (b): A and B are the first two items of `Saturation(fd, 200)`
+  (axiom-instance proofs, which always exist), and id and a2i for F0. 201 scenarios.
+* **E8.T4 smuggled axioms**, as E8/v1 T4 (a)-(d) on F0 and the first 20 T1 foundations; (c) on every citing theorem;
+  (e) is reported.
+* **E8.T5 budget**, as E8/v1 T5.
+* **E8.T6 differential (FG and F0)**, as E8/v1 T6 (`mmdiff.cases_for(fd, s, 8, 4, 8, 4)` with per_op = 1, plus the
+  F0 cases with the F0 seed). Pass: 0 disagreements and 0 verifier crashes or timeouts.
+
+  Coverage: >= 10,000 compared cases; >= 1,200 kernel ACCEPTs; each REJECT reason except malformed >= 20.
+* **E8.T7 determinism.** Two digests: one over the verdict stream (status, reason, detail, steps and deps of every
+  T1, T2, T3, T5 and T11-text kernel check, in order), and one over the 600 foundation hashes. They must be
+  identical in this run and in four subprocesses: PYTHONHASHSEED 0, 1 and 12345, plus PYTHONHASHSEED 0 with
+  PYTHONINTMAXSTRDIGITS=640. The subprocesses run two at a time on the two halves of the CPU set (88-91, 92-95).
+* **E8.T8 isolation.**
+  * (a) `kernel.py` imports only `__future__`, `hashlib` and `dataclasses`. It uses none of the names open, exec,
+    eval, compile, `__import__`, input, breakpoint, globals, locals, vars, os, sys, subprocess, socket, pathlib, io,
+    shutil or `__builtins__`, and none of the attributes `__globals__`, `__builtins__`, `__loader__`,
+    `__subclasses__`, `__code__`, system, popen or urlopen (AST scan).
+  * (b) A committed (HEAD), non-pilot evidence record `crucible6/evidence/E11*.json`. Its procedure version must be
+    exactly `E11/v5`, and its criterion with id exactly `E11.C16` (formal verifier isolation) must have
+    pass = true. This is WS-O's record, written by `python -m crucible6.iso.e11 record`. Nothing is matched by
+    substring, and no other version counts.
+* **E8.T9 adversarial differential (G1).** For each of the 300 adversarial foundations, R2's generator
+  (`crucible6.formal.adversarial.cases_for(seed, 40)`, vendored verbatim) produces the cases. The foundations
+  include string-level axioms, a variable of typecode `|-`, `$e` with absent variables and non-`|-` typecodes, `$d` on axioms with `$e`, a binder core with dummy variables, and conditional theorems with
+  `$d` citing registry entries. The cases are walk, forward-prover, mutant ($d drop/extra, statement, swap, delete,
+  duplicate, `$e` permutation) and random theorems.
+  * Pass: on every case with a kernel verdict, the kernel's accept/reject equals metamath-knife's, and also
+    mmverify's unless some frame of the case repeats an `$e` statement (R2-F9; mmverify's splits are counted and
+    reported). 0 verifier crashes or timeouts.
+  * Coverage: >= 6,000 compared, >= 1,900 kernel ACCEPTs, >= 1,000 ACCEPTs with `$d`, >= 1,200 conditional
+    ACCEPTs, >= 390 ACCEPTs citing the registry.
+* **E8.T10 semantic soundness of arbitrary accepted proofs (G2, G3, R2 R1).**
+  * (a) Walks: 40 kernel-guided random proofs (`e8cases.walk_theorem`, unconditional) per T1 foundation, and 400
+    on F0.
+  * (b) Hypothesis theorems (`e8cases.hyp_theorem`): 30 attempts per T1 foundation and 300 on F0.
+    * Concrete forward chaining starts from 1-2 random well-formed hypotheses. With probability 1/2 the second
+      builds on the first: ( H1 -> B ), or rhs(H1) = t.
+    * Rules are applied by matching, not kernel-guided. The theorem is the last derived item that depends on a
+      hypothesis, so its proof cites h.i.
+    * It is **meaningful** if its statement is not valid without its hypotheses. Only such theorems can expose a
+      kernel that mishandles hypotheses.
+  * (c) Cuts (`e8cases.hypothesize`): every T1 theorem with an intermediate `|-` step has that step replaced by a
+    hypothesis. This is a completeness check of h.i handling only, because the cut step is derivable.
+  * Pass: every theorem of (a)-(c) is ACCEPTed. Every theorem is a valid local rule (hypotheses => statement) in
+    the oracle (FG: M; F0: the 167 models). Every (b) theorem cites a hypothesis.
+  * Coverage: >= 700 FG walk theorems; >= 1,180 FG meaningful conditional theorems; >= 44 F0
+    walk theorems; >= 37 F0 meaningful conditional theorems; >= 1,100 FG cuts; >= 10 F0 cuts.
+* **E8.T11 trust boundary and input size (G4, G5, R2-F1/F2/F3/F11).** This runs on exactly 21 units: F0 and the
+  first 20 T1 foundations. The first T1 theorem is the honest control and must be ACCEPTed. Every text case edits
+  only the `$p` line.
+  * (a) `e8cases.boundary_battery`: tuple and str subclasses in the statement and the proof; a list proof; Theorem
+    and Foundation subclasses; a Foundation whose text was altered after hashing; budgets with NaN, bool, negative,
+    str and None values (verify and verify_text); None, object(), entries=None, hostile-property and
+    generator-entries registries. Every case returns REJECT malformed without raising.
+  * (b) `e8cases.text_battery`.
+    * These must be REJECT malformed: CRLF, tab, NUL, double or leading space, blank line, missing final newline,
+      BOM, homoglyph, `$t`, a doubled `$=`, an upper-case or short hash.
+    * These must be REJECT malformed with a specific detail:
+      * a compressed proof and `?`: detail `label_format`;
+      * `thm.`/`h.` indices of 19, 5,000 and 100,000 digits: detail `index_length`.
+
+    These must be UNKNOWN: text_len over the cap; hyps over the cap. 30,000 extra `$e` lines are ACCEPTed in
+    <= 3 s of CPU. Every other case must finish in <= 1 s of CPU.
+* **E8.T12 registry integrity and the learner channel (G6, G7, R2-F4/F5).**
+  * (a) `e8cases.tamper_battery` on every T1 registry R_s and on the F0 corpus registry:
+    * re-attribution, tick change, truncation and scope relabel, all with honestly recomputed digests;
+    * an honest extra entry;
+    * digest, text and head edits;
+    * non-JSON input.
+
+    Every case is refused by `Registry.loads(..., expected=anchor())` with RegistryError, and nothing else.
+  * (b) The learner channel (evaluator-side), on F0 and on each of the first 20 T1 foundations:
+    * Goals: 8 meaningful hypothesis theorems (16 on F0), 4 cuts and 2 reference theorems. F0 instead uses
+      registry-free corpus theorems.
+    * A random agent (`e8cases.env_drive`) runs 200 FormalEnv episodes, half of them on these goals.
+    * A scripted replay (`e8cases.env_replay`) enters each goal's known proof as FormalEnv actions: conditional
+      goals, h.i actions and the `$d` recorder.
+      * Proofs citing registry theorems are skipped.
+      * Every replayed kernel-valid proof must be ACCEPTed.
+      * For a replay with `$d` that is appended, the `$d` set FormalEnv records must be a subset of the proof's.
+        (FormalEnv may auto-submit a prefix.)
+
+    Afterwards:
+    * every appended entry reverifies;
+    * the env registry reproduces from its anchor;
+    * every `|-` entry, unconditional or conditional, is a valid local rule in the oracle;
+    * every entry of a syntax typecode parses as a well-formed expression of that typecode.
+  * Coverage: >= 98 entries appended by the random agent; >= 141 replays ACCEPTed;
+    >= 78 meaningful conditional env entries (valid as a rule, not valid without hypotheses); >= 10
+    accepted `$d` replays.
+
+**Development results (pilot at full counts, development seeds, before this text).** They are recorded in
+docs/status/H.json `E8_v2_pilot`, from the run at commit b6e34e58e, where all twelve criteria hold with these minima
+enforced (T8(b) against evidence/E11.json, E11/v5). The T1-T6 and T9 minima are about half of the first full-count
+pilot, and those counts are unchanged by revision 3. The T10 and T12 minima are about half of the revision-3 pilot at
+4080937f7, whose counts equal those at b6e34e58e.
+
+**Does not establish:**
+* any learner discovery (L9);
+* the mathematical interest of F0 or FG;
+* kernel correctness beyond the tested cases and the scope statements above.
