@@ -49,3 +49,16 @@ order `rng.agent_order(seed, tick)` (contract 3.1), so an earlier agent's effect
 the tick. Chosen over collect/resolve/apply with per-conflict rules because one documented rule covers every
 interaction (movement, grasping the last unit, releasing into a contested cell) and is identical on both backends.
 Revisit for meso/macro scale if order effects bias outcomes measurably.
+
+## D6-10 External implementations (2026-12-06, from docs/research/EXTERNAL_IMPLEMENTATIONS.md)
+Adopted: gymnax-style functional env API with an agent axis and alive mask; laws as vmappable data so one batch can
+hold different universes; world generation never inside the step (pre-generated world pools, optimistic resets);
+XLA host-device splitting on CPU; purejaxrl/Craftax_Baselines recurrent PPO (MIT) as the first Track A learner, RND/
+ICM/E3B as exploration variants, JaxMARL IPPO-RNN adapted to per-agent parameters for M3, DreamerV3 size1m only for
+small studies (~7 env steps/s on 8 CPU cores) and a JAX model-based learner later; a small in-house Metamath-style
+proof kernel with per-world axioms and integer step budgets (cross-checked against mmverify.py), Lean 4 only as an
+optional cross-check; curriculum via jaxued's level sampler with ACCEL-style mutation of generator genomes scored by
+learnability; EGG metrics ported to numpy plus causal-influence and channel-ablation measures for M3. Not copied:
+Craftax named-recipe crafting (patterns only), GPL/LGPL/APSL or unlicensed code (Stringmol, Chemlambda, Avida,
+Polyworld, JaxLife, Flow-Lenia: ideas only). Sparse chunk pools with halo exchange are the M7 macro-scale layout;
+M1 keeps a dense grid per micro-world.
