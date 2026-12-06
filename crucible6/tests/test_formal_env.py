@@ -78,3 +78,17 @@ def test_action_budget_ends_episode():
     assert done
     assert isinstance(env.n_actions, int) and env.n_actions == env.A_SUBMIT + 1
     assert np.all(env._obs()["actions_left"] == 0)
+
+
+def test_submission_event_says_whether_appended():
+    fd = f0fd()
+    reg = Registry(fd)
+    events = []
+    env = FormalEnv(fd, reg, FormalEnvConfig(), signal_fn=lambda ev: events.append(ev) or 0)
+    for _ in range(2):
+        env.reset(goal=(("|-", "x", "=", "x"), ()))
+        _push(env, "vx", "ax-eqr")
+    env.reset(goal=(("|-", "y", "=", "y"), ()))            # an alpha-variant: verified, not appended
+    _push(env, "vy", "ax-eqr")
+    subs = [e for e in events if e and e.get("kind") == "submitted"]
+    assert [e["appended"] for e in subs] == [True, False, False] and [e["index"] for e in subs] == [0, 0, 0]

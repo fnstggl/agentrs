@@ -17,7 +17,10 @@ PH_SELECT = 4         # formal.provers: target selection order
 PH_MUTATE = 5         # formal.mutate: proof mutations
 PH_CASES = 6          # formal.mmdiff: differential case generation
 PH_ENV = 7            # formal.env: goal sampling (reserved)
-PH_BUDGET = 8         # E8 T5: hash-chosen step budgets (reserved for the E8 runner)
+PH_BUDGET = 8         # E8 T5: hash-chosen step budgets
+PH_F0_MODELS = 9      # f0.f0_models_strong: random F0 test models
+PH_WALK = 10          # E8/v2 T10: kernel-guided random proofs and random hypotheses
+PH_AGENT = 11         # E8/v2 T12: random FormalEnv agent
 
 
 def mix32(x: int) -> int:

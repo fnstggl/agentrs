@@ -8,8 +8,14 @@ registry header), and its submission text is stored as a content-addressed blob,
 entry from scratch with `kernel.reverify(foundation, registry.prefix(k), entry)`. `Registry.loads` replays every
 stored submission through the kernel and refuses a registry whose digests do not reproduce.
 
-Duplicates: a submission whose (stmt, ehyps, dv) is already registered is verified but not appended; the verdict is
-returned together with the earlier entry's index (credit stays with the earliest entry).
+Duplicates: a submission equal, up to a sort-preserving renaming of variables, to a registered (stmt, ehyps, dv) is
+verified but not appended; the verdict is returned with the earlier entry's index (credit stays with the earliest
+entry; R2-F6). `appended(...)` tells whether a submit appended.
+
+Anchoring (R2-F4): the digests in a dumped file only prove internal consistency (anyone can rewrite submitter, tick
+or scope and recompute them). `anchor()` returns {foundation, scope, n, head}; the evaluator records it in its run
+record, and `loads(..., expected=anchor)` refuses any file that does not reproduce it, which makes metadata
+tamper-evident. `loads` raises only RegistryError (R2-F5).
 """
 from __future__ import annotations
 
@@ -52,6 +58,27 @@ class Entry:
         return not self.ehyps and self.stmt[0] == PROVABLE
 
 
+def _line(x, what) -> str:
+    if type(x) is not str or "\n" in x or not x.isascii():
+        raise RegistryError(f"{what} must be single-line ascii")
+    return x
+
+
+def alpha_key(fd: Foundation, stmt, ehyps=(), dv=()):
+    """(stmt, ehyps, dv) with variables renamed in order of first occurrence, per sort (the dedup key)."""
+    ren, cnt = {}, {}
+
+    def r(s):
+        if s in fd.var_index and s not in ren:
+            tc = fd.sort[s]
+            cnt[tc] = cnt.get(tc, 0) + 1
+            ren[s] = f"{tc}#{cnt[tc]}"
+        return ren.get(s, s)
+    k_stmt = tuple(r(s) for s in stmt)
+    k_e = tuple(tuple(r(s) for s in e) for e in ehyps)
+    return k_stmt, k_e, tuple(sorted(tuple(sorted((r(a), r(b)))) for a, b in dv))
+
+
 def _digest(index, prev, proof_hash, deps, steps, submitter, tick) -> str:
     body = "\n".join([SCHEMA, str(index), prev, proof_hash, " ".join(deps), str(steps), submitter, str(tick)])
     return hashlib.sha256(body.encode("ascii")).hexdigest()
@@ -71,7 +98,7 @@ class Registry:
             raise RegistryError("foundation must be a kernel.Foundation")
         self._fd = foundation
         self.foundation = foundation.hash
-        self.scope = str(scope)
+        self.scope = _line(scope, "scope")
         self._entries: list = []
         self._blobs: dict = {}
         self._keys: dict = {}
@@ -95,16 +122,23 @@ class Registry:
         return self._blobs[proof_hash]
 
     def find(self, stmt, ehyps=(), dv=()):
-        return self._keys.get((tuple(stmt), tuple(ehyps), tuple(dv)))
+        """Index of the registered theorem equal to (stmt, ehyps, dv) up to renaming, or None."""
+        return self._keys.get(alpha_key(self._fd, stmt, ehyps, dv))
+
+    def anchor(self) -> dict:
+        """What the evaluator records outside the file (R2-F4)."""
+        return {"schema": SCHEMA, "foundation": self.foundation, "scope": self.scope, "n": len(self._entries),
+                "head": self.head}
 
     def submit(self, thm: Theorem, budget: Budget = Budget(), submitter: str = "", tick: int = 0):
         """Verify and, on ACCEPT, append. Returns (verdict, index or None)."""
-        if not isinstance(submitter, str) or "\n" in submitter or not submitter.isascii():
-            raise RegistryError("submitter must be single-line ascii")
+        _line(submitter, "submitter")
+        if type(tick) is not int:
+            raise RegistryError("tick must be an int")
         v = kernel.verify(self._fd, self, thm, budget)
         if not v.accepted:
             return v, None
-        key = (thm.stmt, thm.ehyps, thm.dv)
+        key = alpha_key(self._fd, thm.stmt, thm.ehyps, thm.dv)
         if key in self._keys:
             return v, self._keys[key]
         text = kernel.format_theorem(thm).encode("ascii")
@@ -135,16 +169,28 @@ class Registry:
                            "head": self.head, "entries": rows}, sort_keys=True, separators=(",", ":")).encode()
 
     @classmethod
-    def loads(cls, data: bytes, foundation: Foundation, budget: Budget = Budget()) -> "Registry":
-        """Rebuild by replaying every submission through the kernel; any mismatch raises RegistryError."""
-        d = json.loads(data)
-        if d.get("schema") != SCHEMA or d.get("foundation") != foundation.hash:
-            raise RegistryError("schema or foundation mismatch")
-        reg = cls(foundation, d.get("scope", ""))
-        for i, row in enumerate(d["entries"]):
-            v, idx = reg.submit_text(row["text"], budget, row["submitter"], row["tick"])
-            if idx != i or reg._entries[i].digest != row["digest"]:
-                raise RegistryError(f"entry {i} does not reproduce: {v.status} {v.reason} {v.detail}")
-        if reg.head != d["head"]:
-            raise RegistryError("head mismatch")
+    def loads(cls, data: bytes, foundation: Foundation, budget: Budget = Budget(), expected: dict = None):
+        """Rebuild by replaying every submission through the kernel. Raises RegistryError (and nothing else) if
+        anything does not reproduce, or if `expected` (an anchor() recorded outside the file) differs."""
+        try:
+            d = json.loads(data)
+            if d.get("schema") != SCHEMA or d.get("foundation") != foundation.hash:
+                raise RegistryError("schema or foundation mismatch")
+            reg = cls(foundation, d.get("scope", ""))
+            for i, row in enumerate(d["entries"]):
+                v, idx = reg.submit_text(row["text"], budget, row["submitter"], row["tick"])
+                if idx != i or len(reg) != i + 1 or reg._entries[i].digest != row["digest"]:
+                    raise RegistryError(f"entry {i} does not reproduce: {v.status} {v.reason} {v.detail}")
+            if reg.head != d["head"]:
+                raise RegistryError("head mismatch")
+        except RegistryError:
+            raise
+        except Exception as e:                       # noqa: BLE001 - any malformed file is a RegistryError
+            raise RegistryError(f"malformed registry file: {type(e).__name__}") from None
+        if expected is not None and reg.anchor() != expected:
+            raise RegistryError(f"anchor mismatch: file {reg.anchor()} vs recorded {expected}")
         return reg
+
+    def appended(self, before: int) -> bool:
+        """True if the registry grew since it had `before` entries (a submit appended rather than deduplicated)."""
+        return len(self._entries) > before
