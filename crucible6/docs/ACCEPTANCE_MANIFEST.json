@@ -212,14 +212,14 @@
    "kind": "engineering",
    "requirement": "The resulting construction changes downstream world behavior.",
    "planned_milestone": "M2",
-   "status": "FAILED",
+   "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
-    "document": "crucible6/docs/status/F.json section \"E5/v3\"",
-    "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
-    "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
-    "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
-    "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+    "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+    "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+    "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+    "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+    "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+    "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
    },
    "criteria_history": [
     {
@@ -293,6 +293,18 @@
       "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
      },
      "note": "E5/v3 evidence run FAILED (procedural: reactant depletion before test); status FAILED pending E5/v4"
+    },
+    {
+     "at": "2026-12-06T07:12:55+00:00",
+     "criteria": {
+      "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+      "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+      "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+      "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+      "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+      "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
+     },
+     "note": "E5/v4 registered by the lead before any run on the registered variants, after dev-set validation"
     }
    ],
    "evidence": [
