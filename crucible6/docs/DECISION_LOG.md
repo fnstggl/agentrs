@@ -368,3 +368,9 @@ correct in the other 15 worlds. The result stands; WS-N diagnoses world 7, and a
 E9/v3 with fresh seeds, a complete rerun and independent review. E8/v2 rev 3 (WS-H, after WS-R2's pre-registration
 review) is registered verbatim (section sha256 08077787...) before any evaluation-seed run.
 
+## D6-42 Ruling N18: N15 restriction lifted; F's record readings adopted (2026-12-06)
+CD's part-2 trial library (neighbour loading, ATTACH-bonded configurations, ACTIVATE excitation) raises the
+identifiability-gate pass rates on fresh development seeds to thermal 28/48, regulatory 22/48, mixed 24/48 without losing
+any world the old gate admitted. All three families may be used for L2/L4 validation pilots (still gated by D6-40).
+WS-F's record readings F4-1..F4-6 adopted (MEASURE is not record use).
+

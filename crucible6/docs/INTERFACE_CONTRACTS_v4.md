@@ -67,6 +67,12 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   information only, never tester outcomes (Q-E9-4). E9's N = 512 is a declared tightening (N6). The E9 claim-strip
   helper is WS-F's; the Track D inscription script is WS-N's (Q-E9-1). L2's design condition must be verified on
   M4-thermal before L2 registration (Q-L-1).
+* **N18** (2026-12-06, D6-42): the N15 restriction is lifted. With the extended identifiability trial library (CD, gate
+  rates on 48 fresh development seeds: thermal 28/48, regulatory 22/48, mixed 24/48, intervals overlapping), all three
+  M4 families may be used for L2/L4 VALIDATION pilots, subject to D6-40 (no v4 world is served to learners before
+  E11/v6's v4 leak audit) and to their full-admission rates (thermal 16/48, regulatory 7/48, mixed 11/48). WS-F's record
+  readings F4-1..F4-6 are adopted; in particular MEASURE on an artifact cell is not "use" of a record (section 3.8 names
+  INSCRIBE and READ only), and registrations using records declare open- vs closed-loop record tests (F4-5).
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*
