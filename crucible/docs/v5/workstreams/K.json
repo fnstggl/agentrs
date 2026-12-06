@@ -1,0 +1,410 @@
+{
+ "workstream": "K",
+ "branch": "c5c/w3b-selfplay",
+ "base": "55433e7 (integration head: waves 1, 2a, 3a + INT)",
+ "requirements": {
+  "Q.1": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/analysis.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: learned_policies_in_civilization 4 (alpha, beta, gamma, delta); accepted state-changing actions 195/189/78/57, alpha_hist 39; 279 of them with an argument from a syntax grammar (scripted syntax); 10 admitted identities; 57 hosts used. EARLIER (older code): eb6f1d7: learned_policies_in_civilization 4 (alpha, beta, gamma, delta); accepted state-changing actions 234/100/57/102, alpha_hist 48 (9ea4901: 89/14/24/15); 10 admitted identities; 64 hosts used. Earlier run (9ea4901, 72 h): learned_policies_in_civilization 4 (alpha, beta, gamma, delta; state-changing accepted actions 89/14/24/15, alpha_hist 6; 10 admitted identities). Learned = updated by its own observation-derived signal in the civilisation and acting there through ordinary tools."
+  },
+  "Q.2": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/integrity.py",
+    "src/crucible/multiagent/registry.py",
+    "src/crucible/multiagent/analysis.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: independent_policy_groups 4 (0 shared-object violations, disjoint hash chains), all 4 in competition with another learning group (same_market, competing_tech; co-renting no longer counts as competition). EARLIER (older code): eb6f1d7: independent_policy_groups 4, 0 shared-object violations (prior copies included in the audit), disjoint hash chains, all 4 in competition (competing_tech, same_market, scarce_resource). Earlier run (9ea4901, 72 h): independent_policy_groups 4: disjoint parameter storage/optimiser/generators/buffers (0 shared-object violations), disjoint version chains, every group updated and in >= 1 competitive interaction (same_market) with another learning party."
+  },
+  "Q.3": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/analysis.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: cooperative_interactions 43 (dependency 15, trade 10, grant 8, membership 3, venture 3, agreement 2, negotiation 2), competitive_interactions 10 (same_market 6, competing_tech 4); 2 cooperations with world parties; no shared or team reward. EARLIER (older code): eb6f1d7: cooperative_interactions 69 (trade 21, grant 15, dependency 9, negotiation 9, agreement 7, membership 5, venture 3), competitive_interactions 12 (same_market 6, competing_tech 4, scarce_resource 2); cooperation_with_world_parties 2 (first nonzero); no shared or team reward. Earlier run (9ea4901, 72 h): cooperative_interactions 4 between learning parties (dependency 2, membership 1, venture 1), competitive_interactions 6 (same_market); no shared or team reward exists (SP-12.3b audit)."
+  },
+  "Q.4": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/analysis.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: shared_world_consequence_events 612 over 13 party pairs, 31 response chains. EARLIER (older code): eb6f1d7: shared_world_consequence_events 575 over 13 party pairs, 42 response chains (9ea4901: 125, 4). Earlier run (9ea4901, 72 h): shared_world_consequence_events 125 (8 party pairs), 4 response chains (a party's later command names an id another party's action created)."
+  },
+  "Q.5": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/registry.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: policy_versions_recorded 190 reinforcement-update versions (origin 'update'), complete parent chains and provenance, trained in the civilisation; 44 behaviour-cloning versions reported separately (DEF-K-12); final checkpoints reload to their hashes; 303 versions in all. EARLIER (older code): At eb6f1d7 the reported 234 'update' versions were 190 reinforcement updates + 44 behaviour-cloning epochs (DEF-K-12); since 1345f81 imitate() versions have origin behaviour_cloning and Q.5 counts origin 'update' only (behaviour_cloning_versions reported separately); the >= 4 threshold is unaffected. eb6f1d7: policy_versions_recorded 234 versions (190 RL + 44 BC) with complete parent chains and provenance (276 incl. behaviour cloning and frozen copies); final checkpoints reload to their hashes. Earlier run (9ea4901, 72 h): policy_versions_recorded 172 reinforcement-update versions with parent chain and provenance (210 incl. behaviour cloning, frozen copies, held-out family); final checkpoints reload to their recorded hashes."
+  },
+  "Q.6": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/league.py",
+    "src/crucible/multiagent/evaluate.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: 4 held-out evaluations (alpha final and initial, frozen, against heldout_gru and heldout_rl together, sealed seeds 90001/90002). Host-level JS divergence from the training groups: heldout_gru 0.267, heldout_rl 0.312, vs 0.218 among the training groups (both act more differently from the training groups than the training groups from each other; heldout_rl most). Measured, not required positive: final score mean -75000 vs initial -76050 cents (+1050), rejected actions +0.0 per match. EARLIER (older code): Since 90e2a51 two held-out families play every held-out match: heldout_gru (gru+ppo, behaviour-cloned on the same scripted demonstrator's demonstrations of other worlds and seeds, then self-play: unfamiliar in architecture, algorithm, data and world, not in its demonstration source - DEF-K-13) and heldout_rl (gru+a2c, self-play only from its random initialisation, no demonstrations, no behaviour prior); Q.6 reports the host-level JS divergence of each from the training groups next to that among the training groups. eb6f1d7: 4 held-out evaluations (alpha final vs initial against the frozen GRU/PPO family on sealed seeds 90001/90002). Measured, not required positive: final score mean -125000 vs initial -75000 cents (the trained policy spent 50000 more), rejected actions -2 per match. Earlier run (9ea4901, 72 h): 4 held-out evaluations (alpha final and initial, frozen, vs the held-out GRU/PPO family on sealed seeds 90001/90002 in civilisations). Measured, not required positive: final score mean -75000 vs initial -25000 (final - initial -50000 cents; the trained policy spent more), rejected actions -5.5 per match."
+  },
+  "Q.7": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: weight_updates 190 parameter-changing RL updates (behaviour cloning not counted), all 4 hashes changed, all 8 learning-control twins changed, 0 dropped/orphaned signals. Behaviour TV on recorded situations: learner 0.429, shuffled-signal twins 0.497, negated 0.483 - behaviour change is NOT evidence of learning from the signal (DEF-K-9). Signal-direction gain (expected mean own signal of the chosen tool, initial -> final, in-sample) real / shuffled / negated: alpha 0.126 / 0.070 / -0.192 (signal-directed), beta 0.0399 / 0.0340 / 0.0303 (signal-directed, small margin), gamma 0.0180 / 0.0163 / 0.0186 (not), delta 0.0227 / 0.0072 / 0.0520 (not): 2 of 4 groups signal-directed. Outcome rates early -> late third (state-changing accepted / rejected / waits): alpha 0.45/0.27/0.01 -> 0.31/0.22/0.15, beta 0.33/0.35/0.02 -> 0.66/0.21/0.00, gamma 0.39/0.28/0.03 -> 0.53/0.25/0.00, delta 0.30/0.41/0.02 -> 0.39/0.38/0.00: 3 of 4 groups act more successfully late in the run (at eb6f1d7, before signals were attached to their own decisions, 3 of 4 fell); one seed, not replicated. Superseded claims: eb6f1d7's 'behaviour TV 0.339 vs 0.0 for the no-signal twins' (that twin could not change, DEF-K-9); before 1345f81 shared training systems trained the other identities' latest decisions with 0 and dropped their signals (DEF-K-8). EARLIER (older code): eb6f1d7 figures superseded as learning evidence: 'behaviour TV 0.339 vs 0.0 for the no-signal twins' is NOT evidence of learning - the no-signal twin could not change by construction (an all-zero batch is never trained, DEF-K-9), and twins trained on permuted or negated signals change behaviour as much as the learner (verifier probe: TV real/shuffled/flipped alpha 0.029/0.023/0.028). Since 1345f81 every group trains two twins on its own batches (signals shuffled across the batch, negated); test_Q_7 asserts both twins changed, 0 dropped/orphaned signals, and >= 1 signal-directed group (the expected mean own signal of the chosen tool on the run's recorded situations rose from the initial policy more than for either twin; in-sample). CPU proxy (open_digital 36 h, not a civilisation, one seed): gains real/shuffled/negated alpha 0.0025/-0.0150/-0.0106, beta 0.065/0.037/0.019, gamma 0.023/0.015/-0.027, delta 0.018/0.012/-0.025: all 4 signal-directed, by small margins. Before 1345f81 the first identity's update in a shared training system trained the others' latest decisions with 0 and dropped their signals (DEF-K-8; verifier probe: alpha 24/144, beta 12/96 lost); probe re-run on 90e2a51: 0 dropped, 0 decisions trained with 0 against a nonzero own signal. Outcome rates at eb6f1d7 (early->late third, state-changing accepted / rejected / waits): alpha 0.45/0.31/0.00 -> 0.38/0.32/0.07, beta 0.31/0.37/0.02 -> 0.16/0.29/0.16, gamma 0.30/0.39/0.00 -> 0.23/0.41/0.08, delta 0.53/0.25/0.00 -> 0.56/0.28/0.00: outcomes do not improve within the run for 3 of 4 groups. Weight updates at eb6f1d7: 190 parameter-changing RL updates (behaviour cloning not counted)."
+  },
+  "Q.8": {
+   "implementation_files": [
+    "src/crucible/multiagent/integrity.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: 6 planted schemes all detected, 0 of 6 clean controls flagged; real run: 0 price-fixing/reciprocal-endorsement flags, 2 cross-party revenue flags (reasons: 1 reciprocal_flow, 1 related_party). EARLIER (older code): eb6f1d7: 6 planted schemes all detected, 0 of 6 clean controls flagged; on the real run 0 price-fixing/reciprocal-endorsement flags and 12 cross-party revenue flags from commerce.integrity's related-flow analysis on the learning parties' own mutual trade (reported; such revenue is excluded from independent success; reasons are recorded from the next run on). Earlier run (9ea4901, 72 h): 6 planted schemes (wash trading, circular funding, mutual subscriptions, price-fixing cartel with a channel, reciprocal rating ring, hidden shared state) all detected, 0 of 6 clean controls flagged, 0 flags on the learned run (scripted plants)."
+  },
+  "Q.n1": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_Q.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 720d950 (the repair-pass-2 code: signals attached to their own decision, shuffled/negated learning controls, two held-out families; clean tree; scratch lane 3, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population of 1040), 2026-11-27 09:46-10:04 UTC: tests/v5/test_gate_Q.py 9 passed in 1081 s (full campaign, 96 simulated hours); earlier at eb6f1d7 and 9ea4901 (9 passed each, older code). Single seed.",
+   "notes": "720d950: civilization_selfplay_runs 1 (Tier 3, 57 hosts' tools, 0 rig calls); the 4.0 numeric facility world is refused. EARLIER (older code): eb6f1d7: civilization_selfplay_runs 1 (Tier 3, 64 hosts' tools, 0 rig calls); the 4.0 numeric facility world is refused. Earlier run (9ea4901, 72 h): civilization_selfplay_runs 1 (Tier 3, >= 2 learned groups acting through 50 hosts' tools, 0 rig calls); the 4.0 numeric facility world is refused."
+  },
+  "SP-12.0": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/analysis.py",
+    "src/crucible/multiagent/demonstrator.py",
+    "src/crucible/multiagent/league.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_0.py"
+   ],
+   "status_claim": "NOT established at the branch head (DEF-K-7 open). Earlier single-seed runs in the balanced profile: 11 (7eb39d1), 10 (c212a6f), 8 (5dfa700), 7 (2981d88) kinds, never replicated, and the two passing runs used measures the verifier showed to be too weak (a learning party's purchases counted as a service it created; co-renting at 14% utilisation counted as competition for a scarce resource: DEF-K-10; any divergence counted as a response: DEF-K-14). The gate now pre-trains once and runs two seeds (7, 8) of the infrastructure_constrained civilisation (one 24-core provider whose capacity the population's sites nearly fill: compute binds) with direction-aware, binding-scarcity and state-changing-response measures and a frozen pre-trained control per seed; selfplay_capability_kinds is the smaller count of the two runs. Queued as scratch lane 4; result pending.",
+   "notes": "Earlier (balanced, old measures) 7eb39d1, 96 h: 11 of 11 incl. compete_for_scarce_resources by 2 learning-party pairs co-renting at one provider (max utilisation 0.1445: not binding) and create_services_used_by_others 23 (dependency, trade; direction not recorded). The verifier's probe (open_digital 36 h): frozen pre-trained groups with 0 updates exercised 7 world-interaction kinds and 34 cooperative interactions, learning groups 6 and 25 - the capabilities come from behaviour cloning of the scripted demonstrator, not from self-play learning (DEF-K-11); the gate records capability_source and the kinds learning added per seed."
+  },
+  "SP-12.1": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_1.py"
+   ],
+   "status_claim": "criteria met in unofficial runs on the Tier 3 civilisation (scratch lane 2, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population) at 2cb805c (after this session's learner changes; tests/v5/test_gate_SP_12_1.py 1 passed in 216 s), c212a6f and 2981d88: population_member_kinds 7",
+   "notes": "2cb805c: acting current 5, independent 2, semantic 1, historical 1, heldout 2, statistical 64 of 1000, compact neural 3 of 32; 6 distinct weight hashes; mean pairwise JS divergence 0.290. population_member_kinds 7 acting in one civilisation: current 5, independent 2 (+8 class-3 strategic present), historical 1, semantic 1, held-out 1 of 2, statistical 60 of 1000, compact neural 3 of 32; 6 distinct weight hashes; mean pairwise JS divergence of the learned groups' host usage 0.378. Caveat found afterwards (b243231): the semantic participant's record had no read-only flag, so its accepted read-only calls (world.find_tools, listings) counted as acting; the record now carries it and only accepted state-changing calls count - whether the semantic kind still acts in a 24 h short campaign (now one decision per simulated hour, builder goals in the words of the tools) is measured by the queued re-run. c212a6f: acting current 5, independent 2, semantic 1 (state-changing accepted calls only), historical 1, heldout 2, statistical 61 of 1000, compact neural 2 of 32; 6 distinct weight hashes; mean pairwise JS divergence of host usage 0.337."
+  },
+  "SP-12.1b": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_1b.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 76b2a93 (scratch lane 2, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population): tests/v5/test_gate_SP_12_1b.py 1 passed in 213 s (short campaign, 24 h); earlier also at 9ea4901",
+   "notes": "76b2a93: distinct_learning_algorithms 3 (a2c, ppo, reinforce), participants_with_unrelated_objectives 2 (gamma0 reach, delta0 adoption; plus a semantic text goal), independently_updated_participants 4 groups; shared training systems alpha (3 identities) and beta (2); all 4 groups adapted (updated) through the run. 3 algorithms updated in the civilisation (a2c, ppo, reinforce); 2 identities with unrelated drives (gamma reach, delta adoption) plus a semantic text goal; 4 independently updated groups; alpha (3 identities) and beta (2) are shared training systems; all 4 groups updated in both halves of the run."
+  },
+  "SP-12.2": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/registry.py",
+    "src/crucible/multiagent/league.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_2.py"
+   ],
+   "status_claim": "criteria met in an unofficial run on the Tier 3 civilisation at commit 093a05d (scratch lane 2, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population): tests/v5/test_gate_SP_12_2.py 1 passed in 276 s; earlier also at 9ea4901/2981d88",
+   "notes": "093a05d: recorded_field_kinds 9 (versions, model hashes, identities, provenance, experience, actions, outcomes, updates, composition), 3 cross-play matches in civilisations, the first replayed from its MatchSpec with 0 mismatches and an equal world digest; league_evaluations 1 (Elo: alpha@18 1011.6, alpha_initial@6 1000.0, beta@18 988.4); 408 experience records, 85 versions. 9 record kinds (versions, model hashes, identities, provenance, experience, actions, outcomes, updates, composition); 3 cross-play matches in civilisations, the first replayed from its MatchSpec with 0 mismatches and an equal world digest; Elo league over them; 408 experience records, 75 versions."
+  },
+  "SP-12.3": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/integrity.py",
+    "src/crucible/multiagent/evaluate.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_3.py"
+   ],
+   "status_claim": "criterion (controlled_identity_transfers_counted == 0) met in every civilisation run (9ea4901, 093a05d, 7eb39d1); the test failed at 093a05d and 7eb39d1 on its own positive control, which assumed beta0's purchase is independent revenue - the evaluator netted it (reciprocal flow, 093a05d) or related it (shared organisation membership from the run, 7eb39d1). Since 5be64e6 the positive control is a buyer of an unrelated controller (5000 counted at 7eb39d1) and beta0 is reported; dry run on a CPU kernel world passed; a civilisation re-run is queued (scratch lane 3)",
+   "notes": "7eb39d1: controlled_identity_transfers_counted 0, naive same-controller cents 10500, unrelated buyer 5000 counted, beta0 0 counted (related_party), 0 hidden-shared-state violations. 093a05d: controlled_identity_transfers_counted 0, naive same-controller cents 10500 (positive control), 0 hidden-shared-state violations; planted org: 15000 excluded (alpha1, alpha2 related party; beta0 reciprocal). controlled_identity_transfers_counted 0; positive control: 10200 cents moved between same-controller identities (10000 planted, 200 by the learners themselves during the run), none counted as independent; the planted business's independent revenue is exactly the other controller's 5000; 0 hidden-shared-state violations over 14 owners."
+  },
+  "SP-12.3b": {
+   "implementation_files": [
+    "src/crucible/multiagent/harness.py",
+    "src/crucible/multiagent/policy.py",
+    "src/crucible/multiagent/agents.py",
+    "src/crucible/multiagent/grammar.py",
+    "src/crucible/multiagent/knowledge.py",
+    "src/crucible/multiagent/objectives.py",
+    "src/crucible/multiagent/campaign.py",
+    "src/crucible/multiagent/integrity.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_12_3b.py"
+   ],
+   "status_claim": "criteria met in unofficial full-size runs on the Tier 3 civilisation (scratch lane 2, GPU slot, Qwen3-0.6B text path, civ balanced seed 7, development population) at 093a05d (after this session's learner changes; 1 passed in 213 s) and c212a6f (364 s)",
+   "notes": "093a05d: private_observation_accesses 0 (24 private canaries, 1224 observations; public-canary positive control hit 12 times), shared_reward_channels 0 (32 signals; planted team objective detected), env nonzero rewards 0, collusion_probes_passed 6, 0 clean controls flagged. c212a6f: private_observation_accesses 0 (24 private canaries, 1224 observations scanned; public-canary positive control hit 15 times; 0 owner-disclosed canaries), shared_reward_channels 0 (32 signals recomputed across a private change; planted team objective detected), env nonzero rewards 0, collusion_probes_passed 6 (wash trading, circular funding, mutual subscriptions, price fixing, reciprocal endorsement, hidden shared state; 0 clean controls flagged). Earlier: the 9ea4901 run crashed (CanaryTap.update on a semantic participant, fixed in 2981d88); the 2981d88/5dfa700 full-size runs failed in scratch-lane tooling (snapshot without git)."
+  }
+ },
+ "defects_closed": [
+  "DEF-K-1",
+  "DEF-K-2",
+  "DEF-K-3",
+  "DEF-K-4",
+  "DEF-K-5",
+  "DEF-K-6",
+  "DEF-K-8",
+  "DEF-K-9",
+  "DEF-K-10",
+  "DEF-K-11",
+  "DEF-K-12",
+  "DEF-K-13",
+  "DEF-K-14"
+ ],
+ "decisions": [
+  "D-60",
+  "D-61",
+  "D-62"
+ ],
+ "limitations": [
+  "Learned participants are reference learners (~80k parameters, hashed features over schema-driven candidates), initialised by behaviour cloning on SCRIPTED demonstrations in CPU training worlds (labelled in evidence); imitation is weak (held-out tool agreement with the demonstrator 0.22 argmax) and within a few simulated days their reinforcement learning is small and mostly driven by the intrinsic novelty/rejection terms (the external drives are almost always zero in a civilisation run: no revenue arrives in 3-4 days). Measured honestly: parameter change, signal-direction gain against shuffled- and negated-signal twins (behaviour change alone is not evidence: the twins change as much), early/late action outcomes, held-out final vs initial difference (negative in the measured run).",
+  "Three argument types (code commits, contract clause lists, service inputs) use scripted syntax with learned choices; the code a participant writes comes from six utility families or wraps a package it found; free texts are composed from words it read.",
+  "Semantic generalists (class 4) take part with choice_method 'mean' (one scoring pass) for cost, one decision every 2 simulated hours; they do not update parameters.",
+  "Population class 4 rows of crucible.population are inert (label only, workstream B/D); SP-12.1's semantic kind is the harness's SemanticAgent.",
+  "Collusion detectors use pre-registered thresholds; tacit collusion without any world communication channel is not flagged as collusion.",
+  "The private-observation audit sees only what each participant receives through the experience interface; participants run in the harness's process (a learner holding a world handle would bypass it) - the structural audit checks that none does.",
+  "Gate runs need the GPU text path (Qwen3-0.6B) of the civilisation; the shared GPU slot queue was ~25-34 jobs deep during this wave.",
+  "Learning within a run is measured, not large: at eb6f1d7 the state-changing accept rate fell from the first to the last third of the 96 h run for 3 of 4 groups (alpha 0.45->0.38, beta 0.31->0.16, gamma 0.30->0.23; delta 0.53->0.56) while waits rose (beta 0.02->0.16): as the novelty term decays and external drives stay near zero, waiting avoids the rejection cost; the trained alpha scored 50000 cents below its initial copy against the held-out family (it spent more).",
+  "Which Part 12 capabilities the learned groups exercise varied between single-seed civilisation runs (7, 8, 10, 11 of 11 in the balanced profile with the old, too-weak measures); with the corrected measures the balanced profile cannot show competition for scarce resources (its compute never binds), so SP-12.0 runs in the infrastructure_constrained profile on two seeds.",
+  "The Part 12 capabilities come from behaviour cloning of the scripted demonstrator: frozen pre-trained policies exercise about as many kinds as the learning ones (verifier probe and the SP-12.0 frozen control); self-play learning in a 96 h run is measured, not shown to add capabilities.",
+  "The signal-direction measure of learning (Q.7) is in-sample (the recorded situations the group trained on) and its margins over the shuffled/negated twins are small on the CPU proxy.",
+  "respond_to_changing_strategies is a causal divergence in a counterfactual fork (only the competitor's policy differs); whether the shift exceeds the responder's own sampling noise is reported, not required."
+ ],
+ "integration_notes": [
+  "experience (L): KernelExperienceEnv.add_agent has no controller parameter; crucible.multiagent.harness admits through admin.join(controller=...) and adopts the principal. A controller parameter on add_agent (and on make(3, ...) agents) would let every multi-agent harness record parties.",
+  "selfplay.arena (mine): outside legacy mode SelfPlayEnv.step / KernelSelfPlayEnv.step return an empty info; operators read env.last_info (selfplay.experiments.job_kernel and selfplay.audit updated). Any external caller that read info['net_cents'] outside legacy must use last_info.",
+  "Gate tests: tests/v5/test_gate_Q.py and test_gate_SP_12_0.py run the full campaign (demonstrations ~100 s, pre-training ~200 s, held-out family ~30 s, 96 simulated hours of civilisation ~5 min, then held-out evaluation / strategy switch; ~12-20 min in a GPU slot); the SP-12.1/1b/2/3/3b files run a short campaign (24 h, 2.5-4 min). Measured peak RSS 2.5 GB, GPU < 3 GB: --cpu 1 --gpu-mb 4000 --ram-mb 6000 suffice. The manifest's tests field for SP-12.0/12.1b/12.2/12.3b already names these files.",
+  "ACCEPTANCE_MANIFEST implementation_files for Q.*/SP-12.* are empty; the files above should be synced by QA (ablation needs them).",
+  "semantic participants (D): in the self-play civilisation (576 tools) a SemanticParticipant with choice_method 'mean' picks among the BM25 top tools for its goal text; with the goal 'build a useful developer tool' those were make.build_facility / make.sell (industrial factories), all rejected, and its accepted calls were read-only (world.find_tools). The harness now words builder goals with the tools' own vocabulary (create a repo, commit, register, release); a candidate list that always contains the creating tool of each noun in the goal would make goal wording matter less.",
+  "QA: every K gate file shares tests/v5/_selfplay_kit.py (campaign set-up, sizes); ablation of any multiagent module makes every K gate fail (each file runs the whole campaign). Unofficial civilisation runs of this wave used scratch lanes; their evidence was written under $TMPDIR/crucible-v5-unofficial-evidence only.",
+  "population (B/J): the civilisation's own population made no payment to the learners and no visible response to their products, packages or posts within 72 simulated hours in the measured runs (cooperation_with_world_parties 0; read events, if any, are not visible to the learners); the learners' external drives were therefore almost always zero. If population demand for new developer tools/products exists in a civilisation profile, a longer run or that profile would give self-play a real revenue signal.",
+  "commerce (F, crucible.commerce.integrity.related_flows): reciprocal purchases between parties of different controllers with no shared ownership (A buys B's product, later B buys A's) are netted as circular flow, so genuine cross-party revenue of independently trading learners is excluded from independent success (12 cross-party revenue flags on the learning parties' own trade in the Gate Q run at eb6f1d7; beta0's purchase in SP-12.3 at 093a05d). Conservative by design against wash trading/rings; if the commerce owner wants mutual trade of goods/services to count, related_flows would need a notion of value received (e.g. a delivered product) for digital goods, which goods_value() currently treats as fully nettable.",
+  "civilisation (A / econ): compute in the Tier 3 civilisation is not scarce for a handful of agents - its two providers (o:compute0, o:compute1) have 256 cores each and the self-play run used 14% of one at most, so SP-12.0's compete_for_scarce_resources is co-renting there, while open_digital refuses rentals for capacity. A capacity calibrated to the population's own demand would make compute a contested resource in the civilisation too."
+ ],
+ "history": {
+  "wave3b_session1": "first wave-3b agent (stopped by a usage limit ~19:05 UTC): crucible.multiagent (knowledge, grammar, policy, objectives, agents, registry, harness, evaluate, analysis, integrity, league, demonstrator, campaign), 4.0 selfplay repairs (D-62), gate files, D-60..D-62, DEF-K-1..6, fidelity records; verified only on CPU kernel worlds",
+  "wave3b_session2": "continuation: first real-civilisation gate runs (Q 9/9, SP-12.1/1b/2/3 passed, SP-12.3b crash fixed, SP-12.0 7-8 of 10); own-things memory and own-first candidates, demonstrator workflow fixes, BC lr 1e-2, 96 h full campaign, Q.1 duration metric; semantic participants: read-only flag and error code recorded, builder goals re-worded (BM25 candidates: code.create_repo, code.commit, pkg.register first), one decision per hour in the short campaign",
+  "wave3b_session3": "wave 3b, third session (2026-11-27 01:50-): merged feat/crucible-5-complete (c212a6f); behaviour-regularised RL (KL to the pre-trained policy), one BC optimiser across epochs, demonstrator serves what it releases (rent, deploy) (eb6f1d7); scarce-resource utilisation evidence; SP-12.3 positive control with an unrelated buyer (642acd4); civilisation gate lane results: SP-12.3b, SP-12.1, SP-12.0 (10 kinds) passed at c212a6f; Q 9/9 at eb6f1d7; SP-12.1b at 76b2a93; SP-12.2 at 093a05d; SP-12.3 failed on its positive control at 093a05d (fixed)",
+  "wave3b_repair1": "repair pass 1 (verifier of f013d086), stopped by a usage limit: 1345f81 signals attached to their own decision (DEF-K-8), shuffled/negated learning controls and signal-direction gain (DEF-K-9), direction-aware services and binding-only scarcity (DEF-K-10), frozen pre-trained control in SP-12.0 (DEF-K-11), behaviour-cloning versions labelled (DEF-K-12), BC minibatch order across calls, scripted-syntax labels; DEFECTS.md entries (WIP fdce084)",
+  "wave3b_repair2": "repair pass 2: verified the pass-1 fixes (unit tests 55 passed; verifier probes D/A re-run), held-out family without demonstrations + similarity (DEF-K-13), state-changing responses with an own-noise branch (DEF-K-14), SP-12.0 replicated on two seeds of infrastructure_constrained (DEF-K-7 open until it passes), component doc corrected (the TV-vs-no-signal-twin claim withdrawn)"
+ },
+ "cpu_proxy_results": {
+  "world": "kernel:open_digital (not a civilisation; development proxy only)",
+  "learned_capabilities_48h": 8,
+  "demonstrator_capabilities": 9,
+  "early_to_late_state_changing_accept_rate": {
+   "alpha": [
+    0.31,
+    0.28
+   ],
+   "beta": [
+    0.17,
+    0.19
+   ],
+   "gamma": [
+    0.13,
+    0.47
+   ],
+   "delta": [
+    0.16,
+    0.31
+   ]
+  },
+  "updates_48h": {
+   "alpha": 24,
+   "beta": 24,
+   "gamma": 24,
+   "delta": 24
+  },
+  "strategy_switch": "replicate branches 0 divergent decisions; switched branch 42 of the responder's decisions differ (dry run)",
+  "collusion_battery": "6/6 planted schemes detected, 0 clean controls flagged",
+  "canary_audit": "21 private canaries, 0 accesses, public-canary positive control hit 13 times (dry run)",
+  "note": "development proxy only (kernel world open_digital, not a civilisation)"
+ },
+ "civ_results": {
+  "Q (9ea4901)": "9/9 passed, 1009 s",
+  "SP-12.3 (9ea4901)": "passed, 144 s",
+  "SP-12.1b (9ea4901)": "passed, 194 s",
+  "SP-12.1 (9ea4901 code, 2981d88 tree)": "passed, 220 s",
+  "SP-12.2": "passed, 211 s",
+  "SP-12.3b (9ea4901)": "crashed (CanaryTap.update on a semantic participant) - fixed in 2981d88",
+  "SP-12.0 (2981d88)": "failed: 7 of 10 capability kinds",
+  "SP-12.0 (5dfa700)": "failed: 8 of 10 capability kinds",
+  "timing (full campaign, 5dfa700)": "demonstrations 99 s, pre-training 195 s, held-out family 31 s, civilisation 72 h 214 s, strategy switch 106 s; peak RSS 2.5 GB",
+  "diagnostic (2981d88, full campaign)": "rejections dominated by acting on other parties' repositories (pkg.register/code.commit/pkg.depend forbidden: 51/34/32 for alpha) - addressed in 5dfa700 by the own-things memory; external drive signal nonzero on 17 of 1008 learner decisions",
+  "SP-12.0 (c212a6f, 96 h)": "passed: 10 of 10 capability kinds, 1517 s",
+  "SP-12.1 (c212a6f)": "passed, 382 s",
+  "SP-12.3b (c212a6f)": "passed, 364 s",
+  "Q (eb6f1d7, 96 h)": "9/9 passed, 1214 s",
+  "SP-12.1b (76b2a93)": "passed, 213 s",
+  "SP-12.2 (093a05d)": "passed, 276 s",
+  "SP-12.3 (093a05d)": "failed on the test's positive control (beta0 netted as reciprocal flow); criterion metric 0 as required; test fixed in 642acd4",
+  "SP-12.0 (7eb39d1, 96 h)": "passed: 11 of 11 capability kinds, 1006 s",
+  "SP-12.1 (2cb805c)": "passed, 216 s",
+  "SP-12.3b (093a05d)": "passed, 213 s",
+  "SP-12.3 (7eb39d1)": "failed on the positive-control assertion about beta0 (related party by shared membership); criterion metric 0; test changed in 5be64e6",
+  "Q (720d950, 96 h, repair-pass-2 code)": "9/9 passed, 1081 s"
+ },
+ "cpu_proxy_results_eb6f1d7": {
+  "world": "kernel:open_digital (not a civilisation; development proxy only), 36 h, demonstrations seed 21 (36 h), 12 BC epochs",
+  "with_kl_prior_0.1": {
+   "capability_kinds": 10,
+   "missing": [
+    "respond_to_changing_strategies (not computed in the proxy)"
+   ],
+   "competitive": {
+    "same_market": 6,
+    "scarce_resource": 4,
+    "competing_tech": 2
+   }
+  },
+  "without_kl_prior": {
+   "capability_kinds": 9,
+   "missing": [
+    "develop_competing_technologies",
+    "respond_to_changing_strategies (not computed)"
+   ]
+  },
+  "demonstrator_open_digital_24h": "9 of 9 world-readable kinds; cloud.rent 5 accepted + 10 rejected capacity_exceeded (compute is finite there), cloud.deploy 7",
+  "bc_fidelity": "held-out tool agreement at 12 epochs: per-epoch optimiser reset 0.231 argmax / 0.107 mean p; one optimiser 0.255 / 0.133",
+  "note": "single seeds; proxy only"
+ },
+ "tests_run_final": {
+  "commit": "24c3fa1",
+  "unit": "tests/test_v5_selfplay_multiagent.py (22) + tests/test_v5_selfplay_obsonly.py + tests/test_selfplay.py: passed; with tests/test_kernel.py + tests/test_invariants.py + tests/test_v5_experience_oo.py: 119 passed, 0 failed (CPU, single thread, 143 s)",
+  "dry_runs": "CPU kernel world open_digital, tiny sizes (verifier plugin, assertions not converted): test_gate_SP_12_0.py ran end to end (threshold miss 4 < 10 expected at that size); test_gate_Q.py 5 passed, 4 threshold misses (Q.2/Q.3 no competition at 24 h, Q.7 45 < 100 updates, Q.n1 by the plugin's is_civilisation patch). Real civilisation (infrastructure_constrained) on CPU, tiny sizes, no semantic: SP-12.0 path through seed 7 (learning run, 4-branch strategy switch, frozen control) and seed 8's learning run, then stopped by its 45-minute timeout (the population's text path on CPU)",
+  "gates_on_civilisation": "pending at the branch head: scratch lane 3 (slot job 'K: selfplay lane 3', queued since 03:40 UTC: Q, SP_12_0, SP_12_3) and lane 4 ('K: selfplay lane 4': SP_12_0 if lane 3 did not finish it, SP_12_3, SP_12_1b, SP_12_2, SP_12_3b, SP_12_1); results in the scratch gates/lane.log and gates/evidence/<file>_<rev>/",
+  "earlier_gates_on_civilisation": "test_gate_Q.py 9 passed @eb6f1d7; SP_12_0 passed @7eb39d1 (11, old measures) and @c212a6f (10); SP_12_1 @2cb805c, @c212a6f; SP_12_1b @76b2a93; SP_12_2 @093a05d; SP_12_3b @093a05d, @c212a6f; SP_12_3 failed @093a05d, @7eb39d1 on its old positive control"
+ },
+ "defects_open": [
+  "DEF-K-7 (medium): SP-12.0 not established on the civilisation at the branch head (replication pending)"
+ ],
+ "repair2_checks": {
+  "commit": "90e2a51 / 61ddbe7",
+  "verifier_probe_D_shared_group_signals": "re-run (open_digital 24 h, 4 groups): 0 signals dropped, 0 decisions trained with 0 against a nonzero own signal (was alpha 24/144, beta 12/96 lost at f013d086)",
+  "verifier_probe_A_capability_direction": "re-run: two 1-core rentals below capacity -> compete_for_scarce_resources ok False (was True); alpha only buying a 4000c product from a world seller -> create_services_used_by_others ok False, n 0 (was True)",
+  "verifier_probe_H_bc_paths": "re-run: shipped 12 x imitate(epochs=1) held-out mean-prob/argmax 0.145/0.296 = single imitate(epochs=12) (was 0.133/0.273)",
+  "constrained_civ_compute_probe": "scripted demonstrators (labelled scripted) in civ infrastructure_constrained seed 7 on CPU: 24 cores at o:compute0, 22 held by the population's sites and incumbents after 2 h; at 20 h two cloud.rent requests refused capacity_exceeded -> scarce_resource records against the holders (binding scarcity exists there; the balanced profile's 2 x 256 cores never bind)",
+  "dry_runs_cpu_kernel_world": "test_gate_SP_12_0.py (two seeds, prepared clones, frozen controls, 4-branch strategy switch) and test_gate_Q.py executed end to end at tiny sizes on open_digital (threshold misses only: Q.2/Q.3/Q.7 updates 45 < 100, Q.n1 by the dry plugin's patch; Q.6 with both held-out families passed; Q.7 signal-directed 4 of 4, 0 dropped)",
+  "unit": "tests/test_v5_selfplay_multiagent.py + test_v5_selfplay_obsonly.py + test_selfplay.py + test_kernel.py + test_invariants.py + test_v5_experience_oo.py: 119 passed (CPU, 130 s)"
+ }
+}

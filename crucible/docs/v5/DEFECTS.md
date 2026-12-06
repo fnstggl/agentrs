@@ -1579,11 +1579,12 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-K-1 (critical, open): Gate Q has no implementation: multiagent/ is a 5-line stub, test_gate_Q.py / test_gate_SP_12_1.py / test_gate_
+### DEF-K-1 (critical, fixed): Gate Q has no implementation: multiagent/ is a 5-line stub, test_gate_Q.py / test_gate_SP_12_1.py / test_gate_
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "c5c/w3b-selfplay: crucible.multiagent (tool-level neural self-play in Tier 3 civilisations: harness, policy groups, registry, league, analysis, integrity, campaign) and gate tests tests/v5/test_gate_Q.py, test_gate_SP_12_0/1/1b/2/3/3b.py; civ_available() is True on the integrated tree",
  "id": "DEF-K-1",
  "owner": "K",
  "qa_triage": [
@@ -1596,6 +1597,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "still_open"
   }
  ],
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py, tests/v5/test_gate_Q.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1603,16 +1605,17 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Gate Q has no implementation: multiagent/ is a 5-line stub, test_gate_Q.py / test_gate_SP_12_1.py / test_gate_SP_12_3.py do not exist, civ_available()=False, domains()={}; checker exits 'no test files exist yet'."
 }
 ```
 
-### DEF-K-2 (critical, open): Observation-only default violated: check_mode(None), SelfPlayEnv, KernelSelfPlayEnv, KernelExperienceEnv, regi
+### DEF-K-2 (critical, fixed): Observation-only default violated: check_mode(None), SelfPlayEnv, KernelSelfPlayEnv, KernelExperienceEnv, regi
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "observation_only defaults: workstream L (c5c/w3-obs); selfplay learners learn in observation_only: c5c/w3b-selfplay (climber reads observed revenue - cost, PG counts only policy-changing updates)",
  "id": "DEF-K-2",
  "owner": "K",
  "qa_triage": [
@@ -1625,6 +1628,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "likely_fixed"
   }
  ],
+ "regression_tests": "tests/test_v5_selfplay_obsonly.py::test_default_is_observation_only_and_nothing_of_another_seat_leaves_a_step, ::test_learners_learn_from_their_own_observed_income_in_observation_only, ::test_pg_counts_no_update_when_its_signal_is_identically_zero",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1632,18 +1636,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Observation-only default violated: check_mode(None), SelfPlayEnv, KernelSelfPlayEnv, KernelExperienceEnv, registry.make, PettingZoo/Gym default to legacy_shaped_reward; selfplay learners cannot learn in observation_only (pg 72 'updates', weights unchanged)."
 }
 ```
 
-### DEF-K-3 (critical, open): Reward leak: in observation_only SelfPlayEnv still returns info['score'] and play() feeds it to Objective('sco
+### DEF-K-3 (critical, fixed): Reward leak: in observation_only SelfPlayEnv still returns info['score'] and play() feeds it to Objective('sco
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "info['score'] only in legacy mode and Objective('score') refused outside it: workstream L (c5c/w3-obs); outside legacy the step info is now empty (no seat's money either): c5c/w3b-selfplay (D-62)",
  "id": "DEF-K-3",
  "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_obsonly.py::test_default_is_observation_only_and_nothing_of_another_seat_leaves_a_step, ::test_kernel_twin_hides_the_objective_quantity_and_other_seats, ::test_privileged_objectives_are_refused_outside_legacy",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1651,18 +1657,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Reward leak: in observation_only SelfPlayEnv still returns info['score'] and play() feeds it to Objective('score'); a PG learner reaches legacy performance (eval 7629 vs 7579) in 'observation_only'. The leakage battery ignores info."
 }
 ```
 
-### DEF-K-4 (critical, open): The 4.0 'joint' cooperative objective hands each learner its partner's private per-tick net (recovered to 6.8e
+### DEF-K-4 (critical, fixed): The 4.0 'joint' cooperative objective hands each learner its partner's private per-tick net (recovered to 6.8e
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "joint/mixed/score objectives refused outside legacy (workstream L); civilisation self-play has no shared or team reward at all and audits for it (multiagent.integrity.shared_reward_audit, positive control TeamObjective): c5c/w3b-selfplay",
  "id": "DEF-K-4",
  "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_obsonly.py::test_privileged_objectives_are_refused_outside_legacy, tests/test_v5_selfplay_multiagent.py::test_shared_reward_audit_flags_a_team_reward_and_not_own_signals, tests/v5/test_gate_SP_12_3b.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1670,18 +1678,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The 4.0 'joint' cooperative objective hands each learner its partner's private per-tick net (recovered to 6.8e-09): cooperation is manufactured by reward sharing, not emergent through permitted interactions (12.3)."
 }
 ```
 
-### DEF-K-5 (critical, open): Controlled-identity revenue counted: multi-agent harnesses admit agents without a controller; a same-learner i
+### DEF-K-5 (critical, fixed): Controlled-identity revenue counted: multi-agent harnesses admit agents without a controller; a same-learner i
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "c5c/w3b-selfplay: multiagent.harness admits every identity with its controller; evaluator outcomes through commerce.integrity; controlled_identity_accounting (D-61)",
  "id": "DEF-K-5",
  "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_controlled_identity_transfers_are_not_counted, tests/v5/test_gate_SP_12_3.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1689,18 +1699,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Controlled-identity revenue counted: multi-agent harnesses admit agents without a controller; a same-learner identity's subscription counts as 2000c MRR / 1 independent customer; with a shared controller commerce.integrity excludes it."
 }
 ```
 
-### DEF-K-6 (critical, open): Only in-world learned groups are pop_strategic A/B: real hash-chained updates and frozen copies, but a 4-head 
+### DEF-K-6 (critical, fixed): Only in-world learned groups are pop_strategic A/B: real hash-chained updates and frozen copies, but a 4-head 
 
 ```json
 {
  "area": "K_selfplay",
+ "fixed_by": "c5c/w3b-selfplay: K's learned groups are crucible.multiagent policy groups choosing tools and arguments themselves (D-60), with cooperative and competitive world interactions measured from world state, held-out and cross-play evaluation; pop_strategic remains workstream B's in-world class 3 and counts as a population kind only",
  "id": "DEF-K-6",
  "owner": "K",
+ "regression_tests": "tests/v5/test_gate_Q.py, tests/v5/test_gate_SP_12_2.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1708,8 +1720,202 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/K_selfplay.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Only in-world learned groups are pop_strategic A/B: real hash-chained updates and frozen copies, but a 4-head template choice with no cooperative actions, no measured competition and no held-out/cross-play evaluation."
+}
+```
+
+### DEF-K-7 (medium, open): SP-12.0 not established on the Tier 3 civilisation: single-seed runs gave 7 (2981d88), 8 (5dfa700), 
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-7",
+ "owner": "K",
+ "regression_tests": "tests/v5/test_gate_SP_12_0.py",
+ "requirements": [
+  "SP-12.0"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "workstream K gate runs (wave 3b); reopened by the independent verifier of f013d086"
+ },
+ "status": "open",
+ "summary": "SP-12.0 not established on the Tier 3 civilisation: single-seed runs gave 7 (2981d88), 8 (5dfa700), 10 (c212a6f) and 11 (7eb39d1) capability kinds, never replicated, none at the final head; and the two passing runs measured create_services_used_by_others without direction (a learning party only buying counted) and compete_for_scarce_resources as co-renting far below capacity (max utilisation 0.14). With the measures fixed (DEF-K-10) the balanced profile's compute (2 x 256 cores) never binds, so that kind cannot occur there.",
+ "history": "closed as fixed at 4e9108e on the c212a6f/7eb39d1 runs; reopened in the repair pass (verifier of f013d086): variance across seeds, no run at the final head, and two weakly measured kinds. Repair: the gate now pre-trains once and runs two seeds (7, 8) of the infrastructure_constrained profile (one 24-core provider the population's sites nearly fill: compute binds) with the direction-aware and binding-scarcity measures; selfplay_capability_kinds is the smaller count of the two runs. Open until that gate passes on the civilisation at the branch head."
+}
+```
+
+### DEF-K-8 (medium, fixed): Shared-training groups lost and misassigned training signals: run_learners observes and updates agen
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-8",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_a_shared_training_system_trains_every_decision_with_its_own_signal, tests/test_v5_selfplay_multiagent.py::test_signal_waits_for_its_decision_when_another_identity_triggers_the_update, tests/v5/test_gate_Q.py::test_Q_7_evidence_of_neural_learning",
+ "requirements": [
+  "Q.7",
+  "SP-12.1b"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "Shared-training groups lost and misassigned training signals: run_learners observes and updates agent by agent, so the first identity's update trained the other identities' latest decisions with r=0.0 and their signals then arrived at an emptied buffer and were dropped (probe: alpha 24/144, beta 12/96 signals lost; 19 decisions trained with 0 although their own signal was nonzero). Every gate run's shared training systems were affected.",
+ "fixed_by": "c5c/w3b-selfplay 1345f81: PolicyGroup trains only decisions whose signal has arrived (later decisions wait), LearnerAgent attaches its signal to its own decision record, signals_dropped/orphans counted; Gate Q asserts 0"
+}
+```
+
+### DEF-K-9 (medium, fixed): Q.7's behavioural-change check could not fail: an all-zero batch is never trained, so the no-signal 
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-9",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_learning_controls_train_on_the_same_batches_with_shuffled_and_negated_signals, tests/v5/test_gate_Q.py::test_Q_7_evidence_of_neural_learning",
+ "requirements": [
+  "Q.7"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "Q.7's behavioural-change check could not fail: an all-zero batch is never trained, so the no-signal control never changed (control TV 0.0 by construction) and 'behaviour TV > control TV' reduced to 'parameters changed'; twins trained with permuted or negated signals changed behaviour about as much as the real learner (probe TV real/shuffled/flipped alpha 0.029/0.023/0.028). K.md/K.json presented TV 0.34 vs 0 as evidence of learning.",
+ "fixed_by": "c5c/w3b-selfplay 1345f81: learning controls are twins trained on the group's batches with shuffled and negated signals; learning_evidence reports behaviour TV for all three and the signal-direction gain (expected mean own signal of the chosen tool); Gate Q asserts >= 1 signal-directed group (gain above both twins) and live controls"
+}
+```
+
+### DEF-K-10 (medium, fixed): SP-12.0 measurement: create_services_used_by_others ignored direction (a learning party that only bo
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-10",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_capabilities_credit_the_provider_and_only_binding_scarcity, tests/v5/test_gate_SP_12_0.py",
+ "requirements": [
+  "SP-12.0"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "SP-12.0 measurement: create_services_used_by_others ignored direction (a learning party that only bought from a world seller counted; dependency and service_use alike) and compete_for_scarce_resources had no scarcity condition (two 1-core rentals at a provider at 2.5% utilisation counted; contested customers counted as scarce resources).",
+ "fixed_by": "c5c/w3b-selfplay 1345f81: trade/service_use/dependency records name provider and user and only what a learning party provides counts; scarce_resource needs a compute request refused for capacity while another party held capacity there (event-log replay, utilisation at refusal reported); co-renting is shared_capacity and contested customers are reported, neither counts"
+}
+```
+
+### DEF-K-11 (medium, fixed): SP-12.0 evidence claimed self-play learning ('then trained by self-play here', learned=True) althoug
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-11",
+ "owner": "K",
+ "regression_tests": "tests/v5/test_gate_SP_12_0.py",
+ "requirements": [
+  "SP-12.0"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "SP-12.0 evidence claimed self-play learning ('then trained by self-play here', learned=True) although frozen pre-trained groups with 0 updates exercised as many capability kinds as the learning groups (probe, open_digital 36 h: frozen 7 kinds / 34 cooperative interactions, learning 6 / 25): the capabilities come from behaviour cloning of the scripted demonstrator.",
+ "fixed_by": "c5c/w3b-selfplay 1345f81: the SP-12.0 gate also plays the same civilisation with the frozen pre-trained policies and records the world-interaction capabilities of both, those learning added (capability_source, label capabilities_from_selfplay_learning); evidence labels name the scripted pre-training, scripted syntax and the held-out family's training source"
+}
+```
+
+### DEF-K-12 (low, fixed): Q.5 policy_versions_recorded counted behaviour-cloning epochs as 'update' versions (234 = 190 RL + 4
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-12",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_behaviour_cloning_versions_are_not_counted_as_updates_and_its_order_continues_across_calls, tests/v5/test_gate_Q.py::test_Q_5_policy_versioning",
+ "requirements": [
+  "Q.5",
+  "SP-12.1b"
+ ],
+ "severity": "low",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "Q.5 policy_versions_recorded counted behaviour-cloning epochs as 'update' versions (234 = 190 RL + 44 BC at eb6f1d7, reported as 234 reinforcement-update versions); the same versions fed SP-12.1b's lifetime-adaptation count with demonstration-world times; imitate() restarted its minibatch order every call.",
+ "fixed_by": "c5c/w3b-selfplay 1345f81: imitate() versions have origin behaviour_cloning (reported separately); one minibatch-order generator across imitate() calls"
+}
+```
+
+### DEF-K-13 (low, fixed): Q.6's 'unfamiliar' held-out family (heldout_gru) is behaviour-cloned from the same scripted demonstr
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-13",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_a_heldout_family_without_demonstrations_learns_by_self_play_alone_and_its_difference_is_measured, tests/v5/test_gate_Q.py::test_Q_6_evaluation_against_unfamiliar_opponents",
+ "requirements": [
+  "Q.6"
+ ],
+ "severity": "low",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "Q.6's 'unfamiliar' held-out family (heldout_gru) is behaviour-cloned from the same scripted demonstrator as the training groups: unfamiliar only in architecture, algorithm, data seeds and training world; no measure of how differently it acts.",
+ "fixed_by": "c5c/w3b-selfplay (repair pass 2): a second held-out family heldout_rl (gru+a2c, self-play only from its random initialisation, no demonstrations, no behaviour prior) plays every held-out match; campaign.heldout_similarity reports the host-level JS divergence of each held-out family from the training groups next to that among the training groups; the evidence labels name both training sources"
+}
+```
+
+### DEF-K-14 (low, fixed): SP-12.0 respond_to_changing_strategies counted any divergence of alpha's decisions (including reads 
+
+```json
+{
+ "area": "K_selfplay",
+ "id": "DEF-K-14",
+ "owner": "K",
+ "regression_tests": "tests/test_v5_selfplay_multiagent.py::test_strategy_switch_counts_state_changing_responses_and_reports_the_responders_own_noise, tests/v5/test_gate_SP_12_0.py",
+ "requirements": [
+  "SP-12.0"
+ ],
+ "severity": "low",
+ "source": {
+  "audit": "K_selfplay",
+  "file": "docs/v5/workstreams/K.json",
+  "finding": null,
+  "found_by": "independent verifier of c5c/w3b-selfplay at f013d086 (wave 3b)"
+ },
+ "status": "fixed",
+ "summary": "SP-12.0 respond_to_changing_strategies counted any divergence of alpha's decisions (including reads and waits) after beta's policy was replaced, with no scale: a single flipped sampled read counted as a response.",
+ "fixed_by": "c5c/w3b-selfplay (repair pass 2): a response needs a differing accepted state-changing action of alpha while the control and replicate branches agree exactly; a fourth branch changes only alpha's sampling generators and its divergence and host/tool TV are reported beside the switch's (switch_shift_exceeds_own_noise)"
 }
 ```
 
