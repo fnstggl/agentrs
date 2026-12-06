@@ -246,6 +246,28 @@ def test_zero_reactions_and_sources(cfg):
         assert_events_equal(jaxb.to_numpy(cfg, ev), evn, 0, f"R=0 tick {t}")
 
 
+def test_scanned_reaction_loop_beyond_unroll_limit():
+    """R_max > RX_UNROLL_MAX takes the lax.scan path for spontaneous reactions."""
+    from crucible6.jaxb.core import RX_UNROLL_MAX
+    cfg = WorldConfig(height=12, width=12, n_agents=4,
+                      chemistry=ChemistryBudget(n_atoms=3, n_species=8, n_reactions=RX_UNROLL_MAX + 8,
+                                                p_catalysed=0.5))
+    p, s = worlds.stress_world(cfg, 5, full=True)
+    assert p["rx_reactants"].shape[0] > RX_UNROLL_MAX
+    ref_step = _ref_step() or oracle.step
+    pj, sj = jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)
+    acts = worlds.stress_actions(cfg, np.random.default_rng(5), 30)
+    sn = s
+    fired = 0
+    for t in range(30):
+        sj, ev = jaxb.step(cfg, pj, sj, acts[t])
+        sn, evn = ref_step(cfg, p, sn, acts[t])
+        assert_states_equal(cfg, jaxb.to_numpy(cfg, sj), sn, f"scan path tick {t}")
+        assert_events_equal(jaxb.to_numpy(cfg, ev), evn, p["rx_reactants"].shape[0], f"scan path tick {t}")
+        fired += int(np.asarray(ev["rx_cell_count"]).sum())
+    assert fired > 0
+
+
 # ---------------------------------------------------------------- equivalence against the contract oracle
 def test_jaxb_equals_oracle_20_worlds_300_ticks():
     cov: dict = {}
