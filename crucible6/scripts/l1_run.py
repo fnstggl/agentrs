@@ -31,13 +31,18 @@ from pathlib import Path
 
 import l1_common as C
 
-if "--devices" in sys.argv:                  # XLA host devices must be configured before jax is imported
-    _nd = int(sys.argv[sys.argv.index("--devices") + 1])
-    if _nd > 1:
-        os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "") +
-                                   f" --xla_force_host_platform_device_count={_nd}").strip()
+_ND = int(sys.argv[sys.argv.index("--devices") + 1]) if "--devices" in sys.argv else 1
+if _ND > 1:                                  # XLA host devices must be configured before jax initialises a backend
+    os.environ["XLA_FLAGS"] = (f"--xla_force_host_platform_device_count={_ND} " +
+                               os.environ.get("XLA_FLAGS", "")).strip()
 
 import jax  # noqa: E402
+
+if _ND > 1:
+    try:
+        jax.config.update("jax_num_cpu_devices", _ND)
+    except Exception:                        # older jax: the XLA flag above is the mechanism
+        pass
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 
