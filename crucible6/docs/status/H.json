@@ -130,7 +130,7 @@
    "FormalEnv: goal episode accepted and registered, invalid push is a no-op, step failure ends the episode, conjecture mode with a declared signal, conditional goal, submit without target, action budget"
   ],
   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95 /workspace/venvs/crucible/bin/python -m pytest -q -n 7 tests",
-  "result": "full suite (pytest -q -n 7 tests, taskset 88-95) at 8ea0f4855: 786 passed, 23 skipped, 8 xfailed in 750 s; formal tests at 6104c010a: 85 passed in 26 s; final-commit run: see report"
+  "result": "full suite (CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 taskset -c 88-95 pytest -q -n 7 tests): at 8ea0f4855 786 passed, 23 skipped, 8 xfailed (750 s); at 22f279d00 (code identical to 6104c010a) 786 passed, 1 failed, 23 skipped, 8 xfailed (643 s). The failure is tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (EL learning threshold: p_sym 0.486 < 0.6 under -n 7 load). It is unrelated to crucible6.formal (no learn/ file touched on c6/h), and it passed when rerun alone at the same commit (tests/test_learn_pop.py: 9 passed). Formal tests: 85 passed in 26 s."
  },
  "differential": {
   "what": "development differential run (NOT E8 evidence): scripts/formal_difftest.py, dev seeds 9,920,000 + i",
