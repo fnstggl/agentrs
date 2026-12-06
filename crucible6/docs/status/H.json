@@ -276,7 +276,7 @@
    "Empty-proof cases are not sent to the tools (mmverify IndexError); the kernel must give final_stack."
   ],
   "tests": "tests/test_evalx_e8.py: constants and seed disjointness (v2 vs pilot vs v1); gate incl. R2 generator pin; T8 scans; F0 unit clean and deterministic; checker power for 5 injected kernel defects (ACCEPT on final_stack, $d ignored, self-citation misclassified, ACCEPT under a cap, ACCEPT of malformed input -> T2a/T2a/T3a/T5a/T11); tamper battery and semantic oracles; end-to-end quick run (T1-T7, T9-T12 pass, T8(a) pass, no evidence/E8.json from a pilot).",
-  "full_suite": "full suite (CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 taskset -c 88-95 pytest -q -n 7 tests) at 9df88f780: 879 passed, 23 skipped, 8 xfailed in 751 s, exit 0 (the 8 review strict-xfails of tests/test_review_formal_kernel.py now pass as ordinary tests)"
+  "full_suite": "full suite (CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 taskset -c 88-95 pytest -q -n 7 tests) at 9df88f780: 879 passed, 23 skipped, 8 xfailed in 751 s, exit 0 (the 8 review strict-xfails of tests/test_review_formal_kernel.py now pass as ordinary tests); after merging feat a1588af79 (merge 852209b5e): 938 passed, 26 skipped, 8 xfailed in 774 s, exit 0"
  },
  "E8_v2_pilot": {
   "raw": "/workspace/crucible6-runs/acceptance/E8/pilot-20261206T191813Z-9df88f780",
