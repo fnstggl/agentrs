@@ -1,0 +1,169 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "F",
+ "scope": "evaluator-side artifact system for M2: artifact identity/lineage tracker, counterfactual removal probe (E5), dependency depth and reuse, Track D construction controllers and the E3/E4/E5 evidence procedure",
+ "branch": "c6/f",
+ "worktree": "/workspace/agentrs-wt-c6-f",
+ "updated": "2026-12-06",
+ "status": "M2_F_DELIVERED_PENDING_CRITERIA_REGISTRATION",
+ "code_commit": "the c6/f commit that adds this version of F.json (git log -1 -- crucible6/docs/status/F.json); code measured = that commit",
+ "merged_dependencies": [
+  "feat/crucible-6-universe @ 8638aeefe (contract v2 adopted, rulings L1-L15)",
+  "c6/cd @ 3a0ac4748 (ref v2 transition, staged gen.schema2 M2Config/WorldConfigV2/action_factors, v2 generator + admission, VM, CD status)"
+ ],
+ "contract": "INTERFACE_CONTRACTS_v2 section 6 (6.1-6.6) + 8, rulings L4 (ids evaluator-side) and L10 (O1-O3, open loop, unbond, null + placebo controls, horizon fixed in the registry)",
+ "track_d_disclaimer": "Track D (scripted, privileged) output shows that the world PERMITS construction of functional artifacts from elementary interactions. It is never evidence that a learner invents, discovers or reuses anything (MASTER_SPEC Parts 16, 18, 25).",
+ "implemented": {
+  "crucible6/src/crucible6/artifacts/spec.py": "ArtifactSpec.from_config(WorldConfig | WorldConfigV2 | prototype Cfg): grid/population sizes, contract v2 3.3 action-id layout and decode (checked equal to gen.schema2.action_factors for v1, v2 n_marks 4 and 16), edge_target of ATTACH/DETACH",
+  "crucible6/src/crucible6/artifacts/labelling.py": "6.1 support (deg > 0 or mark > 0) and 6.2 canonical labels (min linear index; min-propagation + pointer jumping; cap H*W; converged flag), plus an independent BFS reference",
+  "crucible6/src/crucible6/artifacts/tracker.py": "6.3 Tracker.init/step pure function (TrackerState art/part/next_id/tick/lineage, copy-on-write): origin-map advection, heir by majority (ties smallest label), merge keeps the older id, split keeps the id on the larger part, dissolve, part provenance, modify/use attribution from ok/act_front/act_dir, records (tick, kind, id, parents, absorbed, agents, size, bond_units, composition, marks, bbox, shape_hash), summary, footprint (incl. sub-artifact subtree), root_of, canonical to_bytes/from_bytes (exact resume), track_sequence",
+  "crucible6/src/crucible6/artifacts/probe.py": "6.4 removal(unbond | excise | relocate) with explicit probe-sink accounting in ledger_energy_out (bond_energy per unit, ex_energy per excited cell, chemical energy on excise); run_branches (open loop or closed loop via policy_factory; O1-O5 first divergence; effect sizes; per-branch invariants); probe_with_controls (null + placebo -> verdict functional / not_functional / invalid_controls); loose_matter_placebo; run(store, sha, F, ...) on kernel runs (recorded actions, optional recording of both branches: A as store.fork, B as a new run whose manifest meta carries parent, footprint and probe_sink)",
+  "crucible6/src/crucible6/artifacts/lineage.py": "6.5 dependency_edges (merge a absorbs b -> a->b), depth (1 + max over functional deps), evaluate_dependencies (unbond probe per edge on the live composite), reuse_events/reuse_summary (use by a non-builder; incorporation by an outsider), functional_artifacts (L5 metric numerator); 6.6 LineageLog (runs/<id>/artifacts.jsonl, content-addressed tracker checkpoints runs/<id>/artifacts/<sha>.trk + index), track_store (post-hoc tracking of a kernel run by re-executing its recorded actions)",
+  "crucible6/src/crucible6/artifacts/backends.py": "Backend(cfg, params, step, invariants, spec, evidence_grade): ref_backend (evidence-grade on v2 worlds), store_backend, prototype_backend (architect's DRAFT-semantics prototype; development only, evidence_grade False)",
+  "crucible6/src/crucible6/artifacts/trackd/": "TRACK D: TrackDWorld driver (elementary action ids only, online tracker, per-tick v2 invariants, state_edits must stay empty), motor primitives (BFS navigation, gather loose matter with carry-cap trips, RELEASE, ATTACH to strength, PUSH, ACTIVATE schedule), design.find_design (reads hidden params, tests wire/chamber/inert candidates by scratch simulation so it follows whatever semantics the backend implements), worlds (7 designed hidden-law variants + 1 limit variant via gen.handmade; generated v2 worlds via gen.generate_admitted with warm-up and documented setup), machine.run_machine_scenario (E3/E4/E5 timeline) and evaluate_criteria, __main__ procedure runner"
+ },
+ "readings": [
+  "6.3 record tick = the tick of state_{t+1} (first boundary at which the configuration exists).",
+  "6.3 step 6: ATTACH/DETACH attribution looks at both endpoints of the target edge (f, then g); a DETACH/GRASP that leaves no artifact at either endpoint is credited (modify) to the id the content belonged to before the tick, so dismantling is attributed.",
+  "6.3: merge/create records carry the agents whose ATTACH or MARK acted on the component that tick (the incorporating agents for 6.5 reuse).",
+  "6.3: a component that inherits an id AND receives fragments of other artifacts emits an extra 'acquire' record (not in the contract's list; lineage completeness).",
+  "6.4 first_divergence[O] = tick offset k in 1..N of the first differing state t0+k (first_divergence_tick gives absolute ticks).",
+  "6.4 footprint for sub-artifact b of a = art == a and part in subtree(b) (b's own cells plus anything b had absorbed); equals the contract's part == b when b never absorbed anything (exact_part=True gives the literal rule).",
+  "6.5 builders of a composite include the builders of every artifact it absorbed (transitively); pre-existing artifacts (init) have no builders, so every use of them is reuse (flagged builderless).",
+  "6.5 dependency edges whose absorber was itself absorbed are probed on the live root composite.",
+  "E3 'functional artifact': the first constructed artifact (the 2-cell chamber) is required to be functional ON ITS OWN (probe at its completion with direct ACTIVATE of its first cell), not only as part of the later composite."
+ ],
+ "evidence_procedure": {
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind evidence --horizon 64 --full --out <evidence path>",
+  "refusals": "--kind evidence is refused on a non-reference backend and when crucible6/src has uncommitted changes (the file records git commit + simulator source sha256 before and after)",
+  "worlds": "designed v2 worlds (gen.handmade, ref v2 semantics incl. L1 contact conduction, L5 firing cost, L6 per-cell thresholds): variants base, refractory1, refractory3, threshold3, excitability, contact, permuted (species order permuted, so no fixed recipe works). Setup (before the run): empty floor, loose supply piles of E, X, Y, G, I (40 units each) on row H-3, heat 64, two agents with 4000 energy; zero bonds and zero marks.",
+  "steps": [
+   "design: find_design reads the hidden params and tests candidate materials by scratch simulation (throwaway state copies; never the evidenced run)",
+   "E3: agent 1 gathers loose matter and builds a 2-cell chamber (wire material + 6 sets of reactants of an excitation-sensitive reaction), bonds it; at its completion the chamber alone is probed (agent 1 ACTIVATEs its first cell every 4 ticks for 10 activations, open loop, horizon N, unbond) with null and loose-matter placebo controls; agent 0 builds a 7-cell wire (probed alone, reported)",
+   "E4: agent 1 ATTACHes the wire end to the chamber (incorporation): one merge record, older id survives, the wire id absorbed; composite parts = {chamber, wire}; simulator source hashes recorded before and after",
+   "controls: agent 0 builds an inert bonded 2x2 pile (matched inert placebo), PUSHes it (id kept via origin), push into an obstacle (fails), push of the 9-cell composite (fails, N = 8)",
+   "E5: at checkpoint S0, open-loop sequence (agent 0 ACTIVATEs the wire pad every 4 ticks x 10, agent 1 GRASPs the product at ticks 45-54); probes: composite unbond (+ null, + inert-pile placebo), composite excise and relocate (reported), wire part and chamber part (dependency edges), inert pile excise, loose-matter placebos; idle control (no activation); invariants every tick in every branch"
+  ],
+  "records": "per variant: design, construction ticks and action counts (issued/ok), tracker structural records, summary, reuse, E3/E4/E5 probe reports (first divergence per observable, reactions, agent energy/carry, probe sink, invariants), push results, checks; plus host, git, simulator hashes"
+ },
+ "proposed_criteria": {
+  "status": "PROPOSED by F for registration by the lead BEFORE any evidence run (ACCEPTANCE_MANIFEST note); the pilot below was run only to validate the procedure",
+  "horizon_N": 64,
+  "E3": [
+   "E3.1 setup state has zero bond units, zero marks and zero artifacts",
+   "E3.2 after setup the world is changed only through ref.step with action ids in [0, n_actions) (state_edits_after_setup == 0)",
+   "E3.3 the tracker emits a 'create' for the chamber and for the wire, each with a non-empty builder set from the Track D agents",
+   "E3.4 the chamber alone is functional: unbond probe, open loop, N = 64 -> O1, O2 or O3 diverges; null removal shows no divergence in O1-O5; loose-matter placebo not functional (verdict 'functional')",
+   "E3.5 zero invariant failures (E_v2 energy, atoms, 3.9 structure) over every construction tick and every probe branch"
+  ],
+  "E4": [
+   "E4.1 the incorporating ATTACHes produce exactly one 'merge' record; surviving id = the older id; exactly one id absorbed",
+   "E4.2 the composite's part set equals {chamber id, wire id}",
+   "E4.3 sha256 of the simulator sources (ref/step.py, ref/step2.py, ref/conditions.py, ref/invariants.py, gen/schema2.py, gen/handmade.py) identical before construction and after all probes",
+   "E4.4 the dependency edge composite -> absorbed part is functional (unbond probe of the absorbed part's footprint inside the composite), i.e. dependency depth >= 1"
+  ],
+  "E5": [
+   "E5.1 composite unbond probe verdict 'functional' with O2 (reaction counts) diverging within N = 64",
+   "E5.2 effect size: factual minus counterfactual target reactions >= 4 over N",
+   "E5.3 null removal: no divergence in O1-O5",
+   "E5.4 matched inert artifact placebo (bonded inert pile, unbond): O1-O3 do not diverge",
+   "E5.5 loose-matter placebo (equal-size, unbond): O1-O3 do not diverge",
+   "E5.6 idle control (same S0, nobody acts): 0 target reactions in N (designed worlds)",
+   "E5.7 zero invariant failures in every branch"
+  ],
+  "replication": "E3/E4/E5 pass only if every criterion holds in at least 6 of the 7 designed variants (proposal; the pilot had 7/7). The contact_th1 limit variant is reported separately (open issue F-1) and is not part of the pass rule."
+ },
+ "pilot_results": {
+  "note": "PILOT, NOT ACCEPTANCE EVIDENCE: criteria not yet registered. Designed variants run at c6/f 3ec6f0dd9 (+ relocate/CLI, unchanged scenario logic); generated sweep at c6/f 659894aa2 + target-reaction effect size (this commit)",
+  "designed_variants": "7/7 meet every proposed criterion (base, refractory1, refractory3, threshold3, excitability, contact, permuted); 75 s total on 8 cores",
+  "numbers_base": {
+   "design_found": "wire {E: 1} at bond strength 2 (3 in threshold3), chamber {E: 1, X: 6, Y: 6}, inert {G: 1}; permuted variant: same materials under their permuted indices",
+   "construction": "569 ticks, 20/20 ATTACH ok (28 in threshold3), 38 GRASP + 38 RELEASE from loose supply, 0 invariant failures, 0 state edits",
+   "E3": "chamber create(id 1) builders {agent 1: 2}; chamber alone functional: O2 diverges at tick +2, 12 vs 6 reactions; null and placebo zero",
+   "E4": "merge(id 1, absorbed [2]) by agent 1 at tick 405; parts {1, 2}; simulator hashes unchanged; wire->chamber dependency functional, depth 1",
+   "E5": "composite unbond functional: O2 at +8, O1 at +46 (harvest), 12 vs 0 reactions, 6 product units harvested only in the factual branch; null zero; inert pile placebo zero; loose-matter placebo zero; idle control 0 reactions; excise and relocate also functional",
+   "push": "pile pushed east with id kept (mass 16, 18 energy), push into an obstacle failed, push of the 9-cell composite failed (N = 8)",
+   "reuse": "1 reuse event: agent 1 incorporated agent 0's wire"
+  },
+  "prototype_backend": "the same scenario on the architect's DRAFT-semantics prototype also meets every check (development comparison only)",
+  "limit_variant_contact_th1": "unbond probe: not functional (12 vs 12 reactions) because an unbonded contact line conducts at threshold 1; excise and relocate: functional (see open issue F-1)",
+  "generated_worlds": "see generated_world_sweep (2/8)"
+ },
+ "generated_world_sweep": {
+  "command": "python -m crucible6.artifacts.trackd --generated 0,1,2,3,4,5,6,7 --kind pilot --out <file>",
+  "worlds": "gen.generate_admitted(v2_config(24x32, 2 agents, rock_fraction 0)) seeds 0-7: generated chemistry AND generated v2 laws; 300 warm-up ticks; layout chosen so the chamber heat lies in an excitation-sensitive reaction's window (fallback: coldest placement that can still fire); designer relaxed (activation must add >= 4 target reactions over idle; inert placebo optional -> loose-matter placebo); criteria as proposed except E5.6 relaxed to idle <= factual - 4 and E5.4 not applicable without an inert material",
+  "result": "2/8 meet every (relaxed) criterion",
+  "per_seed": {
+   "0": "no machine found (186 chamber trials): a reaction with activation 0 consumes the chamber's reactant (also the wire material) spontaneously; a product is inhibitory",
+   "1": "built (400 ticks); unbond functional only via O3 (bonded chamber seals mobile matter) but target reaction 1600 vs 1600 = idle: excitation irrelevant at chamber heat 38-42 -> fails E3.4/E5.1/E5.2",
+   "2": "no machine found",
+   "3": "PASS: built in 689 ticks, wire {1: 1}, chamber of reaction 5, bond strength 4; target reactions 12 vs 2 (idle 0); O2 at +8; E3 chamber alone functional; depth 1; relocate functional",
+   "4": "built (957 ticks) but 0 target reactions in the real run (scratch design drifted: chemistry changed the materials during construction)",
+   "5": "no machine found",
+   "6": "built (1108 ticks) but target 704 vs 704 = idle (background chemistry dominates)",
+   "7": "PASS but marginal: target 475 vs 471 (idle 471), O2 at +9; the excitation-driven increment is exactly the 4-reaction threshold"
+  },
+  "interpretation": "Track D can build a functional excitation-driven machine from loose matter in some generated worlds (seed 3 cleanly), but at default budgets the wire + chamber template rarely works: ambient heat in the sun band (~64-190) exceeds activation_max 64, many reactions run spontaneously at activation ~0, products alter material properties (inhibitory, affinity), and long constructions let chemistry drift away from the scratch-simulated design. See open issue F-2."
+ },
+ "tests": {
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_artifacts_*.py",
+  "result": "46 passed, ~30 s (8 cores 96-103)",
+  "files": {
+   "test_artifacts_labelling.py": "labels == BFS on random fields (5 densities, 3 sizes), min-index property, adversarial spirals converge (pointer jumping), marks as singletons, v1 states have no artifacts, cap/non-convergence flag",
+   "test_artifacts_tracker.py": "create/never-reused ids, merge keeps older id + absorbed + parts + footprints, split keeps larger, split tie -> smallest label, PUSH advection via origin (and loss without it), mark records, build/use attribution incl. failed actions and dismantling, incorporating agent on merge, purity, exact serialisation and resume, shape hash invariance/sensitivity, attribution on real ref v2 states",
+   "test_artifacts_probe.py": "unbond/excise/relocate accounting keeps ref.invariants exact, null removal identity and zero divergence, machine functional vs inert pile and loose matter, part footprints functional, functional placebo -> invalid_controls, closed loop, placebo selection, store-backed open-loop probe on a v1 kernel run with both branches recorded and verified",
+   "test_artifacts_lineage.py": "depth over functional edges, edges from merges, reuse (use and incorporation; composite builders), builderless reuse, LineageLog append/torn-line/truncate/checkpoint/corruption, track_store on a kernel run",
+   "test_artifacts_trackd.py": "full E3/E4/E5 scenario on ref v2 (base and permuted laws) meets every proposed criterion, designer reports absence of a machine, driver rejects invalid actions, prototype backend is not evidence-grade, contact_th1 limit regression (unbond misses, relocate detects), generated v2 world setup follows the layout rule"
+  }
+ },
+ "open_issues": [
+  {
+   "id": "F-1",
+   "severity": "high",
+   "for": "lead (contract 6.4 / L10)",
+   "issue": "Ruling L1 (contact conduction core) + L6 (per-cell threshold can reach 1) let an UNBONDED line of contact conductors carry a pulse. The contract's E5 test (unbond) then reports the bonds non-functional although the arrangement is functional (contact_th1: 12 vs 12 reactions under unbond; excise and relocate functional). Such loose arrangements are not artifacts at all under 6.1 (support = bonds or marks). CD's admission (m2) already counts these 'contact wires' as constructible.",
+   "proposal": "decide whether functional = unbond OR relocate (relocate = unbond + scatter the footprint's matter onto isolated far cells; material, atoms and energy conserved; implemented as probe mode 'relocate', reported in every scenario), and whether the artifact support should include contact-conducting arrangements"
+  },
+  {
+   "id": "F-2",
+   "severity": "high",
+   "for": "lead / CD (generator)",
+   "issue": "Generated v2 worlds at default budgets rarely support an excitation-gated reaction machine: rx_activation <= activation_max = 64 while sunny ambient heat is ~64-190, several reactions have activation ~0 and run everywhere their reactants sit, and products change material properties. With the default layout the designer found no machine in 4/4 worlds; with heat-window layouts 2/8 worlds pass (one marginal), 3/8 have no design, 3/8 built a machine whose function vanished during construction. rx_ex_drop is mostly irrelevant at ambient heat.",
+   "proposal": "generator/registry decision before L5: e.g. activation range scaled to the world's heat range (or sun_max), and admission reporting the fraction of reactions that are excitation-gated at ambient heat; otherwise L5 learners have few construction-only benefits"
+  },
+  {
+   "id": "F-3",
+   "severity": "medium",
+   "for": "B / lead",
+   "issue": "kernel canon/store use schema v1 field lists, so v2 states cannot be checkpointed yet: probe.run(store, ...) and track_store/LineageLog checkpoints are tested on v1 kernel runs only; the in-memory paths are tested on ref v2.",
+   "proposal": "switch canon.state_schema to gen.schema2.state_fields (or the lead's schema) when v2 is promoted"
+  },
+  {
+   "id": "F-4",
+   "severity": "low",
+   "for": "lead",
+   "issue": "the repository .gitignore ignores every 'artifacts/' directory, which includes the mandated package path crucible6/src/crucible6/artifacts/. Files were added with git add -f (they are tracked; new files need -f too).",
+   "proposal": "add '!crucible6/src/crucible6/artifacts/' to .gitignore"
+  },
+  {
+   "id": "F-5",
+   "severity": "low",
+   "for": "M",
+   "issue": "'identical results from either backend's states' is untested until jaxb v2 exists; the tracker is pure numpy over contract field names, so it applies unchanged.",
+   "proposal": "add jaxb-v2 vs ref-v2 tracker-record equality to the equivalence suite (replay of the Track D episode: TrackDWorld.actions_log)"
+  },
+  {
+   "id": "F-6",
+   "severity": "low",
+   "for": "lead",
+   "issue": "Pilot designed worlds vary hidden laws but the found design and the outcome numbers are nearly identical across variants (one geometry, one reaction); this shows robustness of one construction, not diversity of constructions.",
+   "proposal": "accept for E3-E5 (engineering acceptance); breadth belongs to L5"
+  }
+ ],
+ "reproduce": {
+  "tests": "see tests.command (~40 s)",
+  "pilot": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind pilot --out /tmp/pilot.json",
+  "limit": "... -m crucible6.artifacts.trackd --variants limits --kind pilot --out /tmp/limits.json",
+  "prototype": "... -m crucible6.artifacts.trackd --backend prototype --kind pilot --out /tmp/proto.json"
+ }
+}

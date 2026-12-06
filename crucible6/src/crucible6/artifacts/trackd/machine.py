@@ -243,13 +243,15 @@ def evaluate_criteria(res: dict) -> dict:
     main = e5["probes"]["composite_unbond"]
     c["E5.composite_functional"] = main["verdict"] == "functional" and \
         main["test"]["first_divergence"]["O2"] is not None
-    c["E5.effect_size"] = (main["test"]["reactions"][0] - main["test"]["reactions"][1]) >= 4
+    r = int(res["design"]["reaction"])
+    rx = main["test"]["reactions_per_rx"]                  # target reaction only (worlds may run other chemistry)
+    c["E5.effect_size"] = (rx[0][r] - rx[1][r]) >= 4
     c["E5.null_zero"] = all(v is None for v in main["null"]["first_divergence"].values())
     c["E5.inert_placebo_zero"] = (not main["placebo"]["functional"]) if main["placebo"]["kind"] == \
         "inert_artifact" else None
     c["E5.loose_placebo_zero"] = not e5["probes"]["loose_matter_placebo_unbond"]["functional"]
     c["E5.idle_control_zero"] = e5["idle_control"]["reactions"] == 0 if res.get("idle_must_be_zero", True) else \
-        e5["idle_control"]["reactions"] <= main["test"]["reactions"][0] - 4
+        e5["idle_control"]["reactions"] <= rx[0][r] - 4
     c["E5.invariants_exact"] = all(all(v for v in p.get("invariants", p.get("test", {}).get("invariants", {})).values())
                                    for p in [main["test"], main["null"], main["placebo"]]) and \
         e5["factual"]["invariant_failures"] == 0

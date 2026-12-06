@@ -316,6 +316,7 @@ def compact(report: dict) -> dict:
         return {"functional": r["functional"], "footprint_cells": r["footprint_cells"],
                 "first_divergence": r["first_divergence"], "reactions": [e["reactions_factual"],
                                                                          e["reactions_counterfactual"]],
+                "reactions_per_rx": [e["reactions_factual_per_rx"], e["reactions_counterfactual_per_rx"]],
                 "delta_agent_energy": e["delta_agent_energy"], "matter_l1_outside_final": e["matter_l1_outside_final"],
                 "probe_sink_energy": r["probe_sink"]["total_energy"],
                 "invariants": {k: v for k, v in r["invariants"].items() if k in ("factual", "counterfactual")}}

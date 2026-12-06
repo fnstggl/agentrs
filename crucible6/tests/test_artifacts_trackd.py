@@ -74,3 +74,17 @@ def test_contact_conduction_limit_unbond_misses_function_that_relocate_detects()
     assert p["composite_excise"]["functional"] and p["composite_relocate"]["functional"]
     assert p["composite_relocate"]["invariants"] == {"factual": True, "counterfactual": True}
     assert not res["checks"]["E5.composite_functional"] and res["checks"]["E5.null_zero"]
+
+
+def test_generated_world_setup_follows_the_layout_rule():
+    from crucible6.artifacts.trackd.worlds import generated_world, reaction_windows
+    cfg, params, state, info = generated_world(3)
+    assert cfg.m2 is not None and int(state["cell_bond"].sum()) == 0 and int((state["cell_mark"] > 0).sum()) == 0
+    lay = info["layout"]
+    hs = info["chamber_heat"]
+    wins = reaction_windows(params)
+    in_window = any(lo <= min(hs) and max(hs) <= hi for _, lo, hi in wins)
+    assert in_window or min(hs) >= int(params["ex_energy"]) + 2        # documented fallback: chamber can still fire
+    assert min(int(state["cell_heat"][c]) for c in lay.wire) >= int(params["ex_energy"]) + 2
+    assert all(int(state["cell_matter"][c].sum()) == 0 for c in lay.wire + lay.chamber)
+    assert [tuple(map(int, p)) for p in state["agent_pos"]] == [(1, 1), (cfg.height - 2, 1)]
