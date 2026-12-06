@@ -120,9 +120,11 @@ def run_v2(cfg, step_fn, n_worlds, n_ticks, seed0, coverage=None):
 # ---------------------------------------------------------------- spec / layout
 def test_v2_action_layout_and_fields():
     cfg = CFG2_DEFAULT
-    b = schema.n_actions(cfg)
-    assert m2spec.v1_n_actions(cfg) == b == 22
-    assert m2spec.n_actions(cfg) == b + 10 + cfg.m2.n_marks == 36
+    b = schema.v1_n_actions(cfg)
+    assert m2spec.v1_n_actions(cfg) == b == 22 == schema.n_actions(m2spec.v1_cfg(cfg))
+    assert m2spec.n_actions(cfg) == schema.n_actions(cfg) == b + 10 + cfg.m2.n_marks == 36
+    assert [f for f, _ in schema.action_factors(cfg)][b:] == (["ATTACH"] * 3 + ["DETACH"] * 3 + ["PUSH", "ACTIVATE"]
+                                                              + ["MARK"] * (cfg.m2.n_marks + 1) + ["EXEC"])
     assert len(m2spec.action_cost_table(cfg)) == m2spec.n_actions(cfg)
     names = [n for n, _, _ in m2spec.state_fields(cfg)]
     assert names[-3:] == ["cell_bond", "cell_excite", "cell_mark"]

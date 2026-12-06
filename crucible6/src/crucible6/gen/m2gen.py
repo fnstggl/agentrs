@@ -1,4 +1,5 @@
-"""Generation of the v2 hidden params (INTERFACE_CONTRACTS_v2 sections 3.2 and 4, rulings L1 and L6).
+"""Generation of the v2 hidden params (INTERFACE_CONTRACTS_v2 sections 3.2 and 4, rulings L1 and L6), and the G1
+excitation-gated activation calibration (proposed ruling L17, D6-19 target E5g).
 
 New draws use new phases (PHASE_M2_*), so every v1 param of a v2 world equals the v1 world's with the same seed.
 Each species / reaction consumes a fixed number of draws whatever the toggles, so toggling a layer never shifts
@@ -8,8 +9,64 @@ from __future__ import annotations
 
 import numpy as np
 
-from .. import rng
+from .. import law, rng, schema
 from .draws import PHASE_M2_REACTIONS, PHASE_M2_SCALARS, PHASE_M2_SPECIES, PHASE_M2_VM, Draws
+
+# G1 (proposed L17). Until the lead adds the M2Config fields (ex_gating, gated_activation_range,
+# excited_activation_range) and the schema param rx_act_offset, generate() cannot store the offset and G1 stays off;
+# ``g1_settings`` reads the config fields when they exist and these staged defaults otherwise.
+G1_STAGED = {"ex_gating": True, "gated_activation_range": (200, 260), "excited_activation_range": (40, 100)}
+OFFSET_PARAM = "rx_act_offset"
+
+
+def g1_settings(m2) -> dict:
+    return {k: getattr(m2, k, v) for k, v in G1_STAGED.items()}
+
+
+def g1_storable(cfg) -> bool:
+    """True once the schema has the rx_act_offset param (and the config the ex_gating field)."""
+    return (OFFSET_PARAM in {n for n, _, _ in schema.param_fields(cfg, 1, 0)} and
+            hasattr(cfg.m2, "ex_gating"))
+
+
+def draw_gate(seed: int, activation, drop: list, gated_range: tuple, excited_range: tuple) -> tuple[list, list]:
+    """G1 draws: per reaction two more draws in PHASE_M2_REACTIONS after the 2R excitation-drop draws (so the drop
+    draws, and every other param, are unchanged). An excitation-sensitive reaction (drop > 0) gets the additive
+    offset ``gated - rx_activation`` (effective activation ``gated`` in gated_range, above the lit ambient heat) and
+    the drop ``gated - excited`` (excited activation ``excited`` in excited_range); others get offset 0 and keep
+    their drop. Returns (offset, drop)."""
+    R = len(drop)
+    d = Draws(seed, rng.STREAM_GEN, PHASE_M2_REACTIONS)
+    d.counter = 2 * R
+    offset, new_drop = [0] * R, list(drop)
+    for r in range(R):
+        gated = d.between(*gated_range)
+        excited = d.between(*excited_range)
+        if drop[r] > 0:
+            offset[r] = gated - int(activation[r])
+            new_drop[r] = max(1, gated - excited)
+    return offset, new_drop
+
+
+def effective_activation(params: dict) -> np.ndarray:
+    """A cell reaction's idle activation in a v2 world: rx_activation + rx_act_offset (offset 0 when absent)."""
+    act = np.asarray(params["rx_activation"], dtype=np.int64)
+    off = params.get(OFFSET_PARAM)
+    return act if off is None else act + np.asarray(off, dtype=np.int64)
+
+
+def g1_effective_view(cfg, params: dict, settings: dict | None = None) -> dict:
+    """MEASUREMENT / STAGING helper: the params of a generated v2 world with G1 applied, in the effective-activation
+    representation (rx_activation := rx_activation + offset, rx_ex_drop := G1 drop). Semantically identical under
+    ref.step to storing rx_act_offset; used to measure E5g before the schema can store the offset. Do not use it to
+    produce stored worlds (it rewrites a v1 param)."""
+    st = dict(G1_STAGED, **(settings or {}))
+    out = {k: np.array(v, copy=True) for k, v in params.items()}
+    offset, drop = draw_gate(int(params["seed"]), params["rx_activation"], [int(x) for x in params["rx_ex_drop"]],
+                             st["gated_activation_range"], st["excited_activation_range"])
+    out["rx_activation"] = (np.asarray(params["rx_activation"], np.int64) + np.asarray(offset, np.int64)).astype(np.int32)
+    out["rx_ex_drop"] = np.asarray(drop, dtype=np.int32).reshape(out["rx_ex_drop"].shape)
+    return out
 
 
 def _maybe(d: Draws, p: float, lo: int, hi: int) -> int:
@@ -36,6 +93,12 @@ def generate_m2(cfg, seed: int, chem: dict) -> dict:
         xab.append(_maybe(d, m2.p_excitability, *m2.excitability_range))
     d = Draws(seed, rng.STREAM_GEN, PHASE_M2_REACTIONS)
     drop = [_maybe(d, m2.p_ex_sensitive, 1, max(1, cfg.chemistry.activation_max)) for _ in range(R)]
+    offset = [0] * R
+    if g1_storable(cfg):                                     # G1 (proposed L17): additive v2 activation offset
+        g1 = g1_settings(m2)
+        if g1["ex_gating"]:
+            offset, drop = draw_gate(seed, chem["rx_activation"], drop, g1["gated_activation_range"],
+                                     g1["excited_activation_range"])
     d = Draws(seed, rng.STREAM_GEN, PHASE_M2_SCALARS)
     scalars = {
         "bond_threshold": d.between(*m2.bond_threshold_range),
@@ -59,6 +122,12 @@ def generate_m2(cfg, seed: int, chem: dict) -> dict:
            "species_econd": as32(econd), "species_excitability": as32(xab), "rx_ex_drop": as32(drop).reshape(R)}
     out.update({k: np.int32(v) for k, v in scalars.items()})
     out["vm_material"] = np.int32(vm_material)
+    # L15 / amendment v2.1: one condition program per reaction (law.generate draws in the reserved phase 18 with
+    # tick 1 + r, so no other param depends on it); all-NOP rows (no condition) when law_conditions is off.
+    out["rx_cond"] = (law.generate(cfg, seed, R) if law.conditions_enabled(cfg)
+                      else law.empty(R, law.budget_of(cfg).length)).astype(np.int32)
+    if g1_storable(cfg):
+        out[OFFSET_PARAM] = as32(offset).reshape(R)
     return out
 
 

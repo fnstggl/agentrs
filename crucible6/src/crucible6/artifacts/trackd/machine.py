@@ -72,9 +72,11 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     """``procedure="E5/v1"``: the registered v1 procedure (unchanged). ``"E5/v2"``: additionally builds the matched
     inert placebo strip FIRST (agent 0, before any other construction) and runs the E5/v2 probes (``res["E5v2"]``;
     docs/status/F.json section "E5/v2")."""
-    if procedure not in ("E5/v1", "E5/v2"):
+    if procedure not in ("E5/v1", "E5/v2", "E5/v3", "E5/v4"):
         raise ValueError(procedure)
     v2 = procedure == "E5/v2"
+    v4 = procedure == "E5/v4"
+    v3 = procedure == "E5/v3" or v4                         # v4 = v3's D6-21 test + heat-safe field + preconditions
     t_start = time.time()
     layout = layout or MachineLayout()
     sp = backend.spec
@@ -83,15 +85,33 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     hashes_before = simulator_hashes()
     w = TrackDWorld(backend, state)
     prefer = [c for v in (supply or {}).values() for c in (v if isinstance(v, list) else [v])]
-    sites = layout.wire + layout.chamber + layout.pile + (layout.placebo_strip if v2 else [])
+    sites = layout.wire + layout.chamber + layout.pile + (layout.placebo_strip if v2 else []) + \
+        (layout.inert_region if v3 else [])
     s = design.bond_strength
     period = design.period
     res: dict = {"track": TRACK, "backend": backend.describe(), "design": design.to_json(),
                  "layout": layout.to_json(), "horizon": horizon,
                  "setup": {"bonds": s_bonds0, "marks": s_marks0, "artifacts": len(w.ts.live_ids())},
                  "idle_must_be_zero": idle_must_be_zero, "procedure": procedure}
-    if v2:
+    if v2 or v3:
         hashes_before_v2 = simulator_hashes(SIM_SOURCES_V2)
+    if v3:                                                  # matched-placebo field FIRST (D6-21): two bonded inert
+        if design.inert_units is None:                      # rows south of the machine, same bond strength
+            raise ValueError("E5/v3+ needs an inert bondable material (no design.inert_units)")
+        zone = heat_zone(layout) if v4 else ()              # E5/v4: never stand/walk on the machine row or next to
+        if v4:                                              # the chamber sites (action heat stays off the machine)
+            w.watch_cells = list(layout.chamber)
+            heat0 = [int(w.state["cell_heat"][c]) for c in layout.chamber]
+        region_ids = []
+        for row_cells in layout.inert_region_rows:          # near row first, standing on the far row beyond it
+            w.run({0: build(w, 0, [(c, design.inert_units) for c in row_cells], chain(row_cells, s),
+                            protected=sites, prefer=prefer, zone=zone)}, max_ticks)
+            region_ids.append(w.art_at(row_cells[0]))
+        w.run({0: stand_face(w, 0, layout.pad_stand, 1, walk_avoid=zone)}, max_ticks)   # park off every build site
+        if v4:
+            field_heat_max = max([h for _, h in w.watch_log] + [max(heat0)])
+            t_field_end = int(w.state["tick"])
+    if v2:
         strip = layout.placebo_strip
         strip_id = None
         if design.inert_units is not None:              # matched inert placebo: bonded strip, same cell count and
@@ -113,6 +133,13 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     e3_probe = pr.probe_with_controls(backend, S_E3.state, F_ch, seq_e3, horizon, "unbond")
     if v2:
         e5v2_chamber = _e5v2_chamber_alone(backend, S_E3, F_ch, layout, strip_id, seq_e3, horizon)
+    if v3:
+        e5v3_chamber = _e5v3_test(backend, S_E3, F_ch, layout, region_ids, seq_e3, horizon, design,
+                                  [_mask([layout.chamber[1]], F_ch)], modes=("excise",), diag_modes=("unbond",))
+    if v4:
+        reac_E3 = _reactants_held(S_E3.state, layout, design, backend.params)
+        fill_heat_max = max(h for t, h in w.watch_log if t > t_field_end) if any(
+            t > t_field_end for t, _ in w.watch_log) else None
     res["E3"] = {"chamber_id": chamber_id, "tick_built": int(S_E3.state["tick"]),
                  "create_record": next((r for r in _structural(w.records, [chamber_id]) if r["kind"] == "create"),
                                        None),
@@ -212,6 +239,36 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     for k in range(horizon):
         idle_rx += int(np.asarray(idle.tick(np.zeros(sp.A, np.int32))["rx_cell_count"])[design.reaction])
     deps = lin.evaluate_dependencies(backend, S0.state, ts0, seq, horizon)
+    if v3:
+        comp = _e5v3_test(backend, S0, F_comp, layout, region_ids, seq, horizon, design, [F_wire],
+                          modes=("excise", "unbond"), diag_modes=("relocate",))
+        loose = pr.loose_matter_placebo(S0.state, F_comp)
+        key = "E5v4" if v4 else "E5v3"
+        res[key] = {"procedure": procedure, "K": E5V3_K, "margin": E5V3_MARGIN, "d_max": E5V3_DMAX,
+                       "outcome": "target_reactions", "target_reaction": int(design.reaction),
+                       "region": {"rows": layout.inert_region_rows, "artifact_ids": [int(i) for i in region_ids],
+                                  "live": [bool((S0.ts.art == i).any()) for i in region_ids],
+                                  "builders": [dict(S0.ts.info[i].builders) if i in S0.ts.info else {}
+                                               for i in region_ids]},
+                       "composite": comp, "chamber_alone": e5v3_chamber,
+                       "idle_control": {"target_reactions": idle_rx, "invariant_failures": len(idle.inv_failures)},
+                       "factual_invariant_failures": len(fw.inv_failures),
+                       "reported": {"null_excise": pr.compact(pr.run_branches(
+                           backend, S0.state, np.zeros_like(F_comp), "excise", horizon, seq)),
+                           "loose_matter_excise": {"n": int(loose.sum()), **pr.compact(pr.run_branches(
+                               backend, S0.state, loose, "excise", horizon, seq))}}}
+        if v4:
+            act = gated_activation(backend.params, int(design.reaction))
+            res[key]["preconditions"] = {
+                "min_effect": E5V4_MIN_EFFECT, "gated_activation": act,
+                "chamber_reactants_E3": reac_E3, "chamber_reactants_S0": _reactants_held(S0.state, layout, design,
+                                                                                      backend.params),
+                "factual_target_E3": int(e5v3_chamber["excise"]["test"]["totals"][0]),
+                "factual_target_S0": int(comp["excise"]["test"]["totals"][0]),
+                "chamber_site_heat_at_setup": heat0, "field_heat_max": int(field_heat_max),
+                "fill_heat_max": fill_heat_max,
+                "construction_heat_max_until_S0": int(max(h for _, h in w.watch_log)) if w.watch_log else None,
+                "zone_cells": [list(c) for c in sorted(zone)]}
     if v2:
         res["E5v2"] = _e5v2_composite(backend, S0, F_comp, F_wire, layout, strip_id, design, seq, horizon)
         res["E5v2"]["chamber_alone"] = e5v2_chamber
@@ -241,11 +298,70 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
                            "invariant_failures": w.inv_failures[:5], "n_invariant_failures": len(w.inv_failures),
                            "state_edits_after_setup": len(w.state_edits)}
     res["simulator_hashes"] = {"before": hashes_before, "after": simulator_hashes()}
-    if v2:
+    if v2 or v3:
         res["simulator_hashes_v2"] = {"before": hashes_before_v2, "after": simulator_hashes(SIM_SOURCES_V2)}
     res["wall_s"] = round(time.time() - t_start, 1)
     res["checks"] = evaluate_criteria(res)
     return res
+
+
+# ====================================================================== E5/v4 (docs/status/F.json "E5/v4")
+E5V4_MIN_EFFECT = 4    # registered minimum effect: the factual branch must fire >= 4 target reactions per test
+
+
+def heat_zone(layout) -> set:
+    """Cells the field-building agent never stands on or walks through: the machine row (wire + chamber sites) and
+    every cell within Chebyshev distance 1 of a chamber site (action costs dissipate as heat at the agent's cell)."""
+    z = {tuple(c) for c in layout.wire + layout.chamber}
+    for cy, cx in layout.chamber:
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                z.add((cy + dy, cx + dx))
+    return z
+
+
+def gated_activation(params, r: int) -> int:
+    """the target reaction's ambient activation (plus the stored G1 offset rx_act_offset when present)."""
+    a = int(np.asarray(params["rx_activation"])[r])
+    if "rx_act_offset" in params:
+        a += int(np.asarray(params["rx_act_offset"])[r])
+    return a
+
+
+def _reactants_held(state, layout, design, params) -> dict:
+    """units of the target reaction's reactants (and catalyst) held by the chamber cells vs the design's full load."""
+    r = int(design.reaction)
+    keys = {int(k) for k in np.flatnonzero(np.asarray(params["rx_reactants"])[r])}
+    cat = int(np.asarray(params["rx_catalyst"])[r])
+    if cat >= 0:
+        keys.add(cat)
+    out = {}
+    for k in sorted(keys):
+        out[str(k)] = {"held": int(sum(int(state["cell_matter"][c][k]) for c in layout.chamber)),
+                       "design": int(design.chamber_units.get(k, 0)) * len(layout.chamber)}
+    return out
+
+
+# ====================================================================== E5/v3 (docs/status/F.json "E5/v3"; D6-21)
+E5V3_K = 10            # matched placebo removals per test (D6-21: K >= 8)
+E5V3_MARGIN = 2        # preregistered margin in target-reaction firings (justification: F.json "E5/v3")
+E5V3_DMAX = 2          # placebo cells within Chebyshev distance 2 of the tested artifact
+
+
+def _e5v3_test(backend, W, F, layout, region_ids, seq, horizon, design, pcs, modes, diag_modes) -> dict:
+    """One D6-21 test of footprint F at checkpoint world W: K matched placebo windows from the inert field, the
+    placebo-distribution verdict per mode (gating modes), per-tick diagnostics of the test in ``diag_modes``."""
+    region = np.isin(W.ts.art, np.asarray([i for i in region_ids if i], np.int64))
+    placebos = pr.matched_placebo_windows(W.state, F, region, E5V3_K, E5V3_DMAX)
+    out = {"cells": _cells(F), "n": int(F.sum()), "internal_bonds": pr._internal_bonds(W.state, F),
+           "placebo_cells": [_cells(P) for P in placebos], "positive_control_cells": [_cells(P) for P in pcs]}
+    for mode in modes:
+        out[mode] = pr.placebo_distribution_test(backend, W.state, F, placebos, seq, horizon, mode=mode,
+                                                 outcome="target_reactions", reaction=int(design.reaction),
+                                                 species=int(design.product), margin=E5V3_MARGIN,
+                                                 positive_controls=pcs if mode == "excise" else None)
+    out["diagnostics"] = {m: pr.compact(pr.run_branches(backend, W.state, F, m, horizon, seq)) for m in diag_modes}
+    return out
 
 
 # ====================================================================== E5/v2 probes (docs/status/F.json "E5/v2")

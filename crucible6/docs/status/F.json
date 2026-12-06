@@ -5,7 +5,7 @@
  "branch": "c6/f",
  "worktree": "/workspace/agentrs-wt-c6-f",
  "updated": "2026-12-06",
- "status": "E5_V2_PROPOSED_PENDING_REGISTRATION (E3/E4 reviewed: confirmed with scope limits; E5/v1 rejected as recorded)",
+ "status": "E5 PASSED under E5/v4 (valid run, pending independent review); E3/E4 confirmed with scope limits",
  "code_commit": "the c6/f commit that adds this version of F.json (git log -1 -- crucible6/docs/status/F.json); code measured = that commit",
  "merged_dependencies": [
   "feat/crucible-6-universe @ 8638aeefe (contract v2 adopted, rulings L1-L15)",
@@ -276,6 +276,701 @@
    "Effect thresholds (>= 4 target reactions) are carried over from E5/v1, which was set knowing the v1 pilot (12 vs 0). Review R's process caveat applies: on the same deterministic designed worlds E5/v2 confirms a construction already seen, it is not a blind test. The new placebo, positive controls and chamber-alone excise have not been run on the designed variants.",
    "The 7 variants yield one construction (F-6): robustness of one design, not 7 independent replications.",
    "The placebo matches cell count and bond strength, not composition or matter amount (9 inert units vs the composite's 9 E + 12 X + 12 Y)."
+  ]
+ },
+ "E5/v3": {
+  "version": "E5/v3",
+  "status": "PROPOSED for registration by the lead. NOT RUN: no E5/v3 outcome has been computed on any designed variant (the code was exercised only on test fixtures and on the prototype development backend).",
+  "reason": [
+   "E5/v2 (valid run, c6/f 03c110a4f) FAILED on E5v2.7: excising two inert cells beside the chamber changed per-tick reactions through heat conduction (chamber heat 104-111 straddles activation 100), while totals stayed 12 vs 12. In a deterministic, thermally coupled world almost any nearby removal causes some per-tick divergence.",
+   "D6-21 (feat/crucible-6-universe 60111bb02): an artifact is FUNCTIONAL iff its removal changes a declared outcome TOTAL over the horizon by more than the largest change caused by any of K >= 8 matched placebo removals (same cell count and bond strength, in the artifact's neighbourhood, varied positions), with a preregistered margin; per-tick divergence is reported only."
+  ],
+  "replaces": "E5v2.1-E5v2.9. E3/v1 and E4/v1 unchanged and not re-evaluated.",
+  "implementation": {
+   "code_commit": "c6/f 5a06f0e35",
+   "primary_verdict": "crucible6.artifacts.probe.placebo_distribution_test (D6-21); matched placebos: probe.matched_placebo_windows; outcome totals: probe.outcome_totals",
+   "procedure": "crucible6.artifacts.trackd.machine.run_machine_scenario(..., procedure='E5/v3') (constants E5V3_K = 10, E5V3_MARGIN = 2, E5V3_DMAX = 2)",
+   "evaluator": "crucible6.artifacts.trackd.evaluate.assertions_v3, criteria_v3, verdict_v3 (the v1/v2 evaluators are unchanged)",
+   "tests": "crucible6/tests/test_artifacts_e5v3.py (fixtures and the prototype backend only); artifact suite 60 passed"
+  },
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v3 --kind evidence --horizon 64 --generated-reported 0,1,2 --generator G1G3 --out <archive dir>/e5v3_evidence.json   (refused unless backend ref and src clean)",
+  "worlds": "gating: the 7 designed v2 variants (base, refractory1, refractory3, threshold3, excitability, contact, permuted), same setup, designer, horizon N = 64 and open-loop sequences as E5/v1-v2 (E3 checkpoint: agent 1 ACTIVATEs the chamber's first cell every 4 ticks x 10; S0: agent 0 ACTIVATEs the wire pad every 4 ticks x 10, agent 1 GRASPs the product at ticks 45-54).",
+  "procedure_changes": [
+   "MATCHED-PLACEBO FIELD, built FIRST: before any other construction agent 0 builds from loose matter two bonded rows of the design's inert material (bondable, not excitable, not a reactant; scratch-tested) directly south of the machine (rows row+1 and row+2), each 13 cells (2 beyond both ends of the 9-cell composite), every bond at the composite's bond strength; then parks at the pad stand. Never bonded to the machine.",
+   "PLACEBO SET per test: the K = 10 nearest translates of the tested artifact's exact cell pattern that lie inside the inert field, are disjoint from it, have every cell within Chebyshev distance 2 of it, and have the same internal bond strengths (composite: 1x9 windows at 5 column offsets in each of the 2 rows; chamber: 1x2 windows at 5 offsets in each row). Same cell count and bond strength by construction, varied positions (adjacent row and next row, shifted).",
+   "PRIMARY VERDICT (D6-21) for each test: effect = |factual - counterfactual| of the declared outcome total; functional iff effect(test) > max over the K placebo effects + margin. Per-tick first divergence of every branch is reported, never gating.",
+   "Tests: the composite at S0 under EXCISE (D6-19 functional) and under UNBOND (bond-functional), each against its own K placebo removals in the same mode; the chamber alone at its completion (first constructed artifact) under EXCISE (P-1).",
+   "Positive controls (must exceed the same placebo bound): EXCISE of the wire part (7 cells inside the composite) at S0; EXCISE of the chamber's second cell at the E3 checkpoint.",
+   "Reported only: per-tick divergence, chamber-alone unbond, composite relocate, null removal under excise, loose-matter excise placebo with its actual size, secondary outcome totals (summed final agent energy, carried product), dependency depth, PUSH demonstrations."
+  ],
+  "preregistered_parameters": {
+   "outcome": "target_reactions: total firings (cell + agent) of the design's target reaction over the horizon -- the one declared gating outcome for every test (secondary totals reported only, so the verdict cannot be chosen among outcomes after the fact)",
+   "K": 10,
+   "margin": 2,
+   "d_max": 2,
+   "horizon": 64,
+   "justification": [
+    "STATED EXPLICITLY: these values were chosen AFTER seeing the E5/v2 raw data of the same deterministic designed variants (the variants are no longer blind). From that data (archive /workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/e5v2_evidence.json, 7/7 variants identical): the single matched placebo changed no outcome total (composite placebo 12 vs 12 under excise and unbond; chamber placebo 12 vs 12 even where per-tick timing shifted), the tests changed 12 (composite excise and unbond 12 vs 0; chamber excise 12 vs 0), and the positive controls changed 12 (wire part) and 6 (chamber's second cell: 12 vs 6). No E5/v3 quantity (a placebo set of 10 positions in a 2-row field) has been computed on any designed variant.",
+    "margin = 2 from the mechanism, not from the data: a placebo perturbs near-threshold heat; the largest total change a timing shift can cause is one firing per reaction-capable cell moving across the horizon end, i.e. the chamber's 2 cells. margin = 2 covers that bound for both tests.",
+    "K = 10 (> the D6-21 minimum 8): all matched translates within distance 2 in a 2-row field (5 offsets x 2 rows) for both the composite and the chamber, so K is a property of the fixed geometry, not a tuning choice; fewer than 10 found makes the run INVALID.",
+    "d_max = 2: the artifact's immediate neighbourhood (adjacent row and next row, up to 2 cells beyond its ends)."
+   ]
+  },
+  "assertions": {
+   "rule": "checked in every variant; ANY failure makes the whole run INVALID (no pass, no partial credit). Never substitute a smaller or fewer placebo.",
+   "region.built_by_track_d": "the 2 inert rows are live tracked artifacts built by the Track D agent (non-empty builders)",
+   "<test>.K_exact": "exactly 10 distinct placebo footprints (composite, chamber)",
+   "<test>.placebo_size_equal": "every placebo removal has exactly the tested artifact's cell count (9; 2), in every mode",
+   "<test>.placebo_bonds_matched": "every placebo has the same multiset of internal bond strengths as the tested artifact (non-empty)",
+   "<test>.placebo_disjoint": "no placebo shares a cell with the tested artifact",
+   "<test>.placebo_in_neighbourhood": "every placebo cell is within Chebyshev distance 2 of the tested artifact",
+   "<test>.placebo_in_inert_field": "every placebo cell belongs to the Track D-built inert field",
+   "<test>.placebo_nontrivial": "every placebo removal moves energy to the probe sink (> 0): never an identity",
+   "<test>.positive_controls_inside_test": "each positive-control footprint is a non-empty proper subset of the tested artifact",
+   "<test>.registered_parameters": "recorded K = 10, margin = 2, horizon = 64, outcome = target_reactions"
+  },
+  "criteria": {
+   "E5v3.1": "composite under EXCISE is functional by D6-21: effect(test) > max of the 10 placebo effects (excise) + 2",
+   "E5v3.2": "composite under UNBOND is functional by D6-21 (bond-functional): effect(test) > max of the 10 placebo effects (unbond) + 2",
+   "E5v3.3": "composite positive control (EXCISE of the wire part) exceeds the composite's excise placebo bound (max + 2)",
+   "E5v3.4": "chamber alone at its completion under EXCISE is functional by D6-21 against its own 10 placebos",
+   "E5v3.5": "chamber positive control (EXCISE of the chamber's second cell) exceeds the chamber's placebo bound (max + 2)",
+   "E5v3.6": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "E5v3.7": "zero invariant failures (E_v2 energy, atoms, 3.9 structure) in every probe branch (test, placebos, positive controls, diagnostics, reported), in the factual and idle runs and over every construction tick; a branch without an invariant record fails"
+  },
+  "pass_rule": "E5 PASSES under E5/v3 iff no assertion fails in any variant AND every criterion E5v3.1-E5v3.7 holds in >= 6 of the 7 designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+  "generated_worlds": {
+   "status": "REPORTED, non-gating",
+   "rule": "seeds 0, 1, 2 (>= 3) of CD's calibrated generator arm G1G3 (c6/cd 7084336e6: G1 excitation-gated activation, as m2gen.g1_effective_view until the lead stores rx_act_offset (proposed L17), then the stored param; G3-gated admission), 24x32, rock_fraction 0, 300 warm-up ticks, heat-window layout, inert field cleared, relaxed designer that REQUIRES an inert bondable material, the same E5/v3 code and evaluator; per world: assertions, criteria, design, or 'no design'/'error'.",
+   "current": "CD's calibration is staged on c6/cd (merged into c6/f); the run includes the section with --generated-reported 0,1,2 --generator G1G3. If the lead prefers to wait for L17 storage, drop those flags (designed variants only)."
+  },
+  "known_caveats": [
+   "Not blind: the designed variants passed E5/v1 and were partly seen under E5/v2; K, the margin and the outcome were set after seeing the E5/v2 raw data (stated above).",
+   "The 7 variants yield one construction (F-6).",
+   "The placebos match shape, cell count and bond strength, not composition (1 inert unit per cell vs the composite's E + X + Y).",
+   "One gating outcome (target reactions); a removal that changes only agent energy or carry would not count as functional here (reported as secondary totals)."
+  ]
+ },
+ "E5/v4": {
+  "version": "E5/v4",
+  "status": "PROPOSED for registration by the lead. NOT RUN on the 7 registered designed variants. Validated end to end on a DEVELOPMENT set (6 new designed variants, disjoint, never evidence) and on 9 generated dev seeds (see dev_validation).",
+  "reason": [
+   "E5/v3 (valid run, c6/f 6ce5536fa) FAILED: building the 26-cell placebo field beside the machine dissipated the agent's action heat there; the chamber sites stood at 84-87 before filling (v1 order: 64) and reached 103-110 while filling, above activation 100, so the reactants converted thermally during construction and the composite was spent at S0 (factual 0 target reactions; every effect 0).",
+   "Waiting for the area to cool does not work in these worlds: with sun 1 and rad_shift 6, any heat in [64, 127] radiates exactly 1 per tick (heat >> 6 = 1) against 1 of sunlight, so excess heat never decays and only diffuses.",
+   "Lead instruction (E5/v4): build the field so construction cannot pre-heat the machine; add precondition assertions that invalidate a run whose tested artifact lost its functional capacity; keep the D6-21 test; validate on a disjoint development set before registration."
+  ],
+  "replaces": "E5v3.1-E5v3.7. E3/v1 and E4/v1 unchanged and not re-evaluated.",
+  "implementation": {
+   "code_commit": "c6/f 5df14acb6",
+   "procedure": "run_machine_scenario(..., procedure='E5/v4'); machine.heat_zone, gated_activation, _reactants_held, E5V4_MIN_EFFECT = 4; D6-21 test and constants as E5/v3 (E5V3_K = 10, E5V3_MARGIN = 2, E5V3_DMAX = 2)",
+   "designer": "find_design(..., exclude_mobile=True) in every E5/v4 call (structural materials contain no mobile species; designed variants unaffected)",
+   "evaluator": "crucible6.artifacts.trackd.evaluate.preconditions_v4, assertions_v4, criteria_v4, verdict_v4 (v1-v3 evaluators unchanged)",
+   "tests": "crucible6/tests/test_artifacts_e5v4.py (+ the artifact suite, 64 passed)"
+  },
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v4 --kind evidence --horizon 64 --generated-reported 0,1,2 --generator G1G3 --out <archive dir>/e5v4_evidence.json   (refused unless backend ref, src clean and no dev variant)",
+  "worlds": "gating: the 7 registered designed v2 variants, same setup, horizon 64 and open-loop sequences as E5/v1-v3.",
+  "procedure_changes": [
+   "HEAT-SAFE FIELD CONSTRUCTION: the same 2-row bonded inert field as E5/v3 (rows row+1, row+2; 13 cells each; composite bond strength), built FIRST by agent 0, but agent 0 never stands on or walks through the HEAT ZONE = the machine row (wire + chamber sites) plus every cell within Chebyshev distance 1 of a chamber site; it builds the near row standing on the far row and the far row standing beyond it, then parks at the pad stand (8 cells from the chamber).",
+   "PRECONDITIONS (run INVALID if any fails in any variant): P1 at BOTH test checkpoints (chamber completion and S0) the chamber holds the full design load of the target reaction's reactants (and catalyst); P2 the factual branch fires >= 4 target reactions over the horizon at both checkpoints (the registered minimum effect, > margin + 1 so the test is passable); P3 the chamber sites never reached the target reaction's gated activation (rx_activation + rx_act_offset when stored) from setup until the field was finished and agent 0 parked. Heat during filling and up to S0 is reported.",
+   "D6-21 test unchanged from E5/v3: K = 10 matched placebo translates (same shape, cell count, internal bond strengths) inside the field within Chebyshev distance 2; outcome = target-reaction total; margin 2; composite under excise and unbond, chamber alone under excise; positive controls (wire part; chamber's second cell) must exceed the placebo bound; idle control; invariants.",
+   "All E5/v3 structural assertions kept (K exact, size, bond strengths, disjoint, neighbourhood, inside the Track D-built field, non-trivial removals, positive controls inside, registered parameters).",
+   "Designer: structural materials (wire, chamber, inert) may not contain a mobile species (found by the dev validation: generated seed 18's wire species leaked from unbonded cells before ATTACH); no effect on designed worlds (their wire and inert materials are immobile)."
+  ],
+  "preregistered_parameters": {
+   "K": 10,
+   "margin": 2,
+   "d_max": 2,
+   "horizon": 64,
+   "outcome": "target_reactions",
+   "min_effect": 4,
+   "heat_zone": "machine row + Chebyshev distance 1 around the chamber sites",
+   "note": "K, margin, d_max, outcome as registered for E5/v3 (non-blind caveat recorded there); min_effect 4 = the E5/v1-v2 effect threshold"
+  },
+  "assertions": {
+   "rule": "structural (as E5/v3) + preconditions P1-P3; ANY failure in any variant makes the run INVALID",
+   "structural": "region.built_by_track_d; composite./chamber.K_exact, placebo_size_equal, placebo_bonds_matched, placebo_disjoint, placebo_in_neighbourhood, placebo_in_inert_field, placebo_nontrivial, positive_controls_inside_test, registered_parameters",
+   "P1.chamber_reactants_intact_at_E3": "chamber holds the full design load of the target reaction's reactants (and catalyst) at the chamber-alone test checkpoint",
+   "P1.chamber_reactants_intact_at_S0": "same at the composite test checkpoint S0",
+   "P2.factual_effect_floor_E3": "factual chamber-alone branch fires >= 4 target reactions within N (and recorded min_effect = 4)",
+   "P2.factual_effect_floor_S0": "factual composite branch fires >= 4 target reactions within N",
+   "P3.field_did_not_preheat_chamber": "max chamber-site heat from setup to the end of the field construction and parking < the target reaction's gated activation"
+  },
+  "criteria": {
+   "E5v4.1": "composite under EXCISE functional by D6-21: effect > max of its 10 placebo effects (excise) + 2",
+   "E5v4.2": "composite under UNBOND functional by D6-21 (bond-functional): effect > max of its 10 placebo effects (unbond) + 2",
+   "E5v4.3": "composite positive control (EXCISE of the wire part) exceeds the composite's excise placebo bound",
+   "E5v4.4": "chamber alone at its completion under EXCISE functional by D6-21 against its own 10 placebos",
+   "E5v4.5": "chamber positive control (EXCISE of the chamber's second cell) exceeds the chamber's placebo bound",
+   "E5v4.6": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "E5v4.7": "zero invariant failures in every branch (test, placebos, positive controls, diagnostics, reported), factual, idle, construction; a missing invariant record fails"
+  },
+  "pass_rule": "E5 PASSES under E5/v4 iff no structural or precondition assertion fails in any variant AND every criterion E5v4.1-E5v4.7 holds in >= 6 of the 7 registered designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+  "generated_worlds": {
+   "status": "REPORTED, non-gating",
+   "rule": "seeds 0, 1, 2 of CD's calibrated arm G1G3 (staged G1 view until L17 stores rx_act_offset, then the stored param), same E5/v4 code and evaluator; per world: assertions (incl. preconditions), criteria, or 'no design'/'error'",
+   "label": "staged G1G3 generator, pre-L17 (unless L17 is registered before the run)"
+  },
+  "dev_validation": {
+   "kind": "DEVELOPMENT, never evidence; variants disjoint from the 7 registered ones",
+   "raw": "/workspace/crucible6-runs/development/E5v4-dev/20261206T070823Z-5df14acb6/ (SHA256SUMS; an earlier dev run at c140231b1 is in its sibling directory)",
+   "commit": "c6/f 5df14acb6 (clean)",
+   "dev_variants": {
+    "dev_shift": "base laws, machine moved to row 9 / x0 6",
+    "dev_act110": "reaction activation 110, ex_drop 104; row 7 / x0 4",
+    "dev_exo12": "more exothermic reaction (delta_e 12 via mu), refractory 1; row 6 / x0 5",
+    "dev_glue2": "weaker glue (bond affinity 2 for E and G), threshold base 3 (bond strength 3); row 8 / x0 3",
+    "dev_perm2": "another species permutation, refractory 3; row 5 / x0 8",
+    "dev_big": "28 x 36 world, per-cell excitability (E: 1, base 3); row 10 / x0 9"
+   },
+   "designed_result": "PASS: every criterion E5v4.1 6/6, E5v4.2 6/6, E5v4.3 6/6, E5v4.4 6/6, E5v4.5 6/6, E5v4.6 6/6, E5v4.7 6/6; assertion/precondition failures: none",
+   "designed_numbers": {
+    "dev_act110": {
+     "layout_row_x0": [
+      7,
+      4
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 64,
+      "fill_max": 88,
+      "max_until_S0": 92,
+      "gated_activation": 110
+     },
+     "reactants_S0": {
+      "2": {
+       "design": 12,
+       "held": 12
+      },
+      "3": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    },
+    "dev_big": {
+     "layout_row_x0": [
+      10,
+      9
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 64,
+      "fill_max": 88,
+      "max_until_S0": 91,
+      "gated_activation": 100
+     },
+     "reactants_S0": {
+      "2": {
+       "design": 12,
+       "held": 12
+      },
+      "3": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    },
+    "dev_exo12": {
+     "layout_row_x0": [
+      6,
+      5
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 64,
+      "fill_max": 88,
+      "max_until_S0": 92,
+      "gated_activation": 100
+     },
+     "reactants_S0": {
+      "2": {
+       "design": 12,
+       "held": 12
+      },
+      "3": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    },
+    "dev_glue2": {
+     "layout_row_x0": [
+      8,
+      3
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 65,
+      "fill_max": 89,
+      "max_until_S0": 93,
+      "gated_activation": 100
+     },
+     "reactants_S0": {
+      "2": {
+       "design": 12,
+       "held": 12
+      },
+      "3": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    },
+    "dev_perm2": {
+     "layout_row_x0": [
+      5,
+      8
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 64,
+      "fill_max": 88,
+      "max_until_S0": 91,
+      "gated_activation": 100
+     },
+     "reactants_S0": {
+      "1": {
+       "design": 12,
+       "held": 12
+      },
+      "5": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    },
+    "dev_shift": {
+     "layout_row_x0": [
+      9,
+      6
+     ],
+     "heat": {
+      "setup": [
+       64,
+       64
+      ],
+      "field_max": 64,
+      "fill_max": 88,
+      "max_until_S0": 91,
+      "gated_activation": 100
+     },
+     "reactants_S0": {
+      "2": {
+       "design": 12,
+       "held": 12
+      },
+      "3": {
+       "design": 12,
+       "held": 12
+      }
+     },
+     "factual_target": [
+      12,
+      12
+     ],
+     "composite_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 12
+     },
+     "composite_unbond": {
+      "effect": 12,
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "chamber_excise": {
+      "totals": [
+       12,
+       0
+      ],
+      "placebo_effects": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "positive_control_effect": 6
+     },
+     "idle": 0
+    }
+   },
+   "summary": "heat-safe field: chamber sites at 64-65 after the field (E5/v3: 84-87), 88-89 max while filling, 91-93 max until S0, always below the gated activation (100; 110 in dev_act110); reactants intact (12/12) at both checkpoints; factual 12 target reactions; composite effect 12 under excise and unbond, chamber 12, against placebo effects all 0 (bound 2); positive controls 12 (wire part) and 6 (chamber's second cell); idle 0; invariants exact. Note: the dev variants yield the same construction as the registered ones, so this validates the procedure, not construction diversity.",
+   "generated_dev_seeds": "seeds 10-18 (staged G1G3): 0/9 admit an E5/v4 design (none has a wire+chamber machine with immobile materials AND an inert bondable material in the tested heat window). The E5/v4 construction path is therefore validated on designed dev worlds and the prototype backend, NOT on generated worlds; the reported generated section of the registered run will most likely read 'no design'.",
+   "bug_found_and_fixed": "c140231b1 -> 5df14acb6: generated seed 18 failed at ATTACH because its wire material contained a mobile species that leaked from unbonded cells; E5/v4 now excludes mobile species from structural materials."
+  },
+  "known_caveats": [
+   "Not blind (as E5/v3): K, margin and outcome were set after seeing E5/v2 raw data; the 7 registered variants passed E5/v1.",
+   "One construction across all designed variants (F-6), dev included.",
+   "The heat margin is moderate: max chamber-site heat 91-93 vs activation 100 in dev (P3 asserts only up to the field's completion; P1 at both checkpoints catches any later thermal conversion).",
+   "Generated-world construction under E5/v4's material rules is rare (0/9 dev seeds); E5g calibration (CD) remains the route to generated-world affordance."
+  ]
+ },
+ "evidence_E5v4": {
+  "record": "crucible6/evidence/E5v4.json (commit 828a566a4)",
+  "raw": "/workspace/crucible6-runs/acceptance/E5v4/20261206T071316Z-db901cb92/ (SHA256SUMS)",
+  "verdict": "PASS: E5v4.1-7 7/7; no structural or precondition assertion failed; generated (staged G1G3, pre-L17) 0/3 designs"
+ },
+ "notes_for_CD_E5g": {
+  "to": "workstream CD (E5g generator calibration, D6-19 target >= 50% of admitted generated v2 worlds)",
+  "what_the_track_d_designer_needs": {
+   "W immobile wire": "a cell composition over <= 2 species (1-3 units each), ALL species immobile (species_mobility 0), bondable to a copy of itself (2*aff >= bond_threshold), excitable (exv >= ex_min), not inhibitory (ihv < ih_min), per-cell threshold th <= bond_max (a bond can carry the pulse). Mobile units leak out of an unbonded cell before the agent can ATTACH it (generated seed 18, dev validation).",
+   "C gated chamber": "an excitation-sensitive reaction (rx_ex_drop > 0; with G1 an effective activation above the lit ambient heat) whose reactants AND catalyst are immobile, such that wire material + 6 sets of reactants (+1 catalyst) is bondable to itself and to the wire, excitable and th <= bond_max; plus G3's heat window on >= 2 adjacent warmed cells and no ambient consumer of its reactants. Products must not dissolve the chamber's bonds (aff stays >= threshold).",
+   "I inert structural material": "one species, immobile, bondable alone (2*aff(u units) >= bond_threshold for some u <= 3), NOT excitable (exv < ex_min), and NOT a reactant or catalyst of ANY reaction. E5/v4 builds its matched-placebo field (26 cells) from it; without it the E5/v4 procedure cannot run in that world.",
+   "materials budget": "E5/v4 needs ~9 wire-material units, 2 x (wire + 6 sets of reactants) for the chamber and ~31 inert units; Track D setup places supply piles, so obtainability by agents is not required for E5g (it is for L5)."
+  },
+  "measured_funnel": {
+   "worlds": "40 admitted G1G3 worlds (seeds 100-139; staged G1 view + G3-gated admission; 24x32, rock 0), law-level necessary conditions only (before any simulation)",
+   "raw": "/workspace/crucible6-runs/research/F-E5g-designer-funnel/20261206-c828a566a4/ (SHA256SUMS)",
+   "wire_any (ignoring mobility)": "40/40",
+   "W immobile wire": "25/40",
+   "C gated reaction with immobile reactants+catalyst": "22/40",
+   "C chamber law-compatible with an immobile wire": "14/40",
+   "I inert material (ignoring mobility)": "11/40",
+   "I inert immobile material": "8/40",
+   "W and C and I": "6/40 (15%): an UPPER bound on E5/v4 constructibility before heat-window and dynamics checks",
+   "why": "on average 5.35 of the 6 species are a reactant or catalyst of some reaction (K = 6, R = 8 leaves almost no reaction-free species), and 3.1 of 6 species are mobile (mobility drawn from {0, 0, 1, 2}); inert structural material is the binding constraint, then immobility."
+  },
+  "proposals": [
+   "N1 (inert structural species): guarantee at least one species that is bondable alone, not excitable, immobile and excluded from every reaction (e.g. a 'structural' species drawn by the v2 generator and excluded from the reaction-candidate draw in v2 worlds, or K raised to 8 for v2 budgets so reaction-free species occur naturally). Expected to lift I from 8/40 toward 40/40.",
+   "N2 (immobile structural materials): draw species_mobility = 0 for bondable species with high probability (e.g. 0.9; physically, glue-able matter is solid) and keep mobility for non-bondable species (products, fluids). Lifts W (25/40) and C (22/40).",
+   "N3 (G3 extension, admission): require, in addition to G3's window and no-ambient-consumer, that the gated reaction's reactants and catalyst are immobile and that some immobile wire composition plus 6 reactant sets is bondable and excitable (the C check above), and that N1's inert species exists. This makes admission equal to the law-level W and C and I conjunction, so the remaining E5g losses come only from heat windows and dynamics.",
+   "N4 (measurement): after N1-N3, run E5g with the E5/v4 code (python -m crucible6.artifacts.trackd --procedure E5v4 --variants none --generated-reported <seeds> --generator G1G3, or gen.e5g_sweep updated to procedure='E5/v4' and find_design(..., exclude_mobile=True, require_inert=True)) on >= 50 admitted seeds; the target is >= 50% meeting every E5/v4 criterion with all assertions and preconditions held.",
+   "Note: F's E5/v4 procedure requires the inert field; if CD prefers not to reserve a structural species, F can propose a v5 matched placebo built from loose non-reacting matter (exact size, strict) for generated worlds only -- but a bonded inert placebo is the stronger control."
   ]
  }
 }

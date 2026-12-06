@@ -6,7 +6,6 @@ import pytest
 from crucible6 import ref, schema
 from crucible6.config import M2Config
 from crucible6.gen.handmade import set_bond, tiny_config, tiny_params, tiny_state
-from crucible6.ref import conditions
 from crucible6.schema import A_WAIT
 
 COMP = [[1, 0], [0, 1], [1, 1]]
@@ -145,29 +144,18 @@ def test_excitation_coupled_reaction_runs_only_in_excited_cells():
         assert ref.invariants(cfg, p, s, s1)["ok"]
 
 
-def test_condition_hook_l15():
-    rx = [{"reactants": {0: 1, 1: 1}, "products": {2: 1}, "activation": 0}]
+def test_condition_gate_l15():
+    """Detailed L15 tests are in test_ref_law.py; here: a heat condition gates one of two otherwise equal cells."""
+    from crucible6.law.lang import CONST, LT, READ, field_index, word
+    rx = [{"reactants": {0: 1, 1: 1}, "products": {2: 1}, "activation": 0,
+           "cond": [word(CONST, 50), word(READ, field_index("heat", 3)), word(LT)]}]
     cfg, p = world(reactions=rx, mu=(30, 30, 20))
     s = line_state(cfg, {1: (1, 1, 0), 2: (1, 1, 0)}, heat=0)
     s["cell_heat"][1, 1] = 60
-    s1, _ = ref.step(cfg, p, s, [A_WAIT])                    # no condition programs: both cells react
-    assert s1["cell_matter"][1, 1, 2] == 1 and s1["cell_matter"][1, 2, 2] == 1
-    seen = []
-
-    def evaluator(row, ctx):
-        seen.append((row.tolist(), sorted(ctx)))
-        return ctx["heat"] > 50
-    pc = dict(p, rx_cond=np.array([[7, 1, 0, 0]], np.int32))
-    conditions.set_evaluator(evaluator)
-    try:
-        s1, ev = ref.step(cfg, pc, s, [A_WAIT])
-    finally:
-        conditions.set_evaluator(None)
+    s1, ev = ref.step(cfg, p, s, [A_WAIT])
     assert s1["cell_matter"][1, 1, 2] == 1 and s1["cell_matter"][1, 2, 2] == 0 and int(ev["rx_cell_count"][0]) == 1
-    assert seen and seen[0][0] == [7, 1, 0, 0]
-    assert {"heat", "excite", "matter", "bond_count", "bond_deg", "terrain"} <= set(seen[0][1])
-    pz = dict(p, rx_cond=np.zeros((1, 4), np.int32))          # all no-op programs: no condition
-    s1, _ = ref.step(cfg, pz, s, [A_WAIT])
+    p0 = dict(p, rx_cond=np.zeros_like(p["rx_cond"]))      # all no-op programs: no condition
+    s1, _ = ref.step(cfg, p0, s, [A_WAIT])
     assert s1["cell_matter"][1, 2, 2] == 1
 
 

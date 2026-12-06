@@ -171,15 +171,16 @@ def stress_world(cfg: WorldConfig, seed: int, full: bool = False):
         "ledger_atoms_out": np.zeros(NA, dtype=np.int64),
     }
     R, S = p["rx_reactants"].shape[0], p["src_species"].shape[0]
+    from .m2spec import v1_cfg
     params = {name: np.asarray(np.asarray(p[name]).astype(dt), order="C") for name, dt, _ in
-              schema.param_fields(cfg, R, S)}
+              schema.param_fields(v1_cfg(cfg), R, S)}              # v1 fields (stress_world_v2 adds the v2 ones)
     return params, st
 
 
 def stress_actions(cfg: WorldConfig, g: np.random.Generator, n_ticks: int) -> np.ndarray:
-    """int32[T, A] random actions weighted towards interacting types (MOVE, GRASP/RELEASE, REACT, APPLY_HEAT)."""
+    """int32[T, A] random v1 actions weighted towards interacting types (MOVE, GRASP/RELEASE, REACT, APPLY_HEAT)."""
     K, S = cfg.chemistry.n_species, cfg.n_symbols
-    n = schema.n_actions(cfg)
+    n = schema.v1_n_actions(cfg)
     w = np.ones(n)
     w[schema.A_MOVE] = 6.0
     w[schema.A_TURN_L] = w[schema.A_TURN_R] = 2.0
