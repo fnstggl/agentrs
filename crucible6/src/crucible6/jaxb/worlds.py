@@ -326,7 +326,14 @@ def stress_world_v3(cfg, seed: int, full: bool = False):
     nP = len(m3.profiles)
     p["agent_profile"] = (np.asarray(m3.agent_profile, np.int32) if m3.agent_profile is not None
                           else g.integers(0, nP, A).astype(np.int32))
-    p["profile_species_mask"] = (g.random((nP, K)) < 0.7).astype(np.int32)
+    mask = np.ones((nP, K), np.int32)                     # 4.1: None = all species, tuple = those, "draw" = drawn
+    for q, pr in enumerate(m3.profiles):
+        sv = pr.species_visible
+        if isinstance(sv, (tuple, list)):
+            mask[q] = np.isin(np.arange(K), sv).astype(np.int32)
+        elif sv == "draw":
+            mask[q] = (g.random(K) < 0.6).astype(np.int32)
+    p["profile_species_mask"] = mask
     # heavy bonded 2-cell blocks (mass > push_force, <= 2 * push_force): pooled pushes needed
     m2 = m2spec.m2_of(cfg)
     mass = p["species_mass"].astype(np.int64)
