@@ -4,7 +4,7 @@
  "scope": "formal reasoning system crucible6.formal (contract v4 section 5; rulings N7-N11): Metamath-subset kernel, F0, generated foundations FG, append-only registry, trivial/reference provers, differential testing vs mmverify.py and metamath-knife, FormalEnv API, E8 proposal",
  "branch": "c6/h2 (C6-ISO-11 formal side; from c6/h ba47a6e88 + feat 56f622f97)",
  "updated": "2026-12-06",
- "code_commit": "eda422a20",
+ "code_commit": "54768b96b",
  "state": "C6-FORM-1/2 fixed; E8/v2 revision 3 (after R2's pre-registration review: B1, R1-R4, N1-N12) implemented and piloted at full counts on development seeds, all criteria holding at the final commit; E8/v2 proposal below supersedes E8/v1 (never run). No evaluation seeds run. C6-ISO-11 (R-E11v5-2) formal side delivered on c6/h2: formal.store (RegistryBudget, BoundedStore commit/restore, load_log/snapshot) (registry.py unchanged), tested in-process; the verifier wiring is WS-O's (store_integration_for_O).",
  "design": {
   "kernel": "formal/kernel.py, the only trusted file. Foundation(text): strict canonical Metamath-subset database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with sorted $d pairs and $e; no $p, no comments, no includes); parse + re-serialise must reproduce the bytes; identity sha256(bytes). Theorem(foundation_hash, stmt, ehyps, dv, proof): declaration-free; proof labels = foundation $f/$a labels, h.<i> (own hypotheses), thm.<k> (registry, k < len(registry)). verify(): static checks (structure, foundation and registry hash, proof_len cap, symbols/dv/label syntax, typecodes, expr_len cap), label resolution in proof order (unknown_label / forward_or_self_reference / foreign_dependency), then Metamath RPN semantics per step (underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth), final stack == stmt. Cost per label = 1 + len(pushed expression), exact integers; any cap exceeded -> UNKNOWN, never ACCEPT. ACCEPT carries steps, deps (all foundation $a used, transitively through cited registry entries, in foundation order) and conditional (non-empty ehyps). verify_text() parses c6thm/1 text: any Metamath declaration token anywhere ($a $c $v $f ${ $} $( $) $[ $]) -> REJECT malformed/declaration_token. reverify(foundation, registry_prefix, entry) re-checks an entry from scratch incl. proof hash and deps. step()/resolve() are exposed for FormalEnv. Pure Python, imports only hashlib/dataclasses, no I/O, deterministic (no set iteration reaches outputs).",
@@ -800,10 +800,10 @@
   ],
   "deviation_note": "Made after E8/v2 revision 3 (08077787...) was proposed for registration. Confined to the registry/verifier layer: one new module, formal/store.py, which neither the kernel nor the E8 runner, e8cases or the E8 tests import. kernel.py, registry.py, env.py and every other file E8/v2 measures are byte-identical to the registered c6/h commit ba47a6e88, so nothing E8/v2 measures changes.",
   "e8_invariance": {
-   "check": "E8 quick run (development seeds, --scale quick, CPUs 108-111) at ba47a6e88 (the c6/h commit merged for registration) and at c6/h2 eda422a20",
+   "check": "E8 quick run (development seeds, --scale quick, CPUs 108-111) at ba47a6e88 (the c6/h commit merged for registration) and at c6/h2 54768b96b (also at eda422a20, an earlier c6/h2 commit: identical)",
    "commits": [
     "ba47a6e88cee764a9d9e6e1bad615104a7e30070",
-    "eda422a207c7270418e919f99635d01b0ea81113"
+    "54768b96b6d62ee8145d0343e4aa4cb0dbef1744"
    ],
    "verdicts": [
     "PASS",
