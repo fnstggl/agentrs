@@ -102,6 +102,7 @@ class FactorisedActorCriticGRU(nn.Module):
     conv_channels: int = 32
     vec_hidden: int = 64
     head_gain: float = 0.01
+    sym_silence_bias: float = 0.0      # declared architectural prior: initial bias of symbol 0 (silence) per head
 
     @nn.compact
     def __call__(self, h, grid, vec, first):
@@ -121,8 +122,12 @@ class FactorisedActorCriticGRU(nn.Module):
         a = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
         logits = nn.Dense(self.n_actions, kernel_init=orthogonal(self.head_gain), bias_init=constant(0.0))(a)
         if self.n_sym_heads > 0:
+            b0 = float(self.sym_silence_bias)
+
+            def sym_bias(key, shape, dtype=jnp.float32):
+                return jnp.zeros(shape, dtype).reshape(self.n_sym_heads, self.n_sym).at[:, 0].set(b0).reshape(shape)
             sl = nn.Dense(self.n_sym_heads * self.n_sym, kernel_init=orthogonal(self.head_gain),
-                          bias_init=constant(0.0))(a)
+                          bias_init=sym_bias)(a)
             sym_logits = sl.reshape((T, N, self.n_sym_heads, self.n_sym))
         else:
             sym_logits = jnp.zeros((T, N, 0, self.n_sym), jnp.float32)

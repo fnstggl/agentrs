@@ -502,6 +502,38 @@ class Cluster:
             raise RoleError(f"the simulator did not start serving: {rep}")
         return r, [a for a, _ in pairs]
 
+    def start_verifier(self, foundation: bytes, sealed=(), n_channels: int = 1, jail: bool = True, scope: str = "",
+                       time_cap_s: float = 10.0, max_text: int = 1 << 22, reasons: bool = False,
+                       extra_env: dict | None = None) -> tuple[Role, list]:
+        """The verifier role (E11/v5 C16): the formal kernel, its registry, anchor, foundation and sealed targets in an
+        evaluator-side process with its own uid and private 0700 directory, reading only the crucible6 sources and
+        the world modules (no learner code). Returns (role, submission-channel ends); a learner inherits an end and
+        uses `crucible6_client.formal.connect_formal`. ``jail=False`` is for positive controls only."""
+        pairs = [socket.socketpair() for _ in range(int(n_channels))]
+        for p in pairs:
+            self._fds += list(p)
+        store = tempfile.mkdtemp(prefix="verifier-", dir=fs.base())     # 0700 root; the jail chowns it
+        for name, data in (("foundation.mm", bytes(foundation)),
+                           ("sealed_targets.json", json.dumps([str(t) for t in sealed]).encode())):
+            with open(os.path.join(store, name), "wb") as fh:
+                fh.write(data)
+            os.chmod(os.path.join(store, name), 0o644)
+        paths, ro = self.world_ro(None)
+        self._guard("verifier", ro, but=store)
+        fds = [b.fileno() for _, b in pairs]
+        r = Role(self, "verifier", paths=paths, ro=ro, pass_fds=tuple(fds), jail=jail, cores=self.cores,
+                 private=store, cpu_seconds=self.cpu_seconds, extra_env=extra_env)
+        self.roles.append(r)
+        for _, b in pairs:
+            b.close()
+        rep = r.start_server("crucible6.iso.verifier:serve", {"s_fds": fds, "store": store, "scope": scope,
+                                                               "time_cap_s": time_cap_s, "max_text": max_text,
+                                                               "reasons": reasons})
+        if not rep.get("ok"):
+            raise RoleError(f"the verifier did not start serving: {rep}")
+        r.info = rep
+        return r, [a for a, _ in pairs]
+
     def start_learner(self, code_dirs=(), channels=(), jail: bool = True, cores=None,
                       mem_bytes: int | None = None, disk_budget: int | None = None,
                       slot_bytes: int | None = None, cpu_seconds: int | None = None,

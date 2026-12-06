@@ -537,10 +537,10 @@
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
    "f0_review": {
     "doc": "crucible6/docs/reviews/F0_REVIEW.json",
-    "f0_sha256": null,
+    "f0_sha256": "935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8",
     "verdict": "ACCEPT",
     "recorded_by": "lead",
-    "note": "F0 ACCEPT per M4_FORMAL_REVIEW section 3, confirmed unchanged at c6/h 338956850 by M4_E8v2_PREREG_REVIEW; f0_sha256 filled from F0_REVIEW.json when c6/r2 is merged"
+    "note": "F0 ACCEPT (M4_FORMAL_REVIEW section 3), confirmed unchanged at c6/h 338956850 (M4_E8v2_PREREG_REVIEW); recorded by the lead"
    }
   },
   {
@@ -759,6 +759,20 @@
       "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
      },
      "note": "E11 marked PASSED at v4.1 after independent review ACCEPT; gating preconditions bound (D6-37)"
+    },
+    {
+     "at": "2026-12-06T21:13:24+00:00",
+     "criteria": {
+      "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v5",
+      "document_commit": "c6/iso6 f2fde7683 (merged)",
+      "document_sha256": "70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236",
+      "block_sha256_proposed_criteria_v5": "bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf",
+      "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
+      "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
+      "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+     },
+     "note": "E11/v5 registered by the lead before any E11/v5 evidence run; E11 stays PASSED at v4.1 meanwhile"
     }
    ],
    "evidence": [
@@ -821,7 +835,17 @@
     "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running",
     "multi-learner sender/receiver or collusion-sensitive experiments (e.g. L3, L8 under isolation): disjoint cores AND separate learner trees",
     "no inter-learner confidentiality claim under shared core or tree"
-   ]
+   ],
+   "criteria_v5": {
+    "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v5",
+    "document_commit": "c6/iso6 f2fde7683 (merged)",
+    "document_sha256": "70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236",
+    "block_sha256_proposed_criteria_v5": "bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf",
+    "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
+    "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
+    "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+   }
   },
   {
    "id": "E12",
@@ -948,12 +972,13 @@
    "kind": "learning",
    "requirement": "Two or more learners acquire a useful communication protocol without supplied semantics.",
    "planned_milestone": "M3",
-   "status": "NOT_STARTED",
+   "status": "DEFERRED (M3 pilots: no listening, no channel benefit, CIC not above no-channel networks on validation worlds; D6-39)",
    "criteria": null,
    "criteria_history": [],
    "evidence": [],
    "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "See docs/status/EL_M3_pilots.md and EL_L3_entry.json (status DEFERRED). Next: F2 L1i information-bearing level with Track D channel admission, 1,024 training worlds, 50M agent-steps per run, readiness criteria in D6-39."
   },
   {
    "id": "L4",

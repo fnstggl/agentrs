@@ -338,3 +338,16 @@ scope (world-law vs family), per-source base rates, verdict details and E9 desig
 verbatim from N's proposal (section sha256 38e1c236...) before any run; it needs WS-F's claim-strip helper, N's Track
 D inscription script and a runner.
 
+## D6-39 L3 deferred after M3 pilots; next design adopted (2026-12-06)
+WS-EL's M3 pilots (F1/F2 level 0 on the v2-off base, independent PopLearners with and without the channel, silence-prior
+and 21-25M-step diagnostics; docs/status/EL_M3_pilots.md) show on VALIDATION worlds: no generalising task learning
+(team net chem 0-3 vs 18-30 on the 256 training worlds), no listening (C0 - C1 within +-0.44), no channel benefit
+(C0 - C5 CIs straddle 0) and CIC no higher than in no-channel networks (weight drift). The design is not underpowered
+(MDE80 ~0.2 for C0 - C1). L3 is DEFERRED rather than registered to fail. Adopted: (c') compares channel-trained CIC with
+no-channel (C5) CIC plus an absolute minimum; MI nulls permute at the world level (C6-COMM-1). Next design: F2 "L1i"
+(fuel outside the novice's radius 3 but inside the assay body's radius 5 at t = 0) admitted only if a Track D pair with
+the channel beats it without the channel; 1,024 training worlds; C0/C5 x silence prior x 2 seeds at 50M agent-steps
+(after a data-parallel trainer). Readiness on validation: no-channel arm Y >= 25 in every seed; C0 - C1 CI lower bound
+> 0 and C0 - C5 > 0 in every seed; CIC excess over C5 >= 1e-3 bits. If task learning holds but communication fails at
+50M, switch family (F4) rather than budget.
+

@@ -22,6 +22,12 @@ Removal modes (6.4):
   an explicit probe sink in ``ledger_energy_out`` (no thermal perturbation), reported as ``probe_sink``.
 * ``excise``: unbond, and the matter in F is removed (atoms to ``ledger_atoms_out``, chemical energy to
   ``ledger_energy_out``). Reported, but weaker (removing reactants trivially changes reactions).
+* ``unrecord`` (v4 3.8): ONLY the records (``cell_record``) in F are cleared; matter, bonds, marks, excitation and
+  heat stay (records carry no energy: the sink is 0). The record-removal test.
+* ``scramble`` (v4, content control): every record in F keeps its symbol multiset but its non-blank symbols are
+  rotated by one position (a deterministic derangement unless all symbols are equal) -- tests whether the record's
+  CONTENT, not its presence, matters.
+* All other modes also clear the records in F (records are inscriptions, like marks).
 * ``relocate`` (extension, reported only; status F.json open issue F-1): unbond, then every F cell's matter is
   moved unchanged onto an isolated empty "dump" cell far from F and from the agents. Material, atoms and chemical
   energy stay in the world; only the arrangement is destroyed. Needed because under ruling L1 an UNBONDED line of
@@ -52,7 +58,7 @@ I64 = np.int64
 OBSERVABLES = ("O1", "O2", "O3", "O4", "O5")
 FUNCTIONAL_OBS = ("O1", "O2", "O3")
 O1_FIELDS = ("agent_energy", "agent_alive", "agent_pos", "agent_carry")
-MODES = ("unbond", "excise", "relocate")
+MODES = ("unbond", "excise", "relocate", "unrecord", "scramble")
 
 
 def _copy_state(state) -> dict:
@@ -72,6 +78,26 @@ def removal(backend: Backend, state, F: np.ndarray, mode: str = "unbond") -> tup
     s = _copy_state(state)
     sink = {"mode": mode, "footprint_cells": int(F.sum()), "bond_units": 0, "bond_energy": 0, "excited_cells": 0,
             "excitation_energy": 0, "matter_units": [0] * sp.K, "matter_energy": 0, "atoms": [0] * sp.NA}
+    if "cell_record" in s:                            # v4 3.8: records are inscriptions (no energy)
+        rec = s["cell_record"]
+        sink["records"] = int((rec[F] != 0).any(-1).sum())
+        sink["record_symbols"] = int((rec[F] != 0).sum())
+        if mode == "scramble":
+            changed = 0
+            for y, x in zip(*np.nonzero(F)):
+                r = rec[y, x]
+                nz = np.flatnonzero(r)
+                if nz.size > 1:
+                    new = r.copy()
+                    new[nz] = np.roll(r[nz], 1)
+                    changed += int(not np.array_equal(new, r))
+                    rec[y, x] = new
+            sink["records_changed"] = changed
+        else:
+            rec[F] = 0
+    if mode in ("unrecord", "scramble"):              # records only: matter, bonds, marks, excitation stay
+        sink["total_energy"] = 0
+        return s, sink
     if "cell_bond" in s:
         B = s["cell_bond"].astype(I64)
         Fe = F.copy()
@@ -159,7 +185,11 @@ def _diverged(a, b, ea, eb, outside):
     o3 = not np.array_equal(a["cell_matter"][outside], b["cell_matter"][outside])
     o4 = not np.array_equal(a["cell_heat"][outside], b["cell_heat"][outside])
     o5 = ("cell_excite" in a) and not np.array_equal(a["cell_excite"][outside], b["cell_excite"][outside])
-    return {"O1": o1, "O2": o2, "O3": o3, "O4": o4, "O5": bool(o5)}
+    out = {"O1": o1, "O2": o2, "O3": o3, "O4": o4, "O5": bool(o5)}
+    if "agent_read" in a:                             # v4 (reported only): what agents read, records outside F
+        out["O6"] = bool(not np.array_equal(a["agent_read"], b["agent_read"]) or
+                         not np.array_equal(a["cell_record"][outside], b["cell_record"][outside]))
+    return out
 
 
 def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: int,
@@ -188,13 +218,14 @@ def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: in
     outside = ~F
     for d in sink.get("dump_cells", ()):
         outside[tuple(d)] = False
-    first = {o: None for o in OBSERVABLES}
+    first = {o: None for o in OBSERVABLES + (("O6",) if "agent_read" in state0 else ())}
     rx_a = rx_b = None
+    reads = [0, 0]
     inv = {"factual": True, "counterfactual": True, "first_failure": None}
     series = {"rx_factual": [], "rx_counterfactual": [], "matter_l1_outside": [], "agent_energy_diff": []}
     for k in range(N):
-        acts_a = seq[k] if seq is not None else np.asarray(pol_a(a), np.int32)
-        acts_b = seq[k] if seq is not None else np.asarray(pol_b(b), np.int32)
+        acts_a = seq[k] if seq is not None else pol_a(a)              # a policy may return (actions, utter)
+        acts_b = seq[k] if seq is not None else pol_b(b)
         a, ea = backend.step(a, acts_a)
         b, eb = backend.step(b, acts_b)
         if check_invariants:
@@ -210,6 +241,9 @@ def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: in
         rb = np.asarray(eb.get("rx_cell_count", 0), I64) + np.asarray(eb.get("rx_agent_count", 0), I64)
         rx_a = ra if rx_a is None else rx_a + ra
         rx_b = rb if rx_b is None else rx_b + rb
+        if "read_ok" in ea:
+            reads[0] += int(np.asarray(ea["read_ok"]).sum())
+            reads[1] += int(np.asarray(eb["read_ok"]).sum())
         for o, flag in _diverged(a, b, ea, eb, outside).items():
             if flag and first[o] is None:
                 first[o] = k + 1
@@ -246,6 +280,8 @@ def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: in
         "invariants": inv if check_invariants else {"checked": False},
         "backend": backend.describe(),
     }
+    if "read_ok" in state0 or "agent_read" in state0:
+        rep["effects"]["reads_factual"], rep["effects"]["reads_counterfactual"] = reads
     if keep_series:
         rep["series"] = series
     return rep
@@ -327,7 +363,7 @@ def inert_loose_placebo(backend: Backend, state, F: np.ndarray, n: int) -> np.nd
 
 
 # ====================================================================== D6-21 primary verdict
-OUTCOMES = ("target_reactions", "agent_energy", "agent_carry")
+OUTCOMES = ("target_reactions", "agent_energy", "agent_carry", "reads")
 
 
 def outcome_totals(rep: dict, outcome: str, reaction: int | None = None, species: int | None = None) -> tuple:
@@ -339,6 +375,8 @@ def outcome_totals(rep: dict, outcome: str, reaction: int | None = None, species
         return int(e["reactions_factual_per_rx"][reaction]), int(e["reactions_counterfactual_per_rx"][reaction])
     if outcome == "agent_energy":
         return int(sum(e["agent_energy_factual"])), int(sum(e["agent_energy_counterfactual"]))
+    if outcome == "reads":                            # v4: successful READs over the horizon (all agents)
+        return int(e.get("reads_factual", 0)), int(e.get("reads_counterfactual", 0))
     if outcome == "agent_carry":
         fa, cf = np.asarray(e["agent_carry_factual"]), np.asarray(e["agent_carry_counterfactual"])
         if species is not None:
@@ -397,7 +435,8 @@ def matched_placebo_windows(state, F: np.ndarray, region: np.ndarray, K: int, d_
 def placebo_distribution_test(backend: Backend, state0, F: np.ndarray, placebos: list, actions, horizon: int,
                               mode: str = "excise", outcome: str = "target_reactions", reaction: int | None = None,
                               species: int | None = None, margin: int = 2, positive_controls: list | None = None,
-                              secondary: tuple = ("agent_energy", "agent_carry")) -> dict:
+                              secondary: tuple = ("agent_energy", "agent_carry"),
+                              policy_factory=None) -> dict:
     """D6-21 primary verdict. Runs the test removal, every placebo removal and every positive control with the same
     open-loop actions; |factual - counterfactual| of the declared outcome total is the effect. functional iff
     effect(test) > max(effect(placebos)) + margin; each positive control must also exceed that bound. Per-tick
@@ -405,7 +444,7 @@ def placebo_distribution_test(backend: Backend, state0, F: np.ndarray, placebos:
     kw = dict(reaction=reaction, species=species)
 
     def one(Fm):
-        rep = run_branches(backend, state0, Fm, mode, horizon, actions)
+        rep = run_branches(backend, state0, Fm, mode, horizon, actions, policy_factory=policy_factory)
         a, b = outcome_totals(rep, outcome, **kw)
         sec = {}
         for o in secondary:
@@ -425,9 +464,49 @@ def placebo_distribution_test(backend: Backend, state0, F: np.ndarray, placebos:
         r["exceeds_placebo_bound"] = bound is not None and r["delta"] > bound
         pcs.append(r)
     return {"definition": "D6-21", "mode": mode, "outcome": outcome, "reaction": reaction, "margin": int(margin),
+            "actions": "closed_loop" if policy_factory is not None else "open_loop",
             "horizon": int(horizon), "K": len(plc), "test": test, "placebos": plc, "placebo_max": pmax,
             "bound": bound, "functional": bound is not None and test["delta"] > bound,
             "positive_controls": pcs}
+
+
+def matched_record_placebos(state, F: np.ndarray, K: int, d_max: int = 2) -> list:
+    """Up to K matched placebo footprints for a RECORD removal (v4 3.8 with D6-21): translates of F's exact cell
+    pattern, disjoint from F, every cell within Chebyshev ``d_max`` of F, such that each translated cell holds matter
+    and a non-blank record with the SAME number of non-blank symbols as the corresponding F cell. Nearest first
+    (max distance, dy, dx). Fewer than K means the placebo set cannot be built (the caller's test is then invalid)."""
+    F = np.asarray(F, bool)
+    if "cell_record" not in state:
+        return []
+    rec = np.asarray(state["cell_record"])
+    cnt = (rec != 0).sum(-1)
+    hold = np.asarray(state["cell_matter"]).sum(-1) > 0
+    H, W = F.shape
+    cells = np.argwhere(F)
+    if cells.size == 0:
+        return []
+    want = cnt[F]
+    cand = []
+    span = d_max + int(np.ptp(cells[:, 0])) + int(np.ptp(cells[:, 1])) + 1
+    for dy in range(-span, span + 1):
+        for dx in range(-span, span + 1):
+            if dy == 0 and dx == 0:
+                continue
+            t = cells + np.array([dy, dx])
+            if (t[:, 0] < 0).any() or (t[:, 0] >= H).any() or (t[:, 1] < 0).any() or (t[:, 1] >= W).any():
+                continue
+            M = np.zeros_like(F)
+            M[t[:, 0], t[:, 1]] = True
+            if (M & F).any():
+                continue
+            if not (hold[t[:, 0], t[:, 1]].all() and np.array_equal(cnt[t[:, 0], t[:, 1]], want)) or (want == 0).any():
+                continue
+            dist = np.max(np.abs(t[:, None, :] - cells[None, :, :]), axis=2).min(1).max()
+            if dist > d_max:
+                continue
+            cand.append((int(dist), dy, dx, M))
+    cand.sort(key=lambda c: c[:3])
+    return [c[3] for c in cand[:K]]
 
 
 def probe_with_controls(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: str = "unbond", *,

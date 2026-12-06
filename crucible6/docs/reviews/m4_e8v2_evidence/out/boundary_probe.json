@@ -1,0 +1,105 @@
+{
+ "commit": "338956850a8235e622d241861633982ed0d9c266",
+ "kernel": "/workspace/agentrs-wt-c6-r2h2/crucible6/src/crucible6/formal/kernel.py",
+ "n_findings": 10,
+ "probes": [
+  {
+   "claim": "Foundation is immutable; verify re-hashes it per call",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_object_setattr"
+  },
+  {
+   "claim": "Foundation tables are read-only (_RO)",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_dict_setitem"
+  },
+  {
+   "claim": "Foundation is immutable",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_instance_dict"
+  },
+  {
+   "claim": "verify never raises",
+   "finding": true,
+   "got": {
+    "msg": "'Theorem' object has no attribute 'stmt'",
+    "raised": "AttributeError"
+   },
+   "name": "uninitialised_theorem"
+  },
+  {
+   "claim": "verify never raises",
+   "finding": true,
+   "got": {
+    "msg": "'Foundation' object has no attribute 'text'",
+    "raised": "AttributeError"
+   },
+   "name": "uninitialised_foundation"
+  },
+  {
+   "claim": "registries are read once",
+   "finding": true,
+   "got": {
+    "value": "{'entries_reads': 2}"
+   },
+   "name": "registry_read_count"
+  },
+  {
+   "claim": "verify never raises (any registry object gets a verdict)",
+   "finding": true,
+   "got": {
+    "msg": "3",
+    "raised": "SystemExit"
+   },
+   "name": "registry_base_exception"
+  },
+  {
+   "claim": "text_len bounds a submission's text",
+   "finding": true,
+   "got": {
+    "value": "{'verify_text': 'UNKNOWN text_len', 'submit_text': 'ACCEPT', 'appended_index': 0}"
+   },
+   "name": "submit_text_ignores_text_len"
+  },
+  {
+   "claim": "dedup only identifies theorems equal up to renaming",
+   "finding": true,
+   "got": {
+    "value": "{'first': ('ACCEPT', 0), 'second_distinct_statement': ('ACCEPT', 0), 'registry_len': 1, 'registered': ['|- ph wff#1']}"
+   },
+   "name": "alpha_key_collision"
+  },
+  {
+   "claim": "observation: FormalEnv goals of numpy strings are now refused",
+   "finding": false,
+   "got": {
+    "value": "{'done': True, 'verdict': ('REJECT', 'malformed', 'structure')}"
+   },
+   "name": "numpy_str_goal"
+  },
+  {
+   "claim": "knife accept = exit 0 and '0 diagnostics issued'",
+   "finding": true,
+   "got": {
+    "value": "{'rc0_10_diagnostics': 'accept', 'rc0_0_diagnostics': 'accept'}"
+   },
+   "name": "knife_classifier_substring"
+  }
+ ],
+ "python": "3.12.16"
+}

@@ -1,0 +1,495 @@
+#!/usr/bin/env python
+"""M3 learning pilots toward L3 (workstream EL): VALIDATION worlds only; never evidence; no sealed set.
+
+    m3_pilot.py train --family F2_assay_novice --level 0 --arm channel --seed 0 --updates 1700 --out DIR
+    m3_pilot.py eval  --run DIR [--ckpt final] [--episodes 2]
+    m3_pilot.py trackd --family ... --level 0 --n-worlds 16 --out DIR
+
+Arms (training): channel (independent PopLearner, intact delivery; C0), nochannel (independent, receivers always get
+silence: VecEnv deliver="ablated", same world, action and observation spaces; the matched-compute no-channel training
+C5), shared (one shared policy, intact delivery; report-only, contract 6 / ruling M10). Evaluation on the family /
+level VALIDATION pool (m3_families), every world, `episodes` policy-sampling repeats: the trained policy under C0
+intact, C1 ablated, C2 shuffled (each world's sent streams from another world of the same repeat: a seeded
+derangement), C3 random (each non-silent sent frame replaced by an i.i.d. draw from the pooled marginal of non-silent
+frames of the C0 evaluation), plus the initial (frozen) policy and a uniform random policy under C0. Outcome Y = team
+net chemical energy per world episode (sum over agents of env.signals.intake_energy over the world's first
+episode). Communication read-outs: H(M) and I(M; Z) with permutation nulls for the registered pilot meanings
+(m3_families.fuel_species / fuel_direction), CIC (Lowe et al. 2019) through PopLearner.policy_dist and the
+evaluator-side hook env.intervention.counterfactual_obs (evalx.comm.causal.cic), speaker consistency.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import m3_families as MF  # noqa: E402
+
+RUNS = Path("/workspace/crucible6-runs/m3-pilots")
+POOLS = RUNS / "pools"
+N_TRAIN, N_VAL = 256, 64
+HP = dict(lr=3e-4, anneal_lr=True, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, ent_coef=0.05, vf_coef=0.5,
+          max_grad_norm=0.5, update_epochs=2, n_minibatches=4, n_steps=64, hidden=128, conv_channels=8, vec_hidden=64,
+          head_gain=0.01)
+SYM_ENT = 0.005
+N_WORLDS = 64
+RECORD_EVERY = 16
+
+
+def sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def write_sums(d: Path):
+    lines = [f"{sha256_file(p)}  {p.name}" for p in sorted(d.iterdir()) if p.is_file() and p.name != "SHA256SUMS"]
+    (d / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+
+
+def tree_hash(sub: str = "crucible6") -> str:
+    try:
+        return subprocess.check_output(["git", "-C", str(HERE), "rev-parse", f"HEAD:{sub}"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def pools(family, level, val=True):
+    tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * N_TRAIN), N_TRAIN, 8, POOLS)
+    va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * N_VAL), N_VAL, 8, POOLS) if val else None
+    return tr, va
+
+
+def learner(cfg, arm, seed, n_updates, silence_bias=0.0):
+    from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
+    hp = PPOHParams(**HP, anneal_updates=int(n_updates))
+    spec = PopulationSpec("shared" if arm == "shared" else "independent")
+    return PopLearner(cfg, spec, int(seed), hp=hp, sym_ent_coef=SYM_ENT, sym_silence_bias=float(silence_bias))
+
+
+# ------------------------------------------------------------------ training
+def cmd_train(a):
+    import jax
+    from crucible6.env import VecEnv
+    from crucible6.learn import make_pop_train
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    log = open(out / "train.log", "a")
+
+    def say(msg):
+        line = f"{time.strftime('%H:%M:%S')} {msg}"
+        print(line, flush=True)
+        log.write(line + "\n")
+        log.flush()
+
+    cfg = MF.pilot_cfg(a.family, a.level)
+    tr, _ = pools(a.family, a.level, val=False)
+    E = VecEnv(cfg, "jax", n_worlds=N_WORLDS, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
+               deliver="ablated" if a.arm == "nochannel" else "intact")
+    fe = E.functional()
+    PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias)
+    ls0 = PL.init()
+    (out / "init.msgpack").write_bytes(PL.save(ls0))
+    start = 0
+    if a.resume:                                 # diagnostic continuation: params + optimiser state of a finished run
+        src = Path(a.resume)
+        sm = json.loads((src / "meta.json").read_text())
+        old = learner(cfg, sm["arm"], sm["seed"], sm["planned_updates"], sm.get("silence_bias", 0.0))
+        ls_r = old.load((src / "final.msgpack").read_bytes())
+        start = int(sm["updates_run"])
+        (out / "init.msgpack").write_bytes(PL.save(old.load((src / "init.msgpack").read_bytes())))  # true init
+        ls0 = {"groups": ls_r["groups"], "hidden": ls0["hidden"]}
+    meta = {"family": a.family, "level": a.level, "arm": a.arm, "signal": a.signal, "seed": a.seed,
+            "planned_updates": a.updates, "n_worlds": N_WORLDS, "hp": HP, "sym_ent_coef": SYM_ENT,
+            "agent_steps_per_update": N_WORLDS * cfg.n_agents * HP["n_steps"], "config": MF.cfg_record(a.family, a.level),
+            "train_pool": {"n": len(tr), "seeds_sha256": hashlib.sha256(json.dumps(tr.seeds).encode()).hexdigest()},
+            "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
+            "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
+            "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
+            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start}
+    (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"])
+    carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
+    done, t0 = start, time.time()
+    curve = open(out / "curve.jsonl", "a")
+    while done < a.updates:
+        k = min(a.chunk, a.updates - done)
+        carry, m = train(carry, k)
+        m = jax.device_get(m)
+        for i in range(k):
+            row = {kk: float(np.asarray(v)[i]) for kk, v in m.items()}
+            row["update"] = done + i + 1
+            curve.write(json.dumps(row) + "\n")
+        curve.flush()
+        done += k
+        st = {kk: float(np.sum(np.asarray(v))) for kk, v in m.items() if kk.startswith("stats/")}
+        team = st.get("stats/ep_chem_net_sum", 0.0) / max(st.get("stats/n_world_ep", 0.0), 1.0)
+        say(f"update {done}/{a.updates} agent-steps {done * meta['agent_steps_per_update']:,} "
+            f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
+            f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
+        if done % a.ckpt_every == 0 or done == a.updates:
+            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(carry["ls"]))
+        if a.deadline and time.time() > a.deadline:
+            say(f"deadline reached after {done} updates")
+            break
+    (out / "final.msgpack").write_bytes(PL.save(carry["ls"]))
+    meta.update(updates_run=done, agent_steps_run=done * meta["agent_steps_per_update"], wall_s=time.time() - t0)
+    (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    say(f"FINAL updates_run={done} agent_steps={meta['agent_steps_run']:,} wall={meta['wall_s']:.0f}s")
+    log.close()
+    curve.close()
+    write_sums(out)
+
+
+# ------------------------------------------------------------------ evaluation
+def make_eval(cfg, pool, PL, n_rec_blocks):
+    """Jitted evaluation of one policy over every pool world (one world slot each), horizon ticks, with a delivery
+    condition. Returns per-world team chem over the first world episode, per-agent survival, comm logs and the
+    records (states + recurrent states) every RECORD_EVERY ticks for the CIC hook."""
+    import jax
+    import jax.numpy as jnp
+    from crucible6.env.vecenv import make_functional_v3
+    from crucible6.learn.pop import make_pop_act
+    W, A, T = len(pool), cfg.n_agents, cfg.horizon
+    fe = make_functional_v3(cfg, pool, W, "team_intake", T, order="sequential")
+    from crucible6 import schema
+    Bo = schema.obs_bandwidth(cfg)
+    S = int(cfg.n_symbols)
+    act, _ = make_pop_act(PL, W) if PL is not None else (None, None)
+    n_act = fe.n_actions
+    Bw = fe.utter_bandwidth
+
+    def frames_fn(cond, t, streams, perm, logp_marg, key):
+        if cond == "C0":
+            return None
+        if cond == "C1":
+            return lambda sent: jnp.zeros((W, A, A, Bo), jnp.int32)
+        if cond == "C2":
+            return lambda sent: jnp.broadcast_to(streams[t][perm][:, None], (W, A, A, Bo)).astype(jnp.int32)
+        # C3: each non-silent sent frame -> i.i.d. draw from the pooled non-silent marginal (frame codes)
+        def f(sent):
+            code = jax.random.categorical(key, logp_marg, shape=(W, A))
+            digits = jnp.stack([(code // (S + 1) ** k) % (S + 1) for k in range(Bo)], -1)
+            new = jnp.where(jnp.any(sent > 0, -1, keepdims=True), digits, 0)
+            return jnp.broadcast_to(new[:, None], (W, A, A, Bo)).astype(jnp.int32)
+        return f
+
+    H_, W_ = cfg.height, cfg.width
+    yy, xx = jnp.meshgrid(jnp.arange(H_), jnp.arange(W_), indexing="ij")
+
+    def fuel_dir(state, fuel):
+        """F1 meaning per world: sign(dy, dx) from slot 1 (the listener) to the nearest cell holding the fuel species
+        (world frame); (2, 2) if none (m3_families.fuel_direction)."""
+        def one(m, pos, f):
+            has = (m[:, :, jnp.maximum(f, 0)] > 0) & (f >= 0)
+            y, x = pos[1, 0], pos[1, 1]
+            dist = jnp.where(has, jnp.maximum(jnp.abs(yy - y), jnp.abs(xx - x)), 10 ** 6)
+            k = jnp.argmin(dist.reshape(-1))
+            cy, cx = k // W_, k % W_
+            ok = jnp.any(has)
+            return jnp.where(ok, jnp.stack([jnp.sign(cy - y), jnp.sign(cx - x)]), 2).astype(jnp.int8)
+        return jax.vmap(one)(state["cell_matter"], state["agent_pos"].astype(jnp.int32), fuel)
+
+    def run(policy, groups, key, cond, streams, perm, logp_marg, fuel):
+        es, obs = fe.reset(jax.random.PRNGKey(0))
+        hidden = [jnp.zeros((W * len(sl), PL.hps[g].hidden), jnp.float32) for g, sl in enumerate(PL.groups)] \
+            if PL is not None else []
+        first = jnp.ones((W, A), bool)
+        live = jnp.ones((W,), bool)                       # the world's first episode is still running
+
+        def tick(c, t):
+            es, obs, first, hidden, live, key = c
+            key, k1, k2 = jax.random.split(key, 3)
+            if policy == "random":
+                a = jax.random.randint(k1, (W, A), 0, n_act)
+                u = jax.random.randint(k2, (W, A, Bw), 0, S + 1) if Bw else jnp.zeros((W, A, 0), jnp.int32)
+                h2 = hidden
+            else:
+                a, u, _, _, h2 = act(groups, hidden, obs, first, k1)
+            es2, obs2, r, done, info = fe.step(es, a, u, frames=frames_fn(cond, t, streams, perm, logp_marg, k2)) \
+                if Bw else fe.step(es, a, frames=frames_fn(cond, t, streams, perm, logp_marg, k2))
+            liv = live.astype(jnp.float32)
+            out = {"chem": info["chem_step"] * liv[:, None], "alive": info["valid"] & live[:, None],
+                   "sent": info["sent"].astype(jnp.int8), "reach": info["reach"], "live": live,
+                   "zdir": fuel_dir(es2["state"], fuel)}
+            live2 = live & ~info["world_done"]
+            return (es2, obs2, done, h2, live2, key), (out, es2["state"], h2)
+
+        def block(c, b):
+            c, (outs, states, hs) = jax.lax.scan(tick, c, b * RECORD_EVERY + jnp.arange(RECORD_EVERY))
+            last = jax.tree_util.tree_map(lambda x: x[-1], (states, hs))
+            return c, (outs, last)
+
+        c0 = (es, obs, first, hidden, live, key)
+        _, (outs, rec) = jax.lax.scan(block, c0, jnp.arange(T // RECORD_EVERY))
+        outs = jax.tree_util.tree_map(lambda x: x.reshape((T,) + x.shape[2:]), outs)
+        return outs, rec
+
+    return jax.jit(run, static_argnums=(0, 3)), fe
+
+
+def frame_codes(sent, S):
+    """[..., Bo] -> int code sum_k s_k (S+1)^k."""
+    Bo = sent.shape[-1]
+    return (sent.astype(np.int64) * (S + 1) ** np.arange(Bo)).sum(-1)
+
+
+def cmd_eval(a):
+    run = Path(a.run)
+    res = evaluate_run(run, a.ckpt, None, a.episodes, a.K, a.max_records)
+    (run / f"eval_{Path(res['ckpt']).stem}.json").write_text(json.dumps(res, default=float))
+    comm = res["comm"]
+    s = {k: float(np.mean(v["team_chem"])) for k, v in res["conditions"].items()}
+    print(json.dumps({"run": run.name, "team_chem": s, "cic": comm.get("cic", {}).get("cic_mean"),
+                      "cic_init": comm.get("cic_init", {}).get("cic_mean"), "H_M": comm.get("H_M_bits"),
+                      "silence": comm.get("silence_fraction")}), flush=True)
+
+
+def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8, max_records: int = 400) -> dict:
+    """Evaluate one run's checkpoint on `pool` (default: its family/level VALIDATION pool): C0-C3, init, random;
+    communication read-outs; CIC of the trained network and of the same network at initialisation (each on its own
+    C0 rollout records)."""
+    import jax
+    import jax.numpy as jnp
+    from crucible6 import schema
+    from crucible6.env.intervention import counterfactual_obs
+    from crucible6.env.observe import observe
+    from crucible6.env.public import public_params, sensing_v3
+    from crucible6.evalx.comm import causal, controls, metrics
+    meta = json.loads((run / "meta.json").read_text())
+    cfg = MF.pilot_cfg(meta["family"], meta["level"])
+    va = pool if pool is not None else pools(meta["family"], meta["level"])[1]
+    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
+    ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
+    ls_tr = PL.load(ck.read_bytes())
+    ls_in = PL.load((run / "init.msgpack").read_bytes())
+    evalf, fe = make_eval(cfg, va, PL, cfg.horizon // RECORD_EVERY)
+    W, A, S = len(va), cfg.n_agents, int(cfg.n_symbols)
+    Bo = schema.obs_bandwidth(cfg)
+    res = {"run": str(run), "ckpt": ck.name, "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
+           "updates_run": meta.get("updates_run"), "conditions": {}}
+    fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
+    fz = jnp.asarray(fuel, jnp.int32)
+    nul = jnp.zeros((cfg.horizon, W, A, Bo), jnp.int32), jnp.arange(W), jnp.zeros(((S + 1) ** Bo,)), fz
+    logs, logs_init = {}, {}
+    for e in range(episodes):
+        key = jax.random.PRNGKey(1000 + e)
+        c0, rec = evalf("trained", ls_tr["groups"], key, "C0", *nul)
+        c0 = jax.device_get(c0)
+        logs[e] = (c0, jax.device_get(rec))
+        sent = np.asarray(c0["sent"])                                    # [T, W, A, Bo]
+        codes = frame_codes(sent, S)
+        ns = codes[(codes > 0) & np.asarray(c0["live"])[:, :, None]]
+        marg = np.bincount(ns, minlength=(S + 1) ** Bo).astype(np.float64) if ns.size else np.ones((S + 1) ** Bo)
+        marg[0] = 0.0
+        logp = np.log(np.maximum(marg / max(marg.sum(), 1e-9), 1e-30))
+        perm = controls.derangement(W, seed=7 + e)
+        conds = {"C0": c0}
+        for cond in ("C1", "C2", "C3"):
+            conds[cond] = jax.device_get(evalf("trained", ls_tr["groups"], key, cond, jnp.asarray(sent, jnp.int32),
+                                                jnp.asarray(perm), jnp.asarray(logp), fz)[0])
+        ci, ri = evalf("trained", ls_in["groups"], key, "C0", *nul)
+        conds["init"] = jax.device_get(ci)
+        logs_init[e] = (conds["init"], jax.device_get(ri))
+        conds["random"] = jax.device_get(evalf("random", ls_in["groups"], key, "C0", *nul)[0])
+        for name, o in conds.items():
+            team = np.asarray(o["chem"]).sum(axis=(0, 2))                # [W] team net chem, first world episode
+            surv = np.asarray(o["alive"]).sum(axis=0)                    # [W, A] ticks alive
+            d = res["conditions"].setdefault(name, {"team_chem": [], "agent_chem": [], "survival": []})
+            d["team_chem"].append(team.tolist())
+            d["agent_chem"].append(np.asarray(o["chem"]).sum(axis=0).tolist())
+            d["survival"].append(surv.tolist())
+    # ---------------------------------------------------------------- communication read-outs (C0, trained)
+    comm = {}
+    if True:
+        msgs, z_f2, z_f1 = [], [], []
+        for e, (c0, rec) in logs.items():
+            sent = np.asarray(c0["sent"])
+            live = np.asarray(c0["live"]).astype(bool)
+            alive = np.asarray(c0["alive"]).astype(bool)
+            zd = np.asarray(c0["zdir"])
+            for t in range(sent.shape[0]):
+                for w in range(W):
+                    if not live[t, w]:
+                        continue
+                    for i in range(A):
+                        if alive[t, w, i] and sent[t, w, i].any():
+                            msgs.append((i,) + tuple(int(v) for v in sent[t, w, i]))
+                            z_f2.append((int(fuel[w]),))
+                            z_f1.append(tuple(int(v) for v in zd[t, w]))
+        comm["n_messages"] = len(msgs)
+        silent = sum(int(np.asarray(c0["alive"]).sum()) for c0, _ in logs.values()) - len(msgs)
+        comm["silence_fraction"] = silent / max(silent + len(msgs), 1)
+        if len(msgs) >= 20:
+            only = [m[1:] for m in msgs]
+            comm["H_M_bits"] = metrics.entropy(only)
+            comm["mi_fuel_species"] = {k: v for k, v in metrics.mi_test(only, z_f2, n_perm=200, seed=1).items()
+                                       if k != "null"}
+            comm["mi_speaker_slot"] = {k: v for k, v in metrics.mi_test(only, [(m[0],) for m in msgs], n_perm=200,
+                                                                         seed=2).items() if k != "null"}
+            sp = [k for k, m in enumerate(msgs) if m[0] == 0]                # slot 0: scout / assay body
+            if len(sp) >= 20:
+                comm["mi_slot0_fuel_species"] = {k: v for k, v in metrics.mi_test(
+                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3).items() if k != "null"}
+                comm["mi_slot0_fuel_direction"] = {k: v for k, v in metrics.mi_test(
+                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4).items() if k != "null"}
+    # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention), trained and initial networks
+    def cic_of(ls, logs_):
+        records, pool_msgs = [], []
+        rng = np.random.default_rng(int(meta["seed"]) + 17)
+        for e, (c0, rec) in logs_.items():
+            states, hs = rec
+            nb = np.asarray(states["tick"]).shape[0]
+            live_t = np.asarray(c0["live"])
+            for b in range(nb - 1):                             # the state after tick (b+1)*R-1, still episode 1
+                for w in range(W):
+                    if not live_t[(b + 1) * RECORD_EVERY, w]:
+                        continue
+                    st = {k: np.asarray(v[b, w]) for k, v in states.items()}
+                    pp = va.params[w]
+                    sentw = np.asarray(st["agent_utter"]) if schema.utter_bandwidth(cfg) else \
+                        np.asarray(st["agent_signal"]).reshape(-1, 1)
+                    from crucible6.ref import step3
+                    rch = step3.reach(cfg, pp, st)                       # [sender, receiver]
+                    for j in range(A):
+                        for i in range(A):
+                            if i != j and rch[i, j] and sentw[i].any():
+                                h = [np.asarray(hs[g])[b][w * len(sl):(w + 1) * len(sl)]
+                                     for g, sl in enumerate(PL.groups)]
+                                records.append({"obs": {"w": w, "st": st, "j": j, "i": i}, "h": h,
+                                                "message": tuple(int(v) for v in sentw[i]), "group": (e, w)})
+                                pool_msgs.append(tuple(int(v) for v in sentw[i]))
+        if len(records) > max_records:
+            idx = rng.choice(len(records), max_records, replace=False)
+            records = [records[k] for k in sorted(idx)]
+        out = {"n_cic_records": len(records)}
+
+        def policy_dist(ctx, h):
+            w, st, j = ctx["w"], ctx["st"], ctx["j"]
+            pp = va.params[w]
+            if "m2" in ctx:
+                i, m2 = ctx["i"], np.asarray(ctx["m2"], np.int32)
+
+                def repl(sent):
+                    new = sent.copy()
+                    new[i] = m2
+                    return new
+                o = counterfactual_obs(cfg, pp, st, [j], repl)
+            else:
+                o = observe(np, cfg, public_params(pp), st, sensing=sensing_v3(cfg, pp, st))
+            d = PL.policy_dist(ls, {k: v[None] for k, v in o.items()}, [jnp.asarray(x) for x in h],
+                               first=np.zeros((1, A), bool))
+            return d["action_probs"][0, j]
+
+        def intervene(ctx, m2):
+            return dict(ctx, m2=m2)
+        if records and pool_msgs:
+            r = causal.cic(records, policy_dist, intervene, pool_msgs, K=K, seed=int(meta["seed"]))
+            out["cic"] = {k: v for k, v in r.items() if k not in ("per_record", "groups")}
+            per_ep = {}
+            for v, g in zip(r["per_record"], r["groups"]):
+                per_ep.setdefault(g[0], []).append(v)
+            out["cic_by_episode"] = {str(k): float(np.mean(v)) for k, v in per_ep.items()}
+        return out
+
+    t = cic_of(ls_tr, logs)
+    comm["n_cic_records"] = t["n_cic_records"]
+    for k in ("cic", "cic_by_episode"):
+        if k in t:
+            comm[k] = t[k]
+    t0 = cic_of(ls_in, logs_init)
+    comm["n_cic_records_init"] = t0["n_cic_records"]
+    if "cic" in t0:
+        comm["cic_init"], comm["cic_init_by_episode"] = t0["cic"], t0["cic_by_episode"]
+    res["comm"] = comm
+    res["fuel_species"] = fuel.tolist()
+    return res
+
+
+# ------------------------------------------------------------------ Track D scale reference (privileged, no channel)
+def cmd_trackd(a):
+    from crucible6.env import VecEnv
+    from crucible6.evalx.policies import ChemistPolicy
+    cfg = MF.pilot_cfg(a.family, a.level)
+    _, va = pools(a.family, a.level)
+    from crucible6.env.pool import WorldPool
+    sub = WorldPool(cfg, va.seeds[:a.n_worlds], va.params[:a.n_worlds], va.states[:a.n_worlds],
+                    va.summaries[:a.n_worlds])
+    E = VecEnv(cfg, "ref", n_worlds=a.n_worlds, mode="team_intake", pool=sub, order="sequential",
+               horizon=cfg.horizon)
+    from crucible6.env import ladder
+    from l1_world_diagnostics import oracle_actions
+    Bw = E.utter_bandwidth
+    out = {"family": a.family, "level": a.level, "n_worlds": a.n_worlds, "track": "D (privileged; never evidence)"}
+    targets = [ladder.best_option(cfg, p, s0, 0 if a.level == 0 else None) for p, s0 in zip(sub.params, sub.states)]
+    for name in ("oracle", "chemist"):
+        E.reset(None)
+        g = np.random.default_rng(5)
+        pols = [ChemistPolicy(cfg, p, 99 + w) for w, p in enumerate(sub.params)]
+        team = np.zeros(a.n_worlds)
+        live = np.ones(a.n_worlds, bool)
+        for t in range(cfg.horizon):
+            idle = np.zeros(cfg.n_agents, np.int32)        # a finished world slot reloads another world: WAIT there
+            if name == "oracle":
+                acts = np.stack([oracle_actions(cfg, E._impl.params[w], E._impl.state[w], targets[w], g)
+                                 if live[w] else idle for w in range(a.n_worlds)])
+            else:
+                acts = np.stack([pols[w](E._impl.state[w]) if live[w] else idle for w in range(a.n_worlds)])
+            _, r, done, info = E.step(acts, np.zeros((a.n_worlds, cfg.n_agents, Bw), np.int32) if Bw else None)
+            team += np.asarray(info["chem_step"]).sum(1) * live
+            live &= ~np.asarray(info["world_done"])
+        out[name] = {"team_chem": team.tolist(), "team_chem_mean": float(team.mean())}
+    out["policies"] = {"oracle": "l1_world_diagnostics.oracle_actions: reads the hidden reaction table and the full "
+                                 "state, walks greedily to the nearest needed reactant, grasps, REACTs (every slot; "
+                                 "no channel)", "chemist": "evalx.policies.ChemistPolicy (privileged chemistry, "
+                                                           "random walk; no channel)"}
+    out["team_chem_mean"] = out["oracle"]["team_chem_mean"]
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    (Path(a.out) / f"trackd_{a.family}_L{a.level}.json").write_text(json.dumps(out))
+    print(json.dumps({k: out[k] for k in ("family", "level", "team_chem_mean")}), flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    t = sp.add_parser("train")
+    t.add_argument("--family", required=True)
+    t.add_argument("--level", type=int, default=0)
+    t.add_argument("--arm", choices=["channel", "nochannel", "shared"], required=True)
+    t.add_argument("--signal", default="team_intake")
+    t.add_argument("--seed", type=int, default=0)
+    t.add_argument("--updates", type=int, required=True)
+    t.add_argument("--chunk", type=int, default=25)
+    t.add_argument("--ckpt-every", type=int, default=100)
+    t.add_argument("--deadline", type=float, default=0.0)
+    t.add_argument("--out", required=True)
+    t.add_argument("--silence-bias", type=float, default=0.0)
+    t.add_argument("--resume", default="")
+    e = sp.add_parser("eval")
+    e.add_argument("--run", required=True)
+    e.add_argument("--ckpt", default="final")
+    e.add_argument("--episodes", type=int, default=2)
+    e.add_argument("--K", type=int, default=8)
+    e.add_argument("--max-records", type=int, default=400)
+    d = sp.add_parser("trackd")
+    d.add_argument("--family", required=True)
+    d.add_argument("--level", type=int, default=0)
+    d.add_argument("--n-worlds", type=int, default=16)
+    d.add_argument("--out", default=str(RUNS / "trackd"))
+    a = ap.parse_args()
+    {"train": cmd_train, "eval": cmd_eval, "trackd": cmd_trackd}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

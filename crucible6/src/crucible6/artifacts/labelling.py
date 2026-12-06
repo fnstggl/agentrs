@@ -1,7 +1,7 @@
 """Artifact support and canonical component labelling (INTERFACE_CONTRACTS_v2 6.1, 6.2), numpy.
 
-* support ``S = {c : deg(c) > 0 or cell_mark(c) > 0}`` (a marked unbonded cell is a singleton artifact: a record;
-  loose matter is not an artifact);
+* support ``S = {c : deg(c) > 0 or cell_mark(c) > 0 or cell_record(c) non-blank}`` (v4 3.8; a marked or inscribed
+  unbonded cell is a singleton artifact: a record; loose matter is not an artifact);
 * canonical label ``lambda(c)`` = the minimum linear index ``y * W + x`` of c's component in the bond graph over S.
 
 Algorithm (contract 6.2, identical to the architect's prototype ``ccl.label_np``): ``L_0(c) = idx(c)`` on S, BIG
@@ -35,6 +35,8 @@ def support(state) -> np.ndarray:
     s = degree(state["cell_bond"]) > 0
     if "cell_mark" in state:
         s |= np.asarray(state["cell_mark"]) > 0
+    if "cell_record" in state:                        # contract v4 3.8: a non-blank record is an artifact
+        s |= (np.asarray(state["cell_record"]) != 0).any(axis=-1)
     return s
 
 
