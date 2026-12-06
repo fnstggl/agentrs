@@ -1,0 +1,191 @@
+"""Schema-valid STRESS worlds for equivalence tests and benchmarks (not the world generator: that is `crucible6.gen`).
+
+`stress_world(cfg, seed)` draws params + an initial state that satisfy the schema and conserve atoms in every
+reaction, but are biased towards the contract's edge cases: solid cells (heavy matter, rock), agents clustered so
+moves conflict, low-energy agents that die, energies near the cap, carried reactants and catalysts so REACT fires,
+catalysed and endothermic reactions, hot cells so activation thresholds are crossed, sources on rock, a large start
+tick (exercises the high word of the tick in rng.agent_order and int64 source periods), dead agents in the world
+and fewer reactions/sources than the layout maxima (exercises padding).
+
+Draws use numpy's PCG64 seeded from `seed` (test fixtures only; worlds of record come from `crucible6.gen`).
+"""
+from __future__ import annotations
+
+import itertools
+
+import numpy as np
+
+from .. import schema
+from ..config import WorldConfig
+
+
+def _chemistry(cfg: WorldConfig, g: np.random.Generator, n_reactions: int):
+    ch = cfg.chemistry
+    NA, K = ch.n_atoms, ch.n_species
+    atom_e = g.integers(1, ch.atom_energy_max + 1, NA)
+    atom_m = g.integers(1, 11, NA)
+    comps = []
+    for _ in range(10_000):
+        if len(comps) == K:
+            break
+        size = int(g.integers(1, ch.max_atoms_per_species + 1))
+        c = tuple(np.bincount(g.integers(0, NA, size), minlength=NA))
+        if c not in comps:
+            comps.append(c)
+    if len(comps) < K:
+        raise ValueError("cannot draw K distinct compositions for this budget")
+    comp = np.asarray(comps, dtype=np.int64)
+    bond = g.integers(-ch.bond_energy_max, ch.bond_energy_max + 1, K)
+    mu = comp @ atom_e + bond
+    mu = mu - min(0, int(mu.min()) - 1)
+    mass = comp @ atom_m
+    # sides: 1..2 distinct species, coefficients 1..max_coeff
+    sides = []
+    for n in (1, 2):
+        for ks in itertools.combinations(range(K), n):
+            for cs in itertools.product(range(1, ch.max_coeff + 1), repeat=n):
+                v = np.zeros(K, dtype=np.int64)
+                v[list(ks)] = cs
+                sides.append(v)
+    cand = [(r, p) for r in sides for p in sides
+            if not np.array_equal(r, p) and np.array_equal(r @ comp, p @ comp)]
+    pick = g.permutation(len(cand))[:n_reactions] if cand else []
+    rx = [cand[i] for i in pick]
+    R = len(rx)
+    reac = np.asarray([r for r, _ in rx], dtype=np.int32).reshape(R, K)
+    prod = np.asarray([p for _, p in rx], dtype=np.int32).reshape(R, K)
+    catalyst = np.full(R, -1, dtype=np.int32)
+    for r in range(R):
+        free = [k for k in range(K) if reac[r, k] == 0 and prod[r, k] == 0]
+        if free and g.random() < 0.5:
+            catalyst[r] = free[int(g.integers(len(free)))]
+    delta_e = (reac.astype(np.int64) @ mu - prod.astype(np.int64) @ mu).astype(np.int32)
+    return {
+        "species_comp": comp.astype(np.int32),
+        "species_mu": mu.astype(np.int32),
+        "species_mass": mass.astype(np.int32),
+        "species_cond": g.integers(0, 5, K).astype(np.int32),
+        "species_mobility": g.choice(np.array([0, 0, 1, 2]), K).astype(np.int32),
+        "rx_reactants": reac,
+        "rx_products": prod,
+        "rx_activation": g.integers(0, ch.activation_max + 1, R).astype(np.int32),
+        "rx_catalyst": catalyst,
+        "rx_delta_e": delta_e,
+    }
+
+
+def stress_world(cfg: WorldConfig, seed: int, full: bool = False):
+    """(params, state0) for a stress world. full=True uses exactly the layout maxima for R and S."""
+    g = np.random.default_rng([0xC6, 0x4A, int(seed)])
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K, NA = cfg.chemistry.n_species, cfg.chemistry.n_atoms
+    Rm, Sm = cfg.chemistry.n_reactions, cfg.n_sources
+    R_req = Rm if full else int(g.integers(max(1, Rm // 2), Rm + 1))
+    p = {"seed": np.uint32(g.integers(0, 2**32))}
+    p.update(_chemistry(cfg, g, R_req))
+    p["terrain_cond"] = np.asarray([8, 1, 12], dtype=np.int32)
+
+    terrain = np.where(g.random((H, W)) < 0.6, schema.TERRAIN_SOIL, schema.TERRAIN_FLOOR).astype(np.int32)
+    terrain[g.random((H, W)) < cfg.rock_fraction] = schema.TERRAIN_ROCK
+    band = (np.arange(H)[:, None] + np.arange(W)[None, :] * 0 + int(g.integers(H))) % H < max(1, H // 3)
+    p["sun"] = np.where(band, g.integers(1, cfg.sun_max + 1, (H, W)), 0).astype(np.int32)
+
+    S = Sm if full else int(g.integers(max(1, Sm // 2), Sm + 1))
+    ys, xs = g.integers(0, H, S), g.integers(0, W, S)
+    p["src_species"] = g.integers(0, K, S).astype(np.int32)
+    p["src_y"], p["src_x"] = ys.astype(np.int32), xs.astype(np.int32)
+    hi = cfg.source_period_range[1]
+    p["src_period"] = g.integers(1, hi + 1, S).astype(np.int32)
+    p["src_phase"] = g.integers(0, hi, S).astype(np.int32)
+
+    matter = np.zeros((H, W, K), dtype=np.int32)
+    dep = (g.random((H, W)) < 0.35) & (terrain != schema.TERRAIN_ROCK)
+    matter[dep] = g.integers(0, cfg.deposit_max + 1, (int(dep.sum()), K))
+    # heavy (solid) cells
+    heavy = (g.random((H, W)) < 0.06) & (terrain != schema.TERRAIN_ROCK)
+    mass = p["species_mass"].astype(np.int64)
+    k_heavy = int(np.argmax(mass))
+    matter[heavy, k_heavy] += int(-(-cfg.solid_mass // int(mass[k_heavy]))) + g.integers(0, 3, int(heavy.sum()))
+    # near-solid cells (one RELEASE away from solid)
+    near = (g.random((H, W)) < 0.04) & (terrain != schema.TERRAIN_ROCK) & ~heavy
+    k_light = int(np.argmin(mass))
+    base = matter[near].astype(np.int64) @ mass
+    need = np.maximum(0, (cfg.solid_mass - 1 - base) // int(mass[k_light]))
+    matter[near, k_light] += need.astype(np.int32)
+    heat = g.integers(0, 120, (H, W)).astype(np.int32)
+    hot = g.random((H, W)) < 0.1
+    heat[hot] += g.integers(100, 2000, int(hot.sum())).astype(np.int32)
+
+    # agents: clustered on passable non-solid distinct cells (movement conflicts), a few dead
+    solid = (terrain == schema.TERRAIN_ROCK) | (matter.astype(np.int64) @ mass >= cfg.solid_mass)
+    box = max(3, int(np.ceil(np.sqrt(A * 2.5))))
+    cy, cx = int(g.integers(0, max(1, H - box))), int(g.integers(0, max(1, W - box)))
+    cells = [(y, x) for y in range(cy, min(H, cy + box)) for x in range(cx, min(W, cx + box)) if not solid[y, x]]
+    if len(cells) < A:
+        cells = [(y, x) for y in range(H) for x in range(W) if not solid[y, x]]
+    pick = g.permutation(len(cells))[:A]
+    pos = np.asarray([cells[i] for i in pick], dtype=np.int32).reshape(A, 2)
+    alive = np.ones(A, dtype=np.int32)
+    energy = np.empty(A, dtype=np.int32)
+    for i in range(A):
+        u = g.random()
+        energy[i] = (g.integers(1, 25) if u < 0.35 else
+                     g.integers(cfg.agent_energy_cap - 40, cfg.agent_energy_cap + 1) if u < 0.55 else
+                     g.integers(50, 600))
+    n_dead = int(g.integers(0, max(1, A // 4) + 1))
+    for i in g.permutation(A)[:n_dead]:
+        alive[i] = 0
+        energy[i] = 0
+        if g.random() < 0.5:            # a dead body may share a cell with someone (dead agents do not occupy)
+            pos[i] = pos[int(g.integers(A))]
+    carry = np.zeros((A, K), dtype=np.int32)
+    for i in range(A):
+        if alive[i] and p["rx_reactants"].shape[0]:
+            r = int(g.integers(p["rx_reactants"].shape[0]))
+            carry[i] += p["rx_reactants"][r] * int(g.integers(1, 3))
+            if p["rx_catalyst"][r] >= 0:
+                carry[i, p["rx_catalyst"][r]] += 1
+            extra = g.integers(0, 3, K)
+            carry[i] += extra.astype(np.int32)
+            while carry[i].sum() > cfg.carry_cap:
+                carry[i, int(np.argmax(carry[i]))] -= 1
+    tick = np.int64(int(g.choice([0, 7, 2**32 - 3, 2**33 + 11])))
+    st = {
+        "tick": tick,
+        "cell_terrain": terrain,
+        "cell_matter": matter,
+        "cell_heat": heat,
+        "agent_alive": alive,
+        "agent_pos": pos,
+        "agent_dir": g.integers(0, 4, A).astype(np.int32),
+        "agent_energy": energy,
+        "agent_carry": carry,
+        "agent_signal": np.zeros(A, dtype=np.int32),
+        "agent_last_action": np.zeros(A, dtype=np.int32),
+        "agent_last_ok": np.ones(A, dtype=np.int32),
+        "agent_last_denergy": np.zeros(A, dtype=np.int32),
+        "agent_age": g.integers(0, 50, A).astype(np.int32),
+        "ledger_energy_in": np.int64(g.integers(0, 10**6)),
+        "ledger_energy_out": np.int64(g.integers(0, 10**6)),
+        "ledger_atoms_in": g.integers(0, 1000, NA).astype(np.int64),
+        "ledger_atoms_out": np.zeros(NA, dtype=np.int64),
+    }
+    R, S = p["rx_reactants"].shape[0], p["src_species"].shape[0]
+    params = {name: np.asarray(np.asarray(p[name]).astype(dt), order="C") for name, dt, _ in
+              schema.param_fields(cfg, R, S)}
+    return params, st
+
+
+def stress_actions(cfg: WorldConfig, g: np.random.Generator, n_ticks: int) -> np.ndarray:
+    """int32[T, A] random actions weighted towards interacting types (MOVE, GRASP/RELEASE, REACT, APPLY_HEAT)."""
+    K, S = cfg.chemistry.n_species, cfg.n_symbols
+    n = schema.n_actions(cfg)
+    w = np.ones(n)
+    w[schema.A_MOVE] = 6.0
+    w[schema.A_TURN_L] = w[schema.A_TURN_R] = 2.0
+    w[4:4 + 2 * K] = 0.8
+    w[schema.a_react(cfg)] = 4.0
+    w[schema.a_heat(cfg)] = 1.5
+    w[schema.a_emit(cfg, 0):] = 0.5
+    w /= w.sum()
+    return g.choice(n, size=(n_ticks, cfg.n_agents), p=w).astype(np.int32)
