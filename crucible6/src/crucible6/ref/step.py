@@ -6,14 +6,17 @@ each cell runs r = 0..R-1 in order, which is a sequential loop over reactions ap
 where the contract defines simultaneous updates from a pre-update field (diffusion, mobile matter, radiation).
 Internal arithmetic is int64; results are stored back into the schema dtypes.
 
-Clarifications fixed here (recorded in docs/status/CD.json "contract_issues"):
+Clarifications fixed here (recorded in docs/status/CD.json "contract_issues"; C1/C4 adopted in contract v1.1):
   * C1 (energy ledger of sources): a source emission brings ``species_mu[species]`` of chemical energy into the
     world, so it is added to ``ledger_energy_in`` (and ``events["energy_in"]``); without it the section 3.4 energy
     invariant cannot hold.
   * The agent-order seed is ``params["seed"]``.
   * The energy cap is applied after every charged REACT attempt (no-op unless energy > cap).
-  * ``agent_last_denergy`` is 0 for agents dead at bookkeeping time (including agents that died this tick).
+  * [v1.1, C4] ``agent_last_denergy`` covers every agent alive at the START of the tick, including agents that die
+    during it (energy_after = 0, so the loss at death is visible); 0 only for agents already dead before the tick.
   * Action ids outside [0, n_actions) for alive agents raise ValueError (dead agents' entries are ignored).
+  * A grid/agent quantity leaving the int32 range raises OverflowError instead of wrapping (admission keeps
+    no-agent runs below 2**30).
 """
 from __future__ import annotations
 
@@ -24,6 +27,16 @@ from ..config import WorldConfig
 from ..schema import A_MOVE, A_TURN_L, A_TURN_R, A_WAIT, DIRS, TERRAIN_ROCK
 
 I64 = np.int64
+
+
+_I32_MIN, _I32_MAX = -2 ** 31, 2 ** 31 - 1
+
+
+def _i32(name: str, arr: np.ndarray) -> np.ndarray:
+    """Store an int64 working array back as int32; the reference refuses to wrap silently."""
+    if arr.size and (int(arr.max()) > _I32_MAX or int(arr.min()) < _I32_MIN):
+        raise OverflowError(f"{name} leaves the int32 range (max {int(arr.max())}, min {int(arr.min())})")
+    return arr.astype(np.int32)
 
 
 def _copy_state(state: dict) -> dict:
@@ -288,23 +301,23 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, di
     energy_out = int(loss.sum())
 
     # 6. bookkeeping
-    denergy = np.where(w.alive == 1, w.energy - energy_before, 0)
+    denergy = np.where(alive_at_start == 1, w.energy - energy_before, 0)   # v1.1: deaths this tick included
     age = s["agent_age"].astype(I64) + (w.alive == 1)
 
     out = {
         "tick": np.int64(t + 1),
         "cell_terrain": s["cell_terrain"],
-        "cell_matter": w.matter.astype(np.int32),
-        "cell_heat": w.heat.astype(np.int32),
+        "cell_matter": _i32("cell_matter", w.matter),
+        "cell_heat": _i32("cell_heat", w.heat),
         "agent_alive": w.alive.astype(np.int32),
         "agent_pos": w.pos.astype(np.int32),
         "agent_dir": w.dir.astype(np.int32),
-        "agent_energy": w.energy.astype(np.int32),
-        "agent_carry": w.carry.astype(np.int32),
+        "agent_energy": _i32("agent_energy", w.energy),
+        "agent_carry": _i32("agent_carry", w.carry),
         "agent_signal": agent_signal.astype(np.int32),
         "agent_last_action": last_action.astype(np.int32),
         "agent_last_ok": last_ok.astype(np.int32),
-        "agent_last_denergy": denergy.astype(np.int32),
+        "agent_last_denergy": _i32("agent_last_denergy", denergy),
         "agent_age": age.astype(np.int32),
         "ledger_energy_in": np.int64(int(s["ledger_energy_in"]) + energy_in),
         "ledger_energy_out": np.int64(int(s["ledger_energy_out"]) + energy_out),
