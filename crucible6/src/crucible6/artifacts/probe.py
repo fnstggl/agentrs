@@ -1,0 +1,352 @@
+"""Counterfactual removal probe: is an artifact functional? (INTERFACE_CONTRACTS_v2 6.4, ruling L10; acceptance E5)
+
+The world is deterministic, so a fork is an exact copy and any divergence between a factual branch A and a
+counterfactual branch B that differ only by a removal is caused by the removal (the noise floor is zero).
+
+    s_b, sink = removal(backend, state_t0, F, "unbond")        # explicit probe-sink accounting
+    rep = run_branches(backend, state_t0, F, "unbond", horizon, actions)          # one probe
+    rep = probe(backend, state_t0, F, actions, horizon, placebo=F_inert)          # + mandatory controls, verdict
+    rep = run(store, sha, F, "unbond", horizon)                                   # kernel run store: open loop
+                                                                                  # on the recorded actions
+
+Removal modes (6.4):
+* ``unbond`` (the E5 test): every bond with an endpoint in F -> 0, excitation and marks in F cleared; matter and
+  heat stay. The stored bond energy (bond_energy per unit) and excitation energy (ex_energy per excited cell) go to
+  an explicit probe sink in ``ledger_energy_out`` (no thermal perturbation), reported as ``probe_sink``.
+* ``excise``: unbond, and the matter in F is removed (atoms to ``ledger_atoms_out``, chemical energy to
+  ``ledger_energy_out``). Reported, but weaker (removing reactants trivially changes reactions).
+
+Observables per tick: O1 agent energy, alive, position, carry; O2 ``rx_cell_count``, ``rx_agent_count``; O3 matter
+on cells outside F; O4 heat outside F and O5 excitation outside F (reported only). **functional iff O1, O2 or O3
+diverges within the horizon N** (N fixed per experiment in the registry before any probe runs, L10).
+``first_divergence[O]`` is the tick offset k in 1..N of the first state t0 + k that differs (None = never).
+
+Mandatory controls (6.4) in every E5 report: (i) null removal (F empty) must show no divergence in O1-O5 (a
+determinism check of the backend and the branch machinery); (ii) a placebo -- the removal of a matched inert
+artifact or of an equal-size region of loose matter -- must not be functional. The verdict is ``functional`` /
+``not_functional`` only when both controls pass, else ``invalid_controls``.
+"""
+from __future__ import annotations
+
+import json
+from typing import Callable, Sequence
+
+import numpy as np
+
+from .backends import Backend, store_backend
+from .labelling import degree
+
+I64 = np.int64
+OBSERVABLES = ("O1", "O2", "O3", "O4", "O5")
+FUNCTIONAL_OBS = ("O1", "O2", "O3")
+O1_FIELDS = ("agent_energy", "agent_alive", "agent_pos", "agent_carry")
+MODES = ("unbond", "excise")
+
+
+def _copy_state(state) -> dict:
+    return {k: np.array(v, copy=True) for k, v in state.items()}
+
+
+# ====================================================================== removal
+def removal(backend: Backend, state, F: np.ndarray, mode: str = "unbond") -> tuple[dict, dict]:
+    """The counterfactual start state ``removal(s_t0, F, mode)`` and its probe-sink record (contract 6.4).
+    Pure: ``state`` is not modified. With ``F`` empty the result equals ``state`` (null removal)."""
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {MODES}")
+    sp, params = backend.spec, backend.params
+    F = np.asarray(F, bool)
+    if F.shape != (sp.H, sp.W):
+        raise ValueError(f"footprint shape {F.shape} != ({sp.H}, {sp.W})")
+    s = _copy_state(state)
+    sink = {"mode": mode, "footprint_cells": int(F.sum()), "bond_units": 0, "bond_energy": 0, "excited_cells": 0,
+            "excitation_energy": 0, "matter_units": [0] * sp.K, "matter_energy": 0, "atoms": [0] * sp.NA}
+    if "cell_bond" in s:
+        B = s["cell_bond"].astype(I64)
+        Fe = F.copy()
+        Fe[:, :-1] |= F[:, 1:]                       # the east bond of (y, x) touches F if (y, x) or (y, x+1) is in F
+        Fs = F.copy()
+        Fs[:-1, :] |= F[1:, :]
+        units = int(B[:, :, 0][Fe].sum() + B[:, :, 1][Fs].sum())
+        B[:, :, 0][Fe] = 0
+        B[:, :, 1][Fs] = 0
+        s["cell_bond"] = B.astype(state["cell_bond"].dtype)
+        sink["bond_units"] = units
+        sink["bond_energy"] = sp.bond_energy * units
+    if "cell_excite" in s:
+        exc = int(((s["cell_excite"] == 1) & F).sum())
+        sink["excited_cells"] = exc
+        sink["excitation_energy"] = backend.ex_energy * exc
+        s["cell_excite"][F] = 0
+    if "cell_mark" in s:
+        s["cell_mark"][F] = 0
+    if mode == "excise":
+        mF = s["cell_matter"][F].astype(I64)
+        tot = mF.sum(0)
+        atoms = tot @ np.asarray(params["species_comp"], I64)
+        sink["matter_units"] = tot.tolist()
+        sink["matter_energy"] = int((mF @ np.asarray(params["species_mu"], I64)).sum())
+        sink["atoms"] = atoms.tolist()
+        s["ledger_atoms_out"] = (s["ledger_atoms_out"].astype(I64) + atoms).astype(state["ledger_atoms_out"].dtype)
+        s["cell_matter"][F] = 0
+    total = sink["bond_energy"] + sink["excitation_energy"] + sink["matter_energy"]
+    sink["total_energy"] = total
+    s["ledger_energy_out"] = np.asarray(int(s["ledger_energy_out"]) + total, dtype=np.asarray(
+        state["ledger_energy_out"]).dtype)
+    return s, sink
+
+
+# ====================================================================== branches
+def _diverged(a, b, ea, eb, outside):
+    o1 = any(not np.array_equal(a[f], b[f]) for f in O1_FIELDS)
+    o2 = any(not np.array_equal(np.asarray(ea[k]), np.asarray(eb[k])) for k in ("rx_cell_count", "rx_agent_count")
+             if k in ea or k in eb)
+    o3 = not np.array_equal(a["cell_matter"][outside], b["cell_matter"][outside])
+    o4 = not np.array_equal(a["cell_heat"][outside], b["cell_heat"][outside])
+    o5 = ("cell_excite" in a) and not np.array_equal(a["cell_excite"][outside], b["cell_excite"][outside])
+    return {"O1": o1, "O2": o2, "O3": o3, "O4": o4, "O5": bool(o5)}
+
+
+def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: int,
+                 actions: np.ndarray | Callable | None = None, *, policy_factory: Callable | None = None,
+                 check_invariants: bool = True, keep_series: bool = False) -> dict:
+    """One removal probe from ``state0``: factual branch A (no removal) and counterfactual branch B
+    (``removal(state0, F, mode)``) each run ``horizon`` ticks.
+
+    ``actions``: int[N, A] (open loop: the same action sequence in both branches; the E5 default) or None (every
+    agent WAITs). ``policy_factory``: closed loop instead -- called once per branch, returns ``policy(state) ->
+    actions`` (fresh copies of the same learner checkpoint and RNG keys); reported as ``closed_loop``."""
+    N = int(horizon)
+    sp = backend.spec
+    F = np.asarray(F, bool)
+    if policy_factory is None:
+        seq = np.zeros((N, sp.A), np.int32) if actions is None else np.asarray(actions, np.int32)
+        if seq.shape != (N, sp.A):
+            raise ValueError(f"open-loop actions must be int[{N}, {sp.A}], got {seq.shape}")
+        pol_a = pol_b = None
+    else:
+        seq = None
+        pol_a, pol_b = policy_factory(), policy_factory()
+    a0 = _copy_state(state0)
+    b0, sink = removal(backend, state0, F, mode)
+    a, b = a0, b0
+    outside = ~F
+    first = {o: None for o in OBSERVABLES}
+    rx_a = rx_b = None
+    inv = {"factual": True, "counterfactual": True, "first_failure": None}
+    series = {"rx_factual": [], "rx_counterfactual": [], "matter_l1_outside": [], "agent_energy_diff": []}
+    for k in range(N):
+        acts_a = seq[k] if seq is not None else np.asarray(pol_a(a), np.int32)
+        acts_b = seq[k] if seq is not None else np.asarray(pol_b(b), np.int32)
+        a, ea = backend.step(a, acts_a)
+        b, eb = backend.step(b, acts_b)
+        if check_invariants:
+            for name, s0, s1 in (("factual", a0, a), ("counterfactual", b0, b)):
+                r = backend.invariants(s0, s1)
+                if not r.get("ok", False):
+                    inv[name] = False
+                    if inv["first_failure"] is None:
+                        inv["first_failure"] = {"branch": name, "tick_offset": k + 1,
+                                                "report": {kk: (bool(v) if isinstance(v, (bool, np.bool_)) else str(v))
+                                                           for kk, v in r.items()}}
+        ra = np.asarray(ea.get("rx_cell_count", 0), I64) + np.asarray(ea.get("rx_agent_count", 0), I64)
+        rb = np.asarray(eb.get("rx_cell_count", 0), I64) + np.asarray(eb.get("rx_agent_count", 0), I64)
+        rx_a = ra if rx_a is None else rx_a + ra
+        rx_b = rb if rx_b is None else rx_b + rb
+        for o, flag in _diverged(a, b, ea, eb, outside).items():
+            if flag and first[o] is None:
+                first[o] = k + 1
+        if keep_series:
+            series["rx_factual"].append(int(ra.sum()))
+            series["rx_counterfactual"].append(int(rb.sum()))
+            series["matter_l1_outside"].append(int(np.abs(a["cell_matter"][outside].astype(I64)
+                                                          - b["cell_matter"][outside]).sum()))
+            series["agent_energy_diff"].append((a["agent_energy"].astype(I64) - b["agent_energy"]).tolist())
+    functional = any(first[o] is not None for o in FUNCTIONAL_OBS)
+    rx_a = np.zeros(1, I64) if rx_a is None else rx_a
+    rx_b = np.zeros(1, I64) if rx_b is None else rx_b
+    t0 = int(np.asarray(state0["tick"]))
+    rep = {
+        "mode": mode, "horizon": N, "t0": t0, "actions": "closed_loop" if policy_factory else "open_loop",
+        "footprint_cells": int(F.sum()), "probe_sink": sink,
+        "first_divergence": first,
+        "first_divergence_tick": {o: (None if v is None else t0 + v) for o, v in first.items()},
+        "functional": bool(functional),
+        "effects": {
+            "reactions_factual": int(rx_a.sum()), "reactions_counterfactual": int(rx_b.sum()),
+            "delta_reactions": int(rx_a.sum() - rx_b.sum()),
+            "reactions_factual_per_rx": rx_a.tolist(), "reactions_counterfactual_per_rx": rx_b.tolist(),
+            "agent_energy_factual": a["agent_energy"].astype(I64).tolist(),
+            "agent_energy_counterfactual": b["agent_energy"].astype(I64).tolist(),
+            "delta_agent_energy": (a["agent_energy"].astype(I64) - b["agent_energy"]).tolist(),
+            "agent_carry_factual": a["agent_carry"].astype(I64).tolist(),
+            "agent_carry_counterfactual": b["agent_carry"].astype(I64).tolist(),
+            "matter_l1_outside_final": int(np.abs(a["cell_matter"][outside].astype(I64)
+                                                  - b["cell_matter"][outside]).sum()),
+            "heat_l1_outside_final": int(np.abs(a["cell_heat"][outside].astype(I64)
+                                                - b["cell_heat"][outside]).sum()),
+        },
+        "invariants": inv if check_invariants else {"checked": False},
+        "backend": backend.describe(),
+    }
+    if keep_series:
+        rep["series"] = series
+    return rep
+
+
+# ====================================================================== controls and verdict
+def loose_matter_placebo(state, F: np.ndarray, n: int | None = None, avoid_agents: bool = True) -> np.ndarray:
+    """An equal-size set of loose-matter cells (holding matter, no bond, no mark, outside F), the farthest from F
+    and from alive agents first (Chebyshev distance; ties by linear index). Fewer cells if not enough exist."""
+    F = np.asarray(F, bool)
+    H, W = F.shape
+    n = int(F.sum()) if n is None else int(n)
+    hold = np.asarray(state["cell_matter"]).sum(-1) > 0
+    loose = hold & ~F
+    if "cell_bond" in state:
+        loose &= degree(state["cell_bond"]) == 0
+    if "cell_mark" in state:
+        loose &= np.asarray(state["cell_mark"]) == 0
+    ys, xs = np.nonzero(loose)
+    if ys.size == 0 or n == 0:
+        return np.zeros((H, W), bool)
+    refs = [(int(y), int(x)) for y, x in zip(*np.nonzero(F))]
+    if avoid_agents:
+        for i in np.flatnonzero(np.asarray(state["agent_alive"]) == 1):
+            refs.append(tuple(int(v) for v in state["agent_pos"][i]))
+    if refs:
+        R = np.asarray(refs)
+        dist = np.max(np.abs(np.stack([ys, xs], 1)[:, None, :] - R[None, :, :]), axis=2).min(1)
+    else:
+        dist = np.zeros(ys.size, I64)
+    order = np.lexsort((ys * W + xs, -dist))
+    out = np.zeros((H, W), bool)
+    sel = order[:n]
+    out[ys[sel], xs[sel]] = True
+    return out
+
+
+def probe(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: str = "unbond", *,
+          placebo: np.ndarray | None = None, placebo_kind: str | None = None, policy_factory=None,
+          keep_series: bool = False) -> dict:
+    """The removal probe of F with both mandatory controls and a structured verdict (contract 6.4, E5).
+
+    ``placebo``: footprint of a matched inert artifact (``placebo_kind = "inert_artifact"``); default: an
+    equal-size region of loose matter (``loose_matter_placebo``, kind ``"loose_matter"``)."""
+    kw = dict(policy_factory=policy_factory, keep_series=keep_series)
+    test = run_branches(backend, state0, F, mode, horizon, actions, **kw)
+    null = run_branches(backend, state0, np.zeros_like(np.asarray(F, bool)), mode, horizon, actions, **kw)
+    if placebo is None:
+        placebo = loose_matter_placebo(state0, F)
+        placebo_kind = placebo_kind or "loose_matter"
+    else:
+        placebo_kind = placebo_kind or "inert_artifact"
+    plc = run_branches(backend, state0, placebo, mode, horizon, actions, **kw)
+    null_ok = all(v is None for v in null["first_divergence"].values())
+    placebo_ok = not plc["functional"]
+    inv_ok = all(r["invariants"].get(b, True) for r in (test, null, plc) for b in ("factual", "counterfactual"))
+    if not (null_ok and placebo_ok):
+        verdict = "invalid_controls"
+    else:
+        verdict = "functional" if test["functional"] else "not_functional"
+    return {
+        "verdict": verdict, "functional": test["functional"] and null_ok and placebo_ok,
+        "mode": mode, "horizon": int(horizon), "test": test,
+        "controls": {"null": {"ok": null_ok, "report": null},
+                     "placebo": {"ok": placebo_ok, "kind": placebo_kind, "footprint_cells": int(np.sum(placebo)),
+                                 "report": plc}},
+        "invariants_ok": bool(inv_ok),
+    }
+
+
+def compact(report: dict) -> dict:
+    """A short view of a ``probe`` / ``run_branches`` report (verdict, divergence ticks, effect sizes)."""
+    def one(r):
+        e = r["effects"]
+        return {"functional": r["functional"], "footprint_cells": r["footprint_cells"],
+                "first_divergence": r["first_divergence"], "reactions": [e["reactions_factual"],
+                                                                         e["reactions_counterfactual"]],
+                "delta_agent_energy": e["delta_agent_energy"], "matter_l1_outside_final": e["matter_l1_outside_final"],
+                "probe_sink_energy": r["probe_sink"]["total_energy"],
+                "invariants": {k: v for k, v in r["invariants"].items() if k in ("factual", "counterfactual")}}
+    if "test" not in report:
+        return one(report)
+    return {"verdict": report["verdict"], "mode": report["mode"], "horizon": report["horizon"],
+            "test": one(report["test"]), "null": one(report["controls"]["null"]["report"]),
+            "placebo": {"kind": report["controls"]["placebo"]["kind"],
+                        **one(report["controls"]["placebo"]["report"])}}
+
+
+# ====================================================================== kernel run store
+def run(store, sha: str, F: np.ndarray, mode: str = "unbond", horizon: int = 64,
+        actions: str | np.ndarray | None = "open_loop", *, backend: str = "ref", policy_factory=None,
+        placebo: np.ndarray | None = None, controls: bool = True, record: bool = False,
+        tag: str | None = None) -> dict:
+    """Removal probe at checkpoint ``sha`` of a kernel run (contract 6.6 ``evalx.probe.run``).
+
+    ``actions="open_loop"`` uses the run's recorded actions for ticks [t0, t0 + horizon) (the log must reach that
+    far); an int[N, A] array or a ``policy_factory`` (closed loop) may be given instead. ``record=True`` also
+    writes both branches into the store: A as a fork of the run at ``sha``, B as a new run
+    ``<run_id>.probe-<tag>-B`` whose manifest meta records the parent, footprint and ``probe_sink``."""
+    be = store_backend(store, backend)
+    state0 = store.load(sha)
+    t0 = int(state0["tick"])
+    if isinstance(actions, str):
+        if actions != "open_loop":
+            raise ValueError("actions must be 'open_loop', an int[N, A] array, or None with a policy_factory")
+        seq = store.actions(t0, t0 + int(horizon))
+    else:
+        seq = actions
+    if controls:
+        rep = probe(be, state0, F, seq, horizon, mode, placebo=placebo, policy_factory=policy_factory)
+    else:
+        rep = run_branches(be, state0, F, mode, horizon, seq, policy_factory=policy_factory)
+    rep["store"] = {"run_id": store.run_id, "sha": sha, "t0": t0}
+    if record:
+        if policy_factory is not None:
+            raise ValueError("record=True supports open-loop probes only")
+        rep["store"]["branches"] = _record_branches(store, sha, be, state0, F, mode, np.asarray(seq, np.int32),
+                                                    tag or f"t{t0}")
+    return rep
+
+
+def _record_branches(store, sha, be: Backend, state0, F, mode, seq, tag) -> dict:
+    from ..kernel.store import RunStore
+    a_id = store.fork(sha, f"probe-{tag}-A")
+    b_state, sink = removal(be, state0, F, mode)
+    b_id = f"{store.run_id}.probe-{tag}-B"
+    out = {}
+    with RunStore(store.root, a_id, durable=store.durable) as sa:
+        out["factual"] = _append_branch(sa, be, state0, seq)
+    man = store.manifest
+    meta = {"probe": {"parent": {"run_id": store.run_id, "sha": sha, "tick": int(state0["tick"])},
+                      "mode": mode, "footprint": np.argwhere(np.asarray(F, bool)).tolist(),
+                      "probe_sink": sink, "branch": "counterfactual"}}
+    with RunStore(store.root, b_id, durable=store.durable) as sb:
+        sb.init(store.cfg, int(man["seed"]), store.params, meta, trace_level=int(man["trace_level"]))
+        sb.checkpoint(b_state)
+        out["counterfactual"] = _append_branch(sb, be, b_state, seq)
+    out["run_ids"] = {"factual": a_id, "counterfactual": b_id}
+    return out
+
+
+def _append_branch(st, be: Backend, state, seq) -> dict:
+    t0 = int(state["tick"])
+    evs = []
+    s = state
+    for k in range(seq.shape[0]):
+        s, ev = be.step(s, seq[k])
+        evs.append(ev)
+    st.append(t0, seq, evs)
+    sha = st.checkpoint(s)
+    return {"final_sha": sha, "ticks": int(seq.shape[0])}
+
+
+def to_json(report: dict) -> str:
+    return json.dumps(report, sort_keys=True, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+
+
+def footprint_from_cells(cells: Sequence, H: int, W: int) -> np.ndarray:
+    F = np.zeros((H, W), bool)
+    for y, x in cells:
+        F[int(y), int(x)] = True
+    return F
