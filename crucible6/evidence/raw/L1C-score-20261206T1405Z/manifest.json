@@ -1,0 +1,119 @@
+{
+ "experiment": "L1-C-L0-ppo_rnn-intake-v1",
+ "dry_run": false,
+ "protocol_sha256": "bbeaa1e7e6935ea0cd30f861c8c6d5b50c6dbf08b8eb09be271c9c65e5bcd2ca",
+ "registry_entry_sha256": "42c8a9d36e13b4274113b5ca3a7ccbdd9f7e40df245304d975b06ab2104edd31",
+ "code_commit": "1c0b3571366e00f66332ebdd32f98c70f941d55e",
+ "sealed": {
+  "sha256_commitment": "a0c0b42a6bc7be859ad0807dddc841ef241429a29fd05ce192286f84cc192253",
+  "pool_sha256": "04a07f87564b532b2f0c10f157c52dd63d6ef56356d0b9f67e7f43d841e1c19f",
+  "created_at": "2026-12-06T14:00:02+00:00",
+  "permissions": {
+   "dir_mode": "0o700",
+   "files": {
+    "salt": "0o600",
+    "pool.npz": "0o600",
+    "pool.json": "0o600",
+    "receipt.json": "0o600"
+   },
+   "owner_uid": 0,
+   "ok": true
+  },
+  "spot_checked_worlds": 8,
+  "skipped_checked": 8,
+  "n_worlds": 128
+ },
+ "checkpoints": [
+  {
+   "seed": 0,
+   "path": "/workspace/crucible6-runs/l1c/run-A/seed0/learner.msgpack",
+   "sha256": "ef31d1344e7a78cadc4fb8d646301d1aa178231e44933ab68652c9e533ea5013",
+   "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+   "run_id": "l1c-run-A"
+  },
+  {
+   "seed": 1,
+   "path": "/workspace/crucible6-runs/l1c/run-B/seed1/learner.msgpack",
+   "sha256": "981e2938cb1250b5928f2d436968ea1599ea8115057a3438c80d5237acda1cc1",
+   "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+   "run_id": "l1c-run-B"
+  },
+  {
+   "seed": 2,
+   "path": "/workspace/crucible6-runs/l1c/run-A/seed2/learner.msgpack",
+   "sha256": "d51668a15f67fc4013ffad6e05a4e3368ab691e48c390b102cdda32543e28b06",
+   "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+   "run_id": "l1c-run-A"
+  },
+  {
+   "seed": 3,
+   "path": "/workspace/crucible6-runs/l1c/run-B/seed3/learner.msgpack",
+   "sha256": "ceacf10fc472621109e088ca0ed60f25b1f38753a0e951e202c98c8d1fbb5fbd",
+   "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+   "run_id": "l1c-run-B"
+  },
+  {
+   "seed": 4,
+   "path": "/workspace/crucible6-runs/l1c/run-A/seed4/learner.msgpack",
+   "sha256": "dcb5cb2d87ad9da4cd96612e011222e178e18aead69c05582334d311b5fc3fcd",
+   "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+   "run_id": "l1c-run-A"
+  }
+ ],
+ "learner_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "versions": {
+  "python": "3.12.16",
+  "jax": "0.12.1",
+  "flax": "0.12.12",
+  "optax": "0.2.9",
+  "numpy": "2.5.4"
+ },
+ "hardware": {
+  "affinity": [
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55
+  ],
+  "host": "b4da2dd42aed"
+ },
+ "wall_s": {
+  "eval": 218.87362122535706,
+  "total": 239.60885047912598
+ },
+ "finished": "2026-12-06T14:05:00+00:00"
+}

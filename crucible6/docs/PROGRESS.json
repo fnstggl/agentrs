@@ -186,20 +186,64 @@
     },
     {
      "what": "schema3 patch (config/schema/canon) applied by the lead from CD.json schema3_patch_for_lead, sha256 ca2b6ba076360ed9d6d241734f59ce64488074eb4f2c19113fe2bd412e77f63d"
+    },
+    {
+     "what": "jaxb v3 + observe_v3 (M, M15), reference env.observe v3 + VecEnv v3 + PopLearner + policy_dist + intervention hook (EL), v3 obs layout in schema (EL-V3-1), E7 oracle (N)"
     }
    ],
    "running": [
-    "M: jaxb v3 bit-equal to ref v3 + batched observe_v3 + agent scaling (c6/m 970484256, not yet merged)",
-    "N: E7/v2 pre-run amendment (oracle fixes V3-5 sender->receiver LOS, V3-9 heard_count speakers only, V3-10 cost counterfactual split into local-exact and full-dynamics accounting)"
+    "N: E7/v2 runner against the real v3 implementations (pilot seeds only); lead starts the registered E7 run",
+    "EL: M3 learning pilots toward L3 on validation worlds (F1/F2 ladders, PopLearner with/without channel, team_intake), proposed L3 entry",
+    "O: C6-ISO-5/6 fixes and proposed E11/v4 (C14'' + C15 CPU confinement)",
+    "R: independent review of L1-C"
    ],
    "open": [
-    "ref env.observe v3 (V3-11) -> EL, must equal jaxb observe_v3",
-    "EL policy_dist probe + message rewriting for N's causal-influence evaluation",
-    "E7 run (after observe v3 merged and E7/v2 registered)"
+    "E7/v2 evidence run + review",
+    "L3 registration after pilots",
+    "E11/v4"
+   ]
+  },
+  {
+   "id": "M4",
+   "title": "Scientific and mathematical discovery",
+   "status": "DESIGN",
+   "running": [
+    "architect: INTERFACE_CONTRACTS_v4 DRAFT (experiment interface, mechanism compositions, agent science E9, formal verifier E8, L2/L9/L4 procedures) + M4_FORMAL_SYSTEMS survey"
    ]
   }
  ],
- "interrupted_workstreams": [],
+ "interrupted_workstreams": [
+  {
+   "at": "2026-12-06T14:22:46+00:00",
+   "cause": "all subagents terminated by API HTTP 403 ('request blocked before it reached the API; network not allowed') - infrastructure, not task failure",
+   "note": "Do not resume by blind retry; first confirm subagent API access works (a trivial agent), then resume each item."
+  },
+  {
+   "workstream": "N (E7)",
+   "state": "c6/n 2499cfd26 pushed: runner against the real env.observe v3 (sensing route), independence disclosure in the E7 record; NOT yet merged or verified by the lead",
+   "resume": "lead: trial-merge c6/n into feat, full suite; N: pilot-scale E7 on pilot seeds exercising every criterion for real; then the lead starts the registered E7/v2 run from a clean tree"
+  },
+  {
+   "workstream": "O (E11/v4)",
+   "state": "c6/iso4 8bd8a961f pushed by the lead (O's final report never arrived): C6-ISO-5 slot hint + extent-map reserve + self-test, C6-ISO-6 CPU confinement, C6-ISO-4 statfs denied, C6-ISO-7/8 (unknown to the lead), proposed E11/v4 (C1-C13, C14'', C15); UNREVIEWED",
+   "resume": "lead: read O.json proposed_criteria_v4 + the iso4 diff, trial-merge + suite, register E11/v4; O: evidence; R: fresh-clone re-execution + adversarial review"
+  },
+  {
+   "workstream": "R (L1-C review)",
+   "state": "started, no findings committed: working files in /workspace/crucible6-work/l1c-review (archive download, registry/manifest snapshots at e05675223); c6/r unchanged at d05018777",
+   "resume": "re-send the L1-C review brief (process integrity, independent recomputation from eval/*.npz, gaming check, judgement on the dropped survival gate); L1 stays IN_REVIEW until then"
+  },
+  {
+   "workstream": "EL (M3 L3 pilots)",
+   "state": "c6/el4 created at e05675223, no commits; ruling D6-30 (v2-off base) given",
+   "resume": "re-send the L3 pilot brief (validation worlds only, F1/F2 v2-off base, PopLearner with/without channel, team_intake, proposed L3 entry)"
+  },
+  {
+   "workstream": "architect (contract v4)",
+   "state": "nothing committed (c6/arch at 853e4174f = feat)",
+   "resume": "re-send the v4 brief (experiment interface, mechanism compositions, E9 science artifacts, E8 formal verifier + survey, L2/L9/L4 procedures)"
+  }
+ ],
  "acceptance_snapshot": {
   "E1": "PASSED (v1)",
   "E2": "PASSED (v1)",
@@ -209,14 +253,14 @@
   "E6": "PASSED (E6/v2: larger budget-scaled law compositions; D5 attribution)",
   "E10": "IN_PROGRESS (micro ref==jaxb only)",
   "E12": "IN_PROGRESS (kernel runs only)",
-  "L1": "IN_PROGRESS (L1-A2 FAILED on sealed set; L1-C registered b0a77f4d6 + amendment ae13520df, training on CPUs 24-55)",
+  "L1": "IN_REVIEW: L1-C PASS under its registered rule (net chem 86.0 vs <=1.7 for every control, 5/5 seeds, sealed); survival not gating and worse than WAIT-only (168 vs 300); survival-gate change recorded late -> independent review",
   "others": "NOT_STARTED",
   "E11": "PASSED SCOPED (v2 confidentiality). E11/v3 REJECTED (C6-ISO-5 disk ~2x B, C6-ISO-6 CPU confinement); E11/v4 in preparation (O)",
   "E7": "E7/v2 REGISTERED (8bc188727; supersedes E7/v1, never run), NOT RUN: waits for env.observe v3 (EL) and jaxb v3 + observe_v3 (M) on feat"
  },
  "known_integration_issues": [],
  "next_priorities": [
-  "L1-C: when training ends, seal (l1c_seal.py mint in /workspace/agentrs-wt-c6-el, no l1_run alive), record commitment on feat + c6/el, score in a separate process, archive raw, record verdict",
+  "L1-C: independent review (R) of the result and of the dropped survival gate; then mark L1",
   "C6-ISO-5/6 (WS-O): honest disk bound + CPU confinement, register E11/v4 (C14'' + C15), evidence + review, before any long jailed run",
   "M3: merge jaxb v3 (M), ref env.observe v3 (EL), register E7/v2 (N), then run E7",
   "E11/v2 criteria (metadata C13, disk budget C14) to register and evidence before long autonomous runs",

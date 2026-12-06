@@ -713,8 +713,8 @@
    "kind": "learning",
    "requirement": "A randomly initialized learner acquires elementary control beyond random and frozen baselines.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
-   "criteria": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
+   "status": "IN_REVIEW",
+   "criteria": "L1-C rule (registered b0a77f4d6 + amendment ae13520df, BEFORE any L1-C training, AFTER L1-A2 had FAILED): L1 passes iff ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only}, each with the 95% hierarchical-bootstrap CI lower bound above the margin and Holm-adjusted one-sided p < 0.05, and >= 4/5 learner seeds positive vs random; survival (ep_len vs WAIT-only) REPORTED, NOT GATING.",
    "criteria_history": [
     {
      "at": "2026-12-06T04:22:05+00:00",
@@ -735,6 +735,12 @@
      "at": "2026-12-06T10:06:59+00:00",
      "criteria": "see experiment L1-C-L0-ppo_rnn-intake-v1 decision rule (scripts/l1c_protocol.py, sha256 pinned in the entry)",
      "note": "L1-C registered before any training run"
+    },
+    {
+     "at": "2026-12-06T14:14:24+00:00",
+     "old": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
+     "new": "L1-C rule (registered b0a77f4d6 + amendment ae13520df, BEFORE any L1-C training, AFTER L1-A2 had FAILED): L1 passes iff ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only}, each with the 95% hierarchical-bootstrap CI lower bound above the margin and Holm-adjusted one-sided p < 0.05, and >= 4/5 learner seeds positive vs random; survival (ep_len vs WAIT-only) REPORTED, NOT GATING.",
+     "note": "RECORDED LATE: the survival gate (test ii) was dropped in the L1-C registry entry (lead_notes, b0a77f4d6) before any L1-C training or sealing, but after L1-A2 had failed partly on survival; the manifest criteria were not updated at that time. Recorded here after the L1-C result. Rationale given at registration: the intake signal does not reward frugality and WAIT-only cannot raise ep_net_chem. Under the original test (ii) L1-C would FAIL (trained ep_len 168.1 vs WAIT-only 300). The independent reviewer is asked to judge whether this change is legitimate before L1 is marked."
     }
    ],
    "evidence": [
@@ -742,11 +748,17 @@
      "experiment": "L1-A2-ppo_rnn-viability-rescore-v1",
      "verdict": "FAIL",
      "raw": "crucible6/evidence/raw/c6-L1A2-score-20261206.tar.zst sha256 f188d57464cc77ee1a3fad77daad316fa2cc177afd850b792309d1316a57a5c6"
+    },
+    {
+     "experiment": "L1-C-L0-ppo_rnn-intake-v1",
+     "verdict": "PASS (under its registered rule; pending independent review)",
+     "raw": "GitHub pre-release c6-l1c-evidence-20261206 asset l1c-raw-20261206.tar.zst sha256 dc1e8925c6d965d582e6bf7c599d857b52e14768904e0918b6df57966e4b8aa7; scoring outputs crucible6/evidence/raw/L1C-score-20261206T1405Z/",
+     "summary": "net chemical energy per agent-episode on 128 sealed level-0 worlds: trained 86.0, random 1.6, frozen 1.7, WAIT-only 0.0 (deltas >= 84.3, CI lower bounds >= 63.0); 5/5 seeds; survival 168.1 ticks vs WAIT-only 300 (not gating)"
     }
    ],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "L1-A2 (registered, sealed, scored by an evaluator process) FAILED: trained PPO net chemical energy +0.012, survival 292.2 < WAIT-only 300. Next: intake-signal learners (D6-22) as L1-C after a positive validation pilot."
+   "scope_note": "L1-C PASSES its registered rule (Track A recurrent PPO from random initialisation, declared intake resource signal, level-0 curriculum worlds, sealed evaluation). It is NOT observation-only learning and NOT evidence of survival competence (trained agents die sooner than WAIT-only). L1 is marked only after the independent review, which also judges the dropped survival gate."
   },
   {
    "id": "L2",

@@ -699,7 +699,7 @@
    "id": "L1-C-L0-ppo_rnn-intake-v1",
    "acceptance": "L1",
    "track": "A",
-   "status": "registered (not yet run): training must use the pinned src/scripts trees; sealed set minted only after training; commitment recorded at sealing",
+   "status": "registered; scored 2026-12-06 PASS under its registered rule (pending independent review); survival reported, worse than WAIT-only",
    "protocol_sha256": "bbeaa1e7e6935ea0cd30f861c8c6d5b50c6dbf08b8eb09be271c9c65e5bcd2ca",
    "training_code_trees": {
     "src": "cc7cea275c0b25e759396fc27c2738e6d3ab0540",
@@ -799,7 +799,7 @@
     "sealed_eval_world_seeds": {
      "count": 128,
      "rule": "candidates_i = sha256('crucible6/L1-C-L0-ppo_rnn-intake-v1/sealed/<salt>/<i>')[:4] little-endian | 2**31, first 3,840 distinct; the sealed set = the first 128 candidates (in order) whose worlds match level 0 and are admitted",
-     "sha256_commitment": "to be recorded by the evaluator at sealing (after training ends)"
+     "sha256_commitment": "a0c0b42a6bc7be859ad0807dddc841ef241429a29fd05ce192286f84cc192253"
     }
    },
    "statistics": {
@@ -985,6 +985,423 @@
       "scripts": "367a927b43fb186158e8cd44cc6eb83d67dac579"
      },
      "fix_commit": "d23f9c8892949f5649cd41e41739ae856f926f66"
+    }
+   ],
+   "results": [
+    {
+     "at": "2026-12-06T14:05:00+00:00",
+     "verdict": "PASS",
+     "commit": "c6/el 1c0b35713 (scoring code = registered training trees: src cc7cea275, scripts 367a927b4)",
+     "config": {
+      "experiment": "L1-C-L0-ppo_rnn-intake-v1",
+      "protocol_sha256": "bbeaa1e7e6935ea0cd30f861c8c6d5b50c6dbf08b8eb09be271c9c65e5bcd2ca",
+      "registry_entry_sha256": "42c8a9d36e13b4274113b5ca3a7ccbdd9f7e40df245304d975b06ab2104edd31",
+      "learner_seeds": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "checkpoints": [
+       {
+        "seed": 0,
+        "path": "/workspace/crucible6-runs/l1c/run-A/seed0/learner.msgpack",
+        "sha256": "ef31d1344e7a78cadc4fb8d646301d1aa178231e44933ab68652c9e533ea5013",
+        "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+        "run_id": "l1c-run-A"
+       },
+       {
+        "seed": 1,
+        "path": "/workspace/crucible6-runs/l1c/run-B/seed1/learner.msgpack",
+        "sha256": "981e2938cb1250b5928f2d436968ea1599ea8115057a3438c80d5237acda1cc1",
+        "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+        "run_id": "l1c-run-B"
+       },
+       {
+        "seed": 2,
+        "path": "/workspace/crucible6-runs/l1c/run-A/seed2/learner.msgpack",
+        "sha256": "d51668a15f67fc4013ffad6e05a4e3368ab691e48c390b102cdda32543e28b06",
+        "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+        "run_id": "l1c-run-A"
+       },
+       {
+        "seed": 3,
+        "path": "/workspace/crucible6-runs/l1c/run-B/seed3/learner.msgpack",
+        "sha256": "ceacf10fc472621109e088ca0ed60f25b1f38753a0e951e202c98c8d1fbb5fbd",
+        "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+        "run_id": "l1c-run-B"
+       },
+       {
+        "seed": 4,
+        "path": "/workspace/crucible6-runs/l1c/run-A/seed4/learner.msgpack",
+        "sha256": "dcb5cb2d87ad9da4cd96612e011222e178e18aead69c05582334d311b5fc3fcd",
+        "run_commit": "ae13520df8164c734461c8d2fbc91fe0933c0c24",
+        "run_id": "l1c-run-A"
+       }
+      ]
+     },
+     "dependency_versions": {
+      "python": "3.12.16",
+      "jax": "0.12.1",
+      "flax": "0.12.12",
+      "optax": "0.2.9",
+      "numpy": "2.5.4"
+     },
+     "hardware": {
+      "affinity": [
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       32,
+       33,
+       34,
+       35,
+       36,
+       37,
+       38,
+       39,
+       40,
+       41,
+       42,
+       43,
+       44,
+       45,
+       46,
+       47,
+       48,
+       49,
+       50,
+       51,
+       52,
+       53,
+       54,
+       55
+      ],
+      "host": "b4da2dd42aed"
+     },
+     "raw": {
+      "dir": "/workspace/crucible6-runs/l1c/{run-A,run-B,score-20261206T1405Z}; durable: GitHub pre-release c6-l1c-evidence-20261206 asset l1c-raw-20261206.tar.zst sha256 dc1e8925c6d965d582e6bf7c599d857b52e14768904e0918b6df57966e4b8aa7 (download verified); scoring outputs also committed in crucible6/evidence/raw/L1C-score-20261206T1405Z/",
+      "sha256sums_sha256": "0c13a9603dc3c18679e9dec9f4a499ca10393bfdc22b5d4e09b804a975579b1f"
+     },
+     "outputs": {
+      "arm_means": {
+       "wait_only": {
+        "ep_cap_spill": 0.0,
+        "ep_chem_net": 0.0,
+        "ep_energy_in": 0.0,
+        "ep_energy_net": -300.0,
+        "ep_len": 300.0,
+        "ep_net_chem": 0.0,
+        "ep_react_ok": 0.0,
+        "ep_react_tries": 0.0,
+        "ep_return": 0.0,
+        "ep_rx_gain": 0.0,
+        "ep_rx_loss": 0.0,
+        "ep_rx_ok": 0.0,
+        "ep_rx_reversals": 0.0,
+        "ep_spill_unattributed": 0.0,
+        "beyond_wait": 0.0,
+        "action_frac": [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rx_counts_by_index": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "n_seeds": 1
+       },
+       "trained": {
+        "ep_cap_spill": 0.16328125,
+        "ep_chem_net": 86.021484375,
+        "ep_energy_in": 195.59453125,
+        "ep_energy_net": -283.8931640625,
+        "ep_len": 168.075,
+        "ep_net_chem": 86.021484375,
+        "ep_react_ok": 7.5490234375,
+        "ep_react_tries": 12.2841796875,
+        "ep_return": 5.3763427734375,
+        "ep_rx_gain": 204.9869140625,
+        "ep_rx_loss": -118.9654296875,
+        "ep_rx_ok": 7.5490234375,
+        "ep_rx_reversals": 3.5572265625,
+        "ep_spill_unattributed": 0.0,
+        "beyond_wait": 0.0720703125,
+        "action_frac": [
+         0.0382,
+         0.043,
+         0.0364,
+         0.0392,
+         0.0661,
+         0.06,
+         0.0604,
+         0.0685,
+         0.0606,
+         0.0651,
+         0.0366,
+         0.0359,
+         0.0363,
+         0.0368,
+         0.0353,
+         0.0361,
+         0.0731,
+         0.0263,
+         0.0362,
+         0.0369,
+         0.0371,
+         0.0359
+        ],
+        "rx_counts_by_index": [
+         10743,
+         9384,
+         5530,
+         5724,
+         3482,
+         2416,
+         624,
+         748
+        ],
+        "n_seeds": 5
+       },
+       "frozen": {
+        "ep_cap_spill": 0.0,
+        "ep_chem_net": 1.69765625,
+        "ep_energy_in": 10.41875,
+        "ep_energy_net": -300.0,
+        "ep_len": 129.78203125,
+        "ep_net_chem": 1.69765625,
+        "ep_react_ok": 0.5615234375,
+        "ep_react_tries": 5.9169921875,
+        "ep_return": 0.106103515625,
+        "ep_rx_gain": 11.0310546875,
+        "ep_rx_loss": -9.3333984375,
+        "ep_rx_ok": 0.5615234375,
+        "ep_rx_reversals": 0.198828125,
+        "ep_spill_unattributed": 0.0,
+        "beyond_wait": 0.0,
+        "action_frac": [
+         0.0455,
+         0.0453,
+         0.0453,
+         0.0458,
+         0.0453,
+         0.0454,
+         0.0455,
+         0.0451,
+         0.0458,
+         0.0457,
+         0.0458,
+         0.0452,
+         0.0455,
+         0.0457,
+         0.0452,
+         0.0457,
+         0.0456,
+         0.0453,
+         0.0453,
+         0.0451,
+         0.0456,
+         0.0453
+        ],
+        "rx_counts_by_index": [
+         592,
+         566,
+         442,
+         470,
+         336,
+         227,
+         126,
+         116
+        ],
+        "n_seeds": 5
+       },
+       "random": {
+        "ep_cap_spill": 0.0,
+        "ep_chem_net": 1.6326171875,
+        "ep_energy_in": 11.1533203125,
+        "ep_energy_net": -300.0,
+        "ep_len": 129.7828125,
+        "ep_net_chem": 1.6326171875,
+        "ep_react_ok": 0.59765625,
+        "ep_react_tries": 5.9296875,
+        "ep_return": 0.10203857421875,
+        "ep_rx_gain": 11.7912109375,
+        "ep_rx_loss": -10.15859375,
+        "ep_rx_ok": 0.59765625,
+        "ep_rx_reversals": 0.2234375,
+        "ep_spill_unattributed": 0.0,
+        "beyond_wait": 0.0,
+        "action_frac": [
+         0.0451,
+         0.0457,
+         0.0451,
+         0.0452,
+         0.0455,
+         0.0454,
+         0.0455,
+         0.0456,
+         0.0455,
+         0.0452,
+         0.0452,
+         0.0459,
+         0.0455,
+         0.0456,
+         0.0456,
+         0.0456,
+         0.0457,
+         0.0454,
+         0.0457,
+         0.0453,
+         0.0454,
+         0.0451
+        ],
+        "rx_counts_by_index": [
+         583,
+         650,
+         463,
+         464,
+         384,
+         281,
+         125,
+         110
+        ],
+        "n_seeds": 5
+       }
+      },
+      "tests": {
+       "ep_net_chem_vs_random": {
+        "delta": 84.3888671875,
+        "ci95": [
+         63.1015185546875,
+         107.69290039062501
+        ],
+        "p_holm": 0.00029997000299970003,
+        "pass": true
+       },
+       "ep_net_chem_vs_frozen": {
+        "delta": 84.323828125,
+        "ci95": [
+         63.039746093750004,
+         107.5581298828125
+        ],
+        "p_holm": 0.00029997000299970003,
+        "pass": true
+       },
+       "ep_net_chem_vs_wait_only": {
+        "delta": 86.021484375,
+        "ci95": [
+         64.420693359375,
+         109.45750976562499
+        ],
+        "p_holm": 0.00029997000299970003,
+        "pass": true
+       }
+      },
+      "per_seed_rule": {
+       "per_seed_delta_vs_random": [
+        84.9142578125,
+        96.6896484375,
+        87.4865234375,
+        71.92109375,
+        80.9328125
+       ],
+       "positive_seeds": 5,
+       "required": 4,
+       "pass": true
+      },
+      "survival_reported_not_gating": {
+       "random": {
+        "delta": 38.29218749999998,
+        "ci95": [
+         31.10034667968749,
+         45.7712646484375
+        ]
+       },
+       "frozen": {
+        "delta": 38.29296875,
+        "ci95": [
+         31.085361328125018,
+         45.864301757812484
+        ]
+       },
+       "wait_only": {
+        "delta": -131.925,
+        "ci95": [
+         -139.1765087890625,
+         -124.26435058593749
+        ]
+       }
+      },
+      "validity": {
+       "valid": true,
+       "all_recorded": true,
+       "attribution_mismatches": {
+        "energy_mismatch": 0,
+        "ok_mismatch": 0,
+        "carry_mismatch": 0,
+        "credit_mismatch": 0
+       },
+       "checked": {
+        "energy_checked": 363202,
+        "ok_checked": 362574,
+        "carry_checked": 360874,
+        "credit_checked": 7148461
+       },
+       "survival_bound_violations": 0
+      },
+      "sealed": {
+       "sha256_commitment": "a0c0b42a6bc7be859ad0807dddc841ef241429a29fd05ce192286f84cc192253",
+       "pool_sha256": "04a07f87564b532b2f0c10f157c52dd63d6ef56356d0b9f67e7f43d841e1c19f",
+       "created_at": "2026-12-06T14:00:02+00:00",
+       "spot_checked_worlds": 8,
+       "skipped_checked": 8
+      }
+     },
+     "wall_s": {
+      "eval": 218.87362122535706,
+      "total": 239.60885047912598
+     },
+     "failures": [],
+     "procedural_notes": [
+      "run-A/run-B SHA256SUMS: run.log hash equals its first 921/615 lines (final 'done' line appended after SHA256SUMS); all checkpoints verify",
+      "score-20261206T1405Z/SHA256SUMS: score.log differs because the lead's shell redirect wrote stdout to the same file name; decision.json, manifest.json and eval/ verify; the full stdout is in score.stdout.lead-capture.txt"
+     ],
+     "reproduction": "cd /workspace/agentrs-wt-c6-el/crucible6 (c6/el, clean src/scripts at the registered trees); python scripts/l1c_score.py --runs /workspace/crucible6-runs/l1c/run-A /workspace/crucible6-runs/l1c/run-B --out <dir> (needs the sealed set /root/.crucible6_sealed/l1c, evaluator role)",
+     "interpretation": "Under its registered rule L1-C PASSES on 128 sealed level-0 worlds: trained recurrent PPO (Track A, intake signal) acquires 86.0 net chemical energy per agent-episode vs 1.6 (random), 1.7 (frozen), 0.0 (WAIT-only); all 5 seeds positive; every CI lower bound >= margin + 38. Survival (reported, not gating): trained agents live 38 ticks longer than random/frozen but 132 ticks SHORTER than WAIT-only (168.1 vs 300 ticks); under the original L1 test (ii) (ep_len(trained) - ep_len(WAIT-only) > 10) this run would FAIL. Scope: level-0 curriculum worlds (structural filter), a declared resource signal (intake) - not observation-only learning.",
+     "criteria_sha256": "49f645370b9a2138f52212c665300b91d53dd1b33c2858098a68f9d066f538b8",
+     "appended_at": "2026-12-06T14:14:04+00:00"
     }
    ]
   }

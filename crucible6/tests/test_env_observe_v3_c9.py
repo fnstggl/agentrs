@@ -7,12 +7,11 @@ received gifts, heat). Configurations: sensor profiles (radius, switched-off gro
 bonds / excitation / marks switched off, M14 with hear_far on and off, unlimited range with and without line of sight,
 assay + compass bodies, drawn species masks, no profile id, bandwidth 1 and 4.
 
-Known disagreements, marked xfail(strict=True) so they flip when the fix merges:
+Formerly known disagreements (strict xfails until WS-M's fix, c6/m 9d9a7ea45; markers removed after they flipped):
 * emit mode: ruling M15 (D6-28) adopts env.observe's reading (the emit observation applies delivery; the own frame
-  only in own_utter_0_s; B_obs = 1); jaxb still shows every emitted signal in view and has no own_utter field.
+  only in own_utter_0_s; B_obs = 1); jaxb.observe_v3 implements it.
 * hear_far given as the strings "on" / "off": schema.obs_hear_far is the single rule ("auto" / "on" / "off" / True /
-  False; lead ruling 2026-12-06) and env.observe follows it; jaxb's observe_v3.hear_far still tests only True / False,
-  so the strings fall through to "auto" until WS-M switches it to schema.obs_hear_far.
+  False); env.observe and jaxb.observe_v3 both use it.
 """
 import os
 
@@ -165,7 +164,6 @@ def test_c9_env_observe_v3_equals_jaxb_observe_v3(name):
         assert seen["heard"] > 0                             # M14 / far senders exercised
 
 
-@pytest.mark.parametrize("name", [pytest.param(n, marks=pytest.mark.xfail(strict=True, reason=r)) for n, (_, r) in
-                                  XFAIL.items()])
+@pytest.mark.parametrize("name", list(XFAIL))      # formerly strict xfails (M15, hear_far strings): fixed in jaxb
 def test_c9_known_disagreements(name):
     _compare(XFAIL[name][0])
