@@ -11,14 +11,20 @@ claim (6.2: "at registered checkpoints the evaluator replays the run ... and dec
   species), ``units`` per cell so two cells reach the bond threshold, below solid mass;
 * site: n consecutive empty, non-ROCK, unlit (sun 0), non-source cells in a row or column, with a parallel walkway
   of passable, unlit, non-source cells; the strip's head is its first cell, its direction ``along``;
+* site safety (E9/v3, after the E9/v2 world-7 failure: matter fed by a nearby source made a walkway cell solid and
+  a MOVE failed): no source within SOURCE_CLEARANCE of the strip or walkway, and the designer's forward run of the
+  world without agents keeps walkway mass below half the solid mass and the strip cells empty (``choose_site``);
 * setup (designed, recorded): agent 0 alive on the walkway's first cell facing the head, carrying n * units of the
   material, with the energy the plan needs; every other agent dead; nothing else is edited;
+* closed loop (E9/v3): the scientist checks its position before every INSCRIBE, GRASPs matter out of a walkway cell
+  that became solid, verifies every record after INSCRIBE and re-dictates it (up to MAX_RETRIES), and verifies the
+  whole strip before each checkpoint;
 * build: RELEASE ``units`` into each cell from the walkway, ATTACH each cell to the previous one (strength 1);
-* write: a record is L symbols = L / B speech frames; for record r the scientist utters its frames during a 32-tick
-  window (B = 2 symbols per tick for L = 64), moving to the walkway cell in front of the record's cell meanwhile, and
-  INSCRIBEs at the first tick after the window (that tick's utterance already belongs to the next record: the FIFO
-  is updated after actions). Each claim fills the n records in order: its symbols, then 0 (blank) padding; records
-  beyond the claim are written blank (erased). The claim's checkpoint is the state after its last INSCRIBE.
+* write: a record is L symbols = L / B speech frames; for record r the scientist utters its frames during an
+  L / B-tick window (32 ticks for L = 64, B = 2), moving to the walkway cell in front of the record's cell meanwhile,
+  and INSCRIBEs at the next tick (silent). Each claim fills the n records in order: its symbols, then 0 (blank)
+  padding; records beyond the claim are written blank (erased). The claim's checkpoint is the state after its
+  strip has been verified.
 
 Records hold symbols 1..16 (nibbles) only if the world has S >= 16 (6.1). ``e9_config`` is the E9 world: M4-thermal
 with S = 16, record_len 64 and an energy cap that covers the dictation (the hidden law is unchanged by these knobs).
@@ -97,8 +103,13 @@ class Site:
         return self.cells[0]
 
 
-def find_site(cfg, params, state, n: int) -> Site | None:
-    """The first site in scan order (rows before columns, top-left first, walkway below / right first)."""
+SOURCE_CLEARANCE = 2      # E9/v3: no source within Chebyshev distance 2 of a strip or walkway cell
+WALK_MASS_FRACTION = 0.5  # E9/v3: in the designer's forward run, walkway mass stays below half the solid mass
+
+
+def find_site(cfg, params, state, n: int, exclude=()) -> Site | None:
+    """The first site in scan order (rows before columns, top-left first, walkway below / right first) with no source
+    within SOURCE_CLEARANCE of its cells; ``exclude``: sites already rejected."""
     H, W = cfg.height, cfg.width
     terrain = np.asarray(state["cell_terrain"])
     matter = np.asarray(state["cell_matter"])
@@ -126,8 +137,48 @@ def find_site(cfg, params, state, n: int) -> Site | None:
                 for side in sides:
                     walk = tuple((c[0] + DIRS[side][0], c[1] + DIRS[side][1]) for c in cells)
                     if all(ok_walk(c) for c in walk) and not set(walk) & set(cells):
-                        return Site(cells, walk, along, (side + 2) % 4)
+                        site = Site(cells, walk, along, (side + 2) % 4)
+                        near = any(max(abs(a - sy), abs(b - sx)) <= SOURCE_CLEARANCE
+                                   for (a, b) in cells + walk for (sy, sx) in sources)
+                        if not near and site not in exclude:
+                            return site
     return None
+
+
+def site_safe(cfg, params, state, site: Site, ticks: int) -> dict:
+    """Designer-side forward check (privileged design, the scientist's own world without agents): over ``ticks`` ticks
+    every walkway cell stays below WALK_MASS_FRACTION of the solid mass and no matter enters a strip cell."""
+    from .sources import remove_agents, wait_step
+    mass = np.asarray(params["species_mass"]).astype(np.int64)
+    s = remove_agents(state)
+    worst_walk, strip_matter = 0, 0
+    for _ in range(int(ticks)):
+        s, _ = wait_step(cfg, params, s)
+        m = np.asarray(s["cell_matter"]).astype(np.int64)
+        worst_walk = max(worst_walk, max(int(m[c] @ mass) for c in site.walk))
+        strip_matter = max(strip_matter, max(int(m[c].sum()) for c in site.cells))
+    ok = worst_walk < WALK_MASS_FRACTION * cfg.solid_mass and strip_matter == 0
+    return {"ok": bool(ok), "ticks": int(ticks), "max_walk_mass": worst_walk, "max_strip_units": strip_matter}
+
+
+def choose_site(cfg, params, state, n: int, ticks: int, max_candidates: int = 8) -> tuple:
+    """(site or None, checks): candidates in find_site order, the first that passes ``site_safe``."""
+    tried, checks = [], []
+    for _ in range(max_candidates):
+        site = find_site(cfg, params, state, n, exclude=tuple(tried))
+        if site is None:
+            break
+        chk = site_safe(cfg, params, state, site, ticks)
+        checks.append({"head": list(site.head), "along": site.along, **chk})
+        if chk["ok"]:
+            return site, checks
+        tried.append(site)
+    return None, checks
+
+
+def expected_ticks(n_cells: int, n_claims: int, units: int, L: int, B: int) -> int:
+    """Nominal length of a scientist run (build + one window per record)."""
+    return n_cells * (units + 6) + n_claims * n_cells * (L // B + 1)
 
 
 def records_of(symbols: list, n_cells: int, L: int) -> list:
@@ -139,100 +190,54 @@ def records_of(symbols: list, n_cells: int, L: int) -> list:
 
 
 # ---------------------------------------------------------------------------------------------- the plan
+MAX_RETRIES = 3           # re-dictations of one record before the scientist gives up (E9/v3)
+ENERGY_MARGIN = 1.3       # energy for retries, clearing and navigation beyond the nominal schedule
+
+
 @dataclass
 class Plan:
     site: Site
     species: int
     units: int
-    ticks: list = field(default_factory=list)          # (action id, frame tuple, check) per tick
-    checkpoints: list = field(default_factory=list)    # (label, tick index after which the claim is complete)
-    records: dict = field(default_factory=dict)        # label -> list of records
-    energy: int = 0
+    records: dict = field(default_factory=dict)        # label -> list of records (claim symbols, 0-padded)
+    checkpoints: list = field(default_factory=list)    # (label, state index after its verified checkpoint); filled
+    energy: int = 0                                    # by run_plan (the run is closed-loop)
+    events: list = field(default_factory=list)         # retries, clearings, failed moves (filled by run_plan)
 
 
-def _turns(cur: int, want: int) -> list:
+def _turn(cur: int, want: int):
     if cur == want:
-        return []
-    if (want - cur) % 4 == 1:
-        return [schema.A_TURN_R]
-    if (want - cur) % 4 == 3:
-        return [schema.A_TURN_L]
-    return [schema.A_TURN_R, schema.A_TURN_R]
+        return None
+    return schema.A_TURN_R if (want - cur) % 4 in (1, 2) else schema.A_TURN_L
 
 
 def make_plan(cfg, params, site: Site, species: int, units: int, claims: dict) -> Plan:
-    """Open-loop tick plan (actions + utterance frames) with per-tick checks; claims: label -> c6claim/1 words."""
+    """Records per claim and the energy budget. claims: label -> c6claim/1 words, in inscription order."""
     L, B = schema4.record_len(cfg), schema4.speech_bandwidth(cfg)
-    frames_per_record = L // B
     if L % B or schema3.bandwidth(cfg) != B:
         raise ScriptError("the inscription script needs the parallel speech channel with B dividing L")
     if cfg.n_symbols < 16:
         raise ScriptError(f"c6claim/1 symbols need S >= 16 (6.1); this world has S = {cfg.n_symbols}")
-    n = len(site.cells)
     plan = Plan(site, species, units)
-    silent = (0,) * B
-    t = plan.ticks
-    pos, d = 0, site.face                                       # walkway index, heading
-    a_rel = schema.a_release(cfg, species)
-    back = next(r for r in range(3) if (site.face + REL_OFF[r]) % 4 == (site.along + 2) % 4)
-
-    def go(j):
-        nonlocal pos, d
-        acts = []
-        if j != pos:
-            step_dir = site.along if j > pos else (site.along + 2) % 4
-            acts += _turns(d, step_dir)
-            d = step_dir
-            acts += [schema.A_MOVE] * abs(j - pos)
-            pos = j
-        acts += _turns(d, site.face)
-        d = site.face
-        return acts
-
-    # build
-    for j in range(n):
-        for a in go(j):
-            t.append((a, silent, ("pos",)))
-        for _ in range(units):
-            t.append((a_rel, silent, ("ok",)))
-        if j > 0:
-            t.append((schema.a_attach(cfg, back), silent, ("ok",)))
-    # write
-    pending = None                                             # INSCRIBE due at the next tick
+    n = len(site.cells)
     for label, words in claims.items():
-        recs = records_of(words_to_symbols(words), n, L)
-        plan.records[label] = recs
-        for j, rec in enumerate(recs):
-            frames = [tuple(rec[k * B:(k + 1) * B]) for k in range(frames_per_record)]
-            acts = ([schema4.a_inscribe(cfg)] if pending else []) + go(j)
-            if len(acts) > frames_per_record:
-                raise ScriptError("navigation does not fit one record window")
-            acts += [schema.A_WAIT] * (frames_per_record - len(acts))
-            for k, (a, fr) in enumerate(zip(acts, frames)):
-                chk = ("inscribe", pending) if (k == 0 and pending) else ("pos",)
-                t.append((a, fr, chk))
-            pending = (label, j)
-            if j == n - 1:
-                plan.checkpoints.append((label, len(t) + 1))   # after the INSCRIBE at tick len(t)
-    t.append((schema4.a_inscribe(cfg), silent, ("inscribe", pending)))
+        plan.records[label] = records_of(words_to_symbols(words), n, L)
     plan.energy = plan_energy(cfg, params, plan)
     return plan
 
 
 def plan_energy(cfg, params, plan: Plan) -> int:
-    """Energy the plan spends (basal, action costs, utterances, INSCRIBE per symbol, bond energy) + 10%."""
-    tot = 0
-    rec_iter = [rec for recs in plan.records.values() for rec in recs]
-    k = 0
-    for a, fr, chk in plan.ticks:
-        tot += cfg.basal_cost + int(schema4.action_cost(cfg, a))
-        tot += cfg.m3.utter_cost * sum(1 for s in fr if s)
-        if chk[0] == "inscribe":
-            tot += cfg.m4.inscribe_cost * sum(1 for s in rec_iter[k] if s)
-            k += 1
-        if schema4.decode(cfg, a)[0] == "ATTACH":
-            tot += cfg.m2.bond_energy
-    return int(math.ceil(tot * 1.1)) + 64
+    """Nominal energy (basal per tick, actions, utterances, INSCRIBE per symbol, bonds) times ENERGY_MARGIN."""
+    L, B = schema4.record_len(cfg), schema4.speech_bandwidth(cfg)
+    n = len(plan.site.cells)
+    recs = [r for rs in plan.records.values() for r in rs]
+    window = L // B + 1
+    ticks = n * (plan.units + 6) + len(recs) * window
+    sym = sum(1 for r in recs for v in r if v)
+    tot = ticks * cfg.basal_cost + sym * cfg.m3.utter_cost + sym * cfg.m4.inscribe_cost
+    tot += len(recs) * int(schema4.action_cost(cfg, schema4.a_inscribe(cfg)))
+    tot += n * (plan.units + 1) * 2 + (n - 1) * cfg.m2.bond_energy + len(recs) * 12 * cfg.move_cost
+    return int(math.ceil(tot * ENERGY_MARGIN)) + 256
 
 
 def setup_state(cfg, params, state, plan: Plan) -> dict:
@@ -270,45 +275,143 @@ def state_hash(state: dict) -> str:
     return h.hexdigest()
 
 
-def run_plan(cfg, params, state0, plan: Plan, keep_states: bool = False) -> dict:
-    """Execute the plan on the reference transition, checking every tick (raises ScriptError on a deviation).
-    Returns the trace (actions, utterances), per-tick state hashes, per-tick local hashes of the whole grid (the
-    scientist's trajectory), the checkpoint states and optionally every state."""
-    A, B = cfg.n_agents, schema4.speech_bandwidth(cfg)
-    nb = 3 + cfg.chemistry.n_species
-    s = state0
-    acts, utts, hashes, traj = [], [], [state_hash(s)], [_grid_hashes(cfg, s, nb)]
-    states = [s] if keep_states else None
-    cps = dict((tick, lab) for lab, tick in plan.checkpoints)
-    out_cp = {}
-    for t, (a, fr, chk) in enumerate(plan.ticks):
-        act = np.zeros(A, np.int32)
+class _Run:
+    """Closed-loop execution (E9/v3): the scientist perceives its own position, heading and the cells in front of it
+    (privileged design, honest action) and checks every effect. Utterances follow a fixed schedule per record: L / B
+    frames, then the INSCRIBE tick (silent); after each INSCRIBE the record is verified and re-dictated on failure."""
+
+    def __init__(self, cfg, params, state0, plan: Plan, keep_states: bool):
+        self.cfg, self.params, self.plan = cfg, params, plan
+        self.A, self.B = cfg.n_agents, schema4.speech_bandwidth(cfg)
+        self.nb = 3 + cfg.chemistry.n_species
+        self.mass = np.asarray(params["species_mass"]).astype(np.int64)
+        self.s = state0
+        self.acts, self.utts, self.hashes = [], [], [state_hash(state0)]
+        self.traj = [_grid_hashes(cfg, state0, self.nb)]
+        self.states = [state0] if keep_states else None
+
+    def tick(self, a: int, frame=None) -> dict:
+        act = np.zeros(self.A, np.int32)
         act[0] = a
-        utt = np.zeros((A, B), np.int32)
-        utt[0] = fr
-        s1, ev = ref.step(cfg, params, s, act, utter=utt)
+        utt = np.zeros((self.A, self.B), np.int32)
+        if frame is not None:
+            utt[0] = frame
+        s1, ev = ref.step(self.cfg, self.params, self.s, act, utter=utt)
         if int(s1["agent_alive"][0]) != 1:
-            raise ScriptError(f"tick {t}: the scientist died")
-        if chk[0] in ("ok", "inscribe") and int(ev["ok"][0]) != 1:
-            raise ScriptError(f"tick {t}: action {schema4.decode(cfg, a)} failed")
-        if chk[0] == "inscribe":
-            lab, j = chk[1]
-            want = plan.records[lab][j]
-            cell = plan.site.cells[j]
-            got = [int(v) for v in np.asarray(s1["cell_record"])[cell]]
-            if got != list(want):
-                raise ScriptError(f"tick {t}: record {lab}/{j} at {cell} is {got[:8]}..., wanted {want[:8]}...")
-        acts.append(act)
-        utts.append(utt)
-        s = s1
-        hashes.append(state_hash(s))
-        traj.append(_grid_hashes(cfg, s, nb))
-        if keep_states:
-            states.append(s)
-        if t + 1 in cps:
-            out_cp[cps[t + 1]] = (t + 1, s)
-    return {"actions": np.stack(acts), "utter": np.stack(utts), "state_hashes": hashes, "trajectory": traj,
-            "checkpoints": out_cp, "final": s, "states": states}
+            raise ScriptError(f"tick {len(self.acts)}: the scientist died")
+        if frame is not None and any(frame) and tuple(int(v) for v in s1["agent_utter"][0]) != tuple(frame):
+            raise ScriptError(f"tick {len(self.acts)}: utterance lost (energy {int(s1['agent_energy'][0])})")
+        self.acts.append(act)
+        self.utts.append(utt)
+        self.s = s1
+        self.hashes.append(state_hash(s1))
+        self.traj.append(_grid_hashes(self.cfg, s1, self.nb))
+        if self.states is not None:
+            self.states.append(s1)
+        return ev
+
+    # ------------------------------------------------------------------ perception
+    def pos(self):
+        return tuple(int(v) for v in self.s["agent_pos"][0]), int(self.s["agent_dir"][0])
+
+    def solid(self, c) -> bool:
+        return int(np.asarray(self.s["cell_matter"])[c] @ self.mass) >= self.cfg.solid_mass
+
+    def nav_action(self, j: int):
+        """Next action towards walk[j] facing the strip (None when there): turn, MOVE along the walkway, or GRASP
+        from a walkway cell that matter has made solid (the cell is then passable again)."""
+        site = self.plan.site
+        (y, x), d = self.pos()
+        if (y, x) == site.walk[j]:
+            return _turn(d, site.face)
+        if (y, x) not in site.walk:
+            raise ScriptError(f"tick {len(self.acts)}: the scientist left the walkway at {(y, x)}")
+        cur = site.walk.index((y, x))
+        step = site.along if j > cur else (site.along + 2) % 4
+        t = _turn(d, step)
+        if t is not None:
+            return t
+        nxt = site.walk[cur + (1 if j > cur else -1)]
+        if self.solid(nxt):
+            m = np.asarray(self.s["cell_matter"])[nxt]
+            if int(self.s["agent_carry"][0].sum()) >= self.cfg.carry_cap:
+                raise ScriptError(f"tick {len(self.acts)}: {nxt} is solid and the carry is full")
+            k = int(np.argmax(m * self.mass))
+            self.plan.events.append({"tick": len(self.acts), "event": "clear", "cell": nxt, "species": k})
+            return schema.a_grasp(self.cfg, k)
+        return schema.A_MOVE
+
+    def go(self, j: int, frames=None, budget: int = 10_000):
+        """Navigate to walk[j] facing the strip, consuming ``frames`` (utterances) one per tick if given."""
+        k = 0
+        while True:
+            a = self.nav_action(j)
+            if a is None:
+                return k
+            if k >= budget:
+                return k
+            ev = self.tick(a, None if frames is None else frames[k])
+            if a == schema.A_MOVE and int(ev["ok"][0]) != 1:
+                self.plan.events.append({"tick": len(self.acts) - 1, "event": "move failed", "at": self.pos()[0]})
+            k += 1
+
+    def record_ok(self, j: int, rec) -> bool:
+        return [int(v) for v in np.asarray(self.s["cell_record"])[self.plan.site.cells[j]]] == list(rec)
+
+
+def run_plan(cfg, params, state0, plan: Plan, keep_states: bool = False) -> dict:
+    """Build the strip, then dictate and INSCRIBE every claim, verifying each record and the whole strip before each
+    checkpoint (raises ScriptError when a record cannot be written after MAX_RETRIES re-dictations). Returns the trace
+    (actions, utterances), per-tick state hashes, per-tick local hashes of the grid (the scientist's trajectory), the
+    checkpoint states (label -> (state index, state)) and optionally every state."""
+    site = plan.site
+    run = _Run(cfg, params, state0, plan, keep_states)
+    L, B = schema4.record_len(cfg), schema4.speech_bandwidth(cfg)
+    F = L // B
+    plan.checkpoints, plan.events = [], []
+    # build: RELEASE the material into each cell, ATTACH it to the previous one
+    back = next(r for r in range(3) if (site.face + REL_OFF[r]) % 4 == (site.along + 2) % 4)
+    for j in range(len(site.cells)):
+        run.go(j)
+        for _ in range(plan.units):
+            if int(run.tick(schema.a_release(cfg, plan.species))["ok"][0]) != 1:
+                raise ScriptError(f"tick {len(run.acts) - 1}: RELEASE into {site.cells[j]} failed")
+        if j > 0 and int(run.tick(schema.a_attach(cfg, back))["ok"][0]) != 1:
+            raise ScriptError(f"tick {len(run.acts) - 1}: ATTACH {site.cells[j - 1]}-{site.cells[j]} failed")
+    out_cp = {}
+
+    def write(label, j, rec):
+        frames = [tuple(rec[k * B:(k + 1) * B]) for k in range(F)]
+        for attempt in range(MAX_RETRIES + 1):
+            used = run.go(j, frames, budget=F)                 # navigate while dictating
+            for k in range(used, F):
+                run.tick(schema.A_WAIT, frames[k])
+            here = run.pos() == (site.walk[j], site.face)
+            ev = run.tick(schema4.a_inscribe(cfg) if here else schema.A_WAIT)
+            if here and int(ev["ok"][0]) == 1 and run.record_ok(j, rec):
+                return
+            plan.events.append({"tick": len(run.acts) - 1, "event": "re-dictate", "record": [label, j],
+                                "in_position": here})
+        raise ScriptError(f"record {label}/{j} at {site.cells[j]} not written after {MAX_RETRIES} re-dictations")
+
+    for label, recs in plan.records.items():
+        for j, rec in enumerate(recs):
+            write(label, j, rec)
+        for _ in range(MAX_RETRIES + 1):                       # verify the whole strip before the checkpoint
+            bad = [j for j, rec in enumerate(recs) if not run.record_ok(j, rec)]
+            if not bad:
+                break
+            plan.events.append({"tick": len(run.acts), "event": "strip changed", "records": [label, bad]})
+            for j in bad:
+                write(label, j, recs[j])
+        else:
+            raise ScriptError(f"the strip does not hold {label} at its checkpoint")
+        t = len(run.acts)
+        plan.checkpoints.append((label, t))
+        out_cp[label] = (t, run.s)
+    return {"actions": np.stack(run.acts), "utter": np.stack(run.utts), "state_hashes": run.hashes,
+            "trajectory": run.traj, "checkpoints": out_cp, "final": run.s, "states": run.states,
+            "events": list(plan.events)}
 
 
 def _grid_hashes(cfg, state, nb) -> set:
@@ -370,6 +473,7 @@ def load_strip_helper():
         return None
 
 
-__all__ = ["e9_config", "strip_material", "find_site", "Site", "Plan", "make_plan", "setup_state", "run_plan",
+__all__ = ["e9_config", "strip_material", "find_site", "site_safe", "choose_site", "expected_ticks", "Site", "Plan",
+           "make_plan", "setup_state", "run_plan", "MAX_RETRIES", "SOURCE_CLEARANCE", "WALK_MASS_FRACTION",
            "replay", "state_hash", "reference_strip_symbols", "load_strip_helper", "records_of", "ScriptError",
            "STRIP_HELPER", "E9_ENERGY_CAP", "plan_energy"]
