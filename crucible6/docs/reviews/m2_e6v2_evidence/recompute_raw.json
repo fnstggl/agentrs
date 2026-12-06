@@ -1,0 +1,239 @@
+{
+ "C1": {
+  "REF": 1000,
+  "SAME": 500,
+  "OOD-LAW": 200,
+  "OOD-CHEM": 200,
+  "same_dropped": 0,
+  "all_rows_valid_nonempty_R": true
+ },
+ "REF_vocabulary": 37,
+ "REF_saturation": {
+  "conditions": 5764,
+  "last_new_skeleton_at_world": 318,
+  "at_condition": 1866,
+  "skeletons_seen_once": 2,
+  "seen_twice": 0,
+  "good_turing_unseen_mass": 0.00035,
+  "rarest_counts": [
+   1,
+   1,
+   5,
+   7,
+   11,
+   12
+  ]
+ },
+ "world_unseen_SAME": [
+  0,
+  500,
+  [
+   0.0,
+   0.0076
+  ]
+ ],
+ "world_unseen_OOD-LAW": [
+  195,
+  200,
+  [
+   0.9428,
+   0.9893
+  ]
+ ],
+ "world_unseen_OOD-CHEM": [
+  0,
+  200,
+  [
+   0.0,
+   0.0188
+  ]
+ ],
+ "C5_diff": [
+  0.975,
+  [
+   0.95,
+   0.995
+  ]
+ ],
+ "C6": [
+  439,
+  669,
+  [
+   0.6194,
+   0.6912
+  ],
+  {
+   "non_constant": 439,
+   "always_true": 113,
+   "always_false": 117
+  }
+ ],
+ "C7": [
+  156,
+  200,
+  [
+   0.7176,
+   0.8318
+  ]
+ ],
+ "D5_isolated_own": [
+  126,
+  195,
+  [
+   0.5768,
+   0.7099
+  ],
+  "over all 200:",
+  [
+   0.5612,
+   0.6939
+  ]
+ ],
+ "isolated_equals_unseen": true,
+ "D5_reaction_level": {
+  "blocked_completely(with=0)": 174,
+  "unchanged": 354,
+  "reduced_not_blocked": 117,
+  "increased": 24
+ },
+ "D5_worlds_where_every_change_is_complete_blocking": 53,
+ "C7_not_D5": 30,
+ "D5_not_C7": 0,
+ "OOD_conditions": 1134,
+ "unseen_within_limits": 0,
+ "beyond_limits_total": 670,
+ "beyond_limits_but_seen": 1,
+ "worlds_with_a_beyond_limit_condition": 195,
+ "distinct_unseen_skeletons": 509,
+ "distinct_unseen_ops_level": 652,
+ "ops_level_unseen_but_skeleton_seen": 8,
+ "field_occupancy_SAME": {
+  "worlds": 500,
+  "worlds_with_any_excited_sample": 126,
+  "worlds_with_any_bond_sample": 71
+ },
+ "field_occupancy_OOD-LAW": {
+  "worlds": 200,
+  "worlds_with_any_excited_sample": 48,
+  "worlds_with_any_bond_sample": 30
+ },
+ "field_occupancy_OOD-CHEM": {
+  "worlds": 200,
+  "worlds_with_any_excited_sample": 51,
+  "worlds_with_any_bond_sample": 33
+ },
+ "tries_REF": {
+  "mean": 1.492,
+  "max": 8,
+  "rejection_reason_sets": {
+   "nondegenerate": 165,
+   "m2_wire_constructible": 124,
+   "m3_ex_chem_reaction": 58,
+   "no reactions+well_formed+stable+nondegenerate+intervention_opportunity+observable_consequence": 42,
+   "nondegenerate+m3_ex_chem_reaction": 33,
+   "nondegenerate+m2_wire_constructible": 25,
+   "m1_bondable+m2_wire_constructible": 7,
+   "nondegenerate+observable_consequence": 7
+  },
+  "first_reason": {
+   "nondegenerate": 243,
+   "m2_wire_constructible": 128,
+   "m3_ex_chem_reaction": 58,
+   "no reactions": 42,
+   "m1_bondable": 14,
+   "observable_consequence": 4,
+   "intervention_opportunity": 3
+  },
+  "R_hist": {
+   "2": 107,
+   "4": 250,
+   "6": 297,
+   "8": 346
+  }
+ },
+ "tries_SAME": {
+  "mean": 1.446,
+  "max": 8,
+  "rejection_reason_sets": {
+   "nondegenerate": 88,
+   "m2_wire_constructible": 53,
+   "m3_ex_chem_reaction": 21,
+   "no reactions+well_formed+stable+nondegenerate+intervention_opportunity+observable_consequence": 15,
+   "nondegenerate+m2_wire_constructible": 12,
+   "nondegenerate+m3_ex_chem_reaction": 12,
+   "m1_bondable+m2_wire_constructible": 7,
+   "m1_bondable": 4
+  },
+  "first_reason": {
+   "nondegenerate": 117,
+   "m2_wire_constructible": 56,
+   "m3_ex_chem_reaction": 21,
+   "no reactions": 15,
+   "m1_bondable": 11,
+   "observable_consequence": 2,
+   "intervention_opportunity": 1
+  },
+  "R_hist": {
+   "2": 49,
+   "4": 108,
+   "6": 145,
+   "8": 198
+  }
+ },
+ "tries_OOD-LAW": {
+  "mean": 1.485,
+  "max": 5,
+  "rejection_reason_sets": {
+   "nondegenerate": 36,
+   "m2_wire_constructible": 17,
+   "no reactions+well_formed+stable+nondegenerate+intervention_opportunity+observable_consequence": 15,
+   "m3_ex_chem_reaction": 10,
+   "intervention_opportunity+observable_consequence": 3,
+   "m1_bondable+m2_wire_constructible": 3,
+   "nondegenerate+m3_ex_chem_reaction": 3,
+   "nondegenerate+m2_wire_constructible+m3_ex_chem_reaction": 3
+  },
+  "first_reason": {
+   "nondegenerate": 44,
+   "m2_wire_constructible": 19,
+   "no reactions": 15,
+   "m3_ex_chem_reaction": 10,
+   "m1_bondable": 5,
+   "intervention_opportunity": 4
+  },
+  "R_hist": {
+   "2": 26,
+   "4": 47,
+   "6": 61,
+   "8": 66
+  }
+ },
+ "tries_OOD-CHEM": {
+  "mean": 2.08,
+  "max": 11,
+  "rejection_reason_sets": {
+   "nondegenerate": 98,
+   "no reactions+well_formed+stable+nondegenerate+intervention_opportunity+observable_consequence": 72,
+   "m3_ex_chem_reaction": 19,
+   "nondegenerate+m3_ex_chem_reaction": 13,
+   "m2_wire_constructible": 7,
+   "nondegenerate+intervention_opportunity+observable_consequence": 2,
+   "observable_consequence": 2,
+   "intervention_opportunity+observable_consequence+m3_ex_chem_reaction": 1
+  },
+  "first_reason": {
+   "nondegenerate": 115,
+   "no reactions": 72,
+   "m3_ex_chem_reaction": 19,
+   "m2_wire_constructible": 7,
+   "observable_consequence": 2,
+   "intervention_opportunity": 1
+  },
+  "R_hist": {
+   "2": 39,
+   "4": 63,
+   "6": 49,
+   "8": 49
+  }
+ }
+}
