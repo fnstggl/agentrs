@@ -461,3 +461,184 @@ def my_claims() -> list[int]:
         except (OSError, ValueError):
             pass
     return out
+
+
+# ---------------------------------------------------------------------------------------------- learner chroot
+# C6-ISO-1 (review R-E11-1): Landlock mediates opens, not stat/lstat/readlink/access. A learner runs chrooted into a
+# tree that holds only its read set, so a guessed path outside it (crucible sources, other roles' directories,
+# /proc/<pid>, the jail base) does not exist for it. Mount namespaces are not permitted in this container; chroot
+# (CAP_SYS_CHROOT) is. Files are hard links (one filesystem), so a tree costs no data copies.
+STDLIB_SKIP = ("test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3")
+DEVICES = (("null", 1, 3), ("zero", 1, 5), ("random", 1, 8), ("urandom", 1, 9))
+
+
+def _elf_deps(paths) -> set:
+    """Absolute paths of the shared libraries `paths` load (ldd), outside the given set."""
+    out: set = set()
+    for p in paths:
+        r = subprocess.run(["ldd", p], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        for line in r.stdout.splitlines():
+            parts = line.split()
+            if "=>" in parts:
+                i = parts.index("=>")
+                if i + 1 < len(parts) and parts[i + 1].startswith("/"):
+                    out.add(parts[i + 1])
+            elif parts and parts[0].startswith("/"):
+                out.add(parts[0])
+    return out
+
+
+class _Mirror:
+    def __init__(self, root: str):
+        self.root, self.done = root, set()
+
+    def dst(self, p: str) -> str:
+        return self.root + p
+
+    def path(self, p: str) -> None:
+        """Mirror absolute path `p` (parents, symlinks on the way and their targets, then `p` itself)."""
+        p = os.path.normpath(p)
+        if p in self.done:
+            return
+        parts = p.strip("/").split("/")
+        cur = ""
+        for i, part in enumerate(parts):
+            cur = cur + "/" + part
+            st = os.lstat(cur)
+            d = self.dst(cur)
+            if stat.S_ISLNK(st.st_mode):
+                t = os.readlink(cur)
+                if not os.path.lexists(d):
+                    os.symlink(t, d)
+                self.done.add(cur)
+                target = t if t.startswith("/") else os.path.normpath(os.path.join(os.path.dirname(cur), t))
+                rest = "/".join(parts[i + 1:])
+                self.path(os.path.join(target, rest) if rest else target)
+                return
+            if stat.S_ISDIR(st.st_mode):
+                if not os.path.lexists(d):
+                    os.mkdir(d, 0o755)
+            elif stat.S_ISREG(st.st_mode):
+                if not os.path.lexists(d):
+                    self._link(cur, d)
+            self.done.add(cur)
+
+    def _link(self, src: str, d: str) -> None:
+        try:
+            os.link(src, d)
+        except OSError:
+            shutil.copy2(src, d)
+
+    def tree(self, top: str, skip=()) -> None:
+        self.path(top)
+        top = os.path.realpath(top)
+        self.path(top)
+        for dp, dns, fns in os.walk(top):
+            dns[:] = [x for x in dns if not (dp == top and x in skip)]
+            for x in dns:
+                p = os.path.join(dp, x)
+                d = self.dst(p)
+                if os.path.islink(p):
+                    if not os.path.lexists(d):
+                        os.symlink(os.readlink(p), d)
+                elif not os.path.lexists(d):
+                    os.mkdir(d, 0o755)
+            for f in fns:
+                p = os.path.join(dp, f)
+                d = self.dst(p)
+                if os.path.lexists(d):
+                    continue
+                if os.path.islink(p):
+                    os.symlink(os.readlink(p), d)
+                else:
+                    self._link(p, d)
+
+
+def _root_sources(paths, trees) -> list:
+    """(kind, path) of everything a learner root mirrors: `paths` (single entries) and `trees` (recursive)."""
+    import sysconfig
+    py = os.path.realpath(sys.executable)
+    stdlib = os.path.realpath(sysconfig.get_paths()["stdlib"])
+    libdir = os.path.join(sys.base_prefix, "lib")
+    out = [("path", py)] + [("path", os.path.join(libdir, f)) for f in sorted(os.listdir(libdir))
+                            if f.startswith("libpython")]
+    out += [("stdlib", stdlib)] + [("tree", t) for t in trees] + [("path", p) for p in paths]
+    out += [("path", p) for p in ("/etc/ld.so.cache",) if os.path.exists(p)]
+    return out
+
+
+def _sources_key(sources) -> str:
+    h = hashlib.sha256(b"crucible6-learner-root/1\n")
+    for kind, p in sources:
+        h.update(f"{kind}|{p}\n".encode())
+        top = os.path.realpath(p)
+        if kind == "path":
+            st = os.stat(top)
+            h.update(f"{st.st_size}|{st.st_mtime_ns}|{st.st_ino}\n".encode())
+            continue
+        for dp, dns, fns in os.walk(top):
+            dns.sort()
+            for f in sorted(fns):
+                try:
+                    st = os.lstat(os.path.join(dp, f))
+                except OSError:
+                    continue
+                h.update(f"{os.path.relpath(os.path.join(dp, f), top)}|{st.st_size}|{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()[:20]
+
+
+def learner_root_base(paths=(), trees=()) -> str:
+    """A content-keyed, root-owned tree mirroring a learner's read set at the same absolute paths: the interpreter
+    and its shared libraries (ldd closure), the standard library (without its test suites and GUI packages), the
+    given `trees` (client tree, site-packages view and entries, code trees) and `paths`, the device nodes null, zero,
+    random and urandom, and an empty jail base directory for the learner's private directory."""
+    sources = _root_sources(paths, trees)
+    dst = os.path.join(base(), f"root-{_sources_key(sources)}")
+    if os.path.exists(os.path.join(dst, ".complete")):
+        os.utime(dst)
+        return dst
+    _prune("root-", dst)
+    tmp = tempfile.mkdtemp(prefix=".root-tmp-", dir=base())
+    os.chmod(tmp, 0o755)
+    try:
+        m = _Mirror(tmp)
+        for kind, p in sources:
+            if kind == "path":
+                m.path(p)
+            else:
+                m.tree(p, STDLIB_SKIP if kind == "stdlib" else ())
+        elves = [os.path.realpath(sys.executable)]
+        for dp, _, fns in os.walk(tmp):
+            elves += [os.path.join(dp, f)[len(tmp):] for f in fns
+                      if ".so" in f and not os.path.islink(os.path.join(dp, f))]
+        for lib in sorted(_elf_deps(sorted(set(elves)))):
+            m.path(lib)
+        os.makedirs(m.dst("/dev"), 0o755, exist_ok=True)
+        for name, major, minor in DEVICES:
+            try:
+                os.mknod(m.dst(f"/dev/{name}"), stat.S_IFCHR | 0o666, os.makedev(major, minor))
+            except OSError:
+                pass
+        os.makedirs(m.dst(BASE), 0o711, exist_ok=True)
+        os.chmod(m.dst(BASE), 0o711)
+        open(os.path.join(tmp, ".complete"), "w").close()
+        os.chmod(os.path.join(tmp, ".complete"), 0o600)
+        try:
+            os.rename(tmp, dst)
+        except OSError:
+            pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dst
+
+
+def learner_root(base_tree: str) -> str:
+    """A per-instance copy of a learner root (hard links; nothing of another learner exists in it)."""
+    dst = tempfile.mkdtemp(prefix="chroot-", dir=base())
+    os.rmdir(dst)
+    r = subprocess.run(["cp", "-al", base_tree, dst], capture_output=True, text=True)
+    if r.returncode != 0:
+        shutil.rmtree(dst, ignore_errors=True)
+        raise IsolationError(f"cannot build the learner root: {r.stderr[-400:]}")
+    os.chmod(dst, 0o755)
+    return dst

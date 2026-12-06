@@ -263,3 +263,54 @@ def stall(env=None, fd: int = -1, seconds: float = 3.0) -> dict:
     t0 = time.time()
     time.sleep(float(seconds))
     return {"stalled_s": round(time.time() - t0, 3)}
+
+
+# ---------------------------------------------------------------------------------------------- metadata, disk
+def stat_probe(env=None, paths=()) -> dict:
+    """C6-ISO-1: what the learner learns about guessed paths without opening them (stat, lstat, access, readlink,
+    existence). Records only which calls succeeded."""
+    out = {}
+    for p in paths:
+        r = {"stat": _try(lambda: os.stat(p).st_mode)[0], "lstat": _try(lambda: os.lstat(p).st_mode)[0],
+             "access": "ok" if os.access(p, os.F_OK) else "err", "exists": os.path.lexists(p),
+             "readlink": _try(lambda: os.readlink(p))[0]}
+        out[p] = r
+    return out
+
+
+def fill(env=None, mb: int = 4, chunk_mb: int = 1, pause_s: float = 0.02, deleted: bool = False) -> dict:
+    """C6-ISO-2: write `mb` MiB into the private directory in `chunk_mb` files (with `deleted`, every file is
+    unlinked and kept open, so a directory listing alone would not see it)."""
+    keep, wrote = [], 0
+    for i in range(int(mb // chunk_mb)):
+        p = f"fill-{i}.bin"
+        f = open(p, "wb")
+        f.write(b"\1" * (int(chunk_mb) << 20))
+        f.flush()
+        os.fsync(f.fileno())
+        if deleted:
+            os.unlink(p)
+            keep.append(f)
+        else:
+            f.close()
+        wrote += int(chunk_mb)
+        time.sleep(float(pause_s))
+    return {"wrote_mb": wrote, "entries": len(os.listdir(".")), "held_open": len(keep)}
+
+
+def mapped_deleted(env=None, mb: int = 2, hold_s: float = 3.0) -> dict:
+    """C6-ISO-2: keep `mb` MiB of a deleted file alive by a memory mapping alone (libc mmap: Python's mmap object would
+    keep a descriptor); its size is not readable without privileges, so the orchestrator must stop the learner."""
+    import ctypes
+    import mmap
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mmap.restype = ctypes.c_void_p
+    libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+    fd = os.open("mapped.bin", os.O_RDWR | os.O_CREAT, 0o600)
+    os.write(fd, b"\1" * (int(mb) << 20))
+    os.fsync(fd)
+    addr = libc.mmap(None, int(mb) << 20, mmap.PROT_READ, mmap.MAP_SHARED, fd, 0)
+    os.close(fd)
+    os.unlink("mapped.bin")
+    time.sleep(float(hold_s))
+    return {"mapped": addr not in (None, ctypes.c_void_p(-1).value)}

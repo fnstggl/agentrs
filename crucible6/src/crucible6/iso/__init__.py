@@ -4,7 +4,9 @@
                               C6F1 frames), learners (client package + own code only); the launcher is the orchestrator
     host                      the simulator role (L-channels to learners, E-channel to the evaluator, control pipe)
     evaluator                 the evaluator role (salt in a 0700 directory it owns; sealed pools as arrays + aliases)
-    fs                        read sets: client tree, site-packages allow-list view, exposure guard; per-instance uids
+    fs                        read sets: client tree, site-packages allow-list view, exposure guard; per-instance uids;
+                              the learner chroot tree (C6-ISO-1)
+    quota                     the per-learner disk budget watchdog (C6-ISO-2)
     jail                      the Landlock/seccomp/uid jail (carried over from Crucible 5)
     attacks                   E11 attack probes (copied into a learner's code directory as ``c6attack``)
     bundle, track_a_driver    the Track A equivalence demo (E11.C12)
