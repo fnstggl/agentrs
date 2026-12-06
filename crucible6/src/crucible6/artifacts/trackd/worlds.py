@@ -30,6 +30,22 @@ VARIANTS = {
     "contact": {"species_econd": {E: 3, X: 1}, "econd_min": 3},
     "permuted": {"perm": [3, 5, 0, 4, 1, 2]},
 }
+# DEVELOPMENT variants for validating procedures end to end (E5/v4): new laws AND geometries, disjoint from the 7
+# registered VARIANTS. Never used as evidence.
+DEV_VARIANTS = {
+    "dev_shift": {"layout": {"row": 9, "x0": 6, "pile_origin": (17, 24)}},
+    "dev_act110": {"reaction": {"activation": 110, "ex_drop": 104},
+                   "layout": {"row": 7, "x0": 4, "pile_origin": (15, 22)}},
+    "dev_exo12": {"mu": [10, 8, 14, 32, 34, 20], "ex_refractory": 1,
+                  "layout": {"row": 6, "x0": 5, "pile_origin": (14, 22)}},
+    "dev_glue2": {"species_bond_aff": {E: 2, G: 2}, "ex_threshold_base": 3,
+                  "layout": {"row": 8, "x0": 3, "pile_origin": (16, 20)}},
+    "dev_perm2": {"perm": [4, 2, 5, 1, 0, 3], "ex_refractory": 3,
+                  "layout": {"row": 5, "x0": 8, "pile_origin": (14, 25)}},
+    "dev_big": {"size": (28, 36), "species_excitability": {E: 1}, "ex_threshold_base": 3,
+                "layout": {"row": 10, "x0": 9, "pile_origin": (19, 28)}},
+}
+
 # Variants that expose a LIMIT of the contract's E5 unbond test (status F.json open issue F-1): E cells are contact
 # conductors (L1) with per-cell threshold 1 (L6), so an UNBONDED line of E still carries the pulse; the unbond probe
 # then (correctly) finds the bonds non-functional although the arrangement is (excise / relocate are functional).
@@ -42,8 +58,18 @@ def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: in
                    supply_units: int = 40):
     from ...gen.handmade import tiny_config, tiny_params, tiny_state
     from ...gen.schema2 import M2Config
-    spec = dict(VARIANTS[variant] if variant in VARIANTS else LIMIT_VARIANTS[variant])
+    for table in (VARIANTS, LIMIT_VARIANTS, DEV_VARIANTS):
+        if variant in table:
+            spec = dict(table[variant])
+            break
+    else:
+        raise KeyError(variant)
     perm = list(spec.pop("perm", range(6)))          # perm[old] = new species index
+    if "size" in spec:
+        H, W = spec.pop("size")
+    layout_kw = spec.pop("layout", None)
+    rx_kw = spec.pop("reaction", {})
+    mu_old = spec.pop("mu", None)
     K = 6
     cfg = tiny_config(H=H, W=W, n_agents=n_agents, n_species=K, n_atoms=3, n_symbols=2, m2=M2Config(),
                       rad_shift=6, agent_energy_cap=energy, n_sources=0)
@@ -54,7 +80,7 @@ def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: in
             out[perm[old]] = v
         return out
     comp = p([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 0, 2], [0, 2, 0]])
-    mu = p([10, 8, 12, 30, 34, 20])
+    mu = p(mu_old if mu_old is not None else [10, 8, 12, 30, 34, 20])
     mass = p([1, 1, 2, 3, 5, 4])
     mobility = p([0, 0, 0, 0, 2, 0])
     v2 = {
@@ -72,9 +98,17 @@ def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: in
             for old, v in spec.pop(name).items():
                 vec[old] = v
             v2[name] = p(vec)
+    base_vecs = {"species_bond_aff": [3, 1, 0, 0, 0, 3], "species_excit": [3, 0, 0, 0, 0, 0],
+                 "species_inhib": [0, 3, 0, 0, 0, 0]}
+    for name, base in base_vecs.items():               # dev variants: per-species overrides {old index: value}
+        if isinstance(spec.get(name), dict):
+            vec = list(base)
+            for old, v in spec.pop(name).items():
+                vec[old] = v
+            v2[name] = p(vec)
     v2.update(spec)
-    reactions = [{"reactants": {perm[X]: 1, perm[Y]: 1}, "products": {perm[Z]: 1}, "activation": 100,
-                  "ex_drop": 95}]
+    reactions = [{"reactants": {perm[X]: 1, perm[Y]: 1}, "products": {perm[Z]: 1},
+                  "activation": int(rx_kw.get("activation", 100)), "ex_drop": int(rx_kw.get("ex_drop", 95))}]
     params = tiny_params(cfg, comp, mu=mu, mass=mass, cond=[1] * K, mobility=mobility, reactions=reactions,
                          sun=np.ones((H, W), np.int32), terrain_cond=(8, 1, 12), v2=v2)
     matter = np.zeros((H, W, K), np.int32)
@@ -89,7 +123,12 @@ def designed_world(variant: str = "base", H: int = 24, W: int = 32, n_agents: in
     agents += [{"pos": (1, 3 + 2 * j), "dir": 1, "energy": energy} for j in range(n_agents - 2)]
     state = tiny_state(cfg, matter=matter, heat=heat, agents=agents[:n_agents])
     species = {name: perm[old] for name, old in zip("EIXYZG", range(6))}
-    return cfg, params, state, {"variant": variant, "species": species, "supply": supply,
+    layout = None
+    if layout_kw is not None:
+        from .design import MachineLayout
+        layout = MachineLayout(**layout_kw)
+    return cfg, params, state, {"variant": variant, "species": species, "supply": supply, "layout": layout,
+                                "dev": variant in DEV_VARIANTS,
                                 "setup": "empty floor, supply piles of E, X, Y, G, I (40 units each) at row H-3, "
                                          "heat 64 everywhere, agents at (1,1) and (H-2,1) with energy "
                                          f"{energy}; no bonds, no marks"}

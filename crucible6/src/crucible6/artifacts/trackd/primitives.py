@@ -134,7 +134,7 @@ def _sources(w, k: int, protected) -> list:
     return [(int(y), int(x)) for y, x in zip(ys, xs)]
 
 
-def gather(w, i: int, k: int, n: int, protected=(), prefer=()):
+def gather(w, i: int, k: int, n: int, protected=(), prefer=(), zone=()):
     """GRASP species k until the agent carries at least ``n`` units (or the carry is full)."""
     cap = int(w.be.cfg.carry_cap)
     for _ in range(200):
@@ -150,7 +150,7 @@ def gather(w, i: int, k: int, n: int, protected=(), prefer=()):
         p = w.pos(i)
         src.sort(key=lambda c: (abs(c[0] - p[0]) + abs(c[1] - p[1]), c))
         cell = src[0]
-        yield from goto_face(w, i, cell)
+        yield from goto_face(w, i, cell, avoid=zone, walk_avoid=zone)
         while int(w.state["agent_carry"][i][k]) < n and int(w.state["cell_matter"][cell][k]) > 0 \
                 and int(w.state["agent_carry"][i].sum()) < cap:
             yield w.spec.a_grasp(k)
@@ -159,7 +159,7 @@ def gather(w, i: int, k: int, n: int, protected=(), prefer=()):
     raise ScriptError(f"agent {i}: gather of species {k} did not converge")
 
 
-def place_cells(w, i: int, cells_units, protected=(), prefer=()):
+def place_cells(w, i: int, cells_units, protected=(), prefer=(), zone=()):
     """Fill each target cell with the given units ({species: units}) by gathering loose matter and RELEASEing it.
     Consecutive cells needing the same single species are supplied in one trip (up to the carry capacity)."""
     cells_units = [(tuple(c), {int(k): int(u) for k, u in units.items() if int(u) > 0}) for c, units in cells_units]
@@ -179,18 +179,19 @@ def place_cells(w, i: int, cells_units, protected=(), prefer=()):
                         batch += u2[k]
                 other = sum(int(v) for kk, v in units.items() if kk != k)
                 batch = min(batch, cap - other)
-                yield from gather(w, i, k, max(need, min(batch, cap)), protected, prefer)
-            yield from goto_face(w, i, cell)
+                yield from gather(w, i, k, max(need, min(batch, cap)), protected, prefer, zone)
+            yield from goto_face(w, i, cell, avoid=zone, walk_avoid=zone)
             for _ in range(need):                         # count releases: matter may react away meanwhile
                 yield w.spec.a_release(k)
                 if not w.last_ok(i):
                     raise ScriptError(f"agent {i}: RELEASE of species {k} at {cell} failed")
 
 
-def bond_cells(w, i: int, a, b, strength: int):
-    """ATTACH the edge (a, b) until its bond has ``strength`` units (standing next to a, not on b)."""
+def bond_cells(w, i: int, a, b, strength: int, zone=()):
+    """ATTACH the edge (a, b) until its bond has ``strength`` units (standing next to a, not on b; never standing on
+    or walking through ``zone``)."""
     a, b = tuple(a), tuple(b)
-    yield from goto_face(w, i, a, avoid=(b,))
+    yield from goto_face(w, i, a, avoid=(b,) + tuple(zone), walk_avoid=zone)
     d = int(w.state["agent_dir"][i])
     rel = [r for r in range(3) if w.spec.edge_target(a, d, r) == b]
     if not rel:
@@ -215,11 +216,12 @@ def bond_slot(a, b) -> tuple[int, int, int]:
     raise ValueError((a, b))
 
 
-def build(w, i: int, cells_units, bonds, protected=(), prefer=()):
-    """Place every cell's matter, then make every bond (a, b, strength)."""
-    yield from place_cells(w, i, cells_units, protected, prefer)
+def build(w, i: int, cells_units, bonds, protected=(), prefer=(), zone=()):
+    """Place every cell's matter, then make every bond (a, b, strength). ``zone``: cells the agent never stands on
+    or walks through (E5/v4: keeps the agent's dissipated action heat off the machine)."""
+    yield from place_cells(w, i, cells_units, protected, prefer, zone)
     for a, b, s in bonds:
-        yield from bond_cells(w, i, a, b, s)
+        yield from bond_cells(w, i, a, b, s, zone)
 
 
 def chain(cells, s: int):

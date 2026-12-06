@@ -190,3 +190,48 @@ def verdict_v3(results: dict) -> dict:
             f"of {len(results)} designed variants", "assertion_failures": failed,
             "criteria_counts": {k: f"{counts[k]}/{len(results)}" for k in names},
             "per_variant": {v: {"assertions": per_a[v], "criteria": per_c[v]} for v in results}}
+
+
+# ====================================================================== E5/v4 (D6-21 test + preconditions)
+V4_MIN_EFFECT = 4
+
+
+def preconditions_v4(e: dict) -> dict:
+    """E5/v4 PRECONDITIONS (run INVALID if any fails): functional capacity present at every test checkpoint, a factual
+    effect floor, and no pre-heating of the chamber sites by the placebo field's construction."""
+    p = e["preconditions"]
+    full = lambda d: bool(d) and all(v["held"] == v["design"] and v["design"] > 0 for v in d.values())  # noqa: E731
+    return {"P1.chamber_reactants_intact_at_E3": full(p["chamber_reactants_E3"]),
+            "P1.chamber_reactants_intact_at_S0": full(p["chamber_reactants_S0"]),
+            "P2.factual_effect_floor_E3": p["factual_target_E3"] >= V4_MIN_EFFECT and p["min_effect"] == V4_MIN_EFFECT,
+            "P2.factual_effect_floor_S0": p["factual_target_S0"] >= V4_MIN_EFFECT,
+            "P3.field_did_not_preheat_chamber": p["field_heat_max"] < p["gated_activation"]}
+
+
+def assertions_v4(res: dict) -> dict:
+    e = res["E5v4"]
+    region = {tuple(c) for row in e["region"]["rows"] for c in row}
+    a = {"region.built_by_track_d": all(e["region"]["live"]) and all(bool(b) for b in e["region"]["builders"])
+         and len(e["region"]["artifact_ids"]) == 2}
+    a.update(_v3_test_assertions(e["composite"], region, "composite", ("excise", "unbond")))
+    a.update(_v3_test_assertions(e["chamber_alone"], region, "chamber", ("excise",)))
+    a.update(preconditions_v4(e))
+    return a
+
+
+def criteria_v4(res: dict) -> dict:
+    c3 = criteria_v3({"E5v3": res["E5v4"], "construction": res["construction"]})
+    return {k.replace("E5v3", "E5v4"): v for k, v in c3.items()}
+
+
+def verdict_v4(results: dict) -> dict:
+    per_a = {v: assertions_v4(r) for v, r in results.items()}
+    per_c = {v: criteria_v4(r) for v, r in results.items()}
+    failed = {v: [k for k, ok in a.items() if not ok] for v, a in per_a.items() if not all(a.values())}
+    names = sorted(next(iter(per_c.values()))) if per_c else []
+    counts = {k: sum(1 for c in per_c.values() if c[k]) for k in names}
+    overall = "INVALID" if failed else ("PASS" if all(counts[k] >= RULE_MIN for k in names) else "FAIL")
+    return {"procedure": "E5/v4", "verdict": overall, "rule": f"no structural or precondition assertion fails; every "
+            f"criterion in >= {RULE_MIN} of {len(results)} designed variants", "assertion_failures": failed,
+            "criteria_counts": {k: f"{counts[k]}/{len(results)}" for k in names},
+            "per_variant": {v: {"assertions": per_a[v], "criteria": per_c[v]} for v in results}}

@@ -37,6 +37,8 @@ class TrackDWorld:
         self.last_events = None
         self.state_edits: list[str] = []            # must stay empty after setup (evidence of "actions only")
         self.ticks = 0
+        self.watch_cells: list = []                 # optional per-tick heat monitor (E5/v4 preconditions)
+        self.watch_log: list = []                   # (tick, max heat over watch_cells)
 
     # ------------------------------------------------------------------ stepping
     def tick(self, actions) -> dict:
@@ -50,6 +52,8 @@ class TrackDWorld:
                 self.inv_failures.append({"tick": int(s1["tick"]),
                                           "failed": sorted(k for k, v in r.items() if k.endswith("_ok") and not v)})
         self.state = s1
+        if self.watch_cells:
+            self.watch_log.append((int(s1["tick"]), max(int(s1["cell_heat"][tuple(c)]) for c in self.watch_cells)))
         if self.tracker is not None:
             self.ts, recs = self.tracker.step(self.ts, s1, ev)
             self.records.extend(recs)
@@ -70,6 +74,7 @@ class TrackDWorld:
         w.records = list(self.records)
         w.actions_log, w.ok_log, w.inv_failures = [], [], []
         w.ticks = 0
+        w.watch_cells, w.watch_log = [], []
         return w
 
     def run(self, scripts: dict, max_ticks: int = 20000, idle: int = 0) -> int:

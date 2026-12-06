@@ -1,0 +1,1110 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E5v4",
+ "kind": "engineering",
+ "requirement": "The resulting construction changes downstream world behavior.",
+ "procedure": {
+  "version": "E5/v4",
+  "definition": "D6-21 + E5/v4 preconditions; crucible6/docs/status/F.json section 'E5/v4'",
+  "document_commit": "c6/f db901cb92",
+  "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+  "implementation_commit": "c6/f 5df14acb6",
+  "command": "CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v4 --kind evidence --horizon 64 --generated-reported 0,1,2 --generator G1G3 --out /workspace/crucible6-runs/acceptance/E5v4/20261206T071316Z-db901cb92/e5v4_evidence.json",
+  "evaluator": "crucible6.artifacts.trackd.evaluate.verdict_v4",
+  "parameters": {
+   "K": 10,
+   "margin": 2,
+   "d_max": 2,
+   "horizon": 64,
+   "outcome": "target_reactions",
+   "min_effect": 4
+  }
+ },
+ "verdict": "PASS",
+ "run_valid": true,
+ "assertions_and_preconditions": [
+  {
+   "id": "P1.chamber_reactants_intact_at_E3",
+   "held_in": "7/7"
+  },
+  {
+   "id": "P1.chamber_reactants_intact_at_S0",
+   "held_in": "7/7"
+  },
+  {
+   "id": "P2.factual_effect_floor_E3",
+   "held_in": "7/7"
+  },
+  {
+   "id": "P2.factual_effect_floor_S0",
+   "held_in": "7/7"
+  },
+  {
+   "id": "P3.field_did_not_preheat_chamber",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.K_exact",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_bonds_matched",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_disjoint",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_in_inert_field",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_in_neighbourhood",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_nontrivial",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.placebo_size_equal",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.positive_controls_inside_test",
+   "held_in": "7/7"
+  },
+  {
+   "id": "chamber.registered_parameters",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.K_exact",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_bonds_matched",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_disjoint",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_in_inert_field",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_in_neighbourhood",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_nontrivial",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.placebo_size_equal",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.positive_controls_inside_test",
+   "held_in": "7/7"
+  },
+  {
+   "id": "composite.registered_parameters",
+   "held_in": "7/7"
+  },
+  {
+   "id": "region.built_by_track_d",
+   "held_in": "7/7"
+  }
+ ],
+ "criteria": [
+  {
+   "id": "E5v4.1",
+   "description": "composite under EXCISE functional by D6-21: effect > max of its 10 placebo effects (excise) + 2",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.2",
+   "description": "composite under UNBOND functional by D6-21 (bond-functional): effect > max of its 10 placebo effects (unbond) + 2",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.3",
+   "description": "composite positive control (EXCISE of the wire part) exceeds the composite's excise placebo bound",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.4",
+   "description": "chamber alone at its completion under EXCISE functional by D6-21 against its own 10 placebos",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.5",
+   "description": "chamber positive control (EXCISE of the chamber's second cell) exceeds the chamber's placebo bound",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.6",
+   "description": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5v4.7",
+   "description": "zero invariant failures in every branch (test, placebos, positive controls, diagnostics, reported), factual, idle, construction; a missing invariant record fails",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  }
+ ],
+ "pass_rule": "E5 PASSES under E5/v4 iff no structural or precondition assertion fails in any variant AND every criterion E5v4.1-E5v4.7 holds in >= 6 of the 7 registered designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+ "placebo_effect_distributions_and_preconditions": {
+  "base": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "contact": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "excitability": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "permuted": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "0": {
+      "design": 12,
+      "held": 12
+     },
+     "4": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "0": {
+      "design": 12,
+      "held": 12
+     },
+     "4": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "refractory1": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "refractory3": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 88,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 905
+  },
+  "threshold3": {
+   "preconditions": {
+    "chamber_reactants_E3": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "chamber_reactants_S0": {
+     "2": {
+      "design": 12,
+      "held": 12
+     },
+     "3": {
+      "design": 12,
+      "held": 12
+     }
+    },
+    "factual_target_E3": 12,
+    "factual_target_S0": 12,
+    "chamber_site_heat": {
+     "setup": [
+      64,
+      64
+     ],
+     "field_max": 65,
+     "fill_max": 89,
+     "max_until_S0": 93,
+     "gated_activation": 100
+    }
+   },
+   "composite_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       0
+      ],
+      "effect": 12,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "composite_unbond": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": []
+   },
+   "chamber_excise": {
+    "test_totals": [
+     12,
+     0
+    ],
+    "test_effect": 12,
+    "placebo_effects": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "placebo_max": 0,
+    "bound": 2,
+    "functional": true,
+    "positive_controls": [
+     {
+      "totals": [
+       12,
+       6
+      ],
+      "effect": 6,
+      "exceeds_bound": true
+     }
+    ]
+   },
+   "idle_target_reactions": 0,
+   "construction_ticks": 937
+  }
+ },
+ "generated_worlds": {
+  "label": "staged G1G3 generator, pre-L17 (gen.m2gen.g1_effective_view + G3-gated admission)",
+  "status": "REPORTED, non-gating",
+  "seeds": {
+   "generated:0": {
+    "result": "no design",
+    "detail": "no wire + chamber machine found (tried {'wire': 40, 'chamber': 0, 'inert': 0})"
+   },
+   "generated:1": {
+    "result": "no design",
+    "detail": "no wire + chamber machine found (tried {'wire': 48, 'chamber': 0, 'inert': 0})"
+   },
+   "generated:2": {
+    "result": "no design",
+    "detail": "no wire + chamber machine found (tried {'wire': 0, 'chamber': 0, 'inert': 0})"
+   }
+  },
+  "summary": "0 of 3 seeds admit an E5/v4 design (as predicted by the dev validation: 0/9)"
+ },
+ "code": {
+  "commit": "db901cb92fa500db2f7a9c835d4b36dafca8d3a2",
+  "src_dirty": false,
+  "note": "crucible6/src and crucible6/tests at this commit are byte-identical to the pinned implementation 5df14acb6",
+  "simulator_sha256_v2": {
+   "config.py": "b9b3ab01c4770527564e1bd0496d8f487fd03ab03f8e0d3584661abe72ec6cd1",
+   "gen/handmade.py": "763ffbfa01ab7289172a74a57d18a2e03fa6c32f4122903b6a3fae27ba4dd1d6",
+   "gen/schema2.py": "4ea603e86961b8b6fba7f71ee7db99e50ef9b2af2ce85d9b493c3bd113577995",
+   "ref/conditions.py": "61e66ecfca04ec7fd6f9d369e23d2ca260681a2cc8f4531862258b06b69c32aa",
+   "ref/invariants.py": "952a94d5c165c7581a6e9de00173d618b5528e661501699a3257ca0a5e37640e",
+   "ref/step.py": "fd1a0772f4c0eb9272913a36fb27569ad93dc5e1bfdc28af9dfae8bcc601b574",
+   "ref/step2.py": "9211ef7ab3086dba6259dcc33604ec6becfae28080df10017c3376dad8444d2a",
+   "schema.py": "726d93f06da8cc45b531c940cdd56922c057313021a20108e440819e9c9d4563"
+  }
+ },
+ "dependency_versions": {
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39",
+  "python": "3.12.16"
+ },
+ "hardware": "CPUs 96-103 (taskset), no GPU",
+ "started_at": "2026-12-06T07:13:16Z",
+ "finished_at": "2026-12-06T07:15:01Z",
+ "wall_s": 104.2,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E5v4/20261206T071316Z-db901cb92",
+  "files_sha256": {
+   "COMMAND.txt": "99134da9237f00197b251ad841f1a484fbe5fba8b555192408af147c84706699",
+   "PROVENANCE.txt": "1a67c743634fb69192afd80909bba87d73445055f5ca341c670e93fe65caf03a",
+   "run.log": "8762d707220f4a0a3a2b2e1d1128d82eac87fe8c2bc39829ed5e4af1ffa278ec",
+   "e5v4_evidence.json": "3a22b51fe97f808efcb9e509a498dd7ddd80d6ad5d7c17650ae4eae4a503f49c",
+   "verdicts.json": "82f442358369a18553f8f83b177a9f1f19fdc91ae882a138a32fb46aba1464a8",
+   "registered_F.json": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+   "environment.txt": "a9886c8771c06a903370b16d5113f66e93c47103336c03cf9643f905e708d786",
+   "hardware.txt": "ae581eb11c7d62bf239be4d0623b8e37cb3d294bc18c48c4b53db7dfd159f631"
+  }
+ },
+ "scope": "Track D (scripted controller with privileged knowledge), 7 designed v2 worlds, reference backend; NOT blind (the variants passed E5/v1 and were seen under E5/v2-v3; parameters set after E5/v2 data, recorded at registration); one construction across variants (F-6); engineering capability only, never evidence of learned invention; no generated world admitted a construction under the E5/v4 material rules.",
+ "proposed_status": "E5 PASSED under E5/v4 (valid run, 7/7 on every criterion, no assertion failed), pending independent review, with the scope limits above"
+}
