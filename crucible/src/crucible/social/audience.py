@@ -140,6 +140,34 @@ def item_col(world, name: str) -> np.ndarray:
     return columns.col(world, ITEMS, name)[:n_items(world)]
 
 
+#: what the content catalogue owns about a distributed item (`content.content`); the audience module keeps a copy only
+#: for items without a catalogue record (the crowd stand-in's scale path)
+CATALOGUE_FIELDS = ("ref", "kind", "platform", "creator", "title", "tags", "published_at")
+
+
+def info(world, item) -> dict | None:
+    """An item's facts: the audience module's own attributes (content_id, creator code, duration, terms, words,
+    removed) and, for a catalogue item, its catalogue record's metadata (ref, kind, platform, creator, title, tags,
+    published_at) read from `content.content` - the one owner (D-21 content_artifact migration; no copy here)."""
+    rec = world.state.get("aud_item_info", str(int(item)))
+    if rec is None:
+        return None
+    cid = rec.get("content_id")
+    if cid is not None and "title" not in rec:
+        c = world.state.tables["content"][cid]
+        rec = {**rec, "ref": c["ref"], "kind": c["kind"], "platform": c["platform"], "creator": c["creator"],
+               "title": c["title"], "tags": list(c["tags"]), "published_at": int(c["published_at"])}
+    return dict(rec)
+
+
+def items_of(world, principal: str) -> list[int]:
+    """Item ids of a creator (from the per-item creator codes)."""
+    code = creator_code(world, principal)
+    if code is None:
+        return []
+    return [int(i) for i in np.flatnonzero(item_col(world, "creator") == int(code))]
+
+
 def creator_col(world, name: str) -> np.ndarray:
     return columns.col(world, CREATORS, name)[:int(world.state.meta.get("aud.n_creators", 0))]
 
@@ -206,7 +234,7 @@ def index_item(ctx: Ctx, ref: str, kind: str, platform: str, creator: str, title
                           "creator_code": code, "title": title, "tags": tags, "duration_s": duration_s,
                           "content_id": content_id, "terms": terms, "words": int(words),
                           "emb": [round(float(x), 6) for x in emb], "legib": round(float(legib), 6), "rep": rep},
-             vis="public")
+             vis="internal")         # the platform's representation of the item (emb, terms) is never observable
     return item
 
 
@@ -215,7 +243,7 @@ def reindex_item(ctx: Ctx, item: int, ref: str, *, title: str | None = None, tag
     """A new version of a distributed item (content.update): its representation, terms, words, legibility and
     duration are recomputed from the new bytes, so distribution and choice follow what the item is now."""
     mod = _mod(ctx.world)
-    rec = ctx.state.get("aud_item_info", str(int(item)))
+    rec = info(ctx.world, item)
     if rec is None:
         raise NotFound(f"no item {item}")
     a = artifacts.info(ctx.world, ref)
@@ -228,11 +256,11 @@ def reindex_item(ctx: Ctx, item: int, ref: str, *, title: str | None = None, tag
     ctx.emit("aud.item_updated", {"item": int(item), "ref": ref, "title": title, "tags": tags,
                                   "duration_s": float(duration_s), "terms": terms, "words": int(words),
                                   "emb": [round(float(x), 6) for x in emb], "legib": round(float(legib), 6),
-                                  "rep": rep}, vis="public")
+                                  "rep": rep}, vis="internal")
 
 
 def remove_item(ctx: Ctx, item: int) -> None:
-    rec = ctx.state.get("aud_item_info", str(int(item)))
+    rec = info(ctx.world, item)
     if rec is None:
         raise NotFound(f"no item {item}")
     if rec["removed"]:
@@ -377,7 +405,7 @@ def audience(world, item: int, *, principal: str | None = None) -> dict:
     """Audience of one item. Exact for the evaluator (principal None); for the item's creator the delayed, noisy
     published analytics; for anyone else the public (delayed, noisy) view count only."""
     item = int(item)
-    rec = world.state.get("aud_item_info", str(item))
+    rec = info(world, item)
     if rec is None:
         raise NotFound(f"no item {item}")
     if principal is None:
@@ -410,10 +438,34 @@ def viewers_of(world, item: int) -> np.ndarray:
     return idset.members(world.state, idset.key("vw", int(item)))
 
 
+def graph_follows(world) -> bool:
+    """True when the follow relation of this world is the social graph (module `social`, edges social.cols:follow)
+    and the audience module keeps no follower sets of its own: every world of the one population with the social
+    network (D-21 relationship migration, wave 3b). Only the crowd stand-in's worlds keep the follower bitsets
+    (`fo:<creator>`) and the `followers` count here."""
+    m = world.modules.get("aud")
+    return bool(getattr(m, "graph_follows", False))
+
+
+def _creator_node(world, code: int) -> int | None:
+    from . import nodes
+    rec = world.state.tables.get("aud_creator_info", {}).get(str(int(code)))
+    return None if rec is None else nodes.node_of(world, rec["principal"])
+
+
 def followers(world, creator: str | int) -> np.ndarray:
+    """Population rows that follow the creator (sorted). In worlds of the one population they are read from the
+    social graph (the one follow relation); in crowd worlds from the audience module's follower sets."""
     code = creator if isinstance(creator, (int, np.integer)) else creator_code(world, creator)
     if code is None:
         return np.zeros(0, dtype=np.int64)
+    if graph_follows(world):
+        from . import graph, nodes
+        node = _creator_node(world, int(code))
+        if node is None:
+            return np.zeros(0, dtype=np.int64)
+        f = graph.followers(world, node)
+        return f[f < nodes.OFFSET].astype(np.int64)
     return idset.members(world.state, idset.key("fo", int(code)))
 
 
@@ -422,6 +474,14 @@ def is_follower(world, codes: np.ndarray, viewers: np.ndarray) -> np.ndarray:
     codes = np.asarray(codes, np.int64)
     viewers = np.asarray(viewers, np.int64)
     out = np.zeros(codes.shape, dtype=bool)
+    if graph_follows(world):
+        from . import graph
+        cn = np.array([-1 if c < 0 else (_creator_node(world, int(c)) or -1) for c in codes.reshape(-1)],
+                      np.int64).reshape(codes.shape)
+        ok = cn >= 0
+        if ok.any():
+            out[ok] = graph.is_following(world, viewers[ok], cn[ok])
+        return out
     for c in np.unique(codes):
         if c < 0:
             continue
@@ -501,7 +561,14 @@ class Audience(Module):
             self.cfg["dim"] = int(columns.col(world, POP, "interests").shape[1])
         columns.declare(world, POP, n, _POP_COLS)
         columns.declare(world, ITEMS, int(self.cfg["max_items"]), _item_cols(int(self.cfg["dim"])))
-        columns.declare(world, CREATORS, int(self.cfg["max_creators"]), _CREATOR_COLS)
+        # D-21 relationship migration: with the one population and the social network the follow relation is the
+        # social graph (follows decided in the consumption engine are written there, recsys.features reads them
+        # there); the audience module keeps no follower sets or follower counts of its own - only counts of the
+        # follow DECISIONS made after consuming an item (analytics: subscribers per item and creator)
+        names = {m["name"] for m in world.spec.modules}
+        self.graph_follows = "social" in names and "pop" in names
+        ccols = {k: v for k, v in _CREATOR_COLS.items() if not (self.graph_follows and k == "followers")}
+        columns.declare(world, CREATORS, int(self.cfg["max_creators"]), ccols)
         st = world.state
         st.declare_table("aud_item_info", index=("creator", "platform"))
         st.declare_table("aud_creator_info", index=("principal",))
@@ -572,11 +639,13 @@ class Audience(Module):
         i = p["item"]
         if i != n_items(self.world):
             raise InvariantViolation(f"aud.item {i} out of order")
-        st.insert("aud_item_info", str(i), {"ref": p["ref"], "kind": p["kind"], "platform": p["platform"],
-                                            "creator": p["creator"], "creator_code": p["creator_code"],
-                                            "title": p["title"], "tags": p["tags"], "duration_s": p["duration_s"],
-                                            "content_id": p["content_id"], "terms": p["terms"], "words": p["words"],
-                                            "published_at": ev.t, "removed": False})
+        own = {"creator_code": p["creator_code"], "duration_s": p["duration_s"], "content_id": p["content_id"],
+               "terms": p["terms"], "words": p["words"], "removed": False}
+        if p["content_id"] is None or not st.has("content", p["content_id"]):
+            # no catalogue record (the crowd stand-in's scale path): this is the only record of the item's metadata
+            own.update({"ref": p["ref"], "kind": p["kind"], "platform": p["platform"], "creator": p["creator"],
+                        "title": p["title"], "tags": p["tags"], "published_at": ev.t})
+        st.insert("aud_item_info", str(i), own)
         r = np.array([i])
         for c, v in (("creator", p["creator_code"]), ("platform", self.platform_code(p["platform"])),
                      ("kind", KINDS.index(p["kind"])), ("duration_s", p["duration_s"]), ("published_at", ev.t)):
@@ -591,8 +660,11 @@ class Audience(Module):
         p = ev.payload
         st = self.world.state
         i = int(p["item"])
-        st.patch("aud_item_info", str(i), ref=p["ref"], title=p["title"], tags=p["tags"], duration_s=p["duration_s"],
-                 terms=p["terms"], words=p["words"])
+        if "title" in st.tables["aud_item_info"][str(i)]:          # an item without a catalogue record
+            st.patch("aud_item_info", str(i), ref=p["ref"], title=p["title"], tags=p["tags"],
+                     duration_s=p["duration_s"], terms=p["terms"], words=p["words"])
+        else:                                                        # the catalogue holds ref, title and tags
+            st.patch("aud_item_info", str(i), duration_s=p["duration_s"], terms=p["terms"], words=p["words"])
         r = np.array([i])
         st.array_rows_mut(f"{ITEMS}.emb", r)[i] = np.asarray(p["emb"], dtype=np.float16)
         st.array_rows_mut(f"{ITEMS}.legib", r)[i] = float(p.get("legib", 1.0))
@@ -707,6 +779,13 @@ class Audience(Module):
             if rf.size:
                 g = v[rf]
                 first_in = np.r_[True, g[1:] != g[:-1]]
+                if self.graph_follows:
+                    # the engine decides follows only for viewers who do not follow the creator (read from the
+                    # social graph), so each first (creator, viewer) row of the batch is one new follow edge;
+                    # the edge itself is the social graph's (graph.follow_batch), never kept here
+                    _, fi = np.unique(g, return_index=True)
+                    new_follow[rf[fi]] = True
+                    continue
                 newm = idset.add(st, idset.key("fo", c), g[first_in], npop)
                 new_follow[rf[first_in][newm]] = True
                 new_followers[j] = int(newm.sum())
@@ -741,8 +820,9 @@ class Audience(Module):
         add_creators("watch_s", np.where(self_row, 0.0, ws), np.float64)
         arr = st.array_rows_mut(f"{CREATORS}.viewers", ucre)
         arr[ucre] += new_cviewers
-        arr = st.array_rows_mut(f"{CREATORS}.followers", ucre)
-        arr[ucre] += new_followers
+        if not self.graph_follows:
+            arr = st.array_rows_mut(f"{CREATORS}.followers", ucre)
+            arr[ucre] += new_followers
         self._record_batch(ev, "consume")
 
     # ------------------------------------------------------------------ analytics publication (delayed, noisy)
@@ -780,13 +860,13 @@ class Audience(Module):
 
     # ------------------------------------------------------------------ tools
     def _item_rec(self, ctx, item):
-        rec = ctx.state.get("aud_item_info", str(int(item)))
+        rec = info(ctx.world, item)
         if rec is None or int(item) >= n_items(ctx.world):
             raise NotFound(f"no item {item}")
         return rec
 
     def public_item(self, world, item: int) -> dict:
-        rec = world.state.get("aud_item_info", str(int(item)))
+        rec = info(world, item)
         return {"item": int(item), "title": rec["title"], "creator": rec["creator"], "platform": rec["platform"],
                 "kind": rec["kind"], "ref": rec["ref"], "duration_s": rec["duration_s"], "tags": list(rec["tags"]),
                 "published_at": rec["published_at"], "removed": rec["removed"], "views": _pub(world, int(item), "views")}
@@ -817,7 +897,7 @@ class Audience(Module):
         item analytics)."""
         mine = []
         for p in sorted(ctx.world.principals_of(ctx.actor)):
-            mine += [int(r) for r in ctx.state.find_ids("aud_item_info", "creator", p)]
+            mine += items_of(ctx.world, p)
         mine.sort()
         page = mine[offset:offset + limit]
         return {"total": len(mine), "items": [dict(self.public_item(ctx.world, i),
@@ -828,6 +908,11 @@ class Audience(Module):
     def check_invariants(self, world):
         errs = []
         ni = n_items(world)
+        copies = [k for k, r in world.state.tables.get("aud_item_info", {}).items()
+                  if r.get("content_id") is not None and world.state.has("content", r["content_id"])
+                  and any(f in r for f in CATALOGUE_FIELDS)]
+        if copies:
+            errs.append(f"aud: {len(copies)} catalogue items keep a copy of the catalogue's metadata (e.g. {copies[0]})")
         if ni == 0:
             return errs
         st = world.state
@@ -858,9 +943,16 @@ class Audience(Module):
 
 
 # ---------------------------------------------------------------------------------------------------- recount
+def history(world) -> list:
+    """Every event of the world since creation: the in-memory log when it holds the whole history, else the durable
+    store (a restored or long world keeps only a window in memory). Raises ProtocolError when part of the history is
+    neither in memory nor in a store - the accounting cannot be verified then (never a false mismatch)."""
+    return world.log if world.log_base == 0 else world.events_range(0)
+
+
 def decision_events(world, events=None) -> list:
-    """The aud.impressed / aud.consumed events of a world's log (in-memory window, or a given event list)."""
-    evs = world.log if events is None else events
+    """The aud.impressed / aud.consumed events of the world's whole history (`history`), or of a given event list."""
+    evs = history(world) if events is None else events
     out = []
     for e in evs:
         d = e if isinstance(e, dict) else e.to_dict()
@@ -875,6 +967,8 @@ def recount(world, events=None, *, check_members: bool = True) -> dict:
     st = world.state
     ni = n_items(world)
     npop = n_people(world)
+    if events is None:
+        events = history(world)
     evs = decision_events(world, events)
     imp_keys, imp_ord, con = [], [], []
     for d in evs:
@@ -930,10 +1024,16 @@ def recount(world, events=None, *, check_members: bool = True) -> dict:
         first_cv_pos = fci[np.searchsorted(ucv, cv[fvi])]
         ret = first_cv_pos < fvi
         np.add.at(rc["returning_viewers"], uvk[ret] // npop, 1)
-        # subscribers: first follow decision of (creator, viewer)
+        # subscribers: first follow decision of (creator, viewer) - over the whole history where the audience module
+        # keeps follower sets (crowd worlds); per decision batch where the follow relation is the social graph (the
+        # engine decides a follow only for a viewer who does not follow the creator there, so each batch's first
+        # (creator, viewer) row is one new edge)
         fol = (~self_row & ((fl & F_FOLLOWED) > 0))[gorder]
         fk = cre[it[gorder]][fol] * npop + v[gorder][fol]
-        _, ffi = np.unique(fk, return_index=True)
+        if graph_follows(world):
+            _, ffi = np.unique(np.stack([seqs[gorder][fol], fk]), axis=1, return_index=True)
+        else:
+            _, ffi = np.unique(fk, return_index=True)
         np.add.at(rc["subscribers"], it[gorder][fol][ffi], 1)
         viewers_by_item = uvk
     else:

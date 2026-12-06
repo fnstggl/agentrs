@@ -35,7 +35,7 @@ MIMES = {
     "text": ("text/plain", "text/markdown"),
     "html": ("text/html",),
     "image": ("image/png", "image/jpeg", "image/gif", "image/webp"),
-    "audio": ("audio/wav", "audio/x-wav", "audio/wave"),
+    "audio": ("audio/wav", "audio/x-wav", "audio/wave", "audio/ogg"),
     "video": ("video/mp4", "video/quicktime", "video/webm"),
     "app": ("application/vnd.crucible.app+json",),
     "page": ("text/html",),
@@ -161,21 +161,20 @@ def image_info(data: bytes) -> dict:
         fmt = "webp"
     else:
         raise FormatError("not a PNG, JPEG, GIF or WebP image")
+    # every pixel is decoded (a truncated or corrupt file fails), in the jail: participant bytes never reach a native
+    # decoder inside the world process (crucible.sandbox.isolation.decode_image; Gate W.1 / SP-16b)
+    from ..sandbox import isolation
     try:
-        from PIL import Image
-        Image.MAX_IMAGE_PIXELS = MAX_PIXELS
-        with Image.open(io.BytesIO(data)) as im:
-            w, h = im.size
-            if w * h > MAX_PIXELS:
-                raise FormatError(f"image of {w}x{h} pixels exceeds {MAX_PIXELS}")
-            im.load()               # decodes every pixel: a truncated or corrupt file fails here
-            mode = im.mode
-            frames = getattr(im, "n_frames", 1)
-    except FormatError:
-        raise
-    except Exception as e:  # noqa: BLE001 - Pillow raises many types for bad data
-        raise FormatError(f"image does not decode: {type(e).__name__}: {e}") from None
-    return {"image_format": fmt, "width": int(w), "height": int(h), "mode": mode, "frames": int(frames)}
+        meta = isolation.decode_image(bytes(data), max_pixels=MAX_PIXELS)
+    except isolation.JailUnavailable as e:
+        raise FormatError(f"untrusted images cannot be decoded here: {e}") from None
+    if not meta.get("ok"):
+        err = str(meta.get("error", ""))
+        if "pixel limit" in err or "DecompressionBomb" in err:
+            raise FormatError(f"image exceeds {MAX_PIXELS} pixels: {err[:160]}")
+        raise FormatError(f"image does not decode: {err[:200]}")
+    w, h = (int(x) for x in meta["size"])
+    return {"image_format": fmt, "width": w, "height": h, "mode": meta["source_mode"], "frames": int(meta["frames"])}
 
 
 def wav_info(data: bytes) -> dict:
@@ -191,6 +190,26 @@ def wav_info(data: bytes) -> dict:
         raise FormatError("WAV has no audio")
     return {"audio_format": "wav", "sample_rate": int(sr), "channels": int(ch), "sample_bits": 8 * int(sw),
             "frames": int(got), "duration_s": round(got / sr, 3)}
+
+
+def ogg_info(data: bytes) -> dict:
+    """An Ogg (Opus or Vorbis) audio file: probed by FFmpeg's ffprobe in the media-tool jail (participant bytes are
+    never parsed by a native decoder in the world process)."""
+    if data[:4] != b"OggS":
+        raise FormatError("not an Ogg file")
+    from ..semantic import media as MD
+    try:
+        info = MD.probe(data)
+    except MD.MediaError as e:
+        raise FormatError(f"bad Ogg audio: {e}") from None
+    a = next((x for x in info.get("streams", []) if x.get("type") == "audio"), None)
+    if a is None or any(x.get("type") == "video" for x in info.get("streams", [])):
+        raise FormatError("an Ogg audio file needs exactly an audio stream")
+    dur = float(a.get("duration_s") or info.get("duration_s") or 0.0)
+    if not dur > 0:
+        raise FormatError("Ogg audio has no duration")
+    return {"audio_format": "ogg", "codec": a.get("codec"), "sample_rate": int(a.get("sample_rate") or 0),
+            "channels": int(a.get("channels") or 0), "duration_s": round(dur, 3)}
 
 
 def _mp4_boxes(data: bytes, start: int, end: int):
@@ -300,7 +319,7 @@ def inspect(data: bytes, fmt: str, mime: str) -> dict:
     elif fmt == "image":
         out.update(image_info(data))
     elif fmt == "audio":
-        out.update(wav_info(data))
+        out.update(ogg_info(data) if mime == "audio/ogg" else wav_info(data))
     elif fmt == "video":
         out.update(webm_info(data) if mime == "video/webm" else mp4_info(data))
     elif fmt == "document":

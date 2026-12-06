@@ -51,6 +51,9 @@ def test_the_known_duplicates_are_exactly_the_reviewed_allow_list(registry_audit
           "listing", "content_artifact"}
     assert a6 <= set(P.OWNERS)
     assert {"relationship", "community"} <= kinds          # not migrated on any branch yet (C+A, B+C)
+    # content metadata (aud.aud_item_info) was migrated by workstream C in wave 3b: aud reads catalogue metadata
+    # from content.content, so it is an extension, no longer a duplicate
+    assert facts.REVIEWED["aud.aud_item_info"]["role"] == "extension"
     assert sum(1 for k in facts.KNOWN_DUPLICATES if facts.REVIEWED[k]["kind"] == "population") >= 8
 
 

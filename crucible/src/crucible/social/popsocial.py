@@ -8,7 +8,10 @@ competes for their attention and time with reading, browsing, searching and the 
   experienced value is highest, with noise), read its recent posts through the consumption engine (exposure,
   reading time, views: ordinary audience accounting), and may post on its subject, reply to what they read, report
   unreadable posts to its moderators, or leave when taking part stopped paying off (the membership's experienced
-  value). Owners and moderators act on reports. Non-members and explorers look through the directory: a community
+  value). The author of a post that gets a reply is notified and comes back to its communities about half an hour
+  later. Owners and moderators act on reports, ask active contributors to moderate a growing community, propose
+  pruning long-inactive members or handing decisions to member votes; members vote on open proposals by what
+  taking part is worth to them (`_govern`). Non-members and explorers look through the directory: a community
   fits by the similarity of its subject to one's interests (shared space), its recent activity and how many of
   one's contacts take part; one may join it. Someone who finds nothing that fits may found a community whose
   subject is what they have been reading (the most frequent words of the titles of their recent views) - subjects
@@ -19,16 +22,23 @@ competes for their attention and time with reading, browsing, searching and the 
   (`prod.access`, then reading the delivered document: its value is the document's fit to the buyer's interests and
   its legibility, from the bytes), and rate it (`prod.rate`) - which later visitors read. Everything goes through
   the commerce tools as the member's own principal; no bonus anywhere.
-* `social.create` - write a piece about what one cares about (the nearest corpus topic to one's interests, with
-  personal variation) in one's own words (`population.writing`, from real news text; skill shapes length and
-  coherence), store it as one's artifact and publish it on the text platform that suits its length (`posts` for
-  short pieces, `blog` for articles). Its utility is what the creator observes: the platform's published,
-  delayed and noisy analytics of its earlier pieces (views gained since it last looked) against the time the
-  writing took - so the creators whose pieces find an audience keep creating and the others stop (habit learning
-  in the population's tick). No piece carries a quality, relevance or virality figure.
+* `social.create` - make something for an audience on every platform (`social.popcreate`): a text post, a status
+  update, an article (sent as an issue of one's newsletter once one has followers), an image card, a narrated audio
+  piece, a narrated short or long slide video (`social.popmedia`, recorded rendering), an answer or a question on the
+  knowledge and developer platforms, or a recommendation of a service that works for one's own work (naming its
+  address). The medium is chosen by taste and ability plus what one's earlier pieces of each medium earned (the
+  platforms' delayed, noisy analytics), so creators move to where they find an audience. No piece carries a quality,
+  relevance or virality figure.
+* `social.inbox` - messages (`social.popinbox`): read one's conversations, open linked items, answer, recommend what
+  one liked to the contact it suits best; review paid creator memberships. After every feed session viewers may
+  subscribe to newsletters, join creator memberships, vote and accept answers on the Q&A platforms, unsubscribe
+  from newsletters that stopped paying off, and look into a service for their own work they read about (a `shop`
+  session of `economy.work`).
 
-Decision provenance: the decision to write and the choice of topic and platform are recorded (`pop_social.created`
-batch through `population.record_decisions`, model `pop-create@1`).
+Decision provenance: every decision is recorded through `population.record_decisions` (`pop_social.created`, model
+`pop-create@2`; `pop_social.inbox`, `pop-inbox@1`; `pop_social.followup`, `pop-followup@1`; communities
+`pop-community@1`; product discovery `pop-shop@1`). Config keys `platforms`, `minutes` and `topic_noise` are kept for
+compatibility (the media table of `social.popcreate` sets platforms and effort per medium).
 
 Fidelity: plausible, unvalidated (FIDELITY_REGISTER: population creator model).
 """
@@ -40,18 +50,19 @@ import numpy as np
 
 from ..core.errors import CrucibleError, ProtocolError
 from ..core.kernel import Ctx, Module, register_module
-from ..substrate import artifacts, attention, columns, ids
+from ..substrate import artifacts, columns, ids
 from .. import population
 from ..population import semantics, writing
 from . import audience as AUD
 from . import content as C
 
-CREATE_MODEL = {"model_id": "pop-create", "model_version": "1", "fidelity_id": "population-creator-model"}
+from .popcreate import CREATE_MODEL  # noqa: E402,F401  (pop-create@2: the creation of every medium)
 COMMUNITY_MODEL = {"model_id": "pop-community", "model_version": "1", "fidelity_id": "population-community-model"}
 SHOP_MODEL = {"model_id": "pop-shop", "model_version": "1", "fidelity_id": "population-product-discovery-model"}
 DEFAULTS = {"prior": -1.2, "platforms": {"short": "posts", "long": "blog"}, "minutes": [10.0, 45.0],
             "topic_noise": 0.08, "community_prior": -0.2, "explore": 0.15, "found_threshold": 0.32,
-            "found_prob": 0.04, "leave_value": -0.04, "creator_share": 1.0}
+            "found_prob": 0.10, "leave_value": -0.04, "creator_share": 1.0, "inbox_prior": -0.6,
+            "newsletter_followers": 5, "tier_followers": 15}
 _STOP = frozenset("""the a an and or of to in on for with at by from is are was were be been it its this that as
 after over about into new how why what who says said will would could more most than his her their they you your
 our we he she not but have has had up out off one two first last year years day week according monday tuesday
@@ -76,88 +87,38 @@ class PopSocial(Module):
 
     def install(self, world):
         n = columns.rows(world, "pop")
-        columns.declare(world, "pop", n, {"soc_items": ("int32", (), 0), "soc_seen_views": ("int64", (), 0),
-                                          "soc_last_item": ("int32", (), -1)})
+        import functools
+        from . import popcreate, popinbox
+        from .platforms import PLATFORMS
+        names = {m["name"] for m in world.spec.modules}
+        cols = {"soc_items": ("int32", (), 0), "soc_seen_views": ("int64", (), 0), "soc_last_item": ("int32", (), -1)}
+        if int(popcreate.available(world).sum()) > 1:      # a choice of media to learn about (not the 1-platform
+            cols.update(popcreate.columns_spec())           # internet profile: 10M rows stay lean)
+        if "msg" in names or "letters" in names or "kb" in names or "dev" in names:
+            # messaging, newsletters, and the followups recorded after Q&A sessions (votes, accepts, answers)
+            cols.update(popinbox.columns_spec())
+        if "products" in names:
+            # what the individual bought of products it discovered on the social internet (launch posts): this
+            # package's own columns - the population's n_purchases / spent_cents belong to crucible.population and
+            # are written by its own web shopping only (column ownership: another package may not write them)
+            cols.update({"soc_purchases": ("int32", (), 0), "soc_spent_cents": ("int64", (), 0)})
+        columns.declare(world, "pop", n, cols)
         population.register_activity(world, "social.create", self.act_create, owner="pop_social",
                                      prior=float(self.cfg["prior"]), goals=(3, 5))
-        if any(m["name"] == "launch" for m in world.spec.modules):
-            world.hooks.setdefault("feed.after_session", {})["launch"] = self.after_launch
+        if "msg" in names:
+            population.register_activity(world, "social.inbox", self.act_inbox, owner="pop_social",
+                                         prior=float(self.cfg["inbox_prior"]), goals=(3,))
+        # what viewers do next with what they saw, on every platform (subscriptions, memberships, Q&A votes;
+        # product discovery on launch)
+        hooks = world.hooks.setdefault("feed.after_session", {})
+        for plat in PLATFORMS:
+            hooks[plat] = functools.partial(self.followup, platform=plat)
         if "community" in world.modules or any(m["name"] == "community" for m in world.spec.modules):
             population.register_activity(world, "social.community", self.act_community, owner="pop_social",
                                          prior=float(self.cfg["community_prior"]), goals=(3, 1))
 
-    # ------------------------------------------------------------------ the activity
-    def _views_seen(self, world, i: int) -> int:
-        """Views of the individual's items as the platforms publish them to their creator (delayed, noisy)."""
-        p = ids.pid(i)
-        tot = 0
-        for r in world.state.find_ids("aud_item_info", "creator", p):
-            tot += int(AUD.audience(world, int(r), principal=p)["views"])
-        return tot
-
-    def act_create(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
-        w = ctx.world
-        idx = np.asarray(idx, np.int64)
-        n = idx.size
-        rng = ctx.rng("pop_social.create")
-        coords = population.interest_coords(w, idx)
-        T = len(semantics.topic_names())
-        tc = semantics.topic_coords(coords.shape[1])
-        noise = float(self.cfg["topic_noise"])
-        topic = np.argmax(coords @ tc.T + rng.gumbel(size=(n, T)) * noise, axis=1)
-        skill = columns.col(w, "pop", "skills")[idx, 1].astype(np.float64)
-        left = columns.col(w, "pop", "attention_left_min")[idx].astype(np.float64)
-        lo, hi = (float(x) for x in self.cfg["minutes"])
-        minutes = np.minimum(left, lo + (hi - lo) * rng.random(n) * (0.5 + skill))
-        long_piece = rng.random(n) < 0.15 + 0.6 * skill
-        n_sent = np.where(long_piece, 4 + rng.integers(0, 8, n) * (0.5 + skill), 1 + rng.integers(0, 3, n))
-        made = np.zeros(n, bool)
-        u = np.zeros(n)
-        seen_new = columns.col(w, "pop", "soc_seen_views")[idx].astype(np.int64).copy()
-        last_item = columns.col(w, "pop", "soc_last_item")[idx].astype(np.int64).copy()
-        nitems = columns.col(w, "pop", "soc_items")[idx].astype(np.int64).copy()
-        # only some people ever write for an audience (creator_share: the most skilled writers)
-        share = float(self.cfg["creator_share"])
-        if share < 1.0:
-            from scipy.stats import beta as _beta          # skills are Beta(2.5, 2.5) (population genesis)
-            writer = skill >= min(0.975, float(_beta.ppf(1.0 - share, 2.5, 2.5)))
-        else:
-            writer = np.ones(n, bool)
-        for j in range(n):
-            i = int(idx[j])
-            if minutes[j] < lo * 0.5 or not writer[j]:
-                u[j] = -0.3 if not writer[j] else -0.05
-                continue
-            # what the creator learns from the platforms about its earlier pieces
-            views = self._views_seen(w, i) if nitems[j] else 0
-            gained = max(0, views - int(seen_new[j]))
-            seen_new[j] = views
-            title, body = writing.compose(rng, int(topic[j]), int(n_sent[j]), float(skill[j]))
-            plat = self.cfg["platforms"]["long" if long_piece[j] else "short"]
-            kind = "article" if plat == "blog" else "post"
-            p = ids.ensure_principal(ctx, i)
-            data = f"{title}\n\n{body}\n".encode("utf-8")
-            try:
-                ref = artifacts.put(ctx, data, "text/plain", owner=p, meta={"title": title[:80]}, kind="text")
-                cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
-            except CrucibleError:
-                u[j] = -0.1
-                continue
-            rec = ctx.state.tables["content"][cid]
-            if rec.get("aud_item") is not None:
-                last_item[j] = int(rec["aud_item"])
-            made[j] = True
-            nitems[j] += 1
-            # the creator's experienced value: the audience its earlier pieces found, against the effort
-            u[j] = 0.5 * math.log1p(gained) / math.log(30.0) - 0.004 * minutes[j]
-        spend = np.flatnonzero(made & (minutes > 0))
-        if spend.size:
-            attention.spend(ctx, idx[spend], minutes[spend], activity="social.create")
-        population.record_decisions(ctx, "pop_social.created", idx, {
-            "soc_items": nitems.astype(np.int32), "soc_seen_views": seen_new, "soc_last_item": last_item.astype(np.int32)},
-            **CREATE_MODEL, extra={"t": int(now), "created": int(made.sum()),
-                                   "topics": [int(t) for t in topic[made]]})
-        return u
+    # the activities: act_create (crucible.social.popcreate), act_inbox and followup (crucible.social.popinbox),
+    # act_community and after_launch (below)
 
 
 # ================================================================================================ communities
@@ -239,12 +200,13 @@ def _act_community(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
         jn = np.array([int(idx[j]) for j in joiners], np.int64)
         for i in jn:
             ids.ensure_principal(ctx, int(i))
-        cm.join_many(ctx, jn, np.array(join_comm, np.int64), "population")
+        cm.join_many(ctx, jn, np.array(join_comm, np.int64), "population", decision=COMMUNITY_MODEL)
         U[np.array(joiners)] = 0.02
     # founding: the subject is what one has been reading
     for j in founders:
         self._found(ctx, int(idx[j]), rng)
     # visits: read the community's recent posts, then post, reply, report, or leave
+    notified: set[int] = set()
     for cn, js in sorted(visit.items()):
         js = np.array(js, np.int64)
         c = n_by_comm[cn]
@@ -280,7 +242,7 @@ def _act_community(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
             for a, b in zip(vv, pp):
                 i = int(out["idx"][a])
                 item = int(out["feed"][a, b])
-                info = st.tables["aud_item_info"][str(item)]
+                info = AUD.info(w, item)
                 cid = info.get("content_id")
                 if not cid:
                     continue
@@ -295,7 +257,12 @@ def _act_community(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
                     try:
                         C.module(w).add_comment(ctx, ids.pid(i), cid, reply)
                     except CrucibleError:
-                        pass
+                        continue
+                    # the author is notified of the reply and comes back to the community (member-to-member
+                    # interaction: a conversation in a community brings its members back, like a message does)
+                    a = ids.index(info.get("creator") or "")
+                    if a is not None and a != i:
+                        notified.add(int(a))
         # moderators act on open reports
         for j in js:
             p = ids.pid(int(idx[j]))
@@ -316,6 +283,8 @@ def _act_community(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
         # the experienced value of taking part, and leaving when it stopped paying off
         cm.experience_many(ctx, idx[js], np.full(js.size, cn, np.int64), util, decision=COMMUNITY_MODEL)
         U[js] = util
+        # governance: stewards look after a growing community, members vote on what is proposed
+        _govern(ctx, cm, c["id"], idx[js], prefs[js, 6], rng)
         v2 = CM.CMEMBER.view(w)
         rows = cm._lookup(w, idx[js], np.full(js.size, cn, np.int64))
         low = (rows >= 0) & (v2["value"][np.maximum(rows, 0)] < float(self.cfg["leave_value"])) & \
@@ -331,8 +300,124 @@ def _act_community(self, ctx: Ctx, idx: np.ndarray, now: int) -> np.ndarray:
                 best = max(others, key=lambda x: int(act["posts"][cm._lookup(w, np.array([x]), np.array([cn]))[0]])
                            + int(act["comments"][cm._lookup(w, np.array([x]), np.array([cn]))[0]]))
                 cm._execute(ctx, dict(st.tables["communities"][c["id"]]), "transfer", {"member": ids.pid(best)}, None)
-            cm.leave_many(ctx, np.array([int(i)]), np.array([cn]), "no longer worth it")
+            cm.leave_many(ctx, np.array([int(i)]), np.array([cn]), "no longer worth it", decision=COMMUNITY_MODEL)
+    if notified:
+        from .popinbox import NOTE_DELAY_S
+        population.wake(ctx, np.array(sorted(notified), np.int64), ctx.now + NOTE_DELAY_S, "social.community")
     return U
+
+
+MODS_PER_MEMBERS = 40       # a steward wants about one moderator per this many members (and at least one)
+
+
+def _govern(ctx: Ctx, cm, cid: str, people: np.ndarray, civic: np.ndarray, rng) -> dict:
+    """Governance by the community's own members during their visit (MASTER_SPEC 4.7), through the community
+    module's ordinary tools as each member's principal (`community.propose` / `community.vote`):
+
+    * the owner (and, under moderator or member-vote governance, a moderator) of a community that has grown asks one
+      of its most active contributors to moderate when it has fewer than one moderator per `MODS_PER_MEMBERS`
+      members; proposes pruning long-inactive members when more than 40% of 20+ members have not taken part within
+      the community's inactivity window; and, in a community of 30+ members, may hand decisions to the members
+      (governance `vote`) - more likely the more civic-minded it is (`prefs[6]`, the same trait that drives joining
+      and posting);
+    * members vote on the open proposals they have not voted on yet: for, with a probability rising with what taking
+      part has been worth to them (the membership's experienced value) and, for a moderator, with the candidate's
+      contributions; against otherwise. The community module's quorum, threshold and window decide.
+
+    Hand-set, unvalidated (FIDELITY_REGISTER population-community-model). Returns counts of what was done."""
+    w = ctx.world
+    st = ctx.state
+    from . import communities as CM
+    c = st.tables["communities"].get(cid)
+    out = {"proposals": 0, "votes": 0}
+    if c is None or c["status"] != "active" or not people.size:
+        return out
+    cn = int(c["n"])
+    rules = c["rules"]
+    v = CM.CMEMBER.view(w)
+    mine = (v["comm"] == cn) & (v["status"] == CM.MEMBER)
+    nmem = int(mine.sum())
+    rows = cm._lookup(w, people, np.full(people.size, cn, np.int64))
+    role = np.where(rows >= 0, v["role"][np.maximum(rows, 0)].astype(np.int64), -1)
+    mode = rules["governance"]
+    may_propose = (role == 2) | ((role == 1) & (mode in ("moderators", "vote")))
+    stewards = np.flatnonzero(may_propose)
+    if stewards.size:
+        k = int(stewards[int(rng.integers(stewards.size))])
+        p = ids.pid(int(people[k]))
+        proposal = None
+        n_mods = int((mine & (v["role"] == 1)).sum())
+        if nmem >= 10 and n_mods < max(1, nmem // MODS_PER_MEMBERS) and rng.random() < _sigm(-1.0 + 2.0 * civic[k]):
+            contrib = v["posts"] + v["comments"]
+            cand = np.flatnonzero(mine & (v["role"] == 0) & (contrib >= 3) &
+                                  (v["last_active"] >= w.now - 7 * 86400) & (v["node"] < _nodes_offset()))
+            if cand.size:
+                best = cand[np.lexsort((v["node"][cand], -contrib[cand]))][0]
+                proposal = ("add_moderator", {"member": ids.pid(int(v["node"][best]))},
+                            "active contributor asked to help moderate")
+        if proposal is None and int(rules["prune_days"]) == 0 and nmem >= 20:
+            inactive = mine & (v["last_active"] < w.now - int(rules["inactive_days"]) * 86400)
+            if inactive.sum() > 0.4 * nmem and rng.random() < 0.3:
+                proposal = ("set_rules", {"rules": {"prune_days": 2 * int(rules["inactive_days"])}},
+                            "remove members who stopped taking part long ago")
+        if proposal is None and mode == "owner" and role[k] == 2 and nmem >= 30 and \
+                rng.random() < 0.04 * (0.5 + float(civic[k])):
+            proposal = ("set_rules", {"rules": {"governance": "vote"}}, "let the members decide")
+        if proposal is not None and not _pending(st, cid, proposal[0], proposal[1]):
+            try:
+                ctx.call("community.propose", {"community": cid, "action": proposal[0], "args": proposal[1],
+                                               "reason": proposal[2]}, as_principal=p)
+                out["proposals"] += 1
+            except CrucibleError:
+                pass
+    # votes on the open proposals
+    open_ = [pid for pid in sorted(st.find_ids("community_proposals", "community", cid))
+             if st.tables["community_proposals"][pid]["status"] == "open"]
+    if not open_:
+        return out
+    v = CM.CMEMBER.view(w)
+    rows = cm._lookup(w, people, np.full(people.size, cn, np.int64))
+    for pid in open_:
+        prop = st.tables["community_proposals"][pid]
+        # a nominee's standing with the members: what it contributed to the community (its posts and comments)
+        standing = 0.0
+        if prop["action"] == "add_moderator":
+            cn_ = _node_of_principal(w, prop["args"].get("member"))
+            r_ = cm._lookup(w, np.array([cn_]), np.array([cn]))[0] if cn_ is not None else -1
+            if r_ >= 0:
+                standing = 0.4 * math.log1p(int(v["posts"][r_]) + int(v["comments"][r_]))
+        for k in range(people.size):
+            if rows[k] < 0 or int(v["status"][rows[k]]) != CM.MEMBER:
+                continue
+            p = ids.pid(int(people[k]))
+            if st.tables["community_proposals"][pid]["status"] != "open" or \
+                    st.has("community_votes", f"{pid}|{p}") or p == prop["by"]:
+                continue
+            approve = bool(rng.random() < _sigm(0.2 + 6.0 * float(v["value"][rows[k]]) + standing))
+            try:
+                ctx.call("community.vote", {"proposal": pid, "approve": approve}, as_principal=p)
+                out["votes"] += 1
+            except CrucibleError:
+                pass
+    return out
+
+
+def _pending(st, cid: str, action: str, args: dict) -> bool:
+    """An open proposal of the same change already exists (one does not propose it twice)."""
+    return any(st.tables["community_proposals"][x]["status"] == "open" and
+               st.tables["community_proposals"][x]["action"] == action and
+               st.tables["community_proposals"][x]["args"] == args
+               for x in st.find_ids("community_proposals", "community", cid))
+
+
+def _nodes_offset() -> int:
+    from . import nodes
+    return int(nodes.OFFSET)
+
+
+def _node_of_principal(world, principal) -> int | None:
+    from . import nodes
+    return None if not principal else nodes.node_of(world, principal)
 
 
 def _found(self, ctx: Ctx, i: int, rng) -> str | None:
@@ -352,11 +437,11 @@ def _found(self, ctx: Ctx, i: int, rng) -> str | None:
     tok = lambda t: {x for x in re.findall(r"[a-z][a-z'-]{3,}", t.lower()) if x not in _STOP and "'" not in x}  # noqa
     mine = collections.Counter()
     for it in seen[-30:]:
-        mine.update(tok(st.tables["aud_item_info"][str(it)]["title"]))
+        mine.update(tok(AUD.info(w, it)["title"]))
     df = collections.Counter()
     sample = recent[-400:]
     for it in sample:
-        df.update(tok(st.tables["aud_item_info"][str(int(it))]["title"]))
+        df.update(tok(AUD.info(w, int(it))["title"]))
     score = {x: c * math.log((1 + len(sample)) / (1 + df[x])) for x, c in mine.items()}
     top = [x for x, _ in sorted(score.items(), key=lambda kv: (-(mine[kv[0]] >= 2), -kv[1], kv[0]))[:3]]
     if len(top) < 2:
@@ -377,6 +462,21 @@ def _found(self, ctx: Ctx, i: int, rng) -> str | None:
         return None
 
 
+from . import popcreate as _popcreate  # noqa: E402
+from . import popinbox as _popinbox  # noqa: E402
+
+
+def _followup(self, ctx: Ctx, out: dict, platform: str) -> np.ndarray:
+    u = _popinbox.after_session(self, ctx, out, platform)
+    if platform == "launch":
+        u = u + np.asarray(self.after_launch(ctx, out), np.float64)
+    return u
+
+
+PopSocial.act_create = _popcreate.act_create
+PopSocial.act_inbox = _popinbox.act_inbox
+PopSocial.followup = _followup
+PopSocial.creator_channels = _popinbox.creator_channels
 PopSocial.act_community = _act_community
 PopSocial._found = _found
 PopSocial.engine = lambda self: self.world.modules["feed"].engine
@@ -403,7 +503,7 @@ def _after_launch(self, ctx: Ctx, out: dict) -> np.ndarray:
     for a, b in zip(vv.tolist(), pp.tolist()):
         i = int(idx[a])
         item = int(out["feed"][a, b])
-        cid = st.tables["aud_item_info"][str(item)].get("content_id")
+        cid = AUD.info(w, item).get("content_id")
         L = st.get("launches", cid) if cid else None
         if L is None or L["link"] != "product":
             continue
@@ -458,14 +558,14 @@ def _after_launch(self, ctx: Ctx, out: dict) -> np.ndarray:
             pass
     if deciders:
         rows = np.unique(np.array(deciders, np.int64))
-        nb = columns.col(w, "pop", "n_purchases")[idx[rows]].astype(np.int64)
-        sp = columns.col(w, "pop", "spent_cents")[idx[rows]].astype(np.int64)
+        nb = columns.col(w, "pop", "soc_purchases")[idx[rows]].astype(np.int64)
+        sp = columns.col(w, "pop", "soc_spent_cents")[idx[rows]].astype(np.int64)
         for a, c in zip(bought_n, spent):
             k = int(np.searchsorted(rows, a))
             nb[k] += 1
             sp[k] += c
-        population.record_decisions(ctx, "pop_social.shop", idx[rows], {"n_purchases": nb.astype(np.int32),
-                                                                        "spent_cents": sp},
+        population.record_decisions(ctx, "pop_social.shop", idx[rows], {"soc_purchases": nb.astype(np.int32),
+                                                                        "soc_spent_cents": sp},
                                     **SHOP_MODEL, extra={"visits": len(deciders), "purchases": len(bought_n),
                                                          "revenue_cents": int(sum(spent))})
     return U

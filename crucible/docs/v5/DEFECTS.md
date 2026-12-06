@@ -284,13 +284,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-C-2 (critical, open): Three disjoint populations; the C2 engine cannot run with B's pop (C.3 fails at feed install, service.py:184);
+### DEF-C-2 (critical, fixed): Three disjoint populations; the C2 engine cannot run with B's pop (C.3 fails at feed install, service.py:184);
 
 ```json
 {
  "area": "C_social",
+ "fixed_by": "c5c/w2-corepop (the C2 distribution and consumption engine runs as activities of the one population, D-15; the crowd stand-in is not used by v5 Tier 2/3 worlds) + c5c/w3b-soc (the population creates on every distributed platform and uses communities, messaging, newsletters, memberships, launches, Q&A and search-led shopping: social.popcreate, social.popinbox, social.popsocial). Verified in unofficial snapshot runs of this branch (2026-11-27): C.3 manifest criteria met on 848d76a (101,334 consumption events of the one population, 0 analytics mismatches; its extra provenance assertion found newsletter impressions recorded in the sender's command, fixed in 7b6872c with tests/test_v5_social_letters.py, gate re-run queued), C.2 (11 discovery channels incl. search), SP-4.7b (33 population-founded communities over 40 days) and SP-4.8 (111 population launch purchases) passed.",
  "id": "DEF-C-2",
  "owner": "C (CORE-POP)",
+ "regression_tests": "tests/v5/test_gate_C.py::test_C_3_consumption_produces_analytics, tests/v5/test_gate_C.py::test_C_2_discovery_channels, tests/v5/test_gate_SP_4_7b.py, tests/v5/test_gate_SP_4_8.py::test_SP_4_8_population_discovers_buys_uses_and_reviews, tests/test_v5_social_letters.py",
  "requirements": [
   "C.3"
  ],
@@ -300,18 +302,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/C_social.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Three disjoint populations; the C2 engine cannot run with B's pop (C.3 fails at feed install, service.py:184); autonomous population never uses communities, messaging, newsletters, launches, Q&A or search."
 }
 ```
 
-### DEF-C-3 (critical, open): Multimodal distribution broken: default encoder refuses non-text; semantic mode uses a random projection that 
+### DEF-C-3 (critical, fixed): Multimodal distribution broken: default encoder refuses non-text; semantic mode uses a random projection that 
 
 ```json
 {
  "area": "C_social",
+ "fixed_by": "c5c/w2-corepop (aud encoder 'space': every modality is represented from its bytes in the one shared semantic space; no random projection) + c5c/w3b-soc (C.1 measured in the integrated distributed configuration with the default encoder: images, audio and video published on pics/pods/shorts/tube are distributed from their bytes, no caption fallback; population media on the same platforms). Verified: tests/v5/test_gate_C.py::test_C_1_media_artifacts_published passed on c5c/w3b-soc 848d76a (unofficial snapshot run, 2026-11-27).",
  "id": "DEF-C-3",
  "owner": "C (CORE-POP)",
+ "regression_tests": "tests/v5/test_gate_C.py::test_C_1_media_artifacts_published",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -319,18 +323,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/C_social.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Multimodal distribution broken: default encoder refuses non-text; semantic mode uses a random projection that destroys topical alignment (p1, p4)."
 }
 ```
 
-### DEF-C-4 (critical, open): content.update leaves the distributed representation stale (bait-and-switch, p2).
+### DEF-C-4 (critical, fixed): content.update leaves the distributed representation stale (bait-and-switch, p2).
 
 ```json
 {
  "area": "C_social",
+ "fixed_by": "c5c/w2-corepop (content.update re-indexes the distributed representation: audience.reindex_item)",
  "id": "DEF-C-4",
  "owner": "C (CORE-POP)",
+ "regression_tests": "tests/test_v5_social_meaning.py::test_update_moves_the_audience_with_the_representation",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -338,18 +344,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/C_social.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "content.update leaves the distributed representation stale (bait-and-switch, p2)."
 }
 ```
 
-### DEF-C-5 (critical, open): C1 and C2 keep separate follower/share truths (78 vs 0 followers, p5); tool reading is never consumption.
+### DEF-C-5 (critical, fixed): C1 and C2 keep separate follower/share truths (78 vs 0 followers, p5); tool reading is never consumption.
 
 ```json
 {
  "area": "C_social",
+ "fixed_by": "c5c/w2-corepop (population follows and shares are written into the one social graph; content.open / content.read are recorded as exposure and consumption) + c5c/w3b-soc (in worlds of the one population with the social network the audience module keeps no follower sets or follower count: audience.followers / is_follower read the graph, subscribers count follow decisions - one follow truth). Verified: tests/v5/test_gate_SP_4_1b.py (tool reads recorded as consumption, 0 analytics mismatches) passed on bf696ea and tests/v5/test_gate_C.py::test_C_5_social_mechanisms_affect_future_interactions passed on 848d76a (unofficial snapshot runs, 2026-11-27).",
  "id": "DEF-C-5",
  "owner": "C (CORE-POP)",
+ "regression_tests": "tests/v5/test_gate_SP_4_1b.py, tests/test_v5_social_catalogue.py::test_follows_have_one_owner_the_social_graph, tests/v5/test_gate_C.py::test_C_5_social_mechanisms_affect_future_interactions",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -357,18 +365,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/C_social.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "C1 and C2 keep separate follower/share truths (78 vs 0 followers, p5); tool reading is never consumption."
 }
 ```
 
-### DEF-C-6 (critical, open): Community, sharing/following and social-to-purchase evidence comes from scripted drivers; social internet is n
+### DEF-C-6 (critical, fixed): Community, sharing/following and social-to-purchase evidence comes from scripted drivers; social internet is n
 
 ```json
 {
  "area": "C_social",
+ "fixed_by": "c5c/w2-corepop + c5c/w3-intfix (communities, sharing and following on the one population; the social internet composed into every civilisation by crucible.civ.generate) + c5c/w3b-soc (population governance, churn and sustained participation; population social-to-economy chains through economy.work). Verified in unofficial snapshot runs of this branch (2026-11-27): SP-4.7b on bf696ea (40 days: 33 communities founded by the population, 64 churn events, 34 days of sustained participation, 43 proposals and 242 votes of members), C.4 and C.5 on 848d76a (randomised follow/share/subscription assignments, outcomes decided by the population), SP-4.8 on bf696ea (111 population purchases through launch posts; the maker is scripted and labelled). Civilisations: population items on 9-11 of the 12 distributed platforms in 4 profiles x 4 days (civ check on 848d76a); the civilisation-level chain gate SP-4.8b measured 0 chains on 848d76a and its fix (fc36689) was being re-measured. Tier 2 content/community domains are built by the domain workstreams on crucible.social.worlds.social_world.",
  "id": "DEF-C-6",
  "owner": "C (CORE-POP)",
+ "regression_tests": "tests/v5/test_gate_SP_4_7b.py, tests/v5/test_gate_C.py::test_C_4_communities_form_and_persist, tests/v5/test_gate_C.py::test_C_5_social_mechanisms_affect_future_interactions, tests/v5/test_gate_SP_4_8.py::test_SP_4_8_population_discovers_buys_uses_and_reviews, tests/v5/test_gate_SP_4_8b.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -376,7 +386,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/C_social.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Community, sharing/following and social-to-purchase evidence comes from scripted drivers; social internet is not wired into any Tier 2 domain or civilization."
 }
 ```

@@ -35,10 +35,13 @@ import numpy as np
 import pytest
 
 from crucible.acceptance.v5 import evidence
-from social_helpers import Actor, social_world
+from social_helpers import Actor, social_world, assert_met, failed_ticks
 
 CMD = "PYTHONPATH=src python -m pytest -q tests/v5/test_gate_C.py"
 DAY = 86400
+# the population fixture (2,000 members, 30 days, 8 platforms) is built inside the first test that uses it, so that
+# test's timeout covers it: tens of minutes on one CPU thread (the default 600 s of pyproject stopped it)
+pytestmark = [pytest.mark.slow, pytest.mark.timeout(3 * 3600)]
 
 
 def opens(w, principal: str | None = None) -> list[tuple[str, str, int]]:
@@ -64,10 +67,28 @@ def _ffprobe(data: bytes) -> dict:
     return json.loads(out.stdout)
 
 
+def artifacts_get(w, ref):
+    from crucible.substrate import artifacts
+    return artifacts.get(w, ref)
+
+
+def _integrated_world(seed: int, n: int):
+    """The integrated social internet of the one population (crucible.social.worlds.social_world): every platform
+    distributed by `aud` with the default (shared semantic space) encoder, feeds, the population's own creation."""
+    from crucible.core.kernel import World
+    from crucible.social.worlds import social_world as integrated
+    w = World.create(integrated("development", seed, n=n, creators={"prior": 0.4}), strict=True)
+    P = {h: w.system_call("admin.join", {"handle": h, "endowment": 100_000, "password": f"pw-{h}"})["principal"]
+         for h in ("alice", "bob")}
+    return w, P
+
+
 def test_C_1_media_artifacts_published():
+    """Measured in the integrated, distributed configuration with the default encoder (audit C skeptic S9): every
+    published item must also be distributed (indexed by the audience module from its bytes, not a caption)."""
     import base64
     from PIL import Image
-    w, P = social_world(seed=11)
+    w, P = _integrated_world(11, 600)
     A, B = Actor(w, P["alice"]), Actor(w, P["bob"])
     text = A.ok("studio.write", format="markdown", title="Notes on tides", body="# Tides\nThe tide turns twice a day.")
     page = A.ok("studio.write", format="html", title="Harbour guide", body="Moorings are on the **east** quay.")
@@ -120,13 +141,50 @@ def test_C_1_media_artifacts_published():
                 details[f"{cid}_codec"] = vs[0]["codec_name"]
             verified[kind] += 1
     assert w.state.tables["content"][items["video"][1]]["kind"] == "video_long"
+    # distributed from the bytes by the default encoder (no refusal, no caption fallback)
+    distributed = Counter()
+    for kind, cids in items.items():
+        for cid in cids:
+            it = w.state.tables["content"][cid].get("aud_item")
+            assert it is not None, (kind, cid, "not distributed")
+            distributed[kind] += 1
+    reps = Counter(e.payload.get("rep") for e in w.log if e.type == "aud.item")
+    # what the population itself made in a day of autonomous activity (popmedia: image cards, narrated audio and
+    # narrated slide videos, recorded rendering), decoded independently like the agents' items
+    w.advance_time(w.now + DAY)
+    pop_made = Counter()
+    pop_dist = Counter()
+    for cid, c in w.state.tables["content"].items():
+        if not (c["creator"].startswith("p") and c["creator"][1:].isdigit()):
+            continue
+        fmt = {"image": "image", "audio": "audio", "video": "video", "text": "text"}.get(c["format"])
+        if fmt is None:
+            continue
+        data = artifacts_get(w, c["ref"])
+        if fmt == "image":
+            Image.open(io.BytesIO(data)).load()
+        elif fmt == "video":
+            assert [x for x in _ffprobe(data)["streams"] if x["codec_type"] == "video"]
+        elif fmt == "audio" and c["mime"] == "audio/ogg":
+            assert data[:4] == b"OggS"
+        pop_made[fmt] += 1
+        pop_dist[fmt] += int(c.get("aud_item") is not None)
     assert w.check_invariants() == []
-    metrics = {f"published_{k}": int(verified[k]) for k in ("text", "image", "audio", "video")}
-    metrics.update({"catalogue_items": len(w.state.tables["content"]), **details})
+    metrics = {f"published_{k}": int(min(verified[k], distributed[k])) for k in ("text", "image", "audio", "video")}
+    metrics.update({"catalogue_items": len(w.state.tables["content"]), **details,
+                    "representations_from_bytes": int(reps.get("bytes", 0)),
+                    "representations_from_caption": int(reps.get("caption", 0)),
+                    **{f"population_published_{k}": int(v) for k, v in pop_made.items()},
+                    **{f"population_distributed_{k}": int(v) for k, v in pop_dist.items()}})
     evidence.record("C.1", metrics, command=CMD, notes=(
-        "Artifacts made with studio.write/image/edit_image/audio/video (Pillow, numpy+SoX, FFmpeg), published on "
-        "posts/blog/pics/pods/shorts/tube, opened by another participant through content.open and decoded "
-        "independently (UTF-8, Pillow, wave, ffprobe)."))
+        "Integrated social internet of the one population (600 members, every platform distributed by aud with the "
+        "default shared-space encoder). Artifacts made with studio.write/image/edit_image/audio/video (Pillow, "
+        "numpy+SoX, FFmpeg, jailed), published on posts/blog/pics/pods/shorts/tube, distributed from their bytes, "
+        "opened by another participant through content.open and decoded independently (UTF-8, Pillow, wave, "
+        "ffprobe); a published_* count is an item both verified and distributed. Then one day of the population's "
+        "own creation: population_published_* counts its image cards, narrated audio and slide videos."))
+    assert_met('C.1', metrics)
+    assert reps.get("caption", 0) == 0
 
 
 # ============================================================================================ reference run
@@ -184,7 +242,7 @@ def test_C_2_discovery_channels(pop_run):
     ok = uk[pos] == vk if uk.size else np.zeros(vk.size, bool)
     ch = Counter(AUD.SOURCES[int(x)] for x in src_first[pos][ok])
     used = sorted(c for c, n in ch.items() if n >= 30)
-    plats = Counter(w.state.tables["aud_item_info"][str(int(i))]["platform"] for i in views["item"][views["is_view"]])
+    plats = Counter(AUD.info(w, int(i))["platform"] for i in views["item"][views["is_view"]])
     metrics = {"discovery_channels_used": len(used), "channels": ",".join(used),
                "views_attributed": int(ok.sum()), "platforms_with_views": len([p for p, n in plats.items() if n > 0])}
     metrics.update({f"views_via_{c}": int(n) for c, n in ch.items()})
@@ -192,6 +250,7 @@ def test_C_2_discovery_channels(pop_run):
         "The one population over 30 days: for every qualifying view, the channel of the viewer's first impression "
         "of the item (platform recommender mechanisms, shares in the inbox, newsletters, community feeds, search); "
         "a channel counts when it delivered at least 30 views."))
+    assert_met('C.2', metrics)
     assert ok.sum() > 1000
 
 
@@ -203,18 +262,20 @@ def test_C_3_consumption_produces_analytics(pop_run):
     mism = int(rc["total_mismatches"]) + int(rc["views_without_prior_exposure"])
     # what the creators see: their delayed, noisy analytics follow the exact audience
     items = np.flatnonzero(AUD.item_col(w, "views") > 0)
-    pub = np.array([AUD.audience(w, int(i), principal=w.state.tables["aud_item_info"][str(int(i))]["creator"])
+    pub = np.array([AUD.audience(w, int(i), principal=AUD.info(w, int(i))["creator"])
                     ["views"] for i in items[:500]], np.float64)
     exact = AUD.item_col(w, "views")[items[:500]].astype(np.float64)
     corr = float(np.corrcoef(pub, exact)[0, 1]) if items.size > 2 else 0.0
     metrics = {"consumption_events": int(rc["consumption_rows"]), "analytics_mismatches": mism,
                "views": int(rc["views"]), "items": int(rc["items"]), "measured": True,
                "decision_rows_without_provenance": int(prov["forced_rows"]),
-               "creator_analytics_correlation_with_exact": round(corr, 4)}
+               "creator_analytics_correlation_with_exact": round(corr, 4), **failed_ticks(w)}
     evidence.record("C.3", metrics, command=CMD, notes=(
         "Consumption decisions of the one population (feeds of 8 platforms, communities, newsletters) recorded as "
         "decision batches with provenance; every audience quantity of every item recounted independently from the "
         "batch blobs; creator analytics are the platform's delayed, noisy publication of the same quantities."))
+    assert_met('C.3', metrics)
+    assert metrics["failed_ticks"] == 0, metrics["failed_tick_errors"]
     assert prov["forced_rows"] == 0
 
 
@@ -236,6 +297,7 @@ def test_C_4_communities_form_and_persist(pop_run):
         "predefined), joined by fit, activity and contacts, read, posted and replied in, left when their "
         "experienced value fell. Active = at least 3 members who took part in the last 7 days. Weekly snapshots: "
         f"{json.dumps(pop_run['weekly'][-1])[:3000]}. Subjects: {subjects[:20]}"))
+    assert_met('C.4', metrics)
     assert len(pop_founded) >= 1
 
 
@@ -263,7 +325,7 @@ def test_C_5_social_mechanisms_affect_future_interactions():
     n = AUD.n_people(w)
     out = {}
     # --- follow: a creator the sample does not follow; outcome: viewed one of the creator's next items
-    info = w.state.tables["aud_item_info"]
+    info = {k: AUD.info(w, int(k)) for k in w.state.tables["aud_item_info"]}
     recent = w.now - 3 * DAY
     creators = Counter(r["creator"] for r in info.values() if ids.index(r["creator"]) is not None
                        and r["published_at"] >= recent)
@@ -275,13 +337,13 @@ def test_C_5_social_mechanisms_affect_future_interactions():
     dst = nodes.node_of(f, cre)
     f._run_system("experiment.assign", lambda ctx: G.follow_batch(ctx, treat, np.full(treat.size, dst), via="other"))
     t0 = f.now
-    mine0 = [int(i) for i, r in f.state.tables["aud_item_info"].items() if r["creator"] == cre]
+    mine0 = AUD.items_of(f, cre)
     before = np.zeros(n, bool)
     for it in mine0:
         before[AUD.viewers_of(f, it)] = True
     f.advance_time(t0 + 4 * DAY)
-    mine = [int(i) for i, r in f.state.tables["aud_item_info"].items() if r["creator"] == cre]
-    later = [i for i in mine if f.state.tables["aud_item_info"][str(i)]["published_at"] > t0]
+    mine = AUD.items_of(f, cre)
+    later = [i for i in mine if AUD.info(f, i)["published_at"] > t0]
     viewed = np.zeros(n, bool)
     for it in mine:
         viewed[AUD.viewers_of(f, it)] = True
@@ -335,6 +397,7 @@ def test_C_5_social_mechanisms_affect_future_interactions():
         "individuals; outcome: the individual later viewed the creator's new items / the shared post / an issue, "
         "decided by the population itself; two-proportion z-tests. The assignment is the experimenter's "
         "manipulation (labelled), the outcomes are ordinary population decisions."))
+    assert_met('C.5', out)
     assert out["sample_treated"] == 600
 
 
@@ -445,6 +508,7 @@ def test_C_6_browser_workflow_against_real_state():
         "a community, create an artifact in the studio, post it in the community, comment, follow a creator, see "
         "the timeline, search. Every form post is one recorded command; the same commands headlessly reproduce "
         "the event-hash chain."))
+    assert_met('C.6', metrics)
     assert passed == len(steps), steps
     assert all(changes.values()) and twin, (changes, twin)
 
@@ -577,4 +641,5 @@ def test_C_n1_no_direct_counter_mutation(pop_run):
         "the state is replayed from the log. Probes try to write counters through tools (extra arguments, artifact "
         "metadata, self-votes, repeats, operator tools) and must be refused; a module-level forgery of consumption "
         "rows must be detected by decision provenance."))
+    assert_met('C.n1', metrics)
     assert direct == 0, (rc, before, after)
