@@ -110,3 +110,114 @@ def test_jax_backend_matches_reference_backend(pool):
         np.testing.assert_array_equal(dj, dr)
         for k in ir:
             np.testing.assert_array_equal(np.asarray(ij[k]), np.asarray(ir[k]), err_msg=f"info {k} at step {t}")
+
+
+def _cycle_pool():
+    """Hand-built world: r0 A -> B releases 20, r1 B -> A absorbs 20 (its reverse); agent 0 carries one A."""
+    from crucible6.env.handbuilt import blank_params, blank_state
+    p = blank_params(CFG, n_reactions=2, n_sources=0)
+    p["species_comp"][:, 0] = 1
+    p["species_mu"][:] = 10
+    p["species_mu"][0], p["species_mu"][1] = 50, 30
+    p["rx_reactants"][0, 0] = p["rx_products"][0, 1] = 1
+    p["rx_reactants"][1, 1] = p["rx_products"][1, 0] = 1
+    p["rx_delta_e"][:] = (20, -20)
+    p["rx_activation"][:] = 10**6
+    p["seed"] = np.uint32(5)
+    s = blank_state(CFG)
+    s["agent_pos"][:] = [(2, 2), (5, 5), (8, 8)]
+    s["agent_carry"][0, 0] = 1
+    return WorldPool(CFG, [1], [p], [s], [{"seed_requested": 1, "seed_used": 1, "tries": 1, "rejections": []}])
+
+
+@pytest.mark.parametrize("backend", ["jax", "ref"])
+def test_net_chemical_energy_is_not_gameable_by_reaction_cycles(backend):
+    """Review R-L1-1: REACT alternates A->B (+20) and B->A (-20); the gross positive-energy flow grows by 18 every
+    second tick while the net chemical energy of the cycle is 0."""
+    E = VecEnv(CFG, backend, n_worlds=1, mode="viability", pool=_cycle_pool(), order="sequential", horizon=10)
+    E.reset(None)
+    react = schema.a_react(CFG)
+    for t in range(10):
+        _, _, _, info = E.step(np.array([[react, 0, 0]], np.int32))
+    assert info["ep_done"][0, 0] and info["ep_react_ok"][0, 0] == 10
+    assert info["ep_chem_net"][0, 0] == 0.0                    # 5 x (+20) + 5 x (-20)
+    assert info["ep_energy_in"][0, 0] == 5 * (20 - 2)          # the gross metric counts only the forward halves
+    assert info["ep_energy_net"][0, 0] == -20                  # upkeep + REACT costs: 10 x (1 + 1)
+    assert info["ep_chem_net"][0, 1] == 0.0 and info["ep_react_ok"][0, 1] == 0
+
+
+@pytest.mark.parametrize("backend", ["jax", "ref"])
+def test_observation_shows_carried_species_and_reaction_consequence(backend):
+    """The learner can perceive what it grasped (carry_k) and, one step after REACT, the energy change (denergy),
+    the success flag and the new carry composition."""
+    pool = _cycle_pool()
+    pool.states[0]["agent_carry"][:] = 0
+    pool.states[0]["agent_dir"][0] = 1                              # facing east, towards (2, 3)
+    pool.states[0]["cell_matter"][2, 3, 0] = 5                      # species A in the front cell
+    E = VecEnv(CFG, backend, n_worlds=1, mode="viability", pool=pool, order="sequential", horizon=10)
+    VEC = {n: i for i, n in enumerate(schema.obs_vec_fields(CFG))}
+    GRID = {n: i for i, n in enumerate(schema.obs_grid_channels(CFG))}
+    obs = E.reset(None)
+    c = CFG.view // 2
+    assert obs["grid"][0, 0, c - 1, c, GRID["matter_0"]] > 0          # the deposit is visible ahead
+    obs, r, _, _ = E.step(np.array([[schema.a_grasp(CFG, 0), 0, 0]], np.int32))
+    v = obs["vec"][0, 0]
+    assert v[VEC["carry_0"]] == pytest.approx(1 / CFG.carry_cap) and v[VEC["last_ok"]] == 1
+    assert v[VEC[f"last_action_{schema.a_grasp(CFG, 0)}"]] == 1
+    assert obs["grid"][0, 0, c - 1, c, GRID["matter_0"]] == pytest.approx(np.log2(1 + 4) / 8)
+    obs, r, _, _ = E.step(np.array([[schema.a_react(CFG), 0, 0]], np.int32))
+    v = obs["vec"][0, 0]
+    assert v[VEC["denergy"]] == pytest.approx((20 - 2) / 32)          # +20 from A -> B, minus upkeep and REACT cost
+    assert v[VEC["carry_0"]] == 0 and v[VEC["carry_1"]] == pytest.approx(1 / CFG.carry_cap)
+    assert v[VEC["last_ok"]] == 1 and r[0, 0] == pytest.approx(18 / 16)
+
+
+def test_intake_signal_nets_zero_on_reaction_cycles():
+    E = VecEnv(CFG, "jax", n_worlds=1, mode="intake", pool=_cycle_pool(), order="sequential", horizon=10)
+    E.reset(None)
+    react = schema.a_react(CFG)
+    rs = []
+    for t in range(10):
+        _, r, _, info = E.step(np.array([[react, 0, 0]], np.int32))
+        rs.append(float(r[0, 0]))
+    assert rs[0] == pytest.approx(20 / 16) and rs[1] == pytest.approx(-20 / 16)
+    assert sum(rs) == 0.0 and info["ep_return"][0, 0] == 0.0 and info["ep_chem_net"][0, 0] == 0.0
+
+
+@pytest.mark.parametrize("backend", ["ref", "jax"])
+def test_intake_equals_l1a2_attribution_bit_for_bit(backend):
+    """The training signal `intake` and the L1-A2 metric's per-tick term agree exactly on adversarial transitions
+    (energies near the cap -> spill, endothermic and catalysed reactions, carried reactants, deaths)."""
+    from crucible6 import ref
+    from crucible6.env.signals import intake_energy
+    from crucible6.evalx import l1a2
+    from crucible6.jaxb.worlds import stress_actions, stress_world
+    cfg = WorldConfig(height=12, width=12, n_agents=6, n_sources=3)
+    if backend == "jax":
+        import jax.numpy as jnp
+        from crucible6 import jaxb
+    react = schema.a_react(cfg)
+    n_ok = n_spill = 0
+    for seed in range(6):
+        params, st = stress_world(cfg, seed)
+        g = np.random.default_rng(seed)
+        acts = stress_actions(cfg, g, 30)
+        acts[g.random(acts.shape) < 0.5] = react                     # many REACTs
+        pb = {k: np.asarray(v)[None] for k, v in params.items()}
+        if backend == "jax":
+            pj = jaxb.to_jax(cfg, params)
+        for t in range(30):
+            a = acts[t]
+            att = l1a2.react_attribution(np, cfg, pb, {k: np.asarray(v)[None] for k, v in st.items()}, a[None])
+            if backend == "ref":
+                st1, _ = ref.step(cfg, params, st, a)
+                got = intake_energy(np, cfg, st, st1)
+            else:
+                st1 = {k: np.asarray(v) for k, v in jaxb.step(cfg, pj, jaxb.to_jax(cfg, st), jnp.asarray(a))[0].items()}
+                got = np.asarray(intake_energy(jnp, cfg, {k: jnp.asarray(v) for k, v in st.items()},
+                                               {k: jnp.asarray(v) for k, v in st1.items()}))
+            np.testing.assert_array_equal(got, att["credited"][0].astype(np.int32), err_msg=f"seed {seed} t {t}")
+            n_ok += int(att["ok"].sum())
+            n_spill += int((att["spill"] > 0).sum())
+            st = st1
+    assert n_ok > 50 and n_spill > 0                                 # the fuzz exercised reactions and cap spills

@@ -110,7 +110,7 @@ def entry(budget_agent_steps: int, cpu_hours_per_seed: float, pilot: dict | None
             "rollout": f"{C.N_WORLDS_PARALLEL} worlds x {C.CFG.n_agents} agents x {hp.n_steps} steps per update",
             "cpu_hours_per_seed_estimate": cpu_hours_per_seed,
             "cpu_hours_total_estimate": round(cpu_hours_per_seed * len(C.LEARNER_SEEDS) * 1.15, 1),
-            "hardware": "CPU only, cores 24-111 subset, <= 32 cores at once: 2 seeds in parallel x 16 cores, each with "
+            "hardware": "CPU only, CPUs 24-55 and 80-111 (never 0-23 or their hyperthread siblings 56-79), <= 32 at once: 2 seeds in parallel x 16 CPUs, each with "
                         "--devices 4 (XLA host devices; pilot: ~8.2k agent-steps/s vs ~3.6k with one device)",
         },
         "pilot": pilot,

@@ -115,6 +115,51 @@ class WorldPool:
             pool._save(Path(cache_dir), key)
         return pool
 
+    @classmethod
+    def build_selected(cls, cfg: WorldConfig, candidate_seeds, n: int, level: int, workers: int = 8,
+                       cache_dir: str | os.PathLike | None = None, log=None) -> "WorldPool":
+        """Pool of the first n candidate seeds (in order) whose generated world matches ladder `level` and is
+        admitted (crucible6.env.ladder). Rejection counts are recorded in summaries[0]["selection"]."""
+        from . import ladder
+        cands = [int(s) for s in candidate_seeds]
+        key = None
+        if cache_dir is not None:
+            h = hashlib.sha256()
+            h.update(cfg.to_json().encode())
+            h.update(json.dumps([cands[0], len(cands), n]).encode())
+            h.update(ladder.level_json(level).encode())
+            h.update((_PKG / "env" / "ladder.py").read_bytes())
+            h.update(generator_source_hash().encode())
+            key = "L" + h.hexdigest()[:23]
+            hit = cls._load(cfg, Path(cache_dir), key)
+            if hit is not None:
+                if log:
+                    log(f"ladder pool cache hit {key} (level {level}, {n} worlds)")
+                return hit
+        got, reasons, i, chunk = [], {}, 0, max(4 * workers, 32)
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(workers) as pool:
+            while len(got) < n and i < len(cands):
+                batch = cands[i:i + chunk]
+                i += len(batch)
+                for res in pool.map(ladder.select_one, [(cfg.to_json(), s, level) for s in batch], chunksize=1):
+                    if res[0] is None:
+                        r = res[2].split(":")[0]
+                        reasons[r] = reasons.get(r, 0) + 1
+                    else:
+                        got.append(res)
+                if log:
+                    log(f"level {level}: {len(got)}/{n} worlds after {i} candidates {reasons}")
+        if len(got) < n:
+            raise RuntimeError(f"level {level}: only {len(got)} of {n} worlds in {len(cands)} candidates")
+        got = got[:n]
+        summaries = [g[2] for g in got]
+        summaries[0] = dict(summaries[0], selection={"candidates_tried": i, "rejections": reasons})
+        out = cls(cfg, [s["seed_requested"] for s in summaries], [g[0] for g in got], [g[1] for g in got], summaries)
+        if key is not None:
+            out._save(Path(cache_dir), key)
+        return out
+
     def _save(self, d: Path, key: str) -> None:
         d.mkdir(parents=True, exist_ok=True)
         arrays = {}

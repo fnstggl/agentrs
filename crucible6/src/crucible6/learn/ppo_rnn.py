@@ -147,6 +147,10 @@ def ppo_update(params, opt_state, batch, rng, *, apply_fn, tx, hp: PPOHParams, a
     msum = jnp.maximum(jnp.sum(m), 1.0)
     metrics["value_mean"] = jnp.sum(batch["value"] * m) / msum
     metrics["adv_mean"] = jnp.sum(adv * m) / msum
+    tmean = jnp.sum(targets * m) / msum
+    var_t = jnp.sum(jnp.square(targets - tmean) * m) / msum
+    var_e = jnp.sum(jnp.square(targets - batch["value"]) * m) / msum
+    metrics["explained_var"] = 1.0 - var_e / jnp.maximum(var_t, 1e-8)     # critic quality on this batch (pre-update)
     if axis_name is not None:
         metrics = jax.lax.pmean(metrics, axis_name)
     return params, opt_state, rng, metrics

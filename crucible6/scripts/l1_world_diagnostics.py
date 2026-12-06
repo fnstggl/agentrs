@@ -103,15 +103,20 @@ def oracle_actions(cfg, p, s, target, g):
     return acts
 
 
-def run_policy(cfg, pool, policy, ticks, seed=0):
+def run_policy(cfg, pool, policy, ticks, seed=0, level=None):
     E = VecEnv(cfg, "ref", n_worlds=len(pool), mode=C.MODE, pool=pool, horizon=ticks, order="sequential")
     E.reset(None)
     g = np.random.default_rng(seed)
     targets = []
     for p, s0 in zip(pool.params, pool.states):
+        if level is not None:                     # the ladder's most accessible option
+            from crucible6.env import ladder
+            targets.append(ladder.best_option(cfg, p, s0, level))
+            continue
         fr = feasible_reactions(cfg, p, s0)
         targets.append(max(fr, key=lambda t: t["gain_per_cycle"]) if fr else None)
-    rec = {k: np.zeros((len(pool), cfg.n_agents)) for k in ("ep_len", "ep_energy_in", "ep_react_ok", "ep_energy_net")}
+    rec = {k: np.zeros((len(pool), cfg.n_agents)) for k in ("ep_len", "ep_energy_in", "ep_react_ok", "ep_energy_net",
+                                                            "ep_chem_net")}
     got = np.zeros((len(pool), cfg.n_agents), bool)
     for _ in range(ticks):
         if policy == "oracle":
@@ -128,13 +133,31 @@ def run_policy(cfg, pool, policy, ticks, seed=0):
     return {k: float(v.mean()) for k, v in rec.items()}
 
 
+def ladder_main(level: int, n_worlds: int, ticks: int, out: str | None):
+    import ladder_pools
+    _, val = ladder_pools.pools(level)
+    sub = WorldPool(val.cfg, val.seeds[:n_worlds], val.params[:n_worlds], val.states[:n_worlds], val.summaries[:n_worlds])
+    res = {"track": "D (diagnostic, privileged; never evidence of learning)", "level": level,
+           "worlds": f"first {n_worlds} of the level-{level} pilot validation pool", "ticks": ticks}
+    for pol in ("wait_only", "random", "oracle"):
+        res[pol] = run_policy(val.cfg, sub, pol, ticks, level=level)
+        print(level, pol, res[pol], flush=True)
+    if out:
+        open(out, "w").write(json.dumps(res, indent=1))
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--level", type=int, default=None, help="ladder level: run the controllers on its validation pool")
     ap.add_argument("--n-worlds", type=int, default=16)
     ap.add_argument("--ticks", type=int, default=C.HORIZON)
     ap.add_argument("--stats-worlds", type=int, default=C.N_TRAIN_WORLDS)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    if a.level is not None:
+        ladder_main(a.level, a.n_worlds, a.ticks, a.out)
+        return
     cfg = C.CFG
     pool = WorldPool.build(cfg, C.train_seeds(), workers=8, cache_dir="/workspace/crucible6-runs/pools")
     stats = []

@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 from crucible6.config import WorldConfig  # noqa: E402
 
 EXPERIMENT_ID = "L1-A-ppo_rnn-viability-v1"
+EXPERIMENT_ID_B = "L1-B-ppo_rnd-viability-v1"      # RND treatment (proposed; see l1b_register.py)
 VERSION = 1
 
 # ------------------------------------------------------------------ world and episode
@@ -45,6 +46,11 @@ PPO = dict(lr=3e-4, anneal_lr=True, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, e
 N_WORLDS_PARALLEL = 64                  # world slots per rollout -> 256 actors (agents) x 64 steps per update
 BUDGET_AGENT_STEPS = 20_000_000         # per learner seed (sized from the pilot; see l1_register.py)
 
+# RND treatment (L1-B). int_coef chosen from pilots on the validation set only (see docs/status/EL.json).
+RND = dict(int_coef=1.0, int_gamma=0.99, feat=128, hidden=256, rnd_loss_coef=1.0, obs_clip=5.0)
+# episodic count bonus (crucible6.learn.count), pilot arm with the intake signal
+COUNT = dict(beta=0.05, n_bits=12)
+
 # ------------------------------------------------------------------ statistics
 BOOTSTRAP_RESAMPLES = 10_000
 ALPHA = 0.05
@@ -53,8 +59,12 @@ ALPHA = 0.05
 # E_0 = 300, upkeep 1/tick and horizon 512 every agent that does not acquire >= 212 energy dies and scores exactly
 # -E_0, so net change cannot separate policies that do not acquire energy (seen in the smoke run before any pilot
 # learning result; recorded in docs/status/EL.json).
-METRICS = ("ep_energy_in", "ep_len")
+METRICS = ("ep_energy_in", "ep_len")     # L1-A as registered (COMPROMISED, review R-L1-1..3)
 SECONDARY = ("ep_energy_net", "ep_react_ok", "ep_return")
+# L1-A2 / L1-B: NET chemical energy (signed sum of the agent's own REACT energy; reaction cycles net <= 0) and
+# survival, with WAIT-only as a gating control for survival (review R-L1-1/R-L1-2; evaluator crucible6.evalx.l1a2)
+METRICS_V2 = ("ep_chem_net", "ep_len")
+CONTROLS_V2 = ("random", "frozen", "wait_only")
 CONTROLS = ("random", "frozen")
 
 
@@ -65,17 +75,18 @@ def train_seeds(n: int = N_TRAIN_WORLDS) -> list[int]:
 PILOT_SALT = "pilot-validation-v1"      # pilots evaluate on their own validation worlds, never on the sealed set
 
 
-def eval_seeds(n: int = N_EVAL_WORLDS, salt: str | None = None, pilot: bool = False) -> list[int]:
+def eval_seeds(n: int = N_EVAL_WORLDS, salt: str | None = None, pilot: bool = False,
+               experiment: str = EXPERIMENT_ID) -> list[int]:
     """Sealed evaluation world seeds: sha256(salt, i) with the top bit set (never in the training range). With the
     salt held only by the orchestrator (env CRUCIBLE6_L1_EVAL_SALT) the list is not derivable from the repository;
     without it a public default salt is used and the registry says so. Pilots use PILOT_SALT (a validation set
     disjoint in practice from any private-salt sealed set; checked at run time)."""
-    if pilot:
-        salt = PILOT_SALT
+    if pilot:                                  # one shared validation set for every L1 pilot (A and B)
+        salt, experiment = PILOT_SALT, EXPERIMENT_ID
     salt = salt if salt is not None else os.environ.get(EVAL_SALT_ENV, "public-default-v1")
     out, i = [], 0
     while len(out) < n:
-        h = hashlib.sha256(f"crucible6/{EXPERIMENT_ID}/eval/{salt}/{i}".encode()).digest()
+        h = hashlib.sha256(f"crucible6/{experiment}/eval/{salt}/{i}".encode()).digest()
         s = int.from_bytes(h[:4], "little") | 0x80000000
         if s not in out:
             out.append(s)

@@ -48,7 +48,8 @@ import numpy as np  # noqa: E402
 
 from crucible6.env import VecEnv  # noqa: E402
 from crucible6.env.pool import WorldPool, assert_disjoint  # noqa: E402
-from crucible6.learn import Frozen, PPOHParams, PPORNN, RandomPolicy  # noqa: E402
+from crucible6.learn import (CountHParams, Frozen, PPOCount, PPOHParams, PPORND, PPORNN, RandomPolicy,  # noqa: E402
+                             RNDHParams)
 from crucible6.learn.base import LearnerBase  # noqa: E402
 from crucible6.learn.train import FusedTrainer, make_evaluator, rollout_metrics  # noqa: E402
 
@@ -160,6 +161,18 @@ def main():
     ap.add_argument("--devices", type=int, default=1, help="XLA host devices for data-parallel training (pmap)")
     ap.add_argument("--allow-public-salt", action="store_true")
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
+    ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd", "ppo_count"), default="ppo_rnn")
+    ap.add_argument("--rnd", nargs="*", default=[], help="RND hyperparameter overrides key=value (pilots only)")
+    ap.add_argument("--mode", choices=("viability", "intake"), default=None,
+                    help="declared environment signal mode (default: l1_common.MODE = viability)")
+    ap.add_argument("--ckpt-every", type=int, default=5, help="checkpoint every N chunks (resumable, R-K-4)")
+    ap.add_argument("--level", type=int, choices=(0, 1, 2, 3), default=None,
+                    help="learnability-ladder level (crucible6.env.ladder): its config, training pool and pilot "
+                         "validation pool; pilots or --train-only only")
+    ap.add_argument("--train-only", action="store_true",
+                    help="train and save checkpoints only: no evaluation pool, no salt (evaluator-only sealing, L1-A2)")
+    ap.add_argument("--experiment", choices=("L1-A", "L1-B"), default=None,
+                    help="sealed seed set / id (default: L1-A for ppo_rnn, L1-B for ppo_rnd)")
     a = ap.parse_args()
 
     commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
@@ -167,7 +180,11 @@ def main():
     run_id = a.run_id or f"{'pilot-' if a.pilot else ''}{time.strftime('%Y%m%d-%H%M%S')}-{commit[:9]}"
     out = Path(a.out or f"/workspace/crucible6-runs/l1/{run_id}")
     out.mkdir(parents=True, exist_ok=True)
-    cfg = C.CFG
+    if a.level is not None and not (a.pilot or a.train_only):
+        raise SystemExit("--level runs are pilots (validation set) or --train-only")
+    from crucible6.env import ladder
+    cfg = C.CFG if a.level is None else ladder.level_cfg(a.level)
+    MODE = a.mode or C.MODE
     hp_base = dict(C.PPO)
     if a.hp and not a.pilot:
         raise SystemExit("--hp overrides are for pilots; a registered run uses l1_common.PPO")
@@ -180,44 +197,99 @@ def main():
     n_updates = max(1, -(-a.agent_steps // steps_per_update))
     n_updates = -(-n_updates // a.chunk) * a.chunk
     hp = PPOHParams(**hp_base, anneal_updates=n_updates)
-    if not a.pilot and C.salt_is_public() and not a.allow_public_salt:
+    rnd_base = dict(C.RND)
+    if a.rnd and not a.pilot:
+        raise SystemExit("--rnd overrides are for pilots; a registered run uses l1_common.RND")
+    for kv in a.rnd:
+        k, v = kv.split("=", 1)
+        if k not in rnd_base:
+            raise SystemExit(f"unknown RND hyperparameter {k}")
+        rnd_base[k] = type(rnd_base[k])(v)
+    rnd_hp = RNDHParams(**rnd_base)
+    exp_key = a.experiment or ("L1-B" if a.learner == "ppo_rnd" else "L1-A")
+    exp_id = C.EXPERIMENT_ID_B if exp_key == "L1-B" else C.EXPERIMENT_ID
+
+    def make_learner(s):
+        if a.learner == "ppo_rnd":
+            return PPORND(cfg, s, hp=hp, rnd=rnd_hp)
+        if a.learner == "ppo_count":
+            return PPOCount(cfg, s, hp=hp, count=CountHParams(**C.COUNT))
+        return PPORNN(cfg, s, hp=hp)
+    if a.train_only and not C.salt_is_public():
+        raise SystemExit(f"--train-only runs must not hold the evaluation salt (unset ${C.EVAL_SALT_ENV})")
+    if not a.pilot and not a.train_only and C.salt_is_public() and not a.allow_public_salt:
         raise SystemExit(f"registered runs need the orchestrator's private salt in ${C.EVAL_SALT_ENV} "
                          "(or --allow-public-salt, recorded in the manifest)")
-    tr_seeds, ev_seeds = C.train_seeds(a.n_train_worlds), C.eval_seeds(a.n_eval_worlds, pilot=a.pilot)
+    tr_seeds = C.train_seeds(a.n_train_worlds)
+    ev_seeds = [] if a.train_only else C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
     manifest = {
-        "experiment": C.EXPERIMENT_ID, "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
-        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": C.MODE,
+        "experiment": exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
+        "count": C.COUNT if a.learner == "ppo_count" else None,
+        "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
+        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
         "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
                    "agent_steps_per_seed": n_updates * steps_per_update},
         "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
-        "eval_world_seeds": {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
-                             "set": "pilot validation (not the sealed set)" if a.pilot else "sealed",
-                             "salt_public": True if a.pilot else C.salt_is_public()},
+        "eval_world_seeds": ({"set": "none: evaluated by the evaluator role from the saved checkpoints"}
+                             if a.train_only else
+                             {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
+                              "set": "pilot validation (not the sealed set)" if a.pilot else "sealed",
+                              "salt_public": True if a.pilot else C.salt_is_public()}),
         "eval_episodes": a.eval_episodes, "devices": a.devices, "versions": versions(), "hardware": hardware(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
     }
+    if (out / "manifest.json").exists():                     # a restart: keep the run's history
+        prev = json.loads((out / "manifest.json").read_text())
+        for k in ("started", "wall_s", "train_agent_steps_per_s", "resumes", "run_id"):
+            if k in prev:
+                manifest[k] = prev[k]
+        manifest.setdefault("resumes", []).append({"process_restart_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                                   "commit": commit})
     write_json(out / "manifest.json", manifest)
     log(f"run {run_id} -> {out}; {n_updates} updates x {steps_per_update} agent-steps per seed")
 
     # ---------------------------------------------------------------- pools
     t0 = time.time()
-    train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
-    eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
-    assert_disjoint(train_pool, eval_pool)
+    if a.level is not None:
+        import ladder_pools
+        train_pool, lv_val = ladder_pools.pools(a.level, workers=a.workers, log=log)
+        tr_seeds = train_pool.seeds
+        if not a.train_only:
+            ev_seeds = lv_val.seeds
+            manifest["eval_world_seeds"] = {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
+                                            "set": f"ladder level {a.level} pilot validation (not sealed)",
+                                            "salt_public": True}
+        manifest["ladder"] = {"level": a.level, **ladder.describe()}
+        manifest["experiment"] = f"ladder-L{a.level}-{a.learner} (pilot)"
+        manifest["train_world_seeds"] = {"first": tr_seeds[0], "count": len(tr_seeds)}
+        manifest["config"] = json.loads(cfg.to_json())
+        write_json(out / "manifest.json", manifest)
+    else:
+        train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
     write_json(out / "pools" / "train_pool.json", train_pool.manifest())
-    write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
+    if a.level is not None and not a.train_only:
+        eval_pool = lv_val
+        write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
+    elif not a.train_only:
+        # sealed (non-pilot) pools are never cached on disk and their seeds never written (review R-L1-3)
+        eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache if a.pilot else None,
+                                    log=log)
+        assert_disjoint(train_pool, eval_pool)
+        if a.pilot:
+            write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
     manifest["wall_s"]["pools"] = time.time() - t0
     log(f"pools ready ({len(train_pool)} train, {len(eval_pool)} eval) in {time.time() - t0:.0f}s")
 
     if a.n_worlds % a.devices:
         raise SystemExit("--n-worlds must be divisible by --devices")
     # with d devices each device runs n_worlds / d world slots (same total experience per update)
-    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=C.MODE, pool=train_pool, horizon=C.HORIZON,
+    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=MODE, pool=train_pool, horizon=C.HORIZON,
                      order="shuffle")
-    E_eval = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
-                    order="sequential")
-    fe_tr, fe_ev = E_train.functional(), E_eval.functional()
+    fe_tr = E_train.functional()
+    if not a.train_only:
+        fe_ev = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=MODE, pool=eval_pool, horizon=C.HORIZON,
+                       order="sequential").functional()
 
     # ---------------------------------------------------------------- controls on the training schedule (curves)
     t0 = time.time()
@@ -231,40 +303,61 @@ def main():
     # ---------------------------------------------------------------- training
     for s in a.seeds:
         t0 = time.time()
-        L = PPORNN(cfg, s, hp=hp)
+        if (out / f"seed{s}" / "learner.msgpack").exists():
+            log(f"seed {s}: already trained (resume), skipping")
+            continue
+        L = make_learner(s)
         trainer = FusedTrainer(fe_tr, L, chunk=a.chunk, n_devices=a.devices)
 
         def lg(row, s=s):
             f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
                  for k in ("ep_return", "ep_energy_in", "ep_len", "ep_react_ok")}
+            ri = f" r_int_raw {row['reward_int_raw']:.4f}" if "reward_int_raw" in row else ""
             log(f"seed {s} update {row['update']} steps {row['agent_steps']:.3g} ret {f['ep_return']:.2f} "
                 f"energy_in {f['ep_energy_in']:.1f} len {f['ep_len']:.1f} react {f['ep_react_ok']:.2f} "
-                f"ent {row['entropy']:.3f} wall {row['wall_s']:.0f}s")
+                f"ent {row['entropy']:.3f}{ri} wall {row['wall_s']:.0f}s")
+
+        def lg2(row, s=s):
+            if "resumed_from_update" in row:
+                log(f"seed {s}: resumed from checkpoint at update {row['resumed_from_update']}")
+                manifest.setdefault("resumes", []).append({"seed": s, "update": row["resumed_from_update"],
+                                                           "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+            else:
+                lg(row)
 
         ls, _, curve = trainer.run(L.init(), n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
-                                   log=lg)
+                                   log=lg2, ckpt_dir=out / f"seed{s}" / "ckpt", ckpt_every=a.ckpt_every,
+                                   meta={"seed": s, "run_id": run_id})
         d = out / f"seed{s}"
         write_json(d / "curve.json", curve)
         (d / "learner.msgpack").write_bytes(L.save(ls))
-        manifest["wall_s"][f"train_seed{s}"] = time.time() - t0
-        manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / (time.time() - t0)
+        train_wall = curve[-1]["wall_s"] if curve else time.time() - t0     # includes time before any resume
+        manifest["wall_s"][f"train_seed{s}"] = train_wall
+        manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / max(train_wall, 1e-9)
         write_json(out / "manifest.json", manifest)
 
     # ---------------------------------------------------------------- sealed evaluation
+    if a.train_only:
+        manifest["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        write_json(out / "manifest.json", manifest)
+        checksums(out)
+        log(f"done (train only): {out}")
+        return
     t0 = time.time()
     ev_dir = out / "eval"
     ev_dir.mkdir(exist_ok=True)
     summary = {}
-    ppo_eval = make_evaluator(fe_ev, PPORNN(cfg, a.seeds[0], hp=hp), C.HORIZON)   # same network for every seed
+    ppo_eval = make_evaluator(fe_ev, make_learner(a.seeds[0]), C.HORIZON)        # same network for every seed
+    frz_eval = make_evaluator(fe_ev, Frozen(cfg, a.seeds[0], hp=hp), C.HORIZON)
     rnd_eval = make_evaluator(fe_ev, RandomPolicy(cfg, 0), C.HORIZON)
     key_of = {"trained": 1, "frozen": 2, "random": 3}
     for s in a.seeds:
-        L = PPORNN(cfg, s, hp=hp)
+        L = make_learner(s)
         trained_ls = L.load((out / f"seed{s}" / "learner.msgpack").read_bytes())
         F = Frozen(cfg, s, hp=hp)
         R = RandomPolicy(cfg, s)
         for name, params, ev_fn in (("trained", trained_ls["params"], ppo_eval),
-                                    ("frozen", F.init()["params"], ppo_eval),
+                                    ("frozen", F.init()["params"], frz_eval),
                                     ("random", R.policy_params(R.init()), rnd_eval)):
             res = evaluate_policy(ev_fn, params, a.eval_episodes, key_base=key_of[name] * 1000 + s)
             np.savez_compressed(ev_dir / f"{name}_seed{s}.npz", **res)
