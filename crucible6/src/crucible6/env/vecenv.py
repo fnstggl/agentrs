@@ -22,6 +22,14 @@ Semantics (identical on both backends; tested against each other):
   contract 3.1 (a successful REACT implies upkeep and its cost were fully paid); a reaction followed by its reverse
   nets 0, cap losses make it <= 0).
 * Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
+
+v3 worlds (cfg.m3; contract v3 6): `step(actions[B, A], utter[B, A, Bw])` with the factorised action space (one
+action over schema.n_actions(cfg) + Bw symbols over 0..n_symbols, 0 = silent; emit mode: Bw = 0, utter None), the
+reference observation env.observe v3 from the simulator-side sensing input (env.public.sensing_v3 / sensing_v3_jax),
+respawn episodes (the birth tick ends the dead slot's episode: done = True, fresh accumulators; a world resets at the
+horizon, or when all agents are dead and respawn is off), signals incl. team_intake, and info born / heard_count.
+The jax backend needs cfg.m2 (jaxb implements v3 on a v2 base); `deliver_filter(b, sent)` (receiver-side evaluation
+controls) is reference-backend only.
 """
 from __future__ import annotations
 

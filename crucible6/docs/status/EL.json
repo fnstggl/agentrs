@@ -743,7 +743,7 @@
  "m3": {
   "branch": "c6/el3",
   "worktree": "/workspace/agentrs-wt-c6-el3",
-  "phase": "2: VecEnv v3 (ref + jax backends); 3: PopLearner in progress",
+  "phase": "3: PopLearner, policy_dist, intervention hook (done)",
   "phase1": {
    "tests": "tests/test_env_observe_v3.py: 14 passed; full suite 619 passed, 20 skipped, 8 xfailed",
    "files": [
@@ -784,6 +784,16 @@
    "info": "valid, ep_done, world_done, born, heard_count (M13), ep_return, ep_len, ep_energy_net, ep_energy_in, ep_react_ok, ep_chem_net, chem_step",
    "jax_backend": "jaxb.batch_step with utter + the reference env.observe v3 traced with jnp from env.public.sensing_v3_jax (jaxb.core_v2.delivery as reach); requires cfg.m2 (jaxb implements v3 on a v2 base only); deliver_filter (evaluation controls) only on backend='ref'",
    "tests": "tests/test_env_vecenv_v3.py: shapes/validation, respawn episodes, team_intake + intake exactness, world identity, jax == ref (3 configs: parallel+profiles+drawn masks+assay+respawn, team_intake unlimited, emit) through deaths, births and world resets"
+  },
+  "phase3": {
+   "PopLearner": "crucible6.learn.pop.PopLearner(cfg | FunctionalEnv, PopulationSpec(mode independent|shared|groups, groups, arch per group, agent_id_input, train_mask), seed, hp): one FactorisedActorCriticGRU (action head + Bw symbol heads over 0..S, joint log-prob = sum) per group with its own optimiser state and RNG; act -> (actions[B, A], utter[B, A, Bw]); update trains each group on its own slots' valid steps (train_mask = 0 slots act but are never learned from; an all-masked group is never updated); reinit(ls, slots, seed) gives newcomers fresh params/optimiser/RNG/hidden (ValueError if a slot shares a group with slots outside the set); save/load with a header check; declared_priors labels shared mode 'SHARED-POLICY POPULATION' (report-only, M10)",
+   "trainers": "train_python (contract-level loop over an object env: VecEnv v3 either backend, toys) and make_pop_train (one jitted lax.scan over updates on a FunctionalEnv, e.g. VecEnv(cfg_v3, 'jax').functional(); identical key schedule and update; bit-identical parameters to train_python in the test)",
+   "policy_dist": "PopLearner.policy_dist(ls_snapshot, obs, rec_state, first=None) -> action_probs [B, A, n_actions], symbol_probs [B, A, Bw, S+1], value, rec_state_next: distributions only (nothing sampled, updated or stored; the snapshot is untouched, tested); rec_state None = zeros, wrong shape = ValueError. EVALUATOR use only: no training path calls it",
+   "intervention_hook": "crucible6.env.intervention (simulator/evaluator role): counterfactual_obs(cfg, params, state, receivers, replace) re-renders the receivers' observations with replace(sent[A, B]) delivered through ref.step3.inbox's receiver-side filter (who is within reach never changes; other receivers see the factual frames); intervene(policy_dist, ls_snapshot, cfg, params, state, rec_state, receivers, replace, first) -> factual and counterfactual distributions of the receivers + obs_changed",
+   "isolation": "the hook needs full params and state, so it lives with the simulator; crucible6.learn and crucible6_client never import it (regex test over every module of both packages), the learner state holds no callables or hook references (tested), and the learner bundle closure admits only crucible6.learn + config + schema (tests/test_iso_bundle.py; learn.base.spec_of uses schema.obs_shapes, not env)",
+   "tests": "tests/test_learn_pop.py (9): partitions/validation, act shapes + per-slot independence + shared label, policy_dist purity and agreement with act's log-prob, fused == python trainer, vmapped class update == each group alone, heterogeneous per-group architectures, learning both heads with a frozen (train_mask 0) slot, shared update ignores masked slots' data, save/load + reinit newcomer, a v3 world (ref VecEnv train_python, jax functional make_pop_train) + intervention hook + import guard",
+   "vmapped_classes": "groups with an identical network, hyperparameters and size form a CLASS; their params, optimiser states, RNGs and data are stacked on a leading group axis and the per-group act / value / dist / update is vmapped (contract v3 6: independent learners' params stacked on an agent axis, vmapped forward and update). Each group keeps its own parameters, optimiser state and RNG; a test checks the vmapped update equals each group's own unvmapped update",
+   "throughput_note": "make_pop_train, independent, 8 slots x 388k params (default PPOHParams), 16 worlds 16x16 v3-on-v2, n_steps 16, 2 epochs x 4 minibatches, CPUs 96-103: ~32 s compile, then ~2.4k agent-steps/s including updates"
   }
  },
  "obs_v3_readings": {
