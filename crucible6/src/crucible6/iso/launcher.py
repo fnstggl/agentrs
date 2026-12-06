@@ -58,8 +58,9 @@ LEARNER_SLOTS = 16                   # files a learner may write: budget = LEARN
 # its size limit (fallocate with KEEP_SIZE ignores RLIMIT_FSIZE), open with flags seccomp cannot inspect (openat2),
 # create unnamed files (O_TMPFILE, `deny_tmpfile`), or store data in extended attributes.
 # copy_file_range reflinks on XFS (shared extents, then copy-on-write outside the slot's extent map; C6-ISO-5).
+# statfs/fstatfs: the host filesystem's size and free space (C6-ISO-4); learners do not need them (C12 unchanged).
 LEARNER_SECCOMP_DENY = ("fallocate", "openat2", "setxattr", "lsetxattr", "fsetxattr", "removexattr", "lremovexattr",
-                        "fremovexattr", "copy_file_range")
+                        "fremovexattr", "copy_file_range", "statfs", "fstatfs")
 ROLE_CPU_SECONDS_PER_CORE = 24 * 3600   # default RLIMIT_CPU of a jailed role: a day of every core it is pinned to
 CPU_GRACE_S = 10                     # SIGXCPU at the limit, SIGKILL this much CPU time later
 
