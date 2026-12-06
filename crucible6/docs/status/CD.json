@@ -1,0 +1,217 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "CD",
+ "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests",
+ "branch": "c6/cd",
+ "updated": "2026-12-06 (after contract v1.1)",
+ "code_commit": "b1951b905",
+ "contract_version": "INTERFACE_CONTRACTS v1.1 (D6-11, merged from feat/crucible-6-universe 64942bd07)",
+ "implemented": {
+  "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
+  "chemistry": "hidden atom energies [1, atom_energy_max] and masses [1, 10]; n_species distinct nonzero compositions (size uniform in [1, max_atoms_per_species], atoms uniform, duplicates redrawn); mu = comp.atom_e + bond, common shift so min mu = 1 when needed; mass = comp.atom_m; cond [0,4]; mobility from {0,0,1,2}; candidate reactions = EVERY ordered pair of species multisets (side size 1..2, coeff <= max_coeff) with equal atom totals and reactants != products, enumerated deterministically (brute-force-verified in tests), n_reactions drawn without replacement; activation [0, activation_max]; catalyst with p_catalysed among species not in the reaction; rx_delta_e = mu.reactants - mu.products. No template list of reaction kinds.",
+  "terrain/maps": "integer two-octave value noise; rock = rock_fraction lowest-noise cells by rank (exact count); soil/floor split by a second noise field at its median; deposits (one species, 1..deposit_max units) on deposit_fraction of non-rock cells; n_sources on distinct non-rock cells, period in source_period_range (inclusive), phase in [0, period); sunlight = smooth band (orientation horizontal/vertical/diagonal, sun_fraction closest cells to a drawn centre line, intensity sun_max..1 linearly, neighbour steps <= 1); terrain_cond = [8, 1, 12]",
+  "gen.initial_state(cfg, params, seed)": "terrain + deposits re-derived from params['seed'] (STREAM_GEN); agents on distinct passable non-solid cells and headings from STREAM_INIT under `seed`; other fields per contract",
+  "gen.admit(cfg, params, state0)": "checks (a) well_formed (conservation, delta_e, schema, R > 0), (b) stable (2,000-tick no-agent ref run: fields <= 2**30, exact energy/atom balance every tick, non-negative), (c) nondegenerate (>= 1 spontaneous firing, heat spatially varied and changing), (d) intervention_opportunity, (e) observable_consequence; report has checks, details, reasons",
+  "gen.generate_admitted(cfg, seed, max_tries=64)": "seed, then hash4-derived successors (gen.seed_walk); returns (params, state0, report, seed_used); report['rejections'] lists every rejected seed with reasons; RuntimeError if none admitted",
+  "gen.public_params(params)": "drops schema.HIDDEN_PARAMS",
+  "gen.handmade": "schema-exact tiny_config/tiny_params/tiny_state builders for unit tests and other backends' edge-case equivalence tests",
+  "gen.fingerprint": "reaction motifs, world fingerprints, Weisfeiler-Lehman topology hash of the species/reaction graph",
+  "ref.step(cfg, params, state, actions)": "INTERFACE_CONTRACTS 3.1 literally: per-agent Python loop in rng.agent_order; per-cell processes vectorised only where cells are independent (reactions loop r = 0..R-1 over all cells at once) or the contract defines simultaneous updates; int64 internally; pure (returns copies); events per 3.2; raises OverflowError rather than wrapping int32; v1.1: source chemical energy in ledger_energy_in (C1), agent_last_denergy includes agents dying during the tick (C4)",
+  "ref.rollout / ref.invariants / ref.total_energy / ref.total_atoms": "rollout(cfg, params, state, action_fn(state), n_ticks, check_invariants=False) -> (state, events_list); invariants returns energy/atom balances (via ledger deltas) + non-negativity, one alive agent per cell, agents in bounds and off rock, rock holds no matter, 'ok'",
+  "entry points": "python -m crucible6.gen.report (admission/topology/E6 numbers), python -m crucible6.ref.bench (speed)"
+ },
+ "tests": {
+  "at_commit": "b1951b905",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/",
+  "result": "72 passed (69 CD tests + 3 lead contract tests), ~50 s whole suite",
+  "per_file": {
+   "test_gen_world.py": "18 passed, 4 s",
+   "test_gen_structure.py": "4 passed, 16 s",
+   "test_gen_admission.py": "12 passed, 16 s",
+   "test_ref_actions.py": "25 passed, 1.4 s (incl. test_denergy_at_death_is_minus_start_of_tick_energy)",
+   "test_ref_processes.py": "7 passed, 1.3 s",
+   "test_ref_conservation.py": "2 passed, 10 s",
+   "test_ref_property.py": "1 passed (150 hypothesis examples; also checks the v1.1 denergy rule), 3-5 s"
+  },
+  "conservation_run": "12 generated worlds (6 default 32x32x4, 6 dense 12x12x8 with solid_mass 60, K=8, p_catalysed 0.6) x 500 ticks of random actions, invariants exact after every tick; coverage: 72 deaths, 3981 ticks with heavy solid cells, 294 MOVE attempts into heavy cells, 38402 catalysed + 85629 endothermic spontaneous firings, 149 catalysed + 184 endothermic agent-catalysed firings, 3 simultaneous MOVE conflicts, 2631 source emissions"
+ },
+ "measurements": {
+  "admission_rate_default": {
+   "seeds": "0..199",
+   "admitted": 165,
+   "rate": 0.825,
+   "rejected_first_reason": {
+    "nondegenerate": 28,
+    "no_reactions (zero atom-conserving candidates)": 7
+   },
+   "n_reactions_hist": {
+    "0": 7,
+    "2": 38,
+    "4": 41,
+    "6": 47,
+    "8": 67
+   }
+  },
+  "topologies_over_200_seeds": {
+   "metric": "distinct Weisfeiler-Lehman hashes of the species/reaction graph (lower bound on isomorphism classes); median candidate-set size; distinct reaction motifs",
+   "K4": {
+    "topologies": 25,
+    "median_candidates": 0,
+    "motifs": 28
+   },
+   "default (NA3 M3 K6 R8)": {
+    "topologies": 156,
+    "median_candidates": 6,
+    "motifs": 38
+   },
+   "K8": {
+    "topologies": 200,
+    "median_candidates": 18,
+    "motifs": 38
+   },
+   "K10 R12": {
+    "topologies": 200,
+    "median_candidates": 42,
+    "motifs": 38
+   },
+   "NA4 M4 K10 R12": {
+    "topologies": 196,
+    "median_candidates": 10,
+    "motifs": 71
+   },
+   "OOD NA5 M5 K10 R8": {
+    "topologies": 97,
+    "median_candidates": 2,
+    "motifs": 102,
+    "worlds_without_candidates": 36
+   }
+  },
+  "e6_ood_vs_500_default_worlds": {
+   "ood_worlds": 200,
+   "simple_fingerprint_unseen": 200,
+   "ood_with_reactions": 158,
+   "motif_multiset_unseen": 131,
+   "containing_a_never_seen_reaction_motif": 105,
+   "ood_only_motifs": 67,
+   "default_motif_vocabulary": 38
+  },
+  "ref_speed": {
+   "world": "default 32x32, 4 agents, random actions, agents kept alive",
+   "ticks_per_s_step_only": 1360,
+   "ticks_per_s_with_invariants": 1000,
+   "host": "1 pinned core (taskset -c 40), Intel Xeon Gold 6330 @ 2.0 GHz, numpy 2.5.4, Python 3.12",
+   "unpinned_on_24-111": "~770-810 ticks/s",
+   "admission_cost": "~2.4 s per world (2,000 ticks + per-tick invariants)"
+  }
+ },
+ "contract_issues": [
+  {
+   "id": "C1",
+   "severity": "critical",
+   "section": "3.1 step 5.2 vs 3.4",
+   "issue": "A source emission adds one unit of species k, i.e. species_mu[k] of chemical energy counted in E(state), but 5.2 only updates ledger_atoms_in; the 3.4 energy balance then fails at every emission.",
+   "reading_taken": "ref also adds species_mu[k] to ledger_energy_in and to events['energy_in'] per emission. jaxb must do the same; the contract text should be amended.",
+   "status": "RESOLVED v1.1 (accepted as implemented)"
+  },
+  {
+   "id": "C2",
+   "severity": "high",
+   "section": "2 (reaction draw) / 3.3",
+   "issue": "R = min(n_reactions, n_candidates) varies per world (default budget: 0/2/4/6/8 reactions in 7/38/41/47/67 of 200 worlds), so params of different worlds have different rx_* shapes and cannot be vmapped as-is.",
+   "reading_taken": "kept 'fewer if fewer candidates' literally; zero-reaction worlds are rejected by admission. Lead to decide a padding convention for jaxb (e.g. an rx mask/count param in schema v2) or an admission rule.",
+   "status": "RESOLVED v1.1: canonical params stay unpadded (gen/ref); jaxb uses M's padded layout with rx_valid/src_valid masks (jaxb/layout.py); no gen/ref change"
+  },
+  {
+   "id": "C3",
+   "severity": "medium",
+   "section": "2 (candidates)",
+   "issue": "'total size <= 2 + 2 with coefficients <= max_coeff': with sides of total size <= 2, max_coeff >= 2 is inert (only max_coeff = 1 changes anything) and side size is not a budget parameter, so the motif vocabulary only grows through max_atoms_per_species / n_atoms.",
+   "reading_taken": "each side is a species multiset of total size 1..2 with every coefficient <= max_coeff. Suggest a ChemistryBudget.max_side_size field.",
+   "status": "RESOLVED v1.1: documented in the contract, no change"
+  },
+  {
+   "id": "C4",
+   "severity": "medium",
+   "section": "3.1 step 6",
+   "issue": "'agent_last_denergy ... (0 for dead ones)': ambiguous whether an agent that dies this tick gets its (negative) change or 0. With 0, the viability signal never registers the energy lost at death.",
+   "reading_taken": "v1.1 rule implemented (previous reading gave 0 to agents dying this tick).",
+   "status": "RESOLVED v1.1 (CHANGED): denergy = energy_after - energy_before for every agent alive at the start of the tick, including agents that die during it; 0 only for agents dead before the tick. Implemented at b1951b905 with a targeted test; jaxb (M) mirrors it."
+  },
+  {
+   "id": "C5",
+   "severity": "low",
+   "section": "3.1 REACT",
+   "issue": "'Then energy = min(energy, cap)' does not say whether it applies after a failed REACT.",
+   "reading_taken": "the cap (with excess released as heat at pos) is applied after every charged REACT attempt; only matters for hand-made states with energy > cap.",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C6",
+   "severity": "low",
+   "section": "3.1 step 2",
+   "issue": "Seed of rng.agent_order not named; behaviour for out-of-range action ids unspecified.",
+   "reading_taken": "agent_order(np, params['seed'], tick, A); ref raises ValueError for an out-of-range id of an alive agent (dead agents' ids are ignored).",
+   "status": "RESOLVED v1.1: agent-order seed = params['seed']; invalid ids must not be passed (ref raises; jaxb undefined)"
+  },
+  {
+   "id": "C7",
+   "severity": "low",
+   "section": "3.2",
+   "issue": "events['actions'] / ['ok'] for dead agents unspecified.",
+   "reading_taken": "actions echoes the submitted ids for every slot; ok = 0 for agents dead at the start of the tick; dead agents' agent_last_action/last_ok are left unchanged.",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C8",
+   "severity": "low",
+   "section": "2 (terrain/deposits) vs schema",
+   "issue": "Terrain and deposits are generated world features but live in state (cell_terrain, cell_matter), not params; initial_state gets a separate seed.",
+   "reading_taken": "initial_state re-derives terrain and deposits from params['seed'] with STREAM_GEN; its seed argument drives only agent placement and headings (STREAM_INIT).",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C9",
+   "severity": "low",
+   "section": "1 (dependency order) vs 2 (admission)",
+   "issue": "gen.admit must run the reference backend, but ref is downstream of gen.",
+   "reading_taken": "ref is imported lazily inside gen.admit; no module-level gen -> ref import.",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C10",
+   "severity": "low",
+   "section": "2 (admission d/e)",
+   "issue": "Obtainability rule leaves open catalysts, activation and heat feasibility; 'heat field is not constant' leaves open spatial vs temporal.",
+   "reading_taken": "(d) requires reactants AND catalyst (if any) obtainable, both for the target reaction and for reactions in the 2-step closure; closure ignores activation/heat (agents can APPLY_HEAT). (c) requires the final heat field to be spatially non-uniform AND heat to have changed during the run. The no-agent run sets every agent slot dead with zero energy and carry.",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C11",
+   "severity": "info",
+   "section": "2 (mu shift, periods, compositions)",
+   "issue": "Minor readings.",
+   "reading_taken": "mu shifted by one common additive constant max(0, 1 - min mu) (not per-species clipping); source_period_range inclusive; composition = size uniform then atoms uniform, duplicates redrawn (bounded, then canonical fill).",
+   "status": "open (not ruled in v1.1)"
+  },
+  {
+   "id": "C12",
+   "severity": "info",
+   "section": "3.1 GRASP/REACT",
+   "issue": "REACT may raise carried units above carry_cap (1 -> 2 decompositions); contract does not cap it.",
+   "reading_taken": "allowed; GRASP then computes a non-positive n and fails until the carry drops below the cap.",
+   "status": "open (not ruled in v1.1)"
+  }
+ ],
+ "known_limitations": [
+  "Admission (d)/(e) does not verify that the target reaction is the FIRST applicable one when an agent carries exactly its reactants (an earlier reaction in index order could pre-empt it).",
+  "OOD budget (NA5 M5 K10) yields few atom-conserving coincidences: 18% of worlds have no candidate reactions and would be rejected by admission; E6 numbers above are over all 200 / the 158 with reactions.",
+  "Topology counts saturate at 200 distinct for K >= 8 with 200 seeds (every world distinct); growth beyond that needs more seeds or a finer statistic.",
+  "Reference speed is ~1.4k ticks/s per core; admission costs ~2.4 s per world, so the 200-seed admission rate is measured by `python -m crucible6.gen.report` (parallel) rather than inside pytest (tests use 8 seeds).",
+  "Not yet run against jaxb (c6/m) or the kernel store (c6/b)."
+ ],
+ "reproduce": {
+  "tests": "see tests.command",
+  "report": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m crucible6.gen.report --seeds 200 --procs 20",
+  "speed": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 40 /workspace/venvs/crucible/bin/python -m crucible6.ref.bench --ticks 3000"
+ }
+}

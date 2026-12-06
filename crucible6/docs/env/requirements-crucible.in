@@ -1,0 +1,46 @@
+# Input requirements for /workspace/venvs/crucible (resolved with uv; the full resolved set is in
+# requirements-crucible-venv.txt). Sources:
+#   [lock]  crucible/requirements.lock.txt (feat/crucible-5-recovered worktree), pins kept exactly
+#   [extra] crucible/pyproject.toml extras dev, v5-calibration, v5-semantic-encoders (+ pins recorded in its comments)
+#   [task]  added for Crucible 6 work / test tooling
+# Deviation: the lock pins torch==2.14.1+cu126; this env uses the CPU build of the same version (no GPU use).
+
+# ---- [lock]
+numpy==2.5.4
+pyyaml==6.0.3
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn==0.54.0
+jinja2==3.1.6
+httpx==0.28.1
+python-multipart==0.0.34
+playwright==1.44.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+gymnasium==1.4.0
+pettingzoo==1.27.0
+hypothesis==6.170.17
+pytest==9.2.0
+pytest-timeout==2.4.0
+torch==2.14.1+cpu
+transformers==5.23.0
+matplotlib==3.11.2
+
+# ---- [extra] v5-calibration (versions from the pyproject comment "Installed for E2 on 2026-11-25")
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+# pandas is unpinned in crucible; 3.1.1 is the pin in the repo-root requirements.lock.txt (same shared env family)
+pandas==3.1.1
+
+# ---- [extra] v5-semantic-encoders (unpinned upstream: resolver's choice)
+pillow>=10
+huggingface_hub>=0.24
+safetensors>=0.4
+
+# ---- [task]
+pytest-xdist
+jax[cpu]==0.12.1
+flax
+optax

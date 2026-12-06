@@ -281,13 +281,30 @@ def test_death_deposits_carry_and_freezes_agent():
     s1, ev = act(cfg, p, s0, [A_MOVE, A_WAIT])                         # basal takes the last unit; MOVE fails
     assert ev["died"][0] == 1 and s1["agent_alive"][0] == 0
     assert list(s1["cell_matter"][2, 2]) == [2, 0, 1] and not s1["agent_carry"][0].any()
-    assert s1["agent_last_denergy"][0] == 0 and s1["agent_age"][0] == 7
+    assert s1["agent_last_denergy"][0] == -1 and s1["agent_age"][0] == 7          # v1.1 (C4): loss visible
     assert tuple(s1["agent_pos"][0]) == (2, 2)
     check_inv(cfg, p, s0, s1)
     s2, ev2 = act(cfg, p, s1, [A_MOVE, A_WAIT])                        # dead agents' actions are ignored
-    assert ev2["ok"][0] == 0 and ev2["died"][0] == 0
+    assert ev2["ok"][0] == 0 and ev2["died"][0] == 0 and s2["agent_last_denergy"][0] == 0
     for k in ("agent_pos", "agent_energy", "agent_last_action", "agent_last_ok", "agent_age"):
         assert np.array_equal(s2[k], s1[k]), k
+
+
+def test_denergy_at_death_is_minus_start_of_tick_energy():
+    """Contract v1.1 (C4): an agent alive at the start of the tick that dies during it reports energy_after (0) minus
+    its start-of-tick energy; an agent already dead before the tick reports 0 even if its slot holds energy."""
+    cfg, p = world(heat_units=8)
+    # slot 0: 7 energy, APPLY_HEAT: basal 1 + cost 1 + n = min(8, 5) = 5 -> 0, dies this tick
+    # slot 1: dead before the tick (with leftover energy in its slot, which must not produce a denergy)
+    s0 = tiny_state(cfg, agents=[{"pos": (2, 2), "dir": 1, "energy": 7},
+                                 {"pos": (0, 0), "energy": 9, "alive": 0}])
+    s1, ev = act(cfg, p, s0, [schema.a_heat(cfg), A_WAIT])
+    assert ev["died"][0] == 1 and s1["agent_alive"][0] == 0 and s1["agent_energy"][0] == 0
+    assert s1["agent_last_denergy"][0] == -7
+    assert s1["agent_last_denergy"][1] == 0 and ev["died"][1] == 0
+    check_inv(cfg, p, s0, s1)
+    s2, _ = act(cfg, p, s1, [A_WAIT, A_WAIT])                           # the next tick it is "already dead"
+    assert list(s2["agent_last_denergy"]) == [0, 0]
 
 
 def test_dead_agent_invalid_action_is_ignored_but_alive_one_raises():
@@ -318,3 +335,12 @@ def test_step_is_pure_and_deterministic():
     assert [n for n, _, _ in schema.state_fields(cfg)] == list(out1[0].keys())
     for name, dt, shape in schema.state_fields(cfg):
         assert out1[0][name].dtype == np.dtype(dt) and out1[0][name].shape == tuple(shape)
+
+
+def test_int32_overflow_raises_instead_of_wrapping():
+    cfg, p = world(rad_shift=40)                                        # no radiative loss at all
+    heat = np.zeros((5, 5), np.int32)
+    heat[2, 2] = 2 ** 31 - 1
+    s0 = tiny_state(cfg, heat=heat, agents=[{"pos": (2, 2), "energy": 100}])
+    with pytest.raises(OverflowError):
+        ref.step(cfg, p, s0, np.array([A_WAIT, A_WAIT], np.int32))      # basal upkeep pushes the cell past int32
