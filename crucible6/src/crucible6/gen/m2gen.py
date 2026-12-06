@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import law, rng, schema
-from .draws import PHASE_M2_REACTIONS, PHASE_M2_SCALARS, PHASE_M2_SPECIES, PHASE_M2_VM, Draws
+from .draws import PHASE_L17, PHASE_M2_REACTIONS, PHASE_M2_SCALARS, PHASE_M2_SPECIES, PHASE_M2_VM, Draws
 
 # G1 (proposed L17). Until the lead adds the M2Config fields (ex_gating, gated_activation_range,
 # excited_activation_range) and the schema param rx_act_offset, generate() cannot store the offset and G1 stays off;
@@ -55,12 +55,66 @@ def effective_activation(params: dict) -> np.ndarray:
     return act if off is None else act + np.asarray(off, dtype=np.int64)
 
 
+# G5 (proposed L17): species properties correlated with v1 facts instead of drawn independently. Bondable matter is
+# mostly immobile (glue-able matter is solid; mobile species are fluids/products), and excitability is more common in
+# species that take part in reactions than in reaction-free ones (so reaction-free bondable species tend to be inert
+# structural material). Marginals stay near the draft's (p_bondable 0.5 at half mobile species).
+G5_STAGED = {"p_bondable_immobile": 0.9, "p_bondable_mobile": 0.1, "p_excitable_reactive": 0.6,
+             "p_excitable_inert": 0.3}
+# G1b (proposed L17, found by the E5/v4 measurement): thermal (spontaneous) firing must not open the gate. A cell whose
+# heat reaches ex_fire_heat fires by itself, and an excited cell runs a gated reaction at its excited activation, so a
+# gated reaction is ambient-blocked only where heat < ex_fire_heat. G1b draws ex_fire_heat above the gated range:
+# uniform in [gated_hi + 1, gated_hi + ex_fire_span].
+G1B_STAGED = {"ex_fire_span": 128}
+
+
+def draw_g5(cfg, seed: int, params: dict, settings: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """G5 draws (PHASE_L17, four draws per species, always consumed): species_bond_aff nonzero w.p.
+    p_bondable_immobile / p_bondable_mobile by species_mobility == 0 / > 0, value in [1, bond_aff_max];
+    species_excit nonzero w.p. p_excitable_reactive / p_excitable_inert by whether the species is a reactant or
+    catalyst of some reaction, value in [1, 3]. Returns (species_bond_aff, species_excit)."""
+    st = dict(G5_STAGED, **(settings or {}))
+    K = cfg.chemistry.n_species
+    mob = np.asarray(params["species_mobility"]) > 0
+    reac = np.asarray(params["rx_reactants"])
+    cat = np.asarray(params["rx_catalyst"])
+    involved = set(int(k) for k in np.flatnonzero(reac.sum(axis=0))) | {int(c) for c in cat if c >= 0}
+    d = Draws(seed, rng.STREAM_GEN, PHASE_L17)
+    aff, ex = [], []
+    for k in range(K):
+        aff.append(_maybe(d, st["p_bondable_mobile"] if mob[k] else st["p_bondable_immobile"], 1,
+                          cfg.m2.bond_aff_max))
+        ex.append(_maybe(d, st["p_excitable_reactive"] if k in involved else st["p_excitable_inert"], 1, 3))
+    return np.asarray(aff, np.int32), np.asarray(ex, np.int32)
+
+
+def draw_g1b(seed: int, settings: dict | None = None) -> int:
+    """G1b: ex_fire_heat uniform in [gated_hi + 1, gated_hi + ex_fire_span] (PHASE_L17, after the 4K G5 draws:
+    counter base + 4096)."""
+    st = dict(G1_STAGED, **G1B_STAGED, **(settings or {}))
+    hi = int(st["gated_activation_range"][1])
+    d = Draws(seed, rng.STREAM_GEN, PHASE_L17)
+    d.counter = 4096
+    return d.between(hi + 1, hi + int(st["ex_fire_span"]))
+
+
+def l17_view(cfg, params: dict, settings: dict | None = None, g1b: bool = True) -> dict:
+    """MEASUREMENT / STAGING: G1 (effective-activation representation) + G5 correlated species properties
+    (+ G1b ex_fire_heat above the gated range)."""
+    out = g1_effective_view(cfg, params, settings)
+    aff, ex = draw_g5(cfg, int(params["seed"]), params, settings)
+    out["species_bond_aff"], out["species_excit"] = aff, ex
+    if g1b:
+        out["ex_fire_heat"] = np.int32(draw_g1b(int(params["seed"]), settings))
+    return out
+
+
 def g1_effective_view(cfg, params: dict, settings: dict | None = None) -> dict:
     """MEASUREMENT / STAGING helper: the params of a generated v2 world with G1 applied, in the effective-activation
     representation (rx_activation := rx_activation + offset, rx_ex_drop := G1 drop). Semantically identical under
     ref.step to storing rx_act_offset; used to measure E5g before the schema can store the offset. Do not use it to
     produce stored worlds (it rewrites a v1 param)."""
-    st = dict(G1_STAGED, **(settings or {}))
+    st = dict(G1_STAGED, **{k: v for k, v in (settings or {}).items() if k in G1_STAGED})
     out = {k: np.array(v, copy=True) for k, v in params.items()}
     offset, drop = draw_gate(int(params["seed"]), params["rx_activation"], [int(x) for x in params["rx_ex_drop"]],
                              st["gated_activation_range"], st["excited_activation_range"])

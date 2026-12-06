@@ -202,6 +202,124 @@ def run(job) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- E5/v4 procedure
+V4_ARMS = {  # name: (K, transform, gate_g3, gate_capability, law_conditions)
+    "G1G3_K6": (6, "g1", True, False, True),
+    "L17_K8": (8, "l17", True, True, True),
+    "L17_K10": (10, "l17", True, True, True),
+    "L17_K10_nolaw": (10, "l17", True, True, False),
+    "L17b_K10": (10, "l17b", True, True, True),
+    "L17b_K10_nolaw": (10, "l17b", True, True, False),
+    "L17b_K8": (8, "l17b", True, True, True),
+    "L17b_K6": (6, "l17b", True, True, True),
+}
+
+
+def v4_world(seed: int, arm: str, warmup: int = WARMUP):
+    """Workstream F's generated_world (crucible6.artifacts.trackd.worlds, clear_inert_region=True) with CD's arm:
+    admitted world (re-admission walk), warm-up, window layout, build area / supply rows / inert field / agent cells
+    cleared, agents placed. Returns (cfg, params, state, layout, info)."""
+    from .. import ref
+    from ..config import ChemistryBudget, M2Config, WorldConfig
+    from ..artifacts.trackd.worlds import window_layout
+    from .admission import generate_admitted
+    from .m2gen import g1_effective_view, l17_view
+    K, view, g3, cap, law_on = V4_ARMS[arm]
+    cfg = WorldConfig(height=H, width=W, n_agents=2, rock_fraction=0.0, agent_energy_cap=ENERGY,
+                      agent_energy_init=ENERGY, chemistry=ChemistryBudget(n_species=K),
+                      m2=M2Config(law_conditions=law_on))
+    tf = {"g1": lambda c, p: g1_effective_view(c, p), "l17": lambda c, p: l17_view(c, p, g1b=False),
+          "l17b": lambda c, p: l17_view(c, p, g1b=True)}[view]
+    params, state0, rep, used = generate_admitted(cfg, seed, gate_g3=g3, transform=tf, gate_capability=cap,
+                                                  max_tries=256)
+    s = state0
+    acts = np.zeros(cfg.n_agents, np.int32)
+    for _ in range(int(warmup)):
+        s, _ = ref.step(cfg, params, s, acts)
+    s = {k: np.array(v, copy=True) for k, v in s.items()}
+    lay = window_layout(s, params, H, W)
+    y0, x0, y1, x1 = lay.box(1)
+    py, px = lay.pile_origin
+    areas = [(slice(max(0, y0), y1 + 1), slice(max(0, x0), x1 + 1)), (slice(py - 1, py + 3), slice(px - 1, px + 5)),
+             (slice(H - 5, H - 1), slice(1, W - 1))]
+    reg = lay.inert_region
+    areas.append((slice(min(c[0] for c in reg), max(c[0] for c in reg) + 2),
+                  slice(max(0, min(c[1] for c in reg) - 1), max(c[1] for c in reg) + 2)))
+    for sl in areas:
+        for f in ("cell_matter", "cell_bond", "cell_mark", "cell_excite"):
+            s[f][sl] = 0
+    for i, pos in enumerate(((1, 1), (H - 2, 1))):
+        s["cell_matter"][pos] = 0
+        s["agent_pos"][i] = pos
+        s["agent_dir"][i] = 1
+        s["agent_alive"][i] = 1
+        s["agent_energy"][i] = ENERGY
+    info = {"seed_used": int(used), "tries": rep["tries"], "rejections": [r["reasons"] for r in rep["rejections"]],
+            "capability": rep["details"]["m2"].get("capability"), "g3": rep["details"]["m2"].get("g3", {}).get("ok")}
+    return cfg, params, s, lay, info
+
+
+def run_v4(job) -> dict:
+    """F's run_generated_v4 steps on CD's arm world: find_design(require_inert, exclude_mobile), add_supply with the
+    inert field, run_machine_scenario(procedure='E5/v4'), F's assertions_v4 / criteria_v4."""
+    seed, arm = job
+    t0 = time.time()
+    from ..artifacts import ref_backend
+    from ..artifacts.trackd import find_design, run_machine_scenario
+    from ..artifacts.trackd.evaluate import assertions_v4, criteria_v4
+    from ..artifacts.trackd.worlds import add_supply
+    out = {"seed": seed, "arm": arm, "procedure": "E5/v4"}
+    try:
+        cfg, P, s, lay, info = v4_world(seed, arm)
+    except RuntimeError as e:
+        out.update(result="not_admitted", error=str(e)[:200], E5g=False, wall=round(time.time() - t0, 1))
+        return out
+    out.update(info)
+    be = ref_backend(cfg, P)
+    try:
+        design = find_design(be, s, lay, idle_max=None, require_inert=True, max_candidates=200, exclude_mobile=True)
+    except LookupError as e:
+        out.update(result="no_design", reason=str(e)[:160], E5g=False, wall=round(time.time() - t0, 1))
+        return out
+    s2, sup = add_supply(cfg, P, s, design, extra_inert_cells=len(lay.inert_region))
+    try:
+        res = run_machine_scenario(be, s2, design, lay, supply=sup, horizon=64, idle_must_be_zero=False,
+                                   procedure="E5/v4")
+    except Exception as e:                                  # noqa: BLE001 - recorded as a failed construction
+        out.update(result="scenario_error", error=f"{type(e).__name__}: {str(e)[:160]}", E5g=False,
+                   wall=round(time.time() - t0, 1))
+        return out
+    a, c = assertions_v4(res), criteria_v4(res)
+    out.update(result="built", reaction=int(design.reaction), assertions_ok=all(a.values()),
+               failed_assertions=[k for k, v in a.items() if not v], criteria=c,
+               criteria_ok=all(c.values()), construction_invariant_failures=int(res["construction"]["n_invariant_failures"]),
+               wall=round(time.time() - t0, 1))
+    out["E5g"] = bool(out["assertions_ok"] and out["criteria_ok"])
+    out["E5g_excise_core"] = bool(out["assertions_ok"] and c.get("E5v4.1") and c.get("E5v4.6") and c.get("E5v4.7"))
+    return out
+
+
+def summarise_v4(rows: list[dict]) -> dict:
+    out = {}
+    for arm in sorted({r["arm"] for r in rows}):
+        rs = [r for r in rows if r["arm"] == arm]
+        n = len(rs)
+        k = sum(bool(r.get("E5g")) for r in rs)
+        crit = {}
+        for r in rs:
+            for name, v in (r.get("criteria") or {}).items():
+                crit[name] = crit.get(name, 0) + int(bool(v))
+        out[arm] = {"n": n, "E5g_all_v4_criteria": k, "rate": k / n if n else None, "wilson95": wilson(k, n),
+                    "E5g_excise_core": sum(bool(r.get("E5g_excise_core")) for r in rs),
+                    "built": sum(r["result"] == "built" for r in rs),
+                    "no_design": sum(r["result"] == "no_design" for r in rs),
+                    "scenario_error": sum(r["result"] == "scenario_error" for r in rs),
+                    "not_admitted": sum(r["result"] == "not_admitted" for r in rs),
+                    "assertions_ok": sum(bool(r.get("assertions_ok")) for r in rs), "criteria_counts": crit,
+                    "mean_tries": sum(r.get("tries", 0) for r in rs) / n if n else None}
+    return out
+
+
 def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
     if n == 0:
         return (0.0, 1.0)
@@ -238,6 +356,8 @@ def main(argv=None):
     ap.add_argument("--arms", default="default,G1G3")
     ap.add_argument("--seeds", default="0:50")
     ap.add_argument("--jobs", default=None, help="explicit seed:arm list (comma separated) instead of --arms/--seeds")
+    ap.add_argument("--procedure", default="e5g_v1", choices=("e5g_v1", "E5v4"),
+                    help="e5g_v1: the first CD sweep (run/ARMS); E5v4: F's E5/v4 procedure on CD's V4_ARMS")
     ap.add_argument("--procs", type=int, default=15)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
@@ -246,13 +366,14 @@ def main(argv=None):
     if args.jobs:
         jobs = [(int(j.split(":")[0]), j.split(":")[1]) for j in args.jobs.split(",")]
     rows = []
+    fn = run_v4 if args.procedure == "E5v4" else run
     with Pool(args.procs) as pool:
-        for row in pool.imap_unordered(run, jobs):
+        for row in pool.imap_unordered(fn, jobs):
             rows.append(row)
             if args.out:
                 with open(args.out, "a") as f:
                     f.write(json.dumps(row) + "\n")
-    print(json.dumps(summarise(rows), indent=1))
+    print(json.dumps(summarise_v4(rows) if args.procedure == "E5v4" else summarise(rows), indent=1))
 
 
 if __name__ == "__main__":

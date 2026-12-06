@@ -55,7 +55,7 @@ def obtainable_species(cfg: WorldConfig, params: dict, state0: dict, steps: int 
 
 
 def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_TICKS,
-          gate_g3: bool | None = None) -> dict:
+          gate_g3: bool | None = None, gate_capability: bool = False) -> dict:
     """Admission report {"admitted": bool, "checks": {name: bool}, "details": {...}, "reasons": [...]}.
 
     v2 worlds also get check G3 (proposed ruling L17): reported always, gating when ``gate_g3`` is True; the default
@@ -159,6 +159,10 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
         m2_checks, m2_details = admit_m2(cfg, params, have)
         checks.update(m2_checks)
         m2_details["fraction_ticks_with_firing"] = ex_ticks / max(1, int(s["tick"]))
+        cap = capability_report(cfg, params)
+        m2_details["capability"] = cap
+        if gate_capability:                                   # N3 (proposed L17): construction-capable worlds
+            checks["capability_wci"] = cap["W"] and cap["C"] and cap["I"]
         if cfg.m2.excitation and cfg.m2.ex_chem:
             g3 = g3_report(cfg, params, have, s["cell_heat"], state0["cell_terrain"])
             m2_details["g3"] = g3
@@ -243,6 +247,63 @@ def _no_agent_run(cfg, params, s0, ticks, R, ref):
     return s, fired, ex_ticks, heat_changed, max_field, conserved, nonneg, first_violation
 
 
+def _props(params: dict, comp: dict) -> dict:
+    tot = lambda name: sum(int(params[name][k]) * min(n, 3) for k, n in comp.items())   # noqa: E731
+    return {"aff": tot("species_bond_aff"), "exv": tot("species_excit"), "ihv": tot("species_inhib"),
+            "th": max(1, int(params["ex_threshold_base"]) - tot("species_excitability"))}
+
+
+def _comps(species, max_units: int = 3, max_species: int = 2):
+    import itertools
+    for n in range(1, max_species + 1):
+        for ks in itertools.combinations(species, n):
+            for us in itertools.product(range(1, max_units + 1), repeat=n):
+                yield dict(zip(ks, us))
+
+
+def capability_report(cfg, params: dict) -> dict:
+    """Law-level construction capability (workstream F's Track D designer requirements, F.json notes_for_CD_E5g;
+    proposed N3 for L17): W an immobile wire composition (<= 2 immobile species, 1-3 units: bondable to a copy of
+    itself, excitable, not inhibitory, per-cell threshold <= bond_max); C an excitation-gated reaction whose reactants
+    and catalyst are immobile and whose chamber (a W composition + 6 reactant sets + 1 catalyst) is bondable to itself
+    and to the wire, excitable, with threshold <= bond_max; I an inert structural species: immobile, bondable alone,
+    not excitable at that size, and neither reactant nor catalyst of any reaction. Obtainability is not required
+    (Track D setup supplies matter)."""
+    K = cfg.chemistry.n_species
+    thr, exmin, ihmin, bmax = (int(params["bond_threshold"]), int(params["ex_min"]), int(params["ih_min"]),
+                               cfg.m2.bond_max)
+    mob = np.asarray(params["species_mobility"]) > 0
+    immobile = [k for k in range(K) if not mob[k]]
+    reac = np.asarray(params["rx_reactants"])
+    cat = np.asarray(params["rx_catalyst"])
+    drop = np.asarray(params["rx_ex_drop"])
+    involved = {int(k) for k in np.flatnonzero(reac.sum(0))} | {int(c) for c in cat if c >= 0}
+
+    def wire_ok(c):
+        p = _props(params, c)
+        return 2 * p["aff"] >= thr and p["exv"] >= exmin and p["ihv"] < ihmin and p["th"] <= bmax
+    wires = [c for c in _comps(immobile) if wire_ok(c)]
+    inert = [k for k in immobile if k not in involved and any(
+        2 * _props(params, {k: u})["aff"] >= thr and _props(params, {k: u})["exv"] < exmin for u in (1, 2, 3))]
+    gated = [r for r in range(len(drop)) if drop[r] > 0 and all(not mob[k] for k in np.flatnonzero(reac[r])) and
+             (cat[r] < 0 or not mob[cat[r]])]
+    chamber = []
+    for r in gated:
+        for w in wires:
+            cu = dict(w)
+            for k in np.flatnonzero(reac[r]):
+                cu[int(k)] = cu.get(int(k), 0) + 6 * int(reac[r, k])
+            if cat[r] >= 0:
+                cu[int(cat[r])] = cu.get(int(cat[r]), 0) + 1
+            pc, pw = _props(params, cu), _props(params, w)
+            if 2 * pc["aff"] >= thr and pc["aff"] + pw["aff"] >= thr and pc["exv"] >= exmin and pc["th"] <= bmax:
+                chamber.append(r)
+                break
+    return {"W": bool(wires), "C": bool(chamber), "I": bool(inert), "wire_compositions": len(wires),
+            "chamber_reactions": chamber, "inert_species": inert, "n_mobile": int(mob.sum()),
+            "reaction_free_species": K - len(involved)}
+
+
 def structure_dependent(program, K: int) -> bool:
     """True if a condition program reads a bond or excitation field (its own cell's or a neighbour sum)."""
     from .. import law
@@ -322,7 +383,7 @@ def seed_walk(seed: int, i: int) -> int:
 
 
 def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: int = STABILITY_TICKS,
-                      gate_g3: bool | None = None, transform=None):
+                      gate_g3: bool | None = None, transform=None, gate_capability: bool = False):
     """Walk seeds deterministically until a world is admitted. Returns (params, state0, report, seed_used); the
     report carries "rejections": [{"seed", "reasons"}] for every rejected seed. Raises RuntimeError if none of
     max_tries seeds is admitted. ``transform(cfg, params) -> params`` (measurement/staging only, e.g.
@@ -338,7 +399,13 @@ def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: i
         except ValueError as e:
             rejections.append({"seed": s, "reasons": [f"generation_error: {e}"]})
             continue
-        rep = admit(cfg, params, state0, ticks=ticks, gate_g3=gate_g3)
+        if gate_capability and cfg.m2 is not None:            # static N3 check first: skip the run when it fails
+            cap = capability_report(cfg, params)
+            if not (cap["W"] and cap["C"] and cap["I"]):
+                rejections.append({"seed": s, "reasons": ["capability_wci"],
+                                   "capability": {k: cap[k] for k in ("W", "C", "I")}})
+                continue
+        rep = admit(cfg, params, state0, ticks=ticks, gate_g3=gate_g3, gate_capability=gate_capability)
         if rep["admitted"]:
             rep["rejections"] = rejections
             rep["tries"] = i + 1
