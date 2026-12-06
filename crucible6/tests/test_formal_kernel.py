@@ -13,7 +13,7 @@ import pytest
 
 from crucible6.formal import kernel
 from crucible6.formal.kernel import Budget, Foundation, FormalError, Theorem, verify, verify_text
-from crucible6.formal.registry import Registry
+from crucible6.formal.registry import Registry, RegistryView
 from formal_helpers import DV_TEXT, corpus, empty, f0fd, f0_valid, thm
 
 KERNEL_PATH = kernel.__file__
@@ -362,3 +362,72 @@ def test_fuzz_bytes_never_crash():
         assert v.status in ("ACCEPT", "REJECT")
         if v.accepted:                          # only a mutation that keeps a provable statement
             assert f0_valid(kernel.parse_theorem("".join(s)).stmt)
+
+
+# ---- C6-FORM-1 trust boundary (R2-F1/F2/F3/F11): never raise, never trust caller types
+def test_trust_boundary_types_budgets_registries():
+    fd = f0fd()
+    good = thm(fd, "|- x = x", "vx ax-eqr")
+    assert _r(fd, good).accepted
+
+    class T2(Theorem):
+        pass
+
+    class S(str):
+        pass
+    sub = T2(good.foundation, good.stmt, good.ehyps, good.dv, good.proof)
+    assert _r(fd, sub).reason == "malformed"
+    assert _r(fd, Theorem(fd.hash, (S("|-"), "x", "=", "x"), (), (), good.proof)).detail == "structure"
+    assert _r(fd, Theorem(fd.hash, good.stmt, (), (), ("vx", S("ax-eqr")))).detail == "structure"
+    for b in (Budget(steps=True), Budget(steps=-1), Budget(expr_len=2.0), Budget(hyps=None)):
+        v = verify(fd, empty(fd), good, b)
+        assert (v.status, v.reason, v.detail) == ("REJECT", "malformed", "budget")
+        assert verify_text(fd, empty(fd), kernel.format_theorem(good), b).detail == "budget"
+
+    class Boom:
+        @property
+        def entries(self):
+            raise RuntimeError("hostile")
+        foundation = fd.hash
+
+    class E:
+        stmt, ehyps, dv, deps = ("|-", "x", "=", "x"), (), (), (S("ax-eqr"),)
+
+    class Reg:
+        foundation, entries = fd.hash, (E(),)
+    for reg in (Boom(), object(), None, RegistryView(fd.hash, None), RegistryView(S(fd.hash), ())):
+        v = verify(fd, reg, good)
+        assert (v.status, v.reason) == ("REJECT", "malformed")
+    v = verify(fd, Reg(), thm(fd, "|- y = y", "vy thm.0"))
+    assert (v.reason, v.detail) == ("malformed", "registry_entry thm.0@1")
+
+
+def test_foundation_immutable_and_rehashed():
+    fd = Foundation(f0fd().text)
+    for attempt in (lambda: setattr(fd, "hash", "0" * 64), lambda: fd.labels.update({}),
+                    lambda: fd.labels.__setitem__("x", 1), lambda: delattr(fd, "labels"),
+                    lambda: setattr(fd, "text", b"")):
+        with pytest.raises((TypeError, AttributeError)):
+            attempt()
+
+    class F2(Foundation):
+        pass
+    assert _r(F2(fd.text), thm(fd, "|- x = x", "vx ax-eqr")).detail == "types"
+    object.__setattr__(fd, "text", fd.text + b"x")              # deliberate tampering is detected by re-hashing
+    assert _r(fd, thm(fd, "|- x = x", "vx ax-eqr")).detail == "foundation_integrity"
+
+
+def test_size_caps_and_index_length():
+    fd = f0fd()
+    good = f"c6thm/1 {fd.hash}\n$p |- x = x $= vx ax-eqr $.\n"
+    v = verify_text(fd, empty(fd), good, Budget(text_len=len(good) - 1))
+    assert (v.status, v.reason) == ("UNKNOWN", "text_len")
+    assert verify_text(fd, empty(fd), good, Budget(text_len=len(good))).accepted
+    many = f"c6thm/1 {fd.hash}\n" + "$e |- x = x $.\n" * 10 + "$p |- x = x $= vx ax-eqr $.\n"
+    assert verify_text(fd, empty(fd), many, Budget(hyps=9)).reason == "hyps"
+    assert verify_text(fd, empty(fd), many, Budget(hyps=10)).accepted
+    for lab in ("thm." + "9" * 19, "h." + "1" * 19):
+        v = verify_text(fd, empty(fd), good.replace("ax-eqr", lab))
+        assert (v.status, v.reason) == ("REJECT", "malformed") and v.detail.startswith("index_length")
+    assert verify_text(fd, empty(fd), good.replace("ax-eqr", "thm." + "9" * 18)).reason == \
+        "forward_or_self_reference"

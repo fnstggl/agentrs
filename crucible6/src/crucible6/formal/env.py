@@ -143,11 +143,13 @@ class FormalEnv:
         self.done = True
         if stmt is None:
             return {"kind": "nothing_to_submit"}
+        before = len(self.registry)
         v, idx = self.registry.submit(self._thm(stmt), self.cfg.budget, self.submitter, self.tick)
         self.tick += 1
-        info["verdict"], info["index"] = v, idx
-        return {"kind": "submitted", "verdict": v, "index": idx, "conditional": bool(self.ehyps),
-                "stmt": stmt}
+        appended = len(self.registry) > before
+        info["verdict"], info["index"], info["appended"] = v, idx, appended
+        return {"kind": "submitted", "verdict": v, "index": idx, "appended": appended,
+                "conditional": bool(self.ehyps), "stmt": stmt}
 
     # ---- observation
     def _enc(self, expr):
