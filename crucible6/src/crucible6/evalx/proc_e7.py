@@ -233,6 +233,14 @@ def _jax_observe(J, ov, cfg, params, state):
 
 
 REQUIRED = ("ref_v3", "env_observe_v3", "jaxb_v3_step", "jaxb_observe_v3", "schema3_patch")
+INDEPENDENCE = {
+    "oracle": "evalx.comm.e7oracle is written by workstream N from the contract text (v3 3.5-3.10, 4.2, rulings M12-M14);"
+              " it never imports ref.step3, env.observe or jaxb (the implementations under test are passed in)",
+    "disclosures": [
+        "EL (author of the reference env.observe v3) disclosed that it opened evalx/comm/e7oracle.py once (the function "
+        "list and check_delivery only) before being told not to; it did not read the placement or decoding code "
+        "(expected_message_obs, check_message_obs). Reported by the lead, 2026-12-06."],
+}
 
 
 def check_prerequisites(pilot: bool) -> str | None:
@@ -1147,7 +1155,7 @@ def assemble(ctx, plan, B, units, designed, power, jc, failures, seeds) -> dict:
             "seeds": {"bases": seeds, "rule": "base + i (i < worlds); gen.generate_admitted",
                       "seeds_used": {n: [u["seed_used"] for u in units if u["config"] == n] for n in seeds},
                       "controllers": CTRL_OFFSET},
-            "prerequisites": B.status, "metrics": metrics, "criteria": criteria,
+            "prerequisites": B.status, "independence": INDEPENDENCE, "metrics": metrics, "criteria": criteria,
             "failures": [{"unit": f.get("arg"), "error": f["error"][-2000:]} for f in failures]}
 
 

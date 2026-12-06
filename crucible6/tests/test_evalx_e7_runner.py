@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from crucible6 import gen, ref, schema
-from crucible6.env import observe as observe_v2
+from crucible6.env import observe as observe_v2         # env.observe (v3 worlds need sensing=)
 from crucible6.evalx import proc_e7 as E
 from crucible6.evalx.comm import e7oracle as O
 from crucible6.evalx.common import Context, events_digest
@@ -20,28 +20,20 @@ def _names(cfg):
 
 
 def fake_observe(cfg, params, state, drop_messages=False):
-    """Stand-in for EL's env.observe v3 on schema's layout: the base (v1 + v2) prefix from env.observe, the message
-    channels from the oracle's expectation (M14 placement), every other v3 entry zero."""
-    gnames, vnames = _names(cfg)
-    base = observe_v2(np, cfg, gen.public_params(params), state)
-    A, V = cfg.n_agents, cfg.view
-    grid = np.zeros((A, V, V, len(gnames)), np.float32)
-    vec = np.zeros((A, len(vnames)), np.float32)
-    nb_g, nb_v = np.asarray(base["grid"]).shape[-1], np.asarray(base["vec"]).shape[-1]
-    assert gnames.index("unseen") == nb_g and vnames.index("compass_0") == nb_v      # base = schema's prefix
-    grid[..., :nb_g] = base["grid"]
-    vec[:, :nb_v] = base["vec"]
-    msg, heard = O.expected_message_obs(cfg, params, state)
-    if not drop_messages:
-        for b in range(msg.shape[3]):
-            for q in range(msg.shape[4]):
-                grid[..., gnames.index(f"msg_{b}_{q}")] = msg[..., b, q]
-    if heard is not None:
-        for qi, q in enumerate(O.QUADRANTS):
-            for b in range(heard.shape[2]):
-                for t in range(heard.shape[3]):
-                    vec[:, vnames.index(f"heard_{q}_{b}_{t}")] = heard[:, qi, b, t]
-    return {"grid": grid, "vec": vec}
+    """The real reference observation (EL's env.observe v3 with sensing=env.public.sensing_v3, as the runner calls
+    it), optionally with every message channel removed (a faulty observation C1(ii) must catch)."""
+    from crucible6.env import public
+    o = observe_v2(np, cfg, public.public_params(params), state, sensing=public.sensing_v3(cfg, params, state))
+    o = {"grid": np.array(o["grid"], copy=True), "vec": np.array(o["vec"], copy=True)}
+    if drop_messages:
+        gnames, vnames = _names(cfg)
+        for k, n in enumerate(gnames):
+            if n.startswith("msg_"):
+                o["grid"][..., k] = 0
+        for k, n in enumerate(vnames):
+            if n.startswith("heard_"):
+                o["vec"][:, k] = 0
+    return o
 
 
 def fakes(**kw) -> E.Backends:

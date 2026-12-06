@@ -134,6 +134,7 @@ def main(argv=None) -> int:
         "config": res.get("config"),
         "seeds": res.get("seeds"),
         "prerequisites": res.get("prerequisites"),
+        "independence": res.get("independence"),
         "code": git,
         "dependency_versions": P.versions(),
         "hardware": dict(hw, loadavg_at_end=list(__import__("os").getloadavg())),
