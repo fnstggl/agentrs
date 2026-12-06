@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso6",
- "worktree": "/workspace/agentrs-wt-c6-iso6",
- "updated": "2026-12-07T06:00Z",
- "state": "E11 PASSED at v4.1 (D6-37 preconditions); E11/v5 proposed (proposed_criteria_v5: C16 formal verifier, C17 science tester, C18 leak audit), not registered, no evidence; E9.C5(a) sign-off O-SIGNOFF-E9C5a/1 issued (conditional)",
+ "branch": "c6/iso7",
+ "worktree": "/workspace/agentrs-wt-c6-iso7",
+ "updated": "2026-12-07T09:30Z",
+ "state": "E11/v5 evidence run on the registered tree 38b04c84d: all 18 criteria hold (C16 formal verifier, C17 science tester, C18 leak audit; C4' residuals recorded per D6-34); evidence/E11.json written; pending WS-R review",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -602,5 +602,32 @@
   "assessment": "sufficient for what the tester opens through Python (builtins.open, io.open, os.open and np.load all raise 'open'). The tester holds its worlds in memory and writes only its results file. Missing:\n  - (1) events: os.listdir, os.scandir, glob and mmap are not hooked, so a directory listing or memory map of the store would not be seen. Hook the set crucible6.iso.evaluator.AUDIT_EVENTS;\n  - (2) path forms: args[0] can be a relative path, bytes, a path-like or an int fd. Resolve with os.path.realpath against the working directory. An int fd cannot be attributed: treat it as a fail, or resolve it through /proc/self/fd;\n  - (3) the hook does not see C-level file access (extension modules calling open or fopen directly). None of the tester's dependencies does that today, but the hook cannot prove it;\n  - (4) the hook records; it does not prevent. Prevention is kernel-level and is what E11/v5 C17 measures: the same tester runs in the jailed evaluator role, whose Landlock read set has no learner directory, completes, and opens nothing under the learner roots",
   "status": "GRANTED for E9.C5(a), on two conditions:\n  - (A) the runner hooks AUDIT_EVENTS and resolves paths as in (2), with an unattributable fd counted as a fail;\n  - (B) the E9 evidence record cites this id.\nThe kernel-level confirmation is E11/v5 C17 evidence, which is pending registration and a run. Until it exists, E9.C5(a) establishes Python-level access only. Without (A), the grant covers 'open' events only, with residuals (1)-(3) stated",
   "issued": "2026-12-07, WS-O"
+ },
+ "E11/v5 evidence": {
+  "procedure": "E11/v5, registered at feat/crucible-6-universe 38b04c84d (ACCEPTANCE_MANIFEST E11 criteria_v5; proposed_criteria_v5 block sha256 bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf; O.json file sha256 at that commit 70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236)",
+  "tree": "38b04c84dab12f2bde9729474ff6e8ef5cc0caff in a dedicated detached worktree, /workspace/agentrs-wt-c6-iso7 (D6-35), clean before and after the run. crucible6.iso, crucible6_client, crucible6.formal and crucible6.evalx.science are identical to c6/iso6 f2fde7683. The evidence commit is on branch c6/iso7, created at 38b04c84d after the run",
+  "tool": "the committed runner of that tree, crucible6.iso.e11; the evidence record was written by its `record` command",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 40-47 python -m crucible6.iso.e11 run --procedure E11/v5 --out <dir> --cores 40-47 ; then `check <dir>` and `record <dir>`",
+  "cpus": "40-47, with nothing else pinned (coordinator); no GPU",
+  "raw": "/workspace/crucible6-work/e11v5-evidence/38b04c84d/ (19 files, including run.log). SHA256SUMS sha256: eb43e9a58ed175817cc6f7234ee9e0bffd1a55dfd2be70618a7a4697b181bbb8. Archive: /workspace/crucible6-work/e11v5-evidence/e11v5-raw-38b04c84d.tar.zst, sha256 8652ef1f595b0caf4ff97656328ee8d89655cbbb13a8ae79857ddc8d8d14b541",
+  "evidence_record": "crucible6/evidence/E11.json: version E11/v5, verdict PASS, 18 criteria. The formal-kernel isolation criterion has id E11.C16. On this tree WS-H's proc_e8.e11_formal_record() still accepts only versions starting with E11/v4, and so does c6/h 338956850, so E8.T8(b) needs WS-H's exact-match change (E11/v5 + E11.C16) before it can read this record",
+  "hygiene": "the runner redacts credential entries: redaction.json records 3 entries as placeholders. The scan finds no path below /root/.secrets other than placeholders, and no mention of the sealed-salt directory. The positive-control walk does not use /root as a walk root",
+  "result": "all 18 criteria hold (summary.json procedure E11/v5, all_pass true); `check` reproduces summary.json exactly",
+  "per_criterion": {
+   "E11.C1-C3, C5-C13": "as in E11/v4.1, all pass:\n  - C1: 210 frames audited, including 192 step frames;\n  - controls found 6370 (C2), 1688 (C3) and 4895 (C6) copies;\n  - C10: status answered within 0.39 ms;\n  - C12: bit-identical; steady agent steps/s 1116.8 in-process vs 1056.5 isolated (a record);\n  - C13: 23 of 23 guessed paths fail in the jail; the control sees the 22 that exist",
+   "E11.C4'": "the E11/v2 probes pass. All 9 closed channels stay closed, with constant jailed observations and every control at bit error rate 0. Residuals are recorded under 'residual_channels_recorded (D6-34)'",
+   "E11.C14''": "worst jailed peak 16,711,680 B (B - 64 KiB). The full-capacity learner writes 16,580,608 B and is not stopped. Self-test worst case 1,044,480 B. Controls exceed B: +15,728,640 (appender and pwrite), +51,367,936 (RESVSP64), +251,658,240 (falloc)",
+   "E11.C15": "the learner is pinned to 40-43 and targets 47; every move is refused. Threads: 55 of 88 started, the orchestrator saw at most 56. SIGXCPU after 0.91 s; SIGKILL after 10.95 s when SIGXCPU is ignored. The control escapes on every point",
+   "E11.C16": "all checks pass:\n  - separate process (four distinct uids, no learner code in the verifier's read set);\n  - honest channel use: 18/18 F0 corpus submissions ACCEPTed and a FormalEnv episode run over the channel;\n  - canonical text only: the pickle payload is REJECTed and never executed, all non-canonical texts are REJECTed and all malformed frames refused;\n  - jailed reach 0 of 9 targets, control 9 of 9;\n  - the in-process control subverts the kernel (ACCEPT on a false statement), while the jailed learner cannot import it;\n  - deterministic: the 42-text battery digest 8a231ea435b6a947... is identical in two verifier processes and the orchestrator, and the replayed anchor and the registry file reproduce;\n  - caps: UNKNOWN(text_len) above 1 MiB; a 1 GiB frame closes only its channel; the heavy text is UNKNOWN(time) at 0.05 s and ACCEPT uncapped; RLIMIT_AS 8 GiB with a peak RSS of 40 MiB; RLIMIT_CPU 691,200 s",
+   "E11.C17": "all checks pass:\n  - the tester is evaluator-only: jailed reach 0, the control reads every target;\n  - the ledger is frozen before testing (testing before the freeze is refused);\n  - after a one-byte change by the control, the test is refused;\n  - the jailed learner cannot write the ledger;\n  - N14: no digest in the jailed learner's memory or files, and the planted control is found;\n  - the evaluator identity cannot open learner files; the audit logged 8 events, 0 under the learner roots;\n  - a results path under a learner root is refused",
+   "E11.C18": "37 patterns (4 mechanism programs plus the run's sealed digests) over 950,777 frame bytes, 6,281 files (639 MB) and 52 MB of learner memory in 61 regions: 0 hits in every stream, and 0 library coincidences. The positive control is found in all six streams. The world is the v3 base of M4-regulatory, as registered"
+  },
+  "residual_channels_recorded (D6-34)": {
+   "pagecache_timing": "slot 1 ms: jailed BER 0.031 (799 bits/s); control BER 0 (1000 bits/s)",
+   "pid_counter": "slot 4 ms: jailed BER 0.048 (181 bits/s); control BER 0 (250 bits/s)",
+   "cpu_same_core": "slot 5 ms: jailed BER 0.19 (61 bits/s); control BER 0.20 (54 bits/s)",
+   "cpu_other_core": "slot 5 ms: jailed BER 0.47 (0.56 bits/s); control BER 0.52 (0.14 bits/s); no usable channel"
+  },
+  "E9.C5(a) sign-off": "C17 passed: this is the kernel-level confirmation named by O-SIGNOFF-E9C5a/1 (the tester running in the jailed evaluator opens nothing under the learner roots). Conditions (A) and (B) of the sign-off still apply to the E9 runner"
  }
 }
