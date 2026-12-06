@@ -1,7 +1,7 @@
 """Throughput of the batched JAX backend vs batch size, XLA host-device count and config (CPU only).
 
     cd crucible6 && PYTHONPATH=src /workspace/venvs/crucible/bin/python bench/bench_jaxb.py \
-        --cores 28-35 --wide-cores 28-43 [--quick] [--out bench/results/jaxb_<date>.json]
+        --cores 96-103 --wide-cores 96-111 [--quick] [--check] [--out bench/results/jaxb_<date>.json]
 
 The parent process only orchestrates: every measurement runs in a child process pinned with `taskset` to the given
 cores (`--xla_force_host_platform_device_count` must be set before jax is imported, so each device count is its
@@ -12,7 +12,7 @@ own process). Modes (same workload in all):
                (no cross-device communication: worlds are independent)
 
 Workload: worlds from `crucible6.gen.generate` / `initial_state` (min(B, 64) distinct generated worlds tiled to B),
-agents given 100,000 energy so every agent slot acts every tick, uniformly random valid actions pre-generated on
+agents given 1,000,000 energy and an energy cap of 2**30 so that no agent dies and every agent slot acts every tick (alive_fraction_at_end is recorded), uniformly random valid actions pre-generated on
 the devices (time-major [T, B, A]), `jaxb.batch_rollout(..., keep_events=False, chunk=c)` for each `--chunks`
 setting (none = all of a device's worlds vmapped at once; auto = sequential cache-sized world groups, the default of
 the API). Reported per (config, B, mode, chunk):
@@ -35,10 +35,42 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(os.path.dirname(HERE), "src")
 
+# agent_energy_cap is raised (and agents start with BENCH_ENERGY) so that no agent dies during the timed calls: every
+# agent slot is a live decision (review C6-M-1: with the default cap of 2,000 REACT clamped the 100,000 start energy
+# and small-B rows ended with every agent dead). The transition cost does not depend on these values (branch-free).
+BENCH_ENERGY = 1_000_000
+BENCH_CAP = 1 << 30
 CONFIGS = {
-    "default_32x32_a4": dict(),
-    "large_64x64_a16": dict(height=64, width=64, n_agents=16),
+    "default_32x32_a4": dict(agent_energy_cap=BENCH_CAP),
+    "large_64x64_a16": dict(height=64, width=64, n_agents=16, agent_energy_cap=BENCH_CAP),
+    # contract v2 worlds (all CORE layers on, defaults; EXEC off): worlds from jaxb.worlds.stress_world_v2 until the
+    # v2 generator exists; actions uniform over the full v2 action space
+    "default_32x32_a4_v2": dict(agent_energy_cap=BENCH_CAP, m2=True),
+    "large_64x64_a16_v2": dict(height=64, width=64, n_agents=16, agent_energy_cap=BENCH_CAP, m2=True),
 }
+V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
+
+
+def make_cfg(name):
+    from crucible6.jaxb import m2spec
+    kw = dict(CONFIGS[name])
+    m2 = m2spec.M2Config() if kw.pop("m2", False) else None
+    return m2spec.make_cfg(m2=m2, **kw)
+
+
+def make_world(cfg, seed):
+    """(params, state) of a benchmark world: gen for v1 configs, v2 stress worlds for v2 configs."""
+    import numpy as np
+    from crucible6 import gen
+    from crucible6.jaxb import m2spec, worlds
+    if m2spec.is_v2(cfg):
+        p, s = worlds.stress_world_v2(cfg, seed)
+    else:
+        p = gen.generate(cfg, seed)
+        s = gen.initial_state(cfg, p, seed)
+    s = dict(s, agent_energy=np.full(cfg.n_agents, BENCH_ENERGY, np.int32), agent_alive=np.ones(cfg.n_agents, np.int32))
+    return p, s
+AUTO_REGRESSION_LIMIT = 0.8      # --check fails if chunk=auto runs below this fraction of chunk=none (noise ~+-20%)
 
 
 def _cpu_list(spec: str) -> list[int]:
@@ -67,6 +99,7 @@ def child(args) -> None:
 
     from crucible6 import gen, jaxb
     from crucible6.config import WorldConfig
+    from crucible6.jaxb import m2spec
     from crucible6.jaxb.core import _chunk_size
 
     try:
@@ -76,13 +109,11 @@ def child(args) -> None:
 
     D = jax.device_count()
     for cfg_name in args.configs.split(","):
-        cfg = WorldConfig(**CONFIGS[cfg_name])
+        cfg = make_cfg(cfg_name)
         n_distinct = 64
         worlds = []
         for j in range(n_distinct):
-            p = gen.generate(cfg, 7000 + j)
-            s = gen.initial_state(cfg, p, 7000 + j)
-            s = dict(s, agent_energy=np.full(cfg.n_agents, 100_000, np.int32))
+            p, s = make_world(cfg, 7000 + j)
             worlds.append((jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)))
         for B in [int(b) for b in args.batches.split(",")]:
             if B % D and B < D:
@@ -96,7 +127,7 @@ def child(args) -> None:
             Pw = jaxb.stack([worlds[b % n_distinct][0] for b in range(B)])
             Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
             rng = np.random.default_rng(B)
-            acts = rng.integers(0, cfg.n_actions, (T, B, cfg.n_agents)).astype(np.int32)
+            acts = rng.integers(0, m2spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
 
             if D == 1:
                 put = jax.device_put
@@ -108,17 +139,43 @@ def child(args) -> None:
                 Pd = jax.device_put(Pw, sh_w)
                 Sd = jax.device_put(Sw, sh_w)
                 Ad = jax.device_put(jnp.asarray(acts), NamedSharding(mesh, P(None, "w")))
+            variants = []
             for chunk_arg in args.chunks.split(","):
                 chunk = None if chunk_arg == "none" else (chunk_arg if chunk_arg == "auto" else int(chunk_arg))
-                row = _measure(cfg, cfg_name, B, D, T, Pd, Sd, Ad, chunk, args.reps, mesh if D > 1 else None,
-                               shard_map)
-                row["chunk"] = chunk_arg
-                row["worlds_per_chunk"] = _chunk_size(B // D, chunk, cfg)
-                print(json.dumps(row), flush=True)
+                variants.append((chunk_arg, chunk, _compile(cfg, Pd, Sd, Ad, chunk, mesh if D > 1 else None,
+                                                            shard_map)))
+            # timed calls of the variants are INTERLEAVED (v1, v2, ..., v1, v2, ...) so load drift on the shared host
+            # hits every variant alike; each variant carries its own state forward
+            states, times = {}, {name: [] for name, _, _ in variants}
+            for name, _, (compiled, _, t_first, S1) in variants:
+                states[name] = S1
+            for _ in range(args.reps):
+                for name, _, (compiled, _, _, _) in variants:
+                    t0 = time.perf_counter()
+                    states[name] = compiled(Pd, states[name], Ad)
+                    jax.block_until_ready(states[name])
+                    times[name].append(time.perf_counter() - t0)
+            for name, chunk, (compiled, t_compile, t_first, _) in variants:
+                best = min(times[name])
+                alive = float(np.asarray(states[name]["agent_alive"]).mean())
+                tps = B * T / best
+                wpc = _chunk_size(B // D, chunk, cfg, n_devices=D)
+                print(json.dumps({
+                    "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
+                    "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
+                    "chunk": name, "worlds_per_chunk": wpc, "chunked": wpc < B // D,
+                    "T_per_call": T, "reps": args.reps, "compile_s": round(t_compile, 3),
+                    "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
+                    "steady_call_s_all": [round(x, 5) for x in times[name]],
+                    "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
+                    "alive_agent_decisions_per_s_lower_bound": round(tps * cfg.n_agents * alive, 1),
+                    "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
+                }), flush=True)
 
 
-def _measure(cfg, cfg_name, B, D, T, Pd, Sd, Ad, chunk, reps, mesh, shard_map):
-    import numpy as np
+def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map):
+    """jit + compile batch_rollout (shard_map over host devices when mesh is given); returns (compiled, compile
+    seconds, first-call seconds, state after the first call)."""
     import jax
     from jax.sharding import PartitionSpec as P
     from crucible6 import jaxb
@@ -141,25 +198,15 @@ def _measure(cfg, cfg_name, B, D, T, Pd, Sd, Ad, chunk, reps, mesh, shard_map):
     t0 = time.perf_counter()
     S1 = compiled(Pd, Sd, Ad)
     jax.block_until_ready(S1)
-    t_first = time.perf_counter() - t0
-    times = []
-    for _ in range(reps):
-        t0 = time.perf_counter()
-        S1 = compiled(Pd, S1, Ad)
-        jax.block_until_ready(S1)
-        times.append(time.perf_counter() - t0)
-    best = min(times)
-    alive = float(np.asarray(S1["agent_alive"]).mean())
-    tps = B * T / best
-    return ({
-        "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
-        "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
-        "T_per_call": T, "reps": reps, "compile_s": round(t_compile, 3),
-        "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
-        "steady_call_s_all": [round(x, 5) for x in times],
-        "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
-        "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
-    })
+    return compiled, t_compile, time.perf_counter() - t0, S1
+
+
+def _ref_accepts_v2() -> bool:
+    try:
+        from crucible6.ref import step2  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def child_ref(args) -> None:
@@ -167,14 +214,17 @@ def child_ref(args) -> None:
     from crucible6 import gen, ref
     from crucible6.config import WorldConfig
     for cfg_name in args.configs.split(","):
-        cfg = WorldConfig(**CONFIGS[cfg_name])
+        if CONFIGS[cfg_name].get("m2") and not _ref_accepts_v2():
+            print(json.dumps({"config": cfg_name, "backend": "ref", "skipped": "ref does not accept v2 worlds yet"}),
+                  flush=True)
+            continue
+        cfg = make_cfg(cfg_name)
         n = args.ref_ticks if cfg_name.startswith("default") else max(50, args.ref_ticks // 4)
         rates = []
         for j in range(3):
-            p = gen.generate(cfg, 7000 + j)
-            s = gen.initial_state(cfg, p, 7000 + j)
-            s = dict(s, agent_energy=np.full(cfg.n_agents, 100_000, np.int32))
-            acts = np.random.default_rng(j).integers(0, cfg.n_actions, (n, cfg.n_agents)).astype(np.int32)
+            p, s = make_world(cfg, 7000 + j)
+            from crucible6.jaxb import m2spec
+            acts = np.random.default_rng(j).integers(0, m2spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
             t0 = time.perf_counter()
             for t in range(n):
                 s, _ = ref.step(cfg, p, s, acts[t])
@@ -221,16 +271,18 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--child", action="store_true")
     ap.add_argument("--child-ref", action="store_true")
-    ap.add_argument("--configs", default=",".join(CONFIGS))
+    ap.add_argument("--configs", default=V1_CONFIGS, help=f"comma list of {list(CONFIGS)}")
     ap.add_argument("--batches", default="1,16,64,256,1024")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--chunks", default="none,auto", help="batch_rollout chunk settings to measure")
     ap.add_argument("--quick", action="store_true", help="fewer ticks per call (smoke run)")
-    ap.add_argument("--cores", default="28-35", help="narrow core set: d1 and d{n} on the same cores")
-    ap.add_argument("--wide-cores", default="28-43", help="wide core set for the d{n} wide mode ('' to skip)")
-    ap.add_argument("--ref-core", default="28")
+    ap.add_argument("--cores", default="96-103", help="narrow core set: d1 and d{n} on the same cores")
+    ap.add_argument("--wide-cores", default="96-111", help="wide core set for the d{n} wide mode ('' to skip)")
+    ap.add_argument("--ref-core", default="100")
     ap.add_argument("--ref-ticks", type=int, default=600)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--check", action="store_true",
+                    help=f"exit 1 if chunk=auto < {AUTO_REGRESSION_LIMIT} x chunk=none in any measured setting")
     args = ap.parse_args(argv)
     if args.child:
         return child(args)
@@ -272,13 +324,34 @@ def main(argv=None) -> None:
     results["ref"] = _run_child(["--child-ref", "--configs", args.configs, "--ref-ticks", str(args.ref_ticks)],
                                 args.ref_core, 1, 1)
     for r in results["ref"]:
-        print(f"  ref {r['config']:<18}: {r['env_ticks_per_s_best']:,.0f} ticks/s", flush=True)
+        if "env_ticks_per_s_best" in r:
+            print(f"  ref {r['config']:<18}: {r['env_ticks_per_s_best']:,.0f} ticks/s", flush=True)
+    ratios, bad = [], []
+    for name, rows in results["modes"].items():
+        by = {(r["config"], r["B"], r.get("chunk")): r for r in rows if "env_ticks_per_s" in r}
+        for (cfg_name, B, ch), r in by.items():
+            if ch == "auto" and (cfg_name, B, "none") in by and r.get("chunked"):     # identical programs: skip
+                q = r["env_ticks_per_s"] / by[(cfg_name, B, "none")]["env_ticks_per_s"]
+                item = {"mode": name, "config": cfg_name, "B": B, "worlds_per_chunk": r.get("worlds_per_chunk"),
+                        "auto_over_none": round(q, 3)}
+                ratios.append(item)
+                if q < AUTO_REGRESSION_LIMIT:
+                    bad.append(item)
+    results["auto_vs_none"] = ratios
+    results["auto_regressions_below_limit"] = bad
+    results["auto_regression_limit"] = AUTO_REGRESSION_LIMIT
+    for item in ratios:
+        print(f"  auto/none {item['mode']:<9} {item['config']:<18} B={item['B']:>5} "
+              f"chunk={item['worlds_per_chunk']}: {item['auto_over_none']:.2f}", flush=True)
     results["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     out = args.out or os.path.join(HERE, "results", f"jaxb_{started.strftime('%Y%m%d')}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(results, f, indent=1)
     print(f"[bench] wrote {out}")
+    if args.check and bad:
+        print(f"[bench] CHECK FAILED: chunk=auto below {AUTO_REGRESSION_LIMIT} x chunk=none in {bad}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

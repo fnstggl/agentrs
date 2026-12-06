@@ -1,6 +1,7 @@
 """Params/state layout of the batched backend and numpy <-> JAX conversion (INTERFACE_CONTRACTS 3, schema v1).
 
-State: identical field names, dtypes and shapes as `schema.state_fields(cfg)`; batched trees add one leading world
+State: identical field names, dtypes and shapes as `schema.state_fields(cfg)` (v2 worlds: + cell_bond, cell_excite,
+cell_mark, see m2spec); batched trees add one leading world
 axis to every field.
 
 Params: the `schema.param_fields` fields, with the variable-length tables padded to cfg-derived maxima so that
@@ -19,16 +20,16 @@ from __future__ import annotations
 
 import numpy as np
 
-from .. import schema
 from ..config import WorldConfig
+from . import m2spec
 
 INT32_MAX = np.iinfo(np.int32).max
 
-RX_FIELDS = ("rx_reactants", "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e")
+RX_FIELDS = ("rx_reactants", "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e", "rx_ex_drop")
 SRC_FIELDS = ("src_species", "src_y", "src_x", "src_period", "src_phase")
 EXTRA_PARAM_FIELDS = ("rx_valid", "src_valid")
 RX_PAD_VALUE = {"rx_reactants": 0, "rx_products": 0, "rx_activation": INT32_MAX, "rx_catalyst": -1,
-                "rx_delta_e": 0}
+                "rx_delta_e": 0, "rx_ex_drop": 0}
 SRC_PAD_VALUE = {"src_species": 0, "src_y": 0, "src_x": 0, "src_period": 1, "src_phase": 0}
 EVENT_RX_FIELDS = ("rx_cell_count", "rx_agent_count")
 
@@ -58,10 +59,19 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
     smax = s_max(cfg) if smax is None else int(smax)
     R = int(np.asarray(params["rx_reactants"]).shape[0])
     S = int(np.asarray(params["src_species"]).shape[0])
+    code = params.get(m2spec.COND_PARAM)
+    law = None
+    if code is not None:
+        try:
+            from .. import law                       # workstream D2 (contract amendment v2.1)
+        except ImportError:
+            if np.any(np.asarray(code) != 0):
+                raise NotImplementedError("params carry L15 condition programs (rx_cond) but crucible6.law is not "
+                                          "available; refusing to ignore them silently")
     if R > rmax or S > smax:
         raise ValueError(f"params have R={R}, S={S}; layout maxima are R_max={rmax}, S_max={smax}")
     out = {}
-    for name, dt, shape in schema.param_fields(cfg, R, S):
+    for name, dt, shape in m2spec.param_fields(cfg, R, S):
         a = np.asarray(params[name])
         _check(name, a, dt, shape)
         if name in RX_FIELDS:
@@ -71,6 +81,9 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
             pad = np.full((smax - S,) + a.shape[1:], SRC_PAD_VALUE[name], dtype=a.dtype)
             a = np.concatenate([a, pad], axis=0)
         out[name] = np.asarray(a, order="C")
+    if code is not None and law is not None:          # L15 programs: padded with all-NOP rows (always true)
+        code = np.asarray(code, np.int32)
+        out[m2spec.COND_PARAM] = np.concatenate([code, np.asarray(law.empty(rmax - R, code.shape[1]), np.int32)])
     out["rx_valid"] = (np.arange(rmax) < R).astype(np.int32)
     out["src_valid"] = (np.arange(smax) < S).astype(np.int32)
     return out
@@ -84,7 +97,9 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
     if not (rv[:R].all() and sv[:S].all()):
         raise ValueError("rx_valid/src_valid must mark a prefix")
     out = {}
-    for name, dt, shape in schema.param_fields(cfg, R, S):
+    if m2spec.COND_PARAM in padded:
+        out_cond = np.asarray(padded[m2spec.COND_PARAM])[:R]
+    for name, dt, shape in m2spec.param_fields(cfg, R, S):
         a = np.asarray(padded[name])
         if name in RX_FIELDS:
             a = a[:R]
@@ -93,6 +108,8 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
         a = np.asarray(a.astype(dt, copy=False), order="C")
         _check(name, a, dt, shape)
         out[name] = a
+    if m2spec.COND_PARAM in padded:
+        out[m2spec.COND_PARAM] = np.asarray(out_cond, np.int32)
     return out
 
 
@@ -104,7 +121,7 @@ def params_to_jax(cfg: WorldConfig, params: dict, rmax: int | None = None, smax:
 # ---------------------------------------------------------------- state
 def state_to_numpy_checked(cfg: WorldConfig, state: dict) -> dict:
     out = {}
-    for name, dt, shape in schema.state_fields(cfg):
+    for name, dt, shape in m2spec.state_fields(cfg):
         a = np.asarray(np.asarray(state[name]), order="C")
         _check(name, a, dt, shape)
         out[name] = a
@@ -170,7 +187,7 @@ def to_numpy(cfg: WorldConfig, tree: dict, n_reactions=None):
         if is_params(w):
             out.append(unpad_params(cfg, w))
         elif is_state(w):
-            out.append({name: np.asarray(w[name], order="C") for name, _, _ in schema.state_fields(cfg)})
+            out.append({name: np.asarray(w[name], order="C") for name, _, _ in m2spec.state_fields(cfg)})
         else:
             ev = dict(w)
             if n_reactions is not None:

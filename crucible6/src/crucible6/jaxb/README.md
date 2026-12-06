@@ -61,14 +61,42 @@ reactions/sources than the maxima are rejected (`ValueError`); pass `rmax`/`smax
 * Multi-core: XLA host devices (`--xla_force_host_platform_device_count=D`, D = cores) + `shard_map` over the world
   axis (worlds are independent, no communication); see `crucible6/bench/bench_jaxb.py` and `bench/results/`.
 * World chunking (`chunk=` on `batch_step` / `batch_rollout`): worlds are processed in sequential groups (lax.map over
-  vmapped groups) so each group's working set stays in cache; results are identical. `chunk="auto"` (default) does
-  not chunk on a single XLA device (XLA's intra-op threads want large ops; chunking measured 1.4-2x slower there)
-  and uses ~4096 cells per group with several host devices (measured up to 2.5x faster at B=1024). The choice is
-  made from `jax.device_count()` at trace time: a caller that runs an UNSHARDED batch on a host with several XLA
-  devices should pass `chunk=None` (that combination was not measured).
+  vmapped groups); results are identical (tested). `chunk="auto"` (default) chunks only where it measurably helped
+  (review finding C6-M-1; `bench/results/jaxb_20261206_run3_chunks.json`): never on a single XLA device (explicit
+  chunks were 1.4-2.4x slower there), and with several host devices only for per-device batches of >= 65536 cells,
+  in groups of 4 worlds (1.2-2.8x faster there). The decision uses `jax.device_count()` and the per-device batch at
+  trace time; pass `chunk=None` to disable.
+
+## Contract v2 worlds (M2; `core_v2.py`)
+
+`cfg.m2` set (the v2 config is staged by workstream CD in `crucible6.gen.schema2`; jaxb reads it only through
+`m2spec.py`) dispatches statically to `core_v2._step_internal_v2`; v1 worlds keep the v1 program unchanged.
+Implemented: ATTACH/DETACH (L2 refund), PUSH (bounded flood of exactly N bond dilations on the (2N+3)^2 window around
+the front cell, translation of matter/bonds/excitation/marks/origin by window dynamic slices, inside the agent scan,
+branch-free for every slot), ACTIVATE (stim), MARK, excitation update (L1 contact conduction, L5 firing cost, L6
+per-cell thresholds, inhibition re-arm), excitation-coupled reactions, L14 most specific REACT, sealed mobile matter,
+structural integrity, v2 events (`act_front`, `act_dir`, `origin`, `ex_fired`, `bond_units_made`,
+`bond_units_broken`, `push_mass`, `vm_steps`/`vm_status` = 0). Disabled layers: charged and fail (L12).
+Not in jaxb: the VM (L11; worlds with `m2.vm` raise NotImplementedError). L15 condition programs: the snapshot
+evaluation of contract amendment v2.1 1.2 (one `crucible6.law.eval_jax` per tick, `rx_cond` padded with all-NOP rows)
+is wired but runs only once workstream D2's `crucible6.law` exists; until then `to_jax` refuses params with non-empty
+condition programs rather than ignoring them. Layout: `rx_ex_drop` is padded like the other reaction fields;
+internally `cell_bond` is [2, H, W].
+
+Tests: `crucible6/tests/test_jaxb_v2.py` (jaxb v2 == `ref.step` v2 on 20 worlds x 300 construction-biased ticks; v2
+oracle coverage; reduction; batched; invariants; `-m slow`: per-toggle runs and 24 x 300 per config).
+
+Throughput (`bench/results/jaxb_20261206_run5_v1_v2.json`, CPUs 96-103, shared host): v2 runs at 0.15-0.41x of v1 at
+32x32/4 and 0.08-0.24x at 64x64/16 (1 device or 8 host devices; B = 16..1024), 1.3-27x faster than ref v2 on one core. The
+overhead is PUSH: the bounded flood and the window translation are evaluated branch-free for every agent slot each
+tick (a world with push off costs about the same as v1). Directions not yet taken: a bit-parallel flood (window rows
+as uint32 masks), packing bonds/excitation/marks into one plane for the window write-back, static-shift translation.
 
 ## Other modules
 
+* `oracle_v2.py`: v2 contract oracle (the architect's prototype world with the lead rulings applied), with v2 coverage
+  counters; a second reading next to ref v2.
+* `m2spec.py`: the v2 names (config, action ids, fields) jaxb uses, read from `gen.schema2` until config/schema v2.
 * `oracle.py`: an independent loop-level reading of the contract (NOT the reference backend). Used to test jaxb before
   ref existed and as a second reading to expose contract ambiguities; it reports branch coverage.
 * `worlds.py`: schema-valid stress worlds (solid cells, clustered agents, low energies, near-cap energies, carried

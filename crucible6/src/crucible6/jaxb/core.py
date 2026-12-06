@@ -321,10 +321,21 @@ def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
     return out, events
 
 
+def _fns(cfg):
+    """(step_internal, to_internal, from_internal) for the world's schema version; static, so v1 worlds trace exactly
+    the v1 program (contract v2 section 0: m2 = None is a v1 world)."""
+    if getattr(cfg, "m2", None) is None:
+        return _step_internal, _to_internal, _from_internal
+    from . import core_v2
+    core_v2.check_supported(cfg)
+    return core_v2._step_internal_v2, core_v2.to_internal, core_v2.from_internal
+
+
 def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
     """One tick of one world on the schema layout."""
-    out, ev = _step_internal(cfg, p, _to_internal(s), actions)
-    return _from_internal(out), ev
+    stepi, to_i, from_i = _fns(cfg)
+    out, ev = stepi(cfg, p, to_i(s), actions)
+    return from_i(out), ev
 
 
 # ---------------------------------------------------------------- public, jit-compiled entry points
@@ -334,17 +345,27 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions):
     return _step_impl(cfg, params, state, actions)
 
 
-AUTO_CHUNK_CELLS = 4096     # chunk="auto" with several XLA devices: ~this many cells per world group (1 world at 64x64)
+AUTO_CHUNK_WORLDS = 4          # chunk="auto", when it chunks: worlds per sequential group (measured best, run3)
+AUTO_CHUNK_MIN_CELLS = 65536   # chunk="auto" chunks only if one device's batch holds at least this many cells
 
 
-def _chunk_size(B: int, chunk, cfg: WorldConfig) -> int:
-    """Worlds per sequential group: the largest divisor of B that is <= chunk; None or >= B: no chunking.
-    "auto": no chunking on a single XLA device (XLA spreads each large op over its threads; measured chunking 1.4-2x
-    slower there), AUTO_CHUNK_CELLS // (H * W) worlds per group when several host devices share the cores (about one
-    core per device; measured up to 2.5x faster at B=1024, neutral at small B; bench/results/jaxb_20261206_run2.json).
-    Chunking never changes results (worlds are independent)."""
+def _chunk_size(B: int, chunk, cfg: WorldConfig, n_devices: int | None = None) -> int:
+    """Worlds per sequential group: the largest divisor of B that is <= chunk; None or >= B: no chunking. B is the
+    batch one device processes (inside shard_map/pmap: the per-device shard).
+
+    "auto" chunks only where it measurably helped (review finding C6-M-1; bench/results/jaxb_20261206_run3_chunks.json,
+    chunk none/auto/1/4 timed interleaved per (config, B, mode), all agents alive):
+      * never on a single XLA device: XLA spreads each large op over its intra-op threads; explicit chunks of 1 or 4
+        worlds were 1.4-2.4x SLOWER there (the reviewer measured 0.51x with the old always-chunk rule);
+      * with several host devices (about one core each) only if the device's batch holds >= AUTO_CHUNK_MIN_CELLS
+        cells (>= 64 worlds of 32x32, >= 16 of 64x64): there groups of AUTO_CHUNK_WORLDS = 4 worlds were the best or
+        tied-best setting, 1.2-2.8x faster than no chunking; below that size results were mixed (+-30%), so auto
+        leaves the batch whole.
+    Chunking never changes results (worlds are independent; tested)."""
     if chunk == "auto":
-        chunk = None if jax.device_count() == 1 else max(1, AUTO_CHUNK_CELLS // (cfg.height * cfg.width))
+        n_dev = jax.device_count() if n_devices is None else int(n_devices)
+        cells = cfg.height * cfg.width
+        chunk = AUTO_CHUNK_WORLDS if (n_dev > 1 and B * cells >= AUTO_CHUNK_MIN_CELLS) else None
     if chunk is None or chunk >= B:
         return B
     c = max(1, int(chunk))
@@ -387,11 +408,13 @@ def batch_step(cfg: WorldConfig, params: dict, state: dict, actions, chunk="auto
 def rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True):
     """T ticks of one world via lax.scan. actions_seq: int32[T, A]. Returns (final state, events stacked [T, ...]
     or None when keep_events=False)."""
+    stepi, to_i, from_i = _fns(cfg)
+
     def body(st, a):
-        st2, ev = _step_internal(cfg, params, st, a)
+        st2, ev = stepi(cfg, params, st, a)
         return st2, (ev if keep_events else None)
-    s_int, evs = lax.scan(body, _to_internal(state), actions_seq)
-    return _from_internal(s_int), evs
+    s_int, evs = lax.scan(body, to_i(state), actions_seq)
+    return from_i(s_int), evs
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events", "chunk"))
@@ -400,14 +423,15 @@ def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep
     """T ticks of B worlds. actions_seq is time-major int32[T, B, A]; events come back as [T, B, ...].
     chunk: run the whole T-tick rollout for sequential groups of `chunk` worlds (worlds are independent, so the
     result is identical); keeps each group's working set in cache across all T ticks."""
-    vstep = jax.vmap(lambda p, s, a: _step_internal(cfg, p, s, a))
+    stepi, to_i, from_i = _fns(cfg)
+    vstep = jax.vmap(lambda p, s, a: stepi(cfg, p, s, a))
 
     def roll(p, st, acts):
         def body(st, a):
             st2, ev = vstep(p, st, a)
             return st2, (ev if keep_events else None)
-        s_int, evs = lax.scan(body, _to_internal(st), acts)
-        return _from_internal(s_int), evs
+        s_int, evs = lax.scan(body, to_i(st), acts)
+        return from_i(s_int), evs
 
     B = actions_seq.shape[1]
     c = _chunk_size(B, chunk, cfg)
