@@ -77,10 +77,11 @@ branch-free for every slot), ACTIVATE (stim), MARK, excitation update (L1 contac
 per-cell thresholds, inhibition re-arm), excitation-coupled reactions, L14 most specific REACT, sealed mobile matter,
 structural integrity, v2 events (`act_front`, `act_dir`, `origin`, `ex_fired`, `bond_units_made`,
 `bond_units_broken`, `push_mass`, `vm_steps`/`vm_status` = 0). Disabled layers: charged and fail (L12).
-Not in jaxb: the VM (L11; worlds with `m2.vm` raise NotImplementedError). L15 condition programs: the snapshot
-evaluation of contract amendment v2.1 1.2 (one `crucible6.law.eval_jax` per tick, `rx_cond` padded with all-NOP rows)
-is wired but runs only once workstream D2's `crucible6.law` exists; until then `to_jax` refuses params with non-empty
-condition programs rather than ignoring them. Layout: `rx_ex_drop` is padded like the other reaction fields;
+Not in jaxb: the VM (L11; worlds with `m2.vm` raise NotImplementedError). L15 condition programs (`rx_cond`, padded
+with all-NOP rows): evaluated once per tick with `crucible6.law.eval_jax` on the snapshot at the start of the cell
+reaction stage (amendment v2.1 1.2; fields and masks materialised), ANDed into every cell reaction; agent REACT ignores
+them; `law_conditions=False` skips the evaluation at trace time. Cost: `bench/results/jaxb_20261206_law_conditions_cost.json`
+(+65-92 us/world-tick at 32x32/4, +134-410 us at 64x64/16; the evaluation itself 17 / 38 us). Layout: `rx_ex_drop` is padded like the other reaction fields;
 internally `cell_bond` is [2, H, W].
 
 Tests: `crucible6/tests/test_jaxb_v2.py` (jaxb v2 == `ref.step` v2 on 20 worlds x 300 construction-biased ticks; v2

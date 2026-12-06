@@ -1,0 +1,124 @@
+{
+ "schema": "crucible6.bench.jaxb_law_conditions/1",
+ "measured_utc": "2026-12-06T08:16:28+00:00",
+ "code_commit": "8701b84dbb07db89ebb2ea2a0e95fde8e762e2d1",
+ "script": "one-off measurement (jaxb v2 batch_rollout, conditions on vs off on the same v2 stress worlds; the off world stores all-NOP programs; compiled programs timed interleaved, best of 5; isolated law.eval_jax of the R_max programs on a random [F,H,W] snapshot, vmapped over B, best of 7)",
+ "hardware": {
+  "model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "cpus": "96-103 (one XLA device)",
+  "loadavg": [
+   "53.84",
+   "55.66",
+   "58.83"
+  ],
+  "note": "shared host under load; repeat rows show the spread"
+ },
+ "jax": "0.12.1",
+ "rows_contended": [
+  {
+   "config": "32x32/4",
+   "B": 64,
+   "T": 20,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 773.6,
+   "step_us_per_world_tick_conditions_off": 547.5,
+   "condition_overhead_us_per_world_tick": 226.1,
+   "isolated_eval_jax_us_per_world_tick": 34.3,
+   "isolated_eval_ns_per_cell_per_condition": 4.18
+  },
+  {
+   "config": "64x64/16",
+   "B": 64,
+   "T": 10,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 5199.6,
+   "step_us_per_world_tick_conditions_off": 3989.8,
+   "condition_overhead_us_per_world_tick": 1209.8,
+   "isolated_eval_jax_us_per_world_tick": 113.9,
+   "isolated_eval_ns_per_cell_per_condition": 3.48
+  },
+  {
+   "config": "32x32/4",
+   "B": 64,
+   "T": 20,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 725.6,
+   "step_us_per_world_tick_conditions_off": 574.8,
+   "condition_overhead_us_per_world_tick": 150.8,
+   "isolated_eval_jax_us_per_world_tick": 19.0,
+   "isolated_eval_ns_per_cell_per_condition": 2.32
+  },
+  {
+   "config": "64x64/16",
+   "B": 64,
+   "T": 10,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 3040.1,
+   "step_us_per_world_tick_conditions_off": 2756.0,
+   "condition_overhead_us_per_world_tick": 284.0,
+   "isolated_eval_jax_us_per_world_tick": 107.9,
+   "isolated_eval_ns_per_cell_per_condition": 3.29
+  }
+ ],
+ "rows_contended_note": "measured while the full test suite ran on CPUs 104-111 (shared L3/memory): inflated and noisy",
+ "rows": [
+  {
+   "config": "32x32/4",
+   "B": 64,
+   "T": 20,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 609.5,
+   "step_us_per_world_tick_conditions_off": 517.9,
+   "condition_overhead_us_per_world_tick": 91.5,
+   "isolated_eval_jax_us_per_world_tick": 17.1,
+   "isolated_eval_ns_per_cell_per_condition": 2.09
+  },
+  {
+   "config": "64x64/16",
+   "B": 64,
+   "T": 10,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 4102.8,
+   "step_us_per_world_tick_conditions_off": 3692.7,
+   "condition_overhead_us_per_world_tick": 410.1,
+   "isolated_eval_jax_us_per_world_tick": 38.5,
+   "isolated_eval_ns_per_cell_per_condition": 1.17
+  },
+  {
+   "config": "32x32/4",
+   "B": 64,
+   "T": 20,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 606.1,
+   "step_us_per_world_tick_conditions_off": 541.2,
+   "condition_overhead_us_per_world_tick": 64.9,
+   "isolated_eval_jax_us_per_world_tick": 17.0,
+   "isolated_eval_ns_per_cell_per_condition": 2.08
+  },
+  {
+   "config": "64x64/16",
+   "B": 64,
+   "T": 10,
+   "R_max": 8,
+   "L": 8,
+   "step_us_per_world_tick_conditions_on": 2284.9,
+   "step_us_per_world_tick_conditions_off": 2151.3,
+   "condition_overhead_us_per_world_tick": 133.6,
+   "isolated_eval_jax_us_per_world_tick": 37.3,
+   "isolated_eval_ns_per_cell_per_condition": 1.14
+  }
+ ],
+ "rows_note": "no other workload of this workstream running; host load as recorded",
+ "loadavg_at_uncontended_run": [
+  "49.38",
+  "50.90",
+  "55.00"
+ ]
+}
