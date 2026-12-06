@@ -1,0 +1,714 @@
+{
+ "id": "L3-A-F2_assay_novice-L0-v2off-independent-team_intake-v1",
+ "acceptance": "L3",
+ "track": "A",
+ "status": "DEFERRED: recommendation NOT to register L3 now (lead decides)",
+ "protocol_sha256": "fcd103874f855379c8838567690c29b3706f325549626778aa6a0ddb55601326",
+ "training_code_trees": {
+  "src": "85359a25e7018aff0e36109c04fb3acd2cef2395",
+  "scripts": "0f5314c8ed55fdbcdab5b008b0dbadb7b1d398a1"
+ },
+ "proposal_commit": "ae1d77ba0436030653e3319cc8fc87eb529a7366",
+ "acceptance_meaning": "Operationalises L3 ('two or more learners acquire a useful communication protocol without supplied semantics') on ONE declared family / level, so a pass is SCOPED (as L1 PASSED-SCOPED): 'two or more learners' = two INDEPENDENT Track A learners (separate parameters, optimiser state and RNG; shared-policy runs are report-only, M10); 'useful' = team outcome above the listener-side controls C1-C3 AND above matched-compute training without a channel (C5) by delta_Y; 'acquire' = trained above initialisation by delta_Y; 'protocol' = causal influence of received messages on listener actions above the untrained network's (c'); 'without supplied semantics' = no meaning, script, reward for communicating or message pre-training reaches a learner (meanings are evaluator-side and only SECONDARY). It does not claim compositionality, referential content (MI is secondary), generality across families, or language.",
+ "declarations": {
+  "track": "A: random initialisation; no pretrained parts, demonstrations, language or message priors",
+  "family": {
+   "family": "F2_assay_novice",
+   "level": 0,
+   "label": "F2_assay_novice L0 (v2-off base)",
+   "config_json": {
+    "agent_energy_cap": 2000,
+    "agent_energy_init": 300,
+    "basal_cost": 1,
+    "carry_cap": 24,
+    "chemistry": {
+     "activation_max": 64,
+     "atom_energy_max": 30,
+     "bond_energy_max": 40,
+     "max_atoms_per_species": 3,
+     "max_coeff": 2,
+     "n_atoms": 3,
+     "n_reactions": 8,
+     "n_species": 8,
+     "p_catalysed": 0.25
+    },
+    "chunk": 16,
+    "cond_shift": 7,
+    "deposit_fraction": 0.35,
+    "deposit_max": 24,
+    "emit_cost": 1,
+    "grasp_cost": 1,
+    "grasp_units": 1,
+    "heat_cost": 1,
+    "heat_units": 8,
+    "height": 16,
+    "horizon": 512,
+    "m2": {
+     "act_stim": 8,
+     "activate_cost": 1,
+     "attach_cost": 1,
+     "bond_aff_max": 3,
+     "bond_energy": 4,
+     "bond_max": 4,
+     "bond_melt_range": [
+      192,
+      384
+     ],
+     "bond_threshold_range": [
+      2,
+      6
+     ],
+     "bonds": false,
+     "contact_conduction": false,
+     "detach_cost": 1,
+     "econd_min_range": [
+      2,
+      6
+     ],
+     "ex_chem": false,
+     "ex_energy_range": [
+      1,
+      4
+     ],
+     "ex_fire_heat_range": [
+      128,
+      320
+     ],
+     "ex_min_range": [
+      2,
+      6
+     ],
+     "ex_refractory_range": [
+      1,
+      3
+     ],
+     "ex_threshold_base_range": [
+      2,
+      3
+     ],
+     "excitability_range": [
+      -1,
+      1
+     ],
+     "excitation": false,
+     "exec_cost": 1,
+     "ih_min_range": [
+      2,
+      6
+     ],
+     "law": {
+      "const_bits": 9,
+      "depth_max": 4,
+      "family_weights": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "max_tries": 64,
+      "nontrivial_1024": 32,
+      "p_const_1024": 256,
+      "p_neg_1024": 128,
+      "shift_max": 4,
+      "size_max": 8,
+      "stack_max": 8
+     },
+     "law_conditions": true,
+     "mark_cost": 1,
+     "marks": false,
+     "n_marks": 4,
+     "p_bondable": 0.5,
+     "p_econd": 0.25,
+     "p_ex_sensitive": 0.5,
+     "p_excitability": 0.5,
+     "p_excitable": 0.5,
+     "p_inhibitor": 0.34,
+     "push": false,
+     "push_cost": 1,
+     "push_force": 800,
+     "push_mass_shift": 5,
+     "push_max_cells": 8,
+     "spark_energy": 4,
+     "vm": false,
+     "vm_bootstrap": "genesis",
+     "vm_call_depth": 2,
+     "vm_instr_cost": 1,
+     "vm_max_len": 32,
+     "vm_max_steps": 64,
+     "vm_stack": 8
+    },
+    "m3": {
+     "agent_profile": [
+      0,
+      1
+     ],
+     "bandwidth": 1,
+     "boulder_fraction": 0.0,
+     "boulder_mass_range": [
+      900,
+      1500
+     ],
+     "channel": "parallel",
+     "comm_range": -1,
+     "hear_far": "auto",
+     "line_of_sight": true,
+     "obs_profile_id": true,
+     "placement": "random",
+     "profile_species_frac": 1.0,
+     "profiles": [
+      {
+       "agents": true,
+       "assay": true,
+       "bonds": true,
+       "compass": true,
+       "excitation": true,
+       "heat": true,
+       "marks": true,
+       "messages": true,
+       "radius": 5,
+       "species_visible": null
+      },
+      {
+       "agents": true,
+       "assay": false,
+       "bonds": true,
+       "compass": true,
+       "excitation": true,
+       "heat": true,
+       "marks": true,
+       "messages": true,
+       "radius": 3,
+       "species_visible": null
+      }
+     ],
+     "push_pool": false,
+     "respawn": false,
+     "respawn_delay": 32,
+     "respawn_energy": null,
+     "shared_alphabet": true,
+     "teams": null,
+     "transfer": true,
+     "transfer_cost": 1,
+     "transfer_energy": 16,
+     "utter_cost": 1,
+     "voice_id": false
+    },
+    "mobility_shift": 5,
+    "move_cost": 2,
+    "n_agents": 2,
+    "n_sources": 6,
+    "n_symbols": 8,
+    "rad_shift": 6,
+    "react_cost": 1,
+    "release_cost": 1,
+    "rock_fraction": 0.12,
+    "solid_mass": 400,
+    "source_period_range": [
+     4,
+     24
+    ],
+    "sun_fraction": 0.35,
+    "sun_max": 3,
+    "turn_cost": 1,
+    "view": 11,
+    "width": 16
+   },
+   "config_sha256": "d895cf5a16b46fbc01b3767233b8371b931786cb25c84134c6070053f313f736",
+   "spec_hash_seed0": "e923d57c511cc9cb4803490dd856e2fef1d3e6724ba67bb79de1a2eea6560b19",
+   "spec_hash_rule": "per world: WorldConfig.spec_hash(seed) = sha256('crucible6/world/v<schema>/' + config JSON + '/seed=<seed>')",
+   "n_actions": 53,
+   "obs_shapes": {
+    "grid": [
+     11,
+     11,
+     41
+    ],
+    "vec": [
+     114
+    ]
+   },
+   "utter_bandwidth": 1,
+   "n_symbols": 8
+  },
+  "base": "v2-off base (D6-30): every v2 layer off; identical worlds to the v1-base contract family per seed (tests/test_m3_families.py)",
+  "families_module_sha256": "47fc3a82b1c6f1b035867b8985015b62b4f5f63883f53af0789d72a1f91984c9",
+  "ladder_source_sha256": "fb8b1f06d6459a3bbe39c6ab95a62c49d2dd94ad7be1610befa1f12e18b295d9",
+  "action_space": "53 ids incl. the 14 v2 ids (failing with the layers off); no action masking (D6-30); one action head + utter_bandwidth symbol heads over 0..S",
+  "observation": "env.observe v3 {'grid': [11, 11, 41], 'vec': [114]} (sensing_v3: hidden params never reach a learner; the always-zero v2 channels kept)",
+  "signal": "team_intake (D6-25): mean over the agent's team of env.signals.intake_energy / 16; a resource signal; NO reward for communicating; utterances cost utter_cost energy per non-silent symbol",
+  "population": "independent (PopLearner): one FactorisedActorCriticGRU per body, own optimiser and RNG; groups of one class are vmapped (contract 6), which never mixes parameters or gradients (tests/test_learn_pop.py::test_vmapped_class_update_equals_each_group_alone)",
+  "isolation": {
+   "registered_run": "IN-PROCESS (not E11-isolated)",
+   "why_acceptable": "both learners are trained by the same audited trainer (crucible6.learn.pop.make_pop_train) inside one jitted function; neither learner is a program that can read clocks, files or the page cache: each is a parameter set updated only from its own body's observations, actions, utterances and the declared signal (the update is per group; the test above shows vmapped == separate updates bit for bit in parameters), and the only path between the two bodies' observations is the world (env.observe of the shared world state, incl. delivered utterances). The covert channels E11 closes (page-cache timing ~1,000 bit/s between learner PROCESSES, shared trees, CPU co-residence) need learner code that executes arbitrary operations; a PPO network's forward pass cannot probe them.",
+   "if_isolated_instead": "E11 v4.1 preconditions (D6-37): learners on DISJOINT cores and SEPARATE learner trees; budget +8% wall clock (isolation throughput cost); the environment then runs in the simulator process and the two learners exchange only observations and actions through crucible6_client"
+  },
+  "meanings": "evaluator-side, SECONDARY only: m3_families.fuel_species (world) and fuel_direction (tick); registered before any run (evalx.comm.meanings) by the evaluator"
+ },
+ "hypothesis": "Two independent Track A PPO-RNN learners in F2_assay_novice L0 (v2-off base) worlds, trained with team_intake and a free parallel channel, acquire a communication protocol that is useful: on SEALED worlds their team net chemical energy with intact delivery exceeds (by delta_Y) the same checkpoints with receivers given silence (C1), shuffled streams (C2) and random draws from the channel marginal (C3), and exceeds matched-compute learners trained without delivery (C5); and listeners' action distributions depend causally on the received messages beyond an untrained network's dependence.",
+ "learner": {
+  "name": "pop_ppo_rnn",
+  "hp": {
+   "lr": 0.0003,
+   "anneal_lr": true,
+   "gamma": 0.99,
+   "gae_lambda": 0.95,
+   "clip_eps": 0.2,
+   "ent_coef": 0.05,
+   "vf_coef": 0.5,
+   "max_grad_norm": 0.5,
+   "update_epochs": 2,
+   "n_minibatches": 4,
+   "n_steps": 64,
+   "hidden": 128,
+   "conv_channels": 8,
+   "vec_hidden": 64,
+   "head_gain": 0.01
+  },
+  "sym_ent_coef": 0.005,
+  "n_worlds_parallel": 64
+ },
+ "metrics": {
+  "primary": {
+   "Y": "team net chemical energy per world episode: sum over the world's agents of env.signals.intake_energy over the world's first episode on a sealed world (death of every agent or the horizon), mean over EVAL_EPISODES policy-sampling repeats; one value per (learner seed, world)",
+   "CIC": "mean listener CIC (JS divergence of the listener's action distribution under K = 8 counterfactual messages from P_hat(M), PopLearner.policy_dist + env.intervention hook) per (seed, evaluation episode): hierarchical CI lower bound > 0"
+  },
+  "secondary": [
+   "I(M; Z) vs a 1000-permutation null that permutes Z at the WORLD level (C6-COMM-1(b)) for Z = the world's fuel species (m3_families.fuel_species; evaluator-side meaning)",
+   "H(M)",
+   "silence fraction",
+   "speaker-slot MI",
+   "C1-C3 per condition means",
+   "survival ticks"
+  ]
+ },
+ "controls": {
+  "C1": "evaluation: receivers get silence (same checkpoints)",
+  "C2": "evaluation: each world's sent streams replaced by another evaluation world's (seeded derangement over the sealed worlds of the same repeat)",
+  "C3": "evaluation: each non-silent sent frame replaced by an i.i.d. draw from the pooled marginal of non-silent frames of the C0 evaluation",
+  "C5": "training: same seeds, worlds and budget, VecEnv deliver='ablated' (receivers always get silence; speakers still choose and pay)",
+  "init": "the same networks at initialisation (frozen)",
+  "random": "uniform actions and symbols",
+  "shared": "optional report-only shared-policy arm (M10): never gating"
+ },
+ "seeds": {
+  "learner_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "train_world_seeds": "the first 1024 of m3_families.train_seeds('F2_assay_novice', 0, 40960) matching the level and admitted",
+  "validation_pool": "the pilot validation stream is disjoint and is NOT used by the registered runs",
+  "sealed_eval_world_seeds": {
+   "count": 128,
+   "rule": "candidates_i = sha256('crucible6/L3-A-F2_assay_novice-L0-v2off-independent-team_intake-v1/sealed/<salt>/<i>')[:4] LE | 2**31, first 5120 distinct; the sealed set = the first 128 candidates (in order) matching the level and admitted",
+   "sha256_commitment": "recorded by the evaluator at sealing (after training ends)"
+  }
+ },
+ "statistics": {
+  "template": "evalx.comm.decision.l3_template / evaluate_l3 (contract 8.5, ruling M9), plus (c') and the per-seed rule below",
+  "outcome_Y": "team net chemical energy per world episode: sum over the world's agents of env.signals.intake_energy over the world's first episode on a sealed world (death of every agent or the horizon), mean over EVAL_EPISODES policy-sampling repeats; one value per (learner seed, world)",
+  "alpha": 0.05,
+  "bootstrap_resamples": 10000,
+  "bootstrap": "evalx.stats.hierarchical_bootstrap over learner seeds x sealed worlds (crossed), percentile 95% CI, one-sided p for H0: diff <= delta_Y",
+  "delta_Y": null,
+  "a_task_benefit": "Y(C0) - Y(c) > delta_Y for c in C1 (ablated), C2 (shuffled), C3 (random from the pooled marginal), on the C0 checkpoints; Holm over the three",
+  "c_causal_influence": "mean listener CIC (JS divergence of the listener's action distribution under K = 8 counterfactual messages from P_hat(M), PopLearner.policy_dist + env.intervention hook) per (seed, evaluation episode): hierarchical CI lower bound > 0",
+  "c_prime_causal_influence_vs_C5": "mean listener CIC of the channel-trained (C0) networks minus the mean CIC of the matched no-channel-trained (C5) networks on the same sealed worlds and records design, hierarchical bootstrap over seeds x evaluation episodes: CI lower bound > cic_min = None bits (absolute minimum). C6-COMM-1(a): the template's (c) is met by ANY network whose action distribution depends on the message input at all, and trained-vs-init is met by weight drift alone (pilots: no-channel networks that never received a message reach 0.85-5.1e-6 bits vs 1.5e-9 at initialisation)",
+  "d_learned": "Y_trained(C0) - Y_init(C0) > delta_Y and Y(C0) - Y(C5) > delta_Y (C5: matched-compute training with receivers always given silence, same seeds, worlds, budget); Holm over the two",
+  "population": "mode independent, 2 bodies (scout/forager or assay/novice); shared-policy runs are report-only",
+  "per_seed": "at least 4 of the 5 learner seeds individually have Y(C0) - Y(C1) > 0 (mean over sealed worlds)",
+  "secondary_reported_not_gating": [
+   "I(M; Z) vs a 1000-permutation null that permutes Z at the WORLD level (C6-COMM-1(b)) for Z = the world's fuel species (m3_families.fuel_species; evaluator-side meaning)",
+   "H(M)",
+   "silence fraction",
+   "speaker-slot MI",
+   "C1-C3 per condition means",
+   "survival ticks"
+  ],
+  "verdict": "PASS iff (a), (c), (c'), (d), the population rule and the per-seed rule all hold; INVALID if any validity check fails (missing (seed, world) cell, mismatched checkpoints, seal or code-tree check); otherwise FAIL",
+  "cic_min_bits": null,
+  "thresholds_note": "not fixed: the pilots contain no communication effect to size them from; to be fixed from the next validation pilot (readiness_criteria)"
+ },
+ "budget": {
+  "agent_steps_per_seed_and_arm": 50000000,
+  "updates_per_seed_and_arm": 6103,
+  "runs": "5 seeds x 2 arms (C0 channel, C5 no-channel) = 10 runs",
+  "throughput": "pilot: ~1,800 agent-steps/s per 2-CPU process without core-sibling contention (F2 L0, 2 bodies, 64 worlds) -> ~7.7 h per run; 10 runs on 20 CPUs ~8 h wall",
+  "isolation_cost": "+8% wall clock if run E11-isolated instead (D6-37)",
+  "record": "updates actually run per seed are recorded in each run's meta.json and must equal the registered count (the scorer refuses otherwise)"
+ },
+ "sealing": {
+  "procedure": "as L1-C: after ALL training has ended and the run digests (SHA256SUMS written after each run's final log line) are committed, `python crucible6/scripts/m3_l3_seal.py mint` (evaluator role) mints a NEW salt (secrets.token_hex(32)) and the sealed pool under /root/.crucible6_sealed/l3/ (0700/0600, never in a shared cache); it refuses while any m3_pilot.py process lives or a salt-like environment variable is set; `verify` regenerates spot-checked selected and skipped candidates",
+  "scoring": "a separate evaluator process that never trains (m3_l3_score.py, to be committed and pinned before registration): verifies the seal, the protocol hash, the code trees and the checkpoints' SHA256SUMS (older than the seal), evaluates C0-C3, init, random and C5 with m3_pilot.make_eval on the sealed pool, CIC with policy_dist + the env.intervention hook, and applies DECISION"
+ },
+ "procedure": "train every (seed, arm) with `m3_pilot.py train --family F --level L --arm channel|nochannel --seed s --updates U` on the registered training pool (no deadline); write each run's SHA256SUMS after its final log line; commit the run digests; then `m3_l3_seal.py mint`; then `m3_l3_score.py --runs ... --entry ... --out ...` in a separate process",
+ "pilot": {
+  "note": "VALIDATION worlds only (64 per family/level), never evidence; see EL_M3_pilots.md",
+  "report": "/workspace/crucible6-runs/m3-pilots/report_common.json",
+  "family": {
+   "arms": {
+    "channel": [
+     0,
+     1,
+     2
+    ],
+    "nochannel": [
+     0,
+     1,
+     2
+    ],
+    "shared": [
+     0
+    ]
+   },
+   "Y_channel": {
+    "C0": -0.08072916666666667,
+    "C1": 0.052083333333333336,
+    "C2": 0.052083333333333336,
+    "C3": 0.052083333333333336,
+    "init": 0.1171875,
+    "random": 0.59375
+   },
+   "channel_C0_minus": {
+    "C1": {
+     "mean": -0.1328125,
+     "ci": [
+      -0.796875,
+      0.0
+     ],
+     "p_one_sided": 1.0
+    },
+    "C2": {
+     "mean": -0.1328125,
+     "ci": [
+      -0.6640625,
+      0.0
+     ],
+     "p_one_sided": 1.0
+    },
+    "C3": {
+     "mean": -0.1328125,
+     "ci": [
+      -0.796875,
+      0.0
+     ],
+     "p_one_sided": 1.0
+    },
+    "init": {
+     "mean": -0.19791666666666666,
+     "ci": [
+      -2.132942708333333,
+      1.4609375
+     ],
+     "p_one_sided": 0.571942805719428
+    },
+    "random": {
+     "mean": -0.6744791666666666,
+     "ci": [
+      -3.416731770833333,
+      2.117382812499997
+     ],
+     "p_one_sided": 0.6966303369663034
+    }
+   },
+   "power_C0_minus": {
+    "C1": {
+     "se_registered_design": 0.07274440216865488,
+     "mde80": 0.20368432607223366,
+     "var_seed": 0.0,
+     "var_world": 0.0,
+     "var_resid": 3.38671875,
+     "S": 3,
+     "W": 64
+    },
+    "C2": {
+     "se_registered_design": 0.07274440216865488,
+     "mde80": 0.20368432607223366,
+     "var_seed": 0.0,
+     "var_world": 0.0,
+     "var_resid": 3.38671875,
+     "S": 3,
+     "W": 64
+    },
+    "C3": {
+     "se_registered_design": 0.07274440216865488,
+     "mde80": 0.20368432607223366,
+     "var_seed": 0.0,
+     "var_world": 0.0,
+     "var_resid": 3.38671875,
+     "S": 3,
+     "W": 64
+    },
+    "init": {
+     "se_registered_design": 0.519366175116356,
+     "mde80": 1.4542252903257966,
+     "var_seed": 0.322131283068783,
+     "var_world": 18.903335813492067,
+     "var_resid": 36.884899966931215,
+     "S": 3,
+     "W": 64
+    }
+   },
+   "per_seed": {
+    "s0": {
+     "C0": 0.6328125,
+     "C1": 1.03125,
+     "C2": 1.03125,
+     "C3": 1.03125,
+     "init": 0.1171875,
+     "random": 0.59375
+    },
+    "s1": {
+     "C0": 0.28125,
+     "C1": 0.28125,
+     "C2": 0.28125,
+     "C3": 0.28125,
+     "init": 0.1171875,
+     "random": 0.59375
+    },
+    "s2": {
+     "C0": -1.15625,
+     "C1": -1.15625,
+     "C2": -1.15625,
+     "C3": -1.15625,
+     "init": 0.1171875,
+     "random": 0.59375
+    }
+   },
+   "cic_trained_vs_init_per_seed": [
+    [
+     1.583524327324086e-06,
+     1.7852224812495869e-09
+    ],
+    [
+     1.8407563418663503e-06,
+     1.4927811991077844e-09
+    ],
+    [
+     1.4576303868172796e-06,
+     1.5034905215171818e-09
+    ]
+   ],
+   "cic_channel": {
+    "mean": 1.6229615846815023e-06,
+    "ci": [
+     1.054261918318642e-06,
+     2.0932402074914714e-06
+    ],
+    "p_one_sided": 9.999000099990002e-05
+   },
+   "Y_nochannel": {
+    "C0": 1.0911458333333333,
+    "init": 0.1171875,
+    "random": 0.59375
+   },
+   "channel_C0_minus_nochannel_C0": {
+    "mean": -1.171875,
+    "ci": [
+     -3.1225260416666667,
+     0.41152343749999903
+    ],
+    "p_one_sided": 0.9271072892710729
+   },
+   "power_C0_minus_C5": {
+    "se_registered_design": 0.3680780897985265,
+    "mde80": 1.0306186514358742,
+    "var_seed": 0.0,
+    "var_world": 0.0,
+    "var_resid": 86.70814732142857,
+    "S": 3,
+    "W": 64
+   },
+   "per_seed_nochannel": {
+    "s0": {
+     "C0": 2.5390625,
+     "init": 0.1171875,
+     "random": 0.59375
+    },
+    "s1": {
+     "C0": 1.0234375,
+     "init": 0.1171875,
+     "random": 0.59375
+    },
+    "s2": {
+     "C0": -0.2890625,
+     "init": 0.1171875,
+     "random": 0.59375
+    }
+   },
+   "nochannel_C0_minus_init": {
+    "mean": 0.9739583333333334,
+    "ci": [
+     -0.8880208333333334,
+     3.315234374999998
+    ],
+    "p_one_sided": 0.15798420157984203
+   },
+   "l3_dry_run": {
+    "rule": "L3/v1-template",
+    "experiment_id": "L3-pilot-F2_assay_novice",
+    "a_task_benefit_vs_controls": {
+     "C1": {
+      "mean": -0.1328125,
+      "ci": [
+       -0.796875,
+       0.0
+      ],
+      "level": 0.95,
+      "delta": 0.0,
+      "p_one_sided": 1.0,
+      "n_seeds": 3,
+      "n_worlds": 64,
+      "n_resamples": 10000,
+      "seed": 0,
+      "low_n": true,
+      "p_holm": 1.0,
+      "rejected": false,
+      "pass": false
+     },
+     "C2": {
+      "mean": -0.1328125,
+      "ci": [
+       -0.6640625,
+       0.0
+      ],
+      "level": 0.95,
+      "delta": 0.0,
+      "p_one_sided": 1.0,
+      "n_seeds": 3,
+      "n_worlds": 64,
+      "n_resamples": 10000,
+      "seed": 1,
+      "low_n": true,
+      "p_holm": 1.0,
+      "rejected": false,
+      "pass": false
+     },
+     "C3": {
+      "mean": -0.1328125,
+      "ci": [
+       -0.796875,
+       0.0
+      ],
+      "level": 0.95,
+      "delta": 0.0,
+      "p_one_sided": 1.0,
+      "n_seeds": 3,
+      "n_worlds": 64,
+      "n_resamples": 10000,
+      "seed": 2,
+      "low_n": true,
+      "p_holm": 1.0,
+      "rejected": false,
+      "pass": false
+     }
+    },
+    "c_causal_influence": {
+     "mean": 1.6229615846815023e-06,
+     "ci": [
+      1.054261918318642e-06,
+      2.0932402074914714e-06
+     ],
+     "level": 0.95,
+     "delta": 0.0,
+     "p_one_sided": 9.999000099990002e-05,
+     "n_seeds": 3,
+     "n_worlds": 2,
+     "n_resamples": 10000,
+     "seed": 50,
+     "low_n": true,
+     "pass": true
+    },
+    "d_learned": {
+     "C0_vs_C5": {
+      "mean": -1.171875,
+      "ci": [
+       -3.140755208333333,
+       0.3985026041666657
+      ],
+      "level": 0.95,
+      "delta": 0.0,
+      "p_one_sided": 0.9283071692830717,
+      "n_seeds": 3,
+      "n_worlds": 64,
+      "n_resamples": 10000,
+      "seed": 100,
+      "low_n": true,
+      "p_holm": 1.0,
+      "rejected": false,
+      "pass": false
+     },
+     "trained_vs_init": {
+      "mean": -0.19791666666666666,
+      "ci": [
+       -2.1147135416666667,
+       1.4688151041666657
+      ],
+      "level": 0.95,
+      "delta": 0.0,
+      "p_one_sided": 0.5815418458154185,
+      "n_seeds": 3,
+      "n_worlds": 64,
+      "n_resamples": 10000,
+      "seed": 101,
+      "low_n": true,
+      "p_holm": 1.0,
+      "rejected": false,
+      "pass": false
+     }
+    },
+    "population": {
+     "mode": "independent",
+     "n_learners": 2,
+     "independent": true,
+     "n_seeds": 3,
+     "seeds_ok": true
+    },
+    "secondary": {},
+    "primary_pass": false,
+    "pass": false
+   },
+   "Y_shared_report_only": {
+    "C0": -1.0859375,
+    "C1": -1.0859375,
+    "init": -0.765625,
+    "random": 0.59375
+   },
+   "trackd_chemist_no_channel": 2314.9375
+  },
+  "notes": "first pilot at the common checkpoint (report_common.json); diagnostic: report_diag_long.json (default, 20.5M) and report_diag_sb4.json (silence prior, 9.0M); all validation"
+ },
+ "amendments": [],
+ "recommendation": "Do not register: on validation worlds the pilots (F2 / F1 L0, v2-off base, 9-25M agent-steps per run, default and silence-prior heads) show no listener-side effect (C0 - C1 within +-0.44 team chem; C2 / C3 often above C0), no channel-vs-no-channel effect (CIs span 0), CIC at weight-drift level matched by no-channel networks (<= 1e-5 bits), and task outcomes at 0-3 team chem vs random 0.6 / oracle 2,315 (intake learned on training worlds only: generalisation gap). A registered run is expected to fail.",
+ "power": {
+  "source": "variance components of per-world differences on validation (F2; report_common.json, report_diag_long.json, report_diag_sb4.json), extrapolated to 5 seeds x 128 sealed worlds",
+  "C0_minus_C1": {
+   "se": 0.07,
+   "mde80_team_chem": 0.2
+  },
+  "C0_minus_C5": {
+   "se": "0.37-1.84",
+   "mde80_team_chem": "1.0-5.2"
+  },
+  "trained_minus_init": {
+   "mde80_team_chem": "1.5-1.9"
+  },
+  "reading": "the registered design would detect a channel benefit of ~1-5 team net chem per world episode (far below the Track D prototype gaps of 68-185); the absent effect is not a power problem"
+ },
+ "next_design": {
+  "training_worlds": "1,024 per family/level (as L1-C), against the generalisation gap",
+  "level": "F2 'L1i' (information-bearing): family densities; some option needs ONE species present at t = 0; NO cell of it within the novice's radius 3 at t = 0 but one within the assay body's radius 5 (predicate in m3_families, world side); F1 analogue at L1 densities with the fuel outside the forager's window",
+  "admission": "a Track D pair with vs without the channel on the generated L1i validation worlds must show a gap first (contract 5 family admission; CD / lead)",
+  "arms": "independent C0 and C5, each with and without the silence prior (b = 4.0), 2 seeds per cell; shared report-only optional",
+  "evaluation": "CIC vs C5 networks (C6-COMM-1a); world-level MI nulls (C6-COMM-1b)",
+  "budget": "50M agent-steps per run (L1-C budget); ~1,800 agent-steps/s per 2-CPU process -> ~7.7 h per run; 8 runs on CPUs 24-39 -> ~8 h wall + ~1 h evaluation (a data-parallel make_pop_train over XLA host devices would cut this ~3x)"
+ },
+ "readiness_criteria": [
+  "no-channel arm generalises: validation team chem >= 25 per world episode in every seed",
+  "channel arm: validation C0 - C1 CI lower bound > 0 in every seed AND C0 - C5 point estimate > 0 in every seed",
+  "CIC(channel-trained) - CIC(C5-trained) >= 1e-3 bits per record (mean over seeds)",
+  "then: delta_Y = half the smaller pilot C0 - C1 / C0 - C5 effect, never below the registered design's MDE80; cic_min = half the observed CIC excess; if the first criterion holds but the others fail at 50M, change family (F4), not budget"
+ ]
+}
