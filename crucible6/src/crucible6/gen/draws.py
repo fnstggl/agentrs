@@ -30,6 +30,7 @@ PHASE_M2_SCALARS = 16
 PHASE_M2_VM = 17
 PHASE_LAW = 18           # RESERVED for crucible6.law.generate (condition r draws with tick 1 + r; amendment v2.1 4.1)
 PHASE_LAW_BANK = 19      # RESERVED for crucible6.law.probe_bank (seed-independent degeneracy screen)
+PHASE_L17 = 20           # staged G5 correlated species-property draws (proposed ruling L17)
 
 _PHASE_BITS = 24
 

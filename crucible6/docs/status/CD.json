@@ -3,8 +3,8 @@
  "workstream": "CD",
  "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests; v1 and v2 worlds",
  "branch": "c6/cd",
- "updated": "2026-12-06 (L15 law conditions integrated: config/schema/gen/ref/admission)",
- "code_commit": "d56749665",
+ "updated": "2026-12-06 (E5g v2 calibration with F's E5/v4 procedure)",
+ "code_commit": "a4fa3a087",
  "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with rulings L1-L16 (v2 worlds)",
  "implemented": {
   "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
@@ -424,7 +424,7 @@
    "schema.py": "V2_REACTION_PARAMS = ('rx_ex_drop', 'rx_act_offset'); V2_PARAMS = V2_SPECIES_PARAMS + V2_REACTION_PARAMS + V2_SCALAR_PARAMS; in _v2_param_fields replace [('rx_ex_drop','int32',(R,))] by [(n,'int32',(R,)) for n in V2_REACTION_PARAMS] (so rx_act_offset follows rx_ex_drop; hidden via V2_PARAMS)",
    "jaxb (WS-M)": "pad rx_act_offset with 0 under rx_valid; idle activation = rx_activation + rx_act_offset, excited = max(0, that - rx_ex_drop)"
   },
-  "proposed_contract_text_L17": "L17 Excitation-gated activation (G1) and the gated-reaction admission check (G3) (D6-19, E5g). (a) Params: every v2 world has the hidden param rx_act_offset int32[R] after rx_ex_drop (padded with 0 under rx_valid in the batched layout). (b) Transition (amends 3.7): a cell reaction's idle activation is A_r = rx_activation[r] + rx_act_offset[r]; with ex_chem, in a cell excited after 5.3 it is max(0, A_r - rx_ex_drop[r]). Agent REACT ignores activation (unchanged). (c) Generation (amends section 4): in PHASE_M2_REACTIONS, after the 2R excitation-drop draws, each reaction r draws gated ~ U[gated_activation_range] and excited ~ U[excited_activation_range] (two draws per reaction, always consumed); if M2Config.ex_gating and rx_ex_drop[r] > 0 then rx_act_offset[r] = gated - rx_activation[r] and rx_ex_drop[r] = max(1, gated - excited), else rx_act_offset[r] = 0 and rx_ex_drop[r] is unchanged. The stored rx_activation (a v1 param) is never redrawn, so the v1 params of a v2 world equal the v1 world's. M2Config defaults: ex_gating True, gated_activation_range (200, 260) (above the lit ambient heat, about 64 per unit of sun with rad_shift 6 and sun_max 3), excited_activation_range (40, 100). (d) Admission G3 (amends section 4; gating in v2 worlds with excitation and ex_chem on and ex_gating; reported otherwise): some reaction r with rx_ex_drop[r] > 0 whose reactants and catalyst are obtainable (Omega) has a gated window [lo, hi], lo = max(ex_energy + 2, A_r - rx_ex_drop[r], -rx_delta_e[r] if rx_delta_e[r] < 0), hi = A_r - 1, containing the heat of two edge-adjacent non-ROCK cells of the final heat field of the 2,000-tick no-agent admission run, such that at h = the larger heat of that pair no ambient consumer exists: no r' != r whose reactant species and catalyst all lie in reactants(r) + {catalyst(r)} with A_r' <= h and h + rx_delta_e[r'] >= 0. The report lists the gated reactions, those whose window is reached and those passing (fraction passing). Rationale: generated machines must matter (MASTER_SPEC Parts 8, 9A; acceptance E5): excitation-sensitive reactions are blocked at ambient heat and unblocked by excitation at typical lit heat, while the other reactions keep [0, activation_max] (admission (c), L1 chemistry).",
+  "proposed_contract_text_L17": "L17 Excitation-gated activation (G1) and the gated-reaction admission check (G3) (D6-19, E5g). (a) Params: every v2 world has the hidden param rx_act_offset int32[R] after rx_ex_drop (padded with 0 under rx_valid in the batched layout). (b) Transition (amends 3.7): a cell reaction's idle activation is A_r = rx_activation[r] + rx_act_offset[r]; with ex_chem, in a cell excited after 5.3 it is max(0, A_r - rx_ex_drop[r]). Agent REACT ignores activation (unchanged). (c) Generation (amends section 4): in PHASE_M2_REACTIONS, after the 2R excitation-drop draws, each reaction r draws gated ~ U[gated_activation_range] and excited ~ U[excited_activation_range] (two draws per reaction, always consumed); if M2Config.ex_gating and rx_ex_drop[r] > 0 then rx_act_offset[r] = gated - rx_activation[r] and rx_ex_drop[r] = max(1, gated - excited), else rx_act_offset[r] = 0 and rx_ex_drop[r] is unchanged. The stored rx_activation (a v1 param) is never redrawn, so the v1 params of a v2 world equal the v1 world's. M2Config defaults: ex_gating True, gated_activation_range (200, 260) (above the lit ambient heat, about 64 per unit of sun with rad_shift 6 and sun_max 3), excited_activation_range (40, 100). (d) Admission G3 (amends section 4; gating in v2 worlds with excitation and ex_chem on and ex_gating; reported otherwise): some reaction r with rx_ex_drop[r] > 0 whose reactants and catalyst are obtainable (Omega) has a gated window [lo, hi], lo = max(ex_energy + 2, A_r - rx_ex_drop[r], -rx_delta_e[r] if rx_delta_e[r] < 0), hi = A_r - 1, containing the heat of two edge-adjacent non-ROCK cells of the final heat field of the 2,000-tick no-agent admission run, such that at h = the larger heat of that pair no ambient consumer exists: no r' != r whose reactant species and catalyst all lie in reactants(r) + {catalyst(r)} with A_r' <= h and h + rx_delta_e[r'] >= 0. The report lists the gated reactions, those whose window is reached and those passing (fraction passing). Rationale: generated machines must matter (MASTER_SPEC Parts 8, 9A; acceptance E5): excitation-sensitive reactions are blocked at ambient heat and unblocked by excitation at typical lit heat, while the other reactions keep [0, activation_max] (admission (c), L1 chemistry). (e) G1b: in v2 worlds with ex_gating, ex_fire_heat is drawn uniformly in [gated_activation_range[1] + 1, gated_activation_range[1] + ex_fire_span] (M2Config.ex_fire_span, default 128) instead of ex_fire_heat_range, so a cell below a gated reaction's activation can never fire thermally. (f) G5: species_bond_aff is nonzero with probability p_bondable_immobile (default 0.9) for species with species_mobility == 0 and p_bondable_mobile (0.1) otherwise; species_excit is nonzero with probability p_excitable_reactive (0.6) for species that are a reactant or catalyst of some reaction and p_excitable_inert (0.3) otherwise (draws in a new phase 20, four per species, always consumed). (g) Admission N3 (gating with G3): the world has an immobile wire composition (W), an excitation-gated reaction with immobile reactants and catalyst whose chamber (wire + 6 reactant sets + catalyst) is bondable to itself and to the wire, excitable and has threshold <= bond_max (C), and an inert structural species: immobile, bondable alone, not excitable at that size, neither reactant nor catalyst of any reaction (I). (h) Recommended v2 experiment budget: ChemistryBudget(n_species=10, n_reactions=8).",
   "measurements": {
    "raw": "/workspace/crucible6-runs/research/CD-E5g-calibration/20261206-062205 (results_final.jsonl = pass 1 with the 32 placebo-unavailable worlds re-run in pass 2 with the tier-2 P-2 fallback; SHA256SUMS)",
    "procedure": "crucible6.gen.e5g_sweep: re-admission (gen.generate_admitted walk) per arm, 24x32 rock 0, 2 agents energy 4000, 300 warm-up ticks, F's window layout (effective activation), find_design (inert required first, then relaxed), add_supply, run_machine_scenario; E5g = built AND composite EXCISE functional AND unbond+explicit excise nulls silent AND P-2 matched placebo (inert artifact, else privileged immobile non-excitable loose cells whose content cannot react: tier 1 none of its reactions possible, tier 2 none at heat+16) under EXCISE not functional AND gated (design reaction excitation-sensitive, activation adds >= 4 firings over idle)",
@@ -613,5 +613,249 @@
    "jaxb_with_conditions": "ad-hoc check: jaxb.batch_step == ref.step on 12 generated v2 worlds (11 with non-empty conditions, CFG2 16x16x6) x 150 construction-biased ticks, 2,070 cell firings: bit-equal",
    "tests": "owned files 188 passed; full suite 443 passed, 16 skipped, 8 xfailed, 7 failed: all 7 in tests/test_jaxb_v2.py, because jaxb/worlds.py stress_world_v2 (WS-M) builds v2 params without the new rx_cond field (KeyError 'rx_cond'); fix for M: add p['rx_cond'] = law.empty(R, cfg.m2.law.size_max) (or law.generate) there"
   }
+ },
+ "e5g_calibration_v2": {
+  "procedure": "gen.e5g_sweep --procedure E5v4: per seed, CD's arm world through gen.generate_admitted (re-admission), F's generated-world setup (24x32, rock 0, 300 warm-up ticks, window layout, inert field cleared), F's find_design(require_inert=True, exclude_mobile=True, max_candidates=200), add_supply(extra_inert_cells), run_machine_scenario(procedure='E5/v4'), F's assertions_v4 + criteria_v4. E5g = every assertion/precondition AND every criterion E5v4.1-7 (placebo-distribution excise verdict); 'excise_core' = assertions AND E5v4.1 (composite excise) AND E5v4.6 (idle 0 = ambient-blocked) AND E5v4.7",
+  "arms": {
+   "G1G3_K6": "staged G1 + G3 gating (the previous calibration), K = 6",
+   "L17_K8/K10": "G1 + G5 (bondable|immobile 0.9, bondable|mobile 0.1, excitable|reactive 0.6, excitable|reaction-free 0.3) + G3 + N3 capability gating (F's W/C/I), K = 8 / 10, R = 8",
+   "L17b_*": "L17 + G1b (ex_fire_heat drawn above the gated range so thermal firing cannot open the gate)",
+   "*_nolaw": "same with law_conditions = False"
+  },
+  "results_50_seeds_each": {
+   "G1G3_K6": {
+    "E5g_all_v4": "0/50",
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.071
+    ],
+    "excise_core": 1,
+    "built": 1,
+    "no_design": 48,
+    "scenario_error": 1,
+    "first_try_admission_estimate": 0.37,
+    "criteria_counts": {
+     "E5v4.1": 1,
+     "E5v4.2": 0,
+     "E5v4.3": 1,
+     "E5v4.4": 1,
+     "E5v4.5": 0,
+     "E5v4.6": 1,
+     "E5v4.7": 1
+    }
+   },
+   "L17_K10": {
+    "E5g_all_v4": "5/50",
+    "rate": 0.1,
+    "wilson95": [
+     0.043,
+     0.214
+    ],
+    "excise_core": 9,
+    "built": 11,
+    "no_design": 34,
+    "scenario_error": 5,
+    "first_try_admission_estimate": 0.134,
+    "criteria_counts": {
+     "E5v4.1": 9,
+     "E5v4.2": 8,
+     "E5v4.3": 9,
+     "E5v4.4": 9,
+     "E5v4.5": 6,
+     "E5v4.6": 11,
+     "E5v4.7": 11
+    }
+   },
+   "L17_K10_nolaw": {
+    "E5g_all_v4": "4/50",
+    "rate": 0.08,
+    "wilson95": [
+     0.032,
+     0.188
+    ],
+    "excise_core": 12,
+    "built": 13,
+    "no_design": 30,
+    "scenario_error": 7,
+    "first_try_admission_estimate": 0.15,
+    "criteria_counts": {
+     "E5v4.1": 13,
+     "E5v4.2": 13,
+     "E5v4.3": 13,
+     "E5v4.4": 11,
+     "E5v4.5": 4,
+     "E5v4.6": 13,
+     "E5v4.7": 13
+    }
+   },
+   "L17_K8": {
+    "E5g_all_v4": "5/50",
+    "rate": 0.1,
+    "wilson95": [
+     0.043,
+     0.214
+    ],
+    "excise_core": 9,
+    "built": 12,
+    "no_design": 37,
+    "scenario_error": 1,
+    "first_try_admission_estimate": 0.105,
+    "criteria_counts": {
+     "E5v4.1": 9,
+     "E5v4.2": 7,
+     "E5v4.3": 9,
+     "E5v4.4": 9,
+     "E5v4.5": 5,
+     "E5v4.6": 12,
+     "E5v4.7": 12
+    }
+   },
+   "L17b_K10": {
+    "E5g_all_v4": "6/50",
+    "rate": 0.12,
+    "wilson95": [
+     0.056,
+     0.238
+    ],
+    "excise_core": 10,
+    "built": 12,
+    "no_design": 32,
+    "scenario_error": 6,
+    "first_try_admission_estimate": 0.134,
+    "criteria_counts": {
+     "E5v4.1": 10,
+     "E5v4.2": 9,
+     "E5v4.3": 10,
+     "E5v4.4": 10,
+     "E5v4.5": 7,
+     "E5v4.6": 12,
+     "E5v4.7": 12
+    }
+   },
+   "L17b_K10_nolaw": {
+    "E5g_all_v4": "6/50",
+    "rate": 0.12,
+    "wilson95": [
+     0.056,
+     0.238
+    ],
+    "excise_core": 15,
+    "built": 16,
+    "no_design": 29,
+    "scenario_error": 5,
+    "first_try_admission_estimate": 0.136,
+    "criteria_counts": {
+     "E5v4.1": 16,
+     "E5v4.2": 16,
+     "E5v4.3": 16,
+     "E5v4.4": 15,
+     "E5v4.5": 6,
+     "E5v4.6": 16,
+     "E5v4.7": 16
+    }
+   },
+   "L17b_K6": {
+    "E5g_all_v4": "4/50",
+    "rate": 0.08,
+    "wilson95": [
+     0.032,
+     0.188
+    ],
+    "excise_core": 9,
+    "built": 15,
+    "no_design": 33,
+    "scenario_error": 2,
+    "first_try_admission_estimate": 0.04,
+    "criteria_counts": {
+     "E5v4.1": 12,
+     "E5v4.2": 11,
+     "E5v4.3": 12,
+     "E5v4.4": 11,
+     "E5v4.5": 5,
+     "E5v4.6": 15,
+     "E5v4.7": 15
+    }
+   },
+   "L17b_K8": {
+    "E5g_all_v4": "4/50",
+    "rate": 0.08,
+    "wilson95": [
+     0.032,
+     0.188
+    ],
+    "excise_core": 8,
+    "built": 12,
+    "no_design": 36,
+    "scenario_error": 2,
+    "first_try_admission_estimate": 0.103,
+    "criteria_counts": {
+     "E5v4.1": 8,
+     "E5v4.2": 6,
+     "E5v4.3": 8,
+     "E5v4.4": 8,
+     "E5v4.5": 4,
+     "E5v4.6": 12,
+     "E5v4.7": 12
+    }
+   }
+  },
+  "diagnostic_patched_inert_test": {
+   "L17b_K10": {
+    "E5g_all_v4": "6/50",
+    "rate": 0.12,
+    "wilson95": [
+     0.056,
+     0.238
+    ],
+    "excise_core": 11,
+    "built": 15,
+    "no_design": 28,
+    "scenario_error": 7,
+    "first_try_admission_estimate": 0.134,
+    "criteria_counts": {
+     "E5v4.1": 13,
+     "E5v4.2": 12,
+     "E5v4.3": 13,
+     "E5v4.4": 12,
+     "E5v4.5": 7,
+     "E5v4.6": 15,
+     "E5v4.7": 15
+    }
+   },
+   "L17b_K10_nolaw": {
+    "E5g_all_v4": "11/50",
+    "rate": 0.22,
+    "wilson95": [
+     0.128,
+     0.352
+    ],
+    "excise_core": 24,
+    "built": 25,
+    "no_design": 15,
+    "scenario_error": 10,
+    "first_try_admission_estimate": 0.136,
+    "criteria_counts": {
+     "E5v4.1": 25,
+     "E5v4.2": 23,
+     "E5v4.3": 25,
+     "E5v4.4": 24,
+     "E5v4.5": 11,
+     "E5v4.6": 25,
+     "E5v4.7": 25
+    }
+   }
+  },
+  "raw": [
+   "/workspace/crucible6-runs/research/CD-E5g-v4/20261206-072239",
+   "/workspace/crucible6-runs/research/CD-E5g-v4/20261206-072239_L17b",
+   "/workspace/crucible6-runs/research/CD-E5g-v4/20261206-072239_patched_inert"
+  ],
+  "reading": "The E5g target (>= 50%) is NOT reached: the best arms reach 12% [6%, 24%] (L17b_K10, with and without law conditions); the previous G1G3 arm gives 0/50 under E5/v4 (F's 15% law-level upper bound was not realised). N3 gating makes every admitted world law-level construction-capable (W, C, I), so the remaining losses are in the designer's scratch tests and the procedure: (1) no_design in 58-74% of worlds; (2) Track D script errors (unreachable stand cells, 6000-tick limit) 4-14%; (3) built worlds failing preconditions P1/P2 (chamber reactants consumed, effect floor) or E5v4.5. Diagnosed causes: (a) window placement: an endothermic gated reaction needs chamber heat >= -delta_e (up to ~90) and the warmed 24x32 field often has no 2-cell placement inside [lo, hi], so the layout falls back to a cold site where the reaction can never run; (b) chamber compositions that are inhibitory (ihv >= ih_min) stop the second chamber cell from firing; (c) F's inert_test counts reactions ANYWHERE in the world (rx_cell_count summed over the grid), so any ambient chemistry during its 24 ticks rejects every inert material (chamber found but inert rejected: 14 of 30 no-design worlds in L17_K10_nolaw); the diagnostic run with a pile-local inert test bounds this effect (see diagnostic_patched_inert_test); (d) at K = 10 the designer's 200-test wire budget is partly spent on bondable but non-excitable compositions; (e) thermal firing above ex_fire_heat opened gates (G1b fixes the law-level cause; its measured effect is small).",
+  "proposals": [
+   "L17 as G1 + G1b + G5 + G3 + N3 (contract text below): generative, no reserved species; K = 10 for v2 experiment budgets (more reaction-free species).",
+   "For workstream F (designer, not the world): count inert_test reactions inside the pile only; filter wire candidates by excitability before spending scratch tests; prefer exothermic gated reactions (or window lo with -delta_e) when choosing the chamber site; reject inhibitory chamber compositions before testing.",
+   "For the generator, if the above is insufficient: G3 could additionally require the gated reaction's window to be reached by the warmed field for an EXOTHERMIC or mildly endothermic reaction (lo <= typical lit heat), and N3's C check could exclude inhibitory chambers; a reserved structural species (N1) is NOT proposed while these designer-side fixes are untested."
+  ]
  }
 }

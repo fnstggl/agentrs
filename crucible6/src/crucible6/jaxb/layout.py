@@ -25,11 +25,11 @@ from . import m2spec
 
 INT32_MAX = np.iinfo(np.int32).max
 
-RX_FIELDS = ("rx_reactants", "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e", "rx_ex_drop")
+RX_FIELDS = ("rx_reactants", "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e", "rx_ex_drop", "rx_cond")
 SRC_FIELDS = ("src_species", "src_y", "src_x", "src_period", "src_phase")
 EXTRA_PARAM_FIELDS = ("rx_valid", "src_valid")
 RX_PAD_VALUE = {"rx_reactants": 0, "rx_products": 0, "rx_activation": INT32_MAX, "rx_catalyst": -1,
-                "rx_delta_e": 0, "rx_ex_drop": 0}
+                "rx_delta_e": 0, "rx_ex_drop": 0, "rx_cond": 0}       # rx_cond: all-NOP rows = no condition
 SRC_PAD_VALUE = {"src_species": 0, "src_y": 0, "src_x": 0, "src_period": 1, "src_phase": 0}
 EVENT_RX_FIELDS = ("rx_cell_count", "rx_agent_count")
 
@@ -59,15 +59,6 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
     smax = s_max(cfg) if smax is None else int(smax)
     R = int(np.asarray(params["rx_reactants"]).shape[0])
     S = int(np.asarray(params["src_species"]).shape[0])
-    code = params.get(m2spec.COND_PARAM)
-    law = None
-    if code is not None:
-        try:
-            from .. import law                       # workstream D2 (contract amendment v2.1)
-        except ImportError:
-            if np.any(np.asarray(code) != 0):
-                raise NotImplementedError("params carry L15 condition programs (rx_cond) but crucible6.law is not "
-                                          "available; refusing to ignore them silently")
     if R > rmax or S > smax:
         raise ValueError(f"params have R={R}, S={S}; layout maxima are R_max={rmax}, S_max={smax}")
     out = {}
@@ -81,9 +72,6 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
             pad = np.full((smax - S,) + a.shape[1:], SRC_PAD_VALUE[name], dtype=a.dtype)
             a = np.concatenate([a, pad], axis=0)
         out[name] = np.asarray(a, order="C")
-    if code is not None and law is not None:          # L15 programs: padded with all-NOP rows (always true)
-        code = np.asarray(code, np.int32)
-        out[m2spec.COND_PARAM] = np.concatenate([code, np.asarray(law.empty(rmax - R, code.shape[1]), np.int32)])
     out["rx_valid"] = (np.arange(rmax) < R).astype(np.int32)
     out["src_valid"] = (np.arange(smax) < S).astype(np.int32)
     return out
@@ -97,8 +85,6 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
     if not (rv[:R].all() and sv[:S].all()):
         raise ValueError("rx_valid/src_valid must mark a prefix")
     out = {}
-    if m2spec.COND_PARAM in padded:
-        out_cond = np.asarray(padded[m2spec.COND_PARAM])[:R]
     for name, dt, shape in m2spec.param_fields(cfg, R, S):
         a = np.asarray(padded[name])
         if name in RX_FIELDS:
@@ -108,8 +94,6 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
         a = np.asarray(a.astype(dt, copy=False), order="C")
         _check(name, a, dt, shape)
         out[name] = a
-    if m2spec.COND_PARAM in padded:
-        out[m2spec.COND_PARAM] = np.asarray(out_cond, np.int32)
     return out
 
 
