@@ -16,7 +16,9 @@ for fam in F2_assay_novice F1_scout_forager; do
 import sys, pathlib, re
 runs, fam = pathlib.Path(sys.argv[1]), sys.argv[2]
 best = None
-for d in runs.glob(f"{fam}-L0-*channel-s*"):
+for d in runs.glob(f"{fam}-L0-*channel-s?"):
+    if not d.is_dir():
+        continue
     us = {int(re.findall(r"ckpt_(\d+)", p.name)[0]) for p in d.glob("ckpt_*.msgpack")}
     best = us if best is None else best & us
 print(max(best) if best else 0)
