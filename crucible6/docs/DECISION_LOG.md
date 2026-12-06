@@ -32,3 +32,20 @@ Crucible 6 runs on CPU cores 24-111 (cores 0-23 are reserved for live CAM) with 
 ## D6-7 M1 signal modes (2026-12-06)
 Environment-provided signals are declared per experiment: observation_only (0), viability (energy change), survival
 (alive). The L1 positive control uses `viability` and states so; it is not an observation-only result.
+
+## D6-8 Crucible 5 reuse (2026-12-06, from docs/research/C5_REUSE_ASSESSMENT.md)
+The C5 kernel is not reused as code: per-command JSON hashing (68 us/command, ~13 s per step at one event per cell
+on a 1024x1024 lattice), pickle snapshots, randomness keyed by log position (a fork reshuffles every later draw),
+measured CPU time folded into world state. Crucible 6 ports its discipline (event sourcing, external-outcome
+recording, hash chain, replay/fork API) onto the integer state of D6-2 with segment-level storage. Reused as code
+or adapted later: the seccomp/Landlock jail (`sandbox/boot.py`, `jail.py`) for learner isolation, `domains/lawlang.py`
+(open hypothesis language, for the M4 science interface), `research/stats.py` and `research/v5/hstats.py`
+(statistics; non-finite runs must be an explicit policy), the experience store, and acceptance-checker ideas
+(ablation, fresh-clone re-execution, code-hash binding).
+
+## D6-9 Simultaneous actions: collected together, resolved in a seeded priority order (2026-12-06)
+All agents' actions for a tick are submitted together; conflicts are resolved by applying them in the per-tick
+order `rng.agent_order(seed, tick)` (contract 3.1), so an earlier agent's effect is visible to later ones within
+the tick. Chosen over collect/resolve/apply with per-conflict rules because one documented rule covers every
+interaction (movement, grasping the last unit, releasing into a contested cell) and is identical on both backends.
+Revisit for meso/macro scale if order effects bias outcomes measurably.
