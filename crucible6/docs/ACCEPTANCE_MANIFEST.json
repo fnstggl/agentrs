@@ -335,7 +335,7 @@
    "kind": "engineering",
    "requirement": "Hidden-law structures can be generated outside the training structural distribution.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
     "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
@@ -378,18 +378,30 @@
       "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
      },
      "note": "E6/v2 registered by the lead before any run; runs only after the law integration lands in gen"
+    },
+    {
+     "at": "2026-12-06T08:20:55+00:00",
+     "criteria": {
+      "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+      "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+      "document_commit": "c6/n cfa3cd40b",
+      "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+      "rule": "all criteria E6v2.C1-C7 hold",
+      "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
+     },
+     "note": "PASSED (scoped) after independent review of the E6/v2 run"
     }
    ],
    "evidence": [
     {
-     "record": "crucible6/evidence/E6.json (c6/n d76f7407f)",
-     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
-     "commit": "b30608a42"
+     "record": "crucible6/evidence/E6v2.json (c6/n a47abb6d1)",
+     "raw": "crucible6/evidence/raw/c6-E6v2-raw-a64920174.tar.zst sha256 ba7f9dd769643b263c061e4cbb21445513a42cea777d963a93609ecfb0905318",
+     "commit": "a64920174"
     }
    ],
-   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "review": "crucible6/docs/reviews/M2_E6v2_REVIEW.md (c6/r f202eb0d2): all criteria recomputed, 10% re-executed from a fresh clone (identical), fingerprint canonical and coarse, REF covers 37/38 default skeletons (the 38th is double negation, rejected by the generator)",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "law-form novelty 0/200 OOD vs 0/200 held-out (contract v1 rule schema); to be re-run as E6/v2 on law-expression worlds (D2)"
+   "scope_note": "E6/v2 PASSED (E6/v1 FAILED stays on record): out-of-distribution hidden-law structures through LARGER, budget-scaled compositions (0/669 unseen conditions within default size limits; the 195 novel worlds are exactly those with oversized conditions); attribution of record is D5 (counterfactual emptying only unseen-skeleton conditions changes firing in 126/195, Wilson [0.58, 0.71]) because C7 over-attributes (30/156 unconfirmed); 53/126 effects are on/off switching, graded modulation in 73/195; generated worlds driven by random-action agents; not a learner result. Procedure code was committed after registration (the text was pinned)."
   },
   {
    "id": "E7",
