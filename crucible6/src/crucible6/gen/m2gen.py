@@ -10,7 +10,6 @@ import numpy as np
 
 from .. import rng
 from .draws import PHASE_M2_REACTIONS, PHASE_M2_SCALARS, PHASE_M2_SPECIES, PHASE_M2_VM, Draws
-from .schema2 import m2_of
 
 
 def _maybe(d: Draws, p: float, lo: int, hi: int) -> int:
@@ -23,7 +22,7 @@ def _maybe(d: Draws, p: float, lo: int, hi: int) -> int:
 def generate_m2(cfg, seed: int, chem: dict) -> dict:
     """v2 hidden params of a world: per-species bond affinity, excitability gate, inhibition, contact conductance and
     threshold modifier (L6); per-reaction excitation drop; scalar laws; vm_material."""
-    m2 = m2_of(cfg)
+    m2 = cfg.m2
     K = cfg.chemistry.n_species
     R = int(chem["rx_reactants"].shape[0])
     d = Draws(seed, rng.STREAM_GEN, PHASE_M2_SPECIES)

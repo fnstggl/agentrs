@@ -26,9 +26,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import schema
-from ..gen import schema2
-from ..gen.schema2 import EX_FIRE_COST, VM_STATUS, m2_of
-from ..schema import DIRS, TERRAIN_ROCK
+from ..schema import DIRS, EX_FIRE_COST, TERRAIN_ROCK, VM_STATUS
 from . import conditions
 from .step import (I64, _i32, _World, charge, finish_v1, phase_actions, phase_basal, phase_deaths,
                    phase_diffusion, phase_mobile, phase_radiation, phase_reactions, phase_sunlight_sources, prepare,
@@ -113,7 +111,7 @@ class _World2(_World):
 
     def __init__(self, cfg, params: dict, s: dict):
         super().__init__(cfg, params, s)
-        self.m2 = m2_of(cfg)
+        self.m2 = cfg.m2
         self.bond = s["cell_bond"].astype(I64)
         self.excite = s["cell_excite"].astype(I64)
         self.mark = s["cell_mark"].astype(I64)
@@ -285,11 +283,11 @@ def _agent_action_v2(w: _World2, params: dict, i: int, a: int, signal_next: np.n
                      ) -> int:
     """Step 2 for alive agent i in a v2 world. Returns ok (1/0)."""
     cfg, m2 = w.cfg, w.m2
-    kind, arg = schema2.decode(cfg, a)
+    kind, arg = schema.decode_action(cfg, a)
     d = int(w.dir[i])
     w.act_front[i] = (int(w.pos[i, 0]) + DIRS[d][0], int(w.pos[i, 1]) + DIRS[d][1])
     w.act_dir[i] = d
-    if not charge(w, i, schema2.action_cost(cfg, a)):
+    if not charge(w, i, schema.action_cost(cfg, a)):
         return 0                                          # fails uncharged
     if kind in V1_KINDS:
         return v1_effect(w, params, i, kind, arg, signal_next, rx_agent_count, react_rule="specific")   # L14
@@ -395,7 +393,7 @@ def _bond_count(bond: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------------------------- the v2 tick
 def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
     """One tick of a v2 world (INTERFACE_CONTRACTS_v2 3.4). Pure: returns (state, events); inputs untouched."""
-    m2 = m2_of(cfg)
+    m2 = cfg.m2
     s, actions = prepare(cfg, params, state, actions, cfg.n_agents)
     t = int(s["tick"])
     w = _World2(cfg, params, s)
@@ -422,7 +420,7 @@ def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
     out["cell_bond"] = _i32("cell_bond", w.bond)
     out["cell_excite"] = _i32("cell_excite", w.excite)
     out["cell_mark"] = _i32("cell_mark", w.mark)
-    out = {name: out[name] for name, _, _ in schema2.state_fields(cfg)}
+    out = {name: out[name] for name, _, _ in schema.state_fields(cfg)}
     ev = v1_events(actions, acts, alive_at_start, died, rx_cell_count, energy_in, energy_out, atoms_in)
     ev.update({
         "act_front": w.act_front.astype(np.int32),

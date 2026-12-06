@@ -3,10 +3,9 @@ thresholds, L7 inhibition re-arms refractoriness, L15 reaction-condition hook) o
 import numpy as np
 import pytest
 
-from crucible6 import ref
-from crucible6.gen import schema2
+from crucible6 import ref, schema
+from crucible6.config import M2Config
 from crucible6.gen.handmade import set_bond, tiny_config, tiny_params, tiny_state
-from crucible6.gen.schema2 import M2Config
 from crucible6.ref import conditions
 from crucible6.schema import A_WAIT
 

@@ -21,8 +21,9 @@ from .step import step
 
 def bench(ticks: int, seed: int = 0, check: bool = False, v2: bool = False) -> float:
     from ..gen import generate, initial_state   # gen is upstream of ref; imported lazily for the benchmark only
-    from ..gen.schema2 import n_actions, v2_config
-    cfg = v2_config() if v2 else WorldConfig()
+    from ..config import M2Config
+    from ..schema import n_actions
+    cfg = WorldConfig(m2=M2Config()) if v2 else WorldConfig()
     p = generate(cfg, seed)
     s0 = initial_state(cfg, p, seed)
     s0 = dict(s0, agent_energy=np.full(cfg.n_agents, 100_000, np.int32))   # immortal for the benchmark

@@ -187,7 +187,7 @@ def test_public_params_drop_every_hidden_field():
     p = gen.generate(WorldConfig(), 0)
     pub = gen.public_params(p)
     assert not set(pub) & set(schema.HIDDEN_PARAMS)
-    assert set(pub) | set(schema.HIDDEN_PARAMS) == set(p)
+    assert set(pub) | (set(schema.HIDDEN_PARAMS) & set(p)) == set(p)
 
 
 def test_generator_uses_no_global_random_state():

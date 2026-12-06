@@ -13,10 +13,8 @@ import dataclasses
 import numpy as np
 
 from .. import schema
-from ..config import ChemistryBudget, WorldConfig
+from ..config import ChemistryBudget, M2Config, WorldConfig
 from ..schema import A_WAIT
-from . import schema2
-from .schema2 import M2Config, WorldConfigV2, m2_of
 
 # defaults of the v2 hidden params of hand-made worlds (the prototype circuit laws, docs/research/M2_PROTOTYPES)
 V2_SCALAR_DEFAULTS = {"bond_threshold": 4, "bond_melt_heat": 300, "ex_min": 3, "ih_min": 3, "ex_threshold_base": 2,
@@ -25,15 +23,13 @@ V2_SCALAR_DEFAULTS = {"bond_threshold": 4, "bond_melt_heat": 300, "ex_min": 3, "
 
 def tiny_config(H: int = 5, W: int = 5, n_agents: int = 2, n_species: int = 3, n_atoms: int = 2, n_symbols: int = 2,
                 m2: M2Config | None = None, **overrides) -> WorldConfig:
-    """A small WorldConfig (a v2 WorldConfigV2 when ``m2`` is given). rad_shift defaults to 30 (no radiative loss at
+    """A small WorldConfig (a v2 world when ``m2`` is given). rad_shift defaults to 30 (no radiative loss at
     small heat) so heat bookkeeping in unit tests is exact; pass rad_shift=... to change it."""
     chem = ChemistryBudget(n_atoms=n_atoms, n_species=n_species)
     base = dict(height=H, width=W, n_agents=n_agents, n_symbols=n_symbols, chemistry=chem, rad_shift=30,
                 n_sources=0)
     base.update(overrides)
-    if m2 is not None:
-        return WorldConfigV2(m2=m2, **base)
-    return WorldConfig(**base)
+    return WorldConfig(m2=m2, **base)
 
 
 def _counts(d: dict, K: int) -> np.ndarray:
@@ -82,17 +78,17 @@ def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=
         "src_species": src["species"], "src_y": src["y"], "src_x": src["x"], "src_period": src["period"],
         "src_phase": src["phase"],
     }
-    if m2_of(cfg) is not None:
+    if cfg.m2 is not None:
         v2 = dict(v2 or {})
-        for name in schema2.V2_SPECIES_PARAMS:
+        for name in schema.V2_SPECIES_PARAMS:
             values[name] = np.asarray(v2.pop(name, np.zeros(K)), dtype=np.int32)
         values["rx_ex_drop"] = np.array([int(rx.get("ex_drop", 0)) for rx in reactions], dtype=np.int32).reshape(R)
-        for name in schema2.V2_SCALAR_PARAMS:
+        for name in schema.V2_SCALAR_PARAMS:
             values[name] = np.int32(v2.pop(name, V2_SCALAR_DEFAULTS[name]))
         if v2:
             raise ValueError(f"unknown v2 params {sorted(v2)}")
     return {name: np.asarray(values[name]).astype(dt).reshape(shape)
-            for name, dt, shape in schema2.param_fields(cfg, R, S)}
+            for name, dt, shape in schema.param_fields(cfg, R, S)}
 
 
 def tiny_state(cfg: WorldConfig, terrain=None, matter=None, heat=None, agents=(), tick: int = 0, bond=None,
@@ -129,11 +125,11 @@ def tiny_state(cfg: WorldConfig, terrain=None, matter=None, heat=None, agents=()
         st["agent_carry"][i] = _counts(ag.get("carry", {}), K)
         st["agent_signal"][i] = int(ag.get("signal", 0))
         st["agent_age"][i] = int(ag.get("age", 0))
-    if m2_of(cfg) is not None:
+    if cfg.m2 is not None:
         st["cell_bond"] = np.zeros((H, W, 2), np.int32) if bond is None else np.asarray(bond, np.int32)
         st["cell_excite"] = np.zeros((H, W), np.int32) if excite is None else np.asarray(excite, np.int32)
         st["cell_mark"] = np.zeros((H, W), np.int32) if mark is None else np.asarray(mark, np.int32)
-    return {name: np.asarray(st[name]).astype(dt).reshape(shape) for name, dt, shape in schema2.state_fields(cfg)}
+    return {name: np.asarray(st[name]).astype(dt).reshape(shape) for name, dt, shape in schema.state_fields(cfg)}
 
 
 def set_bond(state: dict, a: tuple, b: tuple, strength: int) -> None:

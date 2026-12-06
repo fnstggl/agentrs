@@ -22,6 +22,13 @@ Conventions (documented choices where the contract is silent):
 * `agent` marks another alive agent (never the observer itself); `signal_s` marks a cell holding an alive agent,
   the observer included, that emitted symbol s during the last tick;
 * dead agents still get an observation computed from their slot (callers mask them; VecEnv reports `valid`).
+
+v2 worlds (cfg.m2 set; INTERFACE_CONTRACTS_v2 section 5) append, after the v1 channels: `bond_fwd` / `bond_right`
+(strength / bond_max of the bond between the window cell and its neighbour one step ahead / to the right in the
+agent's frame: the world-frame bond toward DIRS[dir] / DIRS[(dir + 1) % 4], 0 across the world border), `excited`
+(cell_excite == 1), `refractory` (cell_excite < 0) and `mark_1 .. mark_M` (one-hot; blank = all zero). They read
+only the state fields cell_bond, cell_excite, cell_mark and cfg.m2 (bond_max, n_marks are configuration, not laws);
+out-of-bounds window cells are 0 in every v2 channel. v1 worlds compute exactly the v1 observation.
 """
 from __future__ import annotations
 
@@ -31,6 +38,7 @@ from ..config import WorldConfig
 STATE_KEYS_READ = ("cell_terrain", "cell_matter", "cell_heat", "agent_alive", "agent_pos", "agent_dir",
                    "agent_energy", "agent_carry", "agent_signal", "agent_last_action", "agent_last_ok",
                    "agent_last_denergy")
+STATE_KEYS_READ_V2 = ("cell_bond", "cell_excite", "cell_mark")      # additionally read in v2 worlds
 
 
 def _check_public(params_public) -> None:
@@ -59,6 +67,32 @@ def window_coords(xp, cfg: WorldConfig, pos, direction):
     y = pos[:, 0, None, None] + ahead * fwd[:, 0, None, None] + right * rgt[:, 0, None, None]
     x = pos[:, 1, None, None] + ahead * fwd[:, 1, None, None] + right * rgt[:, 1, None, None]
     return y, x
+
+
+def _v2_channels(xp, cfg: WorldConfig, state, yc, xc, inb_f):
+    """bond_fwd, bond_right, excited, refractory, mark_1..mark_M for every window cell: f32 [A, V, V, 4 + M]."""
+    f32 = xp.float32
+    H, W = cfg.height, cfg.width
+    M = cfg.m2.n_marks
+    bond = xp.asarray(state["cell_bond"]).astype(xp.int32)              # [H, W, 2]: east, south
+    north = xp.concatenate([xp.zeros((1, W), dtype=xp.int32), bond[:-1, :, 1]], axis=0)
+    west = xp.concatenate([xp.zeros((H, 1), dtype=xp.int32), bond[:, :-1, 0]], axis=1)
+    bond4 = xp.stack([north, bond[:, :, 0], bond[:, :, 1], west], axis=-1)   # [H, W, 4] toward N, E, S, W
+    b_win = bond4[yc, xc]                                               # [A, V, V, 4]
+    d = xp.asarray(state["agent_dir"]).astype(xp.int32)
+    four = xp.arange(4, dtype=xp.int32)
+    fwd = (d[:, None] == four[None, :]).astype(xp.int32)                # [A, 4]
+    rgt = (((d + 1) % 4)[:, None] == four[None, :]).astype(xp.int32)
+    bmax = float(cfg.m2.bond_max)
+    b_fwd = xp.sum(b_win * fwd[:, None, None, :], axis=-1).astype(f32) / bmax * inb_f
+    b_rgt = xp.sum(b_win * rgt[:, None, None, :], axis=-1).astype(f32) / bmax * inb_f
+    e_win = xp.asarray(state["cell_excite"])[yc, xc]
+    excited = (e_win == 1).astype(f32) * inb_f
+    refractory = (e_win < 0).astype(f32) * inb_f
+    mk = xp.asarray(state["cell_mark"])[yc, xc]
+    marks = (mk[..., None] == xp.arange(1, M + 1, dtype=mk.dtype)).astype(f32) * inb_f[..., None]
+    return xp.concatenate([b_fwd[..., None], b_rgt[..., None], excited[..., None], refractory[..., None], marks],
+                          axis=-1)
 
 
 def observe(xp, cfg: WorldConfig, params_public, state, solid=None):
@@ -107,6 +141,8 @@ def observe(xp, cfg: WorldConfig, params_public, state, solid=None):
     oob = (1.0 - inb_f)[..., None]
 
     grid = xp.concatenate([t_onehot, m_ch, h_ch, blocked, other, oob, sig_ch], axis=-1)
+    if getattr(cfg, "m2", None) is not None:
+        grid = xp.concatenate([grid, _v2_channels(xp, cfg, state, yc, xc, inb_f)], axis=-1)
 
     # proprioceptive / internal vector
     carry = state["agent_carry"].astype(f32)                       # [A, K]

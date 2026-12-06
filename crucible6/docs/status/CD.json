@@ -3,9 +3,9 @@
  "workstream": "CD",
  "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests; v1 and v2 worlds",
  "branch": "c6/cd",
- "updated": "2026-12-06 (M2: contract v2 implemented in gen + ref)",
- "code_commit": "140c100f3",
- "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with lead rulings L1-L15 (D6-16; v2 worlds)",
+ "updated": "2026-12-06 (schema patch applied under the lead's one-time grant; env.observe v2; canon v2)",
+ "code_commit": "d365e66a7",
+ "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with rulings L1-L16 (v2 worlds)",
  "implemented": {
   "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
   "chemistry": "hidden atom energies [1, atom_energy_max] and masses [1, 10]; n_species distinct nonzero compositions (size uniform in [1, max_atoms_per_species], atoms uniform, duplicates redrawn); mu = comp.atom_e + bond, common shift so min mu = 1 when needed; mass = comp.atom_m; cond [0,4]; mobility from {0,0,1,2}; candidate reactions = EVERY ordered pair of species multisets (side size 1..2, coeff <= max_coeff) with equal atom totals and reactants != products, enumerated deterministically (brute-force-verified in tests), n_reactions drawn without replacement; activation [0, activation_max]; catalyst with p_catalysed among species not in the reaction; rx_delta_e = mu.reactants - mu.products. No template list of reaction kinds.",
@@ -21,9 +21,9 @@
   "entry points": "python -m crucible6.gen.report (admission/topology/E6 numbers), python -m crucible6.ref.bench (speed)"
  },
  "tests": {
-  "at_commit": "140c100f3",
+  "at_commit": "d365e66a7",
   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_gen_*.py tests/test_ref_*.py",
-  "result": "152 passed (all gen/ref files: 72 v1 + 80 v2 tests); every file < 60 s even under host load average ~100 (slowest: test_gen_admission 43 s, test_ref_v2_conservation 35 s, test_gen_structure 31 s)",
+  "result": "all gen/ref files plus test_env_observe_v2.py (11) and test_kernel_canon_v2.py (4) pass; see full_suite",
   "per_file": {
    "test_gen_world.py": 18,
    "test_gen_structure.py": 4,
@@ -40,7 +40,7 @@
    "test_ref_v2_trackd.py": 9,
    "test_ref_v2_vm.py": 8
   },
-  "full_suite": "whole crucible6/tests at b4c28f867 (before the VM commit): 189 passed, 5 skipped, 8 xfailed, 3 XPASS(strict) in tests/test_review_kernel.py (kernel race tests; they xfail when the file runs alone on this branch and on the base 8638aeefe: timing-dependent, not CD code); jaxb equivalence and kernel replay against ref green",
+  "full_suite": "whole crucible6/tests at d365e66a7: 317 passed, 7 skipped, 8 xfailed, 0 failed (673 s on cores 80-95 under host load), incl. jaxb v1 equivalence, kernel replay/canon, env and evalx",
   "v1_regression": "all v1 gen/ref tests unchanged and green; refactored step_v1 compared bit for bit with the previous step over 2,400 ticks",
   "v2_conservation_run": "11 generated v2 worlds (5 default 32x32x4, 6 dense 12x12x6) x 500 ticks, construction-biased random actions, stocked carries; invariants exact every tick; coverage: 85 ATTACH, 10 DETACH, 63 PUSH (7 multi-cell), 342 ACTIVATE, 149 MARK, 11 REACT, 393 firings, integrity-broken bond units, 56 deaths, ex-sensitive reaction firings",
   "trackd_reproduction": "prototype numbers reproduced exactly on ref with the rulings: build 743 ticks / 743 actions / 138 bond units / 74 cells; wire 1 cell per tick, single unidirectional pulse; AND/OR/A-AND-NOT-B truth tables correct; latch works for ex_refractory 1 and 2 (7 output pulses after each SET, 0 after RESET, reset kills the ring at all 8 phases), fails for 3; machine: 250 construction ticks, pile push ok (work 19), push into obstacle fails, 9-cell push fails, 12 conversions in 70 open-loop ticks vs 0 idle (chamber heat 84 < 100), 0 after unbonding wire+chamber, 12 with an inert placebo unbonded; 0 invariant failures",
@@ -359,6 +359,20 @@
    "section": "schema ownership",
    "issue": "v2 config/schema additions are lead-owned and not yet in config.py/schema.py; until applied, kernel.canon and env.observe see only v1 fields of a v2 state.",
    "reading_taken": "staged in gen/schema2.py; exact patch in schema_patch_proposal."
+  },
+  {
+   "id": "V2-12",
+   "severity": "medium",
+   "section": "kernel store / env pool (not CD code)",
+   "issue": "kernel.store.config_from_json and env.pool._cfg_from_json rebuild WorldConfig field by field, so a v2 config comes back with m2 as a plain dict (v2 runs cannot be reloaded from a RunStore or a world pool). Verified: config_from_json(v2.to_json()).m2 is a dict.",
+   "reading_taken": "not fixed (WS-B / WS-EL files, outside the grant). One-line fix for both: use WorldConfig.from_json(text) (which rebuilds M2Config) and keep the existing round-trip check."
+  },
+  {
+   "id": "V2-13",
+   "severity": "low",
+   "section": "kernel canon / store manifests",
+   "issue": "store manifests write config.SCHEMA_VERSION (1) as schema_version even for v2 runs, and events blobs use the generic version-1 header.",
+   "reading_taken": "left to WS-B: state and params blobs of v2 worlds carry header version 2; events and manifests are unchanged."
   }
  ],
  "schema_patch_proposal": {
@@ -377,5 +391,16 @@
    "SCHEMA_VERSION 2 for v2 worlds' canonical serialisation (kernel.canon)"
   ],
   "observation channels (EL)": "contract v2 section 5 channels are EL's; they need cell_bond/cell_excite/cell_mark only"
+ },
+ "schema_patch_applied": {
+  "grant": "lead one-time scoped grant (coordinator message after the v2 merge): config.py, schema.py, env.observe, kernel.canon hashing of v2 states",
+  "commit": "d365e66a7",
+  "config.py": "M2Config (as proposed, plus from_dict and all_off), WorldConfig.m2 = None (last field), schema_version property and config.schema_version(cfg), SCHEMA_VERSION_V2 = 2; to_json omits m2 when None (v1 JSON/spec hashes unchanged), spec_hash prefix v1/v2, from_json rebuilds M2Config",
+  "schema.py": "v2 state fields (cell_bond, cell_excite, cell_mark), v2 params (V2_SPECIES_PARAMS, rx_ex_drop, V2_SCALAR_PARAMS), HIDDEN_PARAMS += V2_PARAMS + LAYOUT_PARAMS (rx_valid, src_valid; D6-14), v1_n_actions, a_attach/a_detach/a_push/a_activate/a_mark/a_exec (ValueError in v1 worlds), v2-aware n_actions / action_cost / decode_action, ACTION_TYPES, action_factors (L13), event_fields, EX_FIRE_COST, VM_STATUS, v2 obs_grid_channels (bond_fwd, bond_right, excited, refractory, mark_1..M)",
+  "gen/schema2.py": "thin DEPRECATED re-export shim (WorldConfigV2 = WorldConfig, decode = schema.decode_action, HIDDEN_PARAMS_V2 = schema.HIDDEN_PARAMS, v2_config, m2_of) for branches that still import it",
+  "gen/ref": "import from config/schema only (cfg.m2 directly)",
+  "env/observe.py": "v2 channels appended per contract v2 section 5; reads only cell_bond/cell_excite/cell_mark and cfg.m2 (bond_max, n_marks); v1 worlds unchanged",
+  "kernel/canon.py": "state/params serialisation and hashes of a world use header version config.schema_version(cfg) (1 for v1, 2 for v2; contract v2 section 0); world-specific deserialisers require that exact version; the generic deserialize still accepts only version 1 (SUPPORTED_SCHEMA_VERSIONS unchanged, so test_kernel_canon's refusal of version 2 holds); WORLD_SCHEMA_VERSIONS = (1, 2). v2 states are hashed over every v2 field because canon reads schema.state_fields",
+  "v1_bit_identity": "v1 config JSON/spec hashes, schema fields, action costs, observation channels: identical to base 8638aeefe (sha256 over the outputs of 3 configs); v1 observations, state hashes, serialised states and params over 240 ticks of 6 generated worlds: identical to the base commit"
  }
 }

@@ -13,11 +13,10 @@ import json
 import time
 from multiprocessing import Pool
 
-from ..config import ChemistryBudget, WorldConfig
+from ..config import ChemistryBudget, M2Config, WorldConfig
 from . import fingerprint as fp
 from .admission import admit
 from .chemistry import generate_chemistry
-from .schema2 import v2_config
 from .world import generate, initial_state
 
 
@@ -36,7 +35,7 @@ BUDGETS = {
 
 
 def _admit_one(seed: int, v2: bool = False):
-    cfg = v2_config() if v2 else WorldConfig()
+    cfg = WorldConfig(m2=M2Config()) if v2 else WorldConfig()
     p = generate(cfg, seed)
     rep = admit(cfg, p, initial_state(cfg, p, seed))
     extra = rep["details"].get("m2", {})

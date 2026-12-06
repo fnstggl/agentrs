@@ -3,10 +3,10 @@ cells; EXEC runs them with metered fuel; results act through marks and the port.
 import numpy as np
 import pytest
 
-from crucible6 import ref
-from crucible6.gen import schema2
+from crucible6 import ref, schema
+from crucible6.config import M2Config
 from crucible6.gen.handmade import set_bond, tiny_config, tiny_params, tiny_state
-from crucible6.gen.schema2 import VM_STATUS, M2Config
+from crucible6.schema import VM_STATUS
 from crucible6.ref.vm import OPS
 
 OP = {name: i for i, name in enumerate(OPS)}
@@ -46,7 +46,7 @@ def vm_world(program, port_units=(1, 0, 0), bond_port=False, energy=1000, m2_kw=
 
 
 def exec_once(cfg, p, s):
-    s1, ev = ref.step(cfg, p, s, [schema2.a_exec(cfg)])
+    s1, ev = ref.step(cfg, p, s, [schema.a_exec(cfg)])
     rep = ref.invariants(cfg, p, s, s1)
     assert rep["ok"], rep
     return s1, ev
@@ -132,10 +132,9 @@ def test_exec_without_program_fails():
 
 def test_vm_worlds_conserve_energy_under_random_programs():
     """Generated vm worlds; agents scribble marks, bond strips and EXEC at random; invariants every tick."""
-    from crucible6 import gen, schema
-    from crucible6.gen.schema2 import WorldConfigV2
-    cfg = WorldConfigV2(height=10, width=10, n_agents=4, deposit_fraction=0.4,
-                        m2=M2Config(vm=True, n_marks=16))
+    from crucible6 import gen
+    from crucible6.config import WorldConfig
+    cfg = WorldConfig(height=10, width=10, n_agents=4, deposit_fraction=0.4, m2=M2Config(vm=True, n_marks=16))
     statuses = set()
     for seed in (1, 2):
         p = gen.generate(cfg, seed)
@@ -143,13 +142,13 @@ def test_vm_worlds_conserve_energy_under_random_programs():
         s0 = dict(s0, agent_carry=np.full_like(s0["agent_carry"], 3))
         r = np.random.default_rng(seed)
         s = s0
-        choices = ([schema2.a_exec(cfg)] * 6 + [schema2.a_mark(cfg, v) for v in range(17)] +
-                   [schema2.a_attach(cfg, k) for k in range(3)] * 2 + [schema.a_release(cfg, k) for k in range(6)] +
-                   [1, 2, 3, schema2.a_activate(cfg)])
+        choices = ([schema.a_exec(cfg)] * 6 + [schema.a_mark(cfg, v) for v in range(17)] +
+                   [schema.a_attach(cfg, k) for k in range(3)] * 2 + [schema.a_release(cfg, k) for k in range(6)] +
+                   [1, 2, 3, schema.a_activate(cfg)])
         for _ in range(300):
             a = r.choice(choices, cfg.n_agents).astype(np.int32)
             s, ev = ref.step(cfg, p, s, a)
             rep = ref.invariants(cfg, p, s0, s)
             assert rep["ok"], rep
-            statuses |= {int(v) for v, act in zip(ev["vm_status"], a) if act == schema2.a_exec(cfg)}
+            statuses |= {int(v) for v, act in zip(ev["vm_status"], a) if act == schema.a_exec(cfg)}
     assert {VM_STATUS["end"], VM_STATUS["error"]} <= statuses

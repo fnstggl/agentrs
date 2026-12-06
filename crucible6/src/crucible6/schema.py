@@ -1,4 +1,7 @@
-"""State, parameter, action and observation schema (v1) shared by every backend and tool.
+"""State, parameter, action, event and observation schema (v1, and v2 for worlds with ``cfg.m2`` set) shared by every
+backend and tool. v2 fields, params, action ids and observation channels are APPENDED after the v1 ones
+(INTERFACE_CONTRACTS_v2 section 0), so every v1 name, position and action id keeps its meaning; a v1 world
+(``cfg.m2 is None``) sees exactly the v1 schema.
 
 A world STATE is a flat dict of named arrays (numpy on the reference backend, jax.numpy on the batched backend;
 the batched backend adds one leading world axis to every field). World PARAMS (the generated laws and fixed maps)
@@ -25,10 +28,17 @@ A_WAIT = 0
 A_MOVE = 1
 A_TURN_L = 2
 A_TURN_R = 3
-# then GRASP(k) for k < K, RELEASE(k) for k < K, REACT, APPLY_HEAT, EMIT(s) for s < n_symbols
-# Reserved action TYPES for later milestones (not in the M1 encoding): ATTACH, DETACH, ACTIVATE, RECORD_READ,
-# RECORD_WRITE, TRANSFER (to another agent), MEASURE (instrument read). They will be appended after EMIT so that
-# M1 action ids stay valid (schema v2 adds them; v1 worlds reject them).
+# then GRASP(k) for k < K, RELEASE(k) for k < K, REACT, APPLY_HEAT, EMIT(s) for s < n_symbols (v1);
+# v2 worlds append ATTACH(rel) rel < 3, DETACH(rel) rel < 3, PUSH, ACTIVATE, MARK(v) v <= n_marks, EXEC
+# (INTERFACE_CONTRACTS_v2 3.3; rel: 0 left, 1 ahead, 2 right of the front cell). Reserved for later milestones:
+# RECORD_READ, RECORD_WRITE, TRANSFER (to another agent), MEASURE (instrument read).
+ACTION_TYPES = ("WAIT", "MOVE", "TURN_L", "TURN_R", "GRASP", "RELEASE", "REACT", "APPLY_HEAT", "EMIT",
+                "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC")
+V2_ACTION_TYPES = ("ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC")
+
+# ---------------------------------------------------------------- v2 transition constants (contract v2)
+EX_FIRE_COST = 1          # L5: every firing radiates 1 energy unit (cell heat -> ledger_energy_out)
+VM_STATUS = {"none": 0, "halt": 1, "end": 2, "fuel": 3, "limit": 4, "error": 5}   # events["vm_status"] codes
 
 
 def a_grasp(cfg: WorldConfig, k: int) -> int:
@@ -51,12 +61,103 @@ def a_emit(cfg: WorldConfig, s: int) -> int:
     return 6 + 2 * cfg.chemistry.n_species + s
 
 
-def n_actions(cfg: WorldConfig) -> int:
+def v1_n_actions(cfg: WorldConfig) -> int:
+    """Number of v1 action ids (b in INTERFACE_CONTRACTS_v2 3.3)."""
     return 6 + 2 * cfg.chemistry.n_species + cfg.n_symbols
+
+
+def n_actions(cfg: WorldConfig) -> int:
+    m2 = getattr(cfg, "m2", None)
+    return v1_n_actions(cfg) if m2 is None else v1_n_actions(cfg) + 10 + m2.n_marks
+
+
+def _require_m2(cfg: WorldConfig):
+    m2 = getattr(cfg, "m2", None)
+    if m2 is None:
+        raise ValueError("v2 action ids exist only in v2 worlds (cfg.m2 set)")
+    return m2
+
+
+def a_attach(cfg: WorldConfig, rel: int) -> int:
+    _require_m2(cfg)
+    return v1_n_actions(cfg) + rel
+
+
+def a_detach(cfg: WorldConfig, rel: int) -> int:
+    _require_m2(cfg)
+    return v1_n_actions(cfg) + 3 + rel
+
+
+def a_push(cfg: WorldConfig) -> int:
+    _require_m2(cfg)
+    return v1_n_actions(cfg) + 6
+
+
+def a_activate(cfg: WorldConfig) -> int:
+    _require_m2(cfg)
+    return v1_n_actions(cfg) + 7
+
+
+def a_mark(cfg: WorldConfig, v: int) -> int:
+    _require_m2(cfg)
+    return v1_n_actions(cfg) + 8 + v
+
+
+def a_exec(cfg: WorldConfig) -> int:
+    return v1_n_actions(cfg) + 9 + _require_m2(cfg).n_marks
+
+
+def decode_action(cfg: WorldConfig, a: int) -> tuple[str, int]:
+    """Flat action id -> (action type, argument) for v1 and v2 worlds; ValueError outside [0, n_actions)."""
+    K, S = cfg.chemistry.n_species, cfg.n_symbols
+    b = v1_n_actions(cfg)
+    m2 = getattr(cfg, "m2", None)
+    if a == A_WAIT:
+        return "WAIT", 0
+    if a == A_MOVE:
+        return "MOVE", 0
+    if a == A_TURN_L:
+        return "TURN_L", 0
+    if a == A_TURN_R:
+        return "TURN_R", 0
+    if 4 <= a < 4 + K:
+        return "GRASP", a - 4
+    if 4 + K <= a < 4 + 2 * K:
+        return "RELEASE", a - 4 - K
+    if a == a_react(cfg):
+        return "REACT", 0
+    if a == a_heat(cfg):
+        return "APPLY_HEAT", 0
+    if a_emit(cfg, 0) <= a < a_emit(cfg, 0) + S:
+        return "EMIT", a - a_emit(cfg, 0)
+    if m2 is not None:
+        if b <= a < b + 3:
+            return "ATTACH", a - b
+        if b + 3 <= a < b + 6:
+            return "DETACH", a - b - 3
+        if a == b + 6:
+            return "PUSH", 0
+        if a == b + 7:
+            return "ACTIVATE", 0
+        if b + 8 <= a <= b + 8 + m2.n_marks:
+            return "MARK", a - b - 8
+        if a == b + 9 + m2.n_marks:
+            return "EXEC", 0
+    raise ValueError(f"action id {a} outside [0, {n_actions(cfg)})")
+
+
+def action_factors(cfg: WorldConfig) -> list[tuple[str, int]]:
+    """L13: per flat action id, its (action type, argument), for learners with factorised heads."""
+    return [decode_action(cfg, a) for a in range(n_actions(cfg))]
 
 
 def action_cost(cfg: WorldConfig, a: int) -> int:
     K = cfg.chemistry.n_species
+    m2 = getattr(cfg, "m2", None)
+    if m2 is not None and a >= v1_n_actions(cfg):
+        kind, _ = decode_action(cfg, a)
+        return {"ATTACH": m2.attach_cost, "DETACH": m2.detach_cost, "PUSH": m2.push_cost,
+                "ACTIVATE": m2.activate_cost, "MARK": m2.mark_cost, "EXEC": m2.exec_cost}[kind]
     if a == A_WAIT:
         return 0
     if a == A_MOVE:
@@ -101,6 +202,18 @@ def state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
         ("ledger_energy_out", "int64", ()),      # explicit sinks (radiation)
         ("ledger_atoms_in", "int64", (NA,)),     # explicit matter sources (atom units)
         ("ledger_atoms_out", "int64", (NA,)),    # explicit matter sinks (none in M1; kept for the invariant)
+    ] + _v2_state_fields(cfg)
+
+
+def _v2_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
+    """INTERFACE_CONTRACTS_v2 3.1 (appended; empty for v1 worlds)."""
+    if getattr(cfg, "m2", None) is None:
+        return []
+    H, W = cfg.height, cfg.width
+    return [
+        ("cell_bond", "int32", (H, W, 2)),       # [y,x,0] bond (y,x)-(y,x+1) east; [y,x,1] bond (y,x)-(y+1,x) south
+        ("cell_excite", "int32", (H, W)),        # 1 excited, 0 rest, -r..-1 refractory
+        ("cell_mark", "int32", (H, W)),          # 0 blank, 1..n_marks (only on cells holding matter)
     ]
 
 
@@ -128,21 +241,57 @@ def param_fields(cfg: WorldConfig, n_reactions: int, n_sources: int) -> list[tup
         ("src_x", "int32", (S,)),
         ("src_period", "int32", (S,)),
         ("src_phase", "int32", (S,)),
-    ]
+    ] + _v2_param_fields(cfg, R)
 
+
+V2_SPECIES_PARAMS = ("species_bond_aff", "species_excit", "species_inhib", "species_econd", "species_excitability")
+V2_SCALAR_PARAMS = ("bond_threshold", "bond_melt_heat", "ex_min", "ih_min", "ex_threshold_base", "ex_refractory",
+                    "ex_energy", "ex_fire_heat", "econd_min", "vm_material")
+V2_PARAMS = V2_SPECIES_PARAMS + ("rx_ex_drop",) + V2_SCALAR_PARAMS
+
+
+def _v2_param_fields(cfg: WorldConfig, R: int) -> list[tuple[str, str, tuple]]:
+    """INTERFACE_CONTRACTS_v2 3.2 with L6/L16 (appended; empty for v1 worlds), all hidden."""
+    if getattr(cfg, "m2", None) is None:
+        return []
+    K = cfg.chemistry.n_species
+    return ([(name, "int32", (K,)) for name in V2_SPECIES_PARAMS] + [("rx_ex_drop", "int32", (R,))] +
+            [(name, "int32", ()) for name in V2_SCALAR_PARAMS])
+
+
+LAYOUT_PARAMS = ("rx_valid", "src_valid")
+"""Batched-layout masks (INTERFACE_CONTRACTS v1.1 params layouts): they reveal reaction/source counts (D6-14, EL-C2)."""
 
 HIDDEN_PARAMS = ("species_comp", "species_mu", "species_mass", "species_cond", "species_mobility", "rx_reactants",
                  "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e", "terrain_cond", "src_period",
-                 "src_phase", "seed")
+                 "src_phase", "seed") + V2_PARAMS + LAYOUT_PARAMS
 """Params a learner must never receive (evaluator / world side only). Observations are physical measurements of
-the local neighbourhood (crucible6.env.observe); laws are only knowable through their consequences."""
+the local neighbourhood (crucible6.env.observe); laws are only knowable through their consequences. Includes the v2
+laws (absent from v1 params) and the batched layout masks (D6-14)."""
+
+
+# ---------------------------------------------------------------- events (fixed shapes, v1.1 3.2 then v2 3.10)
+def event_fields(cfg: WorldConfig, n_reactions: int) -> list[tuple[str, str, tuple]]:
+    A, NA, H, W = cfg.n_agents, cfg.chemistry.n_atoms, cfg.height, cfg.width
+    out = [("actions", "int32", (A,)), ("ok", "int32", (A,)), ("died", "int32", (A,)),
+           ("rx_cell_count", "int32", (n_reactions,)), ("rx_agent_count", "int32", (n_reactions,)),
+           ("energy_in", "int64", ()), ("energy_out", "int64", ()), ("atoms_in", "int64", (NA,))]
+    if getattr(cfg, "m2", None) is None:
+        return out
+    return out + [("act_front", "int32", (A, 2)), ("act_dir", "int32", (A,)), ("origin", "int32", (H, W)),
+                  ("ex_fired", "int32", ()), ("bond_units_made", "int32", ()), ("bond_units_broken", "int32", ()),
+                  ("push_mass", "int32", (A,)), ("vm_steps", "int32", (A,)), ("vm_status", "int32", (A,))]
 
 
 # ---------------------------------------------------------------- observation layout (elementary interface, Track A)
 def obs_grid_channels(cfg: WorldConfig) -> list[str]:
     K, S = cfg.chemistry.n_species, cfg.n_symbols
-    return ([f"terrain_{t}" for t in range(N_TERRAIN)] + [f"matter_{k}" for k in range(K)] +
-            ["heat", "blocked", "agent", "out_of_bounds"] + [f"signal_{s}" for s in range(S)])
+    out = ([f"terrain_{t}" for t in range(N_TERRAIN)] + [f"matter_{k}" for k in range(K)] +
+           ["heat", "blocked", "agent", "out_of_bounds"] + [f"signal_{s}" for s in range(S)])
+    m2 = getattr(cfg, "m2", None)
+    if m2 is not None:                           # INTERFACE_CONTRACTS_v2 section 5 (appended)
+        out += ["bond_fwd", "bond_right", "excited", "refractory"] + [f"mark_{v}" for v in range(1, m2.n_marks + 1)]
+    return out
 
 
 def obs_vec_fields(cfg: WorldConfig) -> list[str]:

@@ -21,7 +21,7 @@ Readings fixed here (docs/status/CD.json, contract issues V*):
 """
 from __future__ import annotations
 
-from ..gen.schema2 import VM_STATUS
+from ..schema import VM_STATUS
 from ..schema import DIRS, TERRAIN_ROCK
 
 OPS = ("NOP", "HALT", "LIT", "DUP", "DROP", "SWAP", "CALL", "ADD", "SUB", "LT", "EQ", "JZ", "JMP", "RD", "WR",

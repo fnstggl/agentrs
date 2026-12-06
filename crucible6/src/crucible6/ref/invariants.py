@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 from ..config import WorldConfig
-from ..gen.schema2 import m2_of
 from ..schema import TERRAIN_ROCK
 
 NONNEGATIVE_FIELDS = ("cell_matter", "cell_heat", "agent_energy", "agent_carry", "agent_signal", "agent_age",
@@ -19,7 +18,7 @@ def total_energy(params: dict, state: dict, cfg: WorldConfig | None = None) -> i
     e = (int(state["cell_heat"].astype(np.int64).sum()) + int(state["agent_energy"].astype(np.int64).sum()) +
          int((state["cell_matter"].astype(np.int64) @ mu).sum()) +
          int((state["agent_carry"].astype(np.int64) @ mu).sum()))
-    m2 = m2_of(cfg) if cfg is not None else None
+    m2 = getattr(cfg, "m2", None) if cfg is not None else None
     if m2 is not None:
         e += m2.bond_energy * int(state["cell_bond"].astype(np.int64).sum())
         e += int(params["ex_energy"]) * int((state["cell_excite"] == 1).sum())
@@ -64,7 +63,7 @@ def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dic
         "agents_not_on_rock_ok": not_on_rock,
         "rock_holds_no_matter_ok": rock_empty,
     }
-    if m2_of(cfg) is not None:
+    if cfg.m2 is not None:
         report.update(v2_structure(cfg, params, state))
     report["ok"] = all(v for k, v in report.items() if k.endswith("_ok"))
     return report
@@ -72,7 +71,7 @@ def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dic
 
 def v2_structure(cfg: WorldConfig, params: dict, state: dict) -> dict:
     """INTERFACE_CONTRACTS_v2 3.9 tick-boundary conditions."""
-    m2 = m2_of(cfg)
+    m2 = cfg.m2
     B = state["cell_bond"].astype(np.int64)
     m = state["cell_matter"].astype(np.int64)
     hold = m.sum(axis=-1) > 0
