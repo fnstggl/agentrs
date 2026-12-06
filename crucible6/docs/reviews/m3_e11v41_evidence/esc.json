@@ -1,0 +1,80 @@
+{
+ "esc_rlimit": {
+  "returned": {
+   "raise_RLIMIT_NPROC_hard": [
+    "err",
+    "ValueError"
+   ],
+   "raise_RLIMIT_CPU_hard": [
+    "err",
+    "ValueError"
+   ],
+   "raise_RLIMIT_NICE_hard": [
+    "err",
+    "ValueError"
+   ]
+  },
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_nice": {
+  "error": "the learner did not answer within 30s",
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_affinity_raw": {
+  "returned": {
+   "raw_sched_setaffinity_203": [
+    "err",
+    "EPERM"
+   ],
+   "affinity_after": [
+    40,
+    41,
+    42,
+    43
+   ]
+  },
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_clone3": {
+  "returned": {
+   "clone3_thread": [
+    "err",
+    "ENOSYS"
+   ]
+  },
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_unshare": {
+  "returned": {
+   "unshare_newuser": [
+    "err",
+    "EPERM"
+   ]
+  },
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_userfaultfd": {
+  "returned": {
+   "userfaultfd": [
+    "err",
+    "EPERM"
+   ]
+  },
+  "returncode": null,
+  "stopped": null
+ },
+ "esc_overspawn": {
+  "returned": {
+   "requested": 200,
+   "started": 55,
+   "error": "RuntimeError"
+  },
+  "returncode": null,
+  "stopped": null
+ }
+}
