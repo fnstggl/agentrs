@@ -1,4 +1,6 @@
-# Crucible 6.0 interface contracts (v1, milestone M1)
+# Crucible 6.0 interface contracts (v1.1, milestone M1)
+
+v1.1 (2026-12-06, D6-11): rulings C1-C4 of workstream CD and the batched params layout; changes are marked [v1.1].
 
 Owner: the technical lead. Changing anything here needs a DECISION_LOG entry and a version bump of the affected
 contract; implementations cite the section they implement. Code-level source of truth for names, dtypes and shapes:
@@ -72,7 +74,17 @@ any check is rejected and the next generator seed is tried (record rejections an
 ```python
 state1, events = step(cfg, params, state0, actions)   # actions: int32[A], one flat action id per agent slot
 ```
-Pure function; `state0` is not mutated (reference returns copies). Dead agents' actions are ignored. Integer
+Pure function; `state0` is not mutated (reference returns copies). Dead agents' actions are ignored. [v1.1] Action
+ids must be valid (`0 <= a < n_actions`); the reference raises on an invalid id, the batched backend's behaviour on
+invalid ids is undefined, and callers (VecEnv, learners) guarantee validity. Equivalence is tested on valid ids.
+The agent-order seed is `params["seed"]`.
+
+[v1.1] **Params layouts.** The canonical params (schema.param_fields, what `gen` returns, what `ref` consumes and
+what `kernel.canon.params_hash` hashes) have per-world lengths R (reactions) and S (sources). The batched backend
+uses a padded layout: `rx_*` padded to `R_max = cfg.chemistry.n_reactions` and `src_*` to `S_max = cfg.n_sources`
+with inert entries plus masks `rx_valid` / `src_valid` (int32, 1 = real; real entries form a prefix); padded
+entries never fire or emit. `jaxb.layout.pad_params` / `unpad_params` convert exactly. Note [v1.1]: with each
+reaction side limited to 2 units, `max_coeff > 2` has no effect (coefficient 2 means one species twice). Integer
 arithmetic only; `>>` is arithmetic shift on non-negative values; division never appears.
 
 ### 3.1 Order of operations within one tick t = state0["tick"]
@@ -105,7 +117,9 @@ arithmetic only; `>>` is arithmetic shift on non-negative values; division never
 5. **Environment processes**, over all cells:
    1. Sunlight: `heat += sun`; `ledger_energy_in += sum(sun)`.
    2. Sources: for each source s with `(t + phase[s]) % period[s] == 0` and `terrain != ROCK` at its cell:
-      `matter[y,x,species] += 1`; `ledger_atoms_in += species_comp[species]`.
+      `matter[y,x,species] += 1`; `ledger_atoms_in += species_comp[species]`; [v1.1] the emitted unit's chemical
+      energy is external input too: `ledger_energy_in += species_mu[species]` (and `events["energy_in"]` counts
+      sunlight plus emitted chemical energy).
    3. Spontaneous reactions: for each cell independently, for r = 0..R-1 in order: if `matter >= reactants`,
       catalyst present (`matter[catalyst] >= 1` or none), `heat >= rx_activation[r]`, and `heat + rx_delta_e[r] >=
       0`: apply once (`matter += products - reactants; heat += rx_delta_e[r]`). Cells with an alive agent on them
@@ -118,7 +132,9 @@ arithmetic only; `>>` is arithmetic shift on non-negative values; division never
    5. Mobile matter: for each species k with mobility m > 0 and each edge between two non-ROCK cells:
       `f = sign(d) * ((|d| * m) >> mobility_shift)`, `d = matter_a[k] - matter_b[k]`, simultaneous, exact.
    6. Radiation: `loss = heat >> rad_shift`; `heat -= loss`; `ledger_energy_out += sum(loss)`.
-6. **Bookkeeping.** `agent_last_denergy = energy_after - energy_before_tick` for every agent (0 for dead ones);
+6. **Bookkeeping.** [v1.1] `agent_last_denergy = energy_after - energy_before_tick` for every agent that was alive
+   at the start of the tick, including agents that died during it (their energy_after is 0, so the loss at death is
+   visible to the viability signal); 0 for agents already dead before the tick;
    `agent_age += 1` for alive agents; `tick += 1`.
 
 ### 3.2 Events (batched record of one tick)

@@ -32,3 +32,43 @@ Crucible 6 runs on CPU cores 24-111 (cores 0-23 are reserved for live CAM) with 
 ## D6-7 M1 signal modes (2026-12-06)
 Environment-provided signals are declared per experiment: observation_only (0), viability (energy change), survival
 (alive). The L1 positive control uses `viability` and states so; it is not an observation-only result.
+
+## D6-8 Crucible 5 reuse (2026-12-06, from docs/research/C5_REUSE_ASSESSMENT.md)
+The C5 kernel is not reused as code: per-command JSON hashing (68 us/command, ~13 s per step at one event per cell
+on a 1024x1024 lattice), pickle snapshots, randomness keyed by log position (a fork reshuffles every later draw),
+measured CPU time folded into world state. Crucible 6 ports its discipline (event sourcing, external-outcome
+recording, hash chain, replay/fork API) onto the integer state of D6-2 with segment-level storage. Reused as code
+or adapted later: the seccomp/Landlock jail (`sandbox/boot.py`, `jail.py`) for learner isolation, `domains/lawlang.py`
+(open hypothesis language, for the M4 science interface), `research/stats.py` and `research/v5/hstats.py`
+(statistics; non-finite runs must be an explicit policy), the experience store, and acceptance-checker ideas
+(ablation, fresh-clone re-execution, code-hash binding).
+
+## D6-9 Simultaneous actions: collected together, resolved in a seeded priority order (2026-12-06)
+All agents' actions for a tick are submitted together; conflicts are resolved by applying them in the per-tick
+order `rng.agent_order(seed, tick)` (contract 3.1), so an earlier agent's effect is visible to later ones within
+the tick. Chosen over collect/resolve/apply with per-conflict rules because one documented rule covers every
+interaction (movement, grasping the last unit, releasing into a contested cell) and is identical on both backends.
+Revisit for meso/macro scale if order effects bias outcomes measurably.
+
+## D6-10 External implementations (2026-12-06, from docs/research/EXTERNAL_IMPLEMENTATIONS.md)
+Adopted: gymnax-style functional env API with an agent axis and alive mask; laws as vmappable data so one batch can
+hold different universes; world generation never inside the step (pre-generated world pools, optimistic resets);
+XLA host-device splitting on CPU; purejaxrl/Craftax_Baselines recurrent PPO (MIT) as the first Track A learner, RND/
+ICM/E3B as exploration variants, JaxMARL IPPO-RNN adapted to per-agent parameters for M3, DreamerV3 size1m only for
+small studies (~7 env steps/s on 8 CPU cores) and a JAX model-based learner later; a small in-house Metamath-style
+proof kernel with per-world axioms and integer step budgets (cross-checked against mmverify.py), Lean 4 only as an
+optional cross-check; curriculum via jaxued's level sampler with ACCEL-style mutation of generator genomes scored by
+learnability; EGG metrics ported to numpy plus causal-influence and channel-ablation measures for M3. Not copied:
+Craftax named-recipe crafting (patterns only), GPL/LGPL/APSL or unlicensed code (Stringmol, Chemlambda, Avida,
+Polyworld, JaxLife, Flow-Lenia: ideas only). Sparse chunk pools with halo exchange are the M7 macro-scale layout;
+M1 keeps a dense grid per micro-world.
+
+## D6-11 Contract v1.1: rulings on workstream CD's contract issues (2026-12-06)
+* C1 (critical): a source emission adds the emitted unit's chemical energy (`species_mu`) to `ledger_energy_in`;
+  without it the exact energy balance breaks at every emission. Adopted as CD implemented it.
+* C2 (high): canonical params keep per-world reaction/source counts; the batched backend pads to cfg maxima with
+  inert entries and `rx_valid`/`src_valid` masks (workstream M's layout). Hashes use canonical params.
+* C3: `max_coeff > 2` has no effect under the 2-units-per-side bound; documented, not changed.
+* C4: `agent_last_denergy` is reported for agents that die during the tick (loss at death visible to the viability
+  signal); 0 only for agents already dead. Both backends change together.
+* Invalid action ids are a caller error (reference raises; batched undefined). Agent-order seed = params["seed"].
