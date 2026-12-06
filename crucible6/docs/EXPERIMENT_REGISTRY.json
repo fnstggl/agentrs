@@ -1,5 +1,333 @@
 {
  "schema": "crucible6.experiments/1",
  "rules": "Register before running: id, track (A/B/C/D), hypothesis, metric, preregistered thresholds, world seed sets (train / sealed eval, disjoint), learner seeds, controls, budget. Results append: commit, config, dependency versions, hardware, raw metric paths (durable, checksummed), eval outputs, wall/compute cost, failures, reproduction command.",
- "experiments": []
+ "experiments": [
+  {
+   "id": "L1-A-ppo_rnn-viability-v1",
+   "acceptance": "L1",
+   "track": "A",
+   "status": "REGISTERED (not yet run)",
+   "hypothesis": "A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or language, trained only from its own experience of the declared viability signal in generated admitted worlds, acquires elementary control: on SEALED evaluation worlds never used in training it acquires more energy per agent-episode AND survives longer than (a) a uniform random policy and (b) the same network frozen at its random initialisation, under a matched experience budget.",
+   "signal": {
+    "mode": "viability",
+    "definition": "agent_last_denergy / 16 per tick (environment-provided, D6-7); this is NOT an observation-only result",
+    "intrinsic_rewards": null
+   },
+   "world": {
+    "config": {
+     "agent_energy_cap": 2000,
+     "agent_energy_init": 300,
+     "basal_cost": 1,
+     "carry_cap": 24,
+     "chemistry": {
+      "activation_max": 64,
+      "atom_energy_max": 30,
+      "bond_energy_max": 40,
+      "max_atoms_per_species": 3,
+      "max_coeff": 2,
+      "n_atoms": 3,
+      "n_reactions": 8,
+      "n_species": 6,
+      "p_catalysed": 0.25
+     },
+     "chunk": 16,
+     "cond_shift": 7,
+     "deposit_fraction": 0.1,
+     "deposit_max": 12,
+     "emit_cost": 1,
+     "grasp_cost": 1,
+     "grasp_units": 1,
+     "heat_cost": 1,
+     "heat_units": 8,
+     "height": 32,
+     "horizon": 512,
+     "mobility_shift": 5,
+     "move_cost": 2,
+     "n_agents": 4,
+     "n_sources": 6,
+     "n_symbols": 4,
+     "rad_shift": 6,
+     "react_cost": 1,
+     "release_cost": 1,
+     "rock_fraction": 0.12,
+     "solid_mass": 400,
+     "source_period_range": [
+      4,
+      24
+     ],
+     "sun_fraction": 0.35,
+     "sun_max": 3,
+     "turn_cost": 1,
+     "view": 7,
+     "width": 32
+    },
+    "horizon": 512,
+    "observation": "crucible6.env.observe v1 (contract 5)",
+    "n_actions": 22,
+    "admission": "gen.generate_admitted (contract 2), seed walk recorded per world"
+   },
+   "seeds": {
+    "train_world_seeds": {
+     "rule": "1000000 + i for i < 512",
+     "count": 512
+    },
+    "sealed_eval_world_seeds": {
+     "count": 128,
+     "rule": "sha256(experiment id, salt, i) | 2**31 (top bit set: disjoint from the training range by construction; seeds actually used after admission seed walks are checked for disjointness)",
+     "sha256_commitment": "b2f148dff18419e71f162240e1837a34e4006f299aba1e5b89d08a03b1d31514",
+     "salt": "held by the orchestrator in $CRUCIBLE6_L1_EVAL_SALT"
+    },
+    "learner_seeds": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "eval_episodes_per_world": 2
+   },
+   "learner": {
+    "name": "ppo_rnn",
+    "declared_priors": {
+     "track": "A",
+     "pretrained_weights": null,
+     "pretrained_encoders": null,
+     "demonstrations": null,
+     "language": null,
+     "observation_interface": "crucible6.env.observe v1 (INTERFACE_CONTRACTS 5): egocentric window + internal vector",
+     "action_interface": "flat elementary action ids (crucible6.schema, v1)",
+     "rewards": "only the environment signal mode declared by the experiment; no intrinsic reward in M1",
+     "multi_agent": "one shared policy; every agent slot is an independent actor with its own recurrent state; no access to other agents' observations",
+     "learner": "ppo_rnn",
+     "updates_weights": true,
+     "architecture": {
+      "encoder_grid": "2 x Conv(3x3, 16, SAME, relu) -> Dense(128, relu)",
+      "encoder_vec": "Dense(64, relu)",
+      "merge": "Dense(128, relu)",
+      "core": "GRUCell(128), reset to zeros at episode start",
+      "heads": "actor Dense(128, relu) -> Dense(n_actions); critic Dense(128, relu) -> Dense(1)",
+      "init": "orthogonal: sqrt(2) hidden, 0.01 policy head, 1.0 value head; zero biases; PRNGKey(learner seed)",
+      "param_count": 266951
+     },
+     "algorithm": "PPO (clipped surrogate, clipped value loss, entropy bonus, GAE), Adam",
+     "hyperparameters": {
+      "lr": 0.0003,
+      "anneal_lr": true,
+      "anneal_updates": 0,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_eps": 0.2,
+      "ent_coef": 0.05,
+      "vf_coef": 0.5,
+      "max_grad_norm": 0.5,
+      "update_epochs": 4,
+      "n_minibatches": 4,
+      "n_steps": 64,
+      "hidden": 128,
+      "conv_channels": 16,
+      "vec_hidden": 64,
+      "head_gain": 0.01
+     },
+     "references": [
+      "purejaxrl ppo_rnn.py (Lu et al. 2022)",
+      "Craftax_Baselines ppo_rnn.py (Matthews et al. 2024)"
+     ]
+    }
+   },
+   "controls": {
+    "random": "uniform random over all elementary actions; action-sampling seeds = learner seeds",
+    "frozen": "the PPO network at its random initialisation, never updated: Frozen(cfg, s) has exactly the initial weights of learner seed s (same architecture, init and hyperparameters); acts by sampling its untrained policy",
+    "matched_budget": "controls do not learn, so every control has the trained learner's experience budget available by construction; their training-world statistics are recorded on the same rollout schedule for the curves",
+    "diagnostic_not_evidence": "Track D reference: WAIT-only scripted policy (energy-conserving baseline) is evaluated and reported to show what part of any gain is mere inaction; it is not a gating control"
+   },
+   "metrics": {
+    "unit": "agent-episode on an evaluation world: an agent's first episode after the world's reset (ends at death or horizon)",
+    "co_primary": {
+     "ep_energy_in": "energy acquired: sum over the agent's ticks of max(0, agent_last_denergy); only agent-catalysed reactions can raise an agent's energy, so this cannot be increased by inaction",
+     "ep_len": "survival ticks (ticks alive, capped at the horizon)"
+    },
+    "why_not_net_energy": "net energy change (E_end - E_0) is reported as secondary: with E_0 = 300, upkeep 1 per tick and horizon 512, any agent that does not acquire >= 212 energy dies and scores exactly -E_0, so it does not separate policies that do not acquire energy",
+    "per_world_score": "mean over the world's agents and its eval episodes; trained/frozen/random scores per world are then averaged over the 5 learner (or control) seeds",
+    "secondary_reported": {
+     "ep_energy_net": "energy at episode end minus energy at episode start (dead agents end at 0)",
+     "ep_react_ok": "successful REACT actions",
+     "ep_return": "viability return",
+     "action_histograms": "per policy",
+     "learning_curves": "per seed, training worlds",
+     "hierarchical_bootstrap": "resampling learner seeds and worlds (robustness, not gating)",
+     "per_seed": "each trained seed vs each control on the primary metric"
+    }
+   },
+   "statistics": {
+    "test": "paired bootstrap over the 128 evaluation worlds of the mean per-world difference (trained - control), 10000 resamples, percentile 95% CI, one-sided bootstrap p-value",
+    "family": "2 metrics x 2 controls = 4 tests, Holm-Bonferroni at alpha 0.05",
+    "threshold_preregistered": "L1 PASSES iff for BOTH controls and BOTH co-primary metrics the paired-bootstrap 95% CI lower bound of (trained - control) is > 0 and the Holm-adjusted p < 0.05. Anything else is reported as L1 NOT PASSED, with the diagnostics (WAIT-only comparison, energy acquired, action histograms) used to separate learner limitations from environmental defects."
+   },
+   "budget": {
+    "agent_steps_per_learner_seed": 20000000,
+    "world_steps_per_learner_seed": 5000000,
+    "updates_per_seed": 1220,
+    "rollout": "64 worlds x 4 agents x 64 steps per update",
+    "cpu_hours_per_seed_estimate": 10.8,
+    "cpu_hours_total_estimate": 62.1,
+    "hardware": "CPU only, cores 24-111 subset, <= 32 cores at once: 2 seeds in parallel x 16 cores, each with --devices 4 (XLA host devices; pilot: ~8.2k agent-steps/s vs ~3.6k with one device)"
+   },
+   "pilot": {
+    "note": "L1 pilots, 1 learner seed each, ~3.1M agent-steps (190 updates x 16384), default WorldConfig, viability signal. Evaluated on 128 held-out worlds x 2 episodes (pilot 1: public-default-salt set, before pilots got their own validation set; pilots 2a/2b: pilot validation set). Single-seed paired-bootstrap CIs are indicative only, not the registered test.",
+    "train_agent_steps_per_s": 8220,
+    "cores": 16,
+    "throughput": {
+     "1_device_16_cores": 3580,
+     "4_xla_host_devices_16_cores": 8220
+    },
+    "pilots": {
+     "pilot1_ent0.01": {
+      "run": "/workspace/crucible6-runs/l1/pilot1-20261206-034213",
+      "commit": "3c8932aeb",
+      "eval": {
+       "trained": {
+        "ep_len": 299.96,
+        "ep_energy_in": 0.0,
+        "ep_react_ok": 0.0
+       },
+       "frozen": {
+        "ep_len": 129.38,
+        "ep_energy_in": 1.07,
+        "ep_react_ok": 0.07
+       },
+       "random": {
+        "ep_len": 129.24,
+        "ep_energy_in": 1.44,
+        "ep_react_ok": 0.1
+       },
+       "wait_only_trackD": {
+        "ep_len": 300.0,
+        "ep_energy_in": 0.0
+       }
+      },
+      "trained_minus_random": {
+       "ep_len": [
+        170.73,
+        170.21,
+        171.26
+       ],
+       "ep_energy_in": [
+        -1.44,
+        -2.16,
+        -0.81
+       ]
+      },
+      "curve": "energy acquired rose to 2.5-2.8 at 0.6-0.9M steps (random ~1.0) then the policy collapsed to WAIT (entropy 3.09 -> 0.002; WAIT fraction 0.13 -> 1.0); survival 151 -> 300"
+     },
+     "pilot2a_gamma0.999_4devices": {
+      "run": "/workspace/crucible6-runs/l1/pilot2a-g0999-20261206-040333",
+      "commit": "834207293+",
+      "eval": {
+       "trained": {
+        "ep_len": 297.55,
+        "ep_energy_in": 0.0
+       },
+       "frozen": {
+        "ep_len": 129.35,
+        "ep_energy_in": 1.66
+       },
+       "random": {
+        "ep_len": 129.11,
+        "ep_energy_in": 1.09
+       }
+      },
+      "trained_minus_random": {
+       "ep_len": [
+        168.45,
+        167.87,
+        169.03
+       ],
+       "ep_energy_in": [
+        -1.09,
+        -1.65,
+        -0.61
+       ]
+      },
+      "curve": "same collapse to WAIT by ~1.3M steps"
+     },
+     "pilot2b_ent0.05": {
+      "run": "/workspace/crucible6-runs/l1/pilot2b-ent005-20261206-035947",
+      "commit": "8c8a6e313",
+      "eval": {
+       "trained": {
+        "ep_len": 201.25,
+        "ep_energy_in": 1.92,
+        "ep_react_ok": 0.14
+       },
+       "frozen": {
+        "ep_len": 129.35,
+        "ep_energy_in": 1.66,
+        "ep_react_ok": 0.09
+       },
+       "random": {
+        "ep_len": 129.11,
+        "ep_energy_in": 1.09,
+        "ep_react_ok": 0.07
+       }
+      },
+      "trained_minus_random": {
+       "ep_len": [
+        72.14,
+        71.43,
+        72.85
+       ],
+       "ep_energy_in": [
+        0.83,
+        -0.32,
+        2.17
+       ]
+      },
+      "trained_minus_frozen": {
+       "ep_len": [
+        71.89,
+        71.11,
+        72.68
+       ],
+       "ep_energy_in": [
+        0.26,
+        -0.79,
+        1.33
+       ]
+      },
+      "curve": "no collapse (entropy 2.3-3.0); energy acquired fluctuates 1.3-2.9 with no trend over 3M steps"
+     }
+    },
+    "trackD_diagnostics": {
+     "file": "/workspace/crucible6-runs/l1/diagnostics_trackD_16w.json",
+     "privileged_scripted_controller_16_training_worlds": {
+      "ep_len": 394.0,
+      "ep_energy_in": 1172.1,
+      "ep_react_ok": 39.4,
+      "ep_energy_net": 334.7
+     },
+     "law_statistics_512_training_worlds": {
+      "with_feasible_exothermic": 512,
+      "best_gain_per_cycle_quantiles": [
+       2,
+       34,
+       55,
+       73,
+       143
+      ],
+      "single_species_grasp_react_loop": 0.64
+     }
+    }
+   },
+   "procedure": "CRUCIBLE6_L1_EVAL_SALT=<orchestrator secret> python crucible6/scripts/l1_run.py --seeds <s...> --devices 4 --out /workspace/crucible6-runs/l1/<run_id> (pilots used their own validation set) then python crucible6/scripts/l1_analyze.py <run dirs>; raw metrics (per-episode, per-seed curves, per-world eval scores, wall time, steps, commit, config, versions, hardware) are written as JSON/npz with SHA256SUMS",
+   "code_commit_at_proposal": "a2c346d3ed795b0dc6644cdc3f329f8b14fdd3c7",
+   "registered_at": "2026-12-06T04:22:05+00:00",
+   "registered_by": "technical lead",
+   "code_commit_at_registration": "a2c346d3ed795b0dc6644cdc3f329f8b14fdd3c7",
+   "sealed_salt_holder": "evaluator role (D6-13); stored outside the repository at /root/.crucible6_sealed/l1_eval_salt (0600); only the sha256 commitment is public",
+   "lead_notes": [
+    "The WAIT-only Track D diagnostic shows that survival alone can be gained by inaction; L1 therefore needs BOTH co-primary metrics. A survival-only gain is reported as a weak, degenerate form of control, not as L1 passing.",
+    "Pilots (1 seed, ~3.1M agent-steps): ent 0.01 and gamma 0.999 collapsed to WAIT (survival 300, energy acquired 0); ent 0.05 avoided the collapse (survival 201, energy acquired 1.92 vs random 1.44, CI including 0). Hyperparameters fixed from pilots on training/pilot-validation worlds only; the sealed set was never used."
+   ]
+  }
+ ]
 }
