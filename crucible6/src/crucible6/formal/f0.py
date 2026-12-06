@@ -193,15 +193,63 @@ def f0_models_strong():
     return out
 
 
+def parse_f0(tc: str, toks):
+    """Linear-time parser for F0 (one-token lookahead after "(": f / g start a term), the semantic oracle's parser
+    (R2 N12). Returns the same tree as logic.Grammar.parse (labels wi, weq, t0, tf, tg), or None."""
+    toks = tuple(toks)
+    fd = load_f0()
+    sort = fd.sort
+
+    def term(i):
+        if i >= len(toks):
+            return None, i
+        t = toks[i]
+        if sort.get(t) == "term":
+            return t, i + 1
+        if t == "0":
+            return ("t0",), i + 1
+        if t == "(" and i + 1 < len(toks) and toks[i + 1] in ("f", "g"):
+            n = 1 if toks[i + 1] == "f" else 2
+            kids, j = [], i + 2
+            for _ in range(n):
+                k, j = term(j)
+                if k is None:
+                    return None, i
+                kids.append(k)
+            if j < len(toks) and toks[j] == ")":
+                return ("tf" if n == 1 else "tg",) + tuple(kids), j + 1
+        return None, i
+
+    def wff(i):
+        if i >= len(toks):
+            return None, i
+        t = toks[i]
+        if sort.get(t) == "wff":
+            return t, i + 1
+        if t == "(" and not (i + 1 < len(toks) and toks[i + 1] in ("f", "g")):
+            a, j = wff(i + 1)
+            if a is None or j >= len(toks) or toks[j] != "->":
+                return None, i
+            b, k = wff(j + 1)
+            if b is None or k >= len(toks) or toks[k] != ")":
+                return None, i
+            return ("wi", a, b), k + 1
+        lhs, j = term(i)
+        if lhs is None or j >= len(toks) or toks[j] != "=":
+            return None, i
+        rhs, k = term(j + 1)
+        return (("weq", lhs, rhs), k) if rhs is not None else (None, i)
+    t, j = (wff if tc == "wff" else term)(0)
+    return t if t is not None and j == len(toks) else None
+
+
 def f0_rule_holds(stmt, ehyps=(), models=None) -> bool:
     """Is `ehyps => stmt` a valid local rule of F0 (every assignment satisfying every hypothesis satisfies the
     statement) in every model of f0_models_strong() (or the given (n, zero, f, g) models)? Vectorised over all
     assignments; a statement or hypothesis that does not parse as a |- wff makes the answer False."""
     import numpy as np
-    from .logic import Grammar
     fd = load_f0()
-    g = Grammar(fd)
-    trees = [g.parse_stmt(tuple(s)) for s in (stmt,) + tuple(ehyps)]
+    trees = [parse_f0("wff", tuple(s)[1:]) if len(s) >= 2 and s[0] == "|-" else None for s in (stmt,) + tuple(ehyps)]
     if any(t is None for t in trees):
         return False
     vs = []

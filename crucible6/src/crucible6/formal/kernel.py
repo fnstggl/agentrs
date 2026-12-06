@@ -1,17 +1,16 @@
 """Metamath-subset proof kernel (contract v4 5.2-5.3, rulings N7, N16): the trusted base of crucible6.formal.
 
 Foundation: frozen canonical database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with
-sorted $d pairs and $e; nothing else), identity sha256(bytes); Foundation(text) refuses non-canonical bytes. Theorem:
-a declaration-free submission whose proof cites foundation $f/$a labels, h.<i> (own hypotheses) and thm.<k> (registry
-entries, k < len(registry)). verify() runs Metamath's RPN semantics; a label costs 1 + len(pushed expression).
-Verdicts: ACCEPT(steps, deps, conditional), REJECT(reason in REASONS), UNKNOWN(cap in CAPS; never ACCEPT then).
-Check order: exact input types, budget, foundation integrity -> foundation/registry hash -> proof_len, hyps caps ->
-symbols, dv, labels -> typecodes -> expr_len of stmt/ehyps -> labels in proof order -> per step: underflow, $f
-typecodes, $e unification, $d, expr_len, steps, stack_depth -> final stack. Pure, deterministic, no I/O.
-Trust boundary (C6-FORM-1): verify / verify_text never raise; Theorem, Budget, Foundation must be exactly those
-classes over plain str/tuple/int data; a Foundation is immutable and re-hashed per call; registries are read once.
-Stricter than Metamath (H.json): statement/hypothesis typecodes must be foundation typecodes; statements have >= 2
-symbols; labels and symbols are disjoint; no foundation label starts with "thm." or "h."; indices have <= 18 digits.
+sorted $d pairs and $e), identity sha256(bytes). Theorem: a declaration-free submission citing foundation $f/$a
+labels, h.<i> (own hypotheses), thm.<k> (registry, k < len). verify(): Metamath RPN semantics; a label costs 1 +
+len(pushed expression); ACCEPT(steps, deps, conditional) | REJECT(REASONS) | UNKNOWN(CAPS; never ACCEPT then).
+Order: types, budget, foundation integrity -> hashes -> proof_len, hyps -> symbols, dv, labels -> typecodes ->
+expr_len -> labels in proof order -> per step underflow, $f typecode, $e unification, $d, expr_len, steps, depth.
+Trust boundary (C6-FORM-1): verify / verify_text never raise; inputs must be exactly the kernel classes over plain
+str/tuple/int data; a Foundation is immutable (shallowly: code that mutates kernel objects is out of scope) and
+re-hashed per call; registries are read once. Pure, deterministic, no I/O. Stricter than Metamath (H.json):
+typecodes of statements must be foundation typecodes; >= 2 symbols; labels and symbols disjoint; no foundation
+label starts with "thm." or "h."; indices have <= 18 digits.
 """
 from __future__ import annotations
 
@@ -129,9 +128,7 @@ def format_foundation(consts, vars_, floats, axioms) -> bytes:
     return ("\n".join(out) + "\n").encode("ascii")
 
 
-class _RO(dict):
-    """A read-only dict (Foundation tables)."""
-
+class _RO(dict):                       # a read-only dict (Foundation tables)
     def _no(self, *a, **k):
         raise TypeError("read-only")
     __setitem__ = __delitem__ = update = pop = popitem = clear = setdefault = __ior__ = _no
@@ -201,9 +198,7 @@ class Foundation:
         if getattr(self, "_frozen", False):
             raise AttributeError("Foundation is immutable")
         object.__setattr__(self, k, v)
-
-    def __delattr__(self, k):
-        raise AttributeError("Foundation is immutable")
+    __delattr__ = __setattr__                      # deleting raises too (missing argument)
 
     @staticmethod
     def _decl(row, kw):
@@ -249,8 +244,7 @@ def format_theorem(thm: Theorem) -> str:
     out = [f"{THEOREM_MAGIC} {thm.foundation}"]
     out += [f"$d {a} {b} $." for (a, b) in thm.dv]
     out += [f"$e {' '.join(e)} $." for e in thm.ehyps]
-    out.append(f"$p {' '.join(thm.stmt)} $= {' '.join(thm.proof)} $." if thm.proof else
-               f"$p {' '.join(thm.stmt)} $= $.")
+    out.append(f"$p {' '.join(thm.stmt)} $= " + "".join(x + " " for x in thm.proof) + "$.")
     return "\n".join(out) + "\n"
 
 
@@ -304,7 +298,7 @@ def _registry(registry):
         f, ents = registry.foundation, registry.entries
         if type(f) is str and type(ents) in (tuple, list):
             return f, tuple(ents)
-    except Exception:                                   # noqa: BLE001 - any registry object gets a verdict
+    except (Exception, SystemExit):                     # noqa: BLE001 - any registry object gets a verdict
         pass
     return _reject("malformed", "registry_entries")
 
@@ -359,9 +353,9 @@ def _entry(fd: Foundation, e, lab: str):
     return "a", _frame(fd.var_index, fd.floats, lab, ehyps, dv, stmt), deps
 
 
-def resolve(fd: Foundation, registry, thm: Theorem):
+def resolve(fd: Foundation, registry, thm: Theorem, snap=None):
     """Map each proof label to ('h', expr) or ('a', Frame, deps); first failure in proof order -> Verdict."""
-    reg = _registry(registry)
+    reg = snap or _registry(registry)
     if isinstance(reg, Verdict):
         return reg
     entries, cache, out = reg[1], {}, []
@@ -391,7 +385,15 @@ def resolve(fd: Foundation, registry, thm: Theorem):
 
 def verify(fd: Foundation, registry, thm: Theorem, budget: Budget = Budget()) -> Verdict:
     """`registry`: .foundation (hash) and .entries (entry k: stmt, ehyps, dv, deps; trusted to be kernel-accepted:
-    crucible6.formal.registry appends only ACCEPTs and replays on load). Never raises."""
+    crucible6.formal.registry appends only ACCEPTs and replays on load). Never raises: an internal error (e.g. an
+    uninitialised object) is REJECT malformed, never ACCEPT."""
+    try:
+        return _verify(fd, registry, thm, budget)
+    except Exception as e:                              # noqa: BLE001
+        return _reject("malformed", f"internal {type(e).__name__}")
+
+
+def _verify(fd, registry, thm, budget) -> Verdict:
     if type(thm) is not Theorem or type(fd) is not Foundation or type(budget) is not Budget:
         return _reject("malformed", "types")
     if not budget.ok():
@@ -404,7 +406,7 @@ def verify(fd: Foundation, registry, thm: Theorem, budget: Budget = Budget()) ->
     bad = _check_input(fd, reg[0], thm, budget)
     if bad is not None:
         return bad
-    steps_ = resolve(fd, registry, thm)
+    steps_ = resolve(fd, registry, thm, reg)
     if isinstance(steps_, Verdict):
         return steps_
     dvset, stack, steps, deps = frozenset(thm.dv), [], 0, set()
@@ -479,8 +481,8 @@ def verify_text(fd: Foundation, registry, text: str, budget: Budget = Budget()) 
         return _unknown("text_len", f"len={len(text)}")
     try:
         thm = parse_theorem(text)
-    except FormalError as e:
-        return _reject("malformed", str(e.args[0]))
+    except Exception as e:                              # noqa: BLE001 - FormalError, or internal (never ACCEPT)
+        return _reject("malformed", str(e.args[0]) if isinstance(e, FormalError) else "internal")
     return verify(fd, registry, thm, budget)
 
 
