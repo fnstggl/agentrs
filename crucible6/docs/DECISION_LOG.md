@@ -100,3 +100,11 @@ Survival can be raised by inaction alone (WAIT-only survives exactly E0/basal ti
 L1 therefore needs both co-primary metrics (energy acquired, which only agent-catalysed reactions can raise, and
 survival). A survival-only gain is reported as degenerate control, never as L1 passing. Intrinsic-motivation
 learners (computed by the learner, Track A) are the next registered treatment (L1-B), not an environment change.
+
+## D6-16 Contract v2 adopted (M2: construction, artifacts, grounded computation) (2026-12-06)
+INTERFACE_CONTRACTS_v2.md = the architect's draft (c6/arch 5b5340c28; prototypes: numpy==JAX labelling, wire, AND,
+OR, A-AND-NOT-B, set/reset latch and an activated wire+chamber machine built by Track D scripts; removal probe finds
+the machine functional and an inert pile not; v1 reduction 0 mismatches vs ref) plus lead rulings L1-L15:
+contact conduction core; DETACH returns bond energy to the agent; firing costs 1 energy (radiated); composition-
+dependent firing thresholds; REACT picks the most specific applicable reaction (C6-REACT-1); a typed bounded
+law-expression language for generated reaction conditions (C6-E6-1), specified by workstream D2 as amendment v2.1.
