@@ -73,6 +73,14 @@ Deviations from DESIGN_M2.md, each argued where it occurs:
 4. The VM is started by a separate `EXEC` action, not by overloading ACTIVATE. This keeps grounded and abstract
    computation separate (MS 9).
 
+* **L16 (rulings on workstream CD's v2 issues, 2026-12-06).** V2-1: L6 is implemented with a new signed hidden
+  per-species param `species_excitability` (drawn in [-1, 1] with probability `p_excitability`, else 0) and a hidden
+  base `ex_threshold_base` (replacing `ex_threshold`); `species_excit` still decides whether a cell is excitable at
+  all. V2-2: the section-0 reduction property (a v2 world with every layer off equals the v1 world) holds UP TO L14
+  (agent REACT uses the most-specific rule in v2 worlds). V2-3..V2-10: CD's readings in docs/status/CD.json are
+  adopted as written (contact uses >= with weight 1 on unbonded edges; the L5 unit is booked to ledger_energy_out at
+  firing time; a disabled layer's state stays frozen; the VM details as implemented in ref).
+
 ## 0. Compatibility and versioning
 
 * `WorldConfig` gets one new field, `m2: M2Config | None = None`. With `m2 = None` a world is a **v1 world**: its

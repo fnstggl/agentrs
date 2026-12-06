@@ -69,8 +69,7 @@ def test_second_process_cannot_write_while_first_holds_the_run(tmp_path, cfg):
     assert q.get(timeout=5) == "acquired"
 
 
-@pytest.mark.xfail(strict=True, reason="M1_REVIEW R-K-1: init checks manifest existence BEFORE taking the lock "
-                                       "(TOCTOU): a racing init overwrites a finished run's manifest")
+# formerly xfail (M1_REVIEW R-K-1); fixed on c6/b bd404ecde (C6-K-1), now a regression test
 def test_init_race_does_not_overwrite_existing_run(tmp_path, cfg):
     params, s0 = dummy_world(cfg, SEED)
     other_params, _ = dummy_world(cfg, SEED + 1)
@@ -119,8 +118,7 @@ def test_crash_between_payload_and_record_then_plain_append(tmp_path, cfg):
     assert same(s2.replay(s2.checkpoints()[0]["state_sha"], 60, dummy_step), x)
 
 
-@pytest.mark.xfail(strict=True, reason="M1_REVIEW R-K-2: _put_blob skips an existing blob without verifying it, so a "
-                                       "corrupt blob is never repaired by re-checkpointing the same state")
+# formerly xfail (M1_REVIEW R-K-2); fixed on c6/b bd404ecde (C6-K-2), now a regression test
 def test_recheckpoint_repairs_a_corrupt_blob(tmp_path, cfg):
     params, s0 = dummy_world(cfg, SEED)
     a = RunStore(tmp_path, "a", durable=False)
@@ -211,8 +209,7 @@ def test_fork_of_fork_then_crash_resume_matches_memory(tmp_path, cfg):
     np.testing.assert_array_equal(b2.actions(0, 50), root.actions(0, 50))
 
 
-@pytest.mark.xfail(strict=True, reason="M1_REVIEW R-K-3: a parent's resume() fallback (its latest learner blob "
-                                       "unreadable) abandons committed chunks that an existing fork depends on")
+# formerly xfail (M1_REVIEW R-K-3); fixed on c6/b bd404ecde (C6-K-3), now a regression test
 def test_parent_resume_fallback_does_not_break_child(tmp_path, cfg):
     from crucible6.kernel.testing import CounterLearner
     params, s0 = dummy_world(cfg, SEED)
