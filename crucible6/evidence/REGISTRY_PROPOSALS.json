@@ -1,0 +1,197 @@
+{
+ "schema": "crucible6.experiments/1",
+ "note": "Proposed registry entries for the M1 engineering acceptance experiments; criteria text mirrors PROCEDURES.md (authoritative). Validated by crucible6.evalx.registry.validate_entry (tests/test_evalx_registry.py).",
+ "experiments": [
+  {
+   "id": "E1-persistence-v1",
+   "acceptance": "E1",
+   "kind": "engineering",
+   "track": null,
+   "status": "PROPOSED by workstream N (not registered; the lead registers)",
+   "hypothesis": "A generated world recorded by the kernel can be restored at every checkpoint, replayed (reference and jaxb backends), continued in a fresh process and forked, always with state equal to the live run, while forged logs are rejected.",
+   "metrics": {
+    "restore": "checkpoint hash = record = live state; learner blob = live learner",
+    "replay": "verified replay final/segment = live",
+    "continue": "fresh-process continuation regenerates actions and final hash",
+    "fork": "counterfactual diverges, parent byte-identical; replicate fork equal",
+    "negative": "forged action detected at its tick"
+   },
+   "thresholds": "E1.C1-C8 of PROCEDURES.md: every check 13/13 units (12 worlds x 2,000 ticks trace 3 + 1 long run x 20,000 ticks trace 1)",
+   "seeds": {
+    "world_seeds": {
+     "rule": "4_000_000 + 100_000 * config_index + i (long run default + 50_000)",
+     "configs": {
+      "default": 6,
+      "dense": 2,
+      "ood_chem": 2,
+      "large": 2
+     }
+    },
+    "learner_seeds": null,
+    "sealed_eval_world_seeds": null,
+    "note": "engineering acceptance: no learner, no sealed set"
+   },
+   "controls": {
+    "negative": "forged log (one action changed, recorded hashes kept) must be rejected at the forged tick",
+    "counterfactual": "fork with a different policy must diverge"
+   },
+   "budget": {
+    "ticks": 44000,
+    "cpu_minutes_estimate": 20
+   },
+   "procedure": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept E1 --procs 14",
+   "procedure_version": "E1/v1",
+   "procedure_definition": "crucible6/evidence/PROCEDURES.md section E1",
+   "evidence_record": "crucible6/evidence/E1.json"
+  },
+  {
+   "id": "E2-invariants-v1",
+   "acceptance": "E2",
+   "kind": "engineering",
+   "track": null,
+   "status": "PROPOSED by workstream N (not registered; the lead registers)",
+   "hypothesis": "Every transition of the reference backend on generated worlds obeys the declared invariants (contract 3.4), per-tick resource accounting and the contract 3.1 lifecycle/kinematic rules, under random and interaction-heavy controllers.",
+   "metrics": {
+    "violations": "count per check over all transitions",
+    "coverage": "interaction counts",
+    "power": "fraction of injected faults detected"
+   },
+   "thresholds": "E2.C1-C6 of PROCEDURES.md: zero violations over 110 runs x 2,000 ticks; coverage minimums; 100% of injected faults detected, all 9 kinds",
+   "seeds": {
+    "world_seeds": {
+     "rule": "2_000_000 + 100_000 * config_index + i",
+     "configs": {
+      "default": 30,
+      "dense": 10,
+      "ood_chem": 10,
+      "large": 5
+     }
+    },
+    "learner_seeds": null,
+    "sealed_eval_world_seeds": null,
+    "note": "engineering acceptance: no learner, no sealed set"
+   },
+   "controls": {
+    "negative": "9 fault kinds injected into copies of real transitions must each be detected at the injected tick"
+   },
+   "budget": {
+    "ticks": 220000,
+    "cpu_minutes_estimate": 20
+   },
+   "procedure": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept E2 --procs 14",
+   "procedure_version": "E2/v1",
+   "procedure_definition": "crucible6/evidence/PROCEDURES.md section E2",
+   "evidence_record": "crucible6/evidence/E2.json"
+  },
+  {
+   "id": "E6-ood-law-structure-v1",
+   "acceptance": "E6",
+   "kind": "engineering",
+   "track": null,
+   "status": "PROPOSED by workstream N (not registered; the lead registers)",
+   "hypothesis": "Admitted worlds generated with an out-of-distribution chemistry budget contain law forms (species-level coefficient pattern + catalysis; coefficient-free) absent from 1,000 admitted training-distribution worlds, far more often than fresh same-budget worlds do, and the novel structures are functional. Expected to FAIL under contract v1 (review R-E6-1: 14 shapes under every budget).",
+   "metrics": {
+    "ood_novel": "fraction of OOD worlds with a law form absent from the training set",
+    "same_budget_baseline": "same fraction for fresh same-budget worlds",
+    "functional": "novel form fires or is exploitable",
+    "secondary": "atom-level rewrite class, size motif, WL topology, each with its same-budget baseline"
+   },
+   "thresholds": "E6.C1-C5 of PROCEDURES.md (law forms): OOD novel Wilson lower >= 0.50; same-budget baseline Wilson upper <= 0.10; difference CI lower >= 0.40; functional Wilson lower >= 0.50",
+   "seeds": {
+    "world_seeds": {
+     "rule": "train 6_000_000 + i (1,000); held-out 6_050_000 + i (200); OOD 6_400_000 + i (200)"
+    },
+    "learner_seeds": null,
+    "sealed_eval_world_seeds": null,
+    "note": "engineering acceptance: no learner, no sealed set"
+   },
+   "controls": {
+    "same_budget_baseline": "200 fresh admitted default-budget worlds measured with the same fingerprint",
+    "sanity": "no in-distribution world may fall outside the enumerated default support"
+   },
+   "budget": {
+    "worlds": 1400,
+    "cpu_minutes_estimate": 120
+   },
+   "procedure": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept E6 --procs 14",
+   "procedure_version": "E6/v1",
+   "procedure_definition": "crucible6/evidence/PROCEDURES.md section E6",
+   "evidence_record": "crucible6/evidence/E6.json"
+  },
+  {
+   "id": "E10-ref-jaxb-equivalence-v1",
+   "acceptance": "E10",
+   "kind": "engineering",
+   "track": null,
+   "status": "PROPOSED by workstream N (not registered; the lead registers)",
+   "hypothesis": "The batched JAX backend (step, batch_step, rollout, batch_rollout) reproduces the reference backend bit for bit on generated worlds of four configurations under random and interaction-heavy controllers.",
+   "metrics": {
+    "mismatches": "trajectories with any tick whose state or events digest differs, per entry point"
+   },
+   "thresholds": "E10.C1-C5 of PROCEDURES.md: zero mismatching trajectories of 110 x 1,000 ticks on every entry point; perturbation detected at exactly its tick in 4/4 configs",
+   "seeds": {
+    "world_seeds": {
+     "rule": "3_000_000 + 100_000 * config_index + i",
+     "configs": {
+      "default": 30,
+      "dense": 10,
+      "ood_chem": 10,
+      "large": 5
+     }
+    },
+    "learner_seeds": null,
+    "sealed_eval_world_seeds": null,
+    "note": "engineering acceptance: no learner, no sealed set"
+   },
+   "controls": {
+    "negative": "one changed action per config must be flagged at exactly its tick"
+   },
+   "budget": {
+    "ticks": 110000,
+    "cpu_minutes_estimate": 40
+   },
+   "procedure": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept E10 --procs 14",
+   "procedure_version": "E10/v1",
+   "procedure_definition": "crucible6/evidence/PROCEDURES.md section E10",
+   "evidence_record": "crucible6/evidence/E10.json"
+  },
+  {
+   "id": "E12-resume-after-kill-v1",
+   "acceptance": "E12",
+   "kind": "engineering",
+   "track": null,
+   "status": "PROPOSED by workstream N (not registered; the lead registers)",
+   "hypothesis": "Recorded world experiments (with checkpointed learner state) SIGKILLed at random points and re-invoked with the same command finish with the uninterrupted run's final state, history digest, learner state and byte-identical logs.",
+   "metrics": {
+    "equality": "final hash, history digest, learner sha, log/checkpoint bytes vs the uninterrupted reference",
+    "kills": "landed SIGKILLs"
+   },
+   "thresholds": "E12.C1-C5 of PROCEDURES.md: 12 runs, >= 20 landed kills (>= 8 external, >= 8 internal), every run equal to its reference and replay-verified",
+   "seeds": {
+    "world_seeds": {
+     "rule": "5_000_000 + 100_000 * config_index + i",
+     "configs": {
+      "default": 6,
+      "dense": 3,
+      "ood_chem": 3
+     }
+    },
+    "learner_seeds": null,
+    "sealed_eval_world_seeds": null,
+    "note": "engineering acceptance: no learner, no sealed set"
+   },
+   "controls": {
+    "reference": "uninterrupted execution of the identical command",
+    "verification": "full trace-3 replay of each resumed run"
+   },
+   "budget": {
+    "ticks": 36000,
+    "cpu_minutes_estimate": 10
+   },
+   "procedure": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept E12 --procs 14",
+   "procedure_version": "E12/v1",
+   "procedure_definition": "crucible6/evidence/PROCEDURES.md section E12",
+   "evidence_record": "crucible6/evidence/E12.json"
+  }
+ ]
+}
