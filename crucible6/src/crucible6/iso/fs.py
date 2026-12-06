@@ -111,6 +111,140 @@ def available() -> tuple[bool, str]:
     return True, f"landlock ABI {c['landlock_abi']}, seccomp"
 
 
+# ---------------------------------------------------------------------------------------------- disk policy
+# WS-R review M4_E11v5: 20 GB of never-pruned learner-root bases (about 640 MB each) accumulated on the disk shared
+# with live CAM. The policy:
+# - a learner's chroot is removed when the learner is closed (Role.close);
+# - per-run directories that no live process uses are removed as orphans once older than SWEEP_GRACE_S;
+# - learner-root bases are an LRU cache capped at BASE_CACHE_BYTES (bases in use or used within the grace are kept);
+# - small content-keyed trees are removed after SHARED_TREE_STALE_S unused.
+# `sweep()` applies all of it. A Cluster runs it at start (at most once per SWEEP_EVERY_S per host), and
+# learner_root_base enforces the cap after building a new base.
+BASE_CACHE_BYTES = 2 << 30
+SWEEP_GRACE_S = 600
+SWEEP_EVERY_S = 600
+SHARED_TREE_STALE_S = 86400
+PER_RUN_PREFIXES = ("chroot-", "learner-", "verifier-", "evaluator-", "simulator-", "orchestrator-", "inproc-",
+                    "slot-selftest-", ".root-tmp-")
+SHARED_PREFIXES = ("copy-", "site-", "client-", "code-", "closure-", ".copy-tmp-", ".site-tmp-")
+
+
+def _entry(p: str):
+    root = base().rstrip("/") + "/"
+    p = os.path.normpath(p)
+    return p[len(root):].split("/")[0] if p.startswith(root) else None
+
+
+def entries_in_use() -> set:
+    """Top-level entries of the jail directory that a live process uses: as its root, working directory or
+    executable, through an open descriptor, on its command line, or in the read / exec / write / chroot lists of a
+    live jail configuration."""
+    used, cfgs = set(), set()
+    for pid in (d for d in os.listdir("/proc") if d.isdigit()):
+        refs = []
+        for name in ("root", "cwd", "exe"):
+            try:
+                refs.append(os.readlink(f"/proc/{pid}/{name}"))
+            except OSError:
+                pass
+        try:
+            for fd in os.listdir(f"/proc/{pid}/fd"):
+                try:
+                    refs.append(os.readlink(f"/proc/{pid}/fd/{fd}"))
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                for a in fh.read().decode(errors="replace").split("\0"):
+                    refs += [m for m in a.replace('"', " ").replace(",", " ").split() if m.startswith(base())]
+                    if a.startswith(base()) and a.endswith(".json"):
+                        cfgs.add(a)
+        except OSError:
+            pass
+        for r in refs:
+            e = _entry(r.replace(" (deleted)", ""))
+            if e:
+                used.add(e)
+    for c in cfgs:
+        try:
+            with open(c) as fh:
+                cfg = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        for k in ("ro", "exec", "rw", "chown"):
+            used.update(e for e in (_entry(p) for p in cfg.get(k, [])) if e)
+        if cfg.get("chroot"):
+            used.add(_entry(cfg["chroot"]))
+    return used
+
+
+def _tree_bytes(p: str) -> int:
+    marker = os.path.join(p, ".complete")          # a base records its size in its (root-only) completion marker
+    try:
+        with open(marker) as fh:
+            return int(fh.read())
+    except (OSError, ValueError):
+        pass
+    n = 0
+    for dp, _, fns in os.walk(p):
+        for f in fns:
+            try:
+                n += os.lstat(os.path.join(dp, f)).st_size
+            except OSError:
+                pass
+    return n
+
+
+def sweep(keep=(), force: bool = False) -> dict:
+    """Apply the disk policy to the jail directory; returns what was removed and kept. Never removes an entry in
+    `keep`, one a live process uses, one touched within SWEEP_GRACE_S, or the uid claims."""
+    b = base()
+    stamp = os.path.join(b, ".last-sweep")
+    now = time.time()
+    if not force:
+        try:
+            if now - os.stat(stamp).st_mtime < SWEEP_EVERY_S:
+                return {"skipped": True}
+        except OSError:
+            pass
+    try:
+        with open(stamp, "w"):
+            pass
+    except OSError:
+        pass
+    used = entries_in_use() | {os.path.basename(k.rstrip("/")) for k in keep}
+    removed, kept_bases, base_bytes = [], [], 0
+    bases = []
+    for e in os.listdir(b):
+        p = os.path.join(b, e)
+        try:
+            age = now - os.lstat(p).st_mtime
+        except OSError:
+            continue
+        if e in used or age < SWEEP_GRACE_S or e.startswith(("uid", ".last-sweep")):
+            if e.startswith("root-"):
+                base_bytes += _tree_bytes(p)
+                kept_bases.append(e)
+            continue
+        if e.startswith("root-"):
+            bases.append((now - age, e))
+        elif e.startswith(PER_RUN_PREFIXES) or (e.startswith(SHARED_PREFIXES) and age > SHARED_TREE_STALE_S):
+            shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.unlink(p)
+            removed.append(e)
+    for _mt, e in sorted(bases, reverse=True):               # most recently used first
+        p = os.path.join(b, e)
+        n = _tree_bytes(p)
+        if base_bytes + n <= BASE_CACHE_BYTES:
+            base_bytes += n
+            kept_bases.append(e)
+        else:
+            shutil.rmtree(p, ignore_errors=True)
+            removed.append(e)
+    return {"removed": sorted(removed), "bases_kept": sorted(kept_bases), "base_bytes": base_bytes}
+
+
 # ---------------------------------------------------------------------------------------------- trees
 def _prune(prefix: str, keep: str) -> None:
     b = base()
@@ -601,7 +735,7 @@ def _root_sources(paths, trees) -> list:
 
 
 def _sources_key(sources) -> str:
-    h = hashlib.sha256(b"crucible6-learner-root/2-private-inodes\n")
+    h = hashlib.sha256(b"crucible6-learner-root/3-private-inodes\n")
     for kind, p in sources:
         h.update(f"{kind}|{p}\n".encode())
         top = os.path.realpath(p)
@@ -630,7 +764,7 @@ def learner_root_base(paths=(), trees=()) -> str:
     if os.path.exists(os.path.join(dst, ".complete")):
         os.utime(dst)
         return dst
-    _prune("root-", dst)
+    sweep(keep=[dst], force=True)                  # the LRU cap on bases (and orphans) before adding one
     tmp = tempfile.mkdtemp(prefix=".root-tmp-", dir=base())
     os.chmod(tmp, 0o755)
     try:
@@ -655,7 +789,9 @@ def learner_root_base(paths=(), trees=()) -> str:
         os.makedirs(m.dst(BASE), 0o711, exist_ok=True)
         os.chmod(m.dst(BASE), 0o711)
         freeze_atimes(tmp)
-        open(os.path.join(tmp, ".complete"), "w").close()
+        size = _tree_bytes(tmp)
+        with open(os.path.join(tmp, ".complete"), "w") as fh:
+            fh.write(str(size))
         os.chmod(os.path.join(tmp, ".complete"), 0o600)
         try:
             os.rename(tmp, dst)

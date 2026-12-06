@@ -377,6 +377,16 @@ class Role:
             except subprocess.TimeoutExpired:
                 pass
 
+    def _release_channels(self) -> None:
+        """Close the orchestrator's copies of the channel ends this role holds: its peers (simulator, verifier) then
+        see the channel close when the role goes away (review R-E11v5-1)."""
+        for c in getattr(self, "passed", ()):
+            try:
+                c.close()
+            except OSError:
+                pass
+        self.passed = []
+
     def close(self) -> None:
         if self.alive():
             try:
@@ -392,6 +402,7 @@ class Role:
                 self._err.close()
         except Exception:  # noqa: BLE001
             pass
+        self._release_channels()
         fs.release_uid(self.uid)
         self.uid = None
         if self.chroot:
@@ -410,8 +421,15 @@ class Cluster:
         self.cores = self._own_cores(cores)
         self.disk_budget = int(disk_budget)
         self.cpu_seconds = cpu_seconds            # per role; None: ROLE_CPU_SECONDS_PER_CORE x its cores
+        self._verifier_of: dict = {}              # id(channel end) -> verifier role
+        self._verifier_user: dict = {}            # verifier role -> the learner it serves
         self.slot_test = None
+        try:
+            fs.sweep()                                    # orphans and the base-tree cache (rate-limited per host)
+        except OSError:
+            pass
         self.run_dir = tempfile.mkdtemp(prefix="orchestrator-", dir=fs.base())     # 0700 root
+        self._hold = os.open(self.run_dir, os.O_RDONLY | os.O_DIRECTORY)        # in use while this cluster lives
         self.roles: list[Role] = []
         self.salt_dir = None
         self._sim_e = None
@@ -504,7 +522,8 @@ class Cluster:
 
     def start_verifier(self, foundation: bytes, sealed=(), n_channels: int = 1, jail: bool = True, scope: str = "",
                        time_cap_s: float = 10.0, max_text: int = 1 << 22, reasons: bool = False,
-                       extra_env: dict | None = None) -> tuple[Role, list]:
+                       extra_env: dict | None = None, registry_budget: dict | None = None,
+                       reload_cap_s: float = 60.0, learners=None) -> tuple[Role, list]:
         """The verifier role (E11/v5 C16): the formal kernel, its registry, anchor, foundation and sealed targets in an
         evaluator-side process with its own uid and private 0700 directory, reading only the crucible6 sources and
         the world modules (no learner code). Returns (role, submission-channel ends); a learner inherits an end and
@@ -528,16 +547,22 @@ class Cluster:
             b.close()
         rep = r.start_server("crucible6.iso.verifier:serve", {"s_fds": fds, "store": store, "scope": scope,
                                                                "time_cap_s": time_cap_s, "max_text": max_text,
-                                                               "reasons": reasons})
+                                                               "reasons": reasons,
+                                                               "registry_budget": registry_budget or {},
+                                                               "reload_cap_s": reload_cap_s,
+                                                               "learners": list(learners or [])})
         if not rep.get("ok"):
             raise RoleError(f"the verifier did not start serving: {rep}")
         r.info = rep
-        return r, [a for a, _ in pairs]
+        ends = [a for a, _ in pairs]
+        for a in ends:
+            self._verifier_of[id(a)] = r
+        return r, ends
 
     def start_learner(self, code_dirs=(), channels=(), jail: bool = True, cores=None,
                       mem_bytes: int | None = None, disk_budget: int | None = None,
                       slot_bytes: int | None = None, cpu_seconds: int | None = None,
-                      threads: int | None = None) -> Role:
+                      threads: int | None = None, share_verifier: bool = False) -> Role:
         """A learner process reading only the client package, the allow-listed site-packages and `code_dirs`;
         `channels` are L-channel ends it inherits (their descriptor numbers are what `call(env_fd=...)` takes).
         Jailed, it runs chrooted into its own tree (nothing else exists for it, not even for stat). Its writable
@@ -550,6 +575,13 @@ class Cluster:
         the cluster's) pin it; `cpu_seconds` and `threads` override its CPU-time limit and thread cap (C6-ISO-6).
         With ``jail=False`` (positive controls only) the slots get no hint and none of these limits."""
         own = self.cores if cores is None else self._own_cores(cores)
+        # one verifier per learner (E11/v6 scope; review M4_E11v5): a verifier shared by isolated learners is a
+        # deterministic channel between them (its reply index), so it is refused unless the experiment declares it
+        verifiers = {self._verifier_of[id(c)] for c in channels if id(c) in self._verifier_of}
+        for v in verifiers:
+            if v in self._verifier_user and not share_verifier:
+                raise fs.IsolationError("this verifier already serves another learner; isolated learners each get "
+                                        "their own verifier (share_verifier=True only for declared shared arms)")
         budget = int(disk_budget if disk_budget is not None else self.disk_budget)
         geom = self.slot_geometry(budget)
         if jail and slot_bytes is None:
@@ -569,6 +601,9 @@ class Cluster:
             if chroot:
                 shutil.rmtree(chroot, ignore_errors=True)
             raise
+        for v in verifiers:
+            self._verifier_user.setdefault(v, r)
+        r.passed = list(channels)                  # closed by the orchestrator when this learner is closed
         self.roles.append(r)
         return r
 
@@ -598,6 +633,10 @@ class Cluster:
         if self.salt_dir:
             shutil.rmtree(self.salt_dir, ignore_errors=True)
         shutil.rmtree(self.run_dir, ignore_errors=True)
+        try:
+            os.close(self._hold)
+        except OSError:
+            pass
 
     def __enter__(self):
         return self
