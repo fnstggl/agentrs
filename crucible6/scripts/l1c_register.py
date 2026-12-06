@@ -63,7 +63,10 @@ def entry(level: int, learner: str, budget_agent_steps: int, cpu_hours_per_seed:
     if learner == "ppo_rnd":
         e["comparisons_secondary"] = {"plain_ppo": "PPO-RNN on the same level, seeds and budget; separate family "
                                                    "(as in L1-B)"}
+    arms = 2 if learner == "ppo_rnd" else 1
     e["budget"]["arms"] = "1 trained arm" + (" + plain PPO comparison" if learner == "ppo_rnd" else "") + " x 5 seeds"
+    if cpu_hours_per_seed is not None:
+        e["budget"]["cpu_hours_total_estimate"] = round(cpu_hours_per_seed * len(C.LEARNER_SEEDS) * arms * 1.15, 1)
     e["procedure"] = (f"python crucible6/scripts/l1_run.py --level {level} --mode {mode} --learner {learner} "
                       "--train-only --seeds "
                       "<s...> --devices 4 --out <run>; then the L1-A2 evaluator on the checkpoints with sealed "
