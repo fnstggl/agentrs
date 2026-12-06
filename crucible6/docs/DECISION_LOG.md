@@ -178,3 +178,13 @@ by F before generator changes are adopted. L17 (generator calibration ruling) is
 with the fixed designer; the G1 schema field `rx_act_offset` stays staged. Note: CD reported that the tool permission
 system refused its edit of schema.py for rx_act_offset; the lead has not applied that edit on its behalf and has
 raised it with the owner.
+
+## D6-24 Priorities after M2 engineering acceptance (2026-12-06)
+E5g after designer fixes: best 13/50 = 26% [16, 40] (law conditions off), 7/50 = 14% with conditions on, against the
+>= 50% target; a necessary-condition bound says ~75% of generated worlds could host the wire+chamber template, and
+most remaining losses are world dynamics (chambers that never fire, reactants consumed by ambient chemistry) rather
+than designer search. E5g measures ONE construction template and therefore understates what generated worlds afford.
+Priority order from here: (1) a genuine positive learning control (L1) - without learning, invention experiments
+(L5, L7) are moot; (2) isolation for untrusted learners (E11) before any long autonomous run; (3) communication (E7,
+M3); (4) E5g/designer v7 and generator G3-at-layout-site at low priority; (5) jaxb v2 PUSH performance. E5g remains a
+prerequisite for L5, not for M3/M4 work.
