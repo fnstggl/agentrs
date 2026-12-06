@@ -174,7 +174,23 @@ def make_eval(cfg, pool, PL, n_rec_blocks):
             return jnp.broadcast_to(new[:, None], (W, A, A, Bo)).astype(jnp.int32)
         return f
 
-    def run(policy, groups, key, cond, streams, perm, logp_marg):
+    H_, W_ = cfg.height, cfg.width
+    yy, xx = jnp.meshgrid(jnp.arange(H_), jnp.arange(W_), indexing="ij")
+
+    def fuel_dir(state, fuel):
+        """F1 meaning per world: sign(dy, dx) from slot 1 (the listener) to the nearest cell holding the fuel species
+        (world frame); (2, 2) if none (m3_families.fuel_direction)."""
+        def one(m, pos, f):
+            has = (m[:, :, jnp.maximum(f, 0)] > 0) & (f >= 0)
+            y, x = pos[1, 0], pos[1, 1]
+            dist = jnp.where(has, jnp.maximum(jnp.abs(yy - y), jnp.abs(xx - x)), 10 ** 6)
+            k = jnp.argmin(dist.reshape(-1))
+            cy, cx = k // W_, k % W_
+            ok = jnp.any(has)
+            return jnp.where(ok, jnp.stack([jnp.sign(cy - y), jnp.sign(cx - x)]), 2).astype(jnp.int8)
+        return jax.vmap(one)(state["cell_matter"], state["agent_pos"].astype(jnp.int32), fuel)
+
+    def run(policy, groups, key, cond, streams, perm, logp_marg, fuel):
         es, obs = fe.reset(jax.random.PRNGKey(0))
         hidden = [jnp.zeros((W * len(sl), PL.hps[g].hidden), jnp.float32) for g, sl in enumerate(PL.groups)] \
             if PL is not None else []
@@ -194,7 +210,8 @@ def make_eval(cfg, pool, PL, n_rec_blocks):
                 if Bw else fe.step(es, a, frames=frames_fn(cond, t, streams, perm, logp_marg, k2))
             liv = live.astype(jnp.float32)
             out = {"chem": info["chem_step"] * liv[:, None], "alive": info["valid"] & live[:, None],
-                   "sent": info["sent"].astype(jnp.int8), "reach": info["reach"], "live": live}
+                   "sent": info["sent"].astype(jnp.int8), "reach": info["reach"], "live": live,
+                   "zdir": fuel_dir(es2["state"], fuel)}
             live2 = live & ~info["world_done"]
             return (es2, obs2, done, h2, live2, key), (out, es2["state"], h2)
 
@@ -239,7 +256,8 @@ def cmd_eval(a):
     res = {"run": str(run), "ckpt": ck.name, "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
            "updates_run": meta.get("updates_run"), "conditions": {}}
     fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
-    nul = jnp.zeros((cfg.horizon, W, A, Bo), jnp.int32), jnp.arange(W), jnp.zeros(((S + 1) ** Bo,))
+    fz = jnp.asarray(fuel, jnp.int32)
+    nul = jnp.zeros((cfg.horizon, W, A, Bo), jnp.int32), jnp.arange(W), jnp.zeros(((S + 1) ** Bo,)), fz
     logs = {}
     for e in range(a.episodes):
         key = jax.random.PRNGKey(1000 + e)
@@ -256,7 +274,7 @@ def cmd_eval(a):
         conds = {"C0": c0}
         for cond in ("C1", "C2", "C3"):
             conds[cond] = jax.device_get(evalf("trained", ls_tr["groups"], key, cond, jnp.asarray(sent, jnp.int32),
-                                                jnp.asarray(perm), jnp.asarray(logp))[0])
+                                                jnp.asarray(perm), jnp.asarray(logp), fz)[0])
         conds["init"] = jax.device_get(evalf("trained", ls_in["groups"], key, "C0", *nul)[0])
         conds["random"] = jax.device_get(evalf("random", ls_in["groups"], key, "C0", *nul)[0])
         for name, o in conds.items():
@@ -269,11 +287,12 @@ def cmd_eval(a):
     # ---------------------------------------------------------------- communication read-outs (C0, trained)
     comm = {}
     if True:
-        msgs, z_f2, z_f1, cons_m, cons_a = [], [], [], [], []
+        msgs, z_f2, z_f1 = [], [], []
         for e, (c0, rec) in logs.items():
             sent = np.asarray(c0["sent"])
             live = np.asarray(c0["live"]).astype(bool)
             alive = np.asarray(c0["alive"]).astype(bool)
+            zd = np.asarray(c0["zdir"])
             for t in range(sent.shape[0]):
                 for w in range(W):
                     if not live[t, w]:
@@ -282,6 +301,7 @@ def cmd_eval(a):
                         if alive[t, w, i] and sent[t, w, i].any():
                             msgs.append((i,) + tuple(int(v) for v in sent[t, w, i]))
                             z_f2.append((int(fuel[w]),))
+                            z_f1.append(tuple(int(v) for v in zd[t, w]))
         comm["n_messages"] = len(msgs)
         silent = sum(int(np.asarray(c0["alive"]).sum()) for c0, _ in logs.values()) - len(msgs)
         comm["silence_fraction"] = silent / max(silent + len(msgs), 1)
@@ -292,6 +312,12 @@ def cmd_eval(a):
                                        if k != "null"}
             comm["mi_speaker_slot"] = {k: v for k, v in metrics.mi_test(only, [(m[0],) for m in msgs], n_perm=200,
                                                                          seed=2).items() if k != "null"}
+            sp = [k for k, m in enumerate(msgs) if m[0] == 0]                # slot 0: scout / assay body
+            if len(sp) >= 20:
+                comm["mi_slot0_fuel_species"] = {k: v for k, v in metrics.mi_test(
+                    [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3).items() if k != "null"}
+                comm["mi_slot0_fuel_direction"] = {k: v for k, v in metrics.mi_test(
+                    [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4).items() if k != "null"}
         # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention)
         records, pool_msgs = [], []
         rng = np.random.default_rng(int(meta["seed"]) + 17)
