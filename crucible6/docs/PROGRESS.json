@@ -99,7 +99,7 @@
     }
    ],
    "running": [
-    "EL: intake signal mode + training resume + pilots (L1-C candidate)"
+    "L1-C training (~7 h from 10:12Z)"
    ],
    "experiments": [
     {
@@ -109,6 +109,10 @@
     {
      "id": "L1-A2",
      "status": "FAIL: net chem +0.012, survival 292.2 < WAIT 300 (sealed, evaluator-scored)"
+    },
+    {
+     "id": "L1-C-L0-ppo_rnn-intake-v1",
+     "status": "TRAINING (registered b0a77f4d6, pin amendment ae13520df after a startup crash before any training); runs /workspace/crucible6-runs/l1c/run-A (seeds 0,2,4, CPUs 24-39) and run-B (seeds 1,3, CPUs 40-55) from worktree /workspace/agentrs-wt-c6-el (c6/el, pinned trees src cc7cea275, scripts 367a927b4); after training: scripts/l1c_seal.py mint (evaluator), record commitment, scripts/l1c_score.py"
     }
    ],
    "review_outcome": {
@@ -182,12 +186,13 @@
   "E10": "IN_PROGRESS (micro ref==jaxb only)",
   "E12": "IN_PROGRESS (kernel runs only)",
   "L1": "IN_PROGRESS (L1-A2 FAILED on sealed set; intake-signal pilots next)",
-  "others": "NOT_STARTED"
+  "others": "NOT_STARTED",
+  "E11": "PASSED (CPU learners; chroot + disk budget fixes merged)"
  },
  "known_integration_issues": [],
  "next_priorities": [
   "L1 positive learning control: EL intake-signal pilots (D6-22) -> L1-C registration only after a positive validation pilot",
-  "E11 learner isolation prototype (ISOLATION_DESIGN.md, D6-13) before long autonomous runs",
+  "E11 done; E11/v2 criteria (metadata C13, disk budget C14) to register and evidence before long autonomous runs",
   "M3 communication: contract v3 draft (channels, inscriptions already in v2 via marks), EGG metrics port",
   "E5g: designer v7 + controller fixes (F), G3 at layout site (CD) - low priority",
   "jaxb v2 PUSH performance (M) - low priority"
