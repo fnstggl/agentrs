@@ -38,11 +38,10 @@ def generator_source_hash() -> str:
 
 
 def _cfg_from_json(js: str) -> WorldConfig:
-    from ..config import ChemistryBudget
-    d = json.loads(js)
-    d["chemistry"] = ChemistryBudget(**d["chemistry"])
-    d["source_period_range"] = tuple(d["source_period_range"])
-    return WorldConfig(**d)
+    cfg = WorldConfig.from_json(js)         # v1 and v2 (m2 rebuilt as M2Config; V2-12)
+    if cfg.to_json() != js:
+        raise ValueError("world-pool config json does not round-trip through WorldConfig")
+    return cfg
 
 
 def _build_one(args):

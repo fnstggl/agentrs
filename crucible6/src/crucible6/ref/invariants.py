@@ -1,4 +1,5 @@
-"""Invariants of INTERFACE_CONTRACTS section 3.4 (acceptance E2), computed exactly with Python integers."""
+"""Invariants of INTERFACE_CONTRACTS section 3.4 (acceptance E2) and, for v2 worlds, INTERFACE_CONTRACTS_v2 3.9
+(bond and excitation energy stores, bond/excitation/mark consistency), computed exactly with Python integers."""
 from __future__ import annotations
 
 import numpy as np
@@ -10,12 +11,18 @@ NONNEGATIVE_FIELDS = ("cell_matter", "cell_heat", "agent_energy", "agent_carry",
                       "ledger_energy_in", "ledger_energy_out", "ledger_atoms_in", "ledger_atoms_out")
 
 
-def total_energy(params: dict, state: dict) -> int:
-    """E(state) = sum(heat) + sum(agent energy, alive or dead) + sum_cells matter . mu + sum_agents carry . mu."""
+def total_energy(params: dict, state: dict, cfg: WorldConfig | None = None) -> int:
+    """E(state) = sum(heat) + sum(agent energy, alive or dead) + sum_cells matter . mu + sum_agents carry . mu;
+    v2 worlds (cfg.m2 set) add bond_energy * sum(cell_bond) + ex_energy * count(cell_excite == 1)."""
     mu = params["species_mu"].astype(np.int64)
-    return (int(state["cell_heat"].astype(np.int64).sum()) + int(state["agent_energy"].astype(np.int64).sum()) +
-            int((state["cell_matter"].astype(np.int64) @ mu).sum()) +
-            int((state["agent_carry"].astype(np.int64) @ mu).sum()))
+    e = (int(state["cell_heat"].astype(np.int64).sum()) + int(state["agent_energy"].astype(np.int64).sum()) +
+         int((state["cell_matter"].astype(np.int64) @ mu).sum()) +
+         int((state["agent_carry"].astype(np.int64) @ mu).sum()))
+    m2 = getattr(cfg, "m2", None) if cfg is not None else None
+    if m2 is not None:
+        e += m2.bond_energy * int(state["cell_bond"].astype(np.int64).sum())
+        e += int(params["ex_energy"]) * int((state["cell_excite"] == 1).sum())
+    return e
 
 
 def total_atoms(params: dict, state: dict) -> np.ndarray:
@@ -29,7 +36,7 @@ def total_atoms(params: dict, state: dict) -> np.ndarray:
 def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dict:
     """Energy and atom balances against state0 (using ledger differences, so state0 may itself be mid-run), plus
     non-negativity, at most one alive agent per cell, and alive agents in bounds on non-ROCK cells."""
-    e0, e1 = total_energy(params, state0), total_energy(params, state)
+    e0, e1 = total_energy(params, state0, cfg), total_energy(params, state, cfg)
     d_in = int(state["ledger_energy_in"]) - int(state0["ledger_energy_in"])
     d_out = int(state["ledger_energy_out"]) - int(state0["ledger_energy_out"])
     a0, a1 = total_atoms(params, state0), total_atoms(params, state)
@@ -56,5 +63,33 @@ def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dic
         "agents_not_on_rock_ok": not_on_rock,
         "rock_holds_no_matter_ok": rock_empty,
     }
+    if cfg.m2 is not None:
+        report.update(v2_structure(cfg, params, state))
     report["ok"] = all(v for k, v in report.items() if k.endswith("_ok"))
     return report
+
+
+def v2_structure(cfg: WorldConfig, params: dict, state: dict) -> dict:
+    """INTERFACE_CONTRACTS_v2 3.9 tick-boundary conditions."""
+    m2 = cfg.m2
+    B = state["cell_bond"].astype(np.int64)
+    m = state["cell_matter"].astype(np.int64)
+    hold = m.sum(axis=-1) > 0
+    aff = np.minimum(m, 3) @ params["species_bond_aff"].astype(np.int64)
+    rock = state["cell_terrain"] == TERRAIN_ROCK
+    range_ok = bool((B >= 0).all() and (B <= m2.bond_max).all())
+    border_ok = bool((B[:, -1, 0] == 0).all() and (B[-1, :, 1] == 0).all())
+    thr = int(params["bond_threshold"])
+    valid = True
+    east, south = B[:, :-1, 0] > 0, B[:-1, :, 1] > 0
+    if east.any():
+        valid &= bool((hold[:, :-1] & hold[:, 1:] & (aff[:, :-1] + aff[:, 1:] >= thr))[east].all())
+    if south.any():
+        valid &= bool((hold[:-1, :] & hold[1:, :] & (aff[:-1, :] + aff[1:, :] >= thr))[south].all())
+    e = state["cell_excite"]
+    excite_ok = bool((e >= -int(params["ex_refractory"])).all() and (e <= 1).all() and
+                     (e[~hold | rock] == 0).all())
+    marks_ok = bool(((state["cell_mark"] == 0) | hold).all() and (state["cell_mark"] >= 0).all() and
+                    (state["cell_mark"] <= m2.n_marks).all())
+    return {"bond_range_ok": range_ok, "bond_border_ok": border_ok, "bonds_valid_ok": valid,
+            "excite_ok": excite_ok, "marks_ok": marks_ok}

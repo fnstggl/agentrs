@@ -41,3 +41,14 @@ def test_config_json_round_trip():
     c = WorldConfig(height=20, chemistry=ChemistryBudget(n_species=9), source_period_range=(3, 9))
     assert WorldConfig.from_json(c.to_json()) == c
     assert WorldConfig.from_json(c.to_json()).spec_hash(5) == c.spec_hash(5)
+
+
+def test_v2_config_round_trips_through_store_and_pool_loaders():
+    from crucible6.config import M2Config
+    from crucible6.kernel.store import config_from_json
+    from crucible6.env.pool import _cfg_from_json
+    c = WorldConfig(m2=M2Config())
+    assert config_from_json(c.to_json()) == c == _cfg_from_json(c.to_json())
+    assert isinstance(config_from_json(c.to_json()).m2, M2Config)
+    v1 = WorldConfig()
+    assert config_from_json(v1.to_json()) == v1 == _cfg_from_json(v1.to_json())

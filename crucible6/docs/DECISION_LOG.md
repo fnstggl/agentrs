@@ -108,3 +108,60 @@ the machine functional and an inert pile not; v1 reduction 0 mismatches vs ref) 
 contact conduction core; DETACH returns bond energy to the agent; firing costs 1 energy (radiated); composition-
 dependent firing thresholds; REACT picks the most specific applicable reaction (C6-REACT-1); a typed bounded
 law-expression language for generated reaction conditions (C6-E6-1), specified by workstream D2 as amendment v2.1.
+
+## D6-17 Artifact tracker location; fork lineage digests (2026-12-06)
+The artifact identity/lineage tracker and the removal probe live in `crucible6.artifacts` (evaluator side, workstream
+F); contract v2 section 6's `kernel.artifacts.Tracker` name is superseded. The kernel provides fork/replay only.
+Fork manifests record `parent.history_digest`; superseded history under `abandoned/` may be depended on by forks and
+must be kept by any future clean-up (B8).
+
+## D6-18 L1-B held; learnability ladder first (2026-12-06)
+Pilots: neither plain PPO nor PPO+RND acquired net chemical energy or survived beyond WAIT-only in default M1 worlds
+(Track D ceiling with hidden params: large gains). Before registering costly learning experiments, a learnability
+ladder (curriculum levels selected by structural properties only) separates learner limitation from environmental
+learnability defects; the highest level where learning succeeds in pilots becomes the positive control (L1-C).
+
+## D6-19 Functional artifacts; construction affordance of generated worlds (2026-12-06)
+F-1: an artifact (a bonded component, contract v2 6.1) is FUNCTIONAL iff the EXCISE probe (its matter removed, the
+removed energy booked to the probe sink) changes O1-O3 within the registered horizon while the null removal and a
+matched placebo do not; it is additionally BOND-FUNCTIONAL iff the UNBOND probe also does. (With contact conduction
+an unbonded line can still conduct, so unbonding alone under-detects function.) E3/E4/E5 are registered on designed
+worlds (Track D, engineering scope). F-2: in generated v2 worlds ambient sunlit heat (~64-190) exceeds every
+reaction's activation (<= 64), so excitation-gated chemistry rarely matters and only 2 of 8 generated worlds admitted
+a functional construction in pilots. Calibration target for the v2 generator (E5g, required before L5): >= 50% of
+admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D
+construction under the excise probe.
+
+## D6-20 jaxb v2 rulings; v2 performance status (2026-12-06)
+M-V2-1: covered by L16 (reduction to v1 holds up to L14). M-V2-2: generated reaction conditions (L15, amendment
+v2.1) are evaluated ONCE per tick on the fields at the start of the cell-reaction stage, as v2.1 specifies; the
+reference backend must evaluate them the same way (not inside the reaction loop after earlier reactions) - owner CD
+when the law package lands. M-V2-3: the v2 schema lives in config.py/schema.py since the schema patch; jaxb's
+m2spec reads from there (gen.schema2 is a deprecated shim). Performance: jaxb v2 is bit-equal to ref v2 but runs at
+0.08-0.41x of v1 (8 host devices: 32x32/4 14-17k ticks/s v2 vs 35-57k v1; 64x64/16 5-9k vs 35-51k), dominated by the
+bounded PUSH flood computed for every agent slot every tick; a bit-parallel flood / packed planes is the next
+optimisation (WS-M), measured before any claim.
+
+## D6-21 Functionality test must be a placebo-distribution test, not "any divergence" (2026-12-06)
+E5/v2 (valid run) failed because excising two inert cells beside the chamber perturbed heat conduction by ~1 unit and
+shifted the timing of near-threshold reactions: in a deterministic, thermally coupled world almost any nearby removal
+causes SOME per-tick divergence. D6-19's definition is therefore refined: an artifact is FUNCTIONAL iff its removal
+changes a declared outcome TOTAL over the horizon (e.g. target reactions, matter transformed, agent energy) by more
+than the largest change caused by any of K >= 8 matched placebo removals (same cell count and bond strength, placed
+in the artifact's neighbourhood), with a preregistered margin; per-tick divergence is reported, never gating. This
+is the definition L5/L7 invention metrics will use. E5/v3 implements it.
+
+## D6-22 Learnability ladder outcome; the "intake" signal mode (2026-12-06)
+The ladder (crucible6/docs/status/EL_ladder.md, c6/el 638a5125e) found learning fails even at Level 0 (single-species
+exothermic option within 4 cells, dense deposits): plain PPO and PPO+RND acquire no net chemical energy and survive
+less than WAIT-only, while the privileged Track D ceiling acquires +1,150..+2,100 at every level, and pipeline checks
+found no bug. Diagnosis: under the `viability` signal the return is the discounted energy level, so action costs are
+penalised every tick while gains need a multi-step skill; once the critic is accurate, WAIT is the best response for
+an agent that cannot yet acquire energy (collapse after ~1.6-2.5M steps; RND delays, does not prevent). With reward =
+the agent's own net chemical energy (no cost penalty) the same learner did not collapse and rose to +14.9 (random
++0.7) at 3M steps, still rising - a genuine but sample-inefficient learning signal (~0.7% of the ceiling).
+Decision: add an environment-provided signal mode `intake` = per-tick net chemical energy credited to the agent by its
+own successful REACTs (exactly the L1-A2 metric's per-tick term; cycling a reaction and its reverse nets <= 0), declared
+per experiment like the others (D6-7). It is a resource signal, not observation-only learning, and every experiment
+using it says so. Next: pilots with larger budgets and non-decaying exploration (E3B / count-based) at Level 0 and the
+default level; an L1-C registration only after a pilot shows learning beyond the controls on validation worlds.

@@ -14,72 +14,375 @@
    "kind": "engineering",
    "requirement": "A persistent world can run, checkpoint, restore and replay with equivalent state.",
    "planned_milestone": "M1",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "PASSED",
+   "criteria": {
+    "procedure": "E1/v1",
+    "document": "crucible6/evidence/PROCEDURES.md",
+    "document_commit": "c6/n b30608a42",
+    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+    "rule": "all criteria E1.C* in that section must hold"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:11:09+00:00",
+     "criteria": {
+      "procedure": "E1/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E1.C* in that section must hold"
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E1/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E1.C* in that section must hold"
+     },
+     "note": "status set to PASSED by the lead after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E1.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "scope: contract v1 at b30608a42; in default worlds agents are dead after ~150 ticks, so only 4/13 fresh-process continuations start with a living agent; re-run on v2 worlds required for M2"
   },
   {
    "id": "E2",
    "kind": "engineering",
    "requirement": "Physical and material interactions obey declared invariants and resource accounting.",
    "planned_milestone": "M1",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "PASSED",
+   "criteria": {
+    "procedure": "E2/v1",
+    "document": "crucible6/evidence/PROCEDURES.md",
+    "document_commit": "c6/n b30608a42",
+    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+    "rule": "all criteria E2.C* in that section must hold"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:11:09+00:00",
+     "criteria": {
+      "procedure": "E2/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E2.C* in that section must hold"
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E2/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E2.C* in that section must hold"
+     },
+     "note": "status set to PASSED by the lead after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E2.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "scope: contract v1 at b30608a42; 14 of 23 checks had no preregistered fault, the reviewer injected targeted faults and all fired; re-run on v2 worlds (bond/excitation energy) required for M2"
   },
   {
    "id": "E3",
    "kind": "engineering",
    "requirement": "A permitted agent or test controller can construct previously nonexistent functional artifacts from elementary interactions.",
    "planned_milestone": "M2",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "PASSED",
+   "criteria": {
+    "procedure": "E3/v1 (Track D, designed v2 worlds: 7 variants)",
+    "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+    "document_commit": "c6/f 6333b4763",
+    "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+    "rule": "every E3.* criterion holds in >= 6 of 7 designed variants",
+    "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:53:01+00:00",
+     "criteria": {
+      "procedure": "E3/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E3.* criterion holds in >= 6 of 7 designed variants",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T06:18:31+00:00",
+     "criteria": {
+      "procedure": "E3/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E3.* criterion holds in >= 6 of 7 designed variants",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "PASSED (scoped) after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E3E4E5.json (c6/f bbc486fc7)",
+     "raw": "crucible6/evidence/raw/c6-m2-E3E4E5-raw-c2581a8f9.tar.zst sha256 95d0fc7c2078d7b3aa2beb3978ca95e9abacbec0c0f34a288e537c723b0ba857",
+     "commit": "c2581a8f9"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "Track D (scripted, privileged design search) on designed v2 worlds only; one construction repeated across 7 law variants (not 7 independent replications); variants had passed in a pilot before registration (confirmation, not blind); dependency depth 1; does NOT show that generated worlds afford construction (E5g target, D6-19)"
   },
   {
    "id": "E4",
    "kind": "engineering",
    "requirement": "One artifact can be incorporated into a more complex artifact without modifying simulator code.",
    "planned_milestone": "M2",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "PASSED",
+   "criteria": {
+    "procedure": "E4/v1 (Track D, designed v2 worlds: 7 variants)",
+    "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+    "document_commit": "c6/f 6333b4763",
+    "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+    "rule": "every E4.* criterion holds in >= 6 of 7 designed variants",
+    "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:53:01+00:00",
+     "criteria": {
+      "procedure": "E4/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E4.* criterion holds in >= 6 of 7 designed variants",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T06:18:31+00:00",
+     "criteria": {
+      "procedure": "E4/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E4.* criterion holds in >= 6 of 7 designed variants",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "PASSED (scoped) after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E3E4E5.json (c6/f bbc486fc7)",
+     "raw": "crucible6/evidence/raw/c6-m2-E3E4E5-raw-c2581a8f9.tar.zst sha256 95d0fc7c2078d7b3aa2beb3978ca95e9abacbec0c0f34a288e537c723b0ba857",
+     "commit": "c2581a8f9"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "Track D (scripted, privileged design search) on designed v2 worlds only; one construction repeated across 7 law variants (not 7 independent replications); variants had passed in a pilot before registration (confirmation, not blind); dependency depth 1; does NOT show that generated worlds afford construction (E5g target, D6-19)"
   },
   {
    "id": "E5",
    "kind": "engineering",
    "requirement": "The resulting construction changes downstream world behavior.",
    "planned_milestone": "M2",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+    "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+    "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+    "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+    "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+    "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:53:01+00:00",
+     "criteria": {
+      "procedure": "E5/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E5.* criterion holds in >= 6 of 7 designed variants; added by the lead: E5.8 the composite is also functional under the EXCISE probe (D6-19 definition), with null and matched placebo controls",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T06:18:31+00:00",
+     "criteria": {
+      "procedure": "E5/v1 (Track D, designed v2 worlds: 7 variants)",
+      "document": "crucible6/docs/status/F.json proposed_criteria + evidence_procedure",
+      "document_commit": "c6/f 6333b4763",
+      "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+      "rule": "every E5.* criterion holds in >= 6 of 7 designed variants; added by the lead: E5.8 the composite is also functional under the EXCISE probe (D6-19 definition), with null and matched placebo controls",
+      "scope": "engineering: shows the world PERMITS construction by a scripted controller using privileged knowledge (Track D); never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g calibration target, D6-19)."
+     },
+     "note": "E5/v1 evidence rejected as recorded (E5.5 deviation); status stays IN_PROGRESS pending E5/v2"
+    },
+    {
+     "at": "2026-12-06T06:24:31+00:00",
+     "criteria": {
+      "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
+      "document": "crucible6/docs/status/F.json section \"E5/v2\"",
+      "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
+      "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+      "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
+      "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+     },
+     "note": "E5/v2 registered by the lead before any E5/v2 evidence run, replacing E5/v1 after the independent review rejected E5/v1 as recorded (E5.5 placebo not equal-size)"
+    },
+    {
+     "at": "2026-12-06T06:39:05+00:00",
+     "criteria": {
+      "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
+      "document": "crucible6/docs/status/F.json section \"E5/v2\"",
+      "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
+      "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+      "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
+      "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+     },
+     "note": "E5/v2 evidence run FAILED E5v2.7; status FAILED pending a new registered version"
+    },
+    {
+     "at": "2026-12-06T06:47:06+00:00",
+     "criteria": {
+      "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+      "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+      "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+      "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+      "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+      "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+     },
+     "note": "E5/v3 registered by the lead before any E5/v3 evidence run, after E5/v2 FAILED (D6-21)"
+    },
+    {
+     "at": "2026-12-06T06:53:07+00:00",
+     "criteria": {
+      "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+      "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+      "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+      "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+      "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+      "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+     },
+     "note": "E5/v3 evidence run FAILED (procedural: reactant depletion before test); status FAILED pending E5/v4"
+    },
+    {
+     "at": "2026-12-06T07:12:55+00:00",
+     "criteria": {
+      "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+      "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+      "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+      "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+      "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+      "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
+     },
+     "note": "E5/v4 registered by the lead before any run on the registered variants, after dev-set validation"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E5v2.json (c6/f 03c110a4f)",
+     "raw": "/workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/ (archive pending)",
+     "commit": "be3482919"
+    },
+    {
+     "record": "crucible6/evidence/E5v3.json (c6/f 6ce5536fa)",
+     "raw": "/workspace/crucible6-runs/acceptance/E5v3/20261206T064729Z-2a2e47492/",
+     "commit": "2a2e47492"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "E5/v3 FAILED as registered (valid run, all assertions held): composite criteria 0/7 because the procedure built the placebo field beside the machine first, the agents' dissipated work heated the chamber sites above activation and the reactants reacted on heat alone during construction (12/12 converted before the test checkpoint); chamber-alone criteria 6/7. Reported generated section (staged G1G3, pre-L17): seed 2 met every criterion (composite effect 13 vs placebo max 1). Lesson: Track D procedures need precondition assertions (the tested artifact still holds its reactants at each test checkpoint) and must be validated on development variants disjoint from the registered ones. E5/v4 to follow."
   },
   {
    "id": "E6",
    "kind": "engineering",
    "requirement": "Hidden-law structures can be generated outside the training structural distribution.",
    "planned_milestone": "M1",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+    "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+    "document_commit": "c6/n cfa3cd40b",
+    "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+    "rule": "all criteria E6v2.C1-C7 hold",
+    "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:11:09+00:00",
+     "criteria": {
+      "procedure": "E6/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E6.C* in that section must hold"
+     },
+     "note": "registered by the lead before any evidence run; preregistered as expected to FAIL under contract v1 (review R-E6-1); re-run on v2 worlds with the law-expression language later"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E6/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E6.C* in that section must hold"
+     },
+     "note": "status set to FAILED by the lead after independent review"
+    },
+    {
+     "at": "2026-12-06T06:51:08+00:00",
+     "criteria": {
+      "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+      "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+      "document_commit": "c6/n cfa3cd40b",
+      "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+      "rule": "all criteria E6v2.C1-C7 hold",
+      "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
+     },
+     "note": "E6/v2 registered by the lead before any run; runs only after the law integration lands in gen"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E6.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "law-form novelty 0/200 OOD vs 0/200 held-out (contract v1 rule schema); to be re-run as E6/v2 on law-expression worlds (D2)"
   },
   {
    "id": "E7",
@@ -122,12 +425,48 @@
    "kind": "engineering",
    "requirement": "Multiple world scales share validated semantics.",
    "planned_milestone": "M1 (ref vs batched); M7 (scales)",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E10/v1 (M1 scope: reference vs batched backend)",
+    "document": "crucible6/evidence/PROCEDURES.md",
+    "document_commit": "c6/n b30608a42",
+    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+    "rule": "all criteria E10.C* in that section must hold"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:11:09+00:00",
+     "criteria": {
+      "procedure": "E10/v1 (M1 scope: reference vs batched backend)",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E10.C* in that section must hold"
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E10/v1 (M1 scope: reference vs batched backend)",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E10.C* in that section must hold"
+     },
+     "note": "status set to IN_PROGRESS by the lead after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E10.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "partial evidence: reference vs batched JAX backend bit-equivalence at micro scale PASSED its v1 procedure (110 trajectories x 1,000 ticks); the requirement (multiple world SCALES share validated semantics) is not yet covered; source padding and the >32-reaction path covered only by review tests"
   },
   {
    "id": "E11",
@@ -146,12 +485,48 @@
    "kind": "engineering",
    "requirement": "Experiments resume reproducibly after process or machine interruption.",
    "planned_milestone": "M1",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E12/v1",
+    "document": "crucible6/evidence/PROCEDURES.md",
+    "document_commit": "c6/n b30608a42",
+    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+    "rule": "all criteria E12.C* in that section must hold"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T05:11:09+00:00",
+     "criteria": {
+      "procedure": "E12/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E12.C* in that section must hold"
+     },
+     "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E12/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E12.C* in that section must hold"
+     },
+     "note": "status set to IN_PROGRESS by the lead after independent review"
+    }
+   ],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E12.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "partial evidence: kernel-recorded world runs resume byte-identically after 27 landed kills (PASSED its v1 procedure); not covered: a negative control showing a broken resume is detected, learner-training resume (R-K-4), power loss; 21/27 kills resumed worlds with no agent alive"
   },
   {
    "id": "L1",
@@ -159,7 +534,7 @@
    "requirement": "A randomly initialized learner acquires elementary control beyond random and frozen baselines.",
    "planned_milestone": "M1",
    "status": "IN_PROGRESS",
-   "criteria": null,
+   "criteria": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
    "criteria_history": [
     {
      "at": "2026-12-06T04:22:05+00:00",
@@ -170,6 +545,11 @@
      "at": "2026-12-06T04:57:31+00:00",
      "criteria": null,
      "note": "L1-A criteria withdrawn as gameable/unsealed (review R-L1-1..3) before any sealed result was read; replacement criteria registered with L1-A2"
+    },
+    {
+     "at": "2026-12-06T05:57:53+00:00",
+     "criteria": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
+     "note": "registered with L1-A2-ppo_rnn-viability-rescore-v1 before sealing/scoring; protocol sha256 128264aede8c56a22d0f1e86c16189029bd2ed6232a7a524693126ff560b723b"
     }
    ],
    "evidence": [],

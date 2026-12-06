@@ -1,11 +1,11 @@
 {
  "schema": "crucible6.status/1",
  "workstream": "CD",
- "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests",
+ "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests; v1 and v2 worlds",
  "branch": "c6/cd",
- "updated": "2026-12-06 (after contract v1.1)",
- "code_commit": "b1951b905",
- "contract_version": "INTERFACE_CONTRACTS v1.1 (D6-11, merged from feat/crucible-6-universe 64942bd07)",
+ "updated": "2026-12-06 (schema patch applied under the lead's one-time grant; env.observe v2; canon v2)",
+ "code_commit": "d365e66a7",
+ "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with rulings L1-L16 (v2 worlds)",
  "implemented": {
   "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
   "chemistry": "hidden atom energies [1, atom_energy_max] and masses [1, 10]; n_species distinct nonzero compositions (size uniform in [1, max_atoms_per_species], atoms uniform, duplicates redrawn); mu = comp.atom_e + bond, common shift so min mu = 1 when needed; mass = comp.atom_m; cond [0,4]; mobility from {0,0,1,2}; candidate reactions = EVERY ordered pair of species multisets (side size 1..2, coeff <= max_coeff) with equal atom totals and reactants != products, enumerated deterministically (brute-force-verified in tests), n_reactions drawn without replacement; activation [0, activation_max]; catalyst with p_catalysed among species not in the reaction; rx_delta_e = mu.reactants - mu.products. No template list of reaction kinds.",
@@ -21,19 +21,44 @@
   "entry points": "python -m crucible6.gen.report (admission/topology/E6 numbers), python -m crucible6.ref.bench (speed)"
  },
  "tests": {
-  "at_commit": "b1951b905",
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/",
-  "result": "72 passed (69 CD tests + 3 lead contract tests), ~50 s whole suite",
+  "at_commit": "d365e66a7",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_gen_*.py tests/test_ref_*.py",
+  "result": "all gen/ref files plus test_env_observe_v2.py (11) and test_kernel_canon_v2.py (4) pass; see full_suite",
   "per_file": {
-   "test_gen_world.py": "18 passed, 4 s",
-   "test_gen_structure.py": "4 passed, 16 s",
-   "test_gen_admission.py": "12 passed, 16 s",
-   "test_ref_actions.py": "25 passed, 1.4 s (incl. test_denergy_at_death_is_minus_start_of_tick_energy)",
-   "test_ref_processes.py": "7 passed, 1.3 s",
-   "test_ref_conservation.py": "2 passed, 10 s",
-   "test_ref_property.py": "1 passed (150 hypothesis examples; also checks the v1.1 denergy rule), 3-5 s"
+   "test_gen_world.py": 18,
+   "test_gen_structure.py": 4,
+   "test_gen_admission.py": 12,
+   "test_gen_v2.py": 11,
+   "test_ref_actions.py": 25,
+   "test_ref_processes.py": 7,
+   "test_ref_conservation.py": 2,
+   "test_ref_property.py": 1,
+   "test_ref_v2_actions.py": 34,
+   "test_ref_v2_excitation.py": 10,
+   "test_ref_v2_integrity.py": 6,
+   "test_ref_v2_conservation.py": 5,
+   "test_ref_v2_trackd.py": 9,
+   "test_ref_v2_vm.py": 8
   },
-  "conservation_run": "12 generated worlds (6 default 32x32x4, 6 dense 12x12x8 with solid_mass 60, K=8, p_catalysed 0.6) x 500 ticks of random actions, invariants exact after every tick; coverage: 72 deaths, 3981 ticks with heavy solid cells, 294 MOVE attempts into heavy cells, 38402 catalysed + 85629 endothermic spontaneous firings, 149 catalysed + 184 endothermic agent-catalysed firings, 3 simultaneous MOVE conflicts, 2631 source emissions"
+  "full_suite": "whole crucible6/tests at d365e66a7: 317 passed, 7 skipped, 8 xfailed, 0 failed (673 s on cores 80-95 under host load), incl. jaxb v1 equivalence, kernel replay/canon, env and evalx",
+  "v1_regression": "all v1 gen/ref tests unchanged and green; refactored step_v1 compared bit for bit with the previous step over 2,400 ticks",
+  "v2_conservation_run": "11 generated v2 worlds (5 default 32x32x4, 6 dense 12x12x6) x 500 ticks, construction-biased random actions, stocked carries; invariants exact every tick; coverage: 85 ATTACH, 10 DETACH, 63 PUSH (7 multi-cell), 342 ACTIVATE, 149 MARK, 11 REACT, 393 firings, integrity-broken bond units, 56 deaths, ex-sensitive reaction firings",
+  "trackd_reproduction": "prototype numbers reproduced exactly on ref with the rulings: build 743 ticks / 743 actions / 138 bond units / 74 cells; wire 1 cell per tick, single unidirectional pulse; AND/OR/A-AND-NOT-B truth tables correct; latch works for ex_refractory 1 and 2 (7 output pulses after each SET, 0 after RESET, reset kills the ring at all 8 phases), fails for 3; machine: 250 construction ticks, pile push ok (work 19), push into obstacle fails, 9-cell push fails, 12 conversions in 70 open-loop ticks vs 0 idle (chamber heat 84 < 100), 0 after unbonding wire+chamber, 12 with an inert placebo unbonded; 0 invariant failures",
+  "v1_tests_detail": {
+   "at_commit": "b1951b905",
+   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/",
+   "result": "72 passed (69 CD tests + 3 lead contract tests), ~50 s whole suite",
+   "per_file": {
+    "test_gen_world.py": "18 passed, 4 s",
+    "test_gen_structure.py": "4 passed, 16 s",
+    "test_gen_admission.py": "12 passed, 16 s",
+    "test_ref_actions.py": "25 passed, 1.4 s (incl. test_denergy_at_death_is_minus_start_of_tick_energy)",
+    "test_ref_processes.py": "7 passed, 1.3 s",
+    "test_ref_conservation.py": "2 passed, 10 s",
+    "test_ref_property.py": "1 passed (150 hypothesis examples; also checks the v1.1 denergy rule), 3-5 s"
+   },
+   "conservation_run": "12 generated worlds (6 default 32x32x4, 6 dense 12x12x8 with solid_mass 60, K=8, p_catalysed 0.6) x 500 ticks of random actions, invariants exact after every tick; coverage: 72 deaths, 3981 ticks with heavy solid cells, 294 MOVE attempts into heavy cells, 38402 catalysed + 85629 endothermic spontaneous firings, 149 catalysed + 184 endothermic agent-catalysed firings, 3 simultaneous MOVE conflicts, 2631 source emissions"
+  }
  },
  "measurements": {
   "admission_rate_default": {
@@ -102,6 +127,32 @@
    "host": "1 pinned core (taskset -c 40), Intel Xeon Gold 6330 @ 2.0 GHz, numpy 2.5.4, Python 3.12",
    "unpinned_on_24-111": "~770-810 ticks/s",
    "admission_cost": "~2.4 s per world (2,000 ticks + per-tick invariants)"
+  },
+  "admission_rate_default_v2": {
+   "seeds": "0..199",
+   "admitted": 145,
+   "rate": 0.725,
+   "rejected_first_reason": {
+    "nondegenerate (v1 check)": 28,
+    "no_reactions": 7,
+    "m2_wire_constructible": 9,
+    "m3_ex_chem_reaction": 7,
+    "m1_bondable": 4
+   },
+   "median_fraction_no_agent_ticks_with_firing": 0.0,
+   "worlds_with_inhibitory_excitable_composition": 160,
+   "command": "python -m crucible6.gen.report --v2 --seeds 200 --procs 15"
+  },
+  "ref_speed_v2": {
+   "note": "measured under heavy host load (load average ~90-100 on 112 cores); relative numbers only",
+   "same_run_core_80_ticks_per_s": {
+    "v1_step": 250,
+    "v1_with_invariants": 220,
+    "v2_step": 174,
+    "v2_with_invariants": 134
+   },
+   "v1_refactor_cost": "none: old vs new step_v1 alternated on one core: 558/597, 542/627, 541/533 ticks/s",
+   "admission_cost_v2": "~6-7 s per world on a lightly loaded core (2,000 ticks + per-tick invariants)"
   }
  },
  "contract_issues": [
@@ -203,15 +254,153 @@
   }
  ],
  "known_limitations": [
+  "VM is reference-only (contract allows); jaxb support is not provided.",
+  "Condition-expression language (L15) is a hook only; D2 supplies law.eval_np and the params layout (amendment v2.1).",
+  "species_excitability draw rule and the ex_threshold_base rename are CD readings pending the lead (V2-1).",
+  "Contract v2 artifact tracker / removal probe (section 6) are kernel/evaluator-side and not in CD's scope; ref.trackd.unbond is a diagnostic helper for the Track D tests only.",
+  "v2 admission runs 2,000 ticks with per-tick invariants: ~6-7 s per world on the reference backend.",
+  "Speed numbers in this file were measured on a heavily loaded host (load average ~90-100) and are only comparable within one run.",
   "Admission (d)/(e) does not verify that the target reaction is the FIRST applicable one when an agent carries exactly its reactants (an earlier reaction in index order could pre-empt it).",
   "OOD budget (NA5 M5 K10) yields few atom-conserving coincidences: 18% of worlds have no candidate reactions and would be rejected by admission; E6 numbers above are over all 200 / the 158 with reactions.",
-  "Topology counts saturate at 200 distinct for K >= 8 with 200 seeds (every world distinct); growth beyond that needs more seeds or a finer statistic.",
-  "Reference speed is ~1.4k ticks/s per core; admission costs ~2.4 s per world, so the 200-seed admission rate is measured by `python -m crucible6.gen.report` (parallel) rather than inside pytest (tests use 8 seeds).",
-  "Not yet run against jaxb (c6/m) or the kernel store (c6/b)."
+  "Topology counts saturate at 200 distinct for K >= 8 with 200 seeds (every world distinct); growth beyond that needs more seeds or a finer statistic."
  ],
  "reproduce": {
   "tests": "see tests.command",
   "report": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m crucible6.gen.report --seeds 200 --procs 20",
-  "speed": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 40 /workspace/venvs/crucible/bin/python -m crucible6.ref.bench --ticks 3000"
+  "speed": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 40 /workspace/venvs/crucible/bin/python -m crucible6.ref.bench --ticks 3000",
+  "v2_report": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 81-95 /workspace/venvs/crucible/bin/python -m crucible6.gen.report --v2 --seeds 200 --procs 15",
+  "trackd": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_ref_v2_trackd.py"
+ },
+ "implemented_v2": {
+  "staging of lead-owned contract code": "gen/schema2.py: M2Config (section 2 + rulings), WorldConfigV2 (WorldConfig + m2; JSON omits m2 when None so v1 hashes are unchanged; v2 hash prefix crucible6/world/v2/), m2_of, v2 state/param/event fields, action ids/decode/costs, action_factors (L13), HIDDEN_PARAMS_V2. gen and ref read v2 schema only through these functions; see schema_patch_proposal",
+  "ref.step dispatch": "v1 worlds (m2 None) run step_v1, bit-identical to the previous ref.step (2,400 ticks compared field by field before/after the refactor; jaxb equivalence suite still green); v2 worlds run ref.step2.step_v2",
+  "ref.step2 (v2 3.4)": "basal; actions in agent order (v1 actions unchanged except REACT = most specific applicable reaction (L14)); ATTACH(rel) (3.5.1), DETACH(rel) returning bond energy to the agent with cap (L2), PUSH bounded rigid motion with flood, all 3.5.3 conditions, agent-on-component fails (L3), translation of matter/bonds/excitation/marks/origin, ACTIVATE (spark + stim), MARK (needs matter, 0 erases), EXEC (VM); disabled layers charged and fail (L12); excitation update with bond weights, contact conduction (L1), per-cell thresholds (L6), firing cost 1 radiated (L5), inhibition re-arms refractoriness (L7), spontaneous firing at ex_fire_heat; excitation-coupled activation (3.7); L15 condition hook; v1 diffusion; sealed mobile matter (deg = 0 edges); structural integrity (dissolution, melting, marks/excitation cleared on empty cells); radiation; v2 events (act_front, act_dir, origin, ex_fired, bond_units_made, bond_units_broken, push_mass, vm_steps, vm_status)",
+  "ref.conditions (L15 hook)": "cell reactions call cell_condition(params, r, ctx); no params['rx_cond'] or an all-no-op program -> true everywhere; otherwise crucible6.law.eval_np(program_row, ctx) (lazy import; replaceable with set_evaluator). ctx = heat, excite, matter, terrain, bond_count, bond_deg of the current working state. D2 owns the language/bytecode; nothing of it is built here",
+  "ref.vm (section 7, L11)": "metered VM, reference only: strip of marked bonded cells, 17 opcodes (NOP..EXC), stack, CALL across an unbonded gap with depth cap, fuel metering (heat at the head), step cap, port RD/WR/SNS/EXC, material bootstrap; statuses halt/end/fuel/limit/error",
+  "ref.invariants (3.9)": "E_v2 = E_v1 + bond_energy*sum(bond) + ex_energy*count(excited); plus bond range, no border bonds, every bond valid (holds + affinity), -refractory <= excite <= 1 and 0 on empty/ROCK, marks only on matter and in [0, n_marks]",
+  "ref.trackd": "Track D scripted builders (elementary actions only) on ref.step: proto_world laws, circuits (wire, AND, OR, A-AND-NOT-B, latch) and the wire+chamber machine with pushes; World.log keeps per-tick action vectors so jaxb can replay the same episodes (3.11)",
+  "gen v2": "generate appends the v2 hidden params from new phases 14-17 (every v1 param identical to the v1 world of the same seed; fixed draw counts per species/reaction so toggles never shift other laws); initial_state appends zero bond/excite/mark; admit adds (m1) bondable, (m2) wire constructible, (m3) ex-sensitive obtainable reaction for enabled toggles, (m4) via the E_v2 stability run; reports firing fraction and inhibitory-excitable existence; public_params drops the v2 hidden params",
+  "gen.handmade v2": "tiny_config(m2=...), tiny_params(v2={...}) with prototype-law defaults, tiny_state(bond/excite/mark), set_bond"
+ },
+ "contract_issues_v2": [
+  {
+   "id": "V2-1",
+   "severity": "high",
+   "section": "L6 vs draft 3.2/3.6",
+   "issue": "L6 introduces species_excitability and ex_threshold_base but does not say whether they replace species_excit / ex_threshold or how species_excitability is drawn.",
+   "reading_taken": "species_excitability is a NEW signed per-species param (drawn 0 w.p. 1-p_excitability, else uniform in excitability_range = (-1, 1); p_excitability = 0.5); the drafted constant ex_threshold is replaced by the param ex_threshold_base (range (2, 3)) and th(c) = max(1, ex_threshold_base - sum_k species_excitability[k]*min(matter[c,k],3)) is used wherever the draft compares input with ex_threshold; excitable(c) keeps species_excit and ex_min. Lead to confirm names, draw rule and range."
+  },
+  {
+   "id": "V2-2",
+   "severity": "medium",
+   "section": "section 0 reduction property vs L14",
+   "issue": "L14 makes agent REACT pick the most specific reaction in every v2 world, so 'a v2 world with every toggle off reproduces every v1 state field bit for bit given only v1 action ids' is false whenever two reactions are applicable to a carry.",
+   "reading_taken": "kept L14 in all v2 worlds; the reduction suite checks exact equality (a) without REACT and (b) with REACT against the v1 transition with the L14 choice substituted. Suggest the contract text states 'up to the REACT choice (L14)'."
+  },
+  {
+   "id": "V2-3",
+   "severity": "low",
+   "section": "L1",
+   "issue": "'when both cells' conductor content exceeds a hidden per-world contact threshold' vs the draft's ecv >= econd_min; contact over bonded edges unspecified.",
+   "reading_taken": "ecv(c) >= econd_min and ecv(n) >= econd_min (draft comparison), weight 1, only across unbonded edges (a bonded edge uses its strength only)."
+  },
+  {
+   "id": "V2-4",
+   "severity": "low",
+   "section": "L5",
+   "issue": "where the 1 radiated energy unit per firing is reported.",
+   "reading_taken": "fire requires heat >= ex_energy + 1; heat -= ex_energy + 1; ledger_energy_out += 1 per firing; events['energy_out'] = radiation + firings (ex_fired counts them)."
+  },
+  {
+   "id": "V2-5",
+   "severity": "low",
+   "section": "3.10 events",
+   "issue": "bond_units_made/broken scope; vm_* presence; act_front for failed or uncharged actions.",
+   "reading_taken": "bond_units_made = ATTACH successes; bond_units_broken = integrity releases only (DETACH not counted); vm_steps/vm_status are always present in v2 events (zeros when vm off, fixed shapes); act_front/act_dir are set for every alive agent at its action time (any action, charged or not), -1 for dead agents."
+  },
+  {
+   "id": "V2-6",
+   "severity": "low",
+   "section": "2/3.4 toggles",
+   "issue": "behaviour of state of a disabled layer.",
+   "reading_taken": "excitation off: cell_excite is not updated (frozen) and ACTIVATE fails; ex_chem off: plain activation; integrity and sealing always run in v2 worlds (no-ops without bonds/marks/excitation); species_econd = 0 when contact_conduction is off but its draws are still consumed (toggle-stable params); rx_ex_drop drawn whatever ex_chem."
+  },
+  {
+   "id": "V2-7",
+   "severity": "low",
+   "section": "4 (m2)",
+   "issue": "'excitable and bondable to a copy of itself' ignores inhibition and contact conduction.",
+   "reading_taken": "a wire composition must be excitable and NOT inhibitory (an inhibitory cell sends negative input), and either bondable to itself (2*aff >= bond_threshold) with th <= bond_max (bonds on) or contact-conductive (ecv >= econd_min) with th <= 1 (contact on)."
+  },
+  {
+   "id": "V2-8",
+   "severity": "low",
+   "section": "3.5.3 PUSH",
+   "issue": "a non-holding target cell can carry a stale mark (matter grasped earlier in the same tick).",
+   "reading_taken": "target conditions as drafted (no matter, deg 0, excite 0, no agent); such a stale mark is overwritten by the pushed content (no energy involved)."
+  },
+  {
+   "id": "V2-9",
+   "severity": "low",
+   "section": "7 VM",
+   "issue": "several VM details unspecified.",
+   "reading_taken": "ok iff stopped by HALT or by running off the strip after >= 1 instruction; binary ops pop b then a and push a op b; JZ pops v and jumps iff v == 0; jump target = pc of the jump + offset; non-taken JZ continues at pc + 2; WR on a cell without matter is a no-op; HALT inside CALL halts the machine; EXC that cannot deliver (port ROCK, energy < spark) is an error; material bootstrap applies to the main head cell only; opcodes > 16 act as NOP. With the default n_marks = 4 only opcodes 0-4 are expressible (the draft says VM worlds need n_marks >= 16; M2Config does not enforce it)."
+  },
+  {
+   "id": "V2-10",
+   "severity": "info",
+   "section": "L15",
+   "issue": "condition hook interface pending D2's amendment v2.1.",
+   "reading_taken": "params key 'rx_cond' (int32 [R, Lc] postfix bytecode, opcode 0 = no-op padding) and ctx keys heat/excite/matter/terrain/bond_count/bond_deg are placeholders for D2 to confirm or rename; the condition is evaluated per reaction on the current working state (after earlier reactions of the same cell this tick), only where the reaction would otherwise fire."
+  },
+  {
+   "id": "V2-11",
+   "severity": "info",
+   "section": "schema ownership",
+   "issue": "v2 config/schema additions are lead-owned and not yet in config.py/schema.py; until applied, kernel.canon and env.observe see only v1 fields of a v2 state.",
+   "reading_taken": "staged in gen/schema2.py; exact patch in schema_patch_proposal."
+  },
+  {
+   "id": "V2-12",
+   "severity": "medium",
+   "section": "kernel store / env pool (not CD code)",
+   "issue": "kernel.store.config_from_json and env.pool._cfg_from_json rebuild WorldConfig field by field, so a v2 config comes back with m2 as a plain dict (v2 runs cannot be reloaded from a RunStore or a world pool). Verified: config_from_json(v2.to_json()).m2 is a dict.",
+   "reading_taken": "not fixed (WS-B / WS-EL files, outside the grant). One-line fix for both: use WorldConfig.from_json(text) (which rebuilds M2Config) and keep the existing round-trip check."
+  },
+  {
+   "id": "V2-13",
+   "severity": "low",
+   "section": "kernel canon / store manifests",
+   "issue": "store manifests write config.SCHEMA_VERSION (1) as schema_version even for v2 runs, and events blobs use the generic version-1 header.",
+   "reading_taken": "left to WS-B: state and params blobs of v2 worlds carry header version 2; events and manifests are unchanged."
+  }
+ ],
+ "schema_patch_proposal": {
+  "source_of_truth": "crucible6/src/crucible6/gen/schema2.py (copy verbatim; then make gen/ref import from config/schema and delete the staging module)",
+  "config.py": [
+   "add frozen dataclass M2Config with fields (defaults): bonds True, push True, excitation True, ex_chem True, marks True, contact_conduction True (L1), vm False, bond_max 4, bond_energy 4, push_max_cells 8, push_force 800, push_mass_shift 5, n_marks 4, spark_energy 4, act_stim 8, attach_cost 1, detach_cost 1, push_cost 1, activate_cost 1, mark_cost 1, exec_cost 1, bond_aff_max 3, p_bondable 0.5, p_excitable 0.5, p_inhibitor 0.34, p_econd 0.25, p_ex_sensitive 0.5, p_excitability 0.5 (L6), excitability_range (-1, 1) (L6), bond_threshold_range (2, 6), bond_melt_range (192, 384), ex_min_range (2, 6), ih_min_range (2, 6), econd_min_range (2, 6), ex_threshold_base_range (2, 3) (L6; was ex_threshold_range), ex_refractory_range (1, 3), ex_energy_range (1, 4), ex_fire_heat_range (128, 320), vm_max_len 32, vm_stack 8, vm_max_steps 64, vm_instr_cost 1, vm_call_depth 2, vm_bootstrap 'genesis'",
+   "WorldConfig gets a last field m2: M2Config | None = None; to_json omits m2 when None; spec_hash uses prefix crucible6/world/v1/ when m2 is None and crucible6/world/v2/ otherwise; from_json rebuilds M2Config (lists -> tuples)"
+  ],
+  "schema.py": [
+   "state_fields(cfg): when cfg.m2, append ('cell_bond','int32',(H,W,2)), ('cell_excite','int32',(H,W)), ('cell_mark','int32',(H,W))",
+   "param_fields(cfg, R, S): when cfg.m2, append int32 [K]: species_bond_aff, species_excit, species_inhib, species_econd, species_excitability; int32 [R]: rx_ex_drop; int32 (): bond_threshold, bond_melt_heat, ex_min, ih_min, ex_threshold_base, ex_refractory, ex_energy, ex_fire_heat, econd_min, vm_material",
+   "HIDDEN_PARAMS: add the 16 v2 param names above",
+   "actions (b = v1 n_actions): a_attach(cfg, rel) = b + rel; a_detach(cfg, rel) = b + 3 + rel; a_push = b + 6; a_activate = b + 7; a_mark(cfg, v) = b + 8 + v (v in [0, n_marks]); a_exec = b + 9 + n_marks; n_actions = b + 10 + n_marks for v2 worlds; action_cost: attach/detach/push/activate/mark/exec costs from M2Config",
+   "ACTION_TYPES = (WAIT, MOVE, TURN_L, TURN_R, GRASP, RELEASE, REACT, APPLY_HEAT, EMIT, ATTACH, DETACH, PUSH, ACTIVATE, MARK, EXEC); action_factors(cfg) -> [(type, argument)] per id (L13)",
+   "event_fields(cfg, R): v1 events then act_front int32 (A,2), act_dir int32 (A,), origin int32 (H,W), ex_fired int32 (), bond_units_made int32 (), bond_units_broken int32 (), push_mass int32 (A,), vm_steps int32 (A,), vm_status int32 (A,) (VM_STATUS none 0, halt 1, end 2, fuel 3, limit 4, error 5)",
+   "SCHEMA_VERSION 2 for v2 worlds' canonical serialisation (kernel.canon)"
+  ],
+  "observation channels (EL)": "contract v2 section 5 channels are EL's; they need cell_bond/cell_excite/cell_mark only"
+ },
+ "schema_patch_applied": {
+  "grant": "lead one-time scoped grant (coordinator message after the v2 merge): config.py, schema.py, env.observe, kernel.canon hashing of v2 states",
+  "commit": "d365e66a7",
+  "config.py": "M2Config (as proposed, plus from_dict and all_off), WorldConfig.m2 = None (last field), schema_version property and config.schema_version(cfg), SCHEMA_VERSION_V2 = 2; to_json omits m2 when None (v1 JSON/spec hashes unchanged), spec_hash prefix v1/v2, from_json rebuilds M2Config",
+  "schema.py": "v2 state fields (cell_bond, cell_excite, cell_mark), v2 params (V2_SPECIES_PARAMS, rx_ex_drop, V2_SCALAR_PARAMS), HIDDEN_PARAMS += V2_PARAMS + LAYOUT_PARAMS (rx_valid, src_valid; D6-14), v1_n_actions, a_attach/a_detach/a_push/a_activate/a_mark/a_exec (ValueError in v1 worlds), v2-aware n_actions / action_cost / decode_action, ACTION_TYPES, action_factors (L13), event_fields, EX_FIRE_COST, VM_STATUS, v2 obs_grid_channels (bond_fwd, bond_right, excited, refractory, mark_1..M)",
+  "gen/schema2.py": "thin DEPRECATED re-export shim (WorldConfigV2 = WorldConfig, decode = schema.decode_action, HIDDEN_PARAMS_V2 = schema.HIDDEN_PARAMS, v2_config, m2_of) for branches that still import it",
+  "gen/ref": "import from config/schema only (cfg.m2 directly)",
+  "env/observe.py": "v2 channels appended per contract v2 section 5; reads only cell_bond/cell_excite/cell_mark and cfg.m2 (bond_max, n_marks); v1 worlds unchanged",
+  "kernel/canon.py": "state/params serialisation and hashes of a world use header version config.schema_version(cfg) (1 for v1, 2 for v2; contract v2 section 0); world-specific deserialisers require that exact version; the generic deserialize still accepts only version 1 (SUPPORTED_SCHEMA_VERSIONS unchanged, so test_kernel_canon's refusal of version 2 holds); WORLD_SCHEMA_VERSIONS = (1, 2). v2 states are hashed over every v2 field because canon reads schema.state_fields",
+  "v1_bit_identity": "v1 config JSON/spec hashes, schema fields, action costs, observation channels: identical to base 8638aeefe (sha256 over the outputs of 3 configs); v1 observations, state hashes, serialised states and params over 240 ticks of 6 generated worlds: identical to the base commit"
  }
 }

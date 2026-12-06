@@ -3,7 +3,7 @@
 Format "C6S1" (all header integers little-endian):
 
     b"C6S1"                     magic
-    u32  schema_version         crucible6.config.SCHEMA_VERSION of the writer
+    u32  schema_version         1 for v1 worlds, 2 for v2 worlds (crucible6.config.schema_version(cfg))
     u32  n_fields
     per field, in schema order:
       u16 len(name)  name (ascii)
@@ -14,6 +14,8 @@ Format "C6S1" (all header integers little-endian):
 The byte string is a pure function of (schema version, field names/dtypes/shapes in schema order, values): no
 pickle, no timestamps, no host-dependent padding. ``state_hash`` is the sha256 hex of ``serialize(state,
 schema.state_fields(cfg))`` and is identical across processes, machines and backends for equal integer states.
+v2 worlds (cfg.m2 set) serialise every v2 field (schema.state_fields appends them) under header version 2
+(INTERFACE_CONTRACTS_v2 section 0); v1 bytes and hashes are unchanged.
 Deserialisation refuses unknown schema versions, unknown dtypes, truncated or trailing bytes, and (when a schema
 is given) any field name/dtype/shape mismatch.
 """
@@ -26,11 +28,12 @@ from typing import Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
 
-from ..config import SCHEMA_VERSION, WorldConfig
+from ..config import SCHEMA_VERSION, SCHEMA_VERSION_V2, WorldConfig, schema_version
 from .. import schema as _schema
 
 MAGIC = b"C6S1"
-SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION,)
+SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION,)          # what a generic (world-less) deserialize accepts
+WORLD_SCHEMA_VERSIONS = (SCHEMA_VERSION, SCHEMA_VERSION_V2)   # per-world headers (config.schema_version(cfg))
 ALLOWED_DTYPES = ("bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
                   "float32", "float64")
 _MAX_NDIM = 32
@@ -89,7 +92,7 @@ def _le_bytes(arr: np.ndarray, want: np.dtype):
 
 
 @functools.lru_cache(maxsize=256)
-def _compile(schema: tuple) -> tuple:
+def _compile(schema: tuple, version: int = SCHEMA_VERSION) -> tuple:
     """Per-schema constants: the file header and, per field, (name, dtype name, shape, numpy dtype, header)."""
     _check_schema(schema)
     out = []
@@ -101,7 +104,9 @@ def _compile(schema: tuple) -> tuple:
         head += struct.pack("<Q", int(np.prod(shape, dtype=np.int64)) * want.itemsize)
         out.append((name, dtype, shape, want, head))
     names = frozenset(n for n, _, _ in schema)
-    return MAGIC + struct.pack("<II", SCHEMA_VERSION, len(schema)), tuple(out), names
+    if version not in WORLD_SCHEMA_VERSIONS:
+        raise CanonError(f"unsupported schema version {version}")
+    return MAGIC + struct.pack("<II", version, len(schema)), tuple(out), names
 
 
 def _freeze(schema: Schema) -> tuple:
@@ -114,9 +119,9 @@ def _freeze(schema: Schema) -> tuple:
     return tuple((n, d, tuple(int(x) for x in s)) for n, d, s in schema)
 
 
-def iter_pieces(fields: Mapping[str, object], schema: Schema) -> Iterator[bytes]:
+def iter_pieces(fields: Mapping[str, object], schema: Schema, version: int = SCHEMA_VERSION) -> Iterator[bytes]:
     """The serialisation as a sequence of buffers (``b"".join`` of them is ``serialize``)."""
-    header, comp, names = _compile(_freeze(schema))
+    header, comp, names = _compile(_freeze(schema), version)
     if len(fields) != len(names) or not names.issuperset(fields):
         extra = set(fields) - names
         missing = [c[0] for c in comp if c[0] not in fields]
@@ -131,29 +136,33 @@ def iter_pieces(fields: Mapping[str, object], schema: Schema) -> Iterator[bytes]
     return iter(pieces)
 
 
-def serialize(fields: Mapping[str, object], schema: Schema) -> bytes:
-    return b"".join(iter_pieces(fields, schema))
+def serialize(fields: Mapping[str, object], schema: Schema, version: int = SCHEMA_VERSION) -> bytes:
+    return b"".join(iter_pieces(fields, schema, version))
 
 
-def digest(fields: Mapping[str, object], schema: Schema) -> str:
-    """sha256 hex of ``serialize(fields, schema)``."""
-    return hashlib.sha256(b"".join(iter_pieces(fields, schema))).hexdigest()
+def digest(fields: Mapping[str, object], schema: Schema, version: int = SCHEMA_VERSION) -> str:
+    """sha256 hex of ``serialize(fields, schema, version)``."""
+    return hashlib.sha256(b"".join(iter_pieces(fields, schema, version))).hexdigest()
 
 
-def digest_bytes(fields: Mapping[str, object], schema: Schema) -> bytes:
-    return hashlib.sha256(b"".join(iter_pieces(fields, schema))).digest()
+def digest_bytes(fields: Mapping[str, object], schema: Schema, version: int = SCHEMA_VERSION) -> bytes:
+    return hashlib.sha256(b"".join(iter_pieces(fields, schema, version))).digest()
 
 
-def deserialize(blob: bytes, schema: Schema | None = None) -> dict[str, np.ndarray]:
+def deserialize(blob: bytes, schema: Schema | None = None, version: int | None = None) -> dict[str, np.ndarray]:
     """Parse a C6S1 byte string into a dict of fresh, writable, native-endian arrays (in serialised order).
 
-    With ``schema``, the blob must contain exactly the schema's fields, in order, with equal dtypes and shapes."""
+    With ``schema``, the blob must contain exactly the schema's fields, in order, with equal dtypes and shapes.
+    With ``version`` (the world-specific helpers pass ``schema_version(cfg)``), the header must carry exactly that
+    version; without it only SUPPORTED_SCHEMA_VERSIONS are accepted."""
     mv = memoryview(blob)
     if len(mv) < 12 or bytes(mv[:4]) != MAGIC:
         raise CanonError("not a C6S1 blob (bad magic)")
-    version, n_fields = struct.unpack_from("<II", mv, 4)
-    if version not in SUPPORTED_SCHEMA_VERSIONS:
+    expected, (version, n_fields) = version, struct.unpack_from("<II", mv, 4)
+    if expected is None and version not in SUPPORTED_SCHEMA_VERSIONS:
         raise CanonError(f"unsupported schema version {version} (supported: {SUPPORTED_SCHEMA_VERSIONS})")
+    if expected is not None and version != expected:
+        raise CanonError(f"schema version {version} != expected {expected} for this world")
     if schema is not None:
         schema = [(n, d, tuple(s)) for n, d, s in schema]
         _check_schema(schema)
@@ -233,37 +242,37 @@ def params_schema(cfg: WorldConfig, params: Mapping[str, object] | None = None, 
 
 
 def serialize_state(state: Mapping[str, object], cfg: WorldConfig) -> bytes:
-    return serialize(state, state_schema(cfg))
+    return serialize(state, state_schema(cfg), schema_version(cfg))
 
 
 def deserialize_state(blob: bytes, cfg: WorldConfig) -> dict[str, np.ndarray]:
-    return deserialize(blob, state_schema(cfg))
+    return deserialize(blob, state_schema(cfg), schema_version(cfg))
 
 
 def serialize_params(params: Mapping[str, object], cfg: WorldConfig) -> bytes:
-    return serialize(params, params_schema(cfg, params))
+    return serialize(params, params_schema(cfg, params), schema_version(cfg))
 
 
 def deserialize_params(blob: bytes, cfg: WorldConfig) -> dict[str, np.ndarray]:
     """Params blobs carry R and S in their shapes; read them from the blob, then check against the schema."""
-    raw = deserialize(blob)
+    raw = deserialize(blob, version=schema_version(cfg))
     if "rx_reactants" not in raw or "src_species" not in raw:
         raise CanonError("params blob lacks rx_reactants/src_species")
-    return deserialize(blob, params_schema(cfg, raw))
+    return deserialize(blob, params_schema(cfg, raw), schema_version(cfg))
 
 
 def state_hash(state: Mapping[str, object], cfg: WorldConfig) -> str:
-    """sha256 hex of serialize(state, schema.state_fields(cfg))."""
-    return digest(state, state_schema(cfg))
+    """sha256 hex of serialize(state, schema.state_fields(cfg)) (header version = schema_version(cfg))."""
+    return digest(state, state_schema(cfg), schema_version(cfg))
 
 
 def state_digest(state: Mapping[str, object], cfg: WorldConfig) -> bytes:
     """The raw 32-byte form of ``state_hash`` (what trace level 3 stores per tick)."""
-    return digest_bytes(state, state_schema(cfg))
+    return digest_bytes(state, state_schema(cfg), schema_version(cfg))
 
 
 def params_hash(params: Mapping[str, object], cfg: WorldConfig) -> str:
-    return digest(params, params_schema(cfg, params))
+    return digest(params, params_schema(cfg, params), schema_version(cfg))
 
 
 def layout(schema: Iterable[tuple[str, str, tuple]]) -> list[list]:
@@ -271,6 +280,6 @@ def layout(schema: Iterable[tuple[str, str, tuple]]) -> list[list]:
     return [[n, d, list(s)] for n, d, s in schema]
 
 
-__all__ = ["MAGIC", "SUPPORTED_SCHEMA_VERSIONS", "CanonError", "serialize", "deserialize", "digest",
+__all__ = ["MAGIC", "SUPPORTED_SCHEMA_VERSIONS", "WORLD_SCHEMA_VERSIONS", "CanonError", "serialize", "deserialize", "digest",
            "state_hash", "state_digest", "params_hash", "state_schema", "params_schema", "serialize_state",
            "deserialize_state", "serialize_params", "deserialize_params", "header_version", "layout"]

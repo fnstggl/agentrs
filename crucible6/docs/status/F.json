@@ -1,0 +1,354 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "F",
+ "scope": "evaluator-side artifact system for M2: artifact identity/lineage tracker, counterfactual removal probe (E5), dependency depth and reuse, Track D construction controllers and the E3/E4/E5 evidence procedure",
+ "branch": "c6/f",
+ "worktree": "/workspace/agentrs-wt-c6-f",
+ "updated": "2026-12-06",
+ "status": "E5_V3_PROPOSED_PENDING_REGISTRATION (E3/E4 confirmed with scope limits; E5/v1 rejected as recorded; E5/v2 FAILED, valid run)",
+ "code_commit": "the c6/f commit that adds this version of F.json (git log -1 -- crucible6/docs/status/F.json); code measured = that commit",
+ "merged_dependencies": [
+  "feat/crucible-6-universe @ 8638aeefe (contract v2 adopted, rulings L1-L15)",
+  "c6/cd @ 3a0ac4748 (ref v2 transition, staged gen.schema2 M2Config/WorldConfigV2/action_factors, v2 generator + admission, VM, CD status)"
+ ],
+ "contract": "INTERFACE_CONTRACTS_v2 section 6 (6.1-6.6) + 8, rulings L4 (ids evaluator-side) and L10 (O1-O3, open loop, unbond, null + placebo controls, horizon fixed in the registry)",
+ "track_d_disclaimer": "Track D (scripted, privileged) output shows that the world PERMITS construction of functional artifacts from elementary interactions. It is never evidence that a learner invents, discovers or reuses anything (MASTER_SPEC Parts 16, 18, 25).",
+ "implemented": {
+  "crucible6/src/crucible6/artifacts/spec.py": "ArtifactSpec.from_config(WorldConfig | WorldConfigV2 | prototype Cfg): grid/population sizes, contract v2 3.3 action-id layout and decode (checked equal to gen.schema2.action_factors for v1, v2 n_marks 4 and 16), edge_target of ATTACH/DETACH",
+  "crucible6/src/crucible6/artifacts/labelling.py": "6.1 support (deg > 0 or mark > 0) and 6.2 canonical labels (min linear index; min-propagation + pointer jumping; cap H*W; converged flag), plus an independent BFS reference",
+  "crucible6/src/crucible6/artifacts/tracker.py": "6.3 Tracker.init/step pure function (TrackerState art/part/next_id/tick/lineage, copy-on-write): origin-map advection, heir by majority (ties smallest label), merge keeps the older id, split keeps the id on the larger part, dissolve, part provenance, modify/use attribution from ok/act_front/act_dir, records (tick, kind, id, parents, absorbed, agents, size, bond_units, composition, marks, bbox, shape_hash), summary, footprint (incl. sub-artifact subtree), root_of, canonical to_bytes/from_bytes (exact resume), track_sequence",
+  "crucible6/src/crucible6/artifacts/probe.py": "6.4 removal(unbond | excise | relocate) with explicit probe-sink accounting in ledger_energy_out (bond_energy per unit, ex_energy per excited cell, chemical energy on excise); run_branches (open loop or closed loop via policy_factory; O1-O5 first divergence; effect sizes; per-branch invariants); probe_with_controls (null + placebo -> verdict functional / not_functional / invalid_controls); loose_matter_placebo; run(store, sha, F, ...) on kernel runs (recorded actions, optional recording of both branches: A as store.fork, B as a new run whose manifest meta carries parent, footprint and probe_sink)",
+  "crucible6/src/crucible6/artifacts/lineage.py": "6.5 dependency_edges (merge a absorbs b -> a->b), depth (1 + max over functional deps), evaluate_dependencies (unbond probe per edge on the live composite), reuse_events/reuse_summary (use by a non-builder; incorporation by an outsider), functional_artifacts (L5 metric numerator); 6.6 LineageLog (runs/<id>/artifacts.jsonl, content-addressed tracker checkpoints runs/<id>/artifacts/<sha>.trk + index), track_store (post-hoc tracking of a kernel run by re-executing its recorded actions)",
+  "crucible6/src/crucible6/artifacts/backends.py": "Backend(cfg, params, step, invariants, spec, evidence_grade): ref_backend (evidence-grade on v2 worlds), store_backend, prototype_backend (architect's DRAFT-semantics prototype; development only, evidence_grade False)",
+  "crucible6/src/crucible6/artifacts/trackd/": "TRACK D: TrackDWorld driver (elementary action ids only, online tracker, per-tick v2 invariants, state_edits must stay empty), motor primitives (BFS navigation, gather loose matter with carry-cap trips, RELEASE, ATTACH to strength, PUSH, ACTIVATE schedule), design.find_design (reads hidden params, tests wire/chamber/inert candidates by scratch simulation so it follows whatever semantics the backend implements), worlds (7 designed hidden-law variants + 1 limit variant via gen.handmade; generated v2 worlds via gen.generate_admitted with warm-up and documented setup), machine.run_machine_scenario (E3/E4/E5 timeline) and evaluate_criteria, __main__ procedure runner"
+ },
+ "readings": [
+  "6.3 record tick = the tick of state_{t+1} (first boundary at which the configuration exists).",
+  "6.3 step 6: ATTACH/DETACH attribution looks at both endpoints of the target edge (f, then g); a DETACH/GRASP that leaves no artifact at either endpoint is credited (modify) to the id the content belonged to before the tick, so dismantling is attributed.",
+  "6.3: merge/create records carry the agents whose ATTACH or MARK acted on the component that tick (the incorporating agents for 6.5 reuse).",
+  "6.3: a component that inherits an id AND receives fragments of other artifacts emits an extra 'acquire' record (not in the contract's list; lineage completeness).",
+  "6.4 first_divergence[O] = tick offset k in 1..N of the first differing state t0+k (first_divergence_tick gives absolute ticks).",
+  "6.4 footprint for sub-artifact b of a = art == a and part in subtree(b) (b's own cells plus anything b had absorbed); equals the contract's part == b when b never absorbed anything (exact_part=True gives the literal rule).",
+  "6.5 builders of a composite include the builders of every artifact it absorbed (transitively); pre-existing artifacts (init) have no builders, so every use of them is reuse (flagged builderless).",
+  "6.5 dependency edges whose absorber was itself absorbed are probed on the live root composite.",
+  "E3 'functional artifact': the first constructed artifact (the 2-cell chamber) is required to be functional ON ITS OWN (probe at its completion with direct ACTIVATE of its first cell), not only as part of the later composite."
+ ],
+ "evidence_procedure": {
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind evidence --horizon 64 --full --out <evidence path>",
+  "refusals": "--kind evidence is refused on a non-reference backend and when crucible6/src has uncommitted changes (the file records git commit + simulator source sha256 before and after)",
+  "worlds": "designed v2 worlds (gen.handmade, ref v2 semantics incl. L1 contact conduction, L5 firing cost, L6 per-cell thresholds): variants base, refractory1, refractory3, threshold3, excitability, contact, permuted (species order permuted, so no fixed recipe works). Setup (before the run): empty floor, loose supply piles of E, X, Y, G, I (40 units each) on row H-3, heat 64, two agents with 4000 energy; zero bonds and zero marks.",
+  "steps": [
+   "design: find_design reads the hidden params and tests candidate materials by scratch simulation (throwaway state copies; never the evidenced run)",
+   "E3: agent 1 gathers loose matter and builds a 2-cell chamber (wire material + 6 sets of reactants of an excitation-sensitive reaction), bonds it; at its completion the chamber alone is probed (agent 1 ACTIVATEs its first cell every 4 ticks for 10 activations, open loop, horizon N, unbond) with null and loose-matter placebo controls; agent 0 builds a 7-cell wire (probed alone, reported)",
+   "E4: agent 1 ATTACHes the wire end to the chamber (incorporation): one merge record, older id survives, the wire id absorbed; composite parts = {chamber, wire}; simulator source hashes recorded before and after",
+   "controls: agent 0 builds an inert bonded 2x2 pile (matched inert placebo), PUSHes it (id kept via origin), push into an obstacle (fails), push of the 9-cell composite (fails, N = 8)",
+   "E5: at checkpoint S0, open-loop sequence (agent 0 ACTIVATEs the wire pad every 4 ticks x 10, agent 1 GRASPs the product at ticks 45-54); probes: composite unbond (+ null, + inert-pile placebo), composite excise and relocate (reported), wire part and chamber part (dependency edges), inert pile excise, loose-matter placebos; idle control (no activation); invariants every tick in every branch"
+  ],
+  "records": "per variant: design, construction ticks and action counts (issued/ok), tracker structural records, summary, reuse, E3/E4/E5 probe reports (first divergence per observable, reactions, agent energy/carry, probe sink, invariants), push results, checks; plus host, git, simulator hashes"
+ },
+ "proposed_criteria": {
+  "status": "PROPOSED by F for registration by the lead BEFORE any evidence run (ACCEPTANCE_MANIFEST note); the pilot below was run only to validate the procedure",
+  "horizon_N": 64,
+  "E3": [
+   "E3.1 setup state has zero bond units, zero marks and zero artifacts",
+   "E3.2 after setup the world is changed only through ref.step with action ids in [0, n_actions) (state_edits_after_setup == 0)",
+   "E3.3 the tracker emits a 'create' for the chamber and for the wire, each with a non-empty builder set from the Track D agents",
+   "E3.4 the chamber alone is functional: unbond probe, open loop, N = 64 -> O1, O2 or O3 diverges; null removal shows no divergence in O1-O5; loose-matter placebo not functional (verdict 'functional')",
+   "E3.5 zero invariant failures (E_v2 energy, atoms, 3.9 structure) over every construction tick and every probe branch"
+  ],
+  "E4": [
+   "E4.1 the incorporating ATTACHes produce exactly one 'merge' record; surviving id = the older id; exactly one id absorbed",
+   "E4.2 the composite's part set equals {chamber id, wire id}",
+   "E4.3 sha256 of the simulator sources (ref/step.py, ref/step2.py, ref/conditions.py, ref/invariants.py, gen/schema2.py, gen/handmade.py) identical before construction and after all probes",
+   "E4.4 the dependency edge composite -> absorbed part is functional (unbond probe of the absorbed part's footprint inside the composite), i.e. dependency depth >= 1"
+  ],
+  "E5": [
+   "E5.1 composite unbond probe verdict 'functional' with O2 (reaction counts) diverging within N = 64",
+   "E5.2 effect size: factual minus counterfactual target reactions >= 4 over N",
+   "E5.3 null removal: no divergence in O1-O5",
+   "E5.4 matched inert artifact placebo (bonded inert pile, unbond): O1-O3 do not diverge",
+   "E5.5 loose-matter placebo (equal-size, unbond): O1-O3 do not diverge",
+   "E5.6 idle control (same S0, nobody acts): 0 target reactions in N (designed worlds)",
+   "E5.7 zero invariant failures in every branch"
+  ],
+  "replication": "E3/E4/E5 pass only if every criterion holds in at least 6 of the 7 designed variants (proposal; the pilot had 7/7). The contact_th1 limit variant is reported separately (open issue F-1) and is not part of the pass rule."
+ },
+ "pilot_results": {
+  "note": "PILOT, NOT ACCEPTANCE EVIDENCE: criteria not yet registered. Designed variants re-run at clean c6/f 1b61c8cab: 7/7 (procedure CLI, --kind pilot, src_dirty false); generated sweep at 1b61c8cab code: 2/8",
+  "designed_variants": "7/7 meet every proposed criterion (base, refractory1, refractory3, threshold3, excitability, contact, permuted); 75 s total on 8 cores",
+  "numbers_base": {
+   "design_found": "wire {E: 1} at bond strength 2 (3 in threshold3), chamber {E: 1, X: 6, Y: 6}, inert {G: 1}; permuted variant: same materials under their permuted indices",
+   "construction": "569 ticks, 20/20 ATTACH ok (28 in threshold3), 38 GRASP + 38 RELEASE from loose supply, 0 invariant failures, 0 state edits",
+   "E3": "chamber create(id 1) builders {agent 1: 2}; chamber alone functional: O2 diverges at tick +2, 12 vs 6 reactions; null and placebo zero",
+   "E4": "merge(id 1, absorbed [2]) by agent 1 at tick 405; parts {1, 2}; simulator hashes unchanged; wire->chamber dependency functional, depth 1",
+   "E5": "composite unbond functional: O2 at +8, O1 at +46 (harvest), 12 vs 0 reactions, 6 product units harvested only in the factual branch; null zero; inert pile placebo zero; loose-matter placebo zero; idle control 0 reactions; excise and relocate also functional",
+   "push": "pile pushed east with id kept (mass 16, 18 energy), push into an obstacle failed, push of the 9-cell composite failed (N = 8)",
+   "reuse": "1 reuse event: agent 1 incorporated agent 0's wire"
+  },
+  "prototype_backend": "the same scenario on the architect's DRAFT-semantics prototype also meets every check (development comparison only)",
+  "limit_variant_contact_th1": "unbond probe: not functional (12 vs 12 reactions) because an unbonded contact line conducts at threshold 1; excise and relocate: functional (see open issue F-1)",
+  "generated_worlds": "see generated_world_sweep (2/8)"
+ },
+ "generated_world_sweep": {
+  "command": "python -m crucible6.artifacts.trackd --generated 0,1,2,3,4,5,6,7 --kind pilot --out <file>",
+  "worlds": "gen.generate_admitted(v2_config(24x32, 2 agents, rock_fraction 0)) seeds 0-7: generated chemistry AND generated v2 laws; 300 warm-up ticks; layout chosen so the chamber heat lies in an excitation-sensitive reaction's window (fallback: coldest placement that can still fire); designer relaxed (activation must add >= 4 target reactions over idle; inert placebo optional -> loose-matter placebo); criteria as proposed except E5.6 relaxed to idle <= factual - 4 and E5.4 not applicable without an inert material",
+  "result": "2/8 meet every (relaxed) criterion",
+  "per_seed": {
+   "0": "no machine found (186 chamber trials): a reaction with activation 0 consumes the chamber's reactant (also the wire material) spontaneously; a product is inhibitory",
+   "1": "built (400 ticks); unbond functional only via O3 (bonded chamber seals mobile matter) but target reaction 1600 vs 1600 = idle: excitation irrelevant at chamber heat 38-42 -> fails E3.4/E5.1/E5.2",
+   "2": "no machine found",
+   "3": "PASS: built in 689 ticks, wire {1: 1}, chamber of reaction 5, bond strength 4; target reactions 12 vs 2 (idle 0); O2 at +8; E3 chamber alone functional; depth 1; relocate functional",
+   "4": "built (957 ticks) but 0 target reactions in the real run (scratch design drifted: chemistry changed the materials during construction)",
+   "5": "no machine found",
+   "6": "built (1108 ticks) but target 704 vs 704 = idle (background chemistry dominates)",
+   "7": "PASS but marginal: target 475 vs 471 (idle 471), O2 at +9; the excitation-driven increment is exactly the 4-reaction threshold"
+  },
+  "interpretation": "Track D can build a functional excitation-driven machine from loose matter in some generated worlds (seed 3 cleanly), but at default budgets the wire + chamber template rarely works: ambient heat in the sun band (~64-190) exceeds activation_max 64, many reactions run spontaneously at activation ~0, products alter material properties (inhibitory, affinity), and long constructions let chemistry drift away from the scratch-simulated design. See open issue F-2."
+ },
+ "tests": {
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_artifacts_*.py",
+  "result": "46 passed, ~30 s (8 cores 96-103)",
+  "files": {
+   "test_artifacts_labelling.py": "labels == BFS on random fields (5 densities, 3 sizes), min-index property, adversarial spirals converge (pointer jumping), marks as singletons, v1 states have no artifacts, cap/non-convergence flag",
+   "test_artifacts_tracker.py": "create/never-reused ids, merge keeps older id + absorbed + parts + footprints, split keeps larger, split tie -> smallest label, PUSH advection via origin (and loss without it), mark records, build/use attribution incl. failed actions and dismantling, incorporating agent on merge, purity, exact serialisation and resume, shape hash invariance/sensitivity, attribution on real ref v2 states",
+   "test_artifacts_probe.py": "unbond/excise/relocate accounting keeps ref.invariants exact, null removal identity and zero divergence, machine functional vs inert pile and loose matter, part footprints functional, functional placebo -> invalid_controls, closed loop, placebo selection, store-backed open-loop probe on a v1 kernel run with both branches recorded and verified",
+   "test_artifacts_lineage.py": "depth over functional edges, edges from merges, reuse (use and incorporation; composite builders), builderless reuse, LineageLog append/torn-line/truncate/checkpoint/corruption, track_store on a kernel run",
+   "test_artifacts_trackd.py": "full E3/E4/E5 scenario on ref v2 (base and permuted laws) meets every proposed criterion, designer reports absence of a machine, driver rejects invalid actions, prototype backend is not evidence-grade, contact_th1 limit regression (unbond misses, relocate detects), generated v2 world setup follows the layout rule"
+  }
+ },
+ "open_issues": [
+  {
+   "id": "F-1",
+   "severity": "high",
+   "for": "lead (contract 6.4 / L10)",
+   "issue": "Ruling L1 (contact conduction core) + L6 (per-cell threshold can reach 1) let an UNBONDED line of contact conductors carry a pulse. The contract's E5 test (unbond) then reports the bonds non-functional although the arrangement is functional (contact_th1: 12 vs 12 reactions under unbond; excise and relocate functional). Such loose arrangements are not artifacts at all under 6.1 (support = bonds or marks). CD's admission (m2) already counts these 'contact wires' as constructible.",
+   "proposal": "decide whether functional = unbond OR relocate (relocate = unbond + scatter the footprint's matter onto isolated far cells; material, atoms and energy conserved; implemented as probe mode 'relocate', reported in every scenario), and whether the artifact support should include contact-conducting arrangements"
+  },
+  {
+   "id": "F-2",
+   "severity": "high",
+   "for": "lead / CD (generator)",
+   "issue": "Generated v2 worlds at default budgets rarely support an excitation-gated reaction machine: rx_activation <= activation_max = 64 while sunny ambient heat is ~64-190, several reactions have activation ~0 and run everywhere their reactants sit, and products change material properties. With the default layout the designer found no machine in 4/4 worlds; with heat-window layouts 2/8 worlds pass (one marginal), 3/8 have no design, 3/8 built a machine whose function vanished during construction. rx_ex_drop is mostly irrelevant at ambient heat.",
+   "proposal": "generator/registry decision before L5: e.g. activation range scaled to the world's heat range (or sun_max), and admission reporting the fraction of reactions that are excitation-gated at ambient heat; otherwise L5 learners have few construction-only benefits"
+  },
+  {
+   "id": "F-3",
+   "severity": "medium",
+   "for": "B / lead",
+   "issue": "kernel canon/store use schema v1 field lists, so v2 states cannot be checkpointed yet: probe.run(store, ...) and track_store/LineageLog checkpoints are tested on v1 kernel runs only; the in-memory paths are tested on ref v2.",
+   "proposal": "switch canon.state_schema to gen.schema2.state_fields (or the lead's schema) when v2 is promoted"
+  },
+  {
+   "id": "F-4",
+   "severity": "low",
+   "for": "lead",
+   "issue": "the repository .gitignore ignores every 'artifacts/' directory, which includes the mandated package path crucible6/src/crucible6/artifacts/. Files were added with git add -f (they are tracked; new files need -f too).",
+   "proposal": "add '!crucible6/src/crucible6/artifacts/' to .gitignore"
+  },
+  {
+   "id": "F-5",
+   "severity": "low",
+   "for": "M",
+   "issue": "'identical results from either backend's states' is untested until jaxb v2 exists; the tracker is pure numpy over contract field names, so it applies unchanged.",
+   "proposal": "add jaxb-v2 vs ref-v2 tracker-record equality to the equivalence suite (replay of the Track D episode: TrackDWorld.actions_log)"
+  },
+  {
+   "id": "F-6",
+   "severity": "low",
+   "for": "lead",
+   "issue": "Pilot designed worlds vary hidden laws but the found design and the outcome numbers are nearly identical across variants (one geometry, one reaction); this shows robustness of one construction, not diversity of constructions.",
+   "proposal": "accept for E3-E5 (engineering acceptance); breadth belongs to L5"
+  }
+ ],
+ "reproduce": {
+  "tests": "see tests.command (~40 s)",
+  "pilot": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind pilot --out /tmp/pilot.json",
+  "limit": "... -m crucible6.artifacts.trackd --variants limits --kind pilot --out /tmp/limits.json",
+  "prototype": "... -m crucible6.artifacts.trackd --backend prototype --kind pilot --out /tmp/proto.json"
+ },
+ "registered_version": "proposed_criteria + evidence_procedure as REGISTERED are the ones in this file at c6/f 6333b4763 (sha256 ba09060f...); later edits below do not change them",
+ "evidence": {
+  "record": "crucible6/evidence/E3E4E5.json (commit bbc486fc7)",
+  "raw": "/workspace/crucible6-runs/acceptance/E3E4E5/20261206T055622Z-c2581a8f9/ (SHA256SUMS)",
+  "code_commit": "c2581a8f9 (clean)",
+  "verdicts": "E3 PASS, E4 PASS, E5 PASS: all 17 registered criteria (E3.1-5, E4.1-4, E5.1-8 incl. the lead's E5.8 excise) hold in 7/7 designed variants; evaluator and in-code checks agree"
+ },
+ "v2_procedure_proposals": [
+  {
+   "id": "P-1",
+   "what": "E3.4 under D6-19: probe the chamber alone with EXCISE (plus unbond for bond-functionality); the registered E3 procedure runs unbond only for the chamber alone"
+  },
+  {
+   "id": "P-2",
+   "what": "excise placebo must be chemically matched: in worlds with ambient chemistry, excising LOOSE matter changes reaction counts at tick 1 (measured: generated seed 0 under calibration K1, loose-matter excise placebo O2 at +1), which invalidates the control. Use a matched inert artifact, else loose cells whose content cannot react at their heat (privileged selection), and run the excise null explicitly"
+  },
+  {
+   "id": "P-3",
+   "what": "Track D controller for generated worlds: fill the chamber with reactants LAST (after the incorporating bond) and build fast, so ambient chemistry cannot drift the design during the 400-1100 construction ticks (cause of 3/8 'built but not functional' generated failures); choose wire/chamber materials not consumed by any reaction applicable at the build site's heat"
+  },
+  {
+   "id": "P-4",
+   "what": "run the designer per reaction window (best layout for each excitation-sensitive reaction) instead of one layout per world"
+  }
+ ],
+ "e5g_calibration_proposals": {
+  "target": "D6-19 E5g: >= 50% of admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D construction under the excise probe",
+  "method": "estimate only: post-hoc transforms of (rx_activation, rx_ex_drop, sun) applied to admitted default-chemistry v2 worlds (24x32, rock 0) BEFORE the 300-tick warm-up, then the unchanged Track D sweep (heat-window layout, relaxed designer). Re-admission not run; n = 8 seeds per arm (wide uncertainty). Raw: /workspace/crucible6-runs/research/F-E5g-calibration/20261206-cbbc486fc7/ (SHA256SUMS)",
+  "measured": {
+   "default": "excise-functional construction 1/8 (built 5/8); heat field: median over worlds q25 = 0, median 21, q95 156; sunny median 126, dark median 0; 18% of reactions have activation <= 10",
+   "A_activation_max_256 (config only: ChemistryBudget.activation_max=256; ex_drop already drawn in [1, activation_max])": "4/8 (built 5/8)",
+   "K2_two_class (ex-sensitive reactions: activation U[200,260], excited activation act-drop U[40,100]; other reactions unchanged)": "6/8 (built 6/8; 5/8 with >= 4 excitation-gated reactions over idle)",
+   "K1 = K2 + sun floor 1": "4/8 by the current loose-matter excise placebo (built 7/8, unbond-functional 7/7 built); the floor makes ambient chemistry busy everywhere so the loose placebo fails (P-2)",
+   "K3 sun floor only": "0/8 (no cold cells left: every reaction runs at ambient)",
+   "gated-reaction availability (48 default worlds, window metric)": "default 39/48 worlds have a reaction whose ambient-blocked/excited-unblocked window covers 2 adjacent cells; A 47/48; K2-like 48/48"
+  },
+  "proposals_for_CD": [
+   "G1 (primary): two activation classes for v2 worlds. Reactions drawn ex-sensitive (p_ex_sensitive) get rx_activation in a GATED range above the lit ambient heat scale (~64*(sun_max+1) for rad_shift 6; measured K2: [200, 260]) and rx_ex_drop = activation - U[excited_lo, excited_hi] (K2: [40, 100]), so an excited cell at typical lit/gradient heat reacts and an idle one never does. Non-sensitive reactions keep [0, activation_max] (keeps admission (c) and L1 chemistry). New M2Config fields e.g. gated_activation_range, excited_activation_range; this redraws a v1 param for v2 worlds, so it needs a contract-4 amendment (or apply it as an additive v2 offset: rx_activation_v2 = rx_activation + gate_offset for sensitive reactions, drawn in PHASE_M2_REACTIONS, leaving the stored v1 draw intact).",
+   "G2 (config-only fallback): ChemistryBudget.activation_max = 256 for v2 worlds; measured 4/8 (= the 50% target with no margin).",
+   "G3 (admission, report then gate): require >= 1 excitation-gated reaction whose window [max(ex_energy+2, act-drop, -delta_e), act-1] intersects the warmed heat field on >= 2 adjacent cells, and whose reactants are not reactants of any reaction applicable at that heat (no ambient consumer); report the fraction of such reactions per world.",
+   "G4: do NOT add a uniform sun floor alone (K3: 0/8); excitation needs warm cells, gating needs activation above them -- cold/dark cells are where default worlds still gate.",
+   "G5: re-measure E5g with re-admission at >= 50 seeds and the P-2 matched placebo before adopting; my n = 8 estimates have wide intervals."
+  ]
+ },
+ "E5/v2": {
+  "version": "E5/v2",
+  "status": "PROPOSED for registration by the lead. NOT RUN: no E5/v2 outcome has been computed on any registered designed variant (the code was exercised only on test fixtures and on the prototype development backend).",
+  "reason": [
+   "Review R (c6/r 124521307, docs/reviews/M2_E345_REVIEW.md) rejected E5 as recorded: E5.5 requires an EQUAL-SIZE loose-matter placebo, but the placebo removed 6 cells against the composite's 9 in 7/7 variants (only 6 loose cells exist at the checkpoint; artifacts.probe.loose_matter_placebo silently returns fewer cells) and the evaluator never checked the size.",
+   "Review R section 4: none of the E5/v1 placebos could fail (the null removal and the loose-matter unbond are identities by construction; the inert pile was causally isolated, away from every agent's action path).",
+   "D6-19: an artifact is functional iff the EXCISE probe changes O1-O3 with null and matched placebo controls; UNBOND additionally shows bond-functionality.",
+   "F proposals P-1 (chamber-alone under excise) and P-2 (chemically matched placebo of exact size)."
+  ],
+  "replaces": "E5.1-E5.8 of E5/v1. E3 and E4 (E3/v1, E4/v1) are unchanged and not re-evaluated by this procedure.",
+  "implementation": {
+   "code_commit": "c6/f dff1da921",
+   "entry": "crucible6.artifacts.trackd.machine.run_machine_scenario(..., procedure='E5/v2'); evaluator crucible6.artifacts.trackd.evaluate (assertions, criteria, verdict); probe.inert_loose_placebo",
+   "tests": "crucible6/tests/test_artifacts_e5v2.py (fixtures and the prototype backend only), plus the existing artifact suite (56 passed)"
+  },
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v2 --kind evidence --horizon 64 --out <archive dir>/e5v2_evidence.json   (append --generated-reported <seeds> only once CD's calibrated generator has landed; refused unless backend ref and src clean)",
+  "worlds": "gating: the same 7 designed v2 variants as E5/v1 (base, refractory1, refractory3, threshold3, excitability, contact, permuted), same setup, same scratch-simulation designer, horizon N = 64, same open-loop sequences (E3 checkpoint: agent 1 ACTIVATEs the chamber's first cell every 4 ticks x 10; E5 checkpoint S0: agent 0 ACTIVATEs the wire pad every 4 ticks x 10, agent 1 GRASPs the product at ticks 45-54).",
+  "procedure_changes": [
+   "MATCHED INERT PLACEBO, built FIRST: before any other construction agent 0 gathers loose matter and builds a bonded strip of the design's inert material (bondable, not excitable, not a reactant; scratch-tested) with EXACTLY the composite's cell count (9) and the composite's bond strength, one cell directly south of every composite cell: 4-adjacent to the wire and the chamber, never bonded to them, i.e. inside the machine's activity (next to the pulse path and the reaction chamber), so it can causally matter. Agent 0 then parks at the pad stand. Composite placebo = the whole strip; chamber-alone placebo = the 2 strip cells adjacent to the chamber.",
+   "If no inert bondable material exists (generated worlds only), the fallback placebo is exactly n loose cells that cannot react (every reaction lacks a reactant or catalyst) and hold no mobile species, nearest the footprint; if fewer exist the probe raises (never a smaller placebo). Designed worlds must use the bonded strip (assertion A6).",
+   "P-1: the chamber alone (the first constructed artifact) is probed at its completion under EXCISE, with its matched placebo and a positive control; its unbond probe is reported.",
+   "POSITIVE CONTROLS (falsifiability of the comparison): excise of the wire part (7 cells inside the composite) at S0, and excise of the chamber's second cell (inside the chamber footprint) at the E3 checkpoint, must diverge.",
+   "Controls that are identities by construction (null removal under excise and unbond; loose-matter unbond) and the loose-matter excise placebo (size not guaranteed) are REPORTED only, never part of the pass rule.",
+   "The 2x2 inert pile and the PUSH demonstrations stay (tracker evidence, reported); the pile is no longer a placebo."
+  ],
+  "assertions": {
+   "rule": "every assertion is checked in every variant; ANY failure makes the whole run INVALID (no pass, no partial credit, no reinterpretation). The evaluator never substitutes a smaller placebo.",
+   "A1.placebo_size_equals_composite": "placebo cell count == composite cell count (9), in the recorded footprints of both placebo probes and the composite excise probe",
+   "A2.placebo_size_equals_chamber": "chamber-alone placebo cell count == chamber cell count (2)",
+   "A3.placebo_disjoint": "placebo footprints share no cell with their test footprints",
+   "A4.placebo_in_activity": "every placebo cell is 4-adjacent to a cell of its test footprint",
+   "A5.placebo_nontrivial": "every gating placebo removal is not an identity: probe-sink energy > 0 (composite placebo under excise and unbond; chamber placebo under excise)",
+   "A6.placebo_is_one_bonded_inert_artifact": "the composite placebo is exactly the cell set of one live tracked artifact (the Track D-built strip)",
+   "A7.positive_control_inside_test": "each positive-control footprint is a non-empty proper subset of its test footprint"
+  },
+  "criteria": {
+   "E5v2.1": "composite EXCISE (D6-19 functional): O1, O2 or O3 diverges within N = 64, O2 among them, and target-reaction count factual minus counterfactual >= 4",
+   "E5v2.2": "composite UNBOND (bond-functional): O1, O2 or O3 diverges within N and target-reaction difference >= 4",
+   "E5v2.3": "matched inert placebo (the strip, 9 cells) under EXCISE: O1-O3 do not diverge within N",
+   "E5v2.4": "matched inert placebo under UNBOND: O1-O3 do not diverge within N",
+   "E5v2.5": "positive control: EXCISE of the wire part (inside the composite) makes O1, O2 or O3 diverge within N",
+   "E5v2.6": "chamber alone at its completion, EXCISE: O1, O2 or O3 diverges within N and target-reaction difference >= 4",
+   "E5v2.7": "chamber-alone matched placebo (2 adjacent strip cells) under EXCISE: O1-O3 do not diverge; AND its positive control (EXCISE of the chamber's second cell) makes O1, O2 or O3 diverge",
+   "E5v2.8": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "E5v2.9": "zero invariant failures (E_v2 energy, atoms, 3.9 structure) in every probe branch, gating and reported, in the factual and idle runs, and over every construction tick"
+  },
+  "pass_rule": "E5 PASSES under E5/v2 iff no assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of the 7 designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+  "reported_only": [
+   "null removal under excise and unbond (determinism report; identity by construction)",
+   "loose-matter placebo under unbond and excise, with its actual cell count",
+   "relocate probe of the composite (F-1)",
+   "chamber-alone unbond and its placebo unbond",
+   "dependency edges and depth",
+   "PUSH demonstrations and the 2x2 pile",
+   "reuse",
+   "generated-world section"
+  ],
+  "generated_worlds": {
+   "status": "REPORTED, non-gating",
+   "rule": ">= 3 seeds of CD's CALIBRATED v2 generator (E5g, D6-19), run with the same E5/v2 code (heat-window layout, relaxed designer; bonded strip if an inert material exists, else the strict loose fallback); per world: assertions, criteria, design, or 'no design'",
+   "current": "CD's calibrated generator has NOT landed (c6/cd at e00d24702: schema patch only). Until it does, the E5/v2 run reports the designed variants only and this section records 'not available'."
+  },
+  "known_caveats": [
+   "Effect thresholds (>= 4 target reactions) are carried over from E5/v1, which was set knowing the v1 pilot (12 vs 0). Review R's process caveat applies: on the same deterministic designed worlds E5/v2 confirms a construction already seen, it is not a blind test. The new placebo, positive controls and chamber-alone excise have not been run on the designed variants.",
+   "The 7 variants yield one construction (F-6): robustness of one design, not 7 independent replications.",
+   "The placebo matches cell count and bond strength, not composition or matter amount (9 inert units vs the composite's 9 E + 12 X + 12 Y)."
+  ]
+ },
+ "E5/v3": {
+  "version": "E5/v3",
+  "status": "PROPOSED for registration by the lead. NOT RUN: no E5/v3 outcome has been computed on any designed variant (the code was exercised only on test fixtures and on the prototype development backend).",
+  "reason": [
+   "E5/v2 (valid run, c6/f 03c110a4f) FAILED on E5v2.7: excising two inert cells beside the chamber changed per-tick reactions through heat conduction (chamber heat 104-111 straddles activation 100), while totals stayed 12 vs 12. In a deterministic, thermally coupled world almost any nearby removal causes some per-tick divergence.",
+   "D6-21 (feat/crucible-6-universe 60111bb02): an artifact is FUNCTIONAL iff its removal changes a declared outcome TOTAL over the horizon by more than the largest change caused by any of K >= 8 matched placebo removals (same cell count and bond strength, in the artifact's neighbourhood, varied positions), with a preregistered margin; per-tick divergence is reported only."
+  ],
+  "replaces": "E5v2.1-E5v2.9. E3/v1 and E4/v1 unchanged and not re-evaluated.",
+  "implementation": {
+   "code_commit": "c6/f 5a06f0e35",
+   "primary_verdict": "crucible6.artifacts.probe.placebo_distribution_test (D6-21); matched placebos: probe.matched_placebo_windows; outcome totals: probe.outcome_totals",
+   "procedure": "crucible6.artifacts.trackd.machine.run_machine_scenario(..., procedure='E5/v3') (constants E5V3_K = 10, E5V3_MARGIN = 2, E5V3_DMAX = 2)",
+   "evaluator": "crucible6.artifacts.trackd.evaluate.assertions_v3, criteria_v3, verdict_v3 (the v1/v2 evaluators are unchanged)",
+   "tests": "crucible6/tests/test_artifacts_e5v3.py (fixtures and the prototype backend only); artifact suite 60 passed"
+  },
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --procedure E5v3 --kind evidence --horizon 64 --generated-reported 0,1,2 --generator G1G3 --out <archive dir>/e5v3_evidence.json   (refused unless backend ref and src clean)",
+  "worlds": "gating: the 7 designed v2 variants (base, refractory1, refractory3, threshold3, excitability, contact, permuted), same setup, designer, horizon N = 64 and open-loop sequences as E5/v1-v2 (E3 checkpoint: agent 1 ACTIVATEs the chamber's first cell every 4 ticks x 10; S0: agent 0 ACTIVATEs the wire pad every 4 ticks x 10, agent 1 GRASPs the product at ticks 45-54).",
+  "procedure_changes": [
+   "MATCHED-PLACEBO FIELD, built FIRST: before any other construction agent 0 builds from loose matter two bonded rows of the design's inert material (bondable, not excitable, not a reactant; scratch-tested) directly south of the machine (rows row+1 and row+2), each 13 cells (2 beyond both ends of the 9-cell composite), every bond at the composite's bond strength; then parks at the pad stand. Never bonded to the machine.",
+   "PLACEBO SET per test: the K = 10 nearest translates of the tested artifact's exact cell pattern that lie inside the inert field, are disjoint from it, have every cell within Chebyshev distance 2 of it, and have the same internal bond strengths (composite: 1x9 windows at 5 column offsets in each of the 2 rows; chamber: 1x2 windows at 5 offsets in each row). Same cell count and bond strength by construction, varied positions (adjacent row and next row, shifted).",
+   "PRIMARY VERDICT (D6-21) for each test: effect = |factual - counterfactual| of the declared outcome total; functional iff effect(test) > max over the K placebo effects + margin. Per-tick first divergence of every branch is reported, never gating.",
+   "Tests: the composite at S0 under EXCISE (D6-19 functional) and under UNBOND (bond-functional), each against its own K placebo removals in the same mode; the chamber alone at its completion (first constructed artifact) under EXCISE (P-1).",
+   "Positive controls (must exceed the same placebo bound): EXCISE of the wire part (7 cells inside the composite) at S0; EXCISE of the chamber's second cell at the E3 checkpoint.",
+   "Reported only: per-tick divergence, chamber-alone unbond, composite relocate, null removal under excise, loose-matter excise placebo with its actual size, secondary outcome totals (summed final agent energy, carried product), dependency depth, PUSH demonstrations."
+  ],
+  "preregistered_parameters": {
+   "outcome": "target_reactions: total firings (cell + agent) of the design's target reaction over the horizon -- the one declared gating outcome for every test (secondary totals reported only, so the verdict cannot be chosen among outcomes after the fact)",
+   "K": 10,
+   "margin": 2,
+   "d_max": 2,
+   "horizon": 64,
+   "justification": [
+    "STATED EXPLICITLY: these values were chosen AFTER seeing the E5/v2 raw data of the same deterministic designed variants (the variants are no longer blind). From that data (archive /workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/e5v2_evidence.json, 7/7 variants identical): the single matched placebo changed no outcome total (composite placebo 12 vs 12 under excise and unbond; chamber placebo 12 vs 12 even where per-tick timing shifted), the tests changed 12 (composite excise and unbond 12 vs 0; chamber excise 12 vs 0), and the positive controls changed 12 (wire part) and 6 (chamber's second cell: 12 vs 6). No E5/v3 quantity (a placebo set of 10 positions in a 2-row field) has been computed on any designed variant.",
+    "margin = 2 from the mechanism, not from the data: a placebo perturbs near-threshold heat; the largest total change a timing shift can cause is one firing per reaction-capable cell moving across the horizon end, i.e. the chamber's 2 cells. margin = 2 covers that bound for both tests.",
+    "K = 10 (> the D6-21 minimum 8): all matched translates within distance 2 in a 2-row field (5 offsets x 2 rows) for both the composite and the chamber, so K is a property of the fixed geometry, not a tuning choice; fewer than 10 found makes the run INVALID.",
+    "d_max = 2: the artifact's immediate neighbourhood (adjacent row and next row, up to 2 cells beyond its ends)."
+   ]
+  },
+  "assertions": {
+   "rule": "checked in every variant; ANY failure makes the whole run INVALID (no pass, no partial credit). Never substitute a smaller or fewer placebo.",
+   "region.built_by_track_d": "the 2 inert rows are live tracked artifacts built by the Track D agent (non-empty builders)",
+   "<test>.K_exact": "exactly 10 distinct placebo footprints (composite, chamber)",
+   "<test>.placebo_size_equal": "every placebo removal has exactly the tested artifact's cell count (9; 2), in every mode",
+   "<test>.placebo_bonds_matched": "every placebo has the same multiset of internal bond strengths as the tested artifact (non-empty)",
+   "<test>.placebo_disjoint": "no placebo shares a cell with the tested artifact",
+   "<test>.placebo_in_neighbourhood": "every placebo cell is within Chebyshev distance 2 of the tested artifact",
+   "<test>.placebo_in_inert_field": "every placebo cell belongs to the Track D-built inert field",
+   "<test>.placebo_nontrivial": "every placebo removal moves energy to the probe sink (> 0): never an identity",
+   "<test>.positive_controls_inside_test": "each positive-control footprint is a non-empty proper subset of the tested artifact",
+   "<test>.registered_parameters": "recorded K = 10, margin = 2, horizon = 64, outcome = target_reactions"
+  },
+  "criteria": {
+   "E5v3.1": "composite under EXCISE is functional by D6-21: effect(test) > max of the 10 placebo effects (excise) + 2",
+   "E5v3.2": "composite under UNBOND is functional by D6-21 (bond-functional): effect(test) > max of the 10 placebo effects (unbond) + 2",
+   "E5v3.3": "composite positive control (EXCISE of the wire part) exceeds the composite's excise placebo bound (max + 2)",
+   "E5v3.4": "chamber alone at its completion under EXCISE is functional by D6-21 against its own 10 placebos",
+   "E5v3.5": "chamber positive control (EXCISE of the chamber's second cell) exceeds the chamber's placebo bound (max + 2)",
+   "E5v3.6": "idle control (same S0, nobody acts): 0 target reactions within N",
+   "E5v3.7": "zero invariant failures (E_v2 energy, atoms, 3.9 structure) in every probe branch (test, placebos, positive controls, diagnostics, reported), in the factual and idle runs and over every construction tick; a branch without an invariant record fails"
+  },
+  "pass_rule": "E5 PASSES under E5/v3 iff no assertion fails in any variant AND every criterion E5v3.1-E5v3.7 holds in >= 6 of the 7 designed variants. Otherwise FAIL (criteria) or INVALID (assertions).",
+  "generated_worlds": {
+   "status": "REPORTED, non-gating",
+   "rule": "seeds 0, 1, 2 (>= 3) of CD's calibrated generator arm G1G3 (c6/cd 7084336e6: G1 excitation-gated activation, as m2gen.g1_effective_view until the lead stores rx_act_offset (proposed L17), then the stored param; G3-gated admission), 24x32, rock_fraction 0, 300 warm-up ticks, heat-window layout, inert field cleared, relaxed designer that REQUIRES an inert bondable material, the same E5/v3 code and evaluator; per world: assertions, criteria, design, or 'no design'/'error'.",
+   "current": "CD's calibration is staged on c6/cd (merged into c6/f); the run includes the section with --generated-reported 0,1,2 --generator G1G3. If the lead prefers to wait for L17 storage, drop those flags (designed variants only)."
+  },
+  "known_caveats": [
+   "Not blind: the designed variants passed E5/v1 and were partly seen under E5/v2; K, the margin and the outcome were set after seeing the E5/v2 raw data (stated above).",
+   "The 7 variants yield one construction (F-6).",
+   "The placebos match shape, cell count and bond strength, not composition (1 inert unit per cell vs the composite's E + X + Y).",
+   "One gating outcome (target reactions); a removal that changes only agent energy or carry would not count as functional here (reported as secondary totals)."
+  ]
+ }
+}
