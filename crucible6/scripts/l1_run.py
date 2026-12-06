@@ -244,6 +244,7 @@ def main():
                                             "set": f"ladder level {a.level} pilot validation (not sealed)",
                                             "salt_public": True}
         manifest["ladder"] = {"level": a.level, **ladder.describe()}
+        manifest["experiment"] = f"ladder-L{a.level}-{a.learner} (pilot)"
         manifest["train_world_seeds"] = {"first": tr_seeds[0], "count": len(tr_seeds)}
         manifest["config"] = json.loads(cfg.to_json())
         write_json(out / "manifest.json", manifest)
