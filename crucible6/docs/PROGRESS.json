@@ -176,10 +176,13 @@
   "E3": "PASSED (Track D, designed)",
   "E4": "PASSED (Track D, designed)",
   "E5": "PASSED (E5/v4, Track D, designed, not blind)",
-  "E6": "FAILED v1; E6/v2 registered (law conditions)",
+  "E6": "PASSED (E6/v2: larger budget-scaled law compositions; D5 attribution)",
   "E10": "IN_PROGRESS (micro ref==jaxb only)",
   "E12": "IN_PROGRESS (kernel runs only)",
   "L1": "IN_PROGRESS (L1-A2 FAILED on sealed set; intake-signal pilots next)",
   "others": "NOT_STARTED"
- }
+ },
+ "known_integration_issues": [
+  "tests/test_jaxb_v2.py: 7 failures after the law integration (jaxb stress_world_v2 builds v2 params without rx_cond); fix in progress on c6/m (WS-M also wiring law.eval_jax)"
+ ]
 }
