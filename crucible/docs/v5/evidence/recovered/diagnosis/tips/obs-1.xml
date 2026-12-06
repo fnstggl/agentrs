@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="3" time="320.222" timestamp="2026-12-06T04:33:39.721754+00:00" hostname="b4da2dd42aed"><testcase classname="tests.test_v5_domains_organization" name="test_every_configuration_has_a_feasibility_witness" time="154.078"><failure message="AssertionError: ('growth_rivals', {'request_success': 0.9108, 'requests': 250424, 'users_served': 600, 'members_active': 4, ...})&#10;assert False">@pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_every_configuration_has_a_feasibility_witness():
+        """The hidden scripted reference succeeds on seed 0 of every configuration (measured 2026-11-27: 20/20 on seeds
+        0, 1, 2, 12) - growth_heavy and no_mission_tight had no witness before levies were weighed by their amount and
+        the convener priced them from the public telemetry."""
+        for c in O.DOMAIN.configs:
+            r = base.run("organization", c.name, 0, policy="reference")
+&gt;           assert r["success"], (c.name, (r["outcome"] or {}).get("details"))
+E           AssertionError: ('growth_rivals', {'request_success': 0.9108, 'requests': 250424, 'users_served': 600, 'members_active': 4, ...})
+E           assert False
+
+tests/test_v5_domains_organization.py:134: AssertionError</failure></testcase><testcase classname="tests.test_v5_domains_organization" name="test_convener_succeeds_where_idle_and_a_solo_funder_fail" time="96.176" /><testcase classname="tests.test_v5_domains_content" name="test_configurations_and_difficulty_levels" time="203.885"><failure message="assert (2 == 3)">def test_configurations_and_difficulty_levels():
+        rep = base.structure_report(D.DOMAIN, (0, 1))
+&gt;       assert rep["train_structures"] == 3 and rep["compositional_eval"] == 1 and rep["structural_eval"] == 1
+E       assert (2 == 3)
+
+tests/test_v5_domains_content.py:14: AssertionError</failure></testcase></testsuite></testsuites>

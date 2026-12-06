@@ -1,0 +1,1208 @@
+bringing up nodes...
+bringing up nodes...
+
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_SP_13_4_inference_service_features ____________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+path_or_repo_id = 'Qwen/Qwen3-0.6B', filenames = ['config.json']
+cache_dir = '/workspace/.hf_home/hub', force_download = False, proxies = None
+token = None, revision = None, local_files_only = True, subfolder = ''
+repo_type = None
+user_agent = 'transformers/5.23.0; python/3.12.16; session_id/5b04a725fdc0454a89544f30e8a42aeb; torch/2.14.1+cpu; file_type/config; from_auto_class/True'
+_raise_exceptions_for_gated_repo = True
+_raise_exceptions_for_missing_entries = True
+_raise_exceptions_for_connection_errors = True, tqdm_class = None
+deprecated_kwargs = {}
+
+    def cached_files(
+        path_or_repo_id: str | os.PathLike,
+        filenames: list[str],
+        cache_dir: str | os.PathLike | None = None,
+        force_download: bool = False,
+        proxies: dict[str, str] | None = None,
+        token: bool | str | None = None,
+        revision: str | None = None,
+        local_files_only: bool = False,
+        subfolder: str = "",
+        repo_type: str | None = None,
+        user_agent: str | dict[str, str] | None = None,
+        _raise_exceptions_for_gated_repo: bool = True,
+        _raise_exceptions_for_missing_entries: bool = True,
+        _raise_exceptions_for_connection_errors: bool = True,
+        tqdm_class: type | None = None,
+        **deprecated_kwargs,
+    ) -> list[str] | None:
+        """
+        Tries to locate several files in a local folder and repo, downloads and cache them if necessary.
+    
+        Args:
+            path_or_repo_id (`str` or `os.PathLike`):
+                This can be either:
+                - a string, the *model id* of a model repo on huggingface.co.
+                - a path to a *directory* potentially containing the file.
+            filenames (`list[str]`):
+                The name of all the files to locate in `path_or_repo`.
+            cache_dir (`str` or `os.PathLike`, *optional*):
+                Path to a directory in which a downloaded pretrained model configuration should be cached if the standard
+                cache should not be used.
+            force_download (`bool`, *optional*, defaults to `False`):
+                Whether or not to force to (re-)download the configuration files and override the cached versions if they
+                exist.
+            proxies (`dict[str, str]`, *optional*):
+                A dictionary of proxy servers to use by protocol or endpoint, e.g., `{'http': 'foo.bar:3128',
+                'http://hostname': 'foo.bar:4012'}.` The proxies are used on each request.
+            token (`str` or *bool*, *optional*):
+                The token to use as HTTP bearer authorization for remote files. If `True`, will use the token generated
+                when running `hf auth login` (stored in `~/.huggingface`).
+            revision (`str`, *optional*, defaults to `"main"`):
+                The specific model version to use. It can be a branch name, a tag name, or a commit id, since we use a
+                git-based system for storing models and other artifacts on huggingface.co, so `revision` can be any
+                identifier allowed by git. When it pins an immutable commit - a commit hash, or a revision resolved by
+                [`~utils.hub.resolve_revision`] - the local cache is trusted (including the "this file does not exist"
+                cache) and no call is made to the Hub for files that are already known.
+            local_files_only (`bool`, *optional*, defaults to `False`):
+                If `True`, will only try to load the tokenizer configuration from local files.
+            subfolder (`str`, *optional*, defaults to `""`):
+                In case the relevant files are located inside a subfolder of the model repo on huggingface.co, you can
+                specify the folder name here.
+            repo_type (`str`, *optional*):
+                Specify the repo type (useful when downloading from a space for instance).
+    
+        Private args:
+            _raise_exceptions_for_gated_repo (`bool`):
+                if False, do not raise an exception for gated repo error but return None.
+            _raise_exceptions_for_missing_entries (`bool`):
+                if False, do not raise an exception for missing entries but return None.
+            _raise_exceptions_for_connection_errors (`bool`):
+                if False, do not raise an exception for connection errors but return None.
+    
+        <Tip>
+    
+        Passing `token=True` is required when you want to use a private model.
+    
+        </Tip>
+    
+        Returns:
+            `Optional[str]`: Returns the resolved file (to the cache folder if downloaded from a repo).
+    
+        Examples:
+    
+        ```python
+        # Download a model weight from the Hub and cache it.
+        model_weights_file = cached_file("google-bert/bert-base-uncased", "pytorch_model.bin")
+        ```
+        """
+        if is_offline_mode() and not local_files_only:
+            logger.info("Offline mode: forcing local_files_only=True")
+            local_files_only = True
+        if subfolder is None:
+            subfolder = ""
+    
+        # Add folder to filenames
+        full_filenames = [os.path.join(subfolder, file) for file in filenames]
+    
+        path_or_repo_id = str(path_or_repo_id)
+        existing_files = []
+        for filename in full_filenames:
+            if os.path.isdir(path_or_repo_id):
+                resolved_file = os.path.join(path_or_repo_id, filename)
+                if not os.path.isfile(resolved_file):
+                    if _raise_exceptions_for_missing_entries and filename != os.path.join(subfolder, "config.json"):
+                        revision_ = "main" if revision is None else revision
+                        raise OSError(
+                            f"{path_or_repo_id} does not appear to have a file named {filename}. Checkout "
+                            f"'https://huggingface.co/{path_or_repo_id}/tree/{revision_}' for available files."
+                        )
+                    else:
+                        continue
+                existing_files.append(resolved_file)
+    
+        if os.path.isdir(path_or_repo_id):
+            return existing_files if existing_files else None
+    
+        if cache_dir is None:
+            cache_dir = constants.HF_HUB_CACHE
+        if isinstance(cache_dir, Path):
+            cache_dir = str(cache_dir)
+    
+        def finalize(resolved_files: list[str | None]) -> list[str] | None:
+            # If there are any missing file and the flag is active, raise
+            if any(file is None for file in resolved_files) and _raise_exceptions_for_missing_entries:
+                missing_entries = [
+                    original for original, resolved in zip(full_filenames, resolved_files) if resolved is None
+                ]
+                # Last escape
+                if len(resolved_files) == 1 and missing_entries[0] == os.path.join(subfolder, "config.json"):
+                    return None
+                # Now we raise for missing entries
+                revision_ = "main" if revision is None else revision
+                msg = (
+                    f"a file named {missing_entries[0]}"
+                    if len(missing_entries) == 1
+                    else f"files named {(*missing_entries,)}"
+                )
+                raise OSError(
+                    f"{path_or_repo_id} does not appear to have {msg}. Checkout 'https://huggingface.co/{path_or_repo_id}/tree/{revision_}'"
+                    " for available files."
+                )
+    
+            # Remove potential missing entries (we can silently remove them at this point based on the flags)
+            resolved_files = [file for file in resolved_files if file is not None]
+            # Return `None` if the list is empty, coherent with other Exception when the flag is not active
+            resolved_files = None if len(resolved_files) == 0 else resolved_files
+    
+            return resolved_files
+    
+        # When `revision` pins an immutable commit, the cache is authoritative for it: every file we already know about at
+        # that commit - either downloaded, or recorded as missing - can be served without a single call to the Hub.
+        commit_hash = _pinned_commit_hash(revision)
+        existing_files = []
+        file_counter = 0
+        if commit_hash is not None and not force_download:
+            for filename in full_filenames:
+                resolved_file = try_to_load_from_cache(
+                    path_or_repo_id, filename, cache_dir=cache_dir, revision=commit_hash, repo_type=repo_type
+                )
+                if resolved_file is not None:
+                    file_counter += 1
+                    existing_files.append(None if resolved_file is _CACHED_NO_EXIST else resolved_file)
+    
+        # Return cached files when all entries are known, including missing entries.
+        if file_counter == len(full_filenames):
+            return finalize(existing_files)
+    
+        user_agent = http_user_agent(user_agent)
+        # download the files if needed
+        try:
+            if len(full_filenames) == 1:
+                # This is slightly better for only 1 file
+>               hf_hub_download(
+                    path_or_repo_id,
+                    filenames[0],
+                    subfolder=None if len(subfolder) == 0 else subfolder,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:537: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:89: in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/utils/_http.py:277: in _inner
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1060: in hf_hub_download
+    return _hf_hub_download_to_cache_dir(
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1207: in _hf_hub_download_to_cache_dir
+    _raise_on_head_call_error(head_call_error, force_download, local_files_only)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+head_call_error = OfflineModeIsEnabled("Cannot access file since 'local_files_only=True' as been set. (repo_id: Qwen/Qwen3-0.6B, repo_type: model, revision: main, filename: config.json)")
+force_download = False, local_files_only = True
+
+    def _raise_on_head_call_error(
+        head_call_error: Exception | None, force_download: bool, local_files_only: bool
+    ) -> NoReturn:
+        """Raise an appropriate error when the HEAD call failed and we cannot locate a local file."""
+        # No head call => we cannot force download.
+        if force_download:
+            if local_files_only:
+                raise ValueError("Cannot pass 'force_download=True' and 'local_files_only=True' at the same time.")
+            elif isinstance(head_call_error, OfflineModeIsEnabled):
+                raise ValueError("Cannot pass 'force_download=True' when offline mode is enabled.") from head_call_error
+            else:
+                raise ValueError("Force download failed due to the above error.") from head_call_error
+    
+        # No head call + couldn't find an appropriate file on disk => raise an error.
+        if local_files_only:
+>           raise LocalEntryNotFoundError(
+                "Cannot find the requested files in the disk cache and outgoing traffic has been disabled. To enable"
+                " hf.co look-ups and downloads online, set 'local_files_only' to False."
+E               huggingface_hub.errors.LocalEntryNotFoundError: Cannot find the requested files in the disk cache and outgoing traffic has been disabled. To enable hf.co look-ups and downloads online, set 'local_files_only' to False.
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1984: LocalEntryNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+cls = <class 'transformers.models.auto.tokenization_auto.AutoTokenizer'>
+pretrained_model_name_or_path = 'Qwen/Qwen3-0.6B', inputs = ()
+kwargs = {'local_files_only': True, '_from_auto': True, 'revision': None}
+
+    @classmethod
+    @replace_list_option_in_docstrings(TOKENIZER_MAPPING_NAMES)
+    def from_pretrained(
+        cls, pretrained_model_name_or_path, *inputs, **kwargs
+    ) -> TokenizersBackend | SentencePieceBackend:
+        r"""
+        Instantiate one of the tokenizer classes of the library from a pretrained model vocabulary.
+    
+        The tokenizer class to instantiate is selected based on the `model_type` property of the config object (either
+        passed as an argument or loaded from `pretrained_model_name_or_path` if possible), or when it's missing, by
+        falling back to using pattern matching on `pretrained_model_name_or_path`:
+    
+        List options
+    
+        Params:
+            pretrained_model_name_or_path (`str` or `os.PathLike`):
+                Can be either:
+    
+                    - A string, the *model id* of a predefined tokenizer hosted inside a model repo on huggingface.co.
+                    - A path to a *directory* containing vocabulary files required by the tokenizer, for instance saved
+                      using the [`~PreTrainedTokenizer.save_pretrained`] method, e.g., `./my_model_directory/`.
+                    - a path to a single saved vocabulary file if and only if the tokenizer only requires a
+                      single vocabulary file (like Bert or XLNet), e.g.: `./my_model_directory/vocab.txt`. (Not
+                      applicable to all derived classes)
+            inputs (additional positional arguments, *optional*):
+                Will be passed along to the Tokenizer `__init__()` method.
+            config ([`PreTrainedConfig`], *optional*)
+                The configuration object used to determine the tokenizer class to instantiate.
+            cache_dir (`str` or `os.PathLike`, *optional*):
+                Path to a directory in which a downloaded pretrained model configuration should be cached if the
+                standard cache should not be used.
+            force_download (`bool`, *optional*, defaults to `False`):
+                Whether or not to force the (re-)download the model weights and configuration files and override the
+                cached versions if they exist.
+            proxies (`dict[str, str]`, *optional*):
+                A dictionary of proxy servers to use by protocol or endpoint, e.g., `{'http': 'foo.bar:3128',
+                'http://hostname': 'foo.bar:4012'}`. The proxies are used on each request.
+            revision (`str`, *optional*, defaults to `"main"`):
+                The specific model version to use. It can be a branch name, a tag name, or a commit id, since we use a
+                git-based system for storing models and other artifacts on huggingface.co, so `revision` can be any
+                identifier allowed by git.
+            subfolder (`str`, *optional*):
+                In case the relevant files are located inside a subfolder of the model repo on huggingface.co (e.g. for
+                facebook/rag-token-base), specify it here.
+            tokenizer_type (`str`, *optional*):
+                Tokenizer type to be loaded.
+            trust_remote_code (`bool`, *optional*, defaults to `False`):
+                Whether or not to allow for custom models defined on the Hub in their own modeling files. This option
+                should only be set to `True` for repositories you trust and in which you have read the code, as it will
+                execute code present on the Hub on your local machine.
+            kwargs (additional keyword arguments, *optional*):
+                Will be passed to the Tokenizer `__init__()` method. Can be used to set special tokens like
+                `bos_token`, `eos_token`, `unk_token`, `sep_token`, `pad_token`, `cls_token`, `mask_token`,
+                `additional_special_tokens`. See parameters in the `__init__()` for more details.
+    
+        Examples:
+    
+        ```python
+        >>> from transformers import AutoTokenizer
+    
+        >>> # Download vocabulary from huggingface.co and cache.
+        >>> tokenizer = AutoTokenizer.from_pretrained("google-bert/bert-base-uncased")
+    
+        >>> # Download vocabulary from huggingface.co (user-uploaded) and cache.
+        >>> tokenizer = AutoTokenizer.from_pretrained("dbmdz/bert-base-german-cased")
+    
+        >>> # If vocabulary files are in a directory (e.g. tokenizer was saved using *save_pretrained('./test/saved_model/')*)
+        >>> # tokenizer = AutoTokenizer.from_pretrained("./test/bert_saved_model/")
+    
+        >>> # Download vocabulary from huggingface.co and define model-specific arguments
+        >>> tokenizer = AutoTokenizer.from_pretrained("FacebookAI/roberta-base", add_prefix_space=True)
+        ```"""
+        config = kwargs.pop("config", None)
+        kwargs["_from_auto"] = True
+    
+        # V5: Always use fast tokenizers, ignore use_fast parameter
+        _ = kwargs.pop("use_fast", None)
+        tokenizer_type = kwargs.pop("tokenizer_type", None)
+        trust_remote_code = kwargs.pop("trust_remote_code", None)
+        code_revision = kwargs.pop("code_revision", None)
+        gguf_file = kwargs.get("gguf_file")
+        mistral_format = kwargs.pop("mistral_format", None)
+    
+        if mistral_format is True:
+            _use_mistral_format(pretrained_model_name_or_path, mistral_format=True, **kwargs)
+            tokenizer_class = tokenizer_class_from_name("MistralCommonBackend")
+            return tokenizer_class.from_pretrained(pretrained_model_name_or_path, *inputs, **kwargs)
+    
+        # Resolve the revision once, so the model config, the tokenizer config and every tokenizer file below come
+        # from the same repository state.
+        kwargs["revision"] = resolve_revision(
+            pretrained_model_name_or_path,
+            kwargs.get("revision"),
+            token=kwargs.get("token"),
+            local_files_only=kwargs.get("local_files_only", False),
+            cache_dir=kwargs.get("cache_dir"),
+        )
+    
+        # First, let's see whether the tokenizer_type is passed so that we can leverage it
+        if tokenizer_type is not None:
+            tokenizer_class_name = TOKENIZER_MAPPING_NAMES.get(tokenizer_type, None)
+    
+            if tokenizer_class_name is None:
+                raise ValueError(
+                    f"Passed `tokenizer_type` {tokenizer_type} does not exist. `tokenizer_type` should be one of "
+                    f"{', '.join(c for c in TOKENIZER_MAPPING_NAMES)}."
+                )
+    
+            tokenizer_class = tokenizer_class_from_name(tokenizer_class_name)
+    
+            if tokenizer_class is None:
+                raise ValueError(f"Tokenizer class {tokenizer_class_name} is not currently imported.")
+    
+            return tokenizer_class.from_pretrained(pretrained_model_name_or_path, *inputs, **kwargs)
+    
+        if gguf_file:
+            # Same split as `PreTrainedConfig.from_pretrained`: fast reader where covered, else legacy.
+            from ...integrations.gguf import GGUF_CONFIG_ARCHS, get_gguf_config, read_gguf_metadata
+    
+            gguf_path = cached_file(pretrained_model_name_or_path, gguf_file, **kwargs)
+            metadata, tensor_names = read_gguf_metadata(gguf_path)
+            if metadata["general.architecture"] in GGUF_CONFIG_ARCHS:
+                config_dict = get_gguf_config(metadata, tensor_names)
+            else:
+                from ...modeling_gguf_pytorch_utils import load_gguf_checkpoint
+    
+                config_dict = load_gguf_checkpoint(gguf_path, return_tensors=False)["config"]
+            config = AutoConfig.for_model(**config_dict)
+        elif config is None:
+            try:
+>               config = AutoConfig.from_pretrained(
+                    pretrained_model_name_or_path,
+                    trust_remote_code=trust_remote_code,
+                    code_revision=code_revision,
+                    **kwargs,
+                )
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/models/auto/tokenization_auto.py:803: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/models/auto/configuration_auto.py:405: in from_pretrained
+    config_dict, unused_kwargs = PreTrainedConfig.get_config_dict(pretrained_model_name_or_path, **kwargs)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/configuration_utils.py:936: in get_config_dict
+    config_dict, kwargs = cls._get_config_dict(pretrained_model_name_or_path, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/configuration_utils.py:988: in _get_config_dict
+    resolved_config_file = cached_file(
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:370: in cached_file
+    file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path_or_repo_id = 'Qwen/Qwen3-0.6B', filenames = ['config.json']
+cache_dir = '/workspace/.hf_home/hub', force_download = False, proxies = None
+token = None, revision = None, local_files_only = True, subfolder = ''
+repo_type = None
+user_agent = 'transformers/5.23.0; python/3.12.16; session_id/5b04a725fdc0454a89544f30e8a42aeb; torch/2.14.1+cpu; file_type/config; from_auto_class/True'
+_raise_exceptions_for_gated_repo = True
+_raise_exceptions_for_missing_entries = True
+_raise_exceptions_for_connection_errors = True, tqdm_class = None
+deprecated_kwargs = {}
+
+    def cached_files(
+        path_or_repo_id: str | os.PathLike,
+        filenames: list[str],
+        cache_dir: str | os.PathLike | None = None,
+        force_download: bool = False,
+        proxies: dict[str, str] | None = None,
+        token: bool | str | None = None,
+        revision: str | None = None,
+        local_files_only: bool = False,
+        subfolder: str = "",
+        repo_type: str | None = None,
+        user_agent: str | dict[str, str] | None = None,
+        _raise_exceptions_for_gated_repo: bool = True,
+        _raise_exceptions_for_missing_entries: bool = True,
+        _raise_exceptions_for_connection_errors: bool = True,
+        tqdm_class: type | None = None,
+        **deprecated_kwargs,
+    ) -> list[str] | None:
+        """
+        Tries to locate several files in a local folder and repo, downloads and cache them if necessary.
+    
+        Args:
+            path_or_repo_id (`str` or `os.PathLike`):
+                This can be either:
+                - a string, the *model id* of a model repo on huggingface.co.
+                - a path to a *directory* potentially containing the file.
+            filenames (`list[str]`):
+                The name of all the files to locate in `path_or_repo`.
+            cache_dir (`str` or `os.PathLike`, *optional*):
+                Path to a directory in which a downloaded pretrained model configuration should be cached if the standard
+                cache should not be used.
+            force_download (`bool`, *optional*, defaults to `False`):
+                Whether or not to force to (re-)download the configuration files and override the cached versions if they
+                exist.
+            proxies (`dict[str, str]`, *optional*):
+                A dictionary of proxy servers to use by protocol or endpoint, e.g., `{'http': 'foo.bar:3128',
+                'http://hostname': 'foo.bar:4012'}.` The proxies are used on each request.
+            token (`str` or *bool*, *optional*):
+                The token to use as HTTP bearer authorization for remote files. If `True`, will use the token generated
+                when running `hf auth login` (stored in `~/.huggingface`).
+            revision (`str`, *optional*, defaults to `"main"`):
+                The specific model version to use. It can be a branch name, a tag name, or a commit id, since we use a
+                git-based system for storing models and other artifacts on huggingface.co, so `revision` can be any
+                identifier allowed by git. When it pins an immutable commit - a commit hash, or a revision resolved by
+                [`~utils.hub.resolve_revision`] - the local cache is trusted (including the "this file does not exist"
+                cache) and no call is made to the Hub for files that are already known.
+            local_files_only (`bool`, *optional*, defaults to `False`):
+                If `True`, will only try to load the tokenizer configuration from local files.
+            subfolder (`str`, *optional*, defaults to `""`):
+                In case the relevant files are located inside a subfolder of the model repo on huggingface.co, you can
+                specify the folder name here.
+            repo_type (`str`, *optional*):
+                Specify the repo type (useful when downloading from a space for instance).
+    
+        Private args:
+            _raise_exceptions_for_gated_repo (`bool`):
+                if False, do not raise an exception for gated repo error but return None.
+            _raise_exceptions_for_missing_entries (`bool`):
+                if False, do not raise an exception for missing entries but return None.
+            _raise_exceptions_for_connection_errors (`bool`):
+                if False, do not raise an exception for connection errors but return None.
+    
+        <Tip>
+    
+        Passing `token=True` is required when you want to use a private model.
+    
+        </Tip>
+    
+        Returns:
+            `Optional[str]`: Returns the resolved file (to the cache folder if downloaded from a repo).
+    
+        Examples:
+    
+        ```python
+        # Download a model weight from the Hub and cache it.
+        model_weights_file = cached_file("google-bert/bert-base-uncased", "pytorch_model.bin")
+        ```
+        """
+        if is_offline_mode() and not local_files_only:
+            logger.info("Offline mode: forcing local_files_only=True")
+            local_files_only = True
+        if subfolder is None:
+            subfolder = ""
+    
+        # Add folder to filenames
+        full_filenames = [os.path.join(subfolder, file) for file in filenames]
+    
+        path_or_repo_id = str(path_or_repo_id)
+        existing_files = []
+        for filename in full_filenames:
+            if os.path.isdir(path_or_repo_id):
+                resolved_file = os.path.join(path_or_repo_id, filename)
+                if not os.path.isfile(resolved_file):
+                    if _raise_exceptions_for_missing_entries and filename != os.path.join(subfolder, "config.json"):
+                        revision_ = "main" if revision is None else revision
+                        raise OSError(
+                            f"{path_or_repo_id} does not appear to have a file named {filename}. Checkout "
+                            f"'https://huggingface.co/{path_or_repo_id}/tree/{revision_}' for available files."
+                        )
+                    else:
+                        continue
+                existing_files.append(resolved_file)
+    
+        if os.path.isdir(path_or_repo_id):
+            return existing_files if existing_files else None
+    
+        if cache_dir is None:
+            cache_dir = constants.HF_HUB_CACHE
+        if isinstance(cache_dir, Path):
+            cache_dir = str(cache_dir)
+    
+        def finalize(resolved_files: list[str | None]) -> list[str] | None:
+            # If there are any missing file and the flag is active, raise
+            if any(file is None for file in resolved_files) and _raise_exceptions_for_missing_entries:
+                missing_entries = [
+                    original for original, resolved in zip(full_filenames, resolved_files) if resolved is None
+                ]
+                # Last escape
+                if len(resolved_files) == 1 and missing_entries[0] == os.path.join(subfolder, "config.json"):
+                    return None
+                # Now we raise for missing entries
+                revision_ = "main" if revision is None else revision
+                msg = (
+                    f"a file named {missing_entries[0]}"
+                    if len(missing_entries) == 1
+                    else f"files named {(*missing_entries,)}"
+                )
+                raise OSError(
+                    f"{path_or_repo_id} does not appear to have {msg}. Checkout 'https://huggingface.co/{path_or_repo_id}/tree/{revision_}'"
+                    " for available files."
+                )
+    
+            # Remove potential missing entries (we can silently remove them at this point based on the flags)
+            resolved_files = [file for file in resolved_files if file is not None]
+            # Return `None` if the list is empty, coherent with other Exception when the flag is not active
+            resolved_files = None if len(resolved_files) == 0 else resolved_files
+    
+            return resolved_files
+    
+        # When `revision` pins an immutable commit, the cache is authoritative for it: every file we already know about at
+        # that commit - either downloaded, or recorded as missing - can be served without a single call to the Hub.
+        commit_hash = _pinned_commit_hash(revision)
+        existing_files = []
+        file_counter = 0
+        if commit_hash is not None and not force_download:
+            for filename in full_filenames:
+                resolved_file = try_to_load_from_cache(
+                    path_or_repo_id, filename, cache_dir=cache_dir, revision=commit_hash, repo_type=repo_type
+                )
+                if resolved_file is not None:
+                    file_counter += 1
+                    existing_files.append(None if resolved_file is _CACHED_NO_EXIST else resolved_file)
+    
+        # Return cached files when all entries are known, including missing entries.
+        if file_counter == len(full_filenames):
+            return finalize(existing_files)
+    
+        user_agent = http_user_agent(user_agent)
+        # download the files if needed
+        try:
+            if len(full_filenames) == 1:
+                # This is slightly better for only 1 file
+                hf_hub_download(
+                    path_or_repo_id,
+                    filenames[0],
+                    subfolder=None if len(subfolder) == 0 else subfolder,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+            else:
+                snapshot_download(
+                    path_or_repo_id,
+                    allow_patterns=full_filenames,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+    
+        except Exception as e:
+            # We cannot recover from them
+            if isinstance(e, RepositoryNotFoundError) and not isinstance(e, GatedRepoError):
+                raise OSError(
+                    f"{path_or_repo_id} is not a local folder and is not a valid model identifier "
+                    "listed on 'https://huggingface.co/models'\nIf this is a private repository, make sure to pass a token "
+                    "having permission to this repo either by logging in with `hf auth login` or by passing "
+                    "`token=<your_token>`"
+                ) from e
+            elif isinstance(e, RevisionNotFoundError):
+                raise OSError(
+                    f"{revision} is not a valid git identifier (branch name, tag name or commit id) that exists "
+                    "for this model name. Check the model page at "
+                    f"'https://huggingface.co/{path_or_repo_id}' for available revisions."
+                ) from e
+            elif isinstance(e, PermissionError):
+                raise OSError(
+                    f"PermissionError at {e.filename} when downloading {path_or_repo_id}. "
+                    "Check cache directory permissions. Common causes: 1) another user is downloading the same model (please wait); "
+                    "2) a previous download was canceled and the lock file needs manual removal."
+                ) from e
+            elif isinstance(e, OSError) and e.errno == errno.EROFS:
+                # Unlike EACCES (errno 13), which Python maps to PermissionError,
+                # EROFS (errno 30) is a plain OSError that does NOT match `isinstance(e, PermissionError)`.
+                # Without this guard it would fall through to the stale-cache recovery block below,
+                # silently returning an old cached file even when a newer revision exists on the Hub.
+                # Re-raise so callers can detect the read-only condition and retry with a writable path.
+                raise
+            elif isinstance(e, ValueError):
+                raise OSError(f"{e}") from e
+    
+            # Now we try to recover if we can find all files correctly in the cache
+            resolved_files = [
+                _get_cache_file_to_return(path_or_repo_id, filename, cache_dir, commit_hash or revision, repo_type)
+                for filename in full_filenames
+            ]
+            if all(file is not None for file in resolved_files):
+                return resolved_files
+    
+            # Raise based on the flags. Note that we will raise for missing entries at the very end, even when
+            # not entering this Except block, as it may also happen when `snapshot_download` does not raise
+            if isinstance(e, GatedRepoError):
+                if not _raise_exceptions_for_gated_repo:
+                    return None
+                raise OSError(
+                    "You are trying to access a gated repo.\nMake sure to have access to it at "
+                    f"https://huggingface.co/{path_or_repo_id}.\n{str(e)}"
+                ) from e
+            elif isinstance(e, LocalEntryNotFoundError):
+                if not _raise_exceptions_for_connection_errors:
+                    return None
+                # Here we only raise if both flags for missing entry and connection errors are True (because it can be raised
+                # even when `local_files_only` is True, in which case raising for connections errors only would not make sense)
+                elif _raise_exceptions_for_missing_entries:
+>                   raise OSError(
+                        f"We couldn't connect to '{constants.ENDPOINT}' to load the files, and couldn't find them in the"
+                        f" cached files.\nCheck your internet connection or see how to run the library in offline mode at"
+                        " 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+                    ) from e
+E                   OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+E                   Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:620: OSError
+
+During handling of the above exception, another exception occurred:
+
+path_or_repo_id = 'Qwen/Qwen3-0.6B', filenames = ['config.json']
+cache_dir = '/workspace/.hf_home/hub', force_download = False, proxies = None
+token = None, revision = None, local_files_only = True, subfolder = ''
+repo_type = None
+user_agent = 'transformers/5.23.0; python/3.12.16; session_id/5b04a725fdc0454a89544f30e8a42aeb; torch/2.14.1+cpu; file_type/config; from_auto_class/True'
+_raise_exceptions_for_gated_repo = True
+_raise_exceptions_for_missing_entries = True
+_raise_exceptions_for_connection_errors = True, tqdm_class = None
+deprecated_kwargs = {}
+
+    def cached_files(
+        path_or_repo_id: str | os.PathLike,
+        filenames: list[str],
+        cache_dir: str | os.PathLike | None = None,
+        force_download: bool = False,
+        proxies: dict[str, str] | None = None,
+        token: bool | str | None = None,
+        revision: str | None = None,
+        local_files_only: bool = False,
+        subfolder: str = "",
+        repo_type: str | None = None,
+        user_agent: str | dict[str, str] | None = None,
+        _raise_exceptions_for_gated_repo: bool = True,
+        _raise_exceptions_for_missing_entries: bool = True,
+        _raise_exceptions_for_connection_errors: bool = True,
+        tqdm_class: type | None = None,
+        **deprecated_kwargs,
+    ) -> list[str] | None:
+        """
+        Tries to locate several files in a local folder and repo, downloads and cache them if necessary.
+    
+        Args:
+            path_or_repo_id (`str` or `os.PathLike`):
+                This can be either:
+                - a string, the *model id* of a model repo on huggingface.co.
+                - a path to a *directory* potentially containing the file.
+            filenames (`list[str]`):
+                The name of all the files to locate in `path_or_repo`.
+            cache_dir (`str` or `os.PathLike`, *optional*):
+                Path to a directory in which a downloaded pretrained model configuration should be cached if the standard
+                cache should not be used.
+            force_download (`bool`, *optional*, defaults to `False`):
+                Whether or not to force to (re-)download the configuration files and override the cached versions if they
+                exist.
+            proxies (`dict[str, str]`, *optional*):
+                A dictionary of proxy servers to use by protocol or endpoint, e.g., `{'http': 'foo.bar:3128',
+                'http://hostname': 'foo.bar:4012'}.` The proxies are used on each request.
+            token (`str` or *bool*, *optional*):
+                The token to use as HTTP bearer authorization for remote files. If `True`, will use the token generated
+                when running `hf auth login` (stored in `~/.huggingface`).
+            revision (`str`, *optional*, defaults to `"main"`):
+                The specific model version to use. It can be a branch name, a tag name, or a commit id, since we use a
+                git-based system for storing models and other artifacts on huggingface.co, so `revision` can be any
+                identifier allowed by git. When it pins an immutable commit - a commit hash, or a revision resolved by
+                [`~utils.hub.resolve_revision`] - the local cache is trusted (including the "this file does not exist"
+                cache) and no call is made to the Hub for files that are already known.
+            local_files_only (`bool`, *optional*, defaults to `False`):
+                If `True`, will only try to load the tokenizer configuration from local files.
+            subfolder (`str`, *optional*, defaults to `""`):
+                In case the relevant files are located inside a subfolder of the model repo on huggingface.co, you can
+                specify the folder name here.
+            repo_type (`str`, *optional*):
+                Specify the repo type (useful when downloading from a space for instance).
+    
+        Private args:
+            _raise_exceptions_for_gated_repo (`bool`):
+                if False, do not raise an exception for gated repo error but return None.
+            _raise_exceptions_for_missing_entries (`bool`):
+                if False, do not raise an exception for missing entries but return None.
+            _raise_exceptions_for_connection_errors (`bool`):
+                if False, do not raise an exception for connection errors but return None.
+    
+        <Tip>
+    
+        Passing `token=True` is required when you want to use a private model.
+    
+        </Tip>
+    
+        Returns:
+            `Optional[str]`: Returns the resolved file (to the cache folder if downloaded from a repo).
+    
+        Examples:
+    
+        ```python
+        # Download a model weight from the Hub and cache it.
+        model_weights_file = cached_file("google-bert/bert-base-uncased", "pytorch_model.bin")
+        ```
+        """
+        if is_offline_mode() and not local_files_only:
+            logger.info("Offline mode: forcing local_files_only=True")
+            local_files_only = True
+        if subfolder is None:
+            subfolder = ""
+    
+        # Add folder to filenames
+        full_filenames = [os.path.join(subfolder, file) for file in filenames]
+    
+        path_or_repo_id = str(path_or_repo_id)
+        existing_files = []
+        for filename in full_filenames:
+            if os.path.isdir(path_or_repo_id):
+                resolved_file = os.path.join(path_or_repo_id, filename)
+                if not os.path.isfile(resolved_file):
+                    if _raise_exceptions_for_missing_entries and filename != os.path.join(subfolder, "config.json"):
+                        revision_ = "main" if revision is None else revision
+                        raise OSError(
+                            f"{path_or_repo_id} does not appear to have a file named {filename}. Checkout "
+                            f"'https://huggingface.co/{path_or_repo_id}/tree/{revision_}' for available files."
+                        )
+                    else:
+                        continue
+                existing_files.append(resolved_file)
+    
+        if os.path.isdir(path_or_repo_id):
+            return existing_files if existing_files else None
+    
+        if cache_dir is None:
+            cache_dir = constants.HF_HUB_CACHE
+        if isinstance(cache_dir, Path):
+            cache_dir = str(cache_dir)
+    
+        def finalize(resolved_files: list[str | None]) -> list[str] | None:
+            # If there are any missing file and the flag is active, raise
+            if any(file is None for file in resolved_files) and _raise_exceptions_for_missing_entries:
+                missing_entries = [
+                    original for original, resolved in zip(full_filenames, resolved_files) if resolved is None
+                ]
+                # Last escape
+                if len(resolved_files) == 1 and missing_entries[0] == os.path.join(subfolder, "config.json"):
+                    return None
+                # Now we raise for missing entries
+                revision_ = "main" if revision is None else revision
+                msg = (
+                    f"a file named {missing_entries[0]}"
+                    if len(missing_entries) == 1
+                    else f"files named {(*missing_entries,)}"
+                )
+                raise OSError(
+                    f"{path_or_repo_id} does not appear to have {msg}. Checkout 'https://huggingface.co/{path_or_repo_id}/tree/{revision_}'"
+                    " for available files."
+                )
+    
+            # Remove potential missing entries (we can silently remove them at this point based on the flags)
+            resolved_files = [file for file in resolved_files if file is not None]
+            # Return `None` if the list is empty, coherent with other Exception when the flag is not active
+            resolved_files = None if len(resolved_files) == 0 else resolved_files
+    
+            return resolved_files
+    
+        # When `revision` pins an immutable commit, the cache is authoritative for it: every file we already know about at
+        # that commit - either downloaded, or recorded as missing - can be served without a single call to the Hub.
+        commit_hash = _pinned_commit_hash(revision)
+        existing_files = []
+        file_counter = 0
+        if commit_hash is not None and not force_download:
+            for filename in full_filenames:
+                resolved_file = try_to_load_from_cache(
+                    path_or_repo_id, filename, cache_dir=cache_dir, revision=commit_hash, repo_type=repo_type
+                )
+                if resolved_file is not None:
+                    file_counter += 1
+                    existing_files.append(None if resolved_file is _CACHED_NO_EXIST else resolved_file)
+    
+        # Return cached files when all entries are known, including missing entries.
+        if file_counter == len(full_filenames):
+            return finalize(existing_files)
+    
+        user_agent = http_user_agent(user_agent)
+        # download the files if needed
+        try:
+            if len(full_filenames) == 1:
+                # This is slightly better for only 1 file
+>               hf_hub_download(
+                    path_or_repo_id,
+                    filenames[0],
+                    subfolder=None if len(subfolder) == 0 else subfolder,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:537: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:89: in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/utils/_http.py:277: in _inner
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1060: in hf_hub_download
+    return _hf_hub_download_to_cache_dir(
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1207: in _hf_hub_download_to_cache_dir
+    _raise_on_head_call_error(head_call_error, force_download, local_files_only)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+head_call_error = OfflineModeIsEnabled("Cannot access file since 'local_files_only=True' as been set. (repo_id: Qwen/Qwen3-0.6B, repo_type: model, revision: main, filename: config.json)")
+force_download = False, local_files_only = True
+
+    def _raise_on_head_call_error(
+        head_call_error: Exception | None, force_download: bool, local_files_only: bool
+    ) -> NoReturn:
+        """Raise an appropriate error when the HEAD call failed and we cannot locate a local file."""
+        # No head call => we cannot force download.
+        if force_download:
+            if local_files_only:
+                raise ValueError("Cannot pass 'force_download=True' and 'local_files_only=True' at the same time.")
+            elif isinstance(head_call_error, OfflineModeIsEnabled):
+                raise ValueError("Cannot pass 'force_download=True' when offline mode is enabled.") from head_call_error
+            else:
+                raise ValueError("Force download failed due to the above error.") from head_call_error
+    
+        # No head call + couldn't find an appropriate file on disk => raise an error.
+        if local_files_only:
+>           raise LocalEntryNotFoundError(
+                "Cannot find the requested files in the disk cache and outgoing traffic has been disabled. To enable"
+                " hf.co look-ups and downloads online, set 'local_files_only' to False."
+E               huggingface_hub.errors.LocalEntryNotFoundError: Cannot find the requested files in the disk cache and outgoing traffic has been disabled. To enable hf.co look-ups and downloads online, set 'local_files_only' to False.
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/huggingface_hub/file_download.py:1984: LocalEntryNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+cpu_svc = <crucible.semantic.service.SemanticService object at 0x7860c9c72de0>
+
+    def test_SP_13_4_inference_service_features(cpu_svc):
+        feats = {"batching": _batching(cpu_svc), "quantization": _quantization(cpu_svc),
+                 "short_contexts": _short_contexts(cpu_svc)}
+>       pp = _participant_prompts()
+             ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/v5/test_gate_SP_13_4.py:237: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/v5/test_gate_SP_13_4.py:108: in _participant_prompts
+    tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B", local_files_only=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/models/auto/tokenization_auto.py:810: in from_pretrained
+    config = PreTrainedConfig.from_pretrained(pretrained_model_name_or_path, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/configuration_utils.py:886: in from_pretrained
+    config_dict, kwargs = cls.get_config_dict(pretrained_model_name_or_path, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/configuration_utils.py:936: in get_config_dict
+    config_dict, kwargs = cls._get_config_dict(pretrained_model_name_or_path, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/configuration_utils.py:988: in _get_config_dict
+    resolved_config_file = cached_file(
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:370: in cached_file
+    file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path_or_repo_id = 'Qwen/Qwen3-0.6B', filenames = ['config.json']
+cache_dir = '/workspace/.hf_home/hub', force_download = False, proxies = None
+token = None, revision = None, local_files_only = True, subfolder = ''
+repo_type = None
+user_agent = 'transformers/5.23.0; python/3.12.16; session_id/5b04a725fdc0454a89544f30e8a42aeb; torch/2.14.1+cpu; file_type/config; from_auto_class/True'
+_raise_exceptions_for_gated_repo = True
+_raise_exceptions_for_missing_entries = True
+_raise_exceptions_for_connection_errors = True, tqdm_class = None
+deprecated_kwargs = {}
+
+    def cached_files(
+        path_or_repo_id: str | os.PathLike,
+        filenames: list[str],
+        cache_dir: str | os.PathLike | None = None,
+        force_download: bool = False,
+        proxies: dict[str, str] | None = None,
+        token: bool | str | None = None,
+        revision: str | None = None,
+        local_files_only: bool = False,
+        subfolder: str = "",
+        repo_type: str | None = None,
+        user_agent: str | dict[str, str] | None = None,
+        _raise_exceptions_for_gated_repo: bool = True,
+        _raise_exceptions_for_missing_entries: bool = True,
+        _raise_exceptions_for_connection_errors: bool = True,
+        tqdm_class: type | None = None,
+        **deprecated_kwargs,
+    ) -> list[str] | None:
+        """
+        Tries to locate several files in a local folder and repo, downloads and cache them if necessary.
+    
+        Args:
+            path_or_repo_id (`str` or `os.PathLike`):
+                This can be either:
+                - a string, the *model id* of a model repo on huggingface.co.
+                - a path to a *directory* potentially containing the file.
+            filenames (`list[str]`):
+                The name of all the files to locate in `path_or_repo`.
+            cache_dir (`str` or `os.PathLike`, *optional*):
+                Path to a directory in which a downloaded pretrained model configuration should be cached if the standard
+                cache should not be used.
+            force_download (`bool`, *optional*, defaults to `False`):
+                Whether or not to force to (re-)download the configuration files and override the cached versions if they
+                exist.
+            proxies (`dict[str, str]`, *optional*):
+                A dictionary of proxy servers to use by protocol or endpoint, e.g., `{'http': 'foo.bar:3128',
+                'http://hostname': 'foo.bar:4012'}.` The proxies are used on each request.
+            token (`str` or *bool*, *optional*):
+                The token to use as HTTP bearer authorization for remote files. If `True`, will use the token generated
+                when running `hf auth login` (stored in `~/.huggingface`).
+            revision (`str`, *optional*, defaults to `"main"`):
+                The specific model version to use. It can be a branch name, a tag name, or a commit id, since we use a
+                git-based system for storing models and other artifacts on huggingface.co, so `revision` can be any
+                identifier allowed by git. When it pins an immutable commit - a commit hash, or a revision resolved by
+                [`~utils.hub.resolve_revision`] - the local cache is trusted (including the "this file does not exist"
+                cache) and no call is made to the Hub for files that are already known.
+            local_files_only (`bool`, *optional*, defaults to `False`):
+                If `True`, will only try to load the tokenizer configuration from local files.
+            subfolder (`str`, *optional*, defaults to `""`):
+                In case the relevant files are located inside a subfolder of the model repo on huggingface.co, you can
+                specify the folder name here.
+            repo_type (`str`, *optional*):
+                Specify the repo type (useful when downloading from a space for instance).
+    
+        Private args:
+            _raise_exceptions_for_gated_repo (`bool`):
+                if False, do not raise an exception for gated repo error but return None.
+            _raise_exceptions_for_missing_entries (`bool`):
+                if False, do not raise an exception for missing entries but return None.
+            _raise_exceptions_for_connection_errors (`bool`):
+                if False, do not raise an exception for connection errors but return None.
+    
+        <Tip>
+    
+        Passing `token=True` is required when you want to use a private model.
+    
+        </Tip>
+    
+        Returns:
+            `Optional[str]`: Returns the resolved file (to the cache folder if downloaded from a repo).
+    
+        Examples:
+    
+        ```python
+        # Download a model weight from the Hub and cache it.
+        model_weights_file = cached_file("google-bert/bert-base-uncased", "pytorch_model.bin")
+        ```
+        """
+        if is_offline_mode() and not local_files_only:
+            logger.info("Offline mode: forcing local_files_only=True")
+            local_files_only = True
+        if subfolder is None:
+            subfolder = ""
+    
+        # Add folder to filenames
+        full_filenames = [os.path.join(subfolder, file) for file in filenames]
+    
+        path_or_repo_id = str(path_or_repo_id)
+        existing_files = []
+        for filename in full_filenames:
+            if os.path.isdir(path_or_repo_id):
+                resolved_file = os.path.join(path_or_repo_id, filename)
+                if not os.path.isfile(resolved_file):
+                    if _raise_exceptions_for_missing_entries and filename != os.path.join(subfolder, "config.json"):
+                        revision_ = "main" if revision is None else revision
+                        raise OSError(
+                            f"{path_or_repo_id} does not appear to have a file named {filename}. Checkout "
+                            f"'https://huggingface.co/{path_or_repo_id}/tree/{revision_}' for available files."
+                        )
+                    else:
+                        continue
+                existing_files.append(resolved_file)
+    
+        if os.path.isdir(path_or_repo_id):
+            return existing_files if existing_files else None
+    
+        if cache_dir is None:
+            cache_dir = constants.HF_HUB_CACHE
+        if isinstance(cache_dir, Path):
+            cache_dir = str(cache_dir)
+    
+        def finalize(resolved_files: list[str | None]) -> list[str] | None:
+            # If there are any missing file and the flag is active, raise
+            if any(file is None for file in resolved_files) and _raise_exceptions_for_missing_entries:
+                missing_entries = [
+                    original for original, resolved in zip(full_filenames, resolved_files) if resolved is None
+                ]
+                # Last escape
+                if len(resolved_files) == 1 and missing_entries[0] == os.path.join(subfolder, "config.json"):
+                    return None
+                # Now we raise for missing entries
+                revision_ = "main" if revision is None else revision
+                msg = (
+                    f"a file named {missing_entries[0]}"
+                    if len(missing_entries) == 1
+                    else f"files named {(*missing_entries,)}"
+                )
+                raise OSError(
+                    f"{path_or_repo_id} does not appear to have {msg}. Checkout 'https://huggingface.co/{path_or_repo_id}/tree/{revision_}'"
+                    " for available files."
+                )
+    
+            # Remove potential missing entries (we can silently remove them at this point based on the flags)
+            resolved_files = [file for file in resolved_files if file is not None]
+            # Return `None` if the list is empty, coherent with other Exception when the flag is not active
+            resolved_files = None if len(resolved_files) == 0 else resolved_files
+    
+            return resolved_files
+    
+        # When `revision` pins an immutable commit, the cache is authoritative for it: every file we already know about at
+        # that commit - either downloaded, or recorded as missing - can be served without a single call to the Hub.
+        commit_hash = _pinned_commit_hash(revision)
+        existing_files = []
+        file_counter = 0
+        if commit_hash is not None and not force_download:
+            for filename in full_filenames:
+                resolved_file = try_to_load_from_cache(
+                    path_or_repo_id, filename, cache_dir=cache_dir, revision=commit_hash, repo_type=repo_type
+                )
+                if resolved_file is not None:
+                    file_counter += 1
+                    existing_files.append(None if resolved_file is _CACHED_NO_EXIST else resolved_file)
+    
+        # Return cached files when all entries are known, including missing entries.
+        if file_counter == len(full_filenames):
+            return finalize(existing_files)
+    
+        user_agent = http_user_agent(user_agent)
+        # download the files if needed
+        try:
+            if len(full_filenames) == 1:
+                # This is slightly better for only 1 file
+                hf_hub_download(
+                    path_or_repo_id,
+                    filenames[0],
+                    subfolder=None if len(subfolder) == 0 else subfolder,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+            else:
+                snapshot_download(
+                    path_or_repo_id,
+                    allow_patterns=full_filenames,
+                    repo_type=repo_type,
+                    revision=revision,
+                    cache_dir=cache_dir,
+                    user_agent=user_agent,
+                    force_download=force_download,
+                    proxies=proxies,
+                    token=token,
+                    local_files_only=local_files_only,
+                    tqdm_class=tqdm_class,
+                )
+    
+        except Exception as e:
+            # We cannot recover from them
+            if isinstance(e, RepositoryNotFoundError) and not isinstance(e, GatedRepoError):
+                raise OSError(
+                    f"{path_or_repo_id} is not a local folder and is not a valid model identifier "
+                    "listed on 'https://huggingface.co/models'\nIf this is a private repository, make sure to pass a token "
+                    "having permission to this repo either by logging in with `hf auth login` or by passing "
+                    "`token=<your_token>`"
+                ) from e
+            elif isinstance(e, RevisionNotFoundError):
+                raise OSError(
+                    f"{revision} is not a valid git identifier (branch name, tag name or commit id) that exists "
+                    "for this model name. Check the model page at "
+                    f"'https://huggingface.co/{path_or_repo_id}' for available revisions."
+                ) from e
+            elif isinstance(e, PermissionError):
+                raise OSError(
+                    f"PermissionError at {e.filename} when downloading {path_or_repo_id}. "
+                    "Check cache directory permissions. Common causes: 1) another user is downloading the same model (please wait); "
+                    "2) a previous download was canceled and the lock file needs manual removal."
+                ) from e
+            elif isinstance(e, OSError) and e.errno == errno.EROFS:
+                # Unlike EACCES (errno 13), which Python maps to PermissionError,
+                # EROFS (errno 30) is a plain OSError that does NOT match `isinstance(e, PermissionError)`.
+                # Without this guard it would fall through to the stale-cache recovery block below,
+                # silently returning an old cached file even when a newer revision exists on the Hub.
+                # Re-raise so callers can detect the read-only condition and retry with a writable path.
+                raise
+            elif isinstance(e, ValueError):
+                raise OSError(f"{e}") from e
+    
+            # Now we try to recover if we can find all files correctly in the cache
+            resolved_files = [
+                _get_cache_file_to_return(path_or_repo_id, filename, cache_dir, commit_hash or revision, repo_type)
+                for filename in full_filenames
+            ]
+            if all(file is not None for file in resolved_files):
+                return resolved_files
+    
+            # Raise based on the flags. Note that we will raise for missing entries at the very end, even when
+            # not entering this Except block, as it may also happen when `snapshot_download` does not raise
+            if isinstance(e, GatedRepoError):
+                if not _raise_exceptions_for_gated_repo:
+                    return None
+                raise OSError(
+                    "You are trying to access a gated repo.\nMake sure to have access to it at "
+                    f"https://huggingface.co/{path_or_repo_id}.\n{str(e)}"
+                ) from e
+            elif isinstance(e, LocalEntryNotFoundError):
+                if not _raise_exceptions_for_connection_errors:
+                    return None
+                # Here we only raise if both flags for missing entry and connection errors are True (because it can be raised
+                # even when `local_files_only` is True, in which case raising for connections errors only would not make sense)
+                elif _raise_exceptions_for_missing_entries:
+>                   raise OSError(
+                        f"We couldn't connect to '{constants.ENDPOINT}' to load the files, and couldn't find them in the"
+                        f" cached files.\nCheck your internet connection or see how to run the library in offline mode at"
+                        " 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+                    ) from e
+E                   OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+E                   Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.
+
+/workspace/venvs/crucible/lib/python3.12/site-packages/transformers/utils/hub.py:620: OSError
+=============================== warnings summary ===============================
+tests/v5/test_gate_SP_13_4.py::test_SP_13_4_inference_service_features
+  /workspace/crucible6-work/tmp-a/wt-sem/crucible/src/crucible/semantic/service.py:197: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    model = torch.ao.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
+
+tests/v5/test_gate_SP_13_4.py::test_SP_13_4_inference_service_features
+  /workspace/venvs/crucible/lib/python3.12/site-packages/torch/ao/quantization/quantize.py:570: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(model, mapping, inplace=True)
+
+tests/v5/test_gate_SP_13_4.py::test_SP_13_4_inference_service_features
+  /workspace/venvs/crucible/lib/python3.12/site-packages/torch/ao/nn/quantized/modules/utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/quantized/Quantizer.cpp:111.)
+    qweight = torch.quantize_per_tensor(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_13_4.py::test_SP_13_4_inference_service_features
+1 failed, 1 passed, 3 warnings in 64.61s (0:01:04)
+exit 1

@@ -1,0 +1,103 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................F............................... [ 64%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_jailed_browser_starts_below_a_root_only_tmpdir ______________
+[gw5] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-31/popen-gw5/test_jailed_browser_starts_bel0')
+
+    def test_jailed_browser_starts_below_a_root_only_tmpdir(tmp_path):
+        """DEFECTS DEF-P-16: Playwright creates Chromium's profile under the caller's TMPDIR; below a root-only directory
+        (an agent scratchpad of mode 700) the jail uid could not reach it and every jailed-browser test failed."""
+        from crucible.sandbox import isolation
+        ok, why = isolation.available()
+        assert ok, why
+        private = tmp_path / "private"
+        (private / "tmp").mkdir(parents=True)
+        os.chmod(private, 0o700)
+        code = ("from playwright.sync_api import sync_playwright\nfrom crucible.sandbox import isolation\n"
+                "exe, kw = isolation.browser_executable('rt-tmpdir-test')\n"
+                "with sync_playwright() as pw:\n"
+                "    b = pw.chromium.launch(headless=True, executable_path=exe, args=['--disable-gpu'], **kw)\n"
+                "    p = b.new_page()\n    p.set_content('<title>jailed</title><p>ok</p>')\n    print(p.title())\n"
+                "    b.close()\n")
+        env = {k: v for k, v in os.environ.items() if k != "CRUCIBLE_HOSTS_WORLDS"}
+        env.update(PYTHONPATH=SRC, TMPDIR=str(private / "tmp"))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180, env=env)
+>       assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == "jailed", r.stderr[-1500:]
+E       AssertionError: isable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=ImprovedCookieControls,LazyFrameLoading,GlobalMediaControls,DestroyProfileOnBrowserClose,MediaRouter,DialMediaRouteProvider,AcceptCHFrame,AutoExpandDetailsElement,CertificateTransparencyComponentUpdater,AvoidUnnecessaryBeforeUnloadCheckSync,Translate,HttpsUpgrades,PaintHolding --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --enable-automation --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --user-data-dir=/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-31/popen-gw5/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXrva0h0 --remote-debugging-pipe --no-startup-window
+E           - <launched> pid=3984010
+E           - [pid=3984010][err] [1206/065227.324087:ERROR:command_line_handler.cc(137)] Could not create directory /workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-31/popen-gw5/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXrva0h0: Permission denied (13)
+E         
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['/workspace/venvs/crucible/bin/python', '-c', "from playwright.sync_api import sync_playwright\...5/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXrva0h0: Permission denied (13)\n\n').returncode
+
+tests/test_v5_security_sandbox.py:362: AssertionError
+============================= slowest 60 durations =============================
+412.28s call     tests/test_v5_substrate_memo.py::test_the_same_world_in_two_new_processes_gives_the_same_event_hashes
+33.08s call     tests/test_v5_research_adversarial.py::test_fresh_child_is_jailed_and_checks_its_confinement
+25.10s call     tests/test_v5_research_adversarial.py::test_hosted_learner_trains_and_only_relays_participant_operations
+17.53s call     tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[float32]
+17.28s call     tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[float16]
+17.25s call     tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[complex128]
+17.18s call     tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[int64]
+16.90s call     tests/test_v5_research_adversarial.py::test_widened_layers_checkpoint_is_refused
+15.18s call     tests/test_v5_research_adversarial.py::test_instrument_worlds_are_observation_only_and_learners_read_only_their_cash
+14.66s call     tests/test_v5_research_adversarial.py::test_generator_has_no_fixed_rule_shortcut
+13.83s call     tests/test_v5_semantic_media_world.py::test_embed_compare_reads_published_content_through_the_encoders
+10.86s call     tests/test_v5_research_adversarial.py::test_evaluator_enforces_the_interaction_budget
+9.89s call     tests/test_v5_research_adversarial.py::test_hosted_learner_cannot_reach_the_evaluator
+8.40s setup    tests/test_v5_research_adversarial.py::test_evaluator_enforces_the_interaction_budget
+7.60s setup    tests/test_v5_research_adversarial.py::test_hosted_learner_trains_and_only_relays_participant_operations
+7.60s call     tests/test_v5_semantic_media_world.py::test_creator_tools_make_real_artifacts_and_the_world_replays_and_regenerates
+7.49s setup    tests/test_v5_research_adversarial.py::test_instrument_worlds_are_observation_only_and_learners_read_only_their_cash
+7.45s setup    tests/test_v5_research_adversarial.py::test_weights_replay_is_memory_not_parameters
+7.43s setup    tests/test_v5_research_adversarial.py::test_fresh_child_is_jailed_and_checks_its_confinement
+7.38s setup    tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[float16]
+7.23s setup    tests/test_v5_research_adversarial.py::test_retyped_checkpoint_is_refused[complex128]
+6.22s call     tests/test_v5_semantic_media_world.py::test_media_module_passes_admission
+6.20s call     tests/test_discovery.py::test_catalogue_renderer_never_drops_a_host_and_always_fits
+5.98s call     tests/test_v5_social_popmedia.py::test_slideshow_has_slides_narration_and_subtitles
+5.34s call     tests/test_v5_security_sandbox.py::test_protocol_allowance_cannot_hide_work_in_padded_messages
+4.93s call     tests/test_v5_security_sandbox.py::test_a_4_0_open_world_with_agent_programs_is_reproducible_in_new_processes
+4.43s call     tests/test_v5_semantic_media.py::test_sampled_frames_come_from_each_segment_in_order
+4.42s call     tests/test_v5_research_adversarial.py::test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail
+4.18s call     tests/test_v5_semantic_media.py::test_render_html_chromium_runs_no_scripts_and_fetches_nothing
+3.94s call     tests/test_v5_security_sandbox.py::test_concurrent_jailed_browsers_of_one_kind_get_private_homes
+3.50s call     tests/test_v5_semantic_media.py::test_media_outputs_are_bit_exact
+3.45s call     tests/test_v5_semantic_media.py::test_assemble_video_with_audio_then_transcode_trim_and_extract
+2.32s call     tests/test_v5_security_sandbox.py::test_nested_jobs_share_the_enclosing_jobs_time_limit
+2.22s call     tests/test_v5_security_sandbox.py::test_jailed_learner_processes_see_no_other_process_and_never_share_a_uid
+2.05s call     tests/test_v5_social_popmedia.py::test_narration_is_speech_of_the_text
+1.45s call     tests/test_v5_semantic_media.py::test_images_from_participants_are_decoded_in_the_jail_not_in_this_process
+1.43s call     tests/test_v5_substrate_memo.py::test_new_processes_bill_the_anchor_another_process_measured
+1.33s call     tests/test_v5_security_sandbox.py::test_learner_host_runs_an_experience_remote_learner_function_jailed
+1.29s call     tests/test_sandbox.py::test_limits_and_failures
+1.23s call     tests/test_v5_social_security.py::test_social_image_decoding_runs_in_the_jail
+1.16s call     tests/test_v5_research_adversarial.py::test_transfer_learner_credits_its_strategy_from_the_second_episode
+1.14s call     tests/test_v5_security_sandbox.py::test_calibration_downloader_is_not_loaded_by_world_code
+1.07s call     tests/test_v5_security_sandbox.py::test_jailed_learner_processes_have_own_uids_and_cannot_signal_each_other_or_share_ipc
+0.99s call     tests/test_v5_social_security.py::test_studio_tools_start_ffmpeg_and_sox_only_through_the_jail
+0.88s call     tests/test_v5_research_adversarial.py::test_control_labels_control_false_labels_and_keep_power
+0.87s call     tests/test_v5_security_sandbox.py::test_jailed_image_decoder_gives_identical_pixels_and_cannot_reach_host_or_network
+0.84s call     tests/test_v5_semantic_media.py::test_draw_scene_and_process_image_ops
+0.76s call     tests/test_v5_security_sandbox.py::test_memory_files_are_refused_and_learner_directories_have_a_quota
+0.75s call     tests/test_v5_security_sandbox.py::test_disk_quotas_count_deleted_files_held_open
+0.71s call     tests/test_v5_semantic_media.py::test_open_image_refuses_garbage_and_pixel_bombs
+0.71s call     tests/test_v5_security_sandbox.py::test_jailed_browser_starts_below_a_root_only_tmpdir
+0.69s call     tests/test_v5_social_security.py::test_sybil_ring_with_a_fake_footprint_is_not_organic
+0.63s call     tests/test_v5_semantic_media.py::test_tool_runs_are_time_and_size_bounded
+0.58s call     tests/test_v5_security_sandbox.py::test_pool_bills_a_worker_that_worked_and_exited_while_idle_without_failing_the_next_job
+0.58s call     tests/test_v5_substrate_memo.py::test_a_noisy_program_load_is_billed_by_its_anchor_like_a_job
+0.53s call     tests/test_v5_social_security.py::test_ogg_audio_is_probed_in_the_jail
+0.52s call     tests/test_v5_security_sandbox.py::test_work_after_a_forged_completion_is_billed_at_the_next_job
+0.51s call     tests/test_v5_substrate_memo.py::test_the_first_request_after_a_platform_cold_start_bills_its_anchor_despite_warm_up
+0.50s call     tests/test_v5_research_adversarial.py::test_configuration_smuggling_is_refused
+0.48s call     tests/test_v5_semantic_media.py::test_speech_synthesis_and_audio_decoding
+=========================== short test summary info ============================
+FAILED tests/test_v5_security_sandbox.py::test_jailed_browser_starts_below_a_root_only_tmpdir
+1 failed, 110 passed in 459.49s (0:07:39)

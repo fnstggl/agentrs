@@ -1,0 +1,26 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_SP_1_3b_manifest_entries_complete_and_reports_merged ___________
+
+    def test_SP_1_3b_manifest_entries_complete_and_reports_merged():
+        man = M.load(ROOT)
+        no_impl = [e["id"] for e in man["requirements"] if not e["implementation_files"]]
+        no_commit = [e["id"] for e in man["requirements"] if not e.get("commit")]
+        ws = M.workstream_files(ROOT)
+        by = {e["id"]: e for e in man["requirements"]}
+        unmerged = sorted({rid for rid, info in ws.items() if rid in by and (
+            set(info["tests"]) - set(by[rid]["tests"]) or set(info["implementation_files"]) - set(by[rid]["implementation_files"]))})
+        m = {"entries_without_implementation_files": len(no_impl), "entries_without_commit": len(no_commit),
+             "workstream_reports_unmerged": len(unmerged)}
+        record("SP-1.3b", m, command=CMD, notes=f"no implementation files: {no_impl[:40]}; no commit: {no_commit[:20]}; "
+                                                f"unmerged report entries: {unmerged[:20]}")
+        bad = unmet("SP-1.3b", m)
+>       assert not bad, (bad, no_impl[:10], unmerged[:10])
+E       AssertionError: (['entries_without_implementation_files=212 fails == 0', 'entries_without_commit=354 fails == 0', 'workstream_reports_...ged=119 fails == 0'], ['B.1', 'B.2', 'B.3', 'B.4', 'B.5', 'B.6', ...], ['E.3', 'E.5', 'F.1', 'F.2', 'F.3', 'F.6', ...])
+E       assert not ['entries_without_implementation_files=212 fails == 0', 'entries_without_commit=354 fails == 0', 'workstream_reports_unmerged=119 fails == 0']
+
+tests/v5/test_gate_SP_1_3.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_1_3.py::test_SP_1_3b_manifest_entries_complete_and_reports_merged
+1 failed, 1 passed in 1.37s
+exit 1

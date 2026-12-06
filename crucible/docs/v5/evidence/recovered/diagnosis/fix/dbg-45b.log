@@ -1,0 +1,96 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_SP_4_5b_attention_competition_and_dynamics ________________
+
+    def test_SP_4_5b_attention_competition_and_dynamics():
+        plats = ["posts", "blog", "pics", "shorts"]
+        w = World.create(social_world("development", 45, n=2000, platforms=plats,
+                                      feed={"platforms": {"posts": POSTS}, "train_interval_s": 6 * 3600},
+                                      creators={"prior": -0.4}, params={"log_retain": 6_000_000}), strict=True)
+        n = AUD.n_people(w)
+        interests0 = columns.col(w, "pop", "interests").astype(np.float32).copy()
+        value0 = columns.col(w, "pop", "soc_med_value").astype(np.float32).copy()
+        active_days = []
+        for d in range(3):
+            s0 = w.seq
+>           w.advance_time((d + 1) * DAY)
+
+tests/v5/test_gate_SP_4_5b.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:392: in reps
+    rs = image_reps(ds)
+         ^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:200: in image_reps
+    topics, tops = AL.image_topics(clip)
+                   ^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_4_5b.py::test_SP_4_5b_attention_competition_and_dynamics
+1 failed in 24.17s
+exit 1

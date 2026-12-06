@@ -1,0 +1,28 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_growing_use_creates_a_supply_need_that_a_new_service_addresses ______
+
+cap = {'world': <crucible.core.kernel.World object at 0x757d7a2cb9b0>, 'agents': [<crucible.innovation.reference.ServiceCrea...eCreator object at 0x757d7a7f0c80>], 'names': {'ana': 'ana', 'anaroute': 'anaroute', 'bo': 'bo', 'boroute': 'boroute'}}
+
+    def test_growing_use_creates_a_supply_need_that_a_new_service_addresses(cap):
+        w = cap["world"]
+        sup = [n for _, n in w.state.scan("needs_open") if n["kind"] == "supply"]
+        assert sup, "no supply need emerged"
+        n = sup[0]
+        assert [e["rel"] for e in n["path"]] == ["consumes", "constrains", "produces"] and n["rule"] == "consumes"
+        assert n["evidence"]["unmet_24h"] > 0
+        users = [h for h in n["holders_ever"] if h.startswith("p:u")]
+        assert len(users) >= 5                                            # the participants relying on the service
+        adr = M.needs_addressed_by_new_services(w)
+        assert adr and adr[0]["host"] == "boroute" and adr[0]["holders_adopting"] >= 5
+>       assert n["status"] == "resolved" and n["resolved_t"] > n["addressed_t"] > n["t"]
+E       AssertionError: assert ('addressed' == 'resolved'
+E         
+E         - resolved
+E         + addressed)
+
+tests/test_v5_innovation_needs.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses
+1 failed in 26.88s
+exit 1

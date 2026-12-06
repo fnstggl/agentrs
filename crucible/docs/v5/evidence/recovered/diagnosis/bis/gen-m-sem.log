@@ -1,0 +1,259 @@
+EE                                                                       [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_activation_persists_goals_memory_history_in_world_state _
+
+    @pytest.fixture(scope="module")
+    def ablated():
+        import torch
+        torch.set_num_threads(1)
+        w = _world()
+        _activate(w)
+>       w.advance_time(w.now + 3600)
+
+tests/test_v5_semantic_generalists.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+texts = ['It primarily focused on retention workplace It primarily focused on retention workplace Learning Guide | Home | Abou...n contact with me," Williams said. She was a teacher for 13 years before becoming a counselor this fall. Next article']
+
+    def analyse(texts: list[str]) -> list[dict]:
+        """Per text: {coherence, coherence_novel, novel_share, n_tokens, valence, windows: [(start, end, valence)]}.
+        Empty texts get NaN coherence and 0 valence."""
+        svc = service()
+        w = svc.weights
+        tok, model = w.tok, w.model
+        head, tail, ans = _frame(tok)
+        rows, owner = [], []
+        spans: list[list[tuple[int, int]]] = []
+        for i, t in enumerate(texts):
+            ws = windows(t, tok)
+            spans.append([(a, b) for _, a, b in ws])
+            for ids, _, _ in ws:
+                rows.append(ids)
+                owner.append(i)
+        results = [{"lp": [], "novel": [], "val": []} for _ in texts]
+        if rows:
+            import torch
+            order = np.argsort([len(r) for r in rows], kind="stable")
+            dev = svc.device
+            for s in range(0, len(order), BATCH):
+                idx = [int(j) for j in order[s:s + BATCH]]
+                seqs = [head + rows[j] + tail for j in idx]
+                L = max(len(x) for x in seqs)
+                inp = torch.full((len(seqs), L), w.pad_id, dtype=torch.long)
+                att = torch.zeros((len(seqs), L), dtype=torch.long)
+                for r, x in enumerate(seqs):
+                    inp[r, :len(x)] = torch.tensor(x)
+                    att[r, :len(x)] = 1
+                with torch.inference_mode():
+                    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+                with _LOCK:
+                    _STATS["forward_passes"] += 1
+                    _STATS["windows"] += len(idx)
+                    _STATS["tokens"] += int(att.sum())
+                head_w = model.get_output_embeddings()
+                for r, j in enumerate(idx):
+                    ids = rows[j]
+                    n0 = len(head)
+                    last = len(seqs[r]) - 1
+                    with torch.inference_mode():
+                        tgt = torch.tensor(ids, device=hidden.device)
+                        lps = []
+                        for c in range(0, len(ids), 64):           # logits of 64 positions at a time (vocab ~152k)
+                            pos = torch.arange(n0 - 1 + c, n0 - 1 + min(len(ids), c + 64), device=hidden.device)
+                            lg = head_w(hidden[r, pos]).float()
+                            lps.append((lg.gather(1, tgt[c:c + 64].unsqueeze(1)).squeeze(1) -
+>                                       torch.logsumexp(lg, dim=-1)).cpu().numpy())
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           Failed: Timeout (>900.0s) from pytest-timeout.
+
+src/crucible/semantic/space/lm.py:153: Failed
+_ ERROR at setup of test_a_publication_is_judged_against_the_goals_set_before_it _
+
+    @pytest.fixture(scope="module")
+    def ablated():
+        import torch
+        torch.set_num_threads(1)
+        w = _world()
+        _activate(w)
+>       w.advance_time(w.now + 3600)
+
+tests/test_v5_semantic_generalists.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+texts = ['It primarily focused on retention workplace It primarily focused on retention workplace Learning Guide | Home | Abou...n contact with me," Williams said. She was a teacher for 13 years before becoming a counselor this fall. Next article']
+
+    def analyse(texts: list[str]) -> list[dict]:
+        """Per text: {coherence, coherence_novel, novel_share, n_tokens, valence, windows: [(start, end, valence)]}.
+        Empty texts get NaN coherence and 0 valence."""
+        svc = service()
+        w = svc.weights
+        tok, model = w.tok, w.model
+        head, tail, ans = _frame(tok)
+        rows, owner = [], []
+        spans: list[list[tuple[int, int]]] = []
+        for i, t in enumerate(texts):
+            ws = windows(t, tok)
+            spans.append([(a, b) for _, a, b in ws])
+            for ids, _, _ in ws:
+                rows.append(ids)
+                owner.append(i)
+        results = [{"lp": [], "novel": [], "val": []} for _ in texts]
+        if rows:
+            import torch
+            order = np.argsort([len(r) for r in rows], kind="stable")
+            dev = svc.device
+            for s in range(0, len(order), BATCH):
+                idx = [int(j) for j in order[s:s + BATCH]]
+                seqs = [head + rows[j] + tail for j in idx]
+                L = max(len(x) for x in seqs)
+                inp = torch.full((len(seqs), L), w.pad_id, dtype=torch.long)
+                att = torch.zeros((len(seqs), L), dtype=torch.long)
+                for r, x in enumerate(seqs):
+                    inp[r, :len(x)] = torch.tensor(x)
+                    att[r, :len(x)] = 1
+                with torch.inference_mode():
+                    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+                with _LOCK:
+                    _STATS["forward_passes"] += 1
+                    _STATS["windows"] += len(idx)
+                    _STATS["tokens"] += int(att.sum())
+                head_w = model.get_output_embeddings()
+                for r, j in enumerate(idx):
+                    ids = rows[j]
+                    n0 = len(head)
+                    last = len(seqs[r]) - 1
+                    with torch.inference_mode():
+                        tgt = torch.tensor(ids, device=hidden.device)
+                        lps = []
+                        for c in range(0, len(ids), 64):           # logits of 64 positions at a time (vocab ~152k)
+                            pos = torch.arange(n0 - 1 + c, n0 - 1 + min(len(ids), c + 64), device=hidden.device)
+                            lg = head_w(hidden[r, pos]).float()
+                            lps.append((lg.gather(1, tgt[c:c + 64].unsqueeze(1)).squeeze(1) -
+>                                       torch.logsumexp(lg, dim=-1)).cpu().numpy())
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           Failed: Timeout (>900.0s) from pytest-timeout.
+
+src/crucible/semantic/space/lm.py:153: Failed
+=========================== short test summary info ============================
+ERROR tests/test_v5_semantic_generalists.py::test_activation_persists_goals_memory_history_in_world_state
+ERROR tests/test_v5_semantic_generalists.py::test_a_publication_is_judged_against_the_goals_set_before_it
+2 errors in 909.69s (0:15:09)
+exit 1

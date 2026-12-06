@@ -1,0 +1,33 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged _____
+
+    @pytest.mark.timeout(900)
+    def test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged():
+        """K2 on a civilisation (wave-3b repair, assignment item 5): the emitting observer of every cohort decision added
+        to an integrated civilisation leaves every main-line event unchanged (both worlds share a measurement lineage),
+        and replay and regeneration of the observed world are exact."""
+        import copy
+        import torch
+        from crucible.civ.generator import spec as civ_spec
+        torch.set_num_threads(1)
+        sp = civ_spec("balanced", 0, "development")
+        sp.params["meter_lineage"] = "k2-civ"
+        obs = copy.deepcopy(sp)
+        obs.modules.append({"name": "stream_observer", "config": {"emit": True, "call": True}})
+        b, o = (World.create(x, world_id="civ-k2") for x in (sp, obs))
+        for w in (b, o):
+            w.advance_time(w.now + 3600)
+        side = [e for e in o.log if e.via is not None]
+        batches = sum(1 for e in b.log if e.type == "cols.batch")
+        assert batches > 0 and sum(1 for e in side if e.type == "stream_observer.seen") == batches
+>       assert o.main_seq == b.seq
+E       assert 1738 == 1751
+E        +  where 1738 = <crucible.core.kernel.World object at 0x7d2125498b30>.main_seq
+E        +  and   1751 = <crucible.core.kernel.World object at 0x7d2125674b00>.seq
+
+tests/test_v5_substrate_streams.py:215: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_substrate_streams.py::test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged
+1 failed in 592.70s (0:09:52)
+exit 1

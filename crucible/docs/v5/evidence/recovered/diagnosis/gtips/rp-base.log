@@ -1,0 +1,92 @@
+F.FFFF                                                                   [100%]
+=================================== FAILURES ===================================
+____________________ test_RP_1_crucible_independent_of_cam _____________________
+
+    def test_RP_1_crucible_independent_of_cam():
+        res = qa.cam_scan(ROOT)
+        m = res["metrics"]
+        record("RP.1", m, command=CMD, notes=f"imports: {res['imports'][:30]}; gates naming CAM as a dependency: {res['gates']}")
+        bad = unmet("RP.1", m)
+>       assert not bad, (bad, res["imports"][:10], res["gates"])
+E       AssertionError: (['cam_imports_in_crucible=27 fails == 0'], ['examples/ow_cam_baseline.py:68: from agentrs.cam2.envs.base import TaskR....envs.base import TaskRef', 'src/crucible/experience/probes.py:985: from agentrs.cam2.tools import ToolCall', ...], [])
+E       assert not ['cam_imports_in_crucible=27 fails == 0']
+
+tests/v5/test_gate_RP.py:33: AssertionError
+_____________ test_RP_3_ledger_pushed_and_nothing_only_uncommitted _____________
+
+    @pytest.mark.timeout(600)
+    def test_RP_3_ledger_pushed_and_nothing_only_uncommitted():
+        pm, probs = progress.metrics(ROOT)
+        ms = progress.load(ROOT)["milestones"]
+        rs = qa.remote_state(ROOT, milestones=ms)
+        dirty_integration = _integration_worktree_dirty()
+        m = {"milestones_recorded": pm["milestones_recorded"], "ledger_lists_remaining_requirements":
+             pm["ledger_lists_remaining_requirements"], "integration_head_pushed": rs["metrics"]["integration_head_pushed"],
+             "unpushed_milestone_commits": rs["metrics"]["unpushed_milestone_commits"],
+             "merged_worktrees_with_uncommitted_changes": rs["metrics"]["merged_worktrees_with_uncommitted_changes"],
+             "uncommitted_milestone_work": len(dirty_integration) + rs["metrics"]["merged_worktrees_with_uncommitted_changes"]}
+        record("RP.3", m, command=CMD, notes=f"remote head {rs['remote_head']}, local {rs['local_head']}; unpushed "
+                                             f"milestones {rs['unpushed']}; dirty merged worktrees {rs['dirty_merged_worktrees']}; "
+                                             f"uncommitted in the integration worktree: {dirty_integration[:10]}; ledger "
+                                             f"problems {probs[:5]}")
+        bad = unmet("RP.3", m)
+>       assert not bad, (bad, rs["unpushed"], dirty_integration[:5])
+E       AssertionError: (['integration_head_pushed=False fails == True'], [], [])
+E       assert not ['integration_head_pushed=False fails == True']
+
+tests/v5/test_gate_RP.py:76: AssertionError
+----------------------------- Captured stderr call -----------------------------
+fatal: Not a valid object name feat/crucible-5-complete
+fatal: Not a valid object name feat/crucible-5-complete
+_______________ test_RP_4_important_artifacts_durably_preserved ________________
+
+    @pytest.mark.timeout(600)
+    def test_RP_4_important_artifacts_durably_preserved():
+        res = qa.artifacts(ROOT)
+        m = res["metrics"]
+        record("RP.4", m, command=CMD, notes=f"not durable: {res['unpreserved'][:30]}; hash mismatches: {res['mismatched']}; "
+                                             f"problems: {res['problems'][:10]}")
+        bad = unmet("RP.4", m)
+>       assert not bad, (bad, res["unpreserved"][:10], res["mismatched"][:5])
+E       AssertionError: (['required_artifacts_unpreserved=9 fails == 0', 'artifact_hash_mismatches=2 fails == 0'], ['dataset online_retail_ii ...-branches-2026-11-23.bundle', ...], ['dataset manifest gharchive_2024-10-07_96h.json', 'dataset manifest DATASETS.md'])
+E       assert not ['required_artifacts_unpreserved=9 fails == 0', 'artifact_hash_mismatches=2 fails == 0']
+
+tests/v5/test_gate_RP.py:86: AssertionError
+________________________ test_RP_5_old_branch_immutable ________________________
+
+    @pytest.mark.timeout(600)
+    def test_RP_5_old_branch_immutable():
+        rs = qa.remote_state(ROOT)
+        m = {k: rs["metrics"][k] for k in ("old_branch_tip_matches_anchor", "old_branch_remote_matches_anchor")}
+        record("RP.5", m, command=CMD, notes=f"old branch {rs['old_branch']}")
+        bad = unmet("RP.5", m)
+>       assert not bad, (bad, rs["old_branch"])
+E       AssertionError: (['old_branch_tip_matches_anchor=False fails == True'], {'local': 'feat/crucible-5-openworld', 'remote': 'a881d1862bf805fb242c060bda59bec8fa0a03a6', 'anchor': 'a881d1862bf805fb242c060bda59bec8fa0a03a6'})
+E       assert not ['old_branch_tip_matches_anchor=False fails == True']
+
+tests/v5/test_gate_RP.py:95: AssertionError
+----------------------------- Captured stderr call -----------------------------
+fatal: Not a valid object name feat/crucible-5-complete
+fatal: Not a valid object name feat/crucible-5-complete
+________________ test_RP_6_no_force_push_and_no_exposed_secrets ________________
+
+    @pytest.mark.timeout(1800)
+    def test_RP_6_no_force_push_and_no_exposed_secrets():
+        sec = qa.secrets_scan(ROOT)
+        fwd = qa.remote_forward_only(ROOT)
+        m = {**sec["metrics"], **fwd["metrics"]}
+        record("RP.6", m, command=CMD, notes=f"secret patterns at: {sec['where']}; forced updates: {fwd['forced']}")
+        bad = unmet("RP.6", m)
+>       assert not bad, (bad, sec["where"][:5], fwd["forced"])
+E       AssertionError: (['secrets_found=2 fails == 0'], ['commit 85d7fbc2a', 'commit 8675623ff'], [])
+E       assert not ['secrets_found=2 fails == 0']
+
+tests/v5/test_gate_RP.py:105: AssertionError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_RP.py::test_RP_1_crucible_independent_of_cam - Asse...
+FAILED tests/v5/test_gate_RP.py::test_RP_3_ledger_pushed_and_nothing_only_uncommitted
+FAILED tests/v5/test_gate_RP.py::test_RP_4_important_artifacts_durably_preserved
+FAILED tests/v5/test_gate_RP.py::test_RP_5_old_branch_immutable - AssertionEr...
+FAILED tests/v5/test_gate_RP.py::test_RP_6_no_force_push_and_no_exposed_secrets
+5 failed, 1 passed in 113.38s (0:01:53)
+exit 1

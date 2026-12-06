@@ -1,0 +1,8264 @@
+{
+ "test": "tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses",
+ "environment": "CPU only, taskset 24-111, OMP=1, venv /workspace/venvs/crucible; each run its own CRUCIBLE_CACHE unless noted; machine shared (load 40-70)",
+ "fresh_memo_outcomes_by_tree": {
+  "base": {
+   "passed": 3,
+   "failed": 3
+  },
+  "econ2": {
+   "passed": 5,
+   "failed": 1
+  },
+  "m-kcal": {
+   "passed": 5,
+   "failed": 1
+  },
+  "m-qa": {
+   "passed": 2,
+   "failed": 4
+  },
+  "m-sec": {
+   "passed": 4,
+   "failed": 2
+  },
+  "qa": {
+   "passed": 2,
+   "failed": 4
+  },
+  "kcal": {
+   "passed": 3,
+   "failed": 2
+  },
+  "sec": {
+   "passed": 4,
+   "failed": 1
+  },
+  "head": {
+   "passed": 4,
+   "failed": 0
+  }
+ },
+ "fresh_runs": [
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "passed"
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "passed"
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "passed"
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "failed"
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "failed"
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r0",
+   "memo": "shared run cache (concurrent with baseline)",
+   "outcome": "passed"
+  },
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "kcal",
+   "commit": "5ad942cbd (origin/c5c/w3b-kcal tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "sec",
+   "commit": "52b2e78f5 (origin/c5c/w3b-sec tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r1",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "kcal",
+   "commit": "5ad942cbd (origin/c5c/w3b-kcal tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "failed"
+  },
+  {
+   "tree": "sec",
+   "commit": "52b2e78f5 (origin/c5c/w3b-sec tip)",
+   "kind": "pytest node (whole test)",
+   "run": "r2",
+   "memo": "fresh empty memo",
+   "outcome": "passed"
+  },
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 121,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9798,
+       "unmet_24h": 2,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 9,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 10,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 18,
+       "demand_24h": 260
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 34,
+       "demand_24h": 280
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 53,
+       "demand_24h": 291
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 59,
+       "demand_24h": 279
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 92,
+       "demand_24h": 288
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 81,
+       "demand_24h": 238
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 84,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 75,
+       "demand_24h": 184
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 34,
+       "demand_24h": 111
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 29,
+       "demand_24h": 88
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 75,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 157
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 8,
+       "demand_24h": 184
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 0,
+       "demand_24h": 162
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 26,
+       "demand_24h": 188
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 49,
+       "demand_24h": 215
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 76,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 92,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 104,
+       "demand_24h": 240
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 101,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 110,
+       "demand_24h": 217
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 220
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9784,
+       "unmet_24h": 114,
+       "demand_24h": 218
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 119,
+       "demand_24h": 222
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 218
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 219
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 87,
+       "demand_24h": 171
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 61,
+       "demand_24h": 120
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 94,
+       "demand_24h": 147
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 75,
+       "demand_24h": 129
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 71,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 1,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 1,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 1,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 2,
+       "demand_24h": 208
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.044,
+       "unmet_24h": 3,
+       "demand_24h": 193
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.044,
+       "unmet_24h": 25,
+       "demand_24h": 223
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.044,
+       "unmet_24h": 38,
+       "demand_24h": 236
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.044,
+       "unmet_24h": 62,
+       "demand_24h": 244
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.998,
+       "unmet_24h": 75,
+       "demand_24h": 244
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9598,
+       "unmet_24h": 90,
+       "demand_24h": 229
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9598,
+       "unmet_24h": 93,
+       "demand_24h": 207
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 104,
+       "demand_24h": 212
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 89,
+       "demand_24h": 180
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 52,
+       "demand_24h": 119
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 36,
+       "demand_24h": 78
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.0048,
+       "unmet_24h": 1,
+       "demand_24h": 380
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9817,
+       "unmet_24h": 76,
+       "demand_24h": 101
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9817,
+       "unmet_24h": 76,
+       "demand_24h": 112
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9817,
+       "unmet_24h": 147,
+       "demand_24h": 197
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9817,
+       "unmet_24h": 147,
+       "demand_24h": 204
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9644,
+       "unmet_24h": 71,
+       "demand_24h": 104
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9644,
+       "unmet_24h": 71,
+       "demand_24h": 93
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 143,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9811,
+       "unmet_24h": 0,
+       "demand_24h": 137
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9811,
+       "unmet_24h": 0,
+       "demand_24h": 170
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9811,
+       "unmet_24h": 0,
+       "demand_24h": 199
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9811,
+       "unmet_24h": 0,
+       "demand_24h": 216
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9721,
+       "unmet_24h": 0,
+       "demand_24h": 200
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9776,
+       "unmet_24h": 27,
+       "demand_24h": 231
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9781,
+       "unmet_24h": 38,
+       "demand_24h": 237
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9781,
+       "unmet_24h": 65,
+       "demand_24h": 251
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9781,
+       "unmet_24h": 78,
+       "demand_24h": 242
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9781,
+       "unmet_24h": 95,
+       "demand_24h": 231
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9777,
+       "unmet_24h": 97,
+       "demand_24h": 212
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0146,
+       "unmet_24h": 106,
+       "demand_24h": 213
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0146,
+       "unmet_24h": 93,
+       "demand_24h": 192
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0146,
+       "unmet_24h": 49,
+       "demand_24h": 120
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0146,
+       "unmet_24h": 36,
+       "demand_24h": 80
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 54.0,
+    "addressed_h": 60.0,
+    "resolved_h": 150.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9876,
+       "unmet_24h": 10,
+       "demand_24h": 225
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0086,
+       "unmet_24h": 7,
+       "demand_24h": 236
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0555,
+       "unmet_24h": 17,
+       "demand_24h": 268
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0555,
+       "unmet_24h": 20,
+       "demand_24h": 283
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0555,
+       "unmet_24h": 30,
+       "demand_24h": 277
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0555,
+       "unmet_24h": 50,
+       "demand_24h": 288
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0408,
+       "unmet_24h": 53,
+       "demand_24h": 264
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0408,
+       "unmet_24h": 77,
+       "demand_24h": 254
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0076,
+       "unmet_24h": 70,
+       "demand_24h": 231
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9749,
+       "unmet_24h": 83,
+       "demand_24h": 220
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9749,
+       "unmet_24h": 70,
+       "demand_24h": 199
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9496,
+       "unmet_24h": 77,
+       "demand_24h": 211
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9496,
+       "unmet_24h": 70,
+       "demand_24h": 183
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9424,
+       "unmet_24h": 34,
+       "demand_24h": 118
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9424,
+       "unmet_24h": 34,
+       "demand_24h": 84
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 126.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 3,
+       "demand_24h": 132
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 3,
+       "demand_24h": 158
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 3,
+       "demand_24h": 181
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9921,
+       "unmet_24h": 2,
+       "demand_24h": 193
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0043,
+       "unmet_24h": 18,
+       "demand_24h": 176
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9731,
+       "unmet_24h": 31,
+       "demand_24h": 216
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9981,
+       "unmet_24h": 66,
+       "demand_24h": 258
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9981,
+       "unmet_24h": 87,
+       "demand_24h": 278
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0535,
+       "unmet_24h": 110,
+       "demand_24h": 302
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0535,
+       "unmet_24h": 106,
+       "demand_24h": 272
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0535,
+       "unmet_24h": 92,
+       "demand_24h": 233
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0535,
+       "unmet_24h": 71,
+       "demand_24h": 181
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9529,
+       "unmet_24h": 47,
+       "demand_24h": 122
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9529,
+       "unmet_24h": 21,
+       "demand_24h": 66
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "head",
+   "commit": "7d37da039 (feat/crucible-5-recovered, c5-recovered-20261206)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 162.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9728,
+       "unmet_24h": 2,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9728,
+       "unmet_24h": 2,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9728,
+       "unmet_24h": 2,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9728,
+       "unmet_24h": 2,
+       "demand_24h": 210
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9935,
+       "unmet_24h": 6,
+       "demand_24h": 202
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0657,
+       "unmet_24h": 43,
+       "demand_24h": 243
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0657,
+       "unmet_24h": 54,
+       "demand_24h": 258
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0657,
+       "unmet_24h": 87,
+       "demand_24h": 289
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0657,
+       "unmet_24h": 98,
+       "demand_24h": 281
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 104,
+       "demand_24h": 268
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 107,
+       "demand_24h": 249
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 111,
+       "demand_24h": 241
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 94,
+       "demand_24h": 215
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9901,
+       "unmet_24h": 51,
+       "demand_24h": 142
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9901,
+       "unmet_24h": 106,
+       "demand_24h": 186
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.944,
+       "unmet_24h": 70,
+       "demand_24h": 145
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9967,
+       "unmet_24h": 132,
+       "demand_24h": 216
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9967,
+       "unmet_24h": 132,
+       "demand_24h": 230
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9967,
+       "unmet_24h": 63,
+       "demand_24h": 146
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9967,
+       "unmet_24h": 62,
+       "demand_24h": 115
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "tree": "head",
+   "commit": "7d37da039 (feat/crucible-5-recovered, c5-recovered-20261206)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9873,
+       "unmet_24h": 4,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9873,
+       "unmet_24h": 15,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9873,
+       "unmet_24h": 18,
+       "demand_24h": 231
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9873,
+       "unmet_24h": 27,
+       "demand_24h": 238
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9691,
+       "unmet_24h": 55,
+       "demand_24h": 259
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9988,
+       "unmet_24h": 61,
+       "demand_24h": 253
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9988,
+       "unmet_24h": 70,
+       "demand_24h": 251
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9988,
+       "unmet_24h": 85,
+       "demand_24h": 256
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9988,
+       "unmet_24h": 68,
+       "demand_24h": 221
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9952,
+       "unmet_24h": 80,
+       "demand_24h": 211
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9952,
+       "unmet_24h": 65,
+       "demand_24h": 169
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9548,
+       "unmet_24h": 41,
+       "demand_24h": 110
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9548,
+       "unmet_24h": 29,
+       "demand_24h": 71
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "head",
+   "commit": "7d37da039 (feat/crucible-5-recovered, c5-recovered-20261206)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 162.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9913,
+       "unmet_24h": 4,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9919,
+       "unmet_24h": 17,
+       "demand_24h": 232
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9919,
+       "unmet_24h": 14,
+       "demand_24h": 228
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0271,
+       "unmet_24h": 32,
+       "demand_24h": 238
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0271,
+       "unmet_24h": 61,
+       "demand_24h": 262
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0271,
+       "unmet_24h": 64,
+       "demand_24h": 257
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0271,
+       "unmet_24h": 80,
+       "demand_24h": 265
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9835,
+       "unmet_24h": 86,
+       "demand_24h": 262
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9835,
+       "unmet_24h": 71,
+       "demand_24h": 224
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9905,
+       "unmet_24h": 87,
+       "demand_24h": 220
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9905,
+       "unmet_24h": 85,
+       "demand_24h": 198
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9905,
+       "unmet_24h": 89,
+       "demand_24h": 204
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9905,
+       "unmet_24h": 85,
+       "demand_24h": 210
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9681,
+       "unmet_24h": 84,
+       "demand_24h": 207
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9681,
+       "unmet_24h": 78,
+       "demand_24h": 206
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9681,
+       "unmet_24h": 50,
+       "demand_24h": 153
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9453,
+       "unmet_24h": 39,
+       "demand_24h": 109
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9305,
+       "unmet_24h": 8,
+       "demand_24h": 49
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 32
+     }
+    ]
+   }
+  },
+  {
+   "tree": "head",
+   "commit": "7d37da039 (feat/crucible-5-recovered, c5-recovered-20261206)",
+   "kind": "probe_rec1.py",
+   "run": "4",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 82,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9821,
+       "unmet_24h": 2,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9821,
+       "unmet_24h": 2,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9821,
+       "unmet_24h": 4,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 11,
+       "demand_24h": 214
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 15,
+       "demand_24h": 206
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0203,
+       "unmet_24h": 38,
+       "demand_24h": 222
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0203,
+       "unmet_24h": 61,
+       "demand_24h": 236
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0203,
+       "unmet_24h": 84,
+       "demand_24h": 245
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0203,
+       "unmet_24h": 95,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9681,
+       "unmet_24h": 113,
+       "demand_24h": 239
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9583,
+       "unmet_24h": 106,
+       "demand_24h": 219
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9583,
+       "unmet_24h": 114,
+       "demand_24h": 224
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 97,
+       "demand_24h": 191
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 56,
+       "demand_24h": 131
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 38,
+       "demand_24h": 87
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "kcal",
+   "commit": "5ad942cbd (origin/c5c/w3b-kcal tip)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9953,
+       "unmet_24h": 1,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9953,
+       "unmet_24h": 1,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9953,
+       "unmet_24h": 1,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9953,
+       "unmet_24h": 1,
+       "demand_24h": 208
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9973,
+       "unmet_24h": 24,
+       "demand_24h": 169
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9804,
+       "unmet_24h": 27,
+       "demand_24h": 237
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9819,
+       "unmet_24h": 54,
+       "demand_24h": 285
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9819,
+       "unmet_24h": 71,
+       "demand_24h": 302
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9819,
+       "unmet_24h": 87,
+       "demand_24h": 311
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0337,
+       "unmet_24h": 72,
+       "demand_24h": 279
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0337,
+       "unmet_24h": 61,
+       "demand_24h": 235
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0337,
+       "unmet_24h": 57,
+       "demand_24h": 205
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0337,
+       "unmet_24h": 38,
+       "demand_24h": 155
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9648,
+       "unmet_24h": 29,
+       "demand_24h": 99
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9648,
+       "unmet_24h": 13,
+       "demand_24h": 45
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "kcal",
+   "commit": "5ad942cbd (origin/c5c/w3b-kcal tip)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 138.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 131,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 1.0584,
+       "unmet_24h": 6,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0584,
+       "unmet_24h": 6,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0584,
+       "unmet_24h": 6,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0584,
+       "unmet_24h": 6,
+       "demand_24h": 205
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9768,
+       "unmet_24h": 20,
+       "demand_24h": 175
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0023,
+       "unmet_24h": 31,
+       "demand_24h": 229
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0023,
+       "unmet_24h": 59,
+       "demand_24h": 260
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0023,
+       "unmet_24h": 71,
+       "demand_24h": 274
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0023,
+       "unmet_24h": 98,
+       "demand_24h": 289
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 95,
+       "demand_24h": 247
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 94,
+       "demand_24h": 223
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 103,
+       "demand_24h": 211
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 101,
+       "demand_24h": 214
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 73,
+       "demand_24h": 175
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 46,
+       "demand_24h": 122
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 25,
+       "demand_24h": 72
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "kcal",
+   "commit": "5ad942cbd (origin/c5c/w3b-kcal tip)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9605,
+       "unmet_24h": 10,
+       "demand_24h": 129
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9605,
+       "unmet_24h": 10,
+       "demand_24h": 149
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9605,
+       "unmet_24h": 10,
+       "demand_24h": 165
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9616,
+       "unmet_24h": 14,
+       "demand_24h": 107
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9636,
+       "unmet_24h": 9,
+       "demand_24h": 179
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9911,
+       "unmet_24h": 46,
+       "demand_24h": 225
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9911,
+       "unmet_24h": 54,
+       "demand_24h": 237
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9911,
+       "unmet_24h": 92,
+       "demand_24h": 265
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9911,
+       "unmet_24h": 92,
+       "demand_24h": 240
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0887,
+       "unmet_24h": 110,
+       "demand_24h": 233
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0887,
+       "unmet_24h": 104,
+       "demand_24h": 199
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0887,
+       "unmet_24h": 113,
+       "demand_24h": 205
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0887,
+       "unmet_24h": 104,
+       "demand_24h": 186
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0551,
+       "unmet_24h": 49,
+       "demand_24h": 108
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0551,
+       "unmet_24h": 47,
+       "demand_24h": 90
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 54.0,
+    "addressed_h": 60.0,
+    "resolved_h": 150.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9735,
+       "unmet_24h": 6,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9735,
+       "unmet_24h": 6,
+       "demand_24h": 249
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9754,
+       "unmet_24h": 20,
+       "demand_24h": 279
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 25,
+       "demand_24h": 296
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 29,
+       "demand_24h": 285
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 49,
+       "demand_24h": 283
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 52,
+       "demand_24h": 268
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9719,
+       "unmet_24h": 88,
+       "demand_24h": 274
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9719,
+       "unmet_24h": 88,
+       "demand_24h": 249
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9719,
+       "unmet_24h": 108,
+       "demand_24h": 256
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 102,
+       "demand_24h": 240
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 98,
+       "demand_24h": 233
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 90,
+       "demand_24h": 209
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 48,
+       "demand_24h": 135
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9279,
+       "unmet_24h": 37,
+       "demand_24h": 86
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 54.0,
+    "addressed_h": 60.0,
+    "resolved_h": 138.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 10,
+       "demand_24h": 225
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.993,
+       "unmet_24h": 7,
+       "demand_24h": 236
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.993,
+       "unmet_24h": 25,
+       "demand_24h": 271
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.993,
+       "unmet_24h": 32,
+       "demand_24h": 285
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.993,
+       "unmet_24h": 37,
+       "demand_24h": 268
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9806,
+       "unmet_24h": 61,
+       "demand_24h": 274
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0611,
+       "unmet_24h": 63,
+       "demand_24h": 252
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0611,
+       "unmet_24h": 86,
+       "demand_24h": 258
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0611,
+       "unmet_24h": 98,
+       "demand_24h": 260
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0611,
+       "unmet_24h": 107,
+       "demand_24h": 261
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0099,
+       "unmet_24h": 87,
+       "demand_24h": 223
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9901,
+       "unmet_24h": 54,
+       "demand_24h": 160
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 34,
+       "demand_24h": 104
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-kcal",
+   "commit": "e69eb85c8 (recovery merge kcal)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 54.0,
+    "addressed_h": 60.0,
+    "resolved_h": 150.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.966,
+       "unmet_24h": 14,
+       "demand_24h": 234
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 25,
+       "demand_24h": 272
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 32,
+       "demand_24h": 282
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 34,
+       "demand_24h": 268
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 54,
+       "demand_24h": 260
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0212,
+       "unmet_24h": 61,
+       "demand_24h": 239
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0212,
+       "unmet_24h": 93,
+       "demand_24h": 231
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0212,
+       "unmet_24h": 94,
+       "demand_24h": 208
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0212,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9808,
+       "unmet_24h": 103,
+       "demand_24h": 200
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9808,
+       "unmet_24h": 105,
+       "demand_24h": 202
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9808,
+       "unmet_24h": 92,
+       "demand_24h": 172
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9322,
+       "unmet_24h": 50,
+       "demand_24h": 103
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.928,
+       "unmet_24h": 41,
+       "demand_24h": 65
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 28
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 71,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.985,
+       "unmet_24h": 4,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 164
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 187
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 11,
+       "demand_24h": 202
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 14,
+       "demand_24h": 186
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9688,
+       "unmet_24h": 46,
+       "demand_24h": 221
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 67,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 91,
+       "demand_24h": 261
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 100,
+       "demand_24h": 266
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 110,
+       "demand_24h": 261
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 102,
+       "demand_24h": 225
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 114,
+       "demand_24h": 222
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 111,
+       "demand_24h": 214
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 66,
+       "demand_24h": 146
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 53,
+       "demand_24h": 116
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 13,
+       "demand_24h": 51
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.98,
+       "unmet_24h": 3,
+       "demand_24h": 348
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 96
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 100
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 179
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 178
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 89
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 83
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 126.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 63,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 6,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 10,
+       "demand_24h": 211
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 8,
+       "demand_24h": 196
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 38,
+       "demand_24h": 227
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 55,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0073,
+       "unmet_24h": 81,
+       "demand_24h": 254
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9927,
+       "unmet_24h": 91,
+       "demand_24h": 249
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9886,
+       "unmet_24h": 106,
+       "demand_24h": 234
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 103,
+       "demand_24h": 203
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 73,
+       "demand_24h": 144
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9377,
+       "unmet_24h": 60,
+       "demand_24h": 107
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9141,
+       "unmet_24h": 15,
+       "demand_24h": 41
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 88,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9838,
+       "unmet_24h": 2,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9838,
+       "unmet_24h": 2,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9838,
+       "unmet_24h": 2,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9936,
+       "unmet_24h": 5,
+       "demand_24h": 210
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9936,
+       "unmet_24h": 7,
+       "demand_24h": 199
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9936,
+       "unmet_24h": 33,
+       "demand_24h": 226
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 52,
+       "demand_24h": 241
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 75,
+       "demand_24h": 246
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 86,
+       "demand_24h": 245
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0176,
+       "unmet_24h": 103,
+       "demand_24h": 236
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9783,
+       "unmet_24h": 97,
+       "demand_24h": 205
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9783,
+       "unmet_24h": 111,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9783,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9897,
+       "unmet_24h": 105,
+       "demand_24h": 218
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9897,
+       "unmet_24h": 110,
+       "demand_24h": 230
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9897,
+       "unmet_24h": 72,
+       "demand_24h": 188
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9897,
+       "unmet_24h": 97,
+       "demand_24h": 212
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9551,
+       "unmet_24h": 63,
+       "demand_24h": 174
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9483,
+       "unmet_24h": 90,
+       "demand_24h": 205
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.948,
+       "unmet_24h": 88,
+       "demand_24h": 206
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.948,
+       "unmet_24h": 90,
+       "demand_24h": 203
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.948,
+       "unmet_24h": 90,
+       "demand_24h": 196
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9909,
+       "unmet_24h": 88,
+       "demand_24h": 190
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9787,
+       "unmet_24h": 4,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9787,
+       "unmet_24h": 4,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9906,
+       "unmet_24h": 4,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9986,
+       "unmet_24h": 5,
+       "demand_24h": 210
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0243,
+       "unmet_24h": 2,
+       "demand_24h": 197
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0243,
+       "unmet_24h": 40,
+       "demand_24h": 243
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0243,
+       "unmet_24h": 53,
+       "demand_24h": 251
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0243,
+       "unmet_24h": 73,
+       "demand_24h": 266
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0596,
+       "unmet_24h": 82,
+       "demand_24h": 265
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0596,
+       "unmet_24h": 79,
+       "demand_24h": 231
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0596,
+       "unmet_24h": 70,
+       "demand_24h": 204
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0596,
+       "unmet_24h": 79,
+       "demand_24h": 207
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9833,
+       "unmet_24h": 69,
+       "demand_24h": 180
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9518,
+       "unmet_24h": 34,
+       "demand_24h": 126
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9223,
+       "unmet_24h": 30,
+       "demand_24h": 95
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 5,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 6,
+       "demand_24h": 157
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9972,
+       "unmet_24h": 7,
+       "demand_24h": 178
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0007,
+       "unmet_24h": 11,
+       "demand_24h": 189
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0167,
+       "unmet_24h": 13,
+       "demand_24h": 178
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0167,
+       "unmet_24h": 39,
+       "demand_24h": 206
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0167,
+       "unmet_24h": 58,
+       "demand_24h": 221
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0167,
+       "unmet_24h": 81,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9844,
+       "unmet_24h": 86,
+       "demand_24h": 223
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9844,
+       "unmet_24h": 101,
+       "demand_24h": 214
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9844,
+       "unmet_24h": 94,
+       "demand_24h": 188
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9844,
+       "unmet_24h": 110,
+       "demand_24h": 197
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9359,
+       "unmet_24h": 98,
+       "demand_24h": 166
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9359,
+       "unmet_24h": 56,
+       "demand_24h": 105
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9091,
+       "unmet_24h": 43,
+       "demand_24h": 71
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 32
+     }
+    ]
+   }
+  },
+  {
+   "tree": "m-sec",
+   "commit": "6c47885f4 (recovery merge sec)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 102,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9797,
+       "unmet_24h": 7,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9797,
+       "unmet_24h": 7,
+       "demand_24h": 158
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9797,
+       "unmet_24h": 7,
+       "demand_24h": 177
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0174,
+       "unmet_24h": 7,
+       "demand_24h": 187
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0174,
+       "unmet_24h": 0,
+       "demand_24h": 174
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0174,
+       "unmet_24h": 37,
+       "demand_24h": 217
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0174,
+       "unmet_24h": 55,
+       "demand_24h": 235
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9989,
+       "unmet_24h": 80,
+       "demand_24h": 252
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9932,
+       "unmet_24h": 93,
+       "demand_24h": 250
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9932,
+       "unmet_24h": 91,
+       "demand_24h": 225
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9932,
+       "unmet_24h": 84,
+       "demand_24h": 199
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9932,
+       "unmet_24h": 94,
+       "demand_24h": 198
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0003,
+       "unmet_24h": 92,
+       "demand_24h": 192
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 92,
+       "demand_24h": 199
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 81,
+       "demand_24h": 178
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 100,
+       "demand_24h": 186
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 91,
+       "demand_24h": 170
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9925,
+       "unmet_24h": 109,
+       "demand_24h": 190
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9925,
+       "unmet_24h": 109,
+       "demand_24h": 198
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 102,
+       "demand_24h": 199
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 100,
+       "demand_24h": 197
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.952,
+       "unmet_24h": 102,
+       "demand_24h": 189
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.952,
+       "unmet_24h": 102,
+       "demand_24h": 183
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 128,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 1.0664,
+       "unmet_24h": 2,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0664,
+       "unmet_24h": 2,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0664,
+       "unmet_24h": 2,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0664,
+       "unmet_24h": 2,
+       "demand_24h": 208
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9889,
+       "unmet_24h": 24,
+       "demand_24h": 167
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 26,
+       "demand_24h": 244
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 52,
+       "demand_24h": 287
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 66,
+       "demand_24h": 307
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.003,
+       "unmet_24h": 89,
+       "demand_24h": 309
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9855,
+       "unmet_24h": 87,
+       "demand_24h": 275
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9855,
+       "unmet_24h": 90,
+       "demand_24h": 242
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9855,
+       "unmet_24h": 95,
+       "demand_24h": 213
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9727,
+       "unmet_24h": 71,
+       "demand_24h": 169
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9411,
+       "unmet_24h": 48,
+       "demand_24h": 109
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9411,
+       "unmet_24h": 19,
+       "demand_24h": 49
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 54.0,
+    "addressed_h": 60.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 153,
+    "evidence_history": [
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9653,
+       "unmet_24h": 14,
+       "demand_24h": 230
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9655,
+       "unmet_24h": 15,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0025,
+       "unmet_24h": 28,
+       "demand_24h": 266
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0025,
+       "unmet_24h": 28,
+       "demand_24h": 278
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0025,
+       "unmet_24h": 34,
+       "demand_24h": 269
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0407,
+       "unmet_24h": 56,
+       "demand_24h": 272
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0407,
+       "unmet_24h": 62,
+       "demand_24h": 251
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0407,
+       "unmet_24h": 98,
+       "demand_24h": 253
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0407,
+       "unmet_24h": 105,
+       "demand_24h": 242
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9959,
+       "unmet_24h": 119,
+       "demand_24h": 245
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.982,
+       "unmet_24h": 115,
+       "demand_24h": 243
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.982,
+       "unmet_24h": 112,
+       "demand_24h": 247
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.982,
+       "unmet_24h": 92,
+       "demand_24h": 210
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.982,
+       "unmet_24h": 52,
+       "demand_24h": 141
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9652,
+       "unmet_24h": 37,
+       "demand_24h": 88
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9704,
+       "unmet_24h": 0,
+       "demand_24h": 385
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9179,
+       "unmet_24h": 85,
+       "demand_24h": 102
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9179,
+       "unmet_24h": 85,
+       "demand_24h": 107
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9455,
+       "unmet_24h": 153,
+       "demand_24h": 197
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9455,
+       "unmet_24h": 153,
+       "demand_24h": 207
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 32
+     }
+    ]
+   }
+  },
+  {
+   "tree": "qa",
+   "commit": "275a7d893 (origin/c5c/w3b-qa tip)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 98,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 2,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 3,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 4,
+       "demand_24h": 190
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 4,
+       "demand_24h": 206
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9656,
+       "unmet_24h": 10,
+       "demand_24h": 198
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0705,
+       "unmet_24h": 37,
+       "demand_24h": 228
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0705,
+       "unmet_24h": 55,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0705,
+       "unmet_24h": 82,
+       "demand_24h": 260
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0705,
+       "unmet_24h": 82,
+       "demand_24h": 245
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 88,
+       "demand_24h": 236
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 76,
+       "demand_24h": 211
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 80,
+       "demand_24h": 204
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 78,
+       "demand_24h": 208
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9509,
+       "unmet_24h": 81,
+       "demand_24h": 208
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9509,
+       "unmet_24h": 78,
+       "demand_24h": 201
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 83,
+       "demand_24h": 200
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 88,
+       "demand_24h": 198
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9882,
+       "unmet_24h": 89,
+       "demand_24h": 202
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.053,
+       "unmet_24h": 94,
+       "demand_24h": 205
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.053,
+       "unmet_24h": 96,
+       "demand_24h": 206
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 1.053,
+       "unmet_24h": 96,
+       "demand_24h": 195
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.053,
+       "unmet_24h": 100,
+       "demand_24h": 191
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9893,
+       "unmet_24h": 98,
+       "demand_24h": 199
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "sec",
+   "commit": "52b2e78f5 (origin/c5c/w3b-sec tip)",
+   "kind": "probe_rec1.py",
+   "run": "1",
+   "memo": "fresh empty memo",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 119,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9606,
+       "unmet_24h": 7,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 8,
+       "demand_24h": 158
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 10,
+       "demand_24h": 177
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 12,
+       "demand_24h": 189
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 15,
+       "demand_24h": 176
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9879,
+       "unmet_24h": 46,
+       "demand_24h": 213
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9879,
+       "unmet_24h": 65,
+       "demand_24h": 236
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9879,
+       "unmet_24h": 86,
+       "demand_24h": 248
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9879,
+       "unmet_24h": 95,
+       "demand_24h": 245
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9791,
+       "unmet_24h": 101,
+       "demand_24h": 231
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9791,
+       "unmet_24h": 94,
+       "demand_24h": 203
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.034,
+       "unmet_24h": 105,
+       "demand_24h": 204
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.034,
+       "unmet_24h": 101,
+       "demand_24h": 201
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.034,
+       "unmet_24h": 101,
+       "demand_24h": 203
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.034,
+       "unmet_24h": 103,
+       "demand_24h": 203
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 105,
+       "demand_24h": 195
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9747,
+       "unmet_24h": 90,
+       "demand_24h": 164
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.0069,
+       "unmet_24h": 114,
+       "demand_24h": 185
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.0069,
+       "unmet_24h": 98,
+       "demand_24h": 165
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.0069,
+       "unmet_24h": 122,
+       "demand_24h": 190
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 1.0069,
+       "unmet_24h": 122,
+       "demand_24h": 189
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9718,
+       "unmet_24h": 119,
+       "demand_24h": 172
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9718,
+       "unmet_24h": 119,
+       "demand_24h": 166
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "tree": "sec",
+   "commit": "52b2e78f5 (origin/c5c/w3b-sec tip)",
+   "kind": "probe_rec1.py",
+   "run": "2",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 132.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 8,
+       "demand_24h": 133
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 8,
+       "demand_24h": 156
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 8,
+       "demand_24h": 175
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 8,
+       "demand_24h": 182
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9732,
+       "unmet_24h": 2,
+       "demand_24h": 170
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9732,
+       "unmet_24h": 41,
+       "demand_24h": 209
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9732,
+       "unmet_24h": 64,
+       "demand_24h": 230
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9732,
+       "unmet_24h": 95,
+       "demand_24h": 256
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9695,
+       "unmet_24h": 104,
+       "demand_24h": 249
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9695,
+       "unmet_24h": 100,
+       "demand_24h": 224
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9695,
+       "unmet_24h": 83,
+       "demand_24h": 195
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9687,
+       "unmet_24h": 85,
+       "demand_24h": 186
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9687,
+       "unmet_24h": 74,
+       "demand_24h": 160
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9687,
+       "unmet_24h": 39,
+       "demand_24h": 104
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9687,
+       "unmet_24h": 33,
+       "demand_24h": 69
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 31
+     }
+    ]
+   }
+  },
+  {
+   "tree": "sec",
+   "commit": "52b2e78f5 (origin/c5c/w3b-sec tip)",
+   "kind": "probe_rec1.py",
+   "run": "3",
+   "memo": "fresh empty memo",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 138.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.972,
+       "unmet_24h": 7,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.972,
+       "unmet_24h": 7,
+       "demand_24h": 158
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.972,
+       "unmet_24h": 8,
+       "demand_24h": 177
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9881,
+       "unmet_24h": 11,
+       "demand_24h": 189
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9881,
+       "unmet_24h": 9,
+       "demand_24h": 173
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.994,
+       "unmet_24h": 39,
+       "demand_24h": 204
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0106,
+       "unmet_24h": 57,
+       "demand_24h": 220
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0106,
+       "unmet_24h": 81,
+       "demand_24h": 228
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0106,
+       "unmet_24h": 90,
+       "demand_24h": 231
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0106,
+       "unmet_24h": 99,
+       "demand_24h": 227
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9742,
+       "unmet_24h": 90,
+       "demand_24h": 205
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9742,
+       "unmet_24h": 98,
+       "demand_24h": 212
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9742,
+       "unmet_24h": 99,
+       "demand_24h": 205
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9742,
+       "unmet_24h": 60,
+       "demand_24h": 143
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9703,
+       "unmet_24h": 50,
+       "demand_24h": 108
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9611,
+       "unmet_24h": 15,
+       "demand_24h": 47
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  }
+ ],
+ "memo_seeded_runs": [
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "run": "a",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 121,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9798,
+       "unmet_24h": 2,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 9,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 10,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 18,
+       "demand_24h": 260
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 34,
+       "demand_24h": 280
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 53,
+       "demand_24h": 291
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 59,
+       "demand_24h": 279
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 92,
+       "demand_24h": 288
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 81,
+       "demand_24h": 238
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 84,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 75,
+       "demand_24h": 184
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 34,
+       "demand_24h": 111
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 29,
+       "demand_24h": 88
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "run": "b",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 121,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9798,
+       "unmet_24h": 2,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 9,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 10,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 18,
+       "demand_24h": 260
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 34,
+       "demand_24h": 280
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 53,
+       "demand_24h": 291
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 59,
+       "demand_24h": 279
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 92,
+       "demand_24h": 288
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 81,
+       "demand_24h": 238
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 84,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 75,
+       "demand_24h": 184
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 34,
+       "demand_24h": 111
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 29,
+       "demand_24h": 88
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "run": "a",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 121,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9798,
+       "unmet_24h": 2,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 9,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 10,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 18,
+       "demand_24h": 260
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 34,
+       "demand_24h": 280
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 53,
+       "demand_24h": 291
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 59,
+       "demand_24h": 279
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 92,
+       "demand_24h": 288
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 81,
+       "demand_24h": 238
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 84,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 75,
+       "demand_24h": 184
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 34,
+       "demand_24h": 111
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 29,
+       "demand_24h": 88
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "run": "b",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 48.0,
+    "addressed_h": 54.0,
+    "resolved_h": 132.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 121,
+    "evidence_history": [
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9798,
+       "unmet_24h": 2,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 9,
+       "demand_24h": 234
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9815,
+       "unmet_24h": 10,
+       "demand_24h": 240
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 18,
+       "demand_24h": 260
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9954,
+       "unmet_24h": 34,
+       "demand_24h": 280
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 53,
+       "demand_24h": 291
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 59,
+       "demand_24h": 279
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 92,
+       "demand_24h": 288
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0039,
+       "unmet_24h": 81,
+       "demand_24h": 238
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 84,
+       "demand_24h": 216
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 75,
+       "demand_24h": 184
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 34,
+       "demand_24h": 111
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 29,
+       "demand_24h": 88
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 35
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "a",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 81,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9859,
+       "unmet_24h": 8,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9859,
+       "unmet_24h": 8,
+       "demand_24h": 159
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9859,
+       "unmet_24h": 8,
+       "demand_24h": 179
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9859,
+       "unmet_24h": 12,
+       "demand_24h": 195
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0056,
+       "unmet_24h": 9,
+       "demand_24h": 184
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0056,
+       "unmet_24h": 38,
+       "demand_24h": 217
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0056,
+       "unmet_24h": 62,
+       "demand_24h": 237
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0056,
+       "unmet_24h": 82,
+       "demand_24h": 242
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9978,
+       "unmet_24h": 91,
+       "demand_24h": 238
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9804,
+       "unmet_24h": 101,
+       "demand_24h": 216
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9698,
+       "unmet_24h": 86,
+       "demand_24h": 177
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0129,
+       "unmet_24h": 99,
+       "demand_24h": 180
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0621,
+       "unmet_24h": 96,
+       "demand_24h": 167
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0621,
+       "unmet_24h": 89,
+       "demand_24h": 174
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0621,
+       "unmet_24h": 86,
+       "demand_24h": 182
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 1.0621,
+       "unmet_24h": 84,
+       "demand_24h": 176
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 77,
+       "demand_24h": 175
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.0006,
+       "unmet_24h": 77,
+       "demand_24h": 178
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9796,
+       "unmet_24h": 79,
+       "demand_24h": 179
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1024,
+       "unmet_24h": 76,
+       "demand_24h": 178
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 1.1024,
+       "unmet_24h": 76,
+       "demand_24h": 180
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.1024,
+       "unmet_24h": 83,
+       "demand_24h": 177
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.1024,
+       "unmet_24h": 81,
+       "demand_24h": 169
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-1",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "b",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 42.0,
+    "addressed_h": 48.0,
+    "resolved_h": 138.0,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 0,
+    "evidence_history": [
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.975,
+       "unmet_24h": 3,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.975,
+       "unmet_24h": 4,
+       "demand_24h": 194
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 16,
+       "demand_24h": 228
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9839,
+       "unmet_24h": 14,
+       "demand_24h": 215
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.1064,
+       "unmet_24h": 28,
+       "demand_24h": 233
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.1064,
+       "unmet_24h": 62,
+       "demand_24h": 273
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.1064,
+       "unmet_24h": 57,
+       "demand_24h": 262
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 1.1064,
+       "unmet_24h": 81,
+       "demand_24h": 281
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9615,
+       "unmet_24h": 83,
+       "demand_24h": 264
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9615,
+       "unmet_24h": 82,
+       "demand_24h": 239
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 81,
+       "demand_24h": 224
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 95,
+       "demand_24h": 223
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 79,
+       "demand_24h": 183
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9763,
+       "unmet_24h": 45,
+       "demand_24h": 118
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9179,
+       "unmet_24h": 39,
+       "demand_24h": 76
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "run": "a",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 75,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 157
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 8,
+       "demand_24h": 184
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 0,
+       "demand_24h": 162
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 26,
+       "demand_24h": 188
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 49,
+       "demand_24h": 215
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 76,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 92,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 104,
+       "demand_24h": 240
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 101,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 110,
+       "demand_24h": 217
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 220
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9784,
+       "unmet_24h": 114,
+       "demand_24h": 218
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 119,
+       "demand_24h": 222
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 218
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 219
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 87,
+       "demand_24h": 171
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 61,
+       "demand_24h": 120
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 94,
+       "demand_24h": 147
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 75,
+       "demand_24h": 129
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "base",
+   "commit": "629584a22 (feat/crucible-5-complete, integration base)",
+   "run": "b",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 75,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 157
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 8,
+       "demand_24h": 184
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 0,
+       "demand_24h": 162
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 26,
+       "demand_24h": 188
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 49,
+       "demand_24h": 215
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 76,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 92,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 104,
+       "demand_24h": 240
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 101,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 110,
+       "demand_24h": 217
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 220
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9784,
+       "unmet_24h": 114,
+       "demand_24h": 218
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 119,
+       "demand_24h": 222
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 218
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 219
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 87,
+       "demand_24h": 171
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 61,
+       "demand_24h": 120
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 94,
+       "demand_24h": 147
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 75,
+       "demand_24h": 129
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "run": "a",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 75,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 157
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 8,
+       "demand_24h": 184
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 0,
+       "demand_24h": 162
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 26,
+       "demand_24h": 188
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 49,
+       "demand_24h": 215
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 76,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 92,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 104,
+       "demand_24h": 240
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 101,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 110,
+       "demand_24h": 217
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 220
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9784,
+       "unmet_24h": 114,
+       "demand_24h": 218
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 119,
+       "demand_24h": 222
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 218
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 219
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 87,
+       "demand_24h": 171
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 61,
+       "demand_24h": 120
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 94,
+       "demand_24h": 147
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 75,
+       "demand_24h": 129
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "econ2",
+   "commit": "f1fc9ec9b (origin/c5c/w3b-econ2 tip)",
+   "run": "b",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 75,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9418,
+       "unmet_24h": 8,
+       "demand_24h": 157
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 8,
+       "demand_24h": 184
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 0,
+       "demand_24h": 162
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.981,
+       "unmet_24h": 26,
+       "demand_24h": 188
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 49,
+       "demand_24h": 215
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 76,
+       "demand_24h": 230
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 92,
+       "demand_24h": 241
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9816,
+       "unmet_24h": 104,
+       "demand_24h": 240
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9767,
+       "unmet_24h": 101,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 110,
+       "demand_24h": 217
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 221
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 115,
+       "demand_24h": 220
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 1.0676,
+       "unmet_24h": 114,
+       "demand_24h": 216
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9784,
+       "unmet_24h": 114,
+       "demand_24h": 218
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 119,
+       "demand_24h": 222
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 218
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 123,
+       "demand_24h": 219
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.1119,
+       "unmet_24h": 87,
+       "demand_24h": 171
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9456,
+       "unmet_24h": 61,
+       "demand_24h": 120
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 94,
+       "demand_24h": 147
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0771,
+       "unmet_24h": 75,
+       "demand_24h": 129
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "a",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 84,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 9,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 10,
+       "demand_24h": 153
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 10,
+       "demand_24h": 169
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 10,
+       "demand_24h": 176
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 0.9885,
+       "unmet_24h": 3,
+       "demand_24h": 159
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9721,
+       "unmet_24h": 30,
+       "demand_24h": 189
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9721,
+       "unmet_24h": 51,
+       "demand_24h": 208
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9721,
+       "unmet_24h": 74,
+       "demand_24h": 233
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9721,
+       "unmet_24h": 85,
+       "demand_24h": 238
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 86,
+       "demand_24h": 225
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 85,
+       "demand_24h": 204
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 99,
+       "demand_24h": 197
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9637,
+       "unmet_24h": 98,
+       "demand_24h": 193
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9627,
+       "unmet_24h": 110,
+       "demand_24h": 205
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9627,
+       "unmet_24h": 98,
+       "demand_24h": 196
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9627,
+       "unmet_24h": 95,
+       "demand_24h": 194
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 95,
+       "demand_24h": 200
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9818,
+       "unmet_24h": 87,
+       "demand_24h": 198
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 1.0111,
+       "unmet_24h": 84,
+       "demand_24h": 205
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 1.0111,
+       "unmet_24h": 85,
+       "demand_24h": 210
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 1.0111,
+       "unmet_24h": 82,
+       "demand_24h": 190
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0111,
+       "unmet_24h": 89,
+       "demand_24h": 188
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9936,
+       "unmet_24h": 84,
+       "demand_24h": 162
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 31
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "base-2",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "b",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 133,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 9,
+       "demand_24h": 134
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 9,
+       "demand_24h": 153
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0085,
+       "unmet_24h": 9,
+       "demand_24h": 169
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0322,
+       "unmet_24h": 10,
+       "demand_24h": 180
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0322,
+       "unmet_24h": 7,
+       "demand_24h": 167
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0322,
+       "unmet_24h": 37,
+       "demand_24h": 203
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0322,
+       "unmet_24h": 57,
+       "demand_24h": 225
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9952,
+       "unmet_24h": 76,
+       "demand_24h": 245
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9952,
+       "unmet_24h": 86,
+       "demand_24h": 247
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 85,
+       "demand_24h": 233
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 79,
+       "demand_24h": 217
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 92,
+       "demand_24h": 206
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 1.0373,
+       "unmet_24h": 76,
+       "demand_24h": 167
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9711,
+       "unmet_24h": 103,
+       "demand_24h": 190
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 89,
+       "demand_24h": 169
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 110,
+       "demand_24h": 192
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.9461,
+       "unmet_24h": 110,
+       "demand_24h": 194
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9288,
+       "unmet_24h": 54,
+       "demand_24h": 110
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9288,
+       "unmet_24h": 54,
+       "demand_24h": 85
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.99,
+       "unmet_24h": 0,
+       "demand_24h": 337
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 1.0005,
+       "unmet_24h": 70,
+       "demand_24h": 89
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 1.0005,
+       "unmet_24h": 70,
+       "demand_24h": 98
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 1.0005,
+       "unmet_24h": 133,
+       "demand_24h": 179
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 32
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "m-qa-1",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "a",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 71,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.985,
+       "unmet_24h": 4,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 164
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 187
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 11,
+       "demand_24h": 202
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 14,
+       "demand_24h": 186
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9688,
+       "unmet_24h": 46,
+       "demand_24h": 221
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 67,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 91,
+       "demand_24h": 261
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 100,
+       "demand_24h": 266
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 110,
+       "demand_24h": 261
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 102,
+       "demand_24h": 225
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 114,
+       "demand_24h": 222
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 111,
+       "demand_24h": 214
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 66,
+       "demand_24h": 146
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 53,
+       "demand_24h": 116
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 13,
+       "demand_24h": 51
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.98,
+       "unmet_24h": 3,
+       "demand_24h": 348
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 96
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 100
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 179
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 178
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 89
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 83
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "m-qa-1",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "b",
+   "outcome": "failed",
+   "detail": {
+    "status": "addressed",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": null,
+    "supply_needs": 1,
+    "anaroute_unmet_24h_end": 71,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.985,
+       "unmet_24h": 4,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 164
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 7,
+       "demand_24h": 187
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 11,
+       "demand_24h": 202
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0171,
+       "unmet_24h": 14,
+       "demand_24h": 186
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 0.9688,
+       "unmet_24h": 46,
+       "demand_24h": 221
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 67,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 91,
+       "demand_24h": 261
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9764,
+       "unmet_24h": 100,
+       "demand_24h": 266
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 110,
+       "demand_24h": 261
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 102,
+       "demand_24h": 225
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 114,
+       "demand_24h": 222
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9979,
+       "unmet_24h": 111,
+       "demand_24h": 214
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 66,
+       "demand_24h": 146
+      }
+     ],
+     [
+      120.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 53,
+       "demand_24h": 116
+      }
+     ],
+     [
+      126.0,
+      "evidence",
+      {
+       "peak_util": 0.9958,
+       "unmet_24h": 13,
+       "demand_24h": 51
+      }
+     ],
+     [
+      132.0,
+      "evidence",
+      {
+       "peak_util": 0.98,
+       "unmet_24h": 3,
+       "demand_24h": 348
+      }
+     ],
+     [
+      138.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 96
+      }
+     ],
+     [
+      144.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 76,
+       "demand_24h": 100
+      }
+     ],
+     [
+      150.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 179
+      }
+     ],
+     [
+      156.0,
+      "evidence",
+      {
+       "peak_util": 0.9922,
+       "unmet_24h": 147,
+       "demand_24h": 178
+      }
+     ],
+     [
+      162.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 89
+      }
+     ],
+     [
+      168.0,
+      "evidence",
+      {
+       "peak_util": 0.9645,
+       "unmet_24h": 71,
+       "demand_24h": 83
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 34
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "m-qa-2",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "a",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 126.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 63,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 6,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 10,
+       "demand_24h": 211
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 8,
+       "demand_24h": 196
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 38,
+       "demand_24h": 227
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 55,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0073,
+       "unmet_24h": 81,
+       "demand_24h": 254
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9927,
+       "unmet_24h": 91,
+       "demand_24h": 249
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9886,
+       "unmet_24h": 106,
+       "demand_24h": 234
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 103,
+       "demand_24h": 203
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 73,
+       "demand_24h": 144
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9377,
+       "unmet_24h": 60,
+       "demand_24h": 107
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9141,
+       "unmet_24h": 15,
+       "demand_24h": 41
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  },
+  {
+   "memo_from_fresh_run": "m-qa-2",
+   "tree": "m-qa",
+   "commit": "855c1a47a (recovery merge qa)",
+   "run": "b",
+   "outcome": "passed",
+   "detail": {
+    "status": "resolved",
+    "need_opened_h": 36.0,
+    "addressed_h": 42.0,
+    "resolved_h": 126.0,
+    "supply_needs": 2,
+    "anaroute_unmet_24h_end": 63,
+    "evidence_history": [
+     [
+      36.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 136
+      }
+     ],
+     [
+      42.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 5,
+       "demand_24h": 165
+      }
+     ],
+     [
+      48.0,
+      "evidence",
+      {
+       "peak_util": 0.9829,
+       "unmet_24h": 6,
+       "demand_24h": 191
+      }
+     ],
+     [
+      54.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 10,
+       "demand_24h": 211
+      }
+     ],
+     [
+      60.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 8,
+       "demand_24h": 196
+      }
+     ],
+     [
+      66.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 38,
+       "demand_24h": 227
+      }
+     ],
+     [
+      72.0,
+      "evidence",
+      {
+       "peak_util": 1.0398,
+       "unmet_24h": 55,
+       "demand_24h": 242
+      }
+     ],
+     [
+      78.0,
+      "evidence",
+      {
+       "peak_util": 1.0073,
+       "unmet_24h": 81,
+       "demand_24h": 254
+      }
+     ],
+     [
+      84.0,
+      "evidence",
+      {
+       "peak_util": 0.9927,
+       "unmet_24h": 91,
+       "demand_24h": 249
+      }
+     ],
+     [
+      90.0,
+      "evidence",
+      {
+       "peak_util": 0.9886,
+       "unmet_24h": 106,
+       "demand_24h": 234
+      }
+     ],
+     [
+      96.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 103,
+       "demand_24h": 203
+      }
+     ],
+     [
+      102.0,
+      "evidence",
+      {
+       "peak_util": 0.9552,
+       "unmet_24h": 73,
+       "demand_24h": 144
+      }
+     ],
+     [
+      108.0,
+      "evidence",
+      {
+       "peak_util": 0.9377,
+       "unmet_24h": 60,
+       "demand_24h": 107
+      }
+     ],
+     [
+      114.0,
+      "evidence",
+      {
+       "peak_util": 0.9141,
+       "unmet_24h": 15,
+       "demand_24h": 41
+      }
+     ]
+    ],
+    "addressed_by_new": [
+     {
+      "host": "boroute",
+      "holders_adopting": 33
+     }
+    ]
+   }
+  }
+ ]
+}

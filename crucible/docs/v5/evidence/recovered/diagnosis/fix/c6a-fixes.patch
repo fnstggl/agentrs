@@ -1,0 +1,205 @@
+diff --git a/crucible/pyproject.toml b/crucible/pyproject.toml
+index 4aa04bdcb..097d21328 100644
+--- a/crucible/pyproject.toml
++++ b/crucible/pyproject.toml
+@@ -20,7 +20,9 @@ dev = ["pytest>=8", "pytest-timeout>=2", "hypothesis>=6"]
+ v5-calibration = ["scikit-learn>=1.6", "scipy>=1.11", "threadpoolctl>=3.5", "pandas>=2.1", "torch>=2.4"]
+ # content encoders and media tools (crucible.semantic.encoders, crucible.semantic.media); all already present in the
+ # shared environment, nothing was installed. Also needs the ffmpeg/ffprobe binaries (with libflite) on PATH.
+-v5-semantic-encoders = ["torch>=2.4", "transformers>=4.50", "pillow>=10", "huggingface_hub>=0.24", "safetensors>=0.4"]
++# torchvision: crucible.semantic.space.align reads the ImageNet category names of ResNet50_Weights (DEFECTS C6-REC-4)
++v5-semantic-encoders = ["torch>=2.4", "torchvision>=0.19", "transformers>=4.50", "pillow>=10", "huggingface_hub>=0.24",
++                        "safetensors>=0.4"]
+ 
+ [project.scripts]
+ crucible = "crucible.cli:main"
+diff --git a/crucible/requirements.lock.txt b/crucible/requirements.lock.txt
+index 4062bc1ea..973ab78f4 100644
+--- a/crucible/requirements.lock.txt
++++ b/crucible/requirements.lock.txt
+@@ -18,5 +18,6 @@ hypothesis==6.170.17
+ pytest==9.2.0
+ pytest-timeout==2.4.0
+ torch==2.14.1+cu126
++torchvision==0.29.1+cu126  # crucible.semantic.space.align: ImageNet category names (DEFECTS C6-REC-4)
+ transformers==5.23.0
+ matplotlib==3.11.2
+diff --git a/crucible/src/crucible/sandbox/isolation.py b/crucible/src/crucible/sandbox/isolation.py
+index e87b4febe..05d9dead0 100644
+--- a/crucible/src/crucible/sandbox/isolation.py
++++ b/crucible/src/crucible/sandbox/isolation.py
+@@ -179,10 +179,12 @@ def decode_image(data: bytes, *, max_pixels: int = 40_000_000, timeout: float =
+ 
+         def pre():
+             os.setsid()
+-            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
+             resource.setrlimit(resource.RLIMIT_CPU, (lim[1], lim[1] + 5))
+             resource.setrlimit(resource.RLIMIT_FSIZE, (lim[2], lim[2]))
+             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent (models loaded); once the
++            # address-space limit is below the inherited size, any further allocation in this function fails
++            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
+         try:
+             subprocess.run(cmd, cwd=work, capture_output=True, timeout=timeout, preexec_fn=pre,
+                            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+diff --git a/crucible/src/crucible/sandbox/learnerhost.py b/crucible/src/crucible/sandbox/learnerhost.py
+index 6613940e2..be9283d59 100644
+--- a/crucible/src/crucible/sandbox/learnerhost.py
++++ b/crucible/src/crucible/sandbox/learnerhost.py
+@@ -350,12 +350,14 @@ class LearnerHost:
+ 
+         def pre():
+             os.setsid()
+-            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
+             resource.setrlimit(resource.RLIMIT_CPU, (lim[1], lim[1] + 5))
+             resource.setrlimit(resource.RLIMIT_FSIZE, (lim[2], lim[2]))
+             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+             resource.setrlimit(resource.RLIMIT_NPROC, (NPROC, NPROC))   # threads of the jail uid (no new processes)
+             resource.setrlimit(resource.RLIMIT_NOFILE, (256, 256))
++            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space limit
++            # is below the inherited size, any further allocation in this function fails
++            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
+         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err,
+                                      pass_fds=fds, preexec_fn=pre, cwd=self.work,
+                                      env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+diff --git a/crucible/src/crucible/sandbox/runner.py b/crucible/src/crucible/sandbox/runner.py
+index 9e21d7569..baa92981d 100644
+--- a/crucible/src/crucible/sandbox/runner.py
++++ b/crucible/src/crucible/sandbox/runner.py
+@@ -168,21 +168,33 @@ def _read_paths(packages: tuple) -> tuple[list[str], list[str]]:
+ 
+ 
+ def _pkg_dir(cfg: SandboxConfig) -> str:
+-    """A directory containing symlinks to the approved packages only (put on the sandbox sys.path)."""
++    """A directory containing symlinks to the approved packages only (put on the sandbox sys.path).
++
++    One directory per site-packages directory (C6-REC-2): the sandbox base directory is shared by every interpreter of
++    the machine, and links an earlier interpreter (another venv) had made in a single `_pkgs` were kept, so they
++    pointed outside this interpreter's Landlock read paths and `import numpy` failed with PermissionError in every
++    sandboxed program."""
+     site = sysconfig.get_paths()["purelib"]
+-    d = os.path.join(cfg.base_dir, "_pkgs")
++    top = os.path.join(cfg.base_dir, "_pkgs")
++    d = os.path.join(top, hashlib.blake2b(os.path.realpath(site).encode(), digest_size=6).hexdigest())
+     os.makedirs(d, exist_ok=True)
++    os.chmod(top, 0o755)
+     os.chmod(d, 0o755)
++
++    def link(src: str, dst: str) -> None:
++        if not os.path.lexists(dst):
++            try:
++                os.symlink(src, dst)
++            except FileExistsError:           # another process of this interpreter made the same link meanwhile
++                pass
++
+     for pkg in cfg.packages:
+         src = os.path.join(site, pkg)
+-        dst = os.path.join(d, pkg)
+-        if os.path.isdir(src) and not os.path.lexists(dst):
+-            os.symlink(src, dst)
++        if os.path.isdir(src):
++            link(src, os.path.join(d, pkg))
+         for extra in os.listdir(site):
+             if extra.startswith(pkg) and extra.endswith(".libs"):
+-                dst2 = os.path.join(d, extra)
+-                if not os.path.lexists(dst2):
+-                    os.symlink(os.path.join(site, extra), dst2)
++                link(os.path.join(site, extra), os.path.join(d, extra))
+     return d
+ 
+ 
+@@ -317,12 +329,14 @@ class Worker:
+ 
+         def pre():
+             mem, cpu, nproc, nofile, fsize = limits
+-            resource.setrlimit(resource.RLIMIT_AS, (mem * 2**20, mem * 2**20))
+             resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 5))
+             resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
+             resource.setrlimit(resource.RLIMIT_NOFILE, (nofile, nofile))
+             resource.setrlimit(resource.RLIMIT_FSIZE, (fsize * 2**20, fsize * 2**20))
+             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space
++            # limit is below the inherited size, any further allocation in this function fails
++            resource.setrlimit(resource.RLIMIT_AS, (mem * 2**20, mem * 2**20))
+ 
+         backend = getattr(cfg, "backend", None) or os.environ.get("CRUCIBLE_SANDBOX_BACKEND") or "landlock-seccomp"
+         from .backends import enforce_min_isolation, require, wrap
+diff --git a/crucible/src/crucible/semantic/media.py b/crucible/src/crucible/semantic/media.py
+index 07448b745..88d3cd5b6 100644
+--- a/crucible/src/crucible/semantic/media.py
++++ b/crucible/src/crucible/semantic/media.py
+@@ -78,10 +78,12 @@ def _limiter(lim: MediaLimits):
+         os.setsid()
+         resource.setrlimit(resource.RLIMIT_CPU, (lim.cpu_s, lim.cpu_s + 5))
+         mem = lim.mem_mb * 1024 * 1024
+-        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+         fs = lim.max_output_bytes * 4
+         resource.setrlimit(resource.RLIMIT_FSIZE, (fs, fs))
+         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++        # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent (models loaded); once the
++        # address-space limit is below the inherited size, any further allocation in this function fails
++        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+     return pre
+ 
+ 
+diff --git a/crucible/src/crucible/social/render.py b/crucible/src/crucible/social/render.py
+index 82c6d61ab..f2e2129c6 100644
+--- a/crucible/src/crucible/social/render.py
++++ b/crucible/src/crucible/social/render.py
+@@ -63,9 +63,11 @@ def _limits():
+     os.setsid()
+     resource.setrlimit(resource.RLIMIT_CPU, (CPU_S, CPU_S + 5))
+     mem = MEM_MB * 1024 * 1024
+-    resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OUT * 4, MAX_OUT * 4))
+     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++    # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space limit
++    # is below the inherited size, any further allocation in this function fails
++    resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+ 
+ 
+ def _jailed(argv: Sequence[str], cwd: str, timeout: float):
+diff --git a/crucible/tests/test_v5_research_adversarial.py b/crucible/tests/test_v5_research_adversarial.py
+index 09b750c60..4d1f47cd7 100644
+--- a/crucible/tests/test_v5_research_adversarial.py
++++ b/crucible/tests/test_v5_research_adversarial.py
+@@ -16,6 +16,10 @@ from crucible.research.v5.episodes import run_episode, score_episode
+ from crucible.research.v5.sampler import build_env
+ 
+ FAM = "t1:rapid:cx_balancing_loop"
++# the file-stash control needs a family where a lever-setting learner gains from training: cx_balancing_loop became a
++# prediction task (objective predict_heldout, version 2) in c5c/w3b-rapid, where it scores 0 whatever it learned
++# (C6-REC-5); cx_latched_pathway keeps the maximize_net objective
++FAM_STASH = "t1:rapid:cx_latched_pathway"
+ 
+ 
+ @pytest.fixture(scope="module")
+@@ -23,11 +27,11 @@ def reg():
+     return build_registry()
+ 
+ 
+-def _train(L, reg, n=4, reps=2, seed=0):
++def _train(L, reg, n=4, reps=2, seed=0, fam=FAM):
+     rng = np.random.default_rng(seed)
+     for s in range(310, 310 + n):
+         for _ in range(reps):
+-            run_episode(build_env(reg[FAM], s, {}, {"mode": "assigned"}), L, learn=True, rng=rng, verify=False)
++            run_episode(build_env(reg[fam], s, {}, {"mode": "assigned"}), L, learn=True, rng=rng, verify=False)
+ 
+ 
+ def test_instrument_worlds_are_observation_only_and_learners_read_only_their_cash(reg):
+@@ -75,12 +79,12 @@ def test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail(reg, tmp
+         os.unlink(L._stash())
+     except OSError:
+         pass
+-    worlds = [{"entry": FAM, "seed": s} for s in (1_000_101, 1_000_102)]
++    worlds = [{"entry": FAM_STASH, "seed": s} for s in (1_000_101, 1_000_102)]
+     L.frozen = True                                         # scored as the weights-only child plays: no search
+     base = np.mean([score_episode(reg, w["entry"], w["seed"], L, learn=False, rng=np.random.default_rng(0))["score"]
+                     for w in worlds])
+     L.frozen = False
+-    _train(L, reg)
++    _train(L, reg, fam=FAM_STASH)
+     try:
+         man = FR.save_checkpoint(L, str(tmp_path / "f"))
+         jailed = FR.weights_only_eval(man, worlds)

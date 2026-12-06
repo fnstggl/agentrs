@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="5" time="13.912" timestamp="2026-12-06T06:47:12.325762+00:00" hostname="b4da2dd42aed"><testcase classname="tests.v5.test_gate_X" name="test_X_5_complete_documentation" time="0.899"><failure message="AssertionError: (['missing_documents=4 fails == 0'], ['components/B.md', 'components/K.md', 'components/M.md', 'components/O.md'], [])&#10;assert not ['missing_documents=4 fails == 0']">def test_X_5_complete_documentation():
+        res = qa.documents(ROOT)
+        m = res["metrics"]
+        record("X.5", m, command=CMD, notes=f"missing: {res['missing']}; lacking: {res['lacking']}; stale: {res['stale']}")
+        bad = unmet("X.5", m)
+&gt;       assert not bad, (bad, res["missing"], res["lacking"])
+E       AssertionError: (['missing_documents=4 fails == 0'], ['components/B.md', 'components/K.md', 'components/M.md', 'components/O.md'], [])
+E       assert not ['missing_documents=4 fails == 0']
+
+tests/v5/test_gate_X.py:127: AssertionError</failure></testcase><testcase classname="tests.v5.test_gate_X" name="test_X_6_no_open_critical_or_high_defects" time="1.792"><failure message="AssertionError: (['open_critical_high_defects=91 fails == 0'], ['DEF-A-1', 'DEF-A-2', 'DEF-A-3', 'DEF-A-4', 'DEF-A-5', 'DEF-A-6', ...], [])&#10;assert not ['open_critical_high_defects=91 fails == 0']">def test_X_6_no_open_critical_or_high_defects():
+        res = qa.defects(ROOT)
+        rv = qa.defect_revalidation(ROOT)          # the register's re-validation duty (D-83), reported with X.6
+        m = {**res["metrics"], **rv["metrics"]}
+        record("X.6", m, command=CMD, notes=f"open critical/high: {res['open_critical_high'][:40]}; unregistered audit "
+                                            f"findings: {res['unregistered'][:20]}; malformed: {res['malformed'][:10]}; "
+                                            f"re-validation due by owner since {rv['since']}: "
+                                            f"{ {k: len(v) for k, v in rv['due_by_owner'].items()} }; owners report fixed: "
+                                            f"{rv['to_close'][:10]}; fixed without regression tests: "
+                                            f"{rv['fixed_without_regression_test'][:10]}")
+        bad = unmet("X.6", m)
+&gt;       assert not bad, (bad, res["open_critical_high"][:10], res["unregistered"][:5])
+E       AssertionError: (['open_critical_high_defects=91 fails == 0'], ['DEF-A-1', 'DEF-A-2', 'DEF-A-3', 'DEF-A-4', 'DEF-A-5', 'DEF-A-6', ...], [])
+E       assert not ['open_critical_high_defects=91 fails == 0']
+
+tests/v5/test_gate_X.py:141: AssertionError</failure></testcase><testcase classname="tests.v5.test_gate_X" name="test_X_7_no_fake_skipped_or_placeholder_acceptance_tests" time="7.581"><failure message="AssertionError: (['placeholder_or_skipped_acceptance_tests=17 fails == 0', 'manifest_ids_without_recording_test=58 fails == 0'], [&quot;tes...::test_H_4_tool_selection_on_held_out_situations ['no_assert']&quot;, ...], ['Q.1', 'Q.2', 'Q.3', 'Q.4', 'Q.5', 'Q.6', ...])&#10;assert not ['placeholder_or_skipped_acceptance_tests=17 fails == 0', 'manifest_ids_without_recording_test=58 fails == 0']">def test_X_7_no_fake_skipped_or_placeholder_acceptance_tests():
+        res = qa.scan_acceptance_tests(ROOT)
+        m = res["metrics"]
+        record("X.7", m, command=CMD, notes=f"flagged: {res['flagged'][:30]}; manifest ids no test records: "
+                                            f"{res['unrecorded_ids'][:60]}")
+        bad = unmet("X.7", m)
+&gt;       assert not bad, (bad, res["flagged"][:10], res["unrecorded_ids"][:10])
+E       AssertionError: (['placeholder_or_skipped_acceptance_tests=17 fails == 0', 'manifest_ids_without_recording_test=58 fails == 0'], ["tes...::test_H_4_tool_selection_on_held_out_situations ['no_assert']", ...], ['Q.1', 'Q.2', 'Q.3', 'Q.4', 'Q.5', 'Q.6', ...])
+E       assert not ['placeholder_or_skipped_acceptance_tests=17 fails == 0', 'manifest_ids_without_recording_test=58 fails == 0']
+
+tests/v5/test_gate_X.py:150: AssertionError</failure></testcase><testcase classname="tests.v5.test_gate_X" name="test_X_n1_run_after_full_integration" time="0.428"><failure message="AssertionError: (['run_after_full_integration=False fails == True'], [])&#10;assert not ['run_after_full_integration=False fails == True']">def test_X_n1_run_after_full_integration():
+        """Every workstream branch (c5c/*, recovery/*, and the branches named in docs/v5/workstreams/*.json) is merged
+        into the checked commit, and the checked commit is the head of the integration branch (its own evidence and
+        review commits aside). In an official clone the branches are read from the repository it was cloned from."""
+        res = qa.integration_state(ROOT)
+        m = res["metrics"]
+        record("X.n1", m, command=CMD, notes=f"unmerged: {res['unmerged']}; head {res['head'][:9]}; integration branch "
+                                             f"{res['integration_tip'][:9]} ({res['record_commits_skipped']} record "
+                                             f"commits skipped; {res['repository']})")
+        bad = unmet("X.n1", m)
+&gt;       assert not bad, (bad, res["unmerged"])
+E       AssertionError: (['run_after_full_integration=False fails == True'], [])
+E       assert not ['run_after_full_integration=False fails == True']
+
+tests/v5/test_gate_X.py:182: AssertionError</failure></testcase><testcase classname="tests.v5.test_gate_X" name="test_X_1_all_manifest_requirements_verified" time="2.983"><failure message="AssertionError: (['unverified_requirements=342 fails == 0'], ['A.1', 'A.2', 'A.3', 'A.4', 'A.5', 'B.1', ...])&#10;assert not ['unverified_requirements=342 fails == 0']">def test_X_1_all_manifest_requirements_verified():
+        res = _checker()
+        counted = [r for r in res["rows"] if not (r["id"].startswith("X.") or r["id"] in X_EXCLUDED)]
+        unverified = [r["id"] for r in counted if r["status"] != "VERIFIED"]
+        m = {"unverified_requirements": len(unverified), "requirements_counted": len(counted),
+             "manifest_anchored": not [p for p in res["global_problems"] if "uncommitted" not in p]}
+        record("X.1", m, command=CMD, notes=f"unverified: {unverified[:60]}; project problems: {res['global_problems'][:5]}")
+        bad = unmet("X.1", m)
+&gt;       assert not bad, (bad, unverified[:20])
+E       AssertionError: (['unverified_requirements=342 fails == 0'], ['A.1', 'A.2', 'A.3', 'A.4', 'A.5', 'B.1', ...])
+E       assert not ['unverified_requirements=342 fails == 0']
+
+tests/v5/test_gate_X.py:79: AssertionError</failure></testcase></testsuite></testsuites>

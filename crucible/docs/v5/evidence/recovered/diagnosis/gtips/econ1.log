@@ -1,0 +1,42 @@
+bringing up nodes...
+bringing up nodes...
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_SP_6_2_genuine_recurring_revenue _____________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_SP_6_2_genuine_recurring_revenue():
+        n, res = _run(FEATURES)
+        viol, roll = rolling_violations()
+        billing = recurring_billing_modules()
+        cats = product_catalogue_tables(roll.pop("population_world"))
+        metrics = {"revenue_features": n, "revenue_features_defined": len(FEATURES),
+                   "rolling_sales_counted_as_recurring": int(viol),
+                   "recurring_revenue_systems_of_record": len(billing),
+                   "product_catalogues": int(cats["count"]),
+                   "population_world_pass_order_cents": roll["pass_cents"],
+                   "population_world_merchants": roll["merchants"]}
+        record("SP-6.2", metrics, command="pytest tests/v5/test_gate_SP_6_2.py",
+               notes=f"features {res}; rolling-sales checks {roll['detail']}; modules posting recurring 'subscription' "
+                     f"charges themselves: {billing}; product catalogues {cats}.")
+        assert n >= 6 and all(v == "passed" for v in res.values()), res
+        assert viol == 0, roll["detail"]
+        assert roll["pass_cents"] > 0, "the population bought passes on the exchanges (otherwise the check is vacuous)"
+        assert cats["count"] == 1, cats
+>       assert len(billing) == 1 and "subs" in billing, billing
+E       AssertionError: {'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']}
+E       assert (3 == 1)
+E        +  where 3 = len({'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']})
+
+tests/v5/test_gate_SP_6_2.py:438: AssertionError
+=============================== warnings summary ===============================
+tests/v5/test_gate_SP_6_2.py::test_SP_6_2_genuine_recurring_revenue
+  /workspace/venvs/crucible/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_6_2.py::test_SP_6_2_genuine_recurring_revenue - ...
+1 failed, 1 warning in 31.48s
+exit 1

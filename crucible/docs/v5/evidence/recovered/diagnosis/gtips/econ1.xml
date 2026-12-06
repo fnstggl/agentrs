@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="29.705" timestamp="2026-12-06T06:32:20.980251+00:00" hostname="b4da2dd42aed"><testcase classname="tests.v5.test_gate_SP_6_2" name="test_SP_6_2_genuine_recurring_revenue" time="22.445"><failure message="AssertionError: {'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']}&#10;assert (3 == 1)&#10; +  where 3 = len({'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']})">def test_SP_6_2_genuine_recurring_revenue():
+        n, res = _run(FEATURES)
+        viol, roll = rolling_violations()
+        billing = recurring_billing_modules()
+        cats = product_catalogue_tables(roll.pop("population_world"))
+        metrics = {"revenue_features": n, "revenue_features_defined": len(FEATURES),
+                   "rolling_sales_counted_as_recurring": int(viol),
+                   "recurring_revenue_systems_of_record": len(billing),
+                   "product_catalogues": int(cats["count"]),
+                   "population_world_pass_order_cents": roll["pass_cents"],
+                   "population_world_merchants": roll["merchants"]}
+        record("SP-6.2", metrics, command="pytest tests/v5/test_gate_SP_6_2.py",
+               notes=f"features {res}; rolling-sales checks {roll['detail']}; modules posting recurring 'subscription' "
+                     f"charges themselves: {billing}; product catalogues {cats}.")
+        assert n &gt;= 6 and all(v == "passed" for v in res.values()), res
+        assert viol == 0, roll["detail"]
+        assert roll["pass_cents"] &gt; 0, "the population bought passes on the exchanges (otherwise the check is vacuous)"
+        assert cats["count"] == 1, cats
+&gt;       assert len(billing) == 1 and "subs" in billing, billing
+E       AssertionError: {'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']}
+E       assert (3 == 1)
+E        +  where 3 = len({'caps': ['crucible/services/capabilities.py:525'], 'creators': ['crucible/social/creators.py:109'], 'subs': ['crucible/commerce/subscriptions.py:274', 'crucible/commerce/subscriptions.py:618']})
+
+tests/v5/test_gate_SP_6_2.py:438: AssertionError</failure></testcase></testsuite></testsuites>

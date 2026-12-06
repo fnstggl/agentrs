@@ -1,0 +1,50 @@
+bringing up nodes...
+bringing up nodes...
+
+.....F.                                                                  [100%]
+=================================== FAILURES ===================================
+__________________ test_SP_1_2_compute_through_the_scheduler ___________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_SP_1_2_compute_through_the_scheduler():
+        import subprocess
+        root = slots.slots_root()
+        log = slots.usage(root)
+        v2 = [r for r in log if r.get("v") == 2]
+        code = "import torch, time\nx = torch.ones(1024, device='cuda'); torch.cuda.synchronize(); time.sleep(40)\n"
+        ctl = subprocess.Popen([sys.executable, "-m", "crucible.scale.slots", "--cpu", "1", "--gpu-mb", "400",
+                                "--gpu-s", "120", "--label", "SP-1.2 positive control", "--", sys.executable, "-c", code],
+                               env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+        samples, ungoverned, governed, foreign, queries = [], set(), set(), 0, 0
+        for _ in range(12):
+            c = slots.gpu_census()
+            samples.append(c)
+            ungoverned |= {(p["pid"], p.get("cmd", "")[:80]) for p in c["ungoverned"]}
+            governed |= {p["pid"] for p in c["governed"]}
+            foreign = max(foreign, c["foreign_gpu_apps"])
+            queries = max(queries, int(c.get("device_queries_without_context", 0)))
+            time.sleep(10)
+        ctl.wait(timeout=300)
+        seen_ctl = any("SP-1.2 positive control" in r.get("label", "") for r in slots.usage(root, since=time.time() - 600))
+        m = {"scheduler_usage_log_present": len(log) > 0 and len(v2) > 0, "usage_records": len(log),
+             "governor_records": len(v2), "gpu_jobs_outside_scheduler_observed": len(ungoverned),
+             "governed_gpu_processes_seen": len(governed), "census_samples": len(samples),
+             "foreign_host_gpu_apps_max": foreign, "device_queries_without_context_max": queries,
+             "positive_control_logged": seen_ctl}
+        evidence.record("SP-1.2", m, command=CMD, notes=f"ungoverned GPU processes: {sorted(ungoverned)}")
+>       assert m["scheduler_usage_log_present"] and seen_ctl and m["governed_gpu_processes_seen"] >= 1
+E       assert (True and True and 0 >= 1)
+
+tests/v5/test_gate_SP_1_2.py:50: AssertionError
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/workspace/crucible6-work/tmp-a/wt-base/crucible/src/crucible/scale/_slotsite/sitecustomize.py", line 98, in _lazy_init
+    orig()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/torch/cuda/__init__.py", line 584, in _lazy_init
+    raise AssertionError("Torch not compiled with CUDA enabled")
+AssertionError: Torch not compiled with CUDA enabled
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_1_2.py::test_SP_1_2_compute_through_the_scheduler
+1 failed, 6 passed in 163.88s (0:02:43)
+exit 1

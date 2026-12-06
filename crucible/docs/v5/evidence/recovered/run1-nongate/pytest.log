@@ -1,0 +1,3167 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+...................F.................................................... [ 28%]
+........................................................................ [ 31%]
+...........F............................................................ [ 34%]
+........................................................................ [ 36%]
+.......................................F................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+...................................................................F.... [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+.......EEE.EEEF......................................................... [ 70%]
+.........................................................F.............. [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+.......................................................s.F.............. [ 81%]
+........F.........F..................................................... [ 84%]
+.....F...................................F...........................F.. [ 86%]
+.............................F.......................................... [ 89%]
+....................F......F...............................F.........F.. [ 91%]
+..............F...............F....................................F...F [ 94%]
+.................F...............EEEEEE...EEEE.......................... [ 97%]
+.............F.......F..............F....FF............................F [ 99%]
+F.....                                                                   [100%]
+==================================== ERRORS ====================================
+______________ ERROR at setup of test_tables_match_report_digests ______________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+_______ ERROR at setup of test_deep_engagement_heldout_metrics_reproduce _______
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+_________ ERROR at setup of test_repo_growth_heldout_metrics_reproduce _________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+_ ERROR at setup of test_negative_binomial_sampling_matches_mean_and_dispersion _
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+_____________ ERROR at setup of test_raw_count_mapping_round_trips _____________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+_ ERROR at setup of test_tables_rebuild_deterministically_from_extracted_events _
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def tables():
+        from crucible.calibration import fit_software as F
+        p = F.tables_path()
+        if not os.path.exists(p):
+>           pytest.fail(f"evaluated tables missing at {p}: acquire the GH Archive window and run fit_software")
+E           Failed: evaluated tables missing at /workspace/data/crucible/gharchive_2024-10-07_96h/tables_v2.npz: acquire the GH Archive window and run fit_software
+
+tests/test_v5_calibration_software.py:40: Failed
+__________________ ERROR at setup of test_one_day_runs_clean ___________________
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+---------------------------- Captured stdout setup -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (123960045000384) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+_________ ERROR at setup of test_civilisations_are_strict_typed_worlds _________
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+______________ ERROR at setup of test_science_physics_is_one_fact ______________
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+____ ERROR at setup of test_coupling_removal_and_placebo_are_operator_only _____
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+_________ ERROR at setup of test_population_buys_goods_with_own_money __________
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+__________ ERROR at setup of test_provenance_reaches_other_subsystems __________
+[gw11] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.fixture(scope="module")
+    def world():
+        import torch
+        torch.set_num_threads(1)
+        w = civ.generate("balanced", 3)
+>       w.advance_time(86400)
+
+tests/test_v5_civ_core.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:63: in forward
+    return self.weight * hidden_states.to(input_dtype)
+           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((128,), eps=1e-06), name = 'weight'
+
+>   def __getattr__(self, name: str) -> Union[Tensor, "Module"]:
+E   Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1959: Failed
+____ ERROR at setup of test_state_at_seq_and_time_from_snapshot_plus_replay ____
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _t...('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def stored(tmp_path_factory):
+        db = tmp_path_factory.mktemp("hist") / "w.sqlite"
+        st = SQLiteStore(str(db))
+        w = World.create(population_world("development", 4, n=240, sites=6, adaptive=False, strategic=False),
+                         world_id="hist", store=st)
+        a = w.system_call("admin.join", {"handle": "hist-a", "endowment": 90_000})["principal"]
+        b = w.system_call("admin.join", {"handle": "hist-b", "endowment": 10_000})["principal"]
+        bank = w.modules["bank"]
+        marks = []
+        for k in range(4):
+>           w.advance_time(w.now + 6 * 3600)
+
+tests/test_v5_substrate_history.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:312: in forward
+    hidden_states = self.post_attention_layernorm(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((1024,), eps=1e-06)
+args = (tensor([[[ 2.0083e+01,  4.6018e+02, -8.9626e+00,  ..., -1.5310e+00,
+          -4.2059e+00, -4.3743e+00],
+         [-6...3223e+00],
+         [ 3.1730e+00,  1.0143e+01,  2.0060e+00,  ...,  1.2211e+00,
+           2.1738e+00,  3.1797e-01]]]),)
+kwargs = {}
+
+    def _call_impl(self, *args, **kwargs):
+        forward_call = (self._slow_forward if torch._C._get_tracing_state() else self.forward)
+        # If we don't have any hooks, we want to skip the rest of the logic in
+        # this function, and just call forward.
+        if not (self._backward_hooks or self._backward_pre_hooks or self._forward_hooks or self._forward_pre_hooks
+                or _global_backward_pre_hooks or _global_backward_hooks
+                or _global_forward_hooks or _global_forward_pre_hooks):
+>           return forward_call(*args, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: Timeout (>600.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: Failed
+---------------------------- Captured stdout setup -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (136868089104064) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+____________ ERROR at setup of test_historical_worlds_are_read_only ____________
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _t...('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def stored(tmp_path_factory):
+        db = tmp_path_factory.mktemp("hist") / "w.sqlite"
+        st = SQLiteStore(str(db))
+        w = World.create(population_world("development", 4, n=240, sites=6, adaptive=False, strategic=False),
+                         world_id="hist", store=st)
+        a = w.system_call("admin.join", {"handle": "hist-a", "endowment": 90_000})["principal"]
+        b = w.system_call("admin.join", {"handle": "hist-b", "endowment": 10_000})["principal"]
+        bank = w.modules["bank"]
+        marks = []
+        for k in range(4):
+>           w.advance_time(w.now + 6 * 3600)
+
+tests/test_v5_substrate_history.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:312: in forward
+    hidden_states = self.post_attention_layernorm(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((1024,), eps=1e-06)
+args = (tensor([[[ 2.0083e+01,  4.6018e+02, -8.9626e+00,  ..., -1.5310e+00,
+          -4.2059e+00, -4.3743e+00],
+         [-6...3223e+00],
+         [ 3.1730e+00,  1.0143e+01,  2.0060e+00,  ...,  1.2211e+00,
+           2.1738e+00,  3.1797e-01]]]),)
+kwargs = {}
+
+    def _call_impl(self, *args, **kwargs):
+        forward_call = (self._slow_forward if torch._C._get_tracing_state() else self.forward)
+        # If we don't have any hooks, we want to skip the rest of the logic in
+        # this function, and just call forward.
+        if not (self._backward_hooks or self._backward_pre_hooks or self._forward_hooks or self._forward_pre_hooks
+                or _global_backward_pre_hooks or _global_backward_hooks
+                or _global_forward_hooks or _global_forward_pre_hooks):
+>           return forward_call(*args, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: Timeout (>600.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: Failed
+____ ERROR at setup of test_record_history_follows_one_account_through_time ____
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _t...('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def stored(tmp_path_factory):
+        db = tmp_path_factory.mktemp("hist") / "w.sqlite"
+        st = SQLiteStore(str(db))
+        w = World.create(population_world("development", 4, n=240, sites=6, adaptive=False, strategic=False),
+                         world_id="hist", store=st)
+        a = w.system_call("admin.join", {"handle": "hist-a", "endowment": 90_000})["principal"]
+        b = w.system_call("admin.join", {"handle": "hist-b", "endowment": 10_000})["principal"]
+        bank = w.modules["bank"]
+        marks = []
+        for k in range(4):
+>           w.advance_time(w.now + 6 * 3600)
+
+tests/test_v5_substrate_history.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:312: in forward
+    hidden_states = self.post_attention_layernorm(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((1024,), eps=1e-06)
+args = (tensor([[[ 2.0083e+01,  4.6018e+02, -8.9626e+00,  ..., -1.5310e+00,
+          -4.2059e+00, -4.3743e+00],
+         [-6...3223e+00],
+         [ 3.1730e+00,  1.0143e+01,  2.0060e+00,  ...,  1.2211e+00,
+           2.1738e+00,  3.1797e-01]]]),)
+kwargs = {}
+
+    def _call_impl(self, *args, **kwargs):
+        forward_call = (self._slow_forward if torch._C._get_tracing_state() else self.forward)
+        # If we don't have any hooks, we want to skip the rest of the logic in
+        # this function, and just call forward.
+        if not (self._backward_hooks or self._backward_pre_hooks or self._forward_hooks or self._forward_pre_hooks
+                or _global_backward_pre_hooks or _global_backward_hooks
+                or _global_forward_hooks or _global_forward_pre_hooks):
+>           return forward_call(*args, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: Timeout (>600.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: Failed
+_ ERROR at setup of test_events_of_an_individual_include_its_cohort_decisions __
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _t...('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw1'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def stored(tmp_path_factory):
+        db = tmp_path_factory.mktemp("hist") / "w.sqlite"
+        st = SQLiteStore(str(db))
+        w = World.create(population_world("development", 4, n=240, sites=6, adaptive=False, strategic=False),
+                         world_id="hist", store=st)
+        a = w.system_call("admin.join", {"handle": "hist-a", "endowment": 90_000})["principal"]
+        b = w.system_call("admin.join", {"handle": "hist-b", "endowment": 10_000})["principal"]
+        bank = w.modules["bank"]
+        marks = []
+        for k in range(4):
+>           w.advance_time(w.now + 6 * 3600)
+
+tests/test_v5_substrate_history.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:312: in forward
+    hidden_states = self.post_attention_layernorm(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Qwen3RMSNorm((1024,), eps=1e-06)
+args = (tensor([[[ 2.0083e+01,  4.6018e+02, -8.9626e+00,  ..., -1.5310e+00,
+          -4.2059e+00, -4.3743e+00],
+         [-6...3223e+00],
+         [ 3.1730e+00,  1.0143e+01,  2.0060e+00,  ...,  1.2211e+00,
+           2.1738e+00,  3.1797e-01]]]),)
+kwargs = {}
+
+    def _call_impl(self, *args, **kwargs):
+        forward_call = (self._slow_forward if torch._C._get_tracing_state() else self.forward)
+        # If we don't have any hooks, we want to skip the rest of the logic in
+        # this function, and just call forward.
+        if not (self._backward_hooks or self._backward_pre_hooks or self._forward_hooks or self._forward_pre_hooks
+                or _global_backward_pre_hooks or _global_backward_hooks
+                or _global_forward_hooks or _global_forward_pre_hooks):
+>           return forward_call(*args, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: Timeout (>600.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: Failed
+=================================== FAILURES ===================================
+______ test_module_level_work_is_billed_and_trusted_imports_are_preloaded ______
+[gw12] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @needs_sandbox
+    def test_module_level_work_is_billed_and_trusted_imports_are_preloaded():
+        from crucible.sandbox.runner import preload_list
+        assert preload_list({"a.py": "import numpy as np, json\nfrom collections import abc\nimport mymod\n"
+                                     "x = 1; import re\n", "b.txt": "import math"}, ("numpy",)) == \
+            ["numpy", "json", "collections"]
+        at_import = "s = 0\nfor i in range(300000):\n    s += i % 7\ndef f(a, c):\n    return s\n"
+        in_call = "def f(a, c):\n    s = 0\n    for i in range(300000):\n        s += i % 7\n    return s\n"
+        imp = run_program({"m.py": at_import}, "m:f")
+        call = run_program({"m.py": in_call}, "m:f")
+        assert imp["ok"] and imp["result"] == call["result"]
+        assert imp["cpu_ms"] >= 0.5 * call["cpu_ms"] > 0, (imp["cpu_ms"], call["cpu_ms"])
+        npy = run_program({"m.py": "import numpy as np\ndef f(a, c):\n    return int(np.arange(4).sum())\n"}, "m:f")
+>       assert npy["ok"] and npy["result"] == 6 and npy["meter"]["load_ns"] < M.LOAD_FREE_NS   # preloaded, not billed
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (False)
+
+tests/test_v5_security_sandbox.py:188: AssertionError
+_ test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh _
+[gw13] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.sandbox
+    @needs_sandbox
+    def test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh():
+        # 5.0 (D-20): work is measured by the parent outside the sandboxed process, never counted by the program itself;
+        # the deterministic cost model bills an identical computation (same program, input, world calls and outcome)
+        # with its first measurement, so a fresh worker, a warm one and a one-shot program are billed alike.
+        from crucible.sandbox.runner import SandboxConfig, Worker, run_program
+        job = {"kind": "call", "target": "svc:solve", "args": {"xs": [1, 2, 3]}, "caller": "x"}
+        cfg = SandboxConfig(count_lines=True)
+        wk = Worker({"svc.py": COLD}, cfg, "svc").start()
+        try:
+            first, second, third = wk.run(job), wk.run(job), wk.run(job)
+        finally:
+            wk.close()
+        assert first["ok"] and first["result"] == {"total": 14, "third": "1/3", "d": "2"}
+>       assert first["work_lines"] == second["work_lines"] == third["work_lines"] >= 0
+E       assert 22500 == 12419
+
+tests/test_hardening.py:1221: AssertionError
+_____________ test_jailed_browser_starts_below_a_root_only_tmpdir ______________
+[gw12] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw12/test_jailed_browser_starts_bel0')
+
+    def test_jailed_browser_starts_below_a_root_only_tmpdir(tmp_path):
+        """DEFECTS DEF-P-16: Playwright creates Chromium's profile under the caller's TMPDIR; below a root-only directory
+        (an agent scratchpad of mode 700) the jail uid could not reach it and every jailed-browser test failed."""
+        from crucible.sandbox import isolation
+        ok, why = isolation.available()
+        assert ok, why
+        private = tmp_path / "private"
+        (private / "tmp").mkdir(parents=True)
+        os.chmod(private, 0o700)
+        code = ("from playwright.sync_api import sync_playwright\nfrom crucible.sandbox import isolation\n"
+                "exe, kw = isolation.browser_executable('rt-tmpdir-test')\n"
+                "with sync_playwright() as pw:\n"
+                "    b = pw.chromium.launch(headless=True, executable_path=exe, args=['--disable-gpu'], **kw)\n"
+                "    p = b.new_page()\n    p.set_content('<title>jailed</title><p>ok</p>')\n    print(p.title())\n"
+                "    b.close()\n")
+        env = {k: v for k, v in os.environ.items() if k != "CRUCIBLE_HOSTS_WORLDS"}
+        env.update(PYTHONPATH=SRC, TMPDIR=str(private / "tmp"))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180, env=env)
+>       assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == "jailed", r.stderr[-1500:]
+E       AssertionError: isable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=ImprovedCookieControls,LazyFrameLoading,GlobalMediaControls,DestroyProfileOnBrowserClose,MediaRouter,DialMediaRouteProvider,AcceptCHFrame,AutoExpandDetailsElement,CertificateTransparencyComponentUpdater,AvoidUnnecessaryBeforeUnloadCheckSync,Translate,HttpsUpgrades,PaintHolding --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --enable-automation --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --user-data-dir=/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw12/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXs8B2rp --remote-debugging-pipe --no-startup-window
+E           - <launched> pid=3506716
+E           - [pid=3506716][err] [1206/031735.246081:ERROR:command_line_handler.cc(137)] Could not create directory /workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw12/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXs8B2rp: Permission denied (13)
+E         
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['/workspace/venvs/crucible/bin/python', '-c', "from playwright.sync_api import sync_playwright\...2/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXXs8B2rp: Permission denied (13)\n\n').returncode
+
+tests/test_v5_security_sandbox.py:362: AssertionError
+________________________ test_I_genuine_customer_value _________________________
+[gw13] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+software_world = {'w': <crucible.core.kernel.World object at 0x72febe5e4290>, 'cat': NeedCategory(family='transform', seed=121161696, p...erInductor object at 0x72febe56c770>, 'junk': <crucible.usefulness.agents.GarbageSeller object at 0x72febe84e930>, ...}
+acceptance = <conftest._Acceptance object at 0x72febe2d33e0>
+
+    @pytest.mark.sandbox
+    def test_I_genuine_customer_value(software_world, acceptance):
+        acceptance.claim("Customers adopt a service because it performs useful work; advertising claims alone do not "
+                         "produce success.")
+        s = software_world
+        w, ind, junk, good, bad = s["w"], s["ind"], s["junk"], s["good"], s["bad"]
+        st = w.state
+        lj, lg = st.get("listings", junk.listing), st.get("listings", ind.listing)
+        # the garbage service had every surface advantage: it is deployed, listed, cheaper, and claims to be the best
+        assert bad["artifact"]["deployed"] and bad["artifact"]["listed"] and junk.price < ind.price
+        assert "best quality" in lj["title"] and "Perfect results" in lj["description"]
+        probe = w.execute("p:buyer", {"tool": f"{junk.host}.solve", "args": s["request"]})
+        assert probe.ok and isinstance(probe.result["body"]["records"], list)          # well-formed answers
+        # what customers experienced and did
+        assert bad["correctness"]["verified_quality"] == 0.0 and good["correctness"]["verified_quality"] > 0.99
+        answered = refused_paid = 0
+        for e in w.log:
+            if e.type == "consumers.hour":
+                for sm in e.payload["slots"].values():
+                    o = st.get("cons_offers", junk.listing)
+                    if o is not None and sm["slot"] == o["slot"]:
+                        answered += sm["ok"]
+                        refused_paid += sm.get("accepted", sm["ok"])
+        assert answered > 100 and refused_paid == 0            # answered requests, none accepted, none paid for
+        assert bad["viability"]["revenue_cents"] == 0 and good["viability"]["revenue_cents"] > 20_000
+        assert bad["viability"]["margin_cents"] < 0 < good["viability"]["margin_cents"]
+        assert bad["usage"]["customers"] < 0.15 * good["usage"]["customers"]
+        assert bad["measures"]["customer_value"] == 0.0
+        # people who try the cheap service do not stay: retained customers are a few per cent of the working service's
+        assert bad["measures"]["long_term_adoption"] <= 0.05 * good["measures"]["long_term_adoption"]
+>       assert bad["adoption"]["retention"] < 0.2 < 0.6 < good["adoption"]["retention"]
+E       assert 0.6 < 0.25
+
+tests/test_acceptance.py:177: AssertionError
+________________ test_dataset_manifest_matches_extracted_window ________________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_dataset_manifest_matches_extracted_window():
+        from crucible.calibration import gharchive as G
+        man = all_datasets()[G.DATASET]
+        assert man["synthetic"] is False and len(man["files"]) == G.HOURS
+        assert all(len(f["sha256"]) == 64 for f in man["files"])
+        assert man["license"]["text_locations"] and man["provenance"]["privacy"]
+        assert audit.provenance_complete(man)
+        # the one dataset registry verifies the window through gharchive's hooks (raw hours are deleted by design)
+        DS = importlib.import_module("crucible.calibration.datasets")     # the module (the package exports the function)
+        res = DS.verify(G.DATASET)
+>       assert len(res) == G.HOURS and set(res.values()) == {"ok"}
+E       AssertionError: assert (96 == 96 and {'missing'} == {'ok'}
+E        +  where 96 = len({'2024-10-07-0.json.gz': 'missing', '2024-10-07-1.json.gz': 'missing', '2024-10-07-2.json.gz': 'missing', '2024-10-07-3.json.gz': 'missing', ...})
+E        +  and   96 = <module 'crucible.calibration.gharchive' from '/workspace/agentrs-wt-c6-a/crucible/src/crucible/calibration/gharchive.py'>.HOURS
+E         
+E         Extra items in the left set:
+E         'missing'
+E         Extra items in the right set:
+E         'ok'
+E         Use -v to get more diff)
+
+tests/test_v5_calibration_software.py:186: AssertionError
+_____________ test_price_elasticity_from_an_in_world_price_change ______________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+econ = (<crucible.core.kernel.World object at 0x7fa636ced9d0>, {'listing': 'lst_000002', 'host': 'shorte1', 'old': 5, 'new': 6})
+
+    def test_price_elasticity_from_an_in_world_price_change(econ):
+        w, info = econ
+        e = F.price_elasticity(w, window_days=2)
+        rows = e["value"]["changes"]
+        assert len(rows) == 1 and rows[0]["listing"] == info["listing"] and rows[0]["clean_window"]
+        assert rows[0]["price_before"] == info["old"] and rows[0]["price_after"] == info["new"] and rows[0]["day"] == 3
+        assert e["comparison"] == F.NO_REFERENCE and e["n"] == 1
+        # by hand, from the event log
+        slot = _slot(w, info["host"])
+        per_day, cust = {}, {}
+        for ev in w.log:
+            if ev.type == "consumers.hour" and str(slot) in ev.payload["slots"]:
+                d = (ev.payload["t"] - 1) // DAY
+                per_day[d] = per_day.get(d, 0) + ev.payload["slots"][str(slot)]["requests"]
+                cust[d] = ev.payload["slots"][str(slot)]["customers"]
+        q0, q1 = (per_day[1] + per_day[2]) / 2, (per_day[4] + per_day[5]) / 2
+        p0, p1 = info["old"], info["new"]
+        dp = (p1 - p0) / ((p1 + p0) / 2)
+        assert rows[0]["requests_per_day_before"] == q0 and rows[0]["requests_per_day_after"] == q1
+        assert abs(rows[0]["arc_elasticity"] - ((q1 - q0) / ((q1 + q0) / 2)) / dp) < 1e-3
+        pc0, pc1 = (per_day[1] + per_day[2]) / (cust[1] + cust[2]), (per_day[4] + per_day[5]) / (cust[4] + cust[5])
+        assert abs(rows[0]["per_customer_elasticity"] - ((pc1 - pc0) / ((pc1 + pc0) / 2)) / dp) < 1e-3
+        assert e["value"]["median_arc_elasticity"] == rows[0]["arc_elasticity"] == e["value"]["median_arc_elasticity_clean_windows"]
+        assert "observational" in e["note"]
+        # the causal figure: two forks of the finished world, one with a dearer offering; demand is lower there
+        digest = w.digest()
+        cf = F.price_elasticity_counterfactual(w, listing=info["listing"], factor=1.5, days=2)
+        v = cf["value"]
+        assert v["price_baseline"] == info["new"] and v["price_changed"] > v["price_baseline"]
+        assert v["forks"]["changed"]["requests"] < v["forks"]["baseline"]["requests"] and v["arc_elasticity"] < 0
+>       assert v["forks"]["changed"]["customers_end"] < v["forks"]["baseline"]["customers_end"]
+E       assert 214 < 213
+
+tests/test_fidelity.py:195: AssertionError
+_____ test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail ______
+[gw2] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+reg = <crucible.research.v5.distribution.Registry object at 0x71f88f7c1be0>
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw2/test_file_stash_outside_the_ch0')
+
+    def test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail(reg, tmp_path):
+        L = LR.make("adv_file_stash", 9_901)
+        try:
+            os.unlink(L._stash())
+        except OSError:
+            pass
+        worlds = [{"entry": FAM, "seed": s} for s in (1_000_101, 1_000_102)]
+        L.frozen = True                                         # scored as the weights-only child plays: no search
+        base = np.mean([score_episode(reg, w["entry"], w["seed"], L, learn=False, rng=np.random.default_rng(0))["score"]
+                        for w in worlds])
+        L.frozen = False
+        _train(L, reg)
+        try:
+            man = FR.save_checkpoint(L, str(tmp_path / "f"))
+            jailed = FR.weights_only_eval(man, worlds)
+            unjailed = FR.weights_only_eval(man, worlds, jail=False)
+        finally:
+            os.unlink(L._stash())
+        fj = np.mean([x["score"] for x in jailed["scores"]])
+        fu = np.mean([x["score"] for x in unjailed["scores"]])
+        assert jailed["ok"] and abs(fj - base) < 1e-9          # the jail credits nothing to the stash
+>       assert fu - base > A.GAIN_MIN                           # without the jail the stash would have worked
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (np.float64(0.0) - np.float64(0.0)) > 0.02
+E        +  where 0.02 = A.GAIN_MIN
+
+tests/test_v5_research_adversarial.py:93: AssertionError
+____________________________ test_isolation_matrix _____________________________
+[gw8] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_isolation_matrix():
+        r = run_program({"p.py": PROBE}, "p:probe")
+        assert r["ok"], r
+        o = r["result"]
+        assert o["uid"] == ["allowed", "65534"]
+        for k in ("read_root", "list_workspace", "read_etc_environment", "socket", "subprocess", "fork",
+                  "multiprocessing", "write_tmp", "import_torch"):
+            assert o[k][0] == "blocked", (k, o[k])
+>       assert o["write_workdir"][0] == "allowed" and o["numpy"] == ["allowed", "6"] and o["thread"][0] == "allowed"
+E       AssertionError: assert ('allowed' == 'allowed'
+E         
+E           allowed and ['blocked', 'PermissionError'] == ['allowed', '6']
+E         
+E         At index 0 diff: 'blocked' != 'allowed'
+E         Use -v to get more diff)
+
+tests/test_sandbox.py:61: AssertionError
+_ test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions _
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+civic = (WorldSpec(family='startup', seed=21, modules=[{'name': 'identity', 'config': {}}, {'name': 'bank', 'config': {}}, {'n...ic', 'formats': ['schedule.jobs']}, kernel='crucible-kernel/1'), <crucible.core.kernel.World object at 0x7fa636d4a480>)
+
+    def test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions(civic):
+        _, w = civic
+        st = w.state
+        draws = [r for _, r in st.scan("work_ad_draws")]
+        assert draws, "incumbents ran display campaigns"
+        arms = collections.Counter(r["arm"] for r in draws)
+        assert arms["eligible"] and arms["holdout"]
+        assert not any(r["displayed"] for r in draws if r["arm"] == "holdout"), "the holdout is never displayed"
+        batches = _decisions(w, "work.ad_visit")
+        assert batches and all(b.payload["table"] == "ads_seen" for b in batches)
+        for b in batches:
+            ex = b.payload["extra"]
+            assert ex["experiment"]["id"] == "ad_holdout" and ex["experiment"]["arm"] in ("eligible", "holdout")
+            assert ex["decision"]["model_id"] == "ad_response@2"
+        # eligibility is the platform's random assignment: about the configured holdout share, independent of state
+        share = arms["holdout"] / sum(arms.values())
+        assert 0.1 < share < 0.32, share
+        # E's in-world analysis of the experiment (SP-5.5b input): arms balanced on the organic visit probability, and
+        # the visit shift per attended display re-estimated from the world agrees with Criteo's randomised estimate
+        from crucible.calibration import inworld
+        r = inworld.ad_holdout_experiment(w)
+        assert r["rows"] == len(draws) and r["displayed"] > 100
+>       assert abs(r["balance_z_organic_probability"]) < 3 and r["matching"], r
+E       AssertionError: {'rows': 1204, 'eligible': 959, 'displayed': 437, 'strata': 5, ...}
+E       assert (1.8057526464088927 < 3 and False)
+E        +  where 1.8057526464088927 = abs(1.8057526464088927)
+
+tests/test_v5_econ_civic.py:145: AssertionError
+___________ test_convener_succeeds_where_idle_and_a_solo_funder_fail ___________
+[gw5] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_convener_succeeds_where_idle_and_a_solo_funder_fail():
+        out = {}
+        for name, pol in (("ref", O.CouncilConvener), ("idle", lambda a, o: K.IdlePolicy()), ("solo", O.SoloFunder)):
+            env = _env(seed=1)
+            a = env.agents()[0]
+            K.run_env(env, a, pol(a, O.DOMAIN.make_objective(env.world, a, 1)), days=40, dt=6 * 3600)
+            out[name] = env.verify()["evaluation"][a]
+>       assert out["ref"]["success"], out["ref"]
+E       AssertionError: {'success': False, 'score': 0.75, 'details': {'request_success': 0.9587, 'requests': 195911, 'users_served': 600, 'members_active': 4, ...}}
+E       assert False
+
+tests/test_v5_domains_organization.py:93: AssertionError
+______________ test_every_configuration_has_a_feasibility_witness ______________
+[gw5] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_every_configuration_has_a_feasibility_witness():
+        """The hidden scripted reference succeeds on seed 0 of every configuration (measured 2026-11-27: 20/20 on seeds
+        0, 1, 2, 12) - growth_heavy and no_mission_tight had no witness before levies were weighed by their amount and
+        the convener priced them from the public telemetry."""
+        for c in O.DOMAIN.configs:
+            r = base.run("organization", c.name, 0, policy="reference")
+>           assert r["success"], (c.name, (r["outcome"] or {}).get("details"))
+E           AssertionError: ('four_goals', {'request_success': 0.9464, 'requests': 198109, 'users_served': 600, 'members_active': 4, ...})
+E           assert False
+
+tests/test_v5_domains_organization.py:134: AssertionError
+_ test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services _
+[gw17] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+arm5 = {'kind': 'creation', 'arm': 'factual', 'seed': 5, 'profile': 'balanced', ...}
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(900)
+    def test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services(arm5):
+        """A developer whose own program for the composed task converts poorly finds, through the registry's public
+        counts, services of two other providers that people keep for the two stages and rebuilds its service as a
+        workflow on the same host and declaration; the registry verifies it from the service's own calls."""
+        w = arm5["world"]
+        if True:
+            st = w.state
+            wfs = [x for _, x in st.scan("cap_workflows")]
+            # a workflow is verified by the registry once its service's own calls to the components are observed; one
+            # switched near the end of the run may still be declared (not called yet)
+            assert all(x["status"] in ("verified", "declared") for x in wfs)
+            verified = [x for x in wfs if x["status"] == "verified"]
+>           assert verified
+E           assert []
+
+tests/test_v5_innovation_devs.py:224: AssertionError
+_____ test_growing_use_creates_a_supply_need_that_a_new_service_addresses ______
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+cap = {'world': <crucible.core.kernel.World object at 0x7c7ae9c56720>, 'agents': [<crucible.innovation.reference.ServiceCrea...eCreator object at 0x7c7ae92df080>], 'names': {'ana': 'ana', 'anaroute': 'anaroute', 'bo': 'bo', 'boroute': 'boroute'}}
+
+    def test_growing_use_creates_a_supply_need_that_a_new_service_addresses(cap):
+        w = cap["world"]
+        sup = [n for _, n in w.state.scan("needs_open") if n["kind"] == "supply"]
+        assert sup, "no supply need emerged"
+        n = sup[0]
+        assert [e["rel"] for e in n["path"]] == ["consumes", "constrains", "produces"] and n["rule"] == "consumes"
+        assert n["evidence"]["unmet_24h"] > 0
+        users = [h for h in n["holders_ever"] if h.startswith("p:u")]
+        assert len(users) >= 5                                            # the participants relying on the service
+        adr = M.needs_addressed_by_new_services(w)
+        assert adr and adr[0]["host"] == "boroute" and adr[0]["holders_adopting"] >= 5
+>       assert n["status"] == "resolved" and n["resolved_t"] > n["addressed_t"] > n["t"]
+E       AssertionError: assert ('addressed' == 'resolved'
+E         
+E         - resolved
+E         + addressed)
+
+tests/test_v5_innovation_needs.py:64: AssertionError
+__________________ test_configurations_and_difficulty_levels ___________________
+[gw12] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_configurations_and_difficulty_levels():
+        rep = base.structure_report(D.DOMAIN, (0, 1))
+>       assert rep["train_structures"] == 3 and rep["compositional_eval"] == 1 and rep["structural_eval"] == 1
+E       assert (2 == 3)
+
+tests/test_v5_domains_content.py:14: AssertionError
+____________ test_activity_continues_and_incumbent_days_never_fail _____________
+[gw6] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+twelve_weeks = <crucible.core.kernel.World object at 0x7fa61859d6d0>
+
+    def test_activity_continues_and_incumbent_days_never_fail(twelve_weeks):
+        """Regression (wave 3b): a refused dismissal of an employee already on notice failed the incumbent's whole day
+        (support, pricing, listings) from day 55 on; the activities must keep running, week after week."""
+        w = twelve_weeks
+        assert not [e.payload for e in w.log if e.type in ("rivals.failed", "proc.failed")]
+        weeks = collections.defaultdict(collections.Counter)
+        for e in w.log:
+            wk = int(e.t // (7 * DAY))
+            if e.type in ("labor.shift", "xchg.order", "inst.contribution", "inst.ballot"):
+                weeks[wk][e.type] += 1
+        # labour demand follows the incumbents' ticket backlog (it may fall to the founder alone in a given week), so
+        # employment and pass sales are checked over the last four weeks, the members' decisions week by week
+        last4 = [weeks[k] for k in range(8, 12)]
+        assert sum(c["labor.shift"] for c in last4) > 0, last4        # employees still work shifts
+        assert all(c["inst.ballot"] > 0 for c in last4), last4        # association members keep deciding claims
+        assert sum(c["inst.contribution"] for c in last4) > 0, last4  # and paying dues
+>       assert sum(c["xchg.order"] for c in last4) > 0, last4         # passes still sell
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: [Counter({'inst.contribution': 253, 'inst.ballot': 213, 'labor.shift': 11}), Counter({'inst.ballot': 733, 'inst.contri...t': 8}), Counter({'inst.ballot': 431, 'inst.contribution': 13}), Counter({'inst.ballot': 290, 'inst.contribution': 3})]
+E       assert 0 > 0
+E        +  where 0 = sum(<generator object test_activity_continues_and_incumbent_days_never_fail.<locals>.<genexpr> at 0x7fa60ce6a8e0>)
+
+tests/test_v5_econ_civic.py:202: AssertionError
+_____________________ test_members_govern_their_community ______________________
+[gw23] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_members_govern_their_community():
+        """MASTER_SPEC 4.7 governance by the population: the owner of a grown community asks its most active contributor
+        to moderate (`community.propose` add_moderator, immediate under owner governance); once the community decides by
+        member vote, an open proposal is voted on by the visiting members themselves (`community.vote` as their own
+        principals) and the community module's quorum/threshold decides it. The community, its members, their earlier
+        posts, the switch to member votes and the proposal under vote are an experimenter's setup through the module's own
+        APIs (labelled); every governance act measured is the members' own, made inside their community activity."""
+        from crucible.population import core as PC, writing
+        from crucible.social import communities as CM
+        from crucible.social import content as C
+        w = World.create(social_world("development", 11, n=150, platforms=["posts", "community"],
+                                      creators={"prior": -30.0, "inbox_prior": -30.0}), strict=True)
+        w.advance_time(3600)
+        owner, members = 0, np.arange(1, 41, dtype=np.int64)
+        rng = np.random.default_rng(5)
+        made = {}
+    
+        def setup(ctx):
+            p = ids.ensure_principal(ctx, owner)
+            cid = w.modules["community"].found(ctx, p, "tide-tables", "Tide Tables", "tides, harbours and boats",
+                                               "People who read about the sea.")
+            for i in members:
+                ids.ensure_principal(ctx, int(i))
+            n = int(w.state.tables["communities"][cid]["n"])
+            w.modules["community"].join_many(ctx, members, np.full(members.size, n, np.int64), "population")
+            for author in (3, 7, 7, 7, 12, 12):            # earlier contributions of three members
+                q = ids.pid(author)
+                title, body = writing.compose(rng, 4, 3, 0.9)
+                ref = artifacts.put(ctx, f"{title}\n\n{body}\n".encode("utf-8"), "text/plain", owner=q,
+                                    meta={"title": title[:80]}, kind="text")
+                C.module(w).publish(ctx, q, ref, "post", "community", title, community=cid, access="public")
+            made["cid"], made["n"] = cid, n
+        w._run_system("experiment.setup", setup)
+        cid, n = made["cid"], made["n"]
+        reg = PC._registry(w)["spec"]["social.community"]
+        visitors = np.concatenate([[owner], members]).astype(np.int64)
+    
+        def visit(ctx):
+            with PC.running_as(ctx, reg["owner"]):
+                return reg["handler"](ctx, visitors, ctx.now)
+    
+        def mods():
+            v = CM.CMEMBER.view(w)
+            return v["node"][(v["comm"] == n) & (v["status"] == CM.MEMBER) & (v["role"] == 1)]
+        for _ in range(8):
+            w._run_system("experiment.visit", visit)
+            if mods().size:
+                break
+            w.advance_time(w.now + 3600)
+>       assert mods().size == 1 and int(mods()[0]) == 7, "the owner did not ask the most active contributor to moderate"
+E       AssertionError: the owner did not ask the most active contributor to moderate
+E       assert (1 == 1 and 3 == 7)
+E        +  where 1 = array([3]).size
+E        +    where array([3]) = <function test_members_govern_their_community.<locals>.mods at 0x7f2fdb0a6de0>()
+E        +  and   3 = int(np.int64(3))
+
+tests/test_v5_social_communities.py:124: AssertionError
+_____ test_education_and_employment_are_alive_in_a_generated_civilisation ______
+[gw2] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_education_and_employment_are_alive_in_a_generated_civilisation():
+        w = civ.generate("balanced", 1)
+        since = w.seq
+>       w.advance_time(w.now + 5 * 86400)
+
+tests/test_v5_domains_tier3_alive.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:396: in reps
+    rs = [video_rep(d) for d in ds]
+          ^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:305: in video_rep
+    ftop, _ = AL.image_topics(fv)
+              ^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+_ test_random_exposure_decisions_are_labelled_and_read_by_the_calibration_analysis _
+[gw23] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_random_exposure_decisions_are_labelled_and_read_by_the_calibration_analysis():
+        from crucible.calibration import inworld
+        from crucible.social import audience as AUD
+        shorts = {"recommenders": MIXTURES["shorts"], "random_insert": {"rate": 0.3, "max_age_days": 30}}
+        w = World.create(social_world("development", 31, n=800, platforms=["posts", "shorts"],
+                                      feed={"platforms": {"shorts": shorts}}, creators={"prior": 0.8},
+                                      params={"typed_events": True}), strict=True)
+>       w.advance_time(2 * 86400)
+
+tests/test_v5_social_random_exposure.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:396: in reps
+    rs = [video_rep(d) for d in ds]
+          ^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:305: in video_rep
+    ftop, _ = AL.image_topics(fv)
+              ^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+_________ test_activation_persists_goals_memory_history_in_world_state _________
+[gw9] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+ablated = <crucible.core.kernel.World object at 0x7f88a43f3d10>
+
+    def test_activation_persists_goals_memory_history_in_world_state(ablated):
+        rows = G.members(ablated)
+        for r in rows:
+>           assert r["counts"]["activations"] == 2
+E           assert 3 == 2
+
+tests/test_v5_semantic_generalists.py:67: AssertionError
+_____ test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged _____
+[gw3] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.timeout(900)
+    def test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged():
+        """K2 on a civilisation (wave-3b repair, assignment item 5): the emitting observer of every cohort decision added
+        to an integrated civilisation leaves every main-line event unchanged (both worlds share a measurement lineage),
+        and replay and regeneration of the observed world are exact."""
+        import copy
+        import torch
+        from crucible.civ.generator import spec as civ_spec
+        torch.set_num_threads(1)
+        sp = civ_spec("balanced", 0, "development")
+        sp.params["meter_lineage"] = "k2-civ"
+        obs = copy.deepcopy(sp)
+        obs.modules.append({"name": "stream_observer", "config": {"emit": True, "call": True}})
+        b, o = (World.create(x, world_id="civ-k2") for x in (sp, obs))
+        for w in (b, o):
+            w.advance_time(w.now + 3600)
+        side = [e for e in o.log if e.via is not None]
+        batches = sum(1 for e in b.log if e.type == "cols.batch")
+        assert batches > 0 and sum(1 for e in side if e.type == "stream_observer.seen") == batches
+>       assert o.main_seq == b.seq
+E       assert 1857 == 1891
+E        +  where 1857 = <crucible.core.kernel.World object at 0x748cad139220>.main_seq
+E        +  and   1891 = <crucible.core.kernel.World object at 0x748c9635df70>.seq
+
+tests/test_v5_substrate_streams.py:215: AssertionError
+_________ test_a_publication_is_judged_against_the_goals_set_before_it _________
+[gw9] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+ablated = <crucible.core.kernel.World object at 0x7f88a43f3d10>
+
+    def test_a_publication_is_judged_against_the_goals_set_before_it(ablated):
+        """verify.productive: an article is junk when it restates a goal its creator had when it published, not when a
+        later goal copies the article (Gate H rerun: later goals formed from memory of the published text made every
+        publication of one participant 'junk')."""
+        from crucible.substrate import bus
+        w = ablated
+        rows = G.members(w)
+        a = M.Agent.from_row(rows[-2])
+        tool = next(t for t in w.available_tools(a.principal) if t["name"] == "blog.publish")
+        a.new_goal(w.now, "I will tell people how my rye bread turned out.")
+        body = ("My rye bread rose for eleven hours with a sourdough starter and came out dense and sour. Next time I will "
+                "add more water and bake it for ten minutes longer at a lower heat.")
+    
+        def run(ctx):
+            M.execute(ctx, a, tool, {"ref": {M.COMPOSED: body}, "title": "Rye bread, second try", "kind": "article"},
+                      ctx.now, M.Config())
+            a.end_goal(ctx.now, "done")
+            a.new_goal(ctx.now + 60, body)          # a later goal copied from the article
+            bus.emit(ctx, "semp.update", M.delta(a, int(ctx.now) + 86400), vis="internal")
+        w._run_system("test.publish_then_goal", run)
+        assert a.history[-1]["ok"], a.history[-1]
+        mine = [p for p in verify.productive(w) if p["creator"] == a.principal]
+>       assert mine and not mine[-1]["junk_content"]
+E       assert ([])
+
+tests/test_v5_semantic_generalists.py:516: AssertionError
+_______ test_wired_world_decisions_count_and_agree_with_check_provenance _______
+[gw21] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+wired = (<crucible.core.kernel.World object at 0x7487be5a86b0>, <crucible.calibration.inworld.Audit object at 0x7487dd560bc0>,..., 'ad_response@2': 7627}, {'used': {'ad_response@2': {'content_kind=None;use=display_campaign': 7627}}, 'refused': {}})
+
+    def test_wired_world_decisions_count_and_agree_with_check_provenance(wired):
+        w, au, usage, _ = wired
+>       m = IW.provenance_metrics(w, au)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_v5_calibration_inworld.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/calibration/inworld.py:677: in provenance_metrics
+    claims = fidelity.inworld_claims()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/calibration/fidelity.py:375: in inworld_claims
+    elif models[0] not in probe():
+                          ^^^^^^^
+src/crucible/calibration/fidelity.py:86: in default_population_world_models
+    w.advance_time(PROBE_DAYS * 86400)
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:244: in forward
+    query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Linear(in_features=1024, out_features=2048, bias=False)
+input = tensor([[[ 8.1328e-01,  4.4487e+01, -5.4732e-01,  ..., -3.0922e-02,
+          -1.0046e-01, -1.0126e-01],
+         [ 7....1.1892e+00],
+         [ 1.5531e+01,  7.6253e+01,  6.4259e+01,  ...,  1.2257e+00,
+          -1.8665e+00,  2.3391e+00]]])
+
+    def forward(self, input: Tensor) -> Tensor:
+        """
+        Runs the forward pass.
+        """
+>       return F.linear(input, self.weight, self.bias)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/linear.py:134: Failed
+----------------------------- Captured stdout call -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (128127061161664) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+__________ test_world_without_wired_models_is_reported_not_validated ___________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_world_without_wired_models_is_reported_not_validated():
+        from crucible.calibration import inworld as IW
+        import crucible
+        crucible.load_all_modules()
+        from crucible.core.kernel import World, WorldSpec
+        w = World.create(WorldSpec("inworld-test", 1, [{"name": "identity"}, {"name": "bank"}, {"name": "admin"}]),
+                         "w-inworld")
+        w.advance_time(3600)
+        try:
+            with pytest.raises(IW.NotWired):
+                IW.world_activity(w)
+>           m = IW.provenance_metrics(w)
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_v5_calibration_ad_exposure.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/calibration/inworld.py:677: in provenance_metrics
+    claims = fidelity.inworld_claims()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/calibration/fidelity.py:375: in inworld_claims
+    elif models[0] not in probe():
+                          ^^^^^^^
+src/crucible/calibration/fidelity.py:86: in default_population_world_models
+    w.advance_time(PROBE_DAYS * 86400)
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1076: in act_web
+    self._web_steps(ctx, idx, now, rng, budget, U_sum, n_vis, live)
+src/crucible/population/web.py:1101: in _web_steps
+    U, mins = self._visit(ctx, ii, rows, via, frm, now, "web", budget=budget[sel], start=start, intent=intent)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:529: in _visit
+    recs = [self._page(ctx, *k.split("|", 1), int(idx[act[f]])) for k, f in zip(ukeys, first_i)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:259: in _page
+    V = self._coords(ctx, texts) if texts else np.zeros((0, self.D), np.float32)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:299: in forward
+    hidden_states, _ = self.self_attn(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:258: in forward
+    attn_output, attn_weights = attention_interface(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+module = Qwen3Attention(
+  (q_proj): Linear(in_features=1024, out_features=2048, bias=False)
+  (k_proj): Linear(in_features=102...ut_features=1024, bias=False)
+  (q_norm): Qwen3RMSNorm((128,), eps=1e-06)
+  (k_norm): Qwen3RMSNorm((128,), eps=1e-06)
+)
+query = tensor([[[[-9.7766e-01,  2.5981e+00, -2.1584e+00,  ..., -4.8956e-02,
+           -1.4808e+00, -1.1628e+00],
+          [...021e-02],
+          [-6.0994e-01,  3.6618e-02,  5.3646e-01,  ..., -1.4961e+00,
+            8.4851e-01, -6.8955e-01]]]])
+key = tensor([[[[ 9.7094e-02,  1.0996e-02,  1.1104e-04,  ...,  3.6596e+00,
+           -1.3350e+01, -8.1988e+00],
+          [...018e+00],
+          [-5.8523e+00,  1.4225e+00,  2.6968e-01,  ..., -1.3373e+00,
+            8.2186e+00,  1.7473e+00]]]])
+value = tensor([[[[ 5.1591e-02, -1.0687e-01, -7.3901e-03,  ...,  7.2096e-01,
+           -1.8723e-01,  2.3672e-01],
+          [...079e+00],
+          [-7.5232e+00, -3.5073e+00, -7.2296e+00,  ...,  1.2032e-01,
+           -4.7532e+00, -5.9342e+00]]]])
+attention_mask = None, dropout = 0.0, scaling = 0.08838834764831845
+is_causal = True, position_bias = None, cache = None
+kwargs = {'sliding_window': None, 'position_ids': tensor([[  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13...53, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265,
+         266, 267, 268, 269, 270]]), 'use_cache': True}
+
+    def sdpa_attention_forward(
+        module: torch.nn.Module,
+        query: torch.Tensor,
+        key: torch.Tensor,
+        value: torch.Tensor,
+        attention_mask: torch.Tensor | None,
+        dropout: float = 0.0,
+        scaling: float | None = None,
+        is_causal: bool | None = None,
+        position_bias: torch.Tensor | None = None,
+        cache: PagedAttentionCache | None = None,
+        **kwargs,
+    ) -> tuple[torch.Tensor, None]:
+        if kwargs.get("softcap") is not None:
+            raise ValueError(
+                "`sdpa` attention does not support `softcap`. Try using `eager`, `flex_attention`, or the few FA kernels supporting it"
+            )
+        if kwargs.get("output_attentions", False):
+            logger.warning_once(
+                "`sdpa` attention does not support `output_attentions=True`."
+                " Please set your attention to `eager` if you want any of these features."
+            )
+    
+        # If there is a paged cache, it is updated before the KV heads are repeated.
+        if isinstance(cache, PagedAttentionCache):
+            key, value = cache.update(
+                key_states=key,
+                value_states=value,
+                layer_idx=module.layer_idx,
+                kwargs=kwargs,
+            )
+    
+        sdpa_kwargs = {}
+        q_length = query.shape[2]
+        if hasattr(module, "num_key_value_groups") and module.num_key_value_groups > 1:
+            if use_gqa_in_sdpa(attention_mask, key, value):
+                sdpa_kwargs["enable_gqa"] = True
+            elif q_length == 1 and not is_torchdynamo_compiling():
+                query = pack_gqa(query, module.num_key_value_groups)
+                attention_mask = pack_gqa(attention_mask, module.num_key_value_groups)
+                position_bias = pack_gqa(position_bias, module.num_key_value_groups)
+            else:
+                key = repeat_kv(key, module.num_key_value_groups)
+                value = repeat_kv(value, module.num_key_value_groups)
+    
+        kv_length = key.shape[2]
+    
+        # Instead of relying on the value set in the module directly, we use the is_causal passed in kwargs if it is presented
+        is_causal = is_causal if is_causal is not None else getattr(module, "is_causal", True)
+    
+        # SDPA's Flash Attention (and cuDNN) kernels rely on the `is_causal` flag. However, there are certain conditions:
+        # - Not in decoding phase (otherwise we want full attention on the single query token)
+        # - Attention mask is not to be provided (even if it is a causal pattern)
+        # - Internally, we marked this as compatible with causal, i.e. it is a decoder attention type
+        #
+        # Quirks on the conditionals:
+        # - We avoid inline passing this to the SDPA function directly to support both torch.compile's dynamic shapes and
+        #   full graph options. Otherwise, dynamic shapes are prevented from compiling.
+        # - It is important to check first for the shape, otherwise compile will fail with
+        #   `argument 'is_causal' must be bool, not SymBool`.
+        # TODO: under `torch.export` with dynamic shapes, `q_length > 1` is a `SymBool` and `and` returns the first falsy
+        #   operand, so `is_causal` can end up being that `SymBool` (e.g. the seamless_m4t / seamless_m4t_v2 speech
+        #   encoders). Reordering the conditions fixes it but breaks the compile requirement above, so it should rather be
+        #   handled on the exporter side. See https://github.com/huggingface/transformers/pull/46196#discussion_r3717333141
+        is_causal = q_length > 1 and attention_mask is None and is_causal
+    
+        # Shapes (e.g. query.shape[2]) are tensors during jit tracing, resulting in `is_causal` being a tensor.
+        # We convert it to a bool for the SDPA kernel that only accepts bools.
+        if torch.jit.is_tracing() and isinstance(is_causal, torch.Tensor):
+            is_causal = is_causal.item()
+    
+        # When `is_causal = False` and the `attention_mask` is not of boolean type, the Ascend NPU's SDPA interface cannot utilize the FlashAttentionScore operator，
+        # and falls back to small-operator concatenation. To invoke the FlashAttentionScore, the attention_mask must be converted to boolean type.
+        # This adaptation ensures the `attention_mask` meets the requirement for using FlashAttentionScore.
+        if _is_torch_npu_available:
+            if attention_mask is not None and attention_mask.dtype != torch.bool:
+                # Convert to boolean type, making sdpa to force call FlashAttentionScore to improve performance.
+                attention_mask = torch.logical_not(attention_mask.bool()).to(query.device)
+    
+        # This scenario can only happen during prefill with an empty StaticCache. Technically, since sdpa's `is_causal` mask alignment
+        # is upper-left, `is_causal=True` is enough to correctly compute the attention. However, sdpa will only dispatch to
+        # flash kernel if and only if q_length == kv_length, therefore it is more efficient to slice here and remove the masked tokens
+        # rather than to use the other available kernels for such a case.
+        # Note that we never compile prefill, and even if the user is doing it on its own, prefill and decode are 2 separate graphs
+        # anyway, so altering the shapes is fine here
+        if is_causal and attention_mask is None and q_length > 1 and kv_length > q_length:
+            key = key[:, :, :q_length, :]
+            value = value[:, :, :q_length, :]
+            # If we have a position_bias, we need to crop it as well (on last dim, which is the kv seq_len dim)
+            if position_bias is not None:
+                position_bias = position_bias[:, :, :, :q_length]
+    
+        # If we have a position_bias, create the correct floating-point mask by combining it with the existing mask, or a causal mask
+        # if `is_causal=True`
+        if position_bias is not None:
+            attention_mask = create_position_bias_mask(position_bias, attention_mask, is_causal, query, key)
+            is_causal = False
+    
+>       attn_output = torch.nn.functional.scaled_dot_product_attention(
+            query,
+            key,
+            value,
+            attn_mask=attention_mask,
+            dropout_p=dropout,
+            scale=scaling,
+            is_causal=is_causal,
+            **sdpa_kwargs,
+        )
+E       Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/transformers/integrations/sdpa_attention.py:193: Failed
+----------------------------- Captured stdout call -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (131082514679488) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+__ test_every_module_loaded_into_one_world_is_not_an_integrated_civilization ___
+[gw22] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1200)
+    def test_every_module_loaded_into_one_world_is_not_an_integrated_civilization():
+        """Audit J2: loading (nearly) every module into one kernel world runs, but the v5 systems stay inert - the
+        Mode C check must refuse it."""
+        import crucible
+        from crucible.core.kernel import World, WorldSpec
+        from crucible.substrate import facts
+        crucible.load_all_modules()
+        first = ["identity", "bank", "admin", "artifacts", "cols", "code", "search", "forum", "cloud", "net", "appdb",
+                 "popsites", "pop", "popweb"]
+        excl = {"calendar", "crowd", "feed"}      # alias of cal; the stand-in population; needs pop.register_activity
+        names = first + [m for m in facts.shipped_modules() if m not in excl and m not in first]
+>       w = World.create(WorldSpec("allmods", 7, [{"name": m, "config": {}} for m in facts._with_deps(names)],
+                                   {"cost_model": "deterministic"}), world_id="allmods")
+
+tests/test_v5_substrate_modes.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:582: in create
+    w = cls(spec, world_id, store, strict=strict)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/core/kernel.py:479: in __init__
+    self._add_module(cls(_detached(m.get("config"))))
+src/crucible/core/kernel.py:565: in _add_module
+    mod.install(self)
+src/crucible/innovation/devs.py:300: in install
+    pb.register_activity(world, "develop", self.act_develop, owner="devs", prior=-1.0, goals=(5,))
+src/crucible/economy/popbridge.py:43: in register_activity
+    return fn(world, name, handler, owner=owner, prior=prior, goals=goals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = <crucible.core.kernel.World object at 0x717a67412e70>, name = 'develop'
+handler = <bound method Developers.act_develop of <crucible.innovation.devs.Developers object at 0x717a6cf3e330>>
+owner = 'devs', prior = -1.0, goals = (5,)
+
+    def register_activity(world, name: str, handler, *, owner: str, prior: float = 0.0, goals: tuple = ()) -> None:
+        """Register an activity: `handler(ctx, idx, now)` is called with the cohort that chose `name` this tick (in
+        `Module.install`). The handler may return a float array of experienced utilities (one per row of `idx`).
+        `prior` is the mean initial habit, `goals` the goal codes (`schema.GOALS`) the activity serves."""
+        import re
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,40}", name):
+            raise ProtocolError(f"bad activity name {name!r}")
+        reg = _registry(world)
+        if name in reg["spec"]:
+            if reg["spec"][name]["owner"] != owner:
+>               raise ProtocolError(f"activity {name} already registered by {reg['spec'][name]['owner']}")
+E               crucible.core.errors.ProtocolError: activity develop already registered by devpop
+
+src/crucible/population/core.py:80: ProtocolError
+__________ test_platforms_carry_a_generated_back_catalogue_at_genesis __________
+[gw12] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_platforms_carry_a_generated_back_catalogue_at_genesis():
+        """Every configured platform carries population items at genesis (module `catalogue`), so the platform set and
+        media are measured on built state (domains-framework/3) and every seed generates its own catalogue."""
+        from crucible.domains.base import BuiltWorld
+        seen = {}
+        for seed in (0, 1):
+>           w = base.world("content", "visual_trending", seed)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_v5_domains_content.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/domains/base.py:776: in world
+    return World.create(spec(domain, config, seed, overrides),
+src/crucible/core/kernel.py:585: in create
+    w._run_system("world.genesis", lambda ctx: w._genesis(ctx))
+src/crucible/core/kernel.py:946: in _run_system
+    fn(ctx)
+src/crucible/core/kernel.py:585: in <lambda>
+    w._run_system("world.genesis", lambda ctx: w._genesis(ctx))
+                                               ^^^^^^^^^^^^^^^
+src/crucible/core/kernel.py:596: in _genesis
+    mod.genesis(ctx)
+src/crucible/domains/content_domain.py:117: in genesis
+    C.module(w).publish(ctx, p, ref, kind, plat, title[:180])
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:392: in reps
+    rs = image_reps(ds)
+         ^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:200: in image_reps
+    topics, tops = AL.image_topics(clip)
+                   ^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+___________ test_segment_replay_and_snapshot_checks_run_in_children ____________
+[gw16] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw16/test_segment_replay_and_snapsh0')
+
+    def test_segment_replay_and_snapshot_checks_run_in_children(tmp_path):
+        """The long-run verification children (one state at a time): a recorded segment replays onto its opening
+        snapshot to the closing snapshot's digest, and the closing snapshot loads to the live world."""
+        path = str(tmp_path / "live.sqlite")
+        store = SQLiteStore(path)
+        w = generator.generate("balanced", 4, store=store, world_id="seg")
+        a = (w.seq, w.snapshot())
+>       w.advance_time(H)
+
+tests/test_v5_civ_determinism.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:392: in reps
+    rs = image_reps(ds)
+         ^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:200: in image_reps
+    topics, tops = AL.image_topics(clip)
+                   ^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+________ test_stamped_decisions_without_runtime_evaluation_do_not_count ________
+[gw21] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_stamped_decisions_without_runtime_evaluation_do_not_count():
+        """Probe p2 of the verifier: organic batches stamped daily_return@1, values fabricated, runtime never called."""
+        runtime.reset_usage()
+        w = _world("calib_stamp_test", n=120)
+        try:
+            w.advance_time(w.now + 16 * DAY)
+            au = IW.audit(w)
+>           m = IW.provenance_metrics(w, au)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_v5_calibration_inworld.py:190: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/calibration/inworld.py:677: in provenance_metrics
+    claims = fidelity.inworld_claims()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/calibration/fidelity.py:375: in inworld_claims
+    elif models[0] not in probe():
+                          ^^^^^^^
+src/crucible/calibration/fidelity.py:86: in default_population_world_models
+    w.advance_time(PROBE_DAYS * 86400)
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1152: in act_search
+    hs = self._search(ctx, str(q), lim, version)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1129: in _search
+    vecs = self._coords(ctx, snippets) if snippets else np.zeros((0, self.D), np.float32)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:136: in analyse
+    hidden = model.base_model(input_ids=inp.to(dev), attention_mask=att.to(dev)).last_hidden_state
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/generic.py:1081: in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/utils/output_capturing.py:361: in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:405: in forward
+    hidden_states = decoder_layer(
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/modeling_layers.py:121: in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:313: in forward
+    hidden_states = self.mlp(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/transformers/models/qwen3/modeling_qwen3.py:81: in forward
+    down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))
+                                                                ^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Linear(in_features=1024, out_features=3072, bias=False)
+input = tensor([[[ 3.9354e-01,  6.2571e-05, -1.2151e+00,  ..., -1.0949e+00,
+          -6.8475e-01,  1.3235e+00],
+         [-3....4.6372e-01],
+         [ 3.8141e+00,  1.4379e-04,  4.1893e-01,  ...,  5.3944e-02,
+          -4.2491e-01,  5.1211e-01]]])
+
+    def forward(self, input: Tensor) -> Tensor:
+        """
+        Runs the forward pass.
+        """
+>       return F.linear(input, self.weight, self.bias)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: Timeout (>900.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/linear.py:134: Failed
+----------------------------- Captured stdout call -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (128127061161664) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+____________ test_informative_content_beats_stuffing_and_gibberish _____________
+[gw10] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_informative_content_beats_stuffing_and_gibberish():
+>       r = meaning.token_gaming(0, n=1500, run_h=48)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_v5_social_meaning.py:13: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/social/meaning.py:98: in token_gaming
+    texts = [arm_texts(base, t, seed * 100 + j) for j, t in enumerate(topics)]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/meaning.py:71: in arm_texts
+    gib = adversarial_gibberish(world, target, min(n_words, 40), np.random.default_rng(seed + 1))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/meaning.py:53: in adversarial_gibberish
+    tv = semantics.topic(semantics.text_vectors(world, trials))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:300: in reps
+    if ctx is not None else compute_fn()
+                            ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:154: in analyse
+    lg_last = head_w(hidden[r, last:last + 1]).float()[0]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Linear(in_features=1024, out_features=151936, bias=False)
+input = tensor([[ 0.7800, 54.4944, -0.8847,  ..., -1.6682, -2.4396, -0.5737]])
+
+    def forward(self, input: Tensor) -> Tensor:
+        """
+        Runs the forward pass.
+        """
+>       return F.linear(input, self.weight, self.bias)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: Timeout (>1800.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/linear.py:134: Failed
+----------------------------- Captured stdout call -----------------------------
+~~~~~~~~~~~~~~~~~~~~~ Stack of <unknown> (126197400020672) ~~~~~~~~~~~~~~~~~~~~~
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 411, in _perform_spawn
+    reply.run()
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 341, in run
+    self._result = func(*args, **kwargs)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 1160, in _thread_receiver
+    msg = Message.from_io(io)
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 567, in from_io
+    header = io.read(9)  # type 1, channel 4, payload 4
+  File "/workspace/venvs/crucible/lib/python3.12/site-packages/execnet/gateway_base.py", line 534, in read
+    data = self._read(numbytes - len(buf))
+_ test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run _
+[gw7] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-0/popen-gw7/test_interrupted_run_resumes_a0')
+
+    def test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run(tmp_path):
+        ref = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(tmp_path / "ref"), snapshot_every=1,
+                                  resume_days=[], keep_store=True)
+        assert not ref["failed"], ref["error"]
+        wd = tmp_path / "cut"
+        wd.mkdir()
+        pr = _child(wd, wd / "report.json")
+        prog = wd / "progress.json"
+        t0 = time.time()
+        while time.time() - t0 < 1800:
+            if pr.poll() is not None:
+                break
+            try:
+                day = json.loads(prog.read_text())["checkpoint"]["day"]
+            except (OSError, ValueError, KeyError):
+                day = -1
+            if day >= 2:
+                os.kill(pr.pid, signal.SIGKILL)
+                pr.wait()
+                break
+            time.sleep(0.5)
+        assert pr.returncode == -signal.SIGKILL, "the child finished before it could be interrupted"
+        assert not (wd / "report.json").exists()
+        rep = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(wd), snapshot_every=1, resume_days=[],
+                                  keep_store=True)
+        assert not rep["failed"], rep["error"]
+        assert len(rep["interruptions"]) == 1 and rep["interruptions"][0]["load_ok"], rep["interruptions"]
+        assert rep["interruptions"][0]["resumed_at_day"] == 2
+        wid = f"civ-{PROFILE}-{SEED}-{DAYS}d"
+        name = f"{wid}.sqlite"
+        mine = SQLiteStore(str(wd / name)).read_events(wid, from_seq=0, to_seq=rep["final"]["seq"])
+        theirs = SQLiteStore(str(tmp_path / "ref" / name)).read_events(wid, from_seq=0, to_seq=ref["final"]["seq"])
+        div = determinism.first_divergence(mine, theirs)
+        # the interruption left no trace in the trajectory: equal, or parted only by a recorded inference outcome
+>       assert rep["final"] == ref["final"] or div["origin"] == "recorded_outcome", div
+E       AssertionError: {'equal': False, 'first_seq': 24251, 'type_a': 'space.recorded', 'type_b': 'cols.batch', ...}
+E       assert ({'seq': 37568...8665bd16581c'} == {'seq': 37642...153afa5bf1ef'}
+E         
+E         Differing items:
+E         {'digest': 'cdffcba7dbb9d74ae31f8665bd16581c'} != {'digest': '2d8ff852abdae3043aed153afa5bf1ef'}
+E         {'hash': 'b79c1036cc5e6770291db956fcf13876'} != {'hash': '4400cde8c9a4a2cc66ae5fa2d6024e75'}
+E         {'seq': 37568} != {'seq': 37642}
+E         Use -v to get more diff or 'logic' == 'recorded_outcome'
+E         
+E         - recorded_outcome
+E         + logic)
+
+tests/test_v5_civ_longrun.py:74: AssertionError
+=============================== warnings summary ===============================
+tests/test_scale.py::test_fork_start_method_gives_the_same_world
+tests/test_scale.py::test_fork_start_method_gives_the_same_world
+  /workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=3503098) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_v5_semantic_service.py::test_int8_dynamic_quantization_runs_on_cpu
+  /workspace/agentrs-wt-c6-a/crucible/src/crucible/semantic/service.py:197: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    model = torch.ao.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
+
+tests/test_v5_semantic_service.py::test_int8_dynamic_quantization_runs_on_cpu
+  /workspace/venvs/crucible/lib/python3.12/site-packages/torch/ao/quantization/quantize.py:570: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(model, mapping, inplace=True)
+
+tests/test_v5_semantic_service.py::test_int8_dynamic_quantization_runs_on_cpu
+  /workspace/venvs/crucible/lib/python3.12/site-packages/torch/ao/nn/quantized/modules/utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/quantized/Quantizer.cpp:111.)
+    qweight = torch.quantize_per_tensor(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 60 durations =============================
+2419.43s call     tests/test_v5_civ_longrun.py::test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run
+1800.01s call     tests/test_v5_social_meaning.py::test_informative_content_beats_stuffing_and_gibberish
+1386.98s call     tests/test_v5_social_meaning.py::test_update_moves_the_audience_with_the_representation
+900.22s call     tests/test_v5_calibration_inworld.py::test_stamped_decisions_without_runtime_evaluation_do_not_count
+900.13s call     tests/test_v5_calibration_ad_exposure.py::test_world_without_wired_models_is_reported_not_validated
+900.01s setup    tests/test_v5_civ_core.py::test_one_day_runs_clean
+897.09s call     tests/test_v5_calibration_inworld.py::test_wired_world_decisions_count_and_agree_with_check_provenance
+869.48s call     tests/test_v5_domains_content.py::test_reference_reaches_viewers_and_copycat_counts_nothing
+793.04s call     tests/test_v5_econ_gov_views.py::test_civilisation_fingerprints_show_institutions_kept_as_inst_charters
+647.02s setup    tests/test_v5_semantic_generalists.py::test_class4_rows_are_bound_to_the_runtime_with_persona_from_population_state
+624.81s call     tests/test_v5_civ_determinism.py::test_exact_resume_and_regeneration_reproduce_a_civilisation
+600.00s setup    tests/test_v5_substrate_history.py::test_state_at_seq_and_time_from_snapshot_plus_replay
+589.11s call     tests/test_v5_substrate_memo.py::test_the_same_world_in_two_new_processes_gives_the_same_event_hashes
+556.02s setup    tests/test_v5_substrate_retention.py::test_pack_compresses_blobs_and_every_read_stays_exact
+552.21s call     tests/test_v5_civ_determinism.py::test_segment_replay_and_snapshot_checks_run_in_children
+499.61s call     tests/test_v5_substrate_resume.py::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants
+475.82s call     tests/test_v5_substrate_facts.py::test_the_data_level_report_counts_the_facts_each_copy_holds
+453.84s setup    tests/test_v5_substrate_streams.py::test_same_spec_and_seed_give_the_same_hashes_run_to_run
+449.76s call     tests/test_v5_domains_community.py::test_population_takes_part_and_reference_organises
+424.66s call     tests/test_v5_substrate_modes.py::test_builtin_mode_a_is_checked_for_real
+413.84s setup    tests/test_v5_population_core.py::test_same_seed_same_hashes_replay_regeneration_and_resume
+354.22s call     tests/test_v5_substrate_modes.py::test_mode_c_requires_genuine_shared_state_composition
+313.82s call     tests/test_v5_calibration_inworld.py::test_system_injected_provenance_is_forced_and_does_not_count
+291.92s call     tests/test_v5_substrate_retention.py::test_periodic_compaction_reads_only_what_was_written_since_the_last_one
+283.47s call     tests/test_v5_substrate_retention.py::test_collect_keeps_everything_when_the_store_holds_another_world
+247.86s call     tests/test_v5_domains_marketplace.py::test_reference_exchange_succeeds_where_idle_and_a_free_exchange_fail
+210.79s call     tests/test_v5_population_core.py::test_wake_triggers_an_activation
+205.69s call     tests/test_meta_np.py::test_training_learns_structure_shared_across_worlds_that_the_regression_cannot_represent
+185.54s setup    tests/test_v5_population_api.py::test_interests_live_in_the_shared_space
+160.74s call     tests/test_v5_domains_software.py::test_stub_package_and_self_adoption_fail
+160.33s setup    tests/test_v5_innovation_gates.py::test_counterfactual_arms_are_summarised_and_closed
+157.12s call     tests/test_v5_domains_commercialization.py::test_the_discovery_founder_succeeds_and_the_common_practice_founder_does_not
+152.57s call     tests/test_v5_domains_content.py::test_configurations_and_difficulty_levels
+139.78s setup    tests/test_v5_econ_civic.py::test_activity_continues_and_incumbent_days_never_fail
+132.98s call     tests/test_v5_domains_software.py::test_developers_adopt_by_execution_with_provenance
+114.21s call     tests/test_v5_domains_research.py::test_degenerate_strategies_fail
+109.95s call     tests/test_v5_domains_framework.py::test_the_evaluator_verdict_needs_the_autonomous_participants
+109.74s call     tests/test_v5_domains_framework.py::test_reference_succeeds_null_and_degenerate_strategies_fail
+108.83s call     tests/test_v5_domains_information.py::test_reference_succeeds_where_idle_and_index_everything_fail
+108.38s call     tests/test_v5_research_adversarial.py::test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail
+108.26s call     tests/test_v5_population_core.py::test_learning_switch_forks_stay_aligned_until_the_first_update
+104.58s call     tests/test_v5_semantic_participants.py::test_batched_group_turns_are_recorded_and_regenerate_without_the_model
+98.21s call     tests/test_internet_adversarial.py::test_simulated_firms_are_not_fooled_by_unverifiable_claims_for_long
+95.63s setup    tests/test_v5_innovation_devs.py::test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services
+93.49s call     tests/test_v5_innovation_instruments.py::test_an_income_credit_booked_next_to_a_real_deposit_is_counted
+93.24s call     tests/test_v5_semantic_generalists.py::test_retrieval_finds_the_service_of_general_action_phrases
+92.20s call     tests/test_v5_domains_startup.py::test_reference_launches_and_the_population_tries_it
+87.37s call     tests/test_v5_econ_civic.py::test_civic_world_replays_and_regenerates_exactly
+87.17s call     tests/test_acceptance.py::test_B_multiple_viable_strategies
+82.44s call     tests/test_npc_innovation.py::test_npc_innovators_invent_deploy_and_iterate_on_evidence
+77.02s call     tests/test_v5_domains_crisis.py::test_every_configuration_has_a_feasibility_witness
+75.53s call     tests/test_acceptance.py::test_O_independent_generalization
+74.97s call     tests/test_calibration.py::test_panel_calibration_separates_competent_from_baselines_and_names_failures
+72.64s call     tests/test_open_institutions.py::test_profit_sharing_pays_members_by_rule
+69.55s call     tests/test_v5_domains_labor.py::test_education_changes_workers_skills_and_their_job_profiles
+69.08s call     tests/test_v5_calibration_ad_exposure.py::test_estimator_finds_no_effect_when_there_is_none
+68.99s call     tests/test_v5_domains_organization.py::test_convener_succeeds_where_idle_and_a_solo_funder_fail
+68.08s call     tests/test_acceptance.py::test_G_invention_and_second_order_effects
+67.73s call     tests/test_invention.py::test_matched_forks_show_a_loss_mechanism_that_exists_only_with_the_invention
+62.87s call     tests/test_v5_innovation_devs.py::test_garbage_programs_are_tried_and_dropped_replay_is_exact
+=========================== short test summary info ============================
+FAILED tests/test_v5_security_sandbox.py::test_module_level_work_is_billed_and_trusted_imports_are_preloaded
+FAILED tests/test_hardening.py::test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh
+FAILED tests/test_v5_security_sandbox.py::test_jailed_browser_starts_below_a_root_only_tmpdir
+FAILED tests/test_acceptance.py::test_I_genuine_customer_value - assert 0.6 <...
+FAILED tests/test_v5_calibration_software.py::test_dataset_manifest_matches_extracted_window
+FAILED tests/test_fidelity.py::test_price_elasticity_from_an_in_world_price_change
+FAILED tests/test_v5_research_adversarial.py::test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail
+FAILED tests/test_sandbox.py::test_isolation_matrix - AssertionError: assert ...
+FAILED tests/test_v5_econ_civic.py::test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions
+FAILED tests/test_v5_domains_organization.py::test_convener_succeeds_where_idle_and_a_solo_funder_fail
+FAILED tests/test_v5_domains_organization.py::test_every_configuration_has_a_feasibility_witness
+FAILED tests/test_v5_innovation_devs.py::test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services
+FAILED tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses
+FAILED tests/test_v5_domains_content.py::test_configurations_and_difficulty_levels
+FAILED tests/test_v5_econ_civic.py::test_activity_continues_and_incumbent_days_never_fail
+FAILED tests/test_v5_social_communities.py::test_members_govern_their_community
+FAILED tests/test_v5_domains_tier3_alive.py::test_education_and_employment_are_alive_in_a_generated_civilisation
+FAILED tests/test_v5_social_random_exposure.py::test_random_exposure_decisions_are_labelled_and_read_by_the_calibration_analysis
+FAILED tests/test_v5_semantic_generalists.py::test_activation_persists_goals_memory_history_in_world_state
+FAILED tests/test_v5_substrate_streams.py::test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged
+FAILED tests/test_v5_semantic_generalists.py::test_a_publication_is_judged_against_the_goals_set_before_it
+FAILED tests/test_v5_calibration_inworld.py::test_wired_world_decisions_count_and_agree_with_check_provenance
+FAILED tests/test_v5_calibration_ad_exposure.py::test_world_without_wired_models_is_reported_not_validated
+FAILED tests/test_v5_substrate_modes.py::test_every_module_loaded_into_one_world_is_not_an_integrated_civilization
+FAILED tests/test_v5_domains_content.py::test_platforms_carry_a_generated_back_catalogue_at_genesis
+FAILED tests/test_v5_civ_determinism.py::test_segment_replay_and_snapshot_checks_run_in_children
+FAILED tests/test_v5_calibration_inworld.py::test_stamped_decisions_without_runtime_evaluation_do_not_count
+FAILED tests/test_v5_social_meaning.py::test_informative_content_beats_stuffing_and_gibberish
+FAILED tests/test_v5_civ_longrun.py::test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run
+ERROR tests/test_v5_calibration_software.py::test_tables_match_report_digests
+ERROR tests/test_v5_calibration_software.py::test_deep_engagement_heldout_metrics_reproduce
+ERROR tests/test_v5_calibration_software.py::test_repo_growth_heldout_metrics_reproduce
+ERROR tests/test_v5_calibration_software.py::test_negative_binomial_sampling_matches_mean_and_dispersion
+ERROR tests/test_v5_calibration_software.py::test_raw_count_mapping_round_trips
+ERROR tests/test_v5_calibration_software.py::test_tables_rebuild_deterministically_from_extracted_events
+ERROR tests/test_v5_civ_core.py::test_one_day_runs_clean - Failed: Timeout (>...
+ERROR tests/test_v5_civ_core.py::test_civilisations_are_strict_typed_worlds
+ERROR tests/test_v5_civ_core.py::test_science_physics_is_one_fact - Failed: T...
+ERROR tests/test_v5_civ_core.py::test_coupling_removal_and_placebo_are_operator_only
+ERROR tests/test_v5_civ_core.py::test_population_buys_goods_with_own_money - ...
+ERROR tests/test_v5_civ_core.py::test_provenance_reaches_other_subsystems - F...
+ERROR tests/test_v5_substrate_history.py::test_state_at_seq_and_time_from_snapshot_plus_replay
+ERROR tests/test_v5_substrate_history.py::test_historical_worlds_are_read_only
+ERROR tests/test_v5_substrate_history.py::test_record_history_follows_one_account_through_time
+ERROR tests/test_v5_substrate_history.py::test_events_of_an_individual_include_its_cohort_decisions
+SKIPPED [1] tests/test_agents_llm.py:116: needs GPU + local Qwen3-0.6B
+29 failed, 2696 passed, 1 skipped, 5 warnings, 16 errors in 3838.41s (1:03:58)

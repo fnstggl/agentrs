@@ -1,0 +1,227 @@
+bringing up nodes...
+bringing up nodes...
+
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_SP_4_2_ten_artifact_kinds_full_life_cycle ________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.timeout(900)
+    def test_SP_4_2_ten_artifact_kinds_full_life_cycle():
+        w, P = social_world(seed=42)
+        A, B = Actor(w, P["alice"]), Actor(w, P["bob"])
+        tools_ok: set[str] = set()
+    
+        def ok(actor, tool, **args):
+            out = actor.ok(tool, **args)
+            tools_ok.add(tool)
+            return out
+    
+        lessons = [{"title": "Reading a tide table", "body": "High water, low water, and the **rule of twelfths**."}]
+        exercises = [{"question": "How many tides a day?", "choices": ["1", "2"], "answer": "2"}]
+        img0 = ok(A, "studio.image", text="Tide chart", width=320)["ref"]
+        snd0 = ok(A, "studio.audio", kind="tone", seconds=2.0, freq=330.0)["ref"]
+        plan = {
+            "text": (lambda: ok(A, "studio.write", format="markdown", title="Tides", body="The tide rises twice."),
+                     lambda r: ok(A, "studio.edit", ref=r, replace=[{"find": "twice", "with": "twice a day"}]),
+                     "posts", "post"),
+            "html": (lambda: ok(A, "studio.write", format="html", title="Moorings", body="East quay, **berth 4**."),
+                     lambda r: ok(A, "studio.edit", ref=r, append="<p>Water and power on the pontoon.</p>"),
+                     "blog", "article"),
+            "image": (lambda: ok(A, "studio.image", shapes=[{"shape": "ellipse", "xy": [40, 40, 200, 200],
+                                                             "fill": "teal"}], width=256, height=256),
+                      lambda r: ok(A, "studio.edit_image", ref=r, ops=[{"op": "grayscale"}, {"op": "border", "width": 4}]),
+                      "pics", "image"),
+            "audio": (lambda: ok(A, "studio.audio", kind="melody", notes=["E4", "G4", "B4", None, "E5"], bpm=120),
+                      lambda r: ok(A, "studio.edit_audio", ref=r, effects=[{"effect": "echo"}, {"effect": "fade"}]),
+                      "pods", "audio"),
+            "video": (lambda: ok(A, "studio.video", images=[img0], audio=snd0, seconds_per_image=3),
+                      lambda r: ok(A, "studio.edit_video", ref=r, start_s=0.5, duration_s=2.0, width=320),
+                      "shorts", "video_short"),
+            "app": (lambda: ok(A, "studio.app", name="tidemean", entry="app:main", files=APP_FILES,
+                               description="mean of tide readings"),
+                    lambda r: ok(A, "studio.revise", ref=r, files={"README.md": "Averages readings."}),
+                    "dev", "app"),
+            "page": (lambda: ok(A, "studio.page", title="Tide clock", html="<button id='b'>Now</button><p id='o'></p>",
+                                script="document.getElementById('b').onclick=()=>{document.getElementById('o')"
+                                       ".textContent=new Date().toISOString()}"),
+                     lambda r: ok(A, "studio.edit", ref=r, append="<p>Times are local.</p>"),
+                     "dev", "app"),
+            "document": (lambda: ok(A, "studio.write", format="document", title="Harbour rules",
+                                    body="1. Keep to starboard.\n2. Five knots inside the wall."),
+                         lambda r: ok(A, "studio.edit", ref=r, append="\n3. No wash."),
+                         "blog", "article"),
+            "course": (lambda: ok(A, "studio.course", title="Tides 101", lessons=lessons, exercises=exercises),
+                       lambda r: ok(A, "studio.course", title="Tides 101", parent=r, exercises=exercises,
+                                    lessons=lessons + [{"title": "Springs and neaps", "body": "Moon and sun align."}]),
+                       "kb", "article"),
+            "package": (lambda: ok(A, "studio.package", name="tidecalc", version="1.0.0", files=PKG_FILES),
+                        lambda r: ok(A, "studio.revise", ref=r, version="1.0.1",
+                                     files={"tidecalc/core.py": "def range_m(high, low):\n    return abs(high - low)\n"}),
+                        "dev", "package"),
+        }
+        done: dict[str, dict] = {}
+        for fmt, (create, edit, platform, kind) in plan.items():
+            steps = {}
+            made = create()
+            steps["create"] = made["format"] == fmt and made["facts"]["format"] == fmt
+            ed = edit(made["ref"])
+            info = ok(A, "studio.probe", ref=ed["ref"])
+            steps["edit"] = ed["format"] == fmt and made["ref"] in info["parents"] and ed["ref"] != made["ref"]
+            # render: a preview of every format; apps run and packages are tested in the program sandbox
+            prev = ok(A, "studio.preview", ref=made["ref"], width=240)
+            steps["render"] = prev["format"] == "image" and prev["facts"]["width"] <= 240
+            if fmt == "app":
+                run = ok(A, "studio.run", ref=ed["ref"], input={"values": [1.0, 2.0, 6.0]})
+                steps["render"] &= run["ok"] and run["result"]["mean"] == 3.0 and run["result"]["by"] == P["alice"]
+            if fmt == "package":
+                t = ok(A, "studio.test", ref=made["ref"])
+                steps["render"] &= bool(t["ok"])
+            pub = ok(A, "content.publish", ref=made["ref"], kind=kind, platform=platform, title=f"{fmt} item",
+                     tags=[fmt])
+            cid = pub["id"]
+            opened = B.ok("content.open", id=cid)
+            steps["publish"] = opened["format"] == fmt and opened["ref"] == made["ref"]
+            up = ok(A, "content.update", id=cid, ref=ed["ref"], title=f"{fmt} item, revised")
+            rec = w.state.tables["content"][cid]
+            steps["update"] = up["version"] == 2 and rec["ref"] == ed["ref"] and \
+                [v["ref"] for v in rec["versions"]] == [made["ref"], ed["ref"]]
+            ins = ok(A, "content.inspect", id=cid)
+            probe = ok(A, "studio.probe", ref=ed["ref"])
+            steps["inspect"] = ins["item"]["version"] == 2 and probe["facts"]["format"] == fmt and \
+                "audience" in ins and B("content.inspect", id=cid).ok is False
+            ok(A, "content.remove", id=cid, reason="life-cycle test")
+            listed = B.ok("content.list", platform=platform, limit=50)
+            steps["remove"] = w.state.tables["content"][cid]["removed"] and \
+                all(it["id"] != cid for it in listed["items"]) and not w.state.has("search_docs", cid) and \
+                B("content.open", id=cid).ok is False
+            done[fmt] = steps
+        ok(A, "studio.drafts", limit=200)
+        ok(A, "studio.formats")
+        ok(A, "content.kinds")
+        assert w.check_invariants() == []
+        kinds_ok = [f for f, s in done.items() if all(s.values())]
+        metrics = {"artifact_kinds": len(kinds_ok), "content_tools": len(tools_ok), "formats_tested": len(done),
+                   "tools": ",".join(sorted(tools_ok))}
+        for f, s in done.items():
+            metrics[f"{f}_steps_ok"] = sum(1 for v in s.values() if v)
+        evidence.record("SP-4.2", metrics, command=CMD, notes=(
+            "Ten formats, seven life-cycle steps each, through the studio.* and content.* tools; edits keep provenance, "
+            "renders are previews (apps executed and packages tested in the program sandbox), publication is checked "
+            "by another participant opening the item, removal by listings, search and open."))
+>       assert_met('SP-4.2', metrics)
+
+tests/v5/test_gate_SP_4_2.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+req = 'SP-4.2'
+metrics = {'artifact_kinds': 9, 'content_tools': 24, 'formats_tested': 10, 'tools': 'content.inspect,content.kinds,content.publi...o.package,studio.page,studio.preview,studio.probe,studio.revise,studio.run,studio.test,studio.video,studio.write', ...}
+
+    def assert_met(req: str, metrics: dict) -> None:
+        """Assert every ACCEPTANCE_MANIFEST criterion of requirement `req` on the measured metrics, with the acceptance
+        checker's own rule (a gate test fails when its measurement misses a criterion, not only the later check)."""
+        from crucible.acceptance.v5 import manifest as MF
+        from crucible.acceptance.v5.checker import criterion_met
+        crit = next(e for e in MF.load()["requirements"] if e["id"] == req)["criteria"]
+        fails = [msg for c in crit for ok, msg in [criterion_met(c, metrics)] if not ok]
+>       assert not fails, f"{req}: {fails}"
+               ^^^^^^^^^
+E       AssertionError: SP-4.2: ['artifact_kinds=9 fails >= 10']
+
+tests/v5/social_helpers.py:151: AssertionError
+_______________ test_SP_4_5b_attention_competition_and_dynamics ________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_SP_4_5b_attention_competition_and_dynamics():
+        plats = ["posts", "blog", "pics", "shorts"]
+        w = World.create(social_world("development", 45, n=2000, platforms=plats,
+                                      feed={"platforms": {"posts": POSTS}, "train_interval_s": 6 * 3600},
+                                      creators={"prior": -0.4}, params={"log_retain": 6_000_000}), strict=True)
+        n = AUD.n_people(w)
+        interests0 = columns.col(w, "pop", "interests").astype(np.float32).copy()
+        value0 = columns.col(w, "pop", "soc_med_value").astype(np.float32).copy()
+        active_days = []
+        for d in range(3):
+            s0 = w.seq
+>           w.advance_time((d + 1) * DAY)
+
+tests/v5/test_gate_SP_4_5b.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:921: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:951: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:429: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:486: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:226: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:200: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:224: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:220: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:293: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:206: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:392: in reps
+    rs = image_reps(ds)
+         ^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:200: in image_reps
+    topics, tops = AL.image_topics(clip)
+                   ^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:217: in image_topics
+    c, tops = concepts_apply(clip_img)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:198: in concepts_apply
+    clip, mini = concept_tables()
+                 ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/align.py:130: in concept_tables
+    cs = image_concepts()
+         ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def image_concepts() -> list[str]:
+>       from torchvision.models import ResNet50_Weights
+E       ModuleNotFoundError: No module named 'torchvision'
+
+src/crucible/semantic/space/align.py:84: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_4_2.py::test_SP_4_2_ten_artifact_kinds_full_life_cycle
+FAILED tests/v5/test_gate_SP_4_5b.py::test_SP_4_5b_attention_competition_and_dynamics
+2 failed in 31.54s
+exit 1

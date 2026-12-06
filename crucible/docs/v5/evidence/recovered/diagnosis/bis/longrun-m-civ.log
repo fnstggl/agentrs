@@ -1,0 +1,58 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run _
+
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-24/test_interrupted_run_resumes_a0')
+
+    def test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run(tmp_path):
+        ref = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(tmp_path / "ref"), snapshot_every=1,
+                                  resume_days=[], keep_store=True)
+        assert not ref["failed"], ref["error"]
+        wd = tmp_path / "cut"
+        wd.mkdir()
+        pr = _child(wd, wd / "report.json")
+        prog = wd / "progress.json"
+        t0 = time.time()
+        while time.time() - t0 < 1800:
+            if pr.poll() is not None:
+                break
+            try:
+                day = json.loads(prog.read_text())["checkpoint"]["day"]
+            except (OSError, ValueError, KeyError):
+                day = -1
+            if day >= 2:
+                os.kill(pr.pid, signal.SIGKILL)
+                pr.wait()
+                break
+            time.sleep(0.5)
+        assert pr.returncode == -signal.SIGKILL, "the child finished before it could be interrupted"
+        assert not (wd / "report.json").exists()
+        rep = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(wd), snapshot_every=1, resume_days=[],
+                                  keep_store=True)
+        assert not rep["failed"], rep["error"]
+        assert len(rep["interruptions"]) == 1 and rep["interruptions"][0]["load_ok"], rep["interruptions"]
+        assert rep["interruptions"][0]["resumed_at_day"] == 2
+        wid = f"civ-{PROFILE}-{SEED}-{DAYS}d"
+        name = f"{wid}.sqlite"
+        mine = SQLiteStore(str(wd / name)).read_events(wid, from_seq=0, to_seq=rep["final"]["seq"])
+        theirs = SQLiteStore(str(tmp_path / "ref" / name)).read_events(wid, from_seq=0, to_seq=ref["final"]["seq"])
+        div = determinism.first_divergence(mine, theirs)
+        # the interruption left no trace in the trajectory: equal, or parted only by a recorded inference outcome
+>       assert rep["final"] == ref["final"] or div["origin"] == "recorded_outcome", div
+E       AssertionError: {'equal': False, 'first_seq': 5636, 'type_a': 'proc.failed', 'type_b': 'proc.failed', ...}
+E       assert ({'seq': 37568...2415dbe0ff45'} == {'seq': 37642...5d52215001b1'}
+E         
+E         Differing items:
+E         {'hash': 'f811def10571267a8983f5799ed28163'} != {'hash': '244bc359b2e41982ed49fec0bae49950'}
+E         {'seq': 37568} != {'seq': 37642}
+E         {'digest': '3aae0891c25e6bb5d7342415dbe0ff45'} != {'digest': 'f1ab50b96f1f2bb1ca595d52215001b1'}
+E         Use -v to get more diff or 'logic' == 'recorded_outcome'
+E         
+E         - recorded_outcome
+E         + logic)
+
+tests/test_v5_civ_longrun.py:74: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_civ_longrun.py::test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run
+1 failed in 2489.22s (0:41:29)
+exit 1
