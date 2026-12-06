@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "docs/status/EL_L3_entry.json"))
     a = ap.parse_args()
     L.DECISION["delta_Y"] = a.delta_y
+    L.DECISION["cic_min_bits"] = a.cic_min
     L.DECISION["c_prime_causal_influence_vs_untrained"] = (
         f"mean CIC of the trained listeners minus the mean CIC of the same networks at initialisation (same records "
         f"design), hierarchical bootstrap over seeds x evaluation episodes: CI lower bound > {a.cic_min} bits. "

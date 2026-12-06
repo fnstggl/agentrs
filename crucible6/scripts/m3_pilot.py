@@ -58,9 +58,9 @@ def write_sums(d: Path):
     (d / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
 
-def tree_hash() -> str:
+def tree_hash(sub: str = "crucible6") -> str:
     try:
-        return subprocess.check_output(["git", "-C", str(HERE), "rev-parse", "HEAD:crucible6"], text=True).strip()
+        return subprocess.check_output(["git", "-C", str(HERE), "rev-parse", f"HEAD:{sub}"], text=True).strip()
     except Exception:
         return "unknown"
 
@@ -115,6 +115,7 @@ def cmd_train(a):
             "agent_steps_per_update": N_WORLDS * cfg.n_agents * HP["n_steps"], "config": MF.cfg_record(a.family, a.level),
             "train_pool": {"n": len(tr), "seeds_sha256": hashlib.sha256(json.dumps(tr.seeds).encode()).hexdigest()},
             "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
+            "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
             "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
             "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
@@ -245,6 +246,20 @@ def frame_codes(sent, S):
 
 
 def cmd_eval(a):
+    run = Path(a.run)
+    res = evaluate_run(run, a.ckpt, None, a.episodes, a.K, a.max_records)
+    (run / f"eval_{Path(res['ckpt']).stem}.json").write_text(json.dumps(res, default=float))
+    comm = res["comm"]
+    s = {k: float(np.mean(v["team_chem"])) for k, v in res["conditions"].items()}
+    print(json.dumps({"run": run.name, "team_chem": s, "cic": comm.get("cic", {}).get("cic_mean"),
+                      "cic_init": comm.get("cic_init", {}).get("cic_mean"), "H_M": comm.get("H_M_bits"),
+                      "silence": comm.get("silence_fraction")}), flush=True)
+
+
+def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8, max_records: int = 400) -> dict:
+    """Evaluate one run's checkpoint on `pool` (default: its family/level VALIDATION pool): C0-C3, init, random;
+    communication read-outs; CIC of the trained network and of the same network at initialisation (each on its own
+    C0 rollout records)."""
     import jax
     import jax.numpy as jnp
     from crucible6 import schema
@@ -252,12 +267,11 @@ def cmd_eval(a):
     from crucible6.env.observe import observe
     from crucible6.env.public import public_params, sensing_v3
     from crucible6.evalx.comm import causal, controls, metrics
-    run = Path(a.run)
     meta = json.loads((run / "meta.json").read_text())
     cfg = MF.pilot_cfg(meta["family"], meta["level"])
-    _, va = pools(meta["family"], meta["level"])
+    va = pool if pool is not None else pools(meta["family"], meta["level"])[1]
     PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
-    ck = run / (f"{a.ckpt}.msgpack" if not a.ckpt.endswith(".msgpack") else a.ckpt)
+    ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
     ls_tr = PL.load(ck.read_bytes())
     ls_in = PL.load((run / "init.msgpack").read_bytes())
     evalf, fe = make_eval(cfg, va, PL, cfg.horizon // RECORD_EVERY)
@@ -268,8 +282,8 @@ def cmd_eval(a):
     fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
     fz = jnp.asarray(fuel, jnp.int32)
     nul = jnp.zeros((cfg.horizon, W, A, Bo), jnp.int32), jnp.arange(W), jnp.zeros(((S + 1) ** Bo,)), fz
-    logs = {}
-    for e in range(a.episodes):
+    logs, logs_init = {}, {}
+    for e in range(episodes):
         key = jax.random.PRNGKey(1000 + e)
         c0, rec = evalf("trained", ls_tr["groups"], key, "C0", *nul)
         c0 = jax.device_get(c0)
@@ -285,7 +299,9 @@ def cmd_eval(a):
         for cond in ("C1", "C2", "C3"):
             conds[cond] = jax.device_get(evalf("trained", ls_tr["groups"], key, cond, jnp.asarray(sent, jnp.int32),
                                                 jnp.asarray(perm), jnp.asarray(logp), fz)[0])
-        conds["init"] = jax.device_get(evalf("trained", ls_in["groups"], key, "C0", *nul)[0])
+        ci, ri = evalf("trained", ls_in["groups"], key, "C0", *nul)
+        conds["init"] = jax.device_get(ci)
+        logs_init[e] = (conds["init"], jax.device_get(ri))
         conds["random"] = jax.device_get(evalf("random", ls_in["groups"], key, "C0", *nul)[0])
         for name, o in conds.items():
             team = np.asarray(o["chem"]).sum(axis=(0, 2))                # [W] team net chem, first world episode
@@ -328,10 +344,11 @@ def cmd_eval(a):
                     [only[k] for k in sp], [z_f2[k] for k in sp], n_perm=200, seed=3).items() if k != "null"}
                 comm["mi_slot0_fuel_direction"] = {k: v for k, v in metrics.mi_test(
                     [only[k] for k in sp], [z_f1[k] for k in sp], n_perm=200, seed=4).items() if k != "null"}
-        # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention)
+    # CIC through PopLearner.policy_dist + the evaluator-side hook (env.intervention), trained and initial networks
+    def cic_of(ls, logs_):
         records, pool_msgs = [], []
         rng = np.random.default_rng(int(meta["seed"]) + 17)
-        for e, (c0, rec) in logs.items():
+        for e, (c0, rec) in logs_.items():
             states, hs = rec
             nb = np.asarray(states["tick"]).shape[0]
             live_t = np.asarray(c0["live"])
@@ -353,10 +370,10 @@ def cmd_eval(a):
                                 records.append({"obs": {"w": w, "st": st, "j": j, "i": i}, "h": h,
                                                 "message": tuple(int(v) for v in sentw[i]), "group": (e, w)})
                                 pool_msgs.append(tuple(int(v) for v in sentw[i]))
-        if len(records) > a.max_records:
-            idx = rng.choice(len(records), a.max_records, replace=False)
+        if len(records) > max_records:
+            idx = rng.choice(len(records), max_records, replace=False)
             records = [records[k] for k in sorted(idx)]
-        comm["n_cic_records"] = len(records)
+        out = {"n_cic_records": len(records)}
 
         def policy_dist(ctx, h):
             w, st, j = ctx["w"], ctx["st"], ctx["j"]
@@ -371,25 +388,33 @@ def cmd_eval(a):
                 o = counterfactual_obs(cfg, pp, st, [j], repl)
             else:
                 o = observe(np, cfg, public_params(pp), st, sensing=sensing_v3(cfg, pp, st))
-            d = PL.policy_dist(ls_tr, {k: v[None] for k, v in o.items()}, [jnp.asarray(x) for x in h],
+            d = PL.policy_dist(ls, {k: v[None] for k, v in o.items()}, [jnp.asarray(x) for x in h],
                                first=np.zeros((1, A), bool))
             return d["action_probs"][0, j]
 
         def intervene(ctx, m2):
             return dict(ctx, m2=m2)
         if records and pool_msgs:
-            r = causal.cic(records, policy_dist, intervene, pool_msgs, K=a.K, seed=int(meta["seed"]))
-            comm["cic"] = {k: v for k, v in r.items() if k not in ("per_record", "groups")}
+            r = causal.cic(records, policy_dist, intervene, pool_msgs, K=K, seed=int(meta["seed"]))
+            out["cic"] = {k: v for k, v in r.items() if k not in ("per_record", "groups")}
             per_ep = {}
             for v, g in zip(r["per_record"], r["groups"]):
                 per_ep.setdefault(g[0], []).append(v)
-            comm["cic_by_episode"] = {str(k): float(np.mean(v)) for k, v in per_ep.items()}
+            out["cic_by_episode"] = {str(k): float(np.mean(v)) for k, v in per_ep.items()}
+        return out
+
+    t = cic_of(ls_tr, logs)
+    comm["n_cic_records"] = t["n_cic_records"]
+    for k in ("cic", "cic_by_episode"):
+        if k in t:
+            comm[k] = t[k]
+    t0 = cic_of(ls_in, logs_init)
+    comm["n_cic_records_init"] = t0["n_cic_records"]
+    if "cic" in t0:
+        comm["cic_init"], comm["cic_init_by_episode"] = t0["cic"], t0["cic_by_episode"]
     res["comm"] = comm
     res["fuel_species"] = fuel.tolist()
-    (run / f"eval_{ck.stem}.json").write_text(json.dumps(res, default=float))
-    s = {k: float(np.mean(v["team_chem"])) for k, v in res["conditions"].items()}
-    print(json.dumps({"run": run.name, "team_chem": s, "cic": comm.get("cic", {}).get("cic_mean"),
-                      "H_M": comm.get("H_M_bits"), "silence": comm.get("silence_fraction")}), flush=True)
+    return res
 
 
 # ------------------------------------------------------------------ Track D scale reference (privileged, no channel)
