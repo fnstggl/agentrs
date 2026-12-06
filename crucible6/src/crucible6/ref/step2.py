@@ -381,17 +381,9 @@ def phase_integrity(w: _World2, params: dict) -> int:
 
 
 # ---------------------------------------------------------------------------------------------- the v2 tick
-def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
-    """One tick of a v2 world (INTERFACE_CONTRACTS_v2 3.4). Pure: returns (state, events); inputs untouched."""
+def env_v2(cfg, params: dict, w: "_World2", t: int) -> dict:
+    """Steps 5.1-5.8 of a v2 tick on the working state (shared by v2 and v3 worlds)."""
     m2 = cfg.m2
-    s, actions = prepare(cfg, params, state, actions, cfg.n_agents)
-    t = int(s["tick"])
-    w = _World2(cfg, params, s)
-    energy_before = w.energy.copy()
-    alive_at_start = w.alive.copy()
-    phase_basal(w)                                                           # 1
-    acts = phase_actions(w, params, s, actions, t, _agent_action_v2)         # 2 (3: signals = signal_next)
-    died = phase_deaths(w)                                                   # 4
     energy_in, atoms_in = phase_sunlight_sources(w, params, t, cfg.chemistry.n_atoms)   # 5.1, 5.2
     fired = phase_excitation(w, params) if m2.excitation else 0              # 5.3
     ex_drop = params["rx_ex_drop"].astype(I64)
@@ -415,24 +407,46 @@ def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
     phase_mobile(w, params, free=degree(w.bond) == 0)                        # 5.6 sealing
     broken = phase_integrity(w, params)                                      # 5.7
     energy_out = phase_radiation(w) + fired * EX_FIRE_COST                   # 5.8 (+ L5 firing radiation)
-    out = finish_v1(cfg, s, w, acts, energy_before, alive_at_start, energy_in, energy_out, atoms_in)   # 6
+    return {"energy_in": energy_in, "atoms_in": atoms_in, "fired": fired, "rx_cell_count": rx_cell_count,
+            "broken": broken, "energy_out": energy_out}
+
+
+def finish_v2(cfg, s: dict, w: "_World2", acts: dict, energy_before, alive_at_start, died, actions, env: dict):
+    """Step 6 and the v2 state fields / events (shared by v2 and v3 worlds); returns (base state fields, events)."""
+    out = finish_v1(cfg, s, w, acts, energy_before, alive_at_start, env["energy_in"], env["energy_out"],
+                    env["atoms_in"])
     out["cell_bond"] = _i32("cell_bond", w.bond)
     out["cell_excite"] = _i32("cell_excite", w.excite)
     out["cell_mark"] = _i32("cell_mark", w.mark)
-    out = {name: out[name] for name, _, _ in schema.state_fields(cfg)}
-    ev = v1_events(actions, acts, alive_at_start, died, rx_cell_count, energy_in, energy_out, atoms_in)
+    out = {name: out[name] for name, _, _ in schema.state_fields(cfg) if name in out}
+    ev = v1_events(actions, acts, alive_at_start, died, env["rx_cell_count"], env["energy_in"], env["energy_out"],
+                   env["atoms_in"])
     ev.update({
         "act_front": w.act_front.astype(np.int32),
         "act_dir": w.act_dir.astype(np.int32),
         "origin": w.origin.astype(np.int32),
-        "ex_fired": np.int32(fired),
+        "ex_fired": np.int32(env["fired"]),
         "bond_units_made": np.int32(w.bond_units_made),
-        "bond_units_broken": np.int32(broken),
+        "bond_units_broken": np.int32(env["broken"]),
         "push_mass": w.push_mass.astype(np.int32),
         "vm_steps": w.vm_steps.astype(np.int32),
         "vm_status": w.vm_status.astype(np.int32),
     })
     return out, ev
+
+
+def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
+    """One tick of a v2 world (INTERFACE_CONTRACTS_v2 3.4). Pure: returns (state, events); inputs untouched."""
+    s, actions = prepare(cfg, params, state, actions, cfg.n_agents)
+    t = int(s["tick"])
+    w = _World2(cfg, params, s)
+    energy_before = w.energy.copy()
+    alive_at_start = w.alive.copy()
+    phase_basal(w)                                                           # 1
+    acts = phase_actions(w, params, s, actions, t, _agent_action_v2)         # 2 (3: signals = signal_next)
+    died = phase_deaths(w)                                                   # 4
+    env = env_v2(cfg, params, w, t)                                          # 5
+    return finish_v2(cfg, s, w, acts, energy_before, alive_at_start, died, actions, env)   # 6
 
 
 __all__ = ["step_v2", "degree", "bond_toward", "neighbour", "bond_slot", "flood", "VM_STATUS", "schema"]

@@ -65,6 +65,11 @@ def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dic
     }
     if cfg.m2 is not None:
         report.update(v2_structure(cfg, params, state))
+    if getattr(cfg, "m3", None) is not None:                      # v3 3.10
+        u = np.asarray(state["agent_utter"])
+        report["utter_range_ok"] = bool(u.size == 0 or ((u >= 0).all() and (u <= cfg.n_symbols).all()))
+        report["v3_nonnegative_ok"] = bool(all((np.asarray(state[f]) >= 0).all() for f in
+                                               ("agent_recv_energy", "agent_recv_units", "agent_respawn")))
     report["ok"] = all(v for k, v in report.items() if k.endswith("_ok"))
     return report
 
