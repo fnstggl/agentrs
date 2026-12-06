@@ -838,6 +838,9 @@ class AgentProposer(BackboneProposer):
                                                 # or its beginning and its END (``_head_tail``: the digest block
                                                 # previous_reasoning carries the end, where the reasoning concluded)
     shared_prefill: bool = True                 # one prefill, branched samples (nn.backbone.generate_think_act)
+    #: MM Stage 2: what the proposer sees at decision time (the current screenshot: a path / bytes / PIL image), set
+    #: by the agent per decision; used only by a backbone with ``vision`` and ``vision_decide`` on
+    sight: Any = None
 
     def prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
                k: Optional[int] = None, memory: str = "", thinking: bool = False) -> str:
@@ -899,10 +902,11 @@ class AgentProposer(BackboneProposer):
         branched = None
         if self.shared_prefill and hasattr(self.model, "generate_think_act"):
             # one prefill, n branched [reasoning -> answer] rows (nn.backbone.generate_think_act); None: no such path
+            kw_sight = {"images": [self.sight]} if self.sight is not None else {}
             branched = self.model.generate_think_act(p_think, latent=latent, n=n_seq,
                                                      think_tokens=int(self.think_tokens),
                                                      act_tokens=int(self.max_new_tokens),
-                                                     temperature=self.temperature, seed=seed)
+                                                     temperature=self.temperature, seed=seed, **kw_sight)
         if branched is not None:
             first, texts, finished, gstats = branched
             t_think = time.perf_counter() - t0
@@ -932,6 +936,8 @@ class AgentProposer(BackboneProposer):
                "prompt_think_sha256": hashlib.sha256(p_think.encode("utf-8")).hexdigest()}
         if gstats:
             out["generation_timing"] = gstats
+            if gstats.get("sight") is not None:
+                out["sight"] = gstats["sight"]
         return texts, out
 
     def reasoned_prompt(self, prompt: str) -> str:
@@ -1426,6 +1432,22 @@ class CamLiveAgent:
 
     def _goal_text(self) -> str:
         return (self.task.objective if self.task is not None else "") or ""
+
+    #: MM Stage 2: an image counts as the current screenshot while it is among the newest items of the window
+    SIGHT_RECENT_ITEMS = 12
+
+    def _current_sight(self, items: Sequence[ExperienceItem]) -> Any:
+        """The screenshot CAM sees at decision time: the newest image item among the last ``SIGHT_RECENT_ITEMS``
+        items of its window, resolved by the model (None: vision / decision-time sight off, or no current image)."""
+        bcfg = getattr(getattr(self.model, "cfg", None), "backbone", None)
+        if not (getattr(self.model, "vision", False) and getattr(bcfg, "vision_decide", False)):
+            return None
+        for it in reversed(list(items)[-self.SIGHT_RECENT_ITEMS:]):
+            if getattr(it, "image", ""):
+                got = self.model.resolve_image(it.image)
+                if got is not None:
+                    return got
+        return None
 
     #: CC (operator <-> CAM): instructions of CAM's reply to an operator message. The reply is CAM's own: the same
     #: backbone with its continually trained adapters, conditioned through the latent bridge on the belief ``b`` the
@@ -2037,11 +2059,13 @@ class CamLiveAgent:
                     prior_prompt = self.proposer.native_prompt(ptools, digest, goal, memory, thread=thread_turns)
                     style = native_call_style(self.model.backbone.tok)
                     prior_pieces_fn = lambda a, _st=style: native_prior_pieces(a, _st)  # noqa: E731
+                self.proposer.sight = self._current_sight(items)                # MM Stage 2
                 res = self.proposer.propose(ptools, digest, objective=goal, latent=b, vocab=vocab,
                                             k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
                                             memory=memory, thread=thread_turns)
             finally:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
+                self.proposer.sight = None
             stats = dict(res.stats)
             # LL: the information the run gave, in the environment's order (paired arms: equal); the prompt's own
             # tool order is the trainable policy's (S-6b) and is kept as prompt_inputs_sha256 / prompt_tools

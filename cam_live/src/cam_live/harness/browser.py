@@ -439,6 +439,14 @@ class BrowserConfig:
     research_read_only: bool = True
     cdp_endpoints: Dict[str, str] = field(default_factory=dict)   # session name (without "cdp:") -> endpoint URL
     origin_cache_s: float = 30.0
+    #: MM (native multimodal perception, cam_live/docs/multimodal.md): after an operation whose page observation shows
+    #: a changed page state, also capture the viewport as an image observation (the page CAM is operating, in
+    #: pixels). Set by the launcher when ``backbone.vision`` is on; off = unchanged behaviour.
+    auto_screenshot: bool = False
+    #: where screenshots are written; "" = the run's shared ``artifacts/`` (``<run>/artifacts``, group-readable by
+    #: the learner: launcher layout ``R/artifacts/ executor uid:camlive 2750``) when this executor runs in
+    #: ``<run>/exec``, else ``<run_dir>/artifacts``
+    artifact_dir: str = ""
 
 
 class _Fail(Exception):
@@ -535,6 +543,7 @@ class _Tab:
         self.id, self.page = tab_id, page
         self.prev_state: Optional[Dict[str, Any]] = None
         self.prev_obs_id = ""
+        self.last_shot_hash = ""                   # MM: page state of the last automatic screenshot
         self.sigs: "collections.OrderedDict[str, Dict[str, Tuple[str, str]]]" = collections.OrderedDict()
         self.dialogs: List[str] = []
 
@@ -1050,9 +1059,14 @@ class BrowserExecutor:
         self.perception = perception or Perception(self.clock)
         self.workspace = os.path.join(self.run_dir, "workspace")
         self.root = os.path.join(self.run_dir, "browser")
+        shared = os.path.join(os.path.dirname(self.run_dir), "artifacts")
+        art = self.cfg.artifact_dir or (shared if os.path.basename(self.run_dir) == "exec" and os.path.isdir(shared)
+                                        else os.path.join(self.run_dir, "artifacts"))
+        self.shots_dir = os.path.join(art, "screenshots")
         for d in (self.workspace, os.path.join(self.workspace, "downloads"), self.root,
-                  os.path.join(self.root, "profiles"), os.path.join(self.run_dir, "artifacts", "screenshots")):
+                  os.path.join(self.root, "profiles"), self.shots_dir):
             os.makedirs(d, exist_ok=True)
+        self.auto_shots = {"taken": 0, "failed": 0, "unchanged": 0}
         self._loop = _Loop()
         self._pw: Any = None
         self._research_browser: Any = None
@@ -1954,6 +1968,8 @@ class BrowserExecutor:
             if obs is not None:
                 res.observations.append(obs)
                 op.obs_after = obs.obs_id
+                if self.cfg.auto_screenshot and tab is not None and obs.kind == "page":
+                    await self._auto_shot(sess, tab, action, res, obs)
             nav = [b for b in sess.blocked if b.get("main")]
             if nav and opname not in ("browser.inspect", "browser.read", "browser.wait_for", "browser.screenshot"):
                 raise _Fail(*denial_class(AuthorizationDecision(nav[0]["verdict"], reasons=[
@@ -2141,15 +2157,38 @@ class BrowserExecutor:
 
     async def _shot(self, sess, tab, action, res, full_page: bool) -> Observation:
         png = await tab.page.screenshot(type="png", full_page=full_page)
-        path = os.path.join(self.run_dir, "artifacts", "screenshots", f"{action.action_id}-{len(res.artifacts)}.png")
+        path = os.path.join(self.shots_dir, f"{action.action_id}-{len(res.artifacts)}.png")
         with open(path, "wb") as f:
             f.write(png)
-        res.artifacts["screenshot"] = path
+        try:                                       # readable by the learner's group (the shared artifacts layout)
+            os.chmod(path, 0o640)
+        except OSError:
+            pass
+        res.artifacts["screenshot" if "screenshot" not in res.artifacts else f"screenshot{len(res.artifacts)}"] = path
         obs = self.perception.image(png, uri=tab.page.url, ref=path, parent_action_id=action.action_id,
                                     source=self.modality)
         obs.data.update(surface=f"browser:{sess.name}:{tab.id}", generation=(tab.prev_state or {}).get("doc", ""),
                         tab=tab.id, session=sess.name)
         return obs
+
+    async def _auto_shot(self, sess, tab, action, res, obs: Observation) -> None:
+        """MM: the viewport as an image observation next to a page observation whose page state changed since the
+        last automatic capture of this tab (an unchanged page is not captured again). Pixels are perception only:
+        the capture has no effect on the page, and a failure never fails the operation."""
+        h = str((obs.data or {}).get("state_hash") or obs.provenance.content_sha256 or "")
+        if h and getattr(tab, "last_shot_hash", "") == h:
+            self.auto_shots["unchanged"] += 1
+            return
+        try:
+            shot = await asyncio.wait_for(self._shot(sess, tab, action, res, False), timeout=self.cfg.op_timeout_s)
+        except Exception:  # noqa: BLE001 - perception extra: counted, never a failure of the action
+            self.auto_shots["failed"] += 1
+            return
+        shot.data["auto"] = True
+        shot.data["page_obs_id"] = obs.obs_id
+        tab.last_shot_hash = h
+        res.observations.append(shot)
+        self.auto_shots["taken"] += 1
 
     async def _op_screenshot(self, sess, tab, action, ctx, op, res) -> Observation:
         await self._gate(ctx, op, action, {"page_url": tab.page.url, "session": sess.name})

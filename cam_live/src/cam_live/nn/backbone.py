@@ -530,6 +530,8 @@ class _Backbone(nn.Module):
         self._deferred: Optional["DeferredEmbedGrad"] = None
         self._mem: Optional[Tensor] = None
         self._capture: Optional[Dict[int, Tensor]] = None
+        #: MM Stage 2: rotary position offset of the sequence being decoded after a multimodal prefill (None = text)
+        self._pos_delta: Optional[int] = None
         self.adapter_version = 0
         #: the two-device pipeline (``BackboneConfig.devices``): devices, split layer, weight bytes per device; None
         #: on one device
@@ -1077,7 +1079,8 @@ class _Backbone(nn.Module):
     def generate_think_act(self, prompt: str, *, latent: Optional[Tensor] = None, n: int = 1, think_tokens: int = 512,
                            act_tokens: int = 384, temperature: float = 0.7, top_p: float = 1.0,
                            seed: Optional[int] = None, think_end: str = "</think>", close: str = "\n</think>\n\n",
-                           group: int = 0) -> Tuple[List[str], List[str], List[bool], Dict[str, Any]]:
+                           group: int = 0, images: Optional[Sequence[Any]] = None
+                           ) -> Tuple[List[str], List[str], List[bool], Dict[str, Any]]:
         """``n`` independent samples of [reasoning, then answer] after ONE prefill of ``prompt`` (decision latency,
         2026-11-30). The prompt is prefilled once with the latent bridge; its complete generation state - the
         full-attention keys / values and the DeltaNet conv and recurrent states of the hybrid layers - is branched
@@ -1087,11 +1090,23 @@ class _Backbone(nn.Module):
         ``think_end`` token, or after ``think_tokens`` tokens with ``close`` forced (as the two-call path closes an
         unfinished one); the row then continues from that state into its answer (``act_tokens`` at most) - nothing is
         prefilled again. Every row keeps the latent conditioning on every step. Returns (reasoning texts as
-        generated, with ``think_end`` when finished; answers; finished flags; timing / token stats)."""
+        generated, with ``think_end`` when finished; answers; finished flags; timing / token stats).
+
+        MM Stage 2 (decision-time sight): ``images`` (the current screenshot) are seen natively when the backbone has
+        a vision path and ``backbone.vision`` and ``backbone.vision_decide`` are on (:meth:`_vision_prompt_inputs`):
+        the image enters the prompt's last user turn as the checkpoint's own image tokens, the ONE prefill runs the
+        full multimodal model (vision tower, merger, deepstack, 3-D rotary positions), and every decode step continues
+        with the matching rotary offset; the latent bridge conditions every step as before. Otherwise ``images`` is
+        ignored (``stats["sight"]`` says which)."""
         import copy
         n = max(1, int(n))
         self.sync_caches()
-        ids = self._prompt_ids(prompt)
+        vis = None
+        if images:
+            mk = getattr(self, "_vision_prompt_inputs", None)
+            vis = mk(prompt, list(images)[0]) if callable(mk) and getattr(self.cfg, "vision", False) \
+                and getattr(self.cfg, "vision_decide", False) else None
+        ids = vis["input_ids"][0].tolist() if vis is not None else self._prompt_ids(prompt)
         gen = None
         if seed is not None:
             gen = torch.Generator(device=self.device)
@@ -1101,7 +1116,9 @@ class _Backbone(nn.Module):
         end_id = end_id[0] if len(end_id) == 1 else None
         close_ids = self._encode(close)
         eos = torch.tensor(sorted(self.eos_ids), device=self.device)
-        stats: Dict[str, Any] = {"prompt_tokens": len(ids), "rows": n}
+        stats: Dict[str, Any] = {"prompt_tokens": len(ids), "rows": n,
+                                 "sight": ({"image_tokens": int(vis["_image_tokens"])} if vis is not None
+                                           else ("ignored" if images else None))}
         t0 = time.time()
         think: List[List[int]] = [[] for _ in range(n)]
         act: List[List[int]] = [[] for _ in range(n)]
@@ -1263,9 +1280,14 @@ class _Backbone(nn.Module):
             return S
 
         with torch.no_grad():
+          try:
             x = torch.tensor([ids], dtype=torch.long, device=self.device)
-            with self._bridged(mem1):
-                logits1, prefix = self._step(x, torch.ones_like(x), None)          # the one prefill
+            if vis is not None:                                                    # MM: the one prefill, seen
+                with self._bridged(mem1):
+                    logits1, prefix, self._pos_delta = self._vision_prefill(vis)
+            else:
+                with self._bridged(mem1):
+                    logits1, prefix = self._step(x, torch.ones_like(x), None)      # the one prefill
             self._synchronize()
             stats["prefill_s"] = round(time.time() - t0, 3)
             t1 = time.time()
@@ -1292,6 +1314,8 @@ class _Backbone(nn.Module):
                     g = max(1, len(rows) // 2)
                     self.stats["branched_oom_retries"] = self.stats.get("branched_oom_retries", 0) + 1
             del prefix
+          finally:
+            self._pos_delta = None                 # MM: the rotary offset belongs to this call's sequence only
         self._synchronize()
         dec = time.time() - t1
         gen_toks = sum(len(t) for t in think) + sum(len(a) for a in act)
@@ -1737,6 +1761,69 @@ class Qwen35Backbone(SemanticBackbone):
 
     def _layer_list(self) -> List[nn.Module]:
         return list(self.text.layers)
+
+    def _step(self, ids: Tensor, attn: Tensor, cache: Any) -> Tuple[Tensor, Any]:
+        """One cached step. MM Stage 2: after a multimodal prefill (``_pos_delta`` set) the text tokens continue at
+        the checkpoint's 3-D rotary positions (``cache length + i + rope delta`` on all three axes), exactly what the
+        model's own multimodal generation uses; otherwise the text path's default positions."""
+        if self._pos_delta is None or cache is None:
+            return super()._step(ids, attn, cache)
+        past, L = int(cache.get_seq_length()), int(ids.shape[1])
+        pos = (torch.arange(past, past + L, device=self.device) + int(self._pos_delta)).view(1, 1, L)
+        h, out = self._run(input_ids=ids, attention_mask=attn, use_cache=True,
+                           position_ids=pos.expand(3, ids.shape[0], L), **{self._cache_kw: cache})
+        new_cache = getattr(out, "cache", None)
+        if new_cache is None:
+            new_cache = getattr(out, "past_key_values", None)
+        return self._logits(h[:, -1]), new_cache
+
+    def _vision_prompt_inputs(self, prompt: str, image: Any) -> Optional[Dict[str, Any]]:
+        """MM Stage 2: processor inputs of a chat-formatted ``prompt`` with ``image`` placed at the start of its last
+        user turn as the checkpoint's own image block; None when the image cannot be read or the prompt would not
+        fit the prompt window with it (generation then proceeds text-only, counted)."""
+        try:
+            _, pil = self._vision_image(image)
+        except Exception:  # noqa: BLE001 - an unreadable image: decide without it
+            self.stats["sight_unreadable"] = self.stats.get("sight_unreadable", 0) + 1
+            return None
+        cfg = getattr(self.lm, "config", None)
+        tid = lambda k, d: int(getattr(cfg, k, d))  # noqa: E731
+        vs, ve, ip = self.tok.convert_ids_to_tokens([tid("vision_start_token_id", 248053),
+                                                     tid("vision_end_token_id", 248054), self._image_token_id()])
+        tag = "<|im_start|>user\n"
+        i = prompt.rfind(tag)
+        block = f"{vs}{ip}{ve}"
+        text = (prompt[:i + len(tag)] + block + prompt[i + len(tag):]) if i >= 0 else block + prompt
+        inputs = self._vision_processor()(text=[text], images=[pil], return_tensors="pt")
+        n_img = int((inputs["input_ids"] == self._image_token_id()).sum())
+        if int(inputs["input_ids"].shape[1]) > int(self.nn_cfg.max_prompt_tokens):
+            self.stats["sight_too_long"] = self.stats.get("sight_too_long", 0) + 1
+            return None
+        out = {k: (v.to(self.device) if torch.is_tensor(v) else v) for k, v in inputs.items()}
+        out["_image_tokens"] = n_img
+        return out
+
+    def _vision_prefill(self, vis: Dict[str, Any]) -> Tuple[Tensor, Any, int]:
+        """MM Stage 2: the one prefill of a multimodal prompt through the full model (vision tower woken for it and
+        parked after; the latent bridge, when set, acts through the layer hooks as on text) -> (last-position logits,
+        generation cache, rotary offset for the decode steps)."""
+        kw = {k: v for k, v in vis.items() if not k.startswith("_")}
+        prev, self._pre_norm = self._pre_norm, {}
+        try:
+            with self._vision_awake():
+                out = self.lm.model(**kw, use_cache=True)
+            x = self._pre_norm["x"]
+        finally:
+            self._pre_norm = prev
+        cache = getattr(out, "cache", None)
+        if cache is None:
+            cache = getattr(out, "past_key_values", None)
+        rd = getattr(self.lm.model, "rope_deltas", None)
+        delta = int(rd.reshape(-1)[0]) if rd is not None else 0
+        self.lm.model.rope_deltas = None           # no state carried into a later call
+        self.stats["sight_prefills"] = self.stats.get("sight_prefills", 0) + 1
+        self.stats["sight_image_tokens"] = self.stats.get("sight_image_tokens", 0) + int(vis.get("_image_tokens", 0))
+        return self._logits(self._norm32(x)[:, -1]), cache, delta
 
     @property
     def device(self) -> torch.device:                     # the text model's device (the vision tower stays on host)

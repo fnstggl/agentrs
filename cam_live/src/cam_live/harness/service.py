@@ -397,6 +397,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--no-secrets", action="store_true", help="no secret broker (observations are not scrubbed)")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--headed", action="store_true", help="show the browser window (needs a display)")
+    ap.add_argument("--auto-screenshot", action="store_true",
+                    help="MM: capture the viewport as an image observation whenever a page's state changes "
+                         "(the launcher sets it when backbone.vision is on)")
     ap.add_argument("--cdp", action="append", default=[], metavar="NAME=ENDPOINT",
                     help="attach an externally supplied Chromium as session cdp:NAME (repeatable)")
     ap.add_argument("--staging-sites", action="store_true", help="also start the local staging sites")
@@ -425,7 +428,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not a.no_browser:
         from .browser import BrowserConfig
         bcfg = BrowserConfig(headless=not a.headed,
-                             cdp_endpoints=dict(x.split("=", 1) for x in a.cdp))
+                             cdp_endpoints=dict(x.split("=", 1) for x in a.cdp),
+                             auto_screenshot=bool(a.auto_screenshot))
     compose = a.compose or ("minimal" if a.executor else "all")
     task, task_file = None, a.task or find_task_file(a.run_dir)
     if task_file:

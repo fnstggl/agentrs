@@ -318,3 +318,111 @@ def test_the_agents_own_observation_items_carry_the_image(tmp_path):
     p = _png(tmp_path / "shot.png")
     assert observation_item(per.image(p, ref=p)).image == p
     assert observation_item(per.document("text", uri="https://example.org/")).image == ""
+
+
+# ==============================================================================================================
+# Stage 2: decision-time sight (the proposer's generation sees the current screenshot natively)
+# ==============================================================================================================
+def _chat(bb, text):
+    return bb.chat_prompt(text, system="", thinking=False)
+
+
+def test_decision_time_sight_matches_the_checkpoints_own_multimodal_generation(tiny_vlm, tmp_path):
+    """CAM's branched generator with an image = Hugging Face's reference multimodal generation (greedy): the image
+    enters as the checkpoint's own tokens, the prefill runs the full model and every decode step continues at the
+    checkpoint's 3-D rotary positions. Negative control: the same decode at plain text positions diverges, so the
+    comparison is sensitive to the rotary offset. The tower is parked again afterwards."""
+    bb = _backbone(tiny_vlm, vision_decide=True)
+    img = _img(96, 64, seed=7)
+    prompt = _chat(bb, "What is on the screen? Answer briefly.")
+    k = 16
+    run = lambda: bb.generate_think_act(prompt, n=1, think_tokens=k, act_tokens=1, temperature=0.0,  # noqa: E731
+                                        think_end="<never-a-single-token>", close="\n", images=[img])
+    think, _, _, st = run()
+    assert st["sight"] and st["sight"]["image_tokens"] > 0, st
+    vis = bb._vision_prompt_inputs(prompt, img)
+    kw = {k_: v for k_, v in vis.items() if not k_.startswith("_")}
+    with torch.no_grad():
+        ref = bb.lm.generate(**kw, max_new_tokens=k, do_sample=False, use_cache=True)
+    bb.visual_tower("cpu")
+    ref_new = ref[0, kw["input_ids"].shape[1]:].tolist()
+    ref_txt = bb.tok.decode(ref_new, skip_special_tokens=True)
+    assert len(ref_new) >= 6 and ref_txt.strip(), ref_new
+    assert (think[0] == ref_txt) if len(ref_new) == k else think[0].startswith(ref_txt), (think[0], ref_txt)
+    # negative control: decoding at text positions (rotary offset dropped) is not the model's own continuation
+    rd = bb.lm.model.get_rope_index(kw["input_ids"], image_grid_thw=kw["image_grid_thw"],
+                                    mm_token_type_ids=kw["mm_token_type_ids"])[1]
+    assert int(rd.reshape(-1)[0]) != 0
+    orig = bb._vision_prefill
+    bb._vision_prefill = lambda v: orig(v)[:2] + (0,)
+    try:
+        wrong = run()[0][0]
+    finally:
+        bb._vision_prefill = orig
+    assert wrong != think[0]
+    assert next(bb.visual_tower().parameters()).device.type == "cpu" and bb._pos_delta is None
+
+
+def test_sight_is_ignored_unless_both_flags_are_on(tiny_vlm):
+    bb = _backbone(tiny_vlm, vision_decide=False)
+    prompt = _chat(bb, "Describe the page.")
+    a = bb.generate_think_act(prompt, n=1, think_tokens=6, act_tokens=2, temperature=0.0, images=[_img()])
+    b = bb.generate_think_act(prompt, n=1, think_tokens=6, act_tokens=2, temperature=0.0)
+    assert a[0] == b[0] and a[1] == b[1]
+    assert a[3]["sight"] == "ignored" and b[3]["sight"] is None
+    assert bb.stats.get("sight_prefills", 0) == 0
+
+
+def test_the_agent_sees_its_newest_recent_screenshot(tiny_vlm, tmp_path):
+    from types import SimpleNamespace
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import ExperienceItem
+    m = _model(tiny_vlm, vision=True)
+    m.cfg.backbone = __import__("dataclasses").replace(m.cfg.backbone, vision_decide=True)
+    p1, p2 = _png(tmp_path / "1.png", 1), _png(tmp_path / "2.png", 2)
+    items = [ExperienceItem(kind="observation", text="a", image=p1), ExperienceItem(kind="observation", text="b"),
+             ExperienceItem(kind="observation", text="c", image=p2), ExperienceItem(kind="action", text="d")]
+    fake = SimpleNamespace(model=m, SIGHT_RECENT_ITEMS=12)
+    assert CamLiveAgent._current_sight(fake, items) == p2
+    assert CamLiveAgent._current_sight(fake, items[:2] + [ExperienceItem(kind="x", text=str(i)) for i in range(12)]) \
+        is None                                                        # too old to be the current screen
+    m.cfg.backbone = __import__("dataclasses").replace(m.cfg.backbone, vision_decide=False)
+    assert CamLiveAgent._current_sight(fake, items) is None
+
+
+def test_browser_auto_screenshot_goes_to_the_shared_artifacts_and_skips_unchanged_pages(tmp_path):
+    import asyncio
+    import io
+    from cam_live.harness.browser import BrowserConfig, BrowserExecutor as Browser
+    from cam_live.harness.perception import Perception
+    from cam_live.contracts import ActionResult, ActionSpec
+    run = tmp_path / "run"
+    (run / "artifacts").mkdir(parents=True)
+    (run / "exec").mkdir()
+    br = Browser(str(run / "exec"), config=BrowserConfig(auto_screenshot=True))
+    try:
+        assert br.shots_dir == str(run / "artifacts" / "screenshots")
+        buf = io.BytesIO()
+        _img(40, 30).save(buf, "PNG")
+
+        class _Page:
+            url = "https://example.org/"
+
+            async def screenshot(self, **kw):
+                return buf.getvalue()
+
+        tab = type("T", (), {"page": _Page(), "last_shot_hash": "", "id": "t1", "prev_state": {"doc": "d"}})()
+        sess = type("S", (), {"name": "default"})()
+        per = Perception()
+        page = per.page({"url": "https://example.org/", "title": "x", "text": "hello"}, mode="full")
+        act = ActionSpec(action_id="act_t1", operation="browser.click", arguments={})
+        res = ActionResult(action_id=act.action_id, status="ok")
+        asyncio.run(br._auto_shot(sess, tab, act, res, page))
+        shots = [o for o in res.observations if o.kind == "image"]
+        assert len(shots) == 1 and shots[0].data["auto"] is True and shots[0].data["page_obs_id"] == page.obs_id
+        path = shots[0].refs["image"]
+        assert path.startswith(str(run / "artifacts" / "screenshots")) and oct(os.stat(path).st_mode & 0o777) == "0o640"
+        asyncio.run(br._auto_shot(sess, tab, act, res, page))           # same page state: not captured again
+        assert len([o for o in res.observations if o.kind == "image"]) == 1 and br.auto_shots["unchanged"] == 1
+    finally:
+        br.close()

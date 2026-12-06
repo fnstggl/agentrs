@@ -78,7 +78,15 @@ GPUs (2–3) only, never on the live GPUs 0–1 or the live run directories.
   the signature; tower never woken) and cross-commit (pre-MM commit 8072851d7 vs this branch, flag off, same weights
   and inputs: tokens, core belief and architecture signature **bit-identical**). Replay items keep their image
   reference, so a vision-on learner can re-embed past screenshots from the run's artifacts.
-- **Stage 2 — decision-time sight.** Image inputs on the proposer `generate` path.
-- **Stage 3 — training + benchmark vs text-only (GPUs 2–3).** A *general* micro-benchmark (does seeing the page
+- **Stage 2 — decision-time sight (landed).** `backbone.vision_decide` (needs `vision`; default off). The proposer's
+  branched generator (`generate_think_act(images=...)`) places the current screenshot in the prompt's last user turn
+  as Ornith's own image tokens; the single prefill runs the full multimodal model (vision tower, merger, deepstack,
+  3-D M-RoPE) and every decode step continues at the checkpoint's rotary offset (`_vision_prefill` / `_step`), so a
+  branched sample is token-for-token the checkpoint's own multimodal generation (test: equals HF `generate`, with a
+  rotary-offset negative control). The agent feeds the newest screenshot among its recent window items
+  (`_current_sight`); the browser captures the operated page as an image observation when it changes
+  (`BrowserConfig.auto_screenshot`, set by the launcher when `vision` is on; writes to the run's shared
+  `artifacts/`). Both flags off ⇒ `images` is ignored and generation is text-identical.
+- **Stage 3 — validation + benchmark vs text-only (GPUs 2–3, in progress).** A *general* micro-benchmark (does seeing the page
   change the belief/decision on benign navigation/reading?), with the flag-off baseline as the control arm.
   Explicitly **not** a verification-bypass eval.

@@ -90,7 +90,8 @@ def build_inproc(task: TaskSpec, cfg: CamLiveConfig, run_dir: str) -> Tuple[Any,
     env = build_environment(os.path.join(run_dir, "exec"), policy, provenance=task.mode, clock=clock,
                             secrets=policy.secrets_handle() if hasattr(policy, "secrets_handle") else None,
                             compose="all" if not sec.get("executors") else "minimal", task=task,   # E-2
-                            executors=tuple(sec.get("executors", ())), browser=bool(sec.get("browser", True)))
+                            executors=tuple(sec.get("executors", ())), browser=bool(sec.get("browser", True)),
+                            browser_config=_browser_config(cfg))
     source = source_from_spec(evidence_source(task), task, run_dir)
     from .verifier import authorization_cost_source
     currency = str((task.resources or {}).get("currency", "")) if isinstance(task.resources, dict) else ""
@@ -146,6 +147,14 @@ def apply_warm_start(agent: Any, run_dir: str) -> Optional[Dict[str, Any]]:
         raise RuntimeError(f"the run asks for a warm start ({spec.get('mode')}) but the agent "
                            f"{type(agent).__name__} has no init_from")
     return fn(spec["staged"], spec["mode"], allow=tuple(spec.get("allow") or ()))
+
+
+def _browser_config(cfg: CamLiveConfig) -> Any:
+    """MM: the in-process environment's browser also captures the operated page in pixels when vision is on."""
+    if not getattr(cfg.backbone, "vision", False):
+        return None
+    from ..harness.browser import BrowserConfig
+    return BrowserConfig(auto_screenshot=True)
 
 
 def run_service(run_dir: str, task: TaskSpec, cfg: CamLiveConfig, *, agent_factory: str, inproc: bool,

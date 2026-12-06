@@ -581,6 +581,8 @@ def cmd_supervise(a: argparse.Namespace) -> int:
         # the executor's own state (workspace, execution log) lives in <run_dir>/exec, the directory the launcher
         # creates for its uid; the run directory itself holds the runtime's records
         extra["exec"] += ["--run-dir", os.path.join(run_dir, "exec")]
+    if getattr(cfg.backbone, "vision", False) and "--auto-screenshot" not in extra["exec"]:
+        extra["exec"] += ["--auto-screenshot"]          # MM: the page CAM operates, also in pixels
     extra["verifier"] = extra.get("verifier", []) + ["--task", a.task] + (
         ["--source", a.verifier_source] if a.verifier_source else [])
     extra["learner"] = extra.get("learner", []) + ["--task", a.task, "--wait-for", go] + (
