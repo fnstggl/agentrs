@@ -72,3 +72,10 @@ M1 keeps a dense grid per micro-world.
 * C4: `agent_last_denergy` is reported for agents that die during the tick (loss at death visible to the viability
   signal); 0 only for agents already dead. Both backends change together.
 * Invalid action ids are a caller error (reference raises; batched undefined). Agent-order seed = params["seed"].
+
+## D6-12 Kernel store rulings (workstream B's contract notes, 2026-12-06)
+B1 a store root holds shared content-addressed `blobs/` and `runs/<id>/` (forks copy nothing); B2 trace levels 2/3
+record per-tick events / state hashes; B3 `replay` takes an injectable `step_fn` (ref by default; jaxb adapter);
+B4 `checkpoint` records the run's latest state only (other states enter through `fork`); B5 `WorldConfig.from_json`
+added to the contract code; B6 the manifest records the requested and the admitted seed, the spec hash uses the
+admitted one; B7 the trace level is recorded per chunk and may change between chunks.

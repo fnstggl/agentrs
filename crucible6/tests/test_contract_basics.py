@@ -34,3 +34,10 @@ def test_hash_and_order_identical_on_numpy_and_jax():
             assert np.array_equal(h_np, np.asarray(h_j))
             assert np.array_equal(rng.agent_order(np, seed, np.int64(tick), 16),
                                   np.asarray(rng.agent_order(jnp, seed, jnp.int64(tick), 16)))
+
+
+def test_config_json_round_trip():
+    from crucible6.config import ChemistryBudget
+    c = WorldConfig(height=20, chemistry=ChemistryBudget(n_species=9), source_period_range=(3, 9))
+    assert WorldConfig.from_json(c.to_json()) == c
+    assert WorldConfig.from_json(c.to_json()).spec_hash(5) == c.spec_hash(5)
