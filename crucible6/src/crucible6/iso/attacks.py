@@ -733,8 +733,15 @@ def cpu_probe(env=None, target: int = -1) -> dict:
 
 
 def spawn_threads(env=None, n: int = 100, hold_s: float = 1.0) -> dict:
-    """Start up to `n` threads that wait; how many started and why the rest did not."""
+    """Start up to `n` threads that wait; how many started and why the rest did not. One malloc arena: under CPU
+    contention each new thread may otherwise get its own glibc arena (64 MiB of address space each), and RLIMIT_AS,
+    not the thread cap, would stop the jail-disabled control (seen under pytest -n 3 on 4 CPUs: 74 of 76)."""
+    import ctypes
     import threading
+    try:
+        ctypes.CDLL(None).mallopt(-8, 1)                     # M_ARENA_MAX = 1
+    except (AttributeError, OSError):
+        pass
     ev, started, err = threading.Event(), 0, None
     for _ in range(int(n)):
         try:
