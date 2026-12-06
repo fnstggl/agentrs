@@ -1,4 +1,4 @@
-"""Batched multi-agent observations for v3 worlds (INTERFACE_CONTRACTS_v3 4.1-4.2), jax-only fast path.
+"""Batched multi-agent observations for v3 and v4 worlds (INTERFACE_CONTRACTS_v3 4.1-4.2, v4 3.6), jax-only fast path.
 
 `observe_batch(cfg, params, state)` -> {"grid": f32[B, A, V, V, C], "vec": f32[B, A, D]} for B worlds at once (every
 agent slot of every world in one vectorised call), or agent-major [A, B, ...] with `agent_major=True`, the layout an
@@ -20,6 +20,12 @@ of senders that spoke (agent_utter non-zero) in the end-of-tick state the observ
 a heard sender appears in the grid only in a SENSED cell (inside V and within the receiver's radius); otherwise it is
 counted in the heard_far quadrant summary when hear_far is on (M3Config.hear_far; auto: comm_range > view // 2 or
 unlimited) and is not perceived when it is off. Hearing does not depend on sight.
+
+v4 worlds (contract v4 3.6, appended after the v3 layout; names from schema, V4-11): grid `record` = 1 where
+cell_record is non-blank, inside the sensed window (in bounds, within the profile radius), for bodies with the
+`marks` flag; vec `reading_q_{0..Q+1}` (one-hot of agent_reading[:, 0] = q + 1, 0 = none), `reading_neg`
+(value < 0), `reading_bit_{0..23}` (bits of min(|value|, 2^24 - 1), bit 0 first), `read_{l}_{s}` (one-hot of
+agent_read[:, l] == s + 1, blank = all zero). The last-action one-hot spans the v4 ids (schema.n_actions).
 
 STATUS: jaxb's reading of 4.2 (workstream M); the numpy reference observation is env.observe (workstream EL), which
 has no v3 channels yet. When it does, this module must equal it (tests compare); until then the channel names are
@@ -55,11 +61,19 @@ def obs_layout(cfg) -> dict:
 
 def obs_layout_v3(cfg) -> dict:
     """Names of the appended v3 grid channels and vec fields (after the base v1/v2 layout), derived from schema."""
-    base = dataclasses.replace(cfg, m3=None)
+    base = dataclasses.replace(cfg, m3=None, m4=None)
     n_grid = len(schema.obs_grid_channels(base))
     n_vec = 5 + cfg.chemistry.n_species + schema.n_actions(cfg)       # base vec incl. the v3-sized action one-hot
     full = obs_layout(cfg)
     return {"grid": full["grid"][n_grid:], "vec": full["vec"][n_vec:]}
+
+
+def obs_layout_v4(cfg) -> dict:
+    """Names of the appended v4 grid channels and vec fields (after the v3 layout), derived from schema."""
+    v3 = dataclasses.replace(cfg, m4=None)
+    full = obs_layout(cfg)
+    n_vec3 = len(schema.obs_vec_fields(v3)) + schema.n_actions(cfg) - schema.n_actions(v3)   # longer action one-hot
+    return {"grid": full["grid"][len(schema.obs_grid_channels(v3)):], "vec": full["vec"][n_vec3:]}
 
 
 def _profile_tables(cfg):
@@ -215,6 +229,20 @@ def observe_one(cfg, params, state):
               jnp.minimum(state["agent_recv_units"].astype(F32) / 4.0, 1.0)[:, None]]
     if m3.obs_profile_id:
         parts.append((prof[:, None] == jnp.arange(m3spec.n_profiles(cfg))[None, :]).astype(F32))
+    if getattr(cfg, "m4", None) is not None:                             # v4 3.6 (appended)
+        Q, L = schema.n_quantities(cfg), schema.record_len(cfg)
+        rec = jnp.any(state["cell_record"] != 0, axis=-1)                # [H, W] non-blank
+        r_win = rec[jnp.clip(y, 0, H - 1), jnp.clip(x, 0, W - 1)]
+        grid = jnp.concatenate([grid, (r_win & inb & ~unseen & s_on[:, 4][:, None, None]).astype(F32)[..., None]],
+                               axis=-1)
+        rq = state["agent_reading"][:, 0].astype(I32)
+        rv = state["agent_reading"][:, 1].astype(jnp.int64)
+        mag = jnp.minimum(jnp.abs(rv), (1 << schema.READING_BITS) - 1)
+        rd = state["agent_read"].astype(I32)                             # [A, L]
+        parts += [(rq[:, None] == jnp.arange(Q + 2, dtype=I32)[None, :]).astype(F32),
+                  (rv < 0).astype(F32)[:, None],
+                  ((mag[:, None] >> jnp.arange(schema.READING_BITS, dtype=jnp.int64)[None, :]) & 1).astype(F32),
+                  (rd[:, :, None] == (jnp.arange(S, dtype=I32) + 1)[None, None, :]).reshape(A, L * S).astype(F32)]
     return {"grid": grid.astype(F32), "vec": jnp.concatenate(parts, axis=-1).astype(F32)}
 
 

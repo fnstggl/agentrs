@@ -1,0 +1,206 @@
+{
+ "schema": "crucible6.bench.jaxb_observe/1",
+ "measured_utc": "2026-12-06T19:06:21+00:00",
+ "code_commit": "38039b6afdb3a43510ebcabd2fb28f51a940185c",
+ "git_dirty": true,
+ "jax": "0.12.1",
+ "python": "3.12.16",
+ "cpus": [
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103
+ ],
+ "loadavg": [
+  "75.08",
+  "74.40",
+  "71.85"
+ ],
+ "workload": "(version, n_agents): B = 64 worlds of 32x32 from crucible6.gen (v3: v2 base + default M3Config; v4: the\nsame plus default M4Config), every agent alive, after `--warm-ticks` ticks of uniformly random actions (v4: records,\nreadings and reads appear), then `observe_batch(cfg, params, state, agent_major=True)` timed: compile separately,\nsteady state = best of `--reps` calls (one XLA device). agent observations/s = B * A / time.",
+ "rows": [
+  {
+   "version": "v3",
+   "n_agents": 4,
+   "B": 64,
+   "grid_shape": [
+    4,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    4,
+    64,
+    69
+   ],
+   "first_call_s": 2.023,
+   "us_per_call_best": 2835.6,
+   "us_per_world": 44.31,
+   "agent_observations_per_s": 90281.7,
+   "us_per_call_all": [
+    3262.7,
+    2936.1,
+    2870.1,
+    2911.3,
+    2970.1,
+    2835.6,
+    3009.7
+   ]
+  },
+  {
+   "version": "v4",
+   "n_agents": 4,
+   "B": 64,
+   "grid_shape": [
+    4,
+    64,
+    7,
+    7,
+    36
+   ],
+   "vec_shape": [
+    4,
+    64,
+    183
+   ],
+   "first_call_s": 1.509,
+   "us_per_call_best": 2840.1,
+   "us_per_world": 44.38,
+   "agent_observations_per_s": 90137.3,
+   "us_per_call_all": [
+    3867.0,
+    3129.0,
+    3102.0,
+    3057.3,
+    3290.1,
+    3171.7,
+    2840.1
+   ]
+  },
+  {
+   "version": "v3",
+   "n_agents": 16,
+   "B": 64,
+   "grid_shape": [
+    16,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    16,
+    64,
+    69
+   ],
+   "first_call_s": 1.713,
+   "us_per_call_best": 6171.2,
+   "us_per_world": 96.43,
+   "agent_observations_per_s": 165931.7,
+   "us_per_call_all": [
+    6636.8,
+    7048.4,
+    6171.2,
+    6539.1,
+    6876.3,
+    6359.0,
+    6394.0
+   ]
+  },
+  {
+   "version": "v4",
+   "n_agents": 16,
+   "B": 64,
+   "grid_shape": [
+    16,
+    64,
+    7,
+    7,
+    36
+   ],
+   "vec_shape": [
+    16,
+    64,
+    183
+   ],
+   "first_call_s": 1.411,
+   "us_per_call_best": 7203.5,
+   "us_per_world": 112.56,
+   "agent_observations_per_s": 142152.6,
+   "us_per_call_all": [
+    9488.2,
+    7336.1,
+    7444.7,
+    7756.1,
+    8125.0,
+    7865.1,
+    7203.5
+   ]
+  },
+  {
+   "version": "v3",
+   "n_agents": 64,
+   "B": 64,
+   "grid_shape": [
+    64,
+    64,
+    7,
+    7,
+    35
+   ],
+   "vec_shape": [
+    64,
+    64,
+    69
+   ],
+   "first_call_s": 1.411,
+   "us_per_call_best": 28916.1,
+   "us_per_world": 451.81,
+   "agent_observations_per_s": 141651.3,
+   "us_per_call_all": [
+    35840.0,
+    34519.1,
+    32261.6,
+    30163.4,
+    29968.5,
+    29611.5,
+    28916.1
+   ]
+  },
+  {
+   "version": "v4",
+   "n_agents": 64,
+   "B": 64,
+   "grid_shape": [
+    64,
+    64,
+    7,
+    7,
+    36
+   ],
+   "vec_shape": [
+    64,
+    64,
+    183
+   ],
+   "first_call_s": 1.478,
+   "us_per_call_best": 31086.5,
+   "us_per_world": 485.73,
+   "agent_observations_per_s": 131761.5,
+   "us_per_call_all": [
+    32407.3,
+    36106.0,
+    31370.2,
+    33765.3,
+    31086.5,
+    32862.3,
+    31989.2
+   ]
+  }
+ ]
+}

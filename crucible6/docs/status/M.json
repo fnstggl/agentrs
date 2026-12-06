@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "M",
  "scope": "batched JAX backend (crucible6.jaxb), bit-equivalence suite vs ref, throughput benchmark",
- "branch": "c6/m",
- "updated": "2026-12-06 (M3 contract v3 backend)",
- "code_commit": "see git log (L15 integration after 8701b84db)",
- "contract_version": "v1.1 + v2 (D6-16, rulings L1-L15) via CD's staged gen.schema2 (merged c6/cd); L15 amendment v2.1 (D2, c6/d2 6c559fd9f) read, evaluator not yet available",
+ "branch": "c6/m4 (earlier milestones: c6/m)",
+ "updated": "2026-12-06 (M4 contract v4 backend)",
+ "code_commit": "0a66e01ec (jaxb v4 code; merged with feat at 38039b6af)",
+ "contract_version": "v1.1 + v2 (L1-L15, v2.1 laws) + v3 (M1-M15) + v4 (D6-31/D6-35, rulings N1-N15; schema4 patch ef76a632e) via jaxb/m2spec.py, m3spec.py, m4spec.py",
  "implemented": {
   "jaxb.step(cfg, params, state, actions) -> (state, events)": "INTERFACE_CONTRACTS v1.1 3.1/3.2; jit with cfg static (WorldConfig is a frozen, hashable dataclass); pure",
   "jaxb.batch_step": "vmap over a leading world axis of params, state and actions (params may differ per world); chunk='auto' (default) runs sequential cache-sized world groups via lax.map, chunk=None vmaps all at once; results identical (tested)",
@@ -334,6 +334,29 @@
    "section": "3.10 events / L11",
    "issue": "jaxb emits vm_steps / vm_status as zeros and rejects m2.vm worlds (VM is reference-only in M2)",
    "status": "noted"
+  },
+  {
+   "id": "M-V4-1",
+   "severity": "medium",
+   "section": "v4 3.1 / 3.5 (speech FIFO) / section 2",
+   "issue": "A speech bandwidth above record_len (B_s > L_rec, e.g. M3Config(bandwidth=4) with M4Config(record_len=3)) leaves the FIFO no frame (L_rec // B_s = 0). No config check rejects it; ref.step4.V4Layer.speech_fifo then raises a numpy broadcast ValueError inside the step (verified), so the semantics are undefined.",
+   "reading_taken": "jaxb refuses the configuration up front (ValueError mentioning M-V4-1) instead of choosing semantics.",
+   "proposed_diff_for_lead": "schema.check_v4_config: `if m4.records and int(m4.record_len) < speech_bandwidth(cfg): raise ValueError(\"record_len must be >= the speech bandwidth B_s (contract v4 3.1: at least one frame)\")` (or a contract sentence fixing L_rec // B_s = 0 as an always-blank FIFO)",
+   "status": "OPEN (lead)"
+  },
+  {
+   "id": "M-V4-2",
+   "severity": "info",
+   "section": "v4 3.6 (observation; EL implements the numpy reference)",
+   "issue": "readings jaxb took where 3.6 is terse, to be confirmed or contradicted by the C9-style comparison with EL's observe v4: (a) reading_q_{j} = [agent_reading[i, 0] == j] for j in 0..Q+1 (column 0 = no reading; Q + 1 = a VERIFY verdict, never set without the bridge); (b) reading_neg = [value < 0]; (c) reading_bit_b = bit b (b = 0 least significant) of min(|value|, 2^24 - 1); (d) read_{l}_{s} = [agent_read[i, l] == s + 1] (blank = all zero, like own_utter / msg); (e) record = non-blank AND in bounds AND Chebyshev distance <= the profile radius AND profile.marks (the same gating as the mark channels); (f) the last-action one-hot spans the v4 ids (schema.obs_vec_fields).",
+   "status": "OPEN (EL / C9 comparison)"
+  },
+  {
+   "id": "M-V4-3",
+   "severity": "info",
+   "section": "v4 3.10 OPEN Q3 (record dtype)",
+   "issue": "measured input for Q3: records are 57-58% of a v4 world's state bytes at 32x32 (64 KiB of 112-126 KiB); see m4.throughput for the step cost of carrying them (ratios v4v3ids/v3).",
+   "status": "info for the lead"
   }
  ],
  "known_limitations": [
@@ -1102,5 +1125,552 @@
    "line of sight with unlimited range costs O(A^2 max(H, W)) gathers (observe 875 us/world at 64 agents vs 436 at range 3)",
    "observe_v3 must be re-checked against env.observe once EL adds the v3 channels"
   ]
+ },
+ "m4": {
+  "contract": "INTERFACE_CONTRACTS_v4 sections 0, 2, 3.1-3.6, 3.9, 3.10, 9 with rulings N1-N3, N10, N15 (CD readings V4-3..V4-7 adopted); names from config.py / schema.py (schema4 patch ef76a632e) via jaxb/m4spec.py; reference = ref.step4.step_v4 (CD, merged 295bb8c35)",
+  "implemented": {
+   "dispatch": "v4 worlds (cfg.m4) run core_v2._step_internal_v2 with static m4 gates; v1 / v2 / v3 trace their old programs: jaxpr and StableHLO hashes of one step are IDENTICAL before (feat 416703f1b) and after M4 for v1, v2, v3 parallel + pooled PUSH, v3 emit + sequential PUSH + respawn (bench/jaxb_program_hashes.py, jax 0.12.1)",
+   "measure": "MEASURE(q) for q < Q = K + 4 (heat, matter_k, excite, deg, mass) on the in-bounds front cell (ROCK included, V4-4) at the agent turn in the action scan (sees earlier agents' effects); needs M4Config.instruments and the body flag SensorProfile.instruments; [OPT] measure_noise n: + u - n with u = rng.uniform_int(seed, tick, STREAM_ENV, 2^30 + slot, 2n + 1) (V4-5); agent_reading reset to (0, 0) every tick",
+   "speech_fifo": "after the action scan and pooled PUSH 2b (signals), before deaths / respawn: every agent alive at that point appends the frame it actually sent (parallel: agent_utter as charged; emit: its signal symbol), oldest first from position 0, L_rec // B_s frames, the rest 0; dead agents zeroed; not updated with records off (V4-6)",
+   "inscribe_read_verify": "INSCRIBE writes the start-of-tick buffer onto a non-ROCK matter front cell, cost inscribe_cost + inscribe_cost x non-blank symbols (per-symbol part unaffordable -> fails, base kept; blank buffer erases, ok 1) (V4-7); READ needs the marks flag and a non-blank record; VERIFY charged verify_step_cost and fails (N10, V4-3); events measure_q / inscribed / read_ok / verify_status / verify_steps (last two always 0)",
+   "records": "cell_record held as L_rec planes [L, H, W] padded like every grid plane; moved with their matter in BOTH PUSH paths (v2 sequential PUSH window in the action scan, v3 pooled PUSH while-loop window); cleared by 5.7 integrity on emptied cells",
+   "refused": "formal_bridge = True (NotImplementedError, contract 3.10 / N10, as the VM under L11); B_s > L_rec with records on (ValueError, M-V4-1)",
+   "observe_v4": "observe_v3.observe_one appends contract 3.6 for v4 worlds: grid record (non-blank, in bounds, within the profile radius, marks bodies), vec reading_q_{0..Q+1}, reading_neg, reading_bit_{0..23}, read_{l}_{s}; layout = schema.obs_grid_channels / obs_vec_fields (V4-11); the last-action one-hot spans the v4 ids. EL's numpy observe v4 does not exist yet: tested against a direct numpy transcription of 3.6 and the v3 part against the v3 observation; readings listed in M-V4-2 for the C9-style comparison"
+  },
+  "equivalence": {
+   "main": "tests/test_jaxb_v4.py::test_jaxb_v4_equals_ref_20_worlds_300_ticks: jaxb.batch_step == ref.step (step_v4) on EVERY state field (v1-v4, dtype and shape) and EVERY event, every tick, 20 v4 worlds (10 crucible6.gen v4 worlds, every other one crowded, + 10 v4 stress worlds) x 300 ticks of random actions with MEASURE(q) for every q, INSCRIBE, READ, VERIFY, joint PUSH / INSCRIBE / READ ticks, utterances (parallel channel, pooled PUSH); coverage asserted for every listed case",
+   "coverage_main": {
+    "measure_fail": 63,
+    "inscribe_symbols": 351,
+    "inscribe_fail": 800,
+    "inscribe_fail_symbols": 45,
+    "read_ok": 244,
+    "read_fail": 704,
+    "verify": 97,
+    "records_moved_by_push": 49,
+    "records_cleared_by_integrity": 15,
+    "speech_nonblank": 11993,
+    "born": 0,
+    "worlds_x_ticks": "20 x 300",
+    "measure_ok_all_q": [
+     115,
+     119,
+     121,
+     118,
+     127,
+     118,
+     102,
+     135,
+     123,
+     125
+    ]
+   },
+   "variants": "test_jaxb_v4_variants_equal_ref (6 worlds x 150 ticks each): emit channel + measure_noise 3 + record_len 12 + three bodies (instruments off, marks off radius 2) + respawn; sequential v2 PUSH (push_pool False) + bandwidth 3 (5 frames, last position 0) + inscribe_cost 2; records off; instruments off",
+   "coverage_variants": {
+    "emit": {
+     "measure_fail": 204,
+     "inscribe_symbols": 65,
+     "inscribe_fail": 541,
+     "inscribe_fail_symbols": 2,
+     "read_ok": 48,
+     "read_fail": 526,
+     "verify": 47,
+     "records_moved_by_push": 16,
+     "records_cleared_by_integrity": 3,
+     "speech_nonblank": 3856,
+     "born": 34,
+     "worlds_x_ticks": "6 x 150",
+     "measure_ok_all_q": [
+      46,
+      48,
+      53,
+      56,
+      58,
+      47,
+      62,
+      48,
+      56,
+      45
+     ]
+    },
+    "single": {
+     "measure_fail": 21,
+     "inscribe_symbols": 95,
+     "inscribe_fail": 247,
+     "inscribe_fail_symbols": 21,
+     "read_ok": 59,
+     "read_fail": 147,
+     "verify": 19,
+     "records_moved_by_push": 20,
+     "records_cleared_by_integrity": 2,
+     "speech_nonblank": 3172,
+     "born": 0,
+     "worlds_x_ticks": "6 x 150",
+     "measure_ok_all_q": [
+      32,
+      37,
+      31,
+      24,
+      27,
+      33,
+      33,
+      28,
+      33,
+      25
+     ]
+    },
+    "records_off": {
+     "measure_fail": 35,
+     "inscribe_symbols": 0,
+     "inscribe_fail": 394,
+     "inscribe_fail_symbols": 5,
+     "read_ok": 0,
+     "read_fail": 355,
+     "verify": 25,
+     "records_moved_by_push": 16,
+     "records_cleared_by_integrity": 4,
+     "speech_nonblank": 3150,
+     "born": 0,
+     "worlds_x_ticks": "6 x 150",
+     "measure_ok_all_q": [
+      26,
+      31,
+      27,
+      29,
+      47,
+      33,
+      47,
+      36,
+      40,
+      42
+     ]
+    },
+    "instruments_off": {
+     "measure_fail": 381,
+     "inscribe_symbols": 82,
+     "inscribe_fail": 293,
+     "inscribe_fail_symbols": 12,
+     "read_ok": 86,
+     "read_fail": 248,
+     "verify": 25,
+     "records_moved_by_push": 18,
+     "records_cleared_by_integrity": 4,
+     "speech_nonblank": 3723,
+     "born": 0,
+     "worlds_x_ticks": "6 x 150",
+     "measure_ok_all_q": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "slow": "-m slow: 3 configs (parallel pooled, emit noise, single push) x 24 worlds x 300 ticks: 3 passed (175 s) on 0a66e01ec",
+   "reduction": "test_v4_reduction_to_v3: M4Config.all_off() == the v3 world (jaxb, itself == ref v3) bit for bit on every v3 state field and every v3 event under v3 actions for 60 ticks (parallel + pooled, emit + sequential), v4 fields constant; with M4Config() on, v3 actions leave every v3 field / event equal; test_v4_actions_in_v4_off_world_are_charged_and_fail (== ref)",
+   "batched": "test_v4_batched_equals_single_and_rollout: batch_step == step per world and batch_rollout == the stepped batch (parallel and emit configs)",
+   "noise": "test_measure_noise_matches_the_declared_stream: NOISE_INDEX == ref.step4.NOISE_INDEX; noisy readings within +-n of exact and not all equal (and == ref in the emit-noise variant)"
+  },
+  "throughput": {
+   "file": "bench/results/jaxb_20261206_run9_v3_v4_final.json (--interleave-configs: every (config, B) compiled first, timed calls interleaved over all of them, best of 5)",
+   "code_commit": "0a66e01ecf669cc5988c058480c64acf90b19391",
+   "git_dirty": false,
+   "loadavg_at_start": [
+    "72.26",
+    "67.43",
+    "65.29"
+   ],
+   "cpus": "96-103 (d1_c8 = 1 XLA device; d8_c8 = 8 host devices, shard_map over worlds)",
+   "workload": "32x32 crucible6.gen worlds, every agent alive (energy 1e6, cap 2^30), uniform random valid actions, default M3Config (parallel B = 2, pooled PUSH) and M4Config; v4 = all ids (13 of 56 are v4 ids at K = 6); v4v3ids = the same v4 worlds driven by uniform actions over the v3 ids only (the v3 action mix, e.g. the same PUSH rate); v3seq / v4seq = push_pool False (sequential v2 PUSH, as the M4 families)",
+   "env_ticks_per_s": {
+    "v3_32x32_a4": {
+     "d1_c8 B=16": 4251,
+     "d1_c8 B=128": 4085,
+     "d8_c8 B=16": 21526,
+     "d8_c8 B=128": 15800
+    },
+    "v4_32x32_a4": {
+     "d1_c8 B=16": 3716,
+     "d1_c8 B=128": 3631,
+     "d8_c8 B=16": 19396,
+     "d8_c8 B=128": 13920
+    },
+    "v4v3ids_32x32_a4": {
+     "d1_c8 B=16": 3562,
+     "d1_c8 B=128": 3460,
+     "d8_c8 B=16": 19612,
+     "d8_c8 B=128": 13644
+    },
+    "v3seq_32x32_a4": {
+     "d1_c8 B=16": 2267,
+     "d1_c8 B=128": 1911,
+     "d8_c8 B=16": 14118,
+     "d8_c8 B=128": 11497
+    },
+    "v4seq_32x32_a4": {
+     "d1_c8 B=16": 1975,
+     "d1_c8 B=128": 1745,
+     "d8_c8 B=16": 12811,
+     "d8_c8 B=128": 9804
+    },
+    "v3_32x32_a16": {
+     "d1_c8 B=16": 3142,
+     "d1_c8 B=128": 2853,
+     "d8_c8 B=16": 19133,
+     "d8_c8 B=128": 14336
+    },
+    "v4_32x32_a16": {
+     "d1_c8 B=16": 2856,
+     "d1_c8 B=128": 2323,
+     "d8_c8 B=16": 17410,
+     "d8_c8 B=128": 12046
+    },
+    "v4v3ids_32x32_a16": {
+     "d1_c8 B=16": 2595,
+     "d1_c8 B=128": 2390,
+     "d8_c8 B=16": 17100,
+     "d8_c8 B=128": 11935
+    },
+    "v3seq_32x32_a16": {
+     "d1_c8 B=16": 839,
+     "d1_c8 B=128": 698,
+     "d8_c8 B=16": 6777,
+     "d8_c8 B=128": 5451
+    },
+    "v4seq_32x32_a16": {
+     "d1_c8 B=16": 749,
+     "d1_c8 B=128": 552,
+     "d8_c8 B=16": 5986,
+     "d8_c8 B=128": 4417
+    },
+    "v3_32x32_a64": {
+     "d1_c8 B=16": 1894,
+     "d1_c8 B=128": 1427,
+     "d8_c8 B=16": 12808,
+     "d8_c8 B=128": 9192
+    },
+    "v4_32x32_a64": {
+     "d1_c8 B=16": 1744,
+     "d1_c8 B=128": 1316,
+     "d8_c8 B=16": 11396,
+     "d8_c8 B=128": 8260
+    },
+    "v4v3ids_32x32_a64": {
+     "d1_c8 B=16": 1616,
+     "d1_c8 B=128": 1210,
+     "d8_c8 B=16": 10985,
+     "d8_c8 B=128": 7625
+    },
+    "v3seq_32x32_a64": {
+     "d1_c8 B=16": 251,
+     "d1_c8 B=128": 204,
+     "d8_c8 B=16": 2192,
+     "d8_c8 B=128": 1658
+    },
+    "v4seq_32x32_a64": {
+     "d1_c8 B=16": 228,
+     "d1_c8 B=128": 186,
+     "d8_c8 B=16": 1905,
+     "d8_c8 B=128": 1458
+    }
+   },
+   "ratios": {
+    "a4": {
+     "d1_c8 B=16": {
+      "v4/v3": 0.87,
+      "v4v3ids/v3": 0.84,
+      "v4seq/v3seq": 0.87
+     },
+     "d1_c8 B=128": {
+      "v4/v3": 0.89,
+      "v4v3ids/v3": 0.85,
+      "v4seq/v3seq": 0.91
+     },
+     "d8_c8 B=16": {
+      "v4/v3": 0.9,
+      "v4v3ids/v3": 0.91,
+      "v4seq/v3seq": 0.91
+     },
+     "d8_c8 B=128": {
+      "v4/v3": 0.88,
+      "v4v3ids/v3": 0.86,
+      "v4seq/v3seq": 0.85
+     }
+    },
+    "a16": {
+     "d1_c8 B=16": {
+      "v4/v3": 0.91,
+      "v4v3ids/v3": 0.83,
+      "v4seq/v3seq": 0.89
+     },
+     "d1_c8 B=128": {
+      "v4/v3": 0.81,
+      "v4v3ids/v3": 0.84,
+      "v4seq/v3seq": 0.79
+     },
+     "d8_c8 B=16": {
+      "v4/v3": 0.91,
+      "v4v3ids/v3": 0.89,
+      "v4seq/v3seq": 0.88
+     },
+     "d8_c8 B=128": {
+      "v4/v3": 0.84,
+      "v4v3ids/v3": 0.83,
+      "v4seq/v3seq": 0.81
+     }
+    },
+    "a64": {
+     "d1_c8 B=16": {
+      "v4/v3": 0.92,
+      "v4v3ids/v3": 0.85,
+      "v4seq/v3seq": 0.91
+     },
+     "d1_c8 B=128": {
+      "v4/v3": 0.92,
+      "v4v3ids/v3": 0.85,
+      "v4seq/v3seq": 0.91
+     },
+     "d8_c8 B=16": {
+      "v4/v3": 0.89,
+      "v4v3ids/v3": 0.86,
+      "v4seq/v3seq": 0.87
+     },
+     "d8_c8 B=128": {
+      "v4/v3": 0.9,
+      "v4v3ids/v3": 0.83,
+      "v4seq/v3seq": 0.88
+     }
+    }
+   },
+   "ref_one_core_env_ticks_per_s": {
+    "v3_32x32_a4": 256.6,
+    "v4_32x32_a4": 247.5,
+    "v4v3ids_32x32_a4": 254.0,
+    "v3seq_32x32_a4": 276.5,
+    "v4seq_32x32_a4": 256.1,
+    "v3_32x32_a16": 173.9,
+    "v4_32x32_a16": 160.0,
+    "v4v3ids_32x32_a16": 160.1,
+    "v3seq_32x32_a16": 176.6,
+    "v4seq_32x32_a16": 160.5,
+    "v3_32x32_a64": 31.2,
+    "v4_32x32_a64": 30.3,
+    "v4v3ids_32x32_a64": 30.7,
+    "v3seq_32x32_a64": 31.8,
+    "v4seq_32x32_a64": 31.5
+   },
+   "history": {
+    "run7 (defdc0e7d)": {
+     "file": "bench/results/jaxb_20261206_run7_v3_v4.json (not interleaved, best of 3)",
+     "note": "first implementation: records [L, H, W] carried through the action scan and the PUSH windows",
+     "ratios": {
+      "a4": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.76,
+        "v4v3ids/v3": 0.6
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.55,
+        "v4v3ids/v3": 0.61
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.57,
+        "v4v3ids/v3": 0.53
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.72,
+        "v4v3ids/v3": 0.68
+       }
+      },
+      "a16": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.56,
+        "v4v3ids/v3": 0.49
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.51,
+        "v4v3ids/v3": 0.66
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.7,
+        "v4v3ids/v3": 0.7
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.71,
+        "v4v3ids/v3": 0.57
+       }
+      },
+      "a64": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.74,
+        "v4v3ids/v3": 0.57
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.43,
+        "v4v3ids/v3": 0.39
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.69,
+        "v4v3ids/v3": 0.54
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.33,
+        "v4v3ids/v3": 0.39
+       }
+      }
+     }
+    },
+    "run8 (ac59c8c42)": {
+     "file": "bench/results/jaxb_20261206_run8_v3_v4_interleaved.json",
+     "note": "records out of the scan (writer-id plane), without the read-before-update ordering",
+     "ratios": {
+      "a4": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.92,
+        "v4v3ids/v3": 0.87
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.83,
+        "v4v3ids/v3": 0.84
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.92,
+        "v4v3ids/v3": 0.91
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.83,
+        "v4v3ids/v3": 0.82
+       }
+      },
+      "a16": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.79,
+        "v4v3ids/v3": 0.75
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.68,
+        "v4v3ids/v3": 0.72
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.87,
+        "v4v3ids/v3": 0.86
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.81,
+        "v4v3ids/v3": 0.77
+       }
+      },
+      "a64": {
+       "d1_c8 B=16": {
+        "v4/v3": 0.77,
+        "v4v3ids/v3": 0.66
+       },
+       "d1_c8 B=128": {
+        "v4/v3": 0.64,
+        "v4v3ids/v3": 0.63
+       },
+       "d8_c8 B=16": {
+        "v4/v3": 0.8,
+        "v4v3ids/v3": 0.79
+       },
+       "d8_c8 B=128": {
+        "v4/v3": 0.68,
+        "v4v3ids/v3": 0.69
+       }
+      }
+     }
+    }
+   },
+   "summary": "final (run9, interleaved): v4 runs at 0.81-0.92x of v3 with pooled PUSH and 0.79-0.91x with sequential PUSH (as the M4 families) over 4 / 16 / 64 agents, B = 16 / 128, 1 device and 8 host devices; e.g. 64 agents B = 128: v3 1,427 / v4 1,316 ticks/s on 1 device, 9,192 / 8,260 on 8 devices. jaxb v4 vs ref v4 on one core: pooled 15-58x (1 device) and 56-376x (8 devices); sequential PUSH 3.4-7.7x (1 device) and 28-61x (8 devices). Earlier layouts: run8 (records out of the scan, no read ordering) 0.64-0.92x; run7 (records carried through the scan) 0.33-0.76x."
+  },
+  "observation": {
+   "file": "bench/results/jaxb_20261206_observe_v3_v4.json",
+   "rows": [
+    {
+     "version": "v3",
+     "n_agents": 4,
+     "B": 64,
+     "vec_shape": [
+      4,
+      64,
+      69
+     ],
+     "us_per_world": 44.31,
+     "agent_observations_per_s": 90281.7
+    },
+    {
+     "version": "v4",
+     "n_agents": 4,
+     "B": 64,
+     "vec_shape": [
+      4,
+      64,
+      183
+     ],
+     "us_per_world": 44.38,
+     "agent_observations_per_s": 90137.3
+    },
+    {
+     "version": "v3",
+     "n_agents": 16,
+     "B": 64,
+     "vec_shape": [
+      16,
+      64,
+      69
+     ],
+     "us_per_world": 96.43,
+     "agent_observations_per_s": 165931.7
+    },
+    {
+     "version": "v4",
+     "n_agents": 16,
+     "B": 64,
+     "vec_shape": [
+      16,
+      64,
+      183
+     ],
+     "us_per_world": 112.56,
+     "agent_observations_per_s": 142152.6
+    },
+    {
+     "version": "v3",
+     "n_agents": 64,
+     "B": 64,
+     "vec_shape": [
+      64,
+      64,
+      69
+     ],
+     "us_per_world": 451.81,
+     "agent_observations_per_s": 141651.3
+    },
+    {
+     "version": "v4",
+     "n_agents": 64,
+     "B": 64,
+     "vec_shape": [
+      64,
+      64,
+      183
+     ],
+     "us_per_world": 485.73,
+     "agent_observations_per_s": 131761.5
+    }
+   ]
+  },
+  "memory": "state per 32x32 world (schema bytes): v3 49,560 / 50,568 / 54,600 B at 4 / 16 / 64 agents, v4 115,640 / 118,280 / 128,840 B (records int32 [32, 32, 16] = 64 KiB; contract 3.10 OPEN Q3 int8 storage would make it 16 KiB)",
+  "tests": {
+   "test_jaxb_v4": "10 passed + 3 slow passed on the final code 0a66e01ec (fast run with test_jaxb_obs_v4: 14 passed, 3 skipped in 328 s; -m slow: 3 passed in 175 s; CPUs 96-103); the coverage counts above come from a separate re-run of the same comparisons (equal again)",
+   "test_jaxb_obs_v4": "4 passed: layout == schema (v4 suffix names), v4 part == numpy transcription of 3.6 on played states plus hand-set negative / clamped readings, v3 part == the v3 observation",
+   "whole_suite": "crucible6/tests/ at 9618837df (c6/m4 incl. feat a776fd03a merged): 861 passed, 26 skipped, 16 xfailed (review strict xfails, 8 of them the R2 formal-kernel regressions), 0 failed, in 660 s (-n 7, CPUs 96-103, no GPU). Earlier run at defdc0e7d: 775 passed, 26 skipped, 8 xfailed, 1 failed = test_learn_pop (C6-TEST-1, the known flaky test)"
+  }
  }
 }
