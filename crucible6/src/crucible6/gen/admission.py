@@ -13,7 +13,7 @@ from .. import rng, schema
 from ..config import WorldConfig
 from ..schema import TERRAIN_ROCK
 from .draws import PHASE_SEED_WALK, counter_base
-from .m2gen import cell_compositions, composition_props
+from .m2gen import OFFSET_PARAM, cell_compositions, composition_props, effective_activation
 from .world import generate, initial_state
 
 STABILITY_TICKS = 2000
@@ -54,8 +54,12 @@ def obtainable_species(cfg: WorldConfig, params: dict, state0: dict, steps: int 
     return have
 
 
-def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_TICKS) -> dict:
-    """Admission report {"admitted": bool, "checks": {name: bool}, "details": {...}, "reasons": [...]}."""
+def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_TICKS,
+          gate_g3: bool | None = None) -> dict:
+    """Admission report {"admitted": bool, "checks": {name: bool}, "details": {...}, "reasons": [...]}.
+
+    v2 worlds also get check G3 (proposed ruling L17): reported always, gating when ``gate_g3`` is True; the default
+    (None) gates exactly when G1 is in force (cfg.m2.ex_gating and params carry rx_act_offset, i.e. after L17)."""
     from .. import ref  # lazy: ref is downstream of gen in the dependency order
 
     checks, details, reasons = {}, {}, []
@@ -150,6 +154,12 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
         m2_checks, m2_details = admit_m2(cfg, params, have)
         checks.update(m2_checks)
         m2_details["fraction_ticks_with_firing"] = ex_ticks / max(1, int(s["tick"]))
+        if cfg.m2.excitation and cfg.m2.ex_chem:
+            g3 = g3_report(cfg, params, have, s["cell_heat"], state0["cell_terrain"])
+            m2_details["g3"] = g3
+            auto = bool(getattr(cfg.m2, "ex_gating", False)) and OFFSET_PARAM in params   # once L17 is applied
+            if gate_g3 if gate_g3 is not None else auto:
+                checks["g3_gated_reaction"] = g3["ok"]
         details["m2"] = m2_details
 
     for name, ok in checks.items():
@@ -197,6 +207,66 @@ def admit_m2(cfg, params: dict, have: np.ndarray) -> tuple[dict, dict]:
     return checks, details
 
 
+def gated_window(params: dict, r: int) -> tuple[int, int] | None:
+    """Heat window [lo, hi] in which cell reaction r runs only when the cell is excited (privileged law reading):
+    lo = max(ex_energy + 2 (an L5 firing needs ex_energy + 1 heat and leaves the rest), effective activation -
+    rx_ex_drop, -delta_e for an endothermic r); hi = effective activation - 1. None if r is not excitation-sensitive
+    or the window is empty."""
+    drop = int(params["rx_ex_drop"][r])
+    if drop <= 0:
+        return None
+    act = int(effective_activation(params)[r])
+    de = int(params["rx_delta_e"][r])
+    lo = max(int(params["ex_energy"]) + 2, act - drop, -de if de < 0 else 0)
+    hi = act - 1
+    return (lo, hi) if lo <= hi else None
+
+
+def g3_report(cfg, params: dict, have: np.ndarray, heat: np.ndarray, terrain: np.ndarray) -> dict:
+    """G3 (proposed L17): some excitation-gated reaction r (rx_ex_drop > 0) with obtainable reactants (and catalyst)
+    whose gated heat window contains the heat of >= 2 edge-adjacent non-ROCK cells of the warmed field (the end of
+    the no-agent admission run) such that no other reaction can consume r's charge there while the cell is idle:
+    an ambient consumer is any r' != r applicable to a cell holding only r's reactants and catalyst (its reactant
+    species and catalyst lie in that set) with effective activation <= max(heat of the pair) and
+    heat + delta_e(r') >= 0."""
+    heat = np.asarray(heat, dtype=np.int64)
+    ok_cell = np.asarray(terrain) != TERRAIN_ROCK
+    reac = np.asarray(params["rx_reactants"]) > 0
+    act = effective_activation(params)
+    de = np.asarray(params["rx_delta_e"], dtype=np.int64)
+    R = reac.shape[0]
+    gated, reachable, passing = [], [], []
+    for r in range(R):
+        win = gated_window(params, r)
+        if win is None:
+            continue
+        gated.append(r)
+        c = int(params["rx_catalyst"][r])
+        if not (bool(np.all(have[reac[r]])) and (c == -1 or bool(have[c]))):
+            continue
+        lo, hi = win
+        inwin = ok_cell & (heat >= lo) & (heat <= hi)
+        pair_heat = []                                     # max heat of each adjacent in-window pair
+        for a, b in ((inwin[:, :-1] & inwin[:, 1:], np.maximum(heat[:, :-1], heat[:, 1:])),
+                     (inwin[:-1, :] & inwin[1:, :], np.maximum(heat[:-1, :], heat[1:, :]))):
+            pair_heat.extend(int(h) for h in b[a])
+        if not pair_heat:
+            continue
+        reachable.append(r)
+        charge = reac[r].copy()
+        if c != -1:
+            charge[c] = True
+        consumers = [q for q in range(R) if q != r and not bool(np.any(reac[q] & ~charge)) and
+                     (int(params["rx_catalyst"][q]) == -1 or bool(charge[int(params["rx_catalyst"][q])]))]
+        for h in sorted(set(pair_heat)):
+            if not any(act[q] <= h and h + de[q] >= 0 for q in consumers):
+                passing.append(r)
+                break
+    return {"ok": bool(passing), "gated_reactions": gated, "window_reachable": reachable,
+            "no_ambient_consumer": passing,
+            "fraction_passing": (len(passing) / len(gated)) if gated else 0.0}
+
+
 def seed_walk(seed: int, i: int) -> int:
     """i-th seed tried by generate_admitted: the seed itself, then hash-derived successors."""
     seed = int(seed) & 0xFFFFFFFF
@@ -205,20 +275,24 @@ def seed_walk(seed: int, i: int) -> int:
     return int(rng.hash4(np, np.uint32(seed), np.int64(i), rng.STREAM_GEN, np.uint32(counter_base(PHASE_SEED_WALK))))
 
 
-def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: int = STABILITY_TICKS):
+def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: int = STABILITY_TICKS,
+                      gate_g3: bool | None = None, transform=None):
     """Walk seeds deterministically until a world is admitted. Returns (params, state0, report, seed_used); the
     report carries "rejections": [{"seed", "reasons"}] for every rejected seed. Raises RuntimeError if none of
-    max_tries seeds is admitted."""
+    max_tries seeds is admitted. ``transform(cfg, params) -> params`` (measurement/staging only, e.g.
+    m2gen.g1_effective_view) is applied to each generated world before admission."""
     rejections = []
     for i in range(int(max_tries)):
         s = seed_walk(seed, i)
         try:
             params = generate(cfg, s)
+            if transform is not None:
+                params = transform(cfg, params)
             state0 = initial_state(cfg, params, s)
         except ValueError as e:
             rejections.append({"seed": s, "reasons": [f"generation_error: {e}"]})
             continue
-        rep = admit(cfg, params, state0, ticks=ticks)
+        rep = admit(cfg, params, state0, ticks=ticks, gate_g3=gate_g3)
         if rep["admitted"]:
             rep["rejections"] = rejections
             rep["tries"] = i + 1

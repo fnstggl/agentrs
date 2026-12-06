@@ -18,6 +18,8 @@ Readings fixed here (docs/status/CD.json "contract_issues", v2 section):
   * L2: DETACH credits bond_energy to the agent, then caps (excess heat at the agent's cell).
   * Integrity runs in every v2 world (it is a no-op without bonds, marks or excitation); ``bond_units_broken``
     counts integrity releases only (not DETACH).
+  * G1 (proposed L17): a cell reaction's idle activation is ``rx_activation + rx_act_offset`` when params carry
+    the v2 offset param (0 otherwise); an excited cell subtracts rx_ex_drop from it.
   * Disabled layers (L12): the action is charged and fails. EXEC fails unless ``vm`` (VM: section 7, see
     ``ref.vm``).
 """
@@ -405,9 +407,10 @@ def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
     energy_in, atoms_in = phase_sunlight_sources(w, params, t, cfg.chemistry.n_atoms)   # 5.1, 5.2
     fired = phase_excitation(w, params) if m2.excitation else 0              # 5.3
     ex_drop = params["rx_ex_drop"].astype(I64)
+    act_offset = params.get("rx_act_offset")                                 # G1 / proposed L17 (absent: 0)
 
     def activation(r):                                                       # 5.4 (3.7)
-        base = int(params["rx_activation"][r])
+        base = int(params["rx_activation"][r]) + (0 if act_offset is None else int(act_offset[r]))
         if not m2.ex_chem:
             return base
         return np.where(w.excite == 1, max(0, base - int(ex_drop[r])), base)
