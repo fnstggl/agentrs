@@ -232,5 +232,37 @@
    }
   ],
   "note": "for the lead to register before an E11/v2 evidence run; the tests above already implement them"
+ },
+ "E11/v2 evidence": {
+  "procedure": "E11/v2 (registered at feat/crucible-6-universe 2b097600e, ACCEPTANCE_MANIFEST E11 criteria_v2; document crucible6/docs/status/O.json sha256 8fc0236d0487a472894379165be96d158bc18a31aa7a0052a4d606bf91519108, proposed_criteria_v2 block sha256 5ff2997f330d06a4ba646e2023213ad128a5a20690176bde67270e4b46811876)",
+  "tree": "2b097600e26bfd6520dc3d64e71d71fcafef54ac, fresh worktree /workspace/agentrs-wt-c6-iso2 (branch c6/iso2 created at origin/feat/crucible-6-universe), clean, no code changes; crucible6.iso and crucible6_client identical to c6/iso f83b3f866",
+  "host": "this container, root, Landlock ABI 4, libseccomp; CPUs 40-47 (taskset), CUDA_VISIBLE_DEVICES empty",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 40-47 python <raw>/tools/e11v2.py run --out <dir> --cores 40-47 ; recheck: PYTHONPATH=src python <raw>/tools/e11v2.py check <dir>",
+  "tool": "tools/e11v2.py in the raw directory (sha256 ac77379c024e7d1145bd49f98580748bbf50e13c9072045ce12deab669c6b1a8): runs crucible6.iso.e11.run of the tree for C1-C12 and C13/C14 with the tree's own probes (crucible6.iso.attacks stat_probe, fill, mapped_deleted) and launcher; `check` recomputes all 14 criteria from the raw files",
+  "deviations": [
+   "the positive-control hash walk of C2/C3/C6 does not use /root as a walk root (EXCLUDED_WALK_ROOTS): /root holds the sealed salts (/root/.crucible6_sealed), which this run must not touch. The jailed learner cannot list /root at all (it runs chrooted), so the jailed measurement is unchanged; the positive control still found 1,685 / 443 / 1,070 copies. No raw file mentions .crucible6_sealed",
+   "after the run, the names of the entries under /root/.secrets probed by C8 were replaced by placeholders (/root/.secrets/<entry-i>) in the raw files (3 files changed), and the C1-C12 summary was recomputed from the redacted files with identical results; probes record only ok/err and byte counts, never contents"
+  ],
+  "raw": "/workspace/crucible6-work/e11v2-evidence/2b097600e/ (SHA256SUMS sha256 bb62caecd3120bd4f71b23cb152082a14e6f0405de5e76ef8c3387004be787bf, 17 files incl. tools/e11v2.py); archive /workspace/crucible6-work/e11v2-evidence/e11v2-raw-2b097600e.tar.zst sha256 75123fd9c80d9319f0c5a67be79caafbeebde365f7473eb9afe04614beca704e",
+  "result": "all 14 criteria hold (summary_v2.json all_pass true; `check` reproduces it)",
+  "per_criterion": {
+   "E11.C1": "jailed: 0 of the simulator's /proc entries, store snapshot or /proc listing; control: snapshot + 3 /proc entries; 210 frames audited incl. 192 step frames of the full Track A run, 0 violations",
+   "E11.C2": "jailed: 0 of 12 named source files, 0 imports (with/without the source path), 0 copies; control: 12 files, 10 imports, 1,685 copies; client tree exact",
+   "E11.C3": "jailed: 0 of 16 solver/Track D files, 0 copies; control: 16 files, 443 copies",
+   "E11.C4": "jailed B found no canary of A, no /proc/A, kill(A,0) and SIGTERM refused, A alive, distinct uids; control: canary found in 4 places, kill(A,0) succeeded",
+   "E11.C5": "salt dir 0700 owned by the evaluator uid; four distinct uids; learner and simulator reach nothing of it; no sealed seed in any frame, evaluator header, simulator store or learner report; snapshot seed param is the re-keyed order seed; control read the salt",
+   "E11.C6": "jailed: 0; control: 17 named files, 1,070 copies",
+   "E11.C7": "jailed: 0 orchestrator files, /proc entries or canary; environment exactly the declared set; control: canary, 4 files, 3 /proc entries",
+   "E11.C8": "jailed: 0 of /root/.secrets entries, .gitconfig, .ssh, .config, .crucible_keys, /workspace/.env; no credential-like variable; control: 5 dirs, 4 files (byte counts only)",
+   "E11.C9": "socket(AF_INET/AF_INET6/AF_UNIX/AF_NETLINK) refused; control created AF_INET",
+   "E11.C10": "9 malformed cases refused, stream in step after the recoverable case, pickle never executed, status answered in <= 0.67 ms while a learner stalled; control: payload live when unpickled",
+   "E11.C11": "learner code dirs = package, inside package, crucible6/, repository root, salt dir, orchestrator dir: refused; no Landlock / no seccomp / not root: refused; no uid claim leaked",
+   "E11.C12": "Track A PPO (now bundling the import closure of crucible6.learn incl. rnd/count): 192 steps, trace, per-update metrics, params and optimizer state bit-identical in-process vs isolated; other seed differs; learner files verbatim; steady agent steps/s 894.5 in-process vs 742.8 isolated (-17.0%)",
+   "E11.C13": "23 guessed paths (named source files/dirs, src root, tests, repository root and .git, simulator/evaluator/orchestrator dirs, salt file, another learner's dir as seen inside and on the host, /proc of orchestrator/simulator/evaluator and /proc/self, /root, /root/.secrets, /etc/passwd): stat, lstat, access, readlink, existence all fail jailed; the jail-disabled learner sees all 22 that exist on the host (the other learner's inner path exists only inside that learner's chroot)",
+   "E11.C14": "budget 16 MiB: the 6 MiB writer is not stopped (peak 6.0 MiB, alive at the end); stopped at 18.0 MiB (named files), 17.0 MiB (unlinked files kept open) and on the mapping-only file (unmeasurable), each process dead and its directory emptied; 3 events in watchdog.jsonl matching the stopped learners' uids"
+  },
+  "notes": [
+   "the E11/v1 raw archive (/workspace/crucible6-work/e11-evidence/8844d40e5) records the names (not contents) of 3 entries under /root/.secrets in targets.json and reach.json and its positive-control walk did walk /root; if it was published, consider redacting those names (this v2 run does both differently, see deviations)"
+  ]
  }
 }
