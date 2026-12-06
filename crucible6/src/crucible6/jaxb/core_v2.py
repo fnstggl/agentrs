@@ -584,8 +584,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             o_f, w_f = origin[Fy, Fx], wid_g[Fy, Fx]                  # the front record right now is determined
             # by its content's (origin, last writer). These scalar reads must happen BEFORE this agent's in-place
             # updates of heat / excite / bond / the writer plane: tied to them here, otherwise XLA keeps the old
-            # values by copying the whole (batched) planes every agent step (measured: v4 at 0.63x of v3 -> 0.88x,
-            # 64 agents, B = 128)
+            # values by copying the whole (batched) planes every agent step (bench run8 -> run9, 64 agents, B = 128,
+            # 1 device: v4 at 0.64x -> 0.92x of v3)
             val, o_f, w_f, heat, excite, bond, wid_g = lax.optimization_barrier(
                 (val, o_f, w_f, heat, excite, bond, wid_g))
             x4 = (wid_g,) + x4[1:]

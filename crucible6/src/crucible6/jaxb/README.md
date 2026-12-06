@@ -142,9 +142,9 @@ patch, read through `m4spec.py`) on a v3-on-v2 world, bit-equal to `ref.step4.st
   tick after 2b (one gather of L_rec x H x W). 5.7 integrity then clears records on emptied cells.
 * Performance note: the per-agent scalar reads of MEASURE / READ (heat, excitation, bonds, origin, writer at the
   front) are tied to the carry planes with `lax.optimization_barrier` before the agent's own in-place updates;
-  without it XLA copied the whole batched planes every agent step to keep the old values (v4 at 0.63x of v3 instead
-  of 0.88x, 64 agents, B = 128). History: bench run7 (records carried through the scan, 0.33-0.76x of v3), run8
-  (writer-id plane), run9 (final; also sequential-PUSH worlds as the M4 families use).
+  without it XLA copied the whole batched planes every agent step to keep the old values. Bench history (v4 / v3,
+  `bench/results/jaxb_20261206_run{7,8,9}_*.json`): run7 records carried through the scan 0.33-0.76x; run8
+  writer-id plane 0.64-0.92x; run9 final 0.81-0.92x pooled PUSH, 0.79-0.91x sequential PUSH (as the M4 families).
 * Refused: `formal_bridge = True` (NotImplementedError; contract 3.10, N10) and B_s > L_rec with records on
   (ValueError; contract issue M-V4-1: the FIFO has no frame and ref raises inside the step).
 
