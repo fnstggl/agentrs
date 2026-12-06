@@ -133,8 +133,8 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
     w = 1 + (mass(C) >> (push_mass_shift + ceil_log2|G|)) (heat at its own cell) and the whole group fails if one
     member cannot. A lax.while_loop over the remaining unresolved intents (worlds with few pushes do few iterations;
     under vmap the batch maximum), each iteration on the (2P+1)^2 window around the leader's front cell.
-    Grids are padded by P; returns the updated grids/energies, last_ok/ok events, push_mass, push_group and the
-    record planes (v4 3.3 step 2b: records [L, H, W] move with their matter; an empty tuple in v3 worlds)."""
+    Grids are padded by P; returns the updated grids/energies, last_ok/ok events, push_mass, push_group and the v4
+    writer-id plane (moves with the content like origin, so records follow their matter; an empty tuple in v3)."""
     m2 = m2spec.m2_of(cfg)
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K = cfg.chemistry.n_species
@@ -165,7 +165,7 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
         Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
         if rec:
-            Wr = lax.dynamic_slice(rec[0], (z0,) + w0, (rec[0].shape[0], S_WIN, S_WIN))
+            Wr = lax.dynamic_slice(rec[0], w0, (S_WIN, S_WIN))
         be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
 
         def dilate(_, M):
@@ -208,7 +208,7 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         mark = lax.dynamic_update_slice(mark, jnp.where(ok, moved(Wk, 0), Wk), w0)
         origin = lax.dynamic_update_slice(origin, jnp.where(ok, moved(Wo, -1), Wo), w0)
         if rec:
-            rec = (lax.dynamic_update_slice(rec[0], jnp.where(ok, moved(Wr, 0), Wr), (z0,) + w0),)
+            rec = (lax.dynamic_update_slice(rec[0], jnp.where(ok, moved(Wr, 0), Wr), w0),)
         paid = G & ok
         energy = energy - jnp.where(paid, w_push, 0)
         heat = heat.at[pos[:, 0] + P, pos[:, 1] + P].add(jnp.where(paid, w_push, 0))
@@ -324,7 +324,12 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         d4 = m4spec.v3_n_actions(cfg)                                   # MEASURE(q) = d4 + q, INSCRIBE, READ, VERIFY
         Bs4 = m4spec.speech_bandwidth(cfg)
         FB4 = m4spec.speech_frames(cfg) * Bs4                           # FIFO positions in use (V4-6)
-        record = padg(s["cell_record"])
+        # records never enter the action scan or the PUSH windows: contents move as one unit (matter, bonds, marks,
+        # origin, records), so the record of a cell after 2b is the start-of-tick record of its content's origin,
+        # unless an INSCRIBE wrote that content during the scan. One int32 plane `wid` (slot + 1 of the last writer,
+        # 0 = none) rides with the content exactly like `origin`; records are rebuilt from (origin, wid) after 2b.
+        rec0 = s["cell_record"].reshape(L4, H * W)                      # internal [L, H, W] -> [L, H*W]
+        wid = padg(jnp.zeros((H, W), I32))
         speech0 = s["agent_speech"]                                     # INSCRIBE dictates the start-of-tick buffer
         prof4 = p["agent_profile"]
         instr_tab = jnp.asarray([m4spec.profile_instruments(pr) for pr in m3.profiles], bool)
@@ -455,7 +460,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             # here (identity unless this agent pushes successfully); single-cell effects below are zero for pushes.
             def push_branch(ops):
                 matter, bond, excite, mark, origin = ops[:5]
-                rec = ops[5:]                                                    # v4: (record,) moves with matter
+                rec = ops[5:]                                       # v4: (writer-id plane,) moves with content
                 w0 = (fyc.astype(I32), fxc.astype(I32))                          # window origin (padded coordinates)
                 z0 = jnp.zeros((), I32)
                 Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
@@ -466,7 +471,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
                 Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
                 if rec:
-                    Wr = lax.dynamic_slice(rec[0], (z0,) + w0, (rec[0].shape[0], S_WIN, S_WIN))
+                    Wr = lax.dynamic_slice(rec[0], w0, (S_WIN, S_WIN))
                 be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
 
                 def dilate(_, M):                                                # one bond dilation (pads of slices)
@@ -506,13 +511,13 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 mark = lax.dynamic_update_slice(mark, jnp.where(wb, moved(Wk, 0), Wk), w0)
                 origin = lax.dynamic_update_slice(origin, jnp.where(wb, moved(Wo, -1), Wo), w0)
                 if rec:
-                    rec = (lax.dynamic_update_slice(rec[0], jnp.where(wb, moved(Wr, 0), Wr), (z0,) + w0),)
+                    rec = (lax.dynamic_update_slice(rec[0], jnp.where(wb, moved(Wr, 0), Wr), w0),)
                 return (matter, bond, excite, mark, origin) + rec, ok, w_push, cmass
 
             if m4 is not None:
-                (matter, bond, excite, mark, origin, rec_p), ok_push, w_push, cmass = push_branch(
+                (matter, bond, excite, mark, origin, wid_p), ok_push, w_push, cmass = push_branch(
                     (matter, bond, excite, mark, origin, x4[0]))
-                x4 = (rec_p,) + x4[1:]
+                x4 = (wid_p,) + x4[1:]
             else:
                 (matter, bond, excite, mark, origin), ok_push, w_push, cmass = push_branch(
                     (matter, bond, excite, mark, origin))
@@ -556,7 +561,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             # start-of-tick speech buffer onto a non-ROCK matter cell (base cost + inscribe_cost per non-blank symbol,
             # the per-symbol part unaffordable -> fails, base kept); READ needs the marks flag and a non-blank record;
             # VERIFY is charged and fails (N10)
-            rec_g = x4[0]
+            wid_g = x4[0]
             is_meas = (a >= d4) & (a < d4 + Q4)
             is_ins = a == d4 + Q4
             is_read = a == d4 + Q4 + 1
@@ -573,7 +578,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
             n_sym = jnp.sum(buf > 0, dtype=I32)
             extra = n_sym * I32(m4.inscribe_cost)
             ok_ins = inb & notrock & holds_f & (e1 >= extra)
-            ok_read = inb & can_read[i] & jnp.any(rec_g[:, Fy, Fx] != 0)
+            rec_f = _record_at(rec0, speech0, origin[Fy, Fx], wid_g[Fy, Fx])   # the front record right now
+            ok_read = inb & can_read[i] & jnp.any(rec_f != 0)
             if not m4.records:
                 ok_ins = jnp.zeros((), bool)
             conds += [is_meas, is_ins, is_read, is_ver]
@@ -654,15 +660,14 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
                 d_int = d_int.at[i].set(d)
             x3 = (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int)
         if m4 is not None:
-            rec_g, reading, rd, mq, insc, rok = x4
-            rec_f = rec_g[:, Fy, Fx]                                   # after this agent's own (exclusive) PUSH
-            rec_g = rec_g.at[:, Fy, Fx].set(jnp.where(e_ins, buf, rec_f))
+            wid_g, reading, rd, mq, insc, rok = x4
+            wid_g = wid_g.at[Fy, Fx].set(jnp.where(e_ins, i + 1, wid_g[Fy, Fx]))   # INSCRIBE: this slot wrote here
             reading = reading.at[i].set(jnp.where(e_meas, jnp.stack([qv + 1, val.astype(I32)]), reading[i]))
             rd = rd.at[i].set(jnp.where(e_read, rec_f, rd[i]))
             mq = mq.at[i].set(jnp.where(e_meas, qv, mq[i]))
             insc = insc.at[i].set(jnp.where(e_ins, n_sym, insc[i]))
             rok = rok.at[i].set(jnp.where(e_read, 1, rok[i]))
-            x4 = (rec_g, reading, rd, mq, insc, rok)
+            x4 = (wid_g, reading, rd, mq, insc, rok)
         return (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
                 rxa, front, adir, pmass, made, x3, x4), None
 
@@ -673,8 +678,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         x3 = (jnp.zeros((A, BW), I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32),
               jnp.zeros(A, bool), jnp.zeros((A, 2), I32), jnp.zeros(A, I32))
     x4 = ()
-    if m4 is not None:                         # (record, agent_reading, agent_read, measure_q, inscribed, read_ok)
-        x4 = (record, jnp.zeros((A, 2), I32), jnp.zeros((A, L4), I32), jnp.full(A, -1, I32), jnp.zeros(A, I32),
+    if m4 is not None:                         # (writer ids, agent_reading, agent_read, measure_q, inscribed, read_ok)
+        x4 = (wid, jnp.zeros((A, 2), I32), jnp.zeros((A, L4), I32), jnp.full(A, -1, I32), jnp.zeros(A, I32),
               jnp.zeros(A, I32))
     init = (heat, matter, bond, excite, mark, origin, stim, pos, s["agent_dir"], energy, s["agent_carry"],
             jnp.zeros(A, I32), s["agent_last_action"], s["agent_last_ok"], jnp.zeros(A, I32), jnp.zeros(R, I32),
@@ -686,12 +691,13 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, push_group, rec_t) = _pooled_push(
             cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass,
             pos, alive_b, x3[5], x3[6], x3[7], P, S_WIN, record=x4[0] if m4 is not None else None)
-        if m4 is not None:                                              # v4 3.3 2b: records moved with their matter
+        if m4 is not None:                                              # v4 3.3 2b: records move with their matter
             x4 = rec_t + x4[1:]
     heat, matter, bond, excite, mark, origin, stim = (unpad(heat), unpad(matter), unpad(bond), unpad(excite),
                                                       unpad(mark), unpad(origin), unpad(stim))
     if m4 is not None:
-        record = unpad(x4[0])
+        # records after 2b: the inscription of the content's last writer, else the start-of-tick record of its origin
+        record = jnp.moveaxis(_record_at(rec0, speech0, origin, unpad(x4[0])), -1, 0)          # [L, H, W]
         # v4 3.3 step 4 / 3.5 speech FIFO (V4-6), after the signals and before deaths / respawn: every agent alive at
         # this point appends the frame it actually sent (parallel: agent_utter as charged; emit: its signal symbol),
         # oldest first from position 0; agents dead here are zeroed; with records off the FIFO is not updated
@@ -924,6 +930,16 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         events["verify_status"] = jnp.zeros(A, I32)
         events["verify_steps"] = jnp.zeros(A, I32)
     return out, events
+
+
+def _record_at(rec0, speech0, origin, wid):
+    """v4 record of contents (any shape of origin / wid): the writer's start-of-tick speech buffer if an INSCRIBE
+    wrote the content this tick (wid = slot + 1), else the start-of-tick record of the content's origin cell (0 for
+    an origin of -1: a cell vacated by PUSH). rec0 [L, H*W], speech0 [A, L] -> [..., L]."""
+    A = speech0.shape[0]
+    from_origin = jnp.where((origin >= 0)[..., None], jnp.moveaxis(rec0[:, jnp.clip(origin, 0, rec0.shape[1] - 1)],
+                                                                   0, -1), 0)
+    return jnp.where((wid > 0)[..., None], speech0[jnp.clip(wid - 1, 0, A - 1)], from_origin)
 
 
 def _law_conditions(cfg, p, heat, excite, bond, matter):
