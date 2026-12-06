@@ -4,8 +4,8 @@
  "scope": "batched JAX backend (crucible6.jaxb), bit-equivalence suite vs ref, throughput benchmark",
  "branch": "c6/m",
  "updated": "2026-12-06",
- "code_commit": "e9fb8ed0f",
- "contract_version": "v1.1 (D6-11, merged at 64942bd07); ref merged from c6/cd at cf2fd60e3 (C4 at b1951b905)",
+ "code_commit": "3d2492820",
+ "contract_version": "v1.1 (D6-11, merged at 64942bd07); ref merged from c6/cd at cf2fd60e3 (C4 at b1951b905); feat/crucible-6-universe merged at 8790e563d (kernel, env, learn; D6-12..D6-15)",
  "implemented": {
   "jaxb.step(cfg, params, state, actions) -> (state, events)": "INTERFACE_CONTRACTS v1.1 3.1/3.2; jit with cfg static (WorldConfig is a frozen, hashable dataclass); pure",
   "jaxb.batch_step": "vmap over a leading world axis of params, state and actions (params may differ per world); chunk='auto' (default) runs sequential cache-sized world groups via lax.map, chunk=None vmaps all at once; results identical (tested)",
@@ -20,13 +20,13 @@
   "bench/bench_jaxb.py": "ticks/s and agent-decisions/s vs B in {1,16,64,256,1024}, configs 32x32/4 and 64x64/16, modes 1 XLA device vs n host devices (shard_map over the world axis) on the same n pinned cores, chunk none vs auto; compile time separate from steady state; ref baseline on one core; hardware + jax versions recorded"
  },
  "tests": {
-  "at_commit": "e9fb8ed0f",
+  "at_commit": "3d2492820 (fast suite and slow variant ran on identical jaxb code at e9fb8ed0f; whole suite re-run after the universe merge at 8790e563d)",
   "command_fast": "cd <worktree> && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu OMP_NUM_THREADS=8 PYTHONPATH=crucible6/src taskset -c 28-35 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider crucible6/tests/test_jaxb_equivalence.py",
   "result_fast": "16 passed, 4 skipped (slow variants) in ~105-135 s wall depending on host load (load average 70-83 during the runs); jaxb == ref bit for bit on 20 worlds x 300 ticks",
   "command_slow": "same with -m slow",
   "result_slow": "4 passed in 294 s (24/24/24/20 worlds x 300 ticks per config, vs oracle and vs ref)",
-  "whole_crucible6_suite": "88 passed, 4 skipped in 210 s (load average ~83); includes CD's gen/ref tests and the lead's contract tests",
-  "equivalence_vs_ref": "test_jaxb_equals_ref_20_worlds_300_ticks: 20 worlds (10 crucible6.gen worlds, 5 of them with agents crowded into a compact window and a third of them at low energy, + 10 stress worlds) x 300 ticks of random valid actions, all 20 stepped as ONE mixed jaxb batch; every state field (dtype + all values, schema order) and every event compared with ref.step every tick, plus a canonical sha256 of the state (local digest; kernel.canon.state_hash used automatically once importable). Same worlds/actions as the oracle test, whose coverage assertion requires > 0 of: deaths, MOVE blocked by occupant, same-tick MOVE conflict, MOVE into rock, MOVE into solid matter, RELEASE blocked by occupant, RELEASE making a cell solid, catalysed and endothermic agent reactions, energy-cap excess, catalysed and endothermic cell reactions, source emission, unaffordable action",
+  "whole_crucible6_suite": "after merging feat/crucible-6-universe (8790e563d): 170 passed, 5 skipped in 504 s (load ~80), incl. kernel jaxb replay adapter + EL VecEnv tests; jaxb equivalence now compares kernel.canon.state_hash every tick",
+  "equivalence_vs_ref": "test_jaxb_equals_ref_20_worlds_300_ticks: 20 worlds (10 crucible6.gen worlds, 5 of them with agents crowded into a compact window and a third of them at low energy, + 10 stress worlds) x 300 ticks of random valid actions, all 20 stepped as ONE mixed jaxb batch; every state field (dtype + all values, schema order) and every event compared with ref.step every tick, plus a kernel.canon.state_hash of both states every tick (contract 3.3; a local schema-order sha256 is the fallback when the kernel is absent). Same worlds/actions as the oracle test, whose coverage assertion requires > 0 of: deaths, MOVE blocked by occupant, same-tick MOVE conflict, MOVE into rock, MOVE into solid matter, RELEASE blocked by occupant, RELEASE making a cell solid, catalysed and endothermic agent reactions, energy-cap excess, catalysed and endothermic cell reactions, source emission, unaffordable action",
   "slow_variant": "test_slow_equivalence_many_worlds: 24 worlds x 300 ticks for 32x32/4, 16x16/6 and a rich chemistry (24x20/5, NA4 K9 R24, p_cat 0.5) and 20 worlds x 300 ticks for 64x64/16, each against BOTH the oracle and ref.step (92 worlds x 300 ticks vs ref)",
   "other": "batched-vs-single (6 mixed worlds with different R/S, batch_step vs step every tick, batch_rollout vs rollout vs step loop, events too); chunked == unchunked; shared params via broadcast; layout round trip and inert padding; R = 0 / S = 0 and R_max = 0 / S_max = 0 vs ref; exact flow arithmetic vs int64 for large values; purity and schema dtypes; 3.4 invariants on jaxb trajectories (exact energy/atom balance, non-negativity, one alive agent per cell)"
  },
@@ -314,7 +314,6 @@
   "The benchmark measures the environment transition only (no env.observe, no policy inference, no learner).",
   "R_max > 32 switches the reaction loop to lax.scan: tested for equality with ref (test_scanned_reaction_loop_beyond_unroll_limit) but not benchmarked.",
   "Agents are processed sequentially (contract 3.1 conflict order), so per-tick cost grows linearly in n_agents; fine for micro worlds (<= 16 agents measured), meso-scale populations would need contract-level changes.",
-  "kernel.canon.state_hash is not yet available on this branch; the suite uses a local sha256 digest in schema order and switches to canon automatically when the kernel is importable.",
   "CPU only; no GPU measurements (GPUs reserved)."
  ],
  "reproduce": {
