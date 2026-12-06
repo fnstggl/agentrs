@@ -304,7 +304,7 @@ def neighbours(c):
 
 
 # ====================================================================== find_design v5 (designer search only)
-DESIGNER_V5 = "find_design/v5"
+DESIGNER_V5 = "find_design/v5.1"   # v5.1: inert test counts only the inert species' own units
 
 
 def law_props(params, units: dict) -> dict:
@@ -345,12 +345,15 @@ def inert_test_local(backend, state, layout: MachineLayout, units: dict) -> dict
         _bond(s, a, b, 1)
     acts = np.zeros(sp.A, np.int32)
     fired = rx = 0
+    ks = [int(k) for k in units]
     for t in range(24):
-        before = [np.array(s["cell_matter"][c]) for c in pile]
+        before = [int(s["cell_matter"][c][ks].sum()) for c in pile]
         acts[0] = sp.a_activate if t % 4 == 0 else 0
         s, _ = backend.step(s, acts)
         fired += int(sum(int(s["cell_excite"][c]) == 1 for c in pile))
-        rx += int(sum(not np.array_equal(b, s["cell_matter"][c]) for b, c in zip(before, pile)))
+        # v5.1: only changes of the INERT species' own units count (a reaction consuming or producing it); other
+        # matter entering a pile cell (e.g. a source emission) is not a reaction of the inert material
+        rx += int(sum(b != int(s["cell_matter"][c][ks].sum()) for b, c in zip(before, pile)))
     return {"fired": fired, "reactions_in_pile": rx}
 
 

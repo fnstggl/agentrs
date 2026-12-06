@@ -122,7 +122,8 @@ def run_seed(job) -> dict:
     from .evaluate import assertions_v4, criteria_v4
     from .machine import gated_activation, run_machine_scenario
     from .worlds import add_supply
-    out = {"seed": seed, "arm": arm, "designer": "find_design/v5", "procedure": "E5/v4 (frozen)"}
+    from .design import DESIGNER_V5
+    out = {"seed": seed, "arm": arm, "designer": DESIGNER_V5, "procedure": "E5/v4 (frozen)"}
     try:
         cfg, P, s, lay, info = v4_world(seed, arm)
     except RuntimeError as e:
@@ -210,7 +211,8 @@ def main(argv=None):
         for r in rows:
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
     summ = {arm: summarise([r for r in rows if r["arm"] == arm]) for arm in sorted({r["arm"] for r in rows})}
-    summ["_meta"] = {"wall_s": round(time.time() - t0, 1), "jobs": len(jobs), "designer": "find_design/v5",
+    from .design import DESIGNER_V5
+    summ["_meta"] = {"wall_s": round(time.time() - t0, 1), "jobs": len(jobs), "designer": DESIGNER_V5,
                      "procedure": "E5/v4 frozen (run_machine_scenario + assertions_v4/criteria_v4)"}
     with open(os.path.join(a.out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1, sort_keys=True)
