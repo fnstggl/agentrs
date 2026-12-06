@@ -1,9 +1,15 @@
 # Crucible 6.0 reproducibility
 
-## Environment (status: being provisioned, M0)
-* Dedicated venv: `/workspace/venvs/crucible` (never /venv/main, never CAM venvs). Activation and pinned versions:
-  `/workspace/crucible6-work/env.sh`, `/workspace/crucible6-work/requirements-crucible-venv.txt` (copied into this
-  directory as `requirements-crucible-venv.txt` once provisioning completes).
+## Environment (provisioned 2026-12-06; full record: docs/env/REPRODUCIBILITY_ENV.md)
+* Dedicated venv `/workspace/venvs/crucible` (standalone CPython 3.12.16; never /venv/main or CAM venvs):
+  `. crucible6/docs/env/env.sh` sets PATH/VIRTUAL_ENV/HF_HOME/thread caps for the current shell; pinned packages in
+  `docs/env/requirements-crucible-venv.txt` (131 packages; torch 2.14.1+cpu, jax 0.12.1 CPU, flax 0.12.12,
+  transformers 5.23.0, numpy 2.5.4). Provisioning scripts: `docs/env/provision-scripts/`.
+* Models (Crucible 5 semantic layer, not used by Crucible 6 Track A): 8 pinned HF models, hashes in
+  `docs/env/models-manifest.json`. Datasets (Crucible 5 calibration): `docs/env/datasets-report.json` - kuairand,
+  MIND-small, Criteo uplift, online_retail_ii verified; GH Archive window partial (3 of 96 h; ~9.6 GB remaining,
+  deferred for disk); the semantic benchmark data is unrecoverable (generated on the lost machine). Pseudonym keys
+  are NEW (`/root/.crucible_keys`, not in git, not persistent): pseudonym values differ from the lost originals.
 * CPU only: `CUDA_VISIBLE_DEVICES=""`, every job under `taskset -c 24-111`, thread caps (OMP/MKL/XLA) per job.
 * JAX CPU; x64 enabled inside `crucible6.jaxb` only.
 
