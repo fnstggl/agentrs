@@ -259,6 +259,34 @@ def v4_world(seed: int, arm: str, warmup: int = WARMUP):
     return cfg, params, s, lay, info
 
 
+def local_inert_test(backend, state, layout, units: dict) -> dict:
+    """DIAGNOSTIC variant of F's design.inert_test that counts only reactions INSIDE the 2x2 pile (as changes of the
+    pile cells' matter) instead of every reaction anywhere in the world; firing is counted as in F's test."""
+    from ..artifacts.trackd import design as dz
+    sp = backend.spec
+    pile = layout.pile
+    stand = (pile[0][0], pile[0][1] - 1)
+    s = dz._scratch(backend, state, layout, 0, stand, 1)
+    for c in pile:
+        s["cell_matter"][c] = dz._vec(units, sp.K)
+        s["cell_bond"][c] = 0
+        s["cell_terrain"][c] = 0
+    for a, b in ((pile[0], pile[1]), (pile[2], pile[3]), (pile[0], pile[2]), (pile[1], pile[3])):
+        dz._bond(s, a, b, 1)
+    acts = np.zeros(sp.A, np.int32)
+    fired = rx = 0
+    for t in range(24):
+        before = [np.array(s["cell_matter"][c]) for c in pile]
+        acts[0] = sp.a_activate if t % 4 == 0 else 0
+        s, ev = backend.step(s, acts)
+        fired += int(sum(int(s["cell_excite"][c]) == 1 for c in pile))
+        rx += int(sum(not np.array_equal(b, s["cell_matter"][c]) for b, c in zip(before, pile)))
+    return {"fired": fired, "reactions": rx}
+
+
+PATCH_INERT_TEST = False
+
+
 def run_v4(job) -> dict:
     """F's run_generated_v4 steps on CD's arm world: find_design(require_inert, exclude_mobile), add_supply with the
     inert field, run_machine_scenario(procedure='E5/v4'), F's assertions_v4 / criteria_v4."""
@@ -276,6 +304,10 @@ def run_v4(job) -> dict:
         return out
     out.update(info)
     be = ref_backend(cfg, P)
+    if PATCH_INERT_TEST:                                    # diagnostic only (never the E5g headline)
+        from ..artifacts.trackd import design as dz
+        dz.inert_test = local_inert_test
+        out["designer_patch"] = "inert_test counts pile-local reactions only"
     try:
         design = find_design(be, s, lay, idle_max=None, require_inert=True, max_candidates=200, exclude_mobile=True)
     except LookupError as e:
@@ -356,6 +388,8 @@ def main(argv=None):
     ap.add_argument("--arms", default="default,G1G3")
     ap.add_argument("--seeds", default="0:50")
     ap.add_argument("--jobs", default=None, help="explicit seed:arm list (comma separated) instead of --arms/--seeds")
+    ap.add_argument("--patch-inert-test", action="store_true",
+                    help="DIAGNOSTIC: F's inert_test counts only pile-local reactions (not world-wide ones)")
     ap.add_argument("--procedure", default="e5g_v1", choices=("e5g_v1", "E5v4"),
                     help="e5g_v1: the first CD sweep (run/ARMS); E5v4: F's E5/v4 procedure on CD's V4_ARMS")
     ap.add_argument("--procs", type=int, default=15)
@@ -366,6 +400,8 @@ def main(argv=None):
     if args.jobs:
         jobs = [(int(j.split(":")[0]), j.split(":")[1]) for j in args.jobs.split(",")]
     rows = []
+    global PATCH_INERT_TEST
+    PATCH_INERT_TEST = bool(args.patch_inert_test)
     fn = run_v4 if args.procedure == "E5v4" else run
     with Pool(args.procs) as pool:
         for row in pool.imap_unordered(fn, jobs):
