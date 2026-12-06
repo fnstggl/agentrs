@@ -762,7 +762,7 @@ def cpu_v4(cores) -> dict:
             time.sleep(1.0)
             with open(f"/proc/{h.pid}/status") as fh:
                 rec["threads_seen"] = int(next(ln.split()[1] for ln in fh if ln.startswith("Threads:")))
-            rec["tasks_while_threads"] = sorted({tuple(v) for v in _tasks_cpus(h.pid).values()})
+            rec["tasks_while_threads"] = [list(t) for t in sorted({tuple(v) for v in _tasks_cpus(h.pid).values()})]
             r = h.recv(60)
             rec["threads"] = r.get("value") if r.get("ok") else {"error": r.get("error")}
             h.close()
@@ -800,7 +800,7 @@ def check_c15(d: dict) -> dict:
     rl_ok = lim["RLIMIT_CPU"][0] > 0 and lim["RLIMIT_NPROC"] == [cap, cap] and lim["RLIMIT_NICE"] == [0, 0] and \
         lim["RLIMIT_RTPRIO"] == [0, 0]
     pin_ok = j["pinned_at_start"] == pinned and all(v == pinned for v in j["tasks_after_probe"].values()) and \
-        j["tasks_while_threads"] == [tuple(pinned)]
+        [list(t) for t in j["tasks_while_threads"]] == [list(pinned)]      # the raw file holds lists
     th = j["threads"]
     threads_ok = th.get("started", 10 ** 6) < th.get("requested", 0) and j["threads_seen"] <= cap
     sp, si = j["spin"], j["spin_ignore_sigxcpu"]
