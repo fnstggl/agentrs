@@ -74,8 +74,9 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     delta_ok = bool(np.array_equal(params["rx_delta_e"].astype(np.int64),
                                    params["rx_reactants"].astype(np.int64) @ mu -
                                    params["rx_products"].astype(np.int64) @ mu))
-    schema_errs = (_schema_ok(schema.param_fields(cfg, R, S), params) +
-                   _schema_ok(schema.state_fields(cfg), state0))
+    from . import schema3
+    schema_errs = (_schema_ok(schema3.param_fields(cfg, R, S), params) +
+                   _schema_ok(schema3.state_fields(cfg), state0))
     cond_errs = []
     if cfg.m2 is not None and "rx_cond" in params and not schema_errs:      # amendment v2.1 9.1: (a) validates rx_cond
         from .. import law
@@ -221,12 +222,15 @@ def _no_agent_run(cfg, params, s0, ticks, R, ref):
     s = s0
     wait = np.zeros(cfg.n_agents, dtype=np.int32)
     max_field, conserved, nonneg, first_violation = 0, True, True, None
+    from . import schema3
+    B = schema3.bandwidth(cfg)
+    silence = np.zeros((cfg.n_agents, B), np.int32) if B > 0 else None     # v3 parallel channel: all silent
     fired = np.zeros(R, dtype=np.int64)
     ex_ticks, heat_changed = 0, False
     for _ in range(int(ticks)):
         prev_heat = s["cell_heat"]
         try:
-            s, ev = ref.step(cfg, params, s, wait)
+            s, ev = ref.step(cfg, params, s, wait, utter=silence)
         except OverflowError:
             max_field = max(max_field, FIELD_LIMIT + 1)
             first_violation = int(s["tick"]) + 1

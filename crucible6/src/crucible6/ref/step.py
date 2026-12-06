@@ -402,6 +402,16 @@ def prepare(cfg: WorldConfig, params: dict, state: dict, actions, n_agents: int)
     return s, actions
 
 
+def env_v1(cfg: WorldConfig, params: dict, w: _World, t: int) -> dict:
+    """Step 5 of a v1 tick on the working state (shared by v1 and v3-over-v1 worlds)."""
+    energy_in, atoms_in = phase_sunlight_sources(w, params, t, cfg.chemistry.n_atoms)   # 5.1, 5.2
+    rx_cell_count = phase_reactions(w, params)                               # 5.3
+    phase_diffusion(w, params)                                               # 5.4
+    phase_mobile(w, params)                                                  # 5.5
+    energy_out = phase_radiation(w)                                          # 5.6
+    return {"energy_in": energy_in, "atoms_in": atoms_in, "rx_cell_count": rx_cell_count, "energy_out": energy_out}
+
+
 def step_v1(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, dict]:
     """One tick of a v1 world (INTERFACE_CONTRACTS v1.1 3.1)."""
     s, actions = prepare(cfg, params, state, actions, cfg.n_agents)
@@ -412,18 +422,22 @@ def step_v1(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict,
     phase_basal(w)                                                           # 1
     acts = phase_actions(w, params, s, actions, t, _agent_action)            # 2 (3: signals = signal_next)
     died = phase_deaths(w)                                                   # 4
-    energy_in, atoms_in = phase_sunlight_sources(w, params, t, cfg.chemistry.n_atoms)   # 5.1, 5.2
-    rx_cell_count = phase_reactions(w, params)                               # 5.3
-    phase_diffusion(w, params)                                               # 5.4
-    phase_mobile(w, params)                                                  # 5.5
-    energy_out = phase_radiation(w)                                          # 5.6
-    out = finish_v1(cfg, s, w, acts, energy_before, alive_at_start, energy_in, energy_out, atoms_in)   # 6
-    return out, v1_events(actions, acts, alive_at_start, died, rx_cell_count, energy_in, energy_out, atoms_in)
+    env = env_v1(cfg, params, w, t)                                          # 5
+    out = finish_v1(cfg, s, w, acts, energy_before, alive_at_start, env["energy_in"], env["energy_out"],
+                    env["atoms_in"])                                         # 6
+    return out, v1_events(actions, acts, alive_at_start, died, env["rx_cell_count"], env["energy_in"],
+                          env["energy_out"], env["atoms_in"])
 
 
-def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, dict]:
+def step(cfg: WorldConfig, params: dict, state: dict, actions, utter=None) -> tuple[dict, dict]:
     """One tick of the world. Pure: returns (new state, events); inputs untouched. v1 worlds (cfg.m2 None):
-    INTERFACE_CONTRACTS v1.1 3.1; v2 worlds: INTERFACE_CONTRACTS_v2 3.4 (``ref.step2.step_v2``)."""
+    INTERFACE_CONTRACTS v1.1 3.1; v2 worlds: INTERFACE_CONTRACTS_v2 3.4 (``ref.step2.step_v2``); v3 worlds
+    (``cfg.m3`` set): INTERFACE_CONTRACTS_v3 3.4 (``ref.step3.step_v3``; ``utter`` int32[A, B] in parallel mode)."""
+    if getattr(cfg, "m3", None) is not None:
+        from .step3 import step_v3
+        return step_v3(cfg, params, state, actions, utter)
+    if utter is not None:
+        raise ValueError("utter is only accepted by v3 worlds")
     if cfg.m2 is None:
         return step_v1(cfg, params, state, actions)
     from .step2 import step_v2
