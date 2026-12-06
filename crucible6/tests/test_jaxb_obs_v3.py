@@ -24,7 +24,7 @@ from crucible6.config import M2Config  # noqa: E402
 import importlib  # noqa: E402
 
 env_observe = importlib.import_module("crucible6.env.observe")  # noqa: E402
-from crucible6.env.public import cell_solid, public_params  # noqa: E402
+from crucible6.env.public import cell_solid, public_params, sensing_v3  # noqa: E402
 from crucible6.jaxb import m3spec, observe_v3, worlds  # noqa: E402
 from crucible6.schema import DIRS  # noqa: E402
 
@@ -53,9 +53,10 @@ def test_layout_and_base_part_equal_env_observe():
     s = dict(s, agent_utter=np.zeros_like(s["agent_utter"]))           # nobody spoke
     P, S = jaxb.stack([jaxb.to_jax(cfg, p)]), jaxb.stack([jaxb.to_jax(cfg, s)])
     out = observe_v3.observe_batch(cfg, P, S)
-    base = env_observe.observe(np, cfg, public_params(p), s, solid=cell_solid(np, cfg, p, s))
     lay = observe_v3.obs_layout_v3(cfg)
-    C0, D0 = base["grid"].shape[-1], base["vec"].shape[-1]
+    full = env_observe.observe(np, cfg, public_params(p), s, sensing=sensing_v3(cfg, p, s))
+    C0, D0 = full["grid"].shape[-1] - len(lay["grid"]), full["vec"].shape[-1] - len(lay["vec"])
+    base = {"grid": full["grid"][..., :C0], "vec": full["vec"][..., :D0]}
     assert out["grid"].shape == (1, 8, cfg.view, cfg.view, C0 + len(lay["grid"]))
     assert out["vec"].shape == (1, 8, D0 + len(lay["vec"]))
     # float observations: jax and numpy log2 may differ in the last ulp (observations are not part of world state)
