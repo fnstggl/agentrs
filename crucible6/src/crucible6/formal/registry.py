@@ -198,6 +198,19 @@ class Registry:
             raise RegistryError(f"anchor mismatch: file {reg.anchor()} vs recorded {expected}")
         return reg
 
+    def truncate(self, n: int) -> None:
+        """Drop the entries with index >= n, with their blobs and dedup keys: the rollback of an interrupted or
+        refused append (formal.store, C6-ISO-11). Cost O(removed entries); no kernel work. `submit` appends the
+        entry first and its blob and key after it, so this also repairs an append interrupted part-way."""
+        if type(n) is not int or not 0 <= n <= len(self._entries):
+            raise RegistryError(f"truncate: n must be an int in [0, {len(self._entries)}]")
+        for e in self._entries[n:]:
+            self._blobs.pop(e.proof_hash, None)
+            k = alpha_key(self._fd, e.stmt, e.ehyps, e.dv)
+            if self._keys.get(k, -1) >= n:
+                del self._keys[k]
+        del self._entries[n:]
+
     def appended(self, before: int) -> bool:
         """True if the registry grew since it had `before` entries (a submit appended rather than deduplicated)."""
         return len(self._entries) > before
