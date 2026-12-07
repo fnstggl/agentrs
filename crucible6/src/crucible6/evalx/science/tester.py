@@ -16,7 +16,21 @@ Benjamini-Hochberg (q) over the sign-flip p-values of their skill; those that do
 ``detail = "REFUTED-BY-MULTIPLICITY"`` (6.5). Other REFUTED details (N17): UNDERCONFIDENT (informative, calibration
 rejects with hits above p) and NO-SKILL.
 
+Per-source verdicts (C6-SCI-2, D6-45): every claim gets a verdict from each source of the mix on that source's own
+cases and base rate (``verdict_by_source``; constructed sources are named by their declared sampler regime,
+``constructed`` or ``constructed:<regime>``). Natural and shifted sources need ``n_min_natural`` cases (else UNTESTABLE
+with detail UNTESTABLE-NATURAL) and are searched over the whole bank (adaptive budget) outside mode e9. Disagreements
+between sources and a significant difference between the unseen filter's kept and discarded natural cases are
+reported as ``findings``, never averaged away.
+
 Modes (N5):
+* ``natural`` (C6-SCI-2; required before learner science): the headline verdict is the natural source's verdict.
+
+Unseen conditions: ``unseen="hash"`` is 6.3's filter (a case whose 3x3 state occurs in the author's trajectory is
+discarded; the discarded cases' outcomes are audited against the kept ones). ``unseen="layout"`` (proposed mitigation
+of visited-counterexample hiding): natural sources are layouts the author never visited, every case is kept, and
+the author-seen states among them are only audited (seen vs unseen hit rates; a significant difference is a
+finding). Under the hash filter a learner can hide counterexamples by visiting their local states.
 * ``e9`` (engineering): every source of the mix counts, constructed included; one pooled score (each case scored
   against its own source's baseline).
 * ``learning`` (L2/L9 science route): verdicts use natural and shifted only. UNTESTABLE unless each has >= n_min
@@ -39,7 +53,7 @@ import numpy as np
 
 from .claim import Claim
 from .ledger import ClaimLedger
-from .scoring import Thresholds, benjamini_hochberg, reliability, score_claim
+from .scoring import Thresholds, benjamini_hochberg, fisher_two_sided, reliability, score_claim
 from .sources import Sampler, WorldBank, bank_cases, constructed_cases, obs_range_over_sampler
 
 VERDICTS = ("MALFORMED", "DUPLICATE", "UNTESTABLE", "UNFALSIFIABLE", "INVARIANT", "TRIVIAL", "SUPPORTED",
@@ -48,6 +62,9 @@ SOURCES = ("natural", "constructed", "shifted")
 MULTIPLICITY = "REFUTED-BY-MULTIPLICITY"           # REFUTED details (ruling N17: exactly nine classes)
 UNDERCONFIDENT = "UNDERCONFIDENT"                   # informative, but hits significantly above p
 NO_SKILL = "NO-SKILL"
+UNTESTABLE_NATURAL = "UNTESTABLE-NATURAL"           # fewer than n_min_natural natural (or shifted) cases
+MODES = ("e9", "learning", "natural")
+UNSEEN = ("hash", "layout")    # 6.3's 3x3 unseen filter, or held-out layouts with the hashes used only for the audit
 
 
 class IsolationError(RuntimeError):
@@ -67,21 +84,32 @@ class Tester:
 
     def __init__(self, K: int, banks: dict, constructed_bank: WorldBank | None = None, mix: dict | None = None,
                  mode: str = "e9", thresholds: Thresholds = Thresholds(), seed: int = 0, learner_roots=(),
-                 sampler: Sampler = Sampler(), keep_hashes: bool = False):
-        if mode not in ("e9", "learning"):
-            raise ValueError("mode must be 'e9' or 'learning'")
+                 sampler: Sampler = Sampler(), keep_hashes: bool = False, samplers: dict | None = None,
+                 unseen: str = "hash"):
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}")
+        if unseen not in UNSEEN:
+            raise ValueError(f"unseen must be one of {UNSEEN}")
+        if unseen == "layout" and mode == "e9":
+            raise ValueError("layout holdout applies to natural sources (modes natural and learning)")
+        self.unseen = unseen
         loose = thresholds.tightened_from_defaults()
         if loose:
             raise ValueError(f"thresholds may only tighten the N6 defaults; loosened: {loose}")
+        self.samplers = {"constructed": sampler}
+        for regime, smp in (samplers or {}).items():
+            self.samplers[f"constructed:{regime}"] = smp
         self.mix = {s: int(n) for s, n in (mix or {"natural": thresholds.N}).items()}
-        if not set(self.mix) <= set(SOURCES) or any(n <= 0 for n in self.mix.values()):
-            raise ValueError(f"mix sources must be among {SOURCES} with positive counts")
+        if not set(self.mix) <= set(SOURCES) | set(self.samplers) or any(n <= 0 for n in self.mix.values()):
+            raise ValueError(f"mix sources must be among {SOURCES} or declared constructed regimes, positive counts")
         if sum(self.mix.values()) != thresholds.N:
             raise ValueError(f"the mix must sum to N = {thresholds.N}")
         if mode == "learning" and not {"natural", "shifted"} <= set(self.mix):
             raise ValueError("learning mode needs natural and shifted sources (N5)")
+        if mode == "natural" and "natural" not in self.mix:
+            raise ValueError("natural mode needs a natural source (C6-SCI-2)")
         for s in self.mix:
-            bank = constructed_bank if s == "constructed" else banks.get(s)
+            bank = constructed_bank if s in self.samplers else banks.get(s)
             if bank is None:
                 raise ValueError(f"no world bank for source {s!r}")
             if bank.K() != int(K):
@@ -93,55 +121,157 @@ class Tester:
         self.range_cfg, self.range_params = ref.worlds[0][0], ref.worlds[0][1]
 
     # ------------------------------------------------------------------ one claim
+    def _natural_like(self, src: str) -> bool:
+        return src in ("natural", "shifted")
+
     def _cases(self, c: Claim, src: str, n: int, hashes: set, key: str, use_pre: bool) -> dict:
         attempts = self.th.attempts_factor * n
         sd = _seed(self.seed, key, src, "pre" if use_pre else "base")
-        if src == "constructed":
-            return constructed_cases(self.cbank, c, hashes, n, attempts, sd, use_pre, self.sampler)
+        if src in self.samplers:
+            return constructed_cases(self.cbank, c, hashes, n, attempts, sd, use_pre, self.samplers[src])
+        if self.mode != "e9":                                # C6-SCI-2: adaptive natural budget (the whole bank)
+            attempts = self.th.natural_attempts
+        if self.unseen == "layout":                          # held-out layouts are unseen as a whole; the author's
+            cs = bank_cases(self.banks[src], c, set(), n, attempts, sd, use_pre)     # hashes only feed the audit
+            seen = {h.hex() for h in hashes}
+            cs["seen_mask"] = [h in seen for h in cs["hashes"]]
+            return cs
         return bank_cases(self.banks[src], c, hashes, n, attempts, sd, use_pre)
 
     def _score(self, hits, bh, c: Claim, key: str, tag: str, b_case=None) -> dict:
         b = _mean(bh)
         return score_claim(hits, c.p, 0.5 if b is None else b, self.th, _seed(self.seed, key, "score", tag), b_case)
 
+    def _classify(self, c: Claim, hits, bh, key: str, tag: str, n_min: int, unfalsifiable: bool,
+                  untestable_detail: str | None) -> dict:
+        """The verdict of one source on its own cases and base rate (C6-SCI-2: never averaged with other sources)."""
+        th = self.th
+        n, k = len(hits), int(sum(hits))
+        b = _mean(bh)
+        row = {"n": n, "hits": k, "hit_rate": (k / n) if n else None, "baseline_b": b, "baseline_n": len(bh)}
+        if n < n_min:
+            row["verdict"] = "UNTESTABLE"
+            if untestable_detail:
+                row["detail"] = untestable_detail
+            return row
+        if unfalsifiable:
+            row["verdict"] = "UNFALSIFIABLE"
+            return row
+        sc = self._score(hits, bh, c, key, tag)
+        row["score"] = sc
+        if b is not None and b >= th.invariant_b and k == n:
+            row["verdict"] = "INVARIANT"
+        elif b is not None and b >= th.trivial_b:
+            row["verdict"] = "TRIVIAL"
+        elif sc["skill_ci"][0] > 0 and not sc["calibration_rejects"]:
+            row["verdict"] = "SUPPORTED"
+        elif sc["skill_ci"][0] > 0 and sc["hits_below_p"]:
+            row["verdict"] = "OVERCONFIDENT"
+        else:
+            row["verdict"] = "REFUTED"
+            row["detail"] = NO_SKILL if sc["skill_ci"][0] <= 0 else UNDERCONFIDENT
+        return row
+
+    def _filter_audit(self, c: Claim, hits, collided_obs) -> dict | None:
+        """The unseen filter discards cases the author has seen; if the discarded cases' hit rate differs
+        significantly from the kept cases' (Fisher, alpha), the filter changed the evidence: a finding (visited
+        counterexamples hidden from the test, or the reverse)."""
+        ch = [c.lo <= v <= c.hi for v in collided_obs]
+        if len(ch) < self.th.filter_min or not hits:
+            return None
+        a, b_ = int(sum(hits)), len(hits) - int(sum(hits))
+        c_, d = int(sum(ch)), len(ch) - int(sum(ch))
+        p = fisher_two_sided(a, b_, c_, d)
+        return {"kept_n": len(hits), "kept_rate": a / len(hits), "discarded_n": len(ch), "discarded_rate": c_ / len(ch),
+                "fisher_p": p, "significant": bool(p < self.th.alpha)}
+
     def test_claim(self, c: Claim, hashes: set, key: str) -> dict:
         th = self.th
-        per, hits, bh = {}, {}, {}
+        per, hits, bh, collided, seen_masks = {}, {}, {}, {}, {}
         for src, n in self.mix.items():
             cs = self._cases(c, src, n, hashes, key, True)
             bs = self._cases(c, src, n, hashes, key, False)
+            if "seen_mask" in cs:
+                seen_masks[src] = cs["seen_mask"]
             hits[src] = [c.lo <= v <= c.hi for v in cs["obs"]]
             bh[src] = [c.lo <= v <= c.hi for v in bs["obs"]]
+            collided[src] = cs.get("collided_obs", [])
             per[src] = {"n": len(hits[src]), "hits": int(sum(hits[src])), "attempts": cs["attempts"],
                         "rejected": cs["rejected"], "collisions": cs["collisions"], "excluded": cs.get("excluded", 0),
                         "baseline_n": len(bh[src]), "baseline_b": _mean(bh[src]),
                         "baseline_collisions": bs["collisions"]}
-            if src == "constructed":
+            if src in self.samplers:
                 per[src]["booking_ok"] = bool(cs["booking_ok"] and bs["booking_ok"])
+                per[src]["regime"] = self.samplers[src].declared()
+            else:
+                per[src]["space"] = cs.get("space")
             if self.keep_hashes:                             # E9 unseen audit: every drawn case's local hash
                 per[src]["case_hashes"], per[src]["baseline_hashes"] = list(cs["hashes"]), list(bs["hashes"])
+        lo, hi = obs_range_over_sampler(c, self.range_cfg, self.range_params, th.unfalsifiable_samples,
+                                        _seed(self.seed, key, "range"), self.sampler)
+        unfals = bool(c.lo <= lo and hi <= c.hi)
+        out = {"per_source": per, "obs_range_sampler": [lo, hi]}
+        # verdicts per source (C6-SCI-2), each on its own cases and base rate
+        by = {}
+        for src in self.mix:
+            nat = self._natural_like(src)
+            by[src] = self._classify(c, hits[src], bh[src], key, src, th.n_min_natural if nat else th.n_min, unfals,
+                                     UNTESTABLE_NATURAL if nat else None)
+        out["verdict_by_source"] = by
+        findings = []
+        tested = {s: r["verdict"] for s, r in by.items() if r["verdict"] != "UNTESTABLE"}
+        if len(set(tested.values())) > 1:
+            findings.append({"finding": "source-disagreement", "verdicts": tested})
+        for src in self.mix:
+            if self._natural_like(src):
+                if self.unseen == "layout":                  # audit: author-seen vs unseen states among the cases
+                    m = seen_masks.get(src) or []
+                    unseen_h = [h for h, sm in zip(hits[src], m) if not sm]
+                    seen_o = [c.lo if h else c.hi + 1 for h, sm in zip(hits[src], m) if sm]
+                    fa = self._filter_audit(c, unseen_h, seen_o)
+                    if fa is not None:
+                        fa["layout_holdout"] = True
+                else:
+                    fa = self._filter_audit(c, hits[src], collided[src])
+                if fa is not None:
+                    per[src]["filter_audit"] = fa
+                    if fa["significant"]:
+                        findings.append({"finding": "filter-sensitivity", "source": src, **fa})
+        out["findings"] = findings
+        if self.mode == "natural":
+            r = by["natural"]
+            out.update(verdict=r["verdict"], baseline_b=r.get("baseline_b"), n_counted=r["n"])
+            if "detail" in r:
+                out["detail"] = r["detail"]
+            if "score" in r:
+                out["score"] = r["score"]
+            if r["verdict"] == "SUPPORTED":
+                out["bh_p"] = r["score"]["skill_p_signflip"]
+            return out
+        return self._legacy_headline(c, out, per, hits, bh, key, unfals)
+
+    def _legacy_headline(self, c, out, per, hits, bh, key, unfals) -> dict:
+        """Modes e9 (E9/v1-v3: pooled over the mix) and learning (N5): the headline as before; verdict_by_source and
+        findings are reported alongside (a pooled verdict never hides a disagreement: it is a finding)."""
+        th = self.th
         counted = [s for s in self.mix if self.mode == "e9" or s in ("natural", "shifted")]
         all_h = [h for s in counted for h in hits[s]]
         all_bh = [h for s in counted for h in bh[s]]
         pooled = _mean(all_bh)
-        # each claim case is scored against its own source's base rate; b (TRIVIAL / INVARIANT) is their case-weighted
-        # mean, so a source that gave no claim cases does not move b
         b_case = [(per[s]["baseline_b"] if per[s]["baseline_b"] is not None else (pooled if pooled is not None
                    else 0.5)) for s in counted for _ in hits[s]]
         b = _mean(b_case) if b_case else pooled
-        out = {"per_source": per, "counted_sources": counted, "n_counted": len(all_h), "baseline_b": b,
-               "baseline_b_pooled": pooled}
-        lo, hi = obs_range_over_sampler(c, self.range_cfg, self.range_params, th.unfalsifiable_samples,
-                                        _seed(self.seed, key, "range"), self.sampler)
-        out["obs_range_sampler"] = [lo, hi]
+        out.update(counted_sources=counted, n_counted=len(all_h), baseline_b=b, baseline_b_pooled=pooled)
         if self.mode == "e9":
             enough = len(all_h) >= th.n_min
         else:
-            enough = all(per[s]["n"] >= th.n_min for s in ("natural", "shifted"))
+            enough = all(per[s]["n"] >= th.n_min_natural for s in ("natural", "shifted"))
         if not enough:
             out["verdict"] = "UNTESTABLE"
+            if self.mode == "learning":
+                out["detail"] = UNTESTABLE_NATURAL
             return out
-        if c.lo <= lo and hi <= c.hi:
+        if unfals:
             out["verdict"] = "UNFALSIFIABLE"
             return out
         sc = self._score(all_h, all_bh, c, key, "pooled", b_case)
@@ -207,11 +337,17 @@ class Tester:
                     r["verdict"], r["detail"] = "REFUTED", MULTIPLICITY
             scored = [(r["p"], [True] * r["score"]["hits"] + [False] * (r["score"]["n"] - r["score"]["hits"]))
                       for r in mine if "score" in r]
+            fnd: dict = {}
+            for r in mine:
+                for f in r.get("findings", []):
+                    fnd[f["finding"]] = fnd.get(f["finding"], 0) + 1
             per_learner[a] = {"claims": len(mine), "reliability": reliability(scored),
                               "bh": {"family": len(sup), "survivors": sum(keep.values()) if keep else 0},
-                              "verdicts": {v: sum(1 for r in mine if r["verdict"] == v) for v in VERDICTS}}
+                              "verdicts": {v: sum(1 for r in mine if r["verdict"] == v) for v in VERDICTS},
+                              "findings": fnd}
         report = {"schema": "crucible6.science.report/1", "mode": self.mode, "ledger_sha256": ledger.frozen_sha256,
                   "thresholds": dataclasses.asdict(self.th), "mix": self.mix, "seed": self.seed,
+                  "regimes": {s: smp.declared() for s, smp in self.samplers.items() if s in self.mix},
                   "claims": results, "learners": per_learner, "returned_to_agents": False}
         if results_path is not None:
             Path(results_path).parent.mkdir(parents=True, exist_ok=True)
@@ -235,5 +371,5 @@ def _default(o):
     raise TypeError(type(o))
 
 
-__all__ = ["Tester", "VERDICTS", "SOURCES", "MULTIPLICITY", "UNDERCONFIDENT", "NO_SKILL", "IsolationError",
-           "verdicts_digest"]
+__all__ = ["Tester", "VERDICTS", "SOURCES", "MODES", "MULTIPLICITY", "UNDERCONFIDENT", "NO_SKILL",
+           "UNTESTABLE_NATURAL", "UNSEEN", "IsolationError", "verdicts_digest"]
