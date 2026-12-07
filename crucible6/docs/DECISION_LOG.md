@@ -421,3 +421,11 @@ orchestrator (100 Hz adversarial sampling peaked at +5.4 MB vs the 64 MiB bound)
 missed and is exact within the private jail directory. Deliberate evasion outside the private directory is a scope note,
 not a defect. Optional hardening noted (VmHWM peak, /var/tmp window findings, post-run environment check).
 
+## D6-49 L1i pilot fails readiness criterion (i); L3 stays deferred (2026-12-07)
+The D6-39 pilot (F2 L1i, 1,024 training worlds, 8 runs x 50M agent-steps, data-parallel trainer) ended with validation
+team net chemical energy ~0 in every arm (random 0.49; criterion (i) requires >= 25 in the no-channel arm) and C0 = C1 = C2
+= C3 exactly (policies ignore messages). Per D6-39 this calls for diagnosis, not a family switch: the bottleneck is
+intake learning under L1i's sparse reward for this PPO learner, not communication. Next: a cheap feasibility check
+(no-channel arm, 2 seeds, 1-2 h) of either a declared L0 -> L1i curriculum or an L1i-dense variant, before any full
+C0/C5 pilot. L3 remains DEFERRED.
+
