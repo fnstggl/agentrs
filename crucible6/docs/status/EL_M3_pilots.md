@@ -384,7 +384,10 @@ Evidence: `evidence/raw/M3-L1ir-gates-20261207/` (3178592da). The exploratory ca
   disjointness check against the validation pool runs and must pass (`scripts/m3_pool_disjoint.py`: no shared seed,
   no shared world-content hash), recorded in `EL_M3_pools.json`.
 * Runs: the no-channel arm, trained directly on L1i-r (no L0 stage; the configs are identical); seeds 0 and 1;
-  2,500 updates (20.48M agent-steps) each; 2 XLA devices x 2 threads per seed.
+  2,500 updates (20.48M agent-steps) each. Devices: **4 XLA host devices x 2 threads per seed** (seed 0 on CPUs
+  24-31, seed 1 on 32-39). This is the lead's change, for speed only (it replaces 2 x 2 on 24-27 / 28-31): the
+  data-parallel update equals the one-device update on the union within 1e-5 (01f9d7476), so it changes wall time,
+  not the experiment.
 * Learner: the curriculum pilot's hyperparameters (`m3_pilot.HP`, sym_ent 0.005, no silence prior), with no
   tuning.
 * Launcher: `scripts/m3_l1ir_feas.sh`.
