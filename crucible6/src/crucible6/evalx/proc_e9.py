@@ -1,27 +1,26 @@
-"""E9 runner for the proposed E9/v2 (E9/v1 amended before any run: docs/status/N.json M5; PROCEDURES.md E9/v1 for
-everything unchanged; contract v4 6.6; rulings N4-N6, N13-N15, N17).
+"""E9/v3 runner (post-result version of E9/v2 after its registered run failed C0 in world 7, D6-41; text in
+docs/status/N.json M8; PROCEDURES.md E9/v2 and E9/v1 for everything unchanged; contract v4 6.6; rulings N4-N6, N13-N15,
+N17).
 
-Per scientist world (seed walk 8,600,000 + i; pilots 9,972,000 + i):
+Per scientist world (seed walk 8,700,000 + i; pilots 9,975,000 + i):
 1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 4 relayout worlds,
-   ``trackd.design_e9`` (factor 1, horizons 1/2/4/8), and the scientist's strip material and site. The used-world
-   rule (every label except possibly f; after the W-th used world only worlds that carry f) is applied in seed order;
-2. scientist (Track D, in-world): ``science.inscribe`` builds one bonded strip and dictates + INSCRIBEs the claims in
-   label order, rewriting the strip per claim; the trace (actions, utterances), setup state and plan are its store;
+   ``trackd.design_e9`` (factor 1, horizons 1/2/4/8), and the scientist's strip material and site
+   (``inscribe.choose_site``: source clearance and the designer's forward safety run). The used-world rule (every
+   label except possibly f; after the W-th used world only worlds that carry f) is applied in seed order;
+2. scientist (Track D, in-world, closed loop): ``science.inscribe`` builds one bonded strip and dictates + INSCRIBEs
+   the claims in label order, verifying every record and the strip before each checkpoint (re-dictating on failure,
+   clearing a walkway cell that matter made solid); the trace (actions, utterances), setup state and plan are its
+   store;
 3. evaluator: replays the trace from the setup state (state hashes must equal), decodes the strip at each claim's
    checkpoint with WS-F's helper (``inscribe.STRIP_HELPER``; pilots without it use N's reference reader, labelled),
    adds each decoded claim to a ClaimLedger (author "scientist", the checkpoint tick) and freezes it to claims.json;
 4. tester: 4 tester relayout worlds (natural; constructed forks), Tester(mix natural 128 + constructed 384, N = 512,
-   keep_hashes), author hashes = the scientist's trajectory up to each claim tick; an audit hook logs every file the
-   tester opens; the report goes to science.json;
+   keep_hashes), author hashes = the scientist's trajectory up to each claim tick; the tester runs inside
+   ``science.audit.FileAudit`` (WS-O sign-off O-SIGNOFF-E9C5a/1); the report goes to science.json;
 5. re-run: a fresh process rebuilds everything from the store (claims.json, trace, seeds) and re-runs the tester.
-Criteria E9.C0-C8 exactly as registered. Evidence records come only from full-scale, non-pilot runs (accept.py).
-
-E9/v1's registered world config (family_config("M4-thermal"): S = 4) cannot carry c6claim/1 symbols (6.1 needs
-S >= 16), so this runner implements E9/v2: scientist worlds ``inscribe.e9_config()`` (S = 16, record_len 64, energy cap
-16,384; hidden law unchanged) and one strip rewritten per claim with a checkpoint after each. accept.py refuses
-non-pilot runs until PROCEDURES.md defines `E9/v2`; ``check_prerequisites`` also needs WS-F's helper and WS-O's
-sign-off O-SIGNOFF-E9C5a/1 recorded in O.json (granted on condition (A): the tester runs inside
-``science.audit.FileAudit``, the full file-event audit; the record cites the id).
+Criteria E9.C0-C8 exactly as registered (unchanged from E9/v2). Evidence records come only from full-scale, non-pilot
+runs (accept.py refuses unless PROCEDURES.md defines `E9/v3`). ``E9_PILOT_PLAN=full`` runs the full-scale plan on the
+pilot seeds (the development pilot of the E9/v3 text).
 """
 from __future__ import annotations
 
@@ -47,13 +46,13 @@ from .science.audit import FileAudit
 from .science.tester import verdicts_digest
 from .science.trackd import EXPECTED, design_e9
 
-VERSION = "E9/v2"
+VERSION = "E9/v3"
 LABELS = tuple(EXPECTED)
 STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching used worlds (f: over m_f worlds)
 F_MAX_MISS = 1
 DETERMINISTIC = ("c_tautology", "d_unsatisfiable", "e_invariant", "g_malformed_crc", "g_malformed_type",
                  "h_duplicate")
-BASES = {"full": 8_600_000, "pilot": 9_972_000, "quick": 9_973_000}
+BASES = {"full": 8_700_000, "pilot": 9_975_000, "quick": 9_976_000}      # E9/v2 used 8,600,000 (D6-41)
 OFF = {"designer_layout": 10_000, "tester_layout": 20_000, "designer_seed": 30_000, "tester_seed": 40_000}
 PLANS = {
     "full": {"W": 16, "m_f": 8, "walk": 128, "T": 128, "mix": {"natural": 128, "constructed": 384}, "N": 512,
@@ -79,7 +78,7 @@ def _o_signoff_recorded() -> bool:
 
 
 def check_prerequisites(pilot: bool) -> str | None:
-    """accept.py's refusal hook (non-pilot runs only; accept.py itself refuses unless PROCEDURES.md defines E9/v2)."""
+    """accept.py's refusal hook (non-pilot runs only; accept.py itself refuses unless PROCEDURES.md defines E9/v3)."""
     if pilot:
         return None
     if I.load_strip_helper() is None:
@@ -122,7 +121,9 @@ def design_unit(args) -> dict:
                       horizons=plan["horizons"])
         mat = I.strip_material(cfg, params)
         n_cells = max(1, math.ceil(max(len(w) * 8 for w in d["claims"].values()) / cfg.m4.record_len))
-        site = I.find_site(cfg, params, s0, n_cells)
+        horizon = int(1.5 * I.expected_ticks(n_cells, len(d["claims"]), mat[1] if mat else 3, cfg.m4.record_len,
+                                             I.schema4.speech_bandwidth(cfg)))
+        site, site_checks = I.choose_site(cfg, params, s0, n_cells, horizon)
         missing = [lab for lab in LABELS if lab not in d["claims"]]
         if mat is None:
             missing.append("scientist:material")
@@ -131,6 +132,7 @@ def design_unit(args) -> dict:
         return {"i": i, "seeds": sd, "seed_used": int(used), "claims": {k: [int(w) for w in v]
                                                                          for k, v in d["claims"].items()},
                 "notes": d["notes"], "missing": missing, "material": mat, "n_cells": n_cells,
+                "site_checks": site_checks, "site_horizon": horizon,
                 "site": None if site is None else [list(site.cells), list(site.walk), site.along, site.face],
                 "seconds": round(time.time() - t0, 1)}
     except Exception as e:                                   # failure accounting: recorded, fails C0
@@ -171,14 +173,12 @@ def _tester_bank(cfg, params, sd, plan) -> WorldBank:
 
 
 def _author_hashes(trajectory: list, ticks: list) -> dict:
-    """tick -> union of the trajectory's local hashes over states 0..tick."""
-    out, acc, k = {}, set(), 0
-    for t in sorted(set(ticks)):
-        while k <= t:
-            acc |= trajectory[k]
-            k += 1
-        out[t] = set(acc)
-    return out
+    """tick -> the unseen filter's author hashes. E9/v3: the WHOLE scientist trajectory (setup to the last checkpoint)
+    for every claim - stricter than contract 6.3's "up to the claim tick" and exactly the set E9.C4 checks (E9/v2 used
+    the trajectory up to each claim's checkpoint, so a state the scientist saw only later could be kept as a case and
+    count as a C4 leak; development pilot at ed96c0edb, world 6)."""
+    full = set().union(*trajectory)
+    return {t: full for t in set(ticks)}
 
 
 def _decode_and_ledger(cfg, params, d, store: Path, states, plan_cps, helper, K) -> tuple:
@@ -214,7 +214,7 @@ def test_unit(args) -> dict:
         np.savez_compressed(store / "setup.npz", **setup)
         (store / "plan.json").write_text(json.dumps({"site": d["site"], "material": d["material"],
                                                      "checkpoints": plan_.checkpoints, "energy": plan_.energy,
-                                                     "ticks": len(plan_.ticks)}))
+                                                     "ticks": len(res["actions"]), "events": res["events"]}))
         traj_digest = __import__("hashlib").sha256(b"".join(sorted(h for s in res["trajectory"] for h in s))
                                                    ).hexdigest()
         # evaluator: replay + decode + ledger (frozen before any test draw)
@@ -277,7 +277,8 @@ def test_unit(args) -> dict:
             "results_under_store": str(store) in str((wdir / "science.json").resolve().parent),
             "final_state_unchanged": final_hash_before == final_hash_after,
             "sequence": [json.loads(ln)["event"] for ln in open(seq)],
-            "trajectory_digest": traj_digest, "scientist_ticks": len(plan_.ticks),
+            "trajectory_digest": traj_digest, "scientist_ticks": len(res["actions"]),
+            "scientist_events": res["events"],
             "checkpoints": plan_.checkpoints, "energy_planned": plan_.energy,
             "energy_left": int(res["final"]["agent_energy"][0]),
             "seconds": round(time.time() - t0, 1)})
@@ -391,7 +392,7 @@ def evaluate(units: list, designs: list, used: list, stop: bool, plan: dict) -> 
 # ---------------------------------------------------------------------------------------------- entry
 def run(ctx: Context) -> dict:
     scale = ctx.scale
-    plan = PLANS[scale]
+    plan = PLANS["full"] if scale == "pilot" and os.environ.get("E9_PILOT_PLAN") == "full" else PLANS[scale]
     ctx.log(f"E9 {VERSION} scale {scale}: plan {plan}; prerequisites {prerequisites_status()}")
     mp = get_context("fork")
     designs, used, stop = [], [], False
