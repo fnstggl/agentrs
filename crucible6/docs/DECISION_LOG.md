@@ -950,3 +950,44 @@ Next for WS-EL: E12/v2, training-run resume, proposal first. E12/v1 explicitly d
 training loop (review R-K-4), and m3_pilot now has train --resume. WS-EL proposes the procedure and criteria;
 the lead registers them before any evidence run; an independent review follows.
 Full suite on the merge (fffead539), default XLA flags, CPUs 40-47: 1169 passed, 27 skipped, 8 xfailed, 50 warnings in 567.55s (0:09:27).
+
+## D6-64 E12/v2 (training-run resume) proposal approved; registration follows pilots, before any evidence run (2026-12-07)
+WS-EL's proposal: c6/el5 3302e051b, docs/status/EL_E12v2_proposal.md.
+Today's m3_pilot --resume cannot be tested by E12. It continues a FINISHED run (it loads final.msgpack and resets env,
+key and counts), and the run directory is not crash-safe (in-place checkpoints, appended curves, no commit record).
+Prerequisite R2, crash resume, is therefore built first:
+* identity.json hashing config, HP, seed, cadence, bonus, devices, pool, learner header and code trees;
+* full-carry checkpoints;
+* an fsync / rename / commit-record write protocol;
+* resume by re-running the identical command.
+Determinism probe (about 0.9 CPU-h, pinned): the trainer is bit-deterministic on XLA CPU, single-device and 4-device
+data parallel, across processes, CPU counts, chunkings and a host round trip, with and without the count bonus. The
+criteria are therefore byte equality with no tolerance. C6 re-establishes the premise at full unit length; if it fails,
+v2 fails.
+Units: 12 runs on the recorded L1i-r training pool:
+* A: 4-device data parallel, 5 runs x 160 updates;
+* B: single device, 4 runs x 80 updates;
+* C: 4-device data parallel + count bonus, 3 runs x 160 updates.
+Each run crosses 8 checkpoints. Kill plans are hash-chosen:
+* external: on curve progress;
+* internal, 7 stages: mid-update, curve partial or synced, checkpoint partial, renamed or committed, and during
+  resume.
+Criteria:
+* C1: landed-kill minimums;
+* C2: final carry and final.msgpack byte-identical to the reference;
+* C3: curve byte-identical;
+* C4: committed checkpoints and records byte-identical;
+* C5: detection of truncation, a flipped byte and a torn commit, plus refusals for a wrong seed, bonus, device count
+  or pool;
+* C6: a second reference identical.
+Estimated cost: about 20 CPU-h for evidence. Approved with these lead additions:
+1. hooks provably inert when unset (byte-identical to a stubbed build), and the kill variable kept out of identity and
+   compared files;
+2. wall-clock fields moved to separate, uncompared files named in the procedure, so C3 and C4 compare whole files;
+3. the legacy --resume renamed or gated (--continue-finished), refusing unfinished run directories;
+4. xla flags and jax / jaxlib versions in identity.json, with a refusal control (h);
+5. each unit pinned to a declared CPU set, the same set for reference and interrupted runs (24-39 / 80-95, and
+   48-55 if needed);
+6. WS-EL writes proc_e12v2.py, the accept wiring and the draft PROCEDURES.md section on c6/el5; the lead writes the
+   ACCEPTANCE_MANIFEST registration;
+7. pilot data uses a separate base seed and is development data only.
