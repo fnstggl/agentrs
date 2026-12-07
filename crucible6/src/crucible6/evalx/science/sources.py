@@ -258,6 +258,38 @@ def bank_cases(bank: WorldBank, c: Claim, author_hashes: set, n: int, attempts: 
     return out
 
 
+def layout_case_counts(bank: WorldBank, c: Claim, author_hashes: set = frozenset()) -> dict:
+    """Every valid natural case of claim c on every layout of ``bank`` (whole bank, no sampling): {"n": cases per
+    layout, "k": hits per layout}. A case is valid exactly as in ``bank_cases``: pre holds at t0 (t0 in [0, T - h]),
+    the 3x3 state is not in ``author_hashes``, and no alive agent comes within rho during (t0, t0 + h]. These are the
+    sufficient statistics of N19.6's estimand q_W = E_L[K_L] / E_L[N_L] on the bank's regime W = (T, B = 0)."""
+    K = bank.K()
+    nb = law.lang.n_base(K)
+    pt, ot = pre_tree(c, K), obs_tree(c, K)
+    n, k = [], []
+    for w, f in enumerate(bank.fields):
+        Tn = f.shape[0] - c.h
+        if Tn <= 0:
+            n.append(0)
+            k.append(0)
+            continue
+        a0 = np.moveaxis(f[:Tn], 1, 0)
+        valid = np.asarray(eval_pre(pt, a0), bool).copy()
+        if author_hashes and valid.any():
+            for t, y, x in np.argwhere(valid):
+                if local_hash(f[t], int(y), int(x), nb) in author_hashes:
+                    valid[t, y, x] = False
+        alive = np.asarray(bank.positions[w][0])
+        if alive.any() and valid.any():
+            for t, y, x in np.argwhere(valid):
+                if _excluded(bank, w, int(t), c.h, int(y), int(x), c.rho):
+                    valid[t, y, x] = False
+        o = eval_obs(ot, np.moveaxis(f[c.h:c.h + Tn], 1, 0), a0)
+        n.append(int(valid.sum()))
+        k.append(int((valid & (o >= c.lo) & (o <= c.hi)).sum()))
+    return {"n": n, "k": k}
+
+
 # ---------------------------------------------------------------------------------------------- constructed
 @dataclass(frozen=True)
 class Sampler:
@@ -414,5 +446,6 @@ SAMPLERS = {"uniform": Sampler(),
             "sparse": Sampler(name="sparse", matter_max=3, heat_max=120, p_species=0.35)}
 
 __all__ = ["WorldBank", "Sampler", "SAMPLERS", "relayout", "EnvShift", "shifted_relayout", "law_params_equal",
+           "layout_case_counts",
            "bank_cases", "constructed_cases", "construct", "obs_range_over_sampler", "trajectory_hashes",
            "field_hashes", "local_hash", "fields_of", "remove_agents", "wait_step"]

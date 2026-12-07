@@ -9,7 +9,7 @@ from crucible6.evalx.science import ClaimLedger, Tester, Thresholds, WorldBank, 
 from crucible6.evalx.science import claim as cl
 from crucible6.evalx.science import sources
 from crucible6.evalx.science.sources import SAMPLERS, Sampler, local_hash, relayout
-from crucible6.evalx.science.tester import UNTESTABLE_NATURAL
+from crucible6.evalx.science.tester import DESCRIPTIVE, INVALID_FIELD, UNTESTABLE_NATURAL
 from crucible6.gen.families4 import family_config
 from crucible6.law import lang as L
 
@@ -75,13 +75,18 @@ def test_natural_headline_and_per_source_disagreement(world, real):
                seed=2)
     r = one(t, HOT)
     by = {s: v["verdict"] for s, v in r["verdict_by_source"].items()}
-    assert r["verdict"] == by["natural"] == "SUPPORTED"
+    assert r["verdict"] == by["natural"] == DESCRIPTIVE                 # D6-62: described, never tested
+    assert r["verdict_by_source"]["natural"][INVALID_FIELD]["verdict"] == "SUPPORTED"
+    assert abs(r["descriptive"]["natural"]["q"] - 0.8) < 0.05 and r["descriptive"]["natural"]["W"]["B"] == 0
     assert by["constructed"] == "REFUTED"
-    f = [x for x in r["findings"] if x["finding"] == "source-disagreement"]
-    assert f and f[0]["verdicts"] == by
+    assert not [x for x in r["findings"] if x["finding"] == "source-disagreement"]    # F8: DESCRIPTIVE never disagrees
     rep_e9 = one(Tester(K, {"natural": nat}, constructed_bank=real, mix={"natural": 128, "constructed": 128},
                         mode="e9", seed=2), HOT)
-    assert rep_e9["findings"] and rep_e9["verdict_by_source"]["natural"]["verdict"] == "SUPPORTED"
+    nat_e9 = rep_e9["verdict_by_source"]["natural"]                     # a registered e9 mix keeps its verdicts
+    assert nat_e9["verdict"] == "SUPPORTED" and nat_e9["c6_sci_3"].startswith("C6-SCI-3")
+    assert rep_e9["headline_test"] == "pooled-case" and rep_e9["c6_sci_3"].startswith("C6-SCI-3")
+    f = [x for x in rep_e9["findings"] if x["finding"] == "source-disagreement"]
+    assert f and f[0]["verdicts"] == {s: v["verdict"] for s, v in rep_e9["verdict_by_source"].items()}
 
 
 def test_untestable_natural_when_natural_cases_are_too_few(world, real):
@@ -91,8 +96,9 @@ def test_untestable_natural_when_natural_cases_are_too_few(world, real):
     c = make_claim([C(300), R(HEAT), W(L.LT)], [R(HEAT)], 100, 2 ** 31 - 1, 1, 1000)
     r = one(Tester(K, {"natural": nat}, constructed_bank=real, mix={"natural": 128, "constructed": 128},
                    mode="natural", seed=3), c)
-    assert r["verdict"] == "UNTESTABLE" and r["detail"] == UNTESTABLE_NATURAL
-    assert r["verdict_by_source"]["natural"]["n"] == 0
+    nv = r["verdict_by_source"]["natural"]
+    assert r["verdict"] == DESCRIPTIVE and nv["N"] == 0 and nv["n"] == 0
+    assert nv[INVALID_FIELD] == {"verdict": "UNTESTABLE", "detail": UNTESTABLE_NATURAL}
     assert r["verdict_by_source"]["constructed"]["verdict"] != "UNTESTABLE"
 
 
@@ -103,7 +109,7 @@ def test_whole_bank_budget_finds_rare_natural_preconditions(world):
     nm = one(Tester(K, {"natural": nat}, mix={"natural": 256}, mode="natural", seed=5), HOT)
     assert e9["per_source"]["natural"]["n"] < 64 <= nm["per_source"]["natural"]["n"]
     assert nm["per_source"]["natural"]["attempts"] > e9["per_source"]["natural"]["attempts"]
-    assert nm["verdict"] == "SUPPORTED"
+    assert nm["verdict"] == DESCRIPTIVE and nm["descriptive"]["natural"]["N"] >= 64
 
 
 def test_visited_counterexamples_are_a_filter_finding(world):
@@ -176,7 +182,9 @@ def test_layout_holdout_keeps_visited_counterexamples_in_the_test(world):
                hashes=hidden)
     assert hashed["verdict_by_source"]["natural"]["hit_rate"] > 0.95             # counterexamples hidden
     assert abs(held["verdict_by_source"]["natural"]["hit_rate"] - 0.6) < 0.1     # counterexamples kept
-    assert held["verdict"] in ("OVERCONFIDENT", "REFUTED")
+    assert hashed["descriptive"]["natural"]["q"] > 0.95 and abs(held["descriptive"]["natural"]["q"] - 0.6) < 0.05
+    assert held["verdict"] == DESCRIPTIVE
+    assert held["verdict_by_source"]["natural"][INVALID_FIELD]["verdict"] in ("OVERCONFIDENT", "REFUTED")
     fa = held["per_source"]["natural"]["filter_audit"]
     assert fa["layout_holdout"] and fa["significant"]
     with pytest.raises(ValueError, match="layout"):
@@ -190,12 +198,13 @@ def test_trivial_but_refuted_under_its_condition_is_cond_refuted(world):
     claim = make_claim([C(0), R(M0), W(L.LT)], [R(HEAT)], 0, 199, 1, 1000)     # "stays cool" where it gets hot
     r = one(Tester(K, {"natural": nat}, mix={"natural": 256}, mode="natural", seed=13), claim)
     nv = r["verdict_by_source"]["natural"]
-    assert r["verdict"] == "TRIVIAL" and r["detail"] == "COND-REFUTED", nv
+    assert r["verdict"] == DESCRIPTIVE and nv[INVALID_FIELD]["verdict"] == "TRIVIAL", nv
+    assert nv[INVALID_FIELD]["detail"] == "COND-REFUTED"            # the classifier's N19.3 rule, kept as invalid
     assert nv["hit_rate"] < 0.1 and nv["baseline_b"] >= 1 - 2 ** -6
-    assert any(f["finding"] == "cond-refuted" for f in r["findings"])
+    assert not any(f["finding"] == "cond-refuted" for f in r["findings"])     # no finding from a DESCRIPTIVE source
     ok = one(Tester(K, {"natural": nat}, mix={"natural": 256}, mode="natural", seed=13),
              make_claim(TRUE_PRE, [R(HEAT)], 0, 399, 1, 1016))
-    assert ok.get("detail") != "COND-REFUTED"
+    assert ok["verdict_by_source"]["natural"][INVALID_FIELD].get("detail") != "COND-REFUTED"
 
 
 TRUE_PRE = [C(0), C(0), W(L.EQ)]

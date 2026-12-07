@@ -12,7 +12,7 @@ from crucible6.evalx.science import (ClaimLedger, IsolationError, LedgerError, M
                                      remove_agents, words_to_symbols)
 from crucible6.evalx.science import claim as cl
 from crucible6.evalx.science import scoring, sources, trackd
-from crucible6.evalx.science.tester import MULTIPLICITY, verdicts_digest
+from crucible6.evalx.science.tester import DESCRIPTIVE, INVALID_FIELD, MULTIPLICITY, verdicts_digest
 from crucible6.gen.families4 import family_config
 from crucible6.law import lang as L
 
@@ -101,6 +101,14 @@ def one(tester, c, hashes=frozenset(), author="a", tick=1):
     led.add(author, tick, words=encode_words(c))
     led.freeze()
     return tester.test(led, {author: set(hashes)})["claims"][0]
+
+
+def legacy(r, src="natural"):
+    """D6-62: the case-level classification of a DESCRIPTIVE natural-like source, kept only as invalid evidence. The
+    same classifier still decides constructed sources and registered e9 mixes, so its logic is exercised here."""
+    row = r["verdict_by_source"][src]
+    assert row["verdict"] == DESCRIPTIVE and r["verdict"] == DESCRIPTIVE, r
+    return row[INVALID_FIELD]
 
 
 def hot_claim(p, pre=None, lo=200, hi=400):
@@ -243,14 +251,14 @@ def test_thresholds_may_only_tighten(nat):
 # ---------------------------------------------------------------------------------------------- verdicts
 def test_supported_overconfident_refuted(nat):
     t = Tester(K, {"natural": nat}, seed=3)
-    sup = one(t, hot_claim(819))
+    sup = legacy(one(t, hot_claim(819)))
     assert sup["verdict"] == "SUPPORTED" and sup["score"]["skill_ci"][0] > 0, sup
-    assert abs(sup["score"]["hit_rate"] - 0.8) < 0.08 and sup["baseline_b"] < 0.4
-    over = one(t, hot_claim(994))                                    # ~0.97 claimed, 0.8 true
+    assert abs(sup["score"]["hit_rate"] - 0.8) < 0.08
+    over = legacy(one(t, hot_claim(994)))                            # ~0.97 claimed, 0.8 true
     assert over["verdict"] == "OVERCONFIDENT" and over["score"]["calibration_rejects"], over
-    wrong = one(t, hot_claim(819, pre=[R(M0), C(0), W(L.EQ)]))          # the condition that never heats
+    wrong = legacy(one(t, hot_claim(819, pre=[R(M0), C(0), W(L.EQ)])))  # the condition that never heats
     assert wrong["verdict"] == "REFUTED" and wrong["score"]["skill"] < 0
-    under = one(t, hot_claim(300))                                   # informative but underconfident
+    under = legacy(one(t, hot_claim(300)))                           # informative but underconfident
     assert under["verdict"] == "REFUTED" and under["detail"] == "UNDERCONFIDENT"
     assert wrong["detail"] == "NO-SKILL"
     assert under["score"]["skill_ci"][0] > 0
@@ -263,34 +271,37 @@ def test_source_composition_cannot_buy_skill(world, nat):
     t = Tester(K, {"natural": nat, "shifted": other}, mix={"natural": 128, "shifted": 128}, seed=4)
     r = one(t, make_claim([C(0), R(M2), W(L.LT)], [R(HEAT)], 200, 400, 1, 819))
     assert r["per_source"]["natural"]["n"] == 0 and r["per_source"]["shifted"]["n"] == 128
-    assert abs(r["baseline_b"] - 0.8) < 0.08 and r["baseline_b_pooled"] < 0.6
-    assert r["verdict"] == "REFUTED" and r["score"]["skill_ci"][0] <= 0, r
+    sh = legacy(r, "shifted")                     # scored against the shifted source's own base rate (~0.8)
+    assert abs(r["verdict_by_source"]["shifted"]["baseline_b"] - 0.8) < 0.08
+    assert sh["verdict"] == "REFUTED" and sh["score"]["skill_ci"][0] <= 0, sh
 
 
 def test_always_true_and_unfalsifiable_claims(nat):
     t = Tester(K, {"natural": nat})
-    assert one(t, make_claim(TRUE, [R(HEAT)], 0, IMAX, 1, 1024))["verdict"] == "UNFALSIFIABLE"
-    assert one(t, make_claim(TRUE, [R(M2), read0(M2, K), W(L.SUB)], -100, 100, 4, 1024))["verdict"] == \
+    assert legacy(one(t, make_claim(TRUE, [R(HEAT)], 0, IMAX, 1, 1024)))["verdict"] == "UNFALSIFIABLE"
+    assert legacy(one(t, make_claim(TRUE, [R(M2), read0(M2, K), W(L.SUB)], -100, 100, 4, 1024)))["verdict"] == \
         "UNFALSIFIABLE"
-    assert one(t, make_claim(TRUE, [R(HEAT), C(0), W(L.MIN)], 0, 0, 1, 1024))["verdict"] == "UNFALSIFIABLE"
+    assert legacy(one(t, make_claim(TRUE, [R(HEAT), C(0), W(L.MIN)], 0, 0, 1, 1024)))["verdict"] == "UNFALSIFIABLE"
 
 
 def test_invariant_and_trivial(nat):
     t = Tester(K, {"natural": nat})
-    inv = one(t, make_claim(TRUE, [R(M3), read0(M3, K), W(L.SUB)], 0, 0, 5, 1024))
-    assert inv["verdict"] == "INVARIANT" and inv["baseline_b"] == 1.0, inv
-    assert inv["obs_range_sampler"][0] < 0 < inv["obs_range_sampler"][1]
-    triv = one(t, make_claim([C(0), R(M1), W(L.LT)], [R(NSUM_HEAT)], 0, 500, 1, 600))
-    assert triv["verdict"] == "TRIVIAL" and 1 - 2 ** -6 <= triv["baseline_b"] < 1, triv
+    r = one(t, make_claim(TRUE, [R(M3), read0(M3, K), W(L.SUB)], 0, 0, 5, 1024))
+    inv = legacy(r)
+    assert inv["verdict"] == "INVARIANT" and r["verdict_by_source"]["natural"]["baseline_b"] == 1.0, r
+    assert r["obs_range_sampler"][0] < 0 < r["obs_range_sampler"][1]
+    r = one(t, make_claim([C(0), R(M1), W(L.LT)], [R(NSUM_HEAT)], 0, 500, 1, 600))
+    triv = legacy(r)
+    assert triv["verdict"] == "TRIVIAL" and 1 - 2 ** -6 <= r["verdict_by_source"]["natural"]["baseline_b"] < 1, r
     assert triv["score"]["hits"] < triv["score"]["n"]
 
 
 def test_untestable_unsatisfiable_and_near_unsatisfiable(nat, real):
     t = Tester(K, {"natural": nat})
     r = one(t, make_claim([R(HEAT), C(0), W(L.LT)], [R(HEAT)], 0, 100, 1, 512))
-    assert r["verdict"] == "UNTESTABLE" and r["n_counted"] == 0
+    assert legacy(r)["verdict"] == "UNTESTABLE" and r["verdict_by_source"]["natural"]["N"] == 0
     rare = [C(398), R(HEAT), W(L.LT), C(0), R(M0), W(L.LT), W(L.AND)]   # heat 399..400 and M0: ~0.1% of draws
-    assert one(t, make_claim(rare, [R(HEAT)], 0, 100, 1, 512))["verdict"] == "UNTESTABLE"
+    assert legacy(one(t, make_claim(rare, [R(HEAT)], 0, 100, 1, 512)))["verdict"] == "UNTESTABLE"
     tc = Tester(K, {}, constructed_bank=real, mix={"constructed": 256})
     r = one(tc, make_claim([R(HEAT), C(0), W(L.LT)], [R(HEAT)], 0, 100, 1, 512))
     assert r["verdict"] == "UNTESTABLE" and r["per_source"]["constructed"]["attempts"] == 2560
@@ -304,7 +315,8 @@ def test_overfitted_memorised_states_collide_with_the_authors_trajectory(nat):
         seen |= sources.field_hashes(CFG, f)
     t = Tester(K, {"natural": nat})
     r = one(t, hot_claim(819), hashes=seen)
-    assert r["verdict"] == "UNTESTABLE" and r["n_counted"] == 0
+    assert legacy(r)["verdict"] == "UNTESTABLE" and r["per_source"]["natural"]["n"] == 0
+    assert r["verdict_by_source"]["natural"]["N"] == 0                   # the descriptive count filters the same way
     assert r["per_source"]["natural"]["collisions"] > 0
 
 
@@ -331,8 +343,8 @@ def test_overfitted_spurious_pattern_is_refuted_on_fresh_worlds(world, nat):
     base = float((f[1:, HEAT] >= 200).mean())
     assert rates[v] > base + 0.05                                    # looks informative in-sample
     c = make_claim([R(7), C(v), W(L.EQ)], [R(HEAT)], 200, 400, 1, int(round(1024 * rates[v])))
-    r = one(Tester(K, {"natural": nat}, seed=5), c)
-    assert r["verdict"] == "REFUTED" and r["score"]["skill_ci"][0] <= 0, r
+    lr = legacy(one(Tester(K, {"natural": nat}, seed=5), c))
+    assert lr["verdict"] == "REFUTED" and lr["score"]["skill_ci"][0] <= 0, lr
 
 
 def test_agent_exclusion_radius(world):
@@ -345,19 +357,24 @@ def test_agent_exclusion_radius(world):
 
 
 # ---------------------------------------------------------------------------------------------- N5 learning mode
-def test_learning_mode_needs_natural_and_shifted_support(nat, shifted_same, shifted_flip):
+def test_learning_mode_without_a_constructed_source_is_descriptive(nat, shifted_same, shifted_flip):
+    """D6-62: natural and shifted sources are described, never tested; with no constructed source the learning
+    headline is DESCRIPTIVE however strongly the natural cases agree or disagree with the claim."""
     mix = {"natural": 128, "shifted": 128}
     ok = one(Tester(K, {"natural": nat, "shifted": shifted_same}, mix=mix, mode="learning", seed=1), hot_claim(819))
-    assert ok["verdict"] == "SUPPORTED" and set(ok["score_by_source"]) == {"natural", "shifted"}, ok
     bad = one(Tester(K, {"natural": nat, "shifted": shifted_flip}, mix=mix, mode="learning", seed=1), hot_claim(819))
-    assert bad["verdict"] == "REFUTED", bad
-    assert bad["score_by_source"]["natural"]["skill_ci"][0] > 0 > bad["score_by_source"]["shifted"]["skill_ci"][0]
-    e9 = [one(Tester(K, {"natural": nat}, mode="e9", seed=sd), hot_claim(819))["verdict"] for sd in range(5)]
-    assert e9.count("SUPPORTED") >= 4, e9                           # a calibrated claim; alpha 0.01 per test
+    for r in (ok, bad):
+        assert r["verdict"] == DESCRIPTIVE and r["headline_test"] is None and "score" not in r and "bh_p" not in r
+        assert {s: v["verdict"] for s, v in r["verdict_by_source"].items()} == {"natural": DESCRIPTIVE,
+                                                                               "shifted": DESCRIPTIVE}
+    assert abs(ok["descriptive"]["shifted"]["q"] - 0.8) < 0.05 and bad["descriptive"]["shifted"]["q"] < 0.1
+    e9 = [one(Tester(K, {"natural": nat}, mode="e9", seed=sd), hot_claim(819))["verdict"] for sd in range(3)]
+    assert e9 == [DESCRIPTIVE] * 3                                   # a natural-only e9 mix is descriptive too
 
 
-def test_constructed_support_alone_never_suffices_for_learning(world, real):
-    """pre = heat > 300 never holds in these natural worlds; only the constructed sampler reaches it."""
+def test_learning_headline_uses_the_constructed_sources_only(world, real):
+    """pre = heat > 300 never holds in these natural worlds; only the constructed sampler reaches it. D6-62: the
+    learning headline is the constructed sources' (pooled case level); natural and shifted are only described."""
     p, _ = world
     shf = WorldBank([(CFG,) + sources.relayout(CFG, p, 9_970_200)], T=48, name="shifted").run()
     c = make_claim([C(300), R(HEAT), W(L.LT)], [R(HEAT)], 100, IMAX, 1, 1000)
@@ -367,7 +384,9 @@ def test_constructed_support_alone_never_suffices_for_learning(world, real):
     assert e9["verdict"] not in ("UNTESTABLE", "MALFORMED"), e9
     lm = one(Tester(K, {"natural": real, "shifted": shf}, constructed_bank=real, mode="learning",
                     mix={"natural": 96, "constructed": 64, "shifted": 96}, seed=2), c)
-    assert lm["verdict"] == "UNTESTABLE" and lm["per_source"]["constructed"]["n"] >= 32
+    assert lm["counted_sources"] == ["constructed"] and lm["headline_test"] == "pooled-case"
+    assert lm["verdict"] not in ("UNTESTABLE", DESCRIPTIVE) and lm["per_source"]["constructed"]["n"] >= 32, lm
+    assert lm["verdict_by_source"]["natural"]["verdict"] == DESCRIPTIVE and lm["descriptive"]["natural"]["N"] == 0
 
 
 # ---------------------------------------------------------------------------------------------- constructed probes
