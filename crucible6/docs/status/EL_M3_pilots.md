@@ -358,3 +358,46 @@ are identical with no channel).
 * Full, with checkpoints: GitHub pre-release `c6-m3-curriculum-evidence-20261207`, asset
   `c6-m3-curriculum-feas-raw-20261207.tar.zst` (149.6 MB, sha256
   263fcbe0618546da837d6a8486ef53375a0bec740444f221c4bf56e76dab103b; download verified).
+
+## 8. F2 L1i-r (D6-51): gates G1-G3 and the G4 plan (written and committed BEFORE the G4 run)
+
+**L1i-r**, in `gen/m3levels.py`, has three parts:
+* the L1i predicate, unchanged;
+* at least 4 fuel cells within radius 5 of the assay body's start;
+* bodies at least 6 apart (Chebyshev).
+
+It runs on L1-level-0 densities (deposit_fraction 0.35, deposit_max 24). The world config is identical to F2 L0
+(v2-off base, config sha256 d895cf5a…); only the selection differs. Validation pool: 128 worlds, own stream, 4,680
+candidates (2.7%), pool sha256 a18c62bc…, seeds sha256 9be13a8e….
+
+| gate | result (128-world validation pool) | verdict |
+|---|---|---|
+| G1 definition | rA as committed (1f76170aa); acceptance 2.5-2.7% | accepted (lead) |
+| G2 random non-zero world-episodes | 7.42% (19 of 256); random mean -0.15 [-2.11, 1.85]; oracle 2,519 [2,227, 2,827] (100% non-zero) | PASS (threshold 6.0%, set by the lead after seeing the exploratory 6.2%) |
+| G3 Track D expert/novice pair | with channel 777 [625, 938]; channel cut 531 [426, 639]; paired gap +247 [164, 335], sign-flip p 1e-4, 65+/16- worlds; novice gap +249; 124 worlds for 80% power on half the gap | PASS |
+
+Evidence: `evidence/raw/M3-L1ir-gates-20261207/` (3178592da). The exploratory candidates rA, rB and rC are in
+`evidence/raw/M3-positive-control-20261207/`.
+
+**G4 plan (lead-confirmed; D6-52).**
+* Training pool: the 1,024 L1i-r training worlds, from their own stream (train slot 4). Before training, a
+  disjointness check against the validation pool runs and must pass (`scripts/m3_pool_disjoint.py`: no shared seed,
+  no shared world-content hash), recorded in `EL_M3_pools.json`.
+* Runs: the no-channel arm, trained directly on L1i-r (no L0 stage; the configs are identical); seeds 0 and 1;
+  2,500 updates (20.48M agent-steps) each; 2 XLA devices x 2 threads per seed.
+* Learner: the curriculum pilot's hyperparameters (`m3_pilot.HP`, sym_ent 0.005, no silence prior), with no
+  tuning.
+* Launcher: `scripts/m3_l1ir_feas.sh`.
+* Evaluation: final checkpoints on the L1i-r 128-world validation pool, with 2 policy-sampling repeats.
+
+**Pass condition (c), verbatim:** stage-2 C0 beats random with a 95% world-level CI excluding zero, in both seeds, on
+the L1i-r 128-world validation pool.
+
+The report will give, for each seed:
+* C0 vs random with world CIs;
+* the training curve;
+* the non-zero fractions;
+* the oracle reference.
+
+Planning note (lead): the registered L3 test should use at least 256 held-out worlds from a fresh stream. Those are
+not built yet.
