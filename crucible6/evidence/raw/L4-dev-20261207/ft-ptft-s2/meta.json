@@ -1,0 +1,58 @@
+{
+ "label": "DEVELOPMENT DATA ONLY (L4 pilot), not evidence",
+ "cmd": "finetune",
+ "argv": [
+  "scripts/l4_pilot.py",
+  "finetune",
+  "--arm",
+  "ptft",
+  "--seed",
+  "2",
+  "--out",
+  "/workspace/crucible6-runs/l4-dev/ft-ptft-s2"
+ ],
+ "gate_commit": "1a1cfc7ce",
+ "affinity": [
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35
+ ],
+ "XLA_FLAGS": "--xla_force_host_platform_device_count=4 --xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2",
+ "arm": "ptft",
+ "seed": 2,
+ "level": 1,
+ "source_sha256": "d51668a15f67fc4013ffad6e05a4e3368ab691e48c390b102cdda32543e28b06",
+ "updates": 320,
+ "agent_steps": 5242880,
+ "hp": {
+  "lr": 0.0003,
+  "anneal_lr": true,
+  "anneal_updates": 320,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_eps": 0.2,
+  "ent_coef": 0.05,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "update_epochs": 4,
+  "n_minibatches": 4,
+  "n_steps": 64,
+  "hidden": 128,
+  "conv_channels": 16,
+  "vec_hidden": 64,
+  "head_gain": 0.01
+ },
+ "devices": 4,
+ "train_pool": {
+  "n": 1024,
+  "first_seed": 4000004
+ },
+ "val_pool": {
+  "n": 64
+ }
+}

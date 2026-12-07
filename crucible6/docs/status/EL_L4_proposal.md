@@ -176,3 +176,157 @@ gate fails, there is no second pilot without a new proposal.
 * Separate information from learner capability. The L1-V forager shows level-0 information is obtainable from
   observation. Level 1 carries the same kind of information (single-species options), only sparser.
 * The pilot script writes SHA256SUMS after the final log line.
+
+## 10. Development pilots: result. Gate: **PASS** (development data only)
+
+**Setup.**
+* Gate frozen at 1a1cfc7ce (22:12Z). The first pilot process started at 22:13Z.
+* Script: `scripts/l4_pilot.py`. Gate computation: `scripts/l4_gate.py`.
+* Target training pool: 1,024 level-1 worlds, seeds 4,000,004-4,002,011, content sha256 e43da3c6….
+* Pilot validation pool: 64 level-1 worlds, content cdc516e9….
+* B_t = 5.24M agent-steps (320 updates x 16,384: 5M rounded up to whole chunks).
+* Evaluations at 0, 2.62M and 5.24M, 2 episodes, first episodes.
+* Raw outputs: `/workspace/crucible6-runs/l4-dev/`, with per-run SHA256SUMS written after the final log line; all
+  verify. Small copies: `evidence/raw/L4-dev-20261207/`.
+
+**Every configuration** (net chemical energy per agent-episode on the level-1 pilot validation pool):
+
+| arm | seed | 0 (zero-shot) | 2.62M | 5.24M | survival at 5.24M | AUC (mean of 3 evals) |
+|---|---|---|---|---|---|---|
+| PT-FT | 0 | 7.86 | 27.55 | **47.18** | 153.5 | 27.53 |
+| SCRATCH | 0 | -0.44 | -0.58 | **-0.40** | 129.3 | -0.48 |
+| PERM-FT | 0 | -0.69 | 0.79 | **1.89** | 128.9 | 0.66 |
+| PT-FT | 2 | 21.52 | 41.79 | **46.70** | 157.5 | 36.67 |
+| SCRATCH | 2 | -0.40 | -0.36 | **0.01** | 122.6 | -0.25 |
+| PERM-FT | 2 | -0.37 | 0.61 | **2.32** | 137.1 | 0.86 |
+
+**Frozen gate** (paired world-level bootstrap, 10,000 resamples; `l4-dev/gate.json`):
+
+| seed | PT-FT - SCRATCH [CI95] | PT-FT - PERM-FT [CI95] | pass |
+|---|---|---|---|
+| 0 | **+47.6** [+25.9, +75.6] | **+45.3** [+24.6, +73.4] | yes |
+| 2 | **+46.7** [+29.3, +65.4] | **+44.4** [+28.2, +62.5] | yes |
+
+* Every comparison is >= +10 with CI lower bound > 0, in both seeds: **PASS**.
+* No negative transfer.
+
+**Zero-shot (reported, not gating).** Net chem per agent-episode on each level's pilot validation pool; survival in
+brackets.
+
+| level | PT s0 | PT s2 | PERM s0 / s2 | frozen s0 / s2 | random | WAIT-only |
+|---|---|---|---|---|---|---|
+| 1 | 7.86 (137) | 21.52 (145) | -0.69 / -0.37 | -0.44 / -0.40 | -0.23 | 0 (300) |
+| 2 | 3.35 (136) | 5.29 (137) | -0.41 / -0.75 | -0.55 / -0.61 | -0.19 | 0 (300) |
+| 3 | 7.44 (137) | 13.85 (141) | -0.98 / +0.01 | -0.01 / -0.08 | -0.15 | 0 (300) |
+
+**Reading.**
+* The level-0 sources carry what they acquired to level-1 worlds: at budget 0 they already beat every control.
+  Fine-tuning on level 1 multiplies it (8-22 -> 47).
+* SCRATCH learns nothing at level 1 within 5.24M. That matches fresh learners at level 3, which learn nothing in 15M
+  (EL_intake).
+* Permuting the source's weights removes the effect entirely (PERM 1.9-2.3). So the advantage is in the learned
+  structure, not in the weight statistics.
+* The sources also transfer zero-shot to level 2 (structurally novel: every option needs >= 2 species) and level 3.
+  The effects are smaller, and are reported, not claimed.
+* **Caveats.**
+  * Survival stays below WAIT-only. This is an intake result, not viability (L1-V is OPEN).
+  * The gains are concentrated: 22-23% of PT-FT agent-episodes are positive at 5.24M, and the per-world SD of the
+    paired delta is 74-103.
+  * Only 2 seeds.
+
+**CPU** (wall x 8 CPUs, upper bounds):
+
+| item | CPU-h |
+|---|---|
+| pools | 0.85 |
+| zero-shot | 1.01 |
+| fine-tunes (6 runs) | 1.21 + 1.05 + 1.30 + 1.46 + 1.26 + 1.30 = 7.58 |
+| **total** | **about 9.4** (cap 15) |
+
+* There was a 15-second overlap of the zero-shot tail and PERM-FT s0 on 36-39 / 88-91.
+* Lanes 28-39 and 80-91.
+
+## 11. Draft frozen procedure section (for the lead's registration; not registered)
+
+**L4-T (suggested id `L4-T-L0toL1-ppo_rnn-intake-v1`).** Transfer of a level-0 intake learner to level-1
+configurations.
+
+* **Sources.** Learner seeds 20-24, unused (re-checked at registration). The L1-C recipe exactly:
+  * `l1_run.py --train-only --level 0 --mode intake --level-train-worlds 1024 --agent-steps 50000000 --devices 4`;
+  * l1_common.PPO; level-0 training pool content d2e87943….
+  * Training-time checkpoints are hashed. SHA256SUMS digests are committed before any target run.
+* **Target.**
+  * Curriculum level 1 (`ladder.level_cfg(1)`, level-1 predicate).
+  * Training pool: 1,024 worlds, seeds `ladder.train_seeds(1, .)`, content e43da3c6….
+  * Observation and action interface unchanged.
+* **Arms (gating), each 5 seeds, identical target side:**
+  * intake on the level-1 training pool, B_t = 5.24M agent-steps (320 updates);
+  * fresh Adam, lr 3e-4 annealed over B_t, l1_common.PPO, 4 devices.
+
+  | arm | initial parameters |
+  |---|---|
+  | PT-FT | source final parameters |
+  | SCRATCH | the source's own initialisation, asserted equal |
+  | PERM-FT | the source's parameters with every tensor permuted, seeded 70,000 + 100 x seed + leaf index |
+
+* **Reported, not gating:**
+  * zero-shot PT / PERM / frozen / random / WAIT-only on the sealed set;
+  * AUC over 3 evaluation points;
+  * survival;
+  * SHUF-FT, if the lead adds it: sources trained on intake feedback permuted across agents and time within each
+    rollout batch.
+* **Sealed target set.**
+  * 128 level-1 worlds from a fresh 256-bit salt, minted by the evaluator procedure after every target run has
+    ended (as L1-C).
+  * Level-1 selection is applied to salt-derived candidates. The set is stored only under
+    /root/.crucible6_sealed/l4/.
+  * Disjoint from every training pool (top bit) and from the level-1 pilot validation pool (checked).
+* **Metric.** Net chemical energy per agent-episode at B_t: each agent's first episode, 2 policy-sampling episodes
+  per world. The attribution and validity checks are L1-C's.
+* **Statistics.** Hierarchical bootstrap over learner seeds x sealed worlds (`evalx.l1a2.hierarchical_replicates`,
+  10,000 resamples, a new stream). Holm over the 2 tests.
+* **PASS iff all of:**
+  * PT-FT - SCRATCH > 15 and PT-FT - PERM-FT > 15, each with CI95 lower bound > 15 and Holm p < 0.05;
+  * >= 4 of 5 seeds individually positive vs SCRATCH;
+  * every validity check passes.
+
+  Margin 15 is about a third of the pilot effect. MDE80 is about 15 + 2.8 x SE, about 30, from the pilots'
+  per-world SD (74-103) with 128 worlds x 5 seeds.
+* **FAIL** otherwise. **Negative transfer** (CI upper bound < 0 vs SCRATCH) is reported as such.
+* **Does not establish:**
+  * transfer across chemistry structure (level 2 and 3 are only reported zero-shot);
+  * transfer across interfaces or agent counts;
+  * viability;
+  * observation-only learning.
+* **Code to build before registration:**
+  * a registered target runner with `--train-only` and checkpoints (the pilot's `finetune` path plus l1_run's
+    checkpointing);
+  * a sealed-set scorer modelled on `l1c_score.py`.
+* **Cost (8-CPU lanes, measured):**
+
+  | item | CPU-h |
+  |---|---|
+  | sources (5 x about 12) | about 60 |
+  | target fine-tunes (15 x about 1.3) | about 20 |
+  | zero-shot, sealed evaluation, sealing | about 4 |
+  | **total** | **about 84** (about 150 with SHUF-FT) |
+
+## 12. Relation to contract v4 section 7.4 (L4)
+
+* Contract v4 section 7.4 frames L4 on M4 mechanism families. It trains on part A (SAME) and tests on NOVEL-PARAM,
+  NOVEL-COMBO, NOVEL-SKELETON and OOD-SIZE, "plus non-mechanism shifts declared per experiment".
+* The source you required (the L1-C recipe) lives in v1 worlds, which have no M4 mechanisms. This proposal is
+  therefore one **declared non-mechanism shift**: resource density and abundance (curriculum level 0 -> 1).
+* An L4 on M4 mechanism splits (NOVEL-SKELETON, the strongest claim) needs a mechanism-family source learner first.
+  That is a separate, later proposal, tied to L2 (see EL_L2_design.md).
+* Contract metrics, mapped onto this design:
+  * **zero-shot Y:** reported (section 10);
+  * **few-shot sample efficiency:** steps until Y reaches a registered threshold, from the evaluation points;
+    reported;
+  * **transfer ratio:** (Y_PT-FT - Y_SCRATCH) / (Y_target-trained - Y_SCRATCH) at matched steps. It needs an upper
+    reference trained on level 1 with the source budget (50M; about 12 CPU-h per seed). I propose it as reported
+    for 2 seeds in the evidence run if the lead wants it; it is not a pass condition, per the contract.
+* Contract controls, mapped onto this design:
+  * The contract's generic-skill control is "shuffled-mechanism", which has no v1 analogue. PERM-FT (gating) and the
+    optional SHUF-FT (shuffled feedback) take its role.
+  * "fresh" is SCRATCH and "frozen" is the frozen initialisation, both as in the contract.
