@@ -2,16 +2,17 @@
 C6-SCI-2, ruling N19; text in docs/status/N.json M10; PROCEDURES.md E9/v3, E9/v2 and E9/v1 for everything unchanged;
 contract v4 6.6, N4-N6, N13-N15, N17, N19).
 
-Per scientist world (seed walk 8,200,000 + i; pilots 9,979,000 + i):
-1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 12 relayout
-   worlds of 256 ticks, ``trackd.design_e9_natural`` (claims calibrated on NATURAL cases only, whole-bank search;
-   b_false the wrong-condition claim; i_trivial from natural quantiles) and the scientist's strip material and site
-   (``inscribe.choose_site``). The used-world rule (every label except possibly f; after the W-th used world only
-   worlds that carry f) is applied in seed order;
+Per scientist world (seed walk 8,200,000 + i, i < 256; pilots 9,900,000 + i):
+1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 24 relayout
+   worlds of 512 ticks, ``trackd.design_e9_natural`` (claims calibrated on NATURAL cases only, exhaustive per-layout
+   search; each statistical label scripted only if the layout-level predictive check gives its expected natural
+   verdict a probability >= P_LABEL; b_false the wrong-condition claim; i_trivial from natural quantiles) and the
+   scientist's strip material and site (``inscribe.choose_site``). The used-world rule (every label except possibly
+   f; after the W-th used world only worlds that carry f) is applied in seed order;
 2. scientist (Track D, in-world, closed loop): as E9/v3;
 3. evaluator: replay, decode with WS-F's helper, frozen ledger (as E9/v3);
 4. tester: mode natural (ruling N19, C6-SCI-2): the headline verdict is the natural source's, on 12 sealed tester
-   layouts of 256 ticks searched whole-bank, n_min_natural 64; constructed sources in two declared regimes
+   layouts of 512 ticks searched whole-bank, n_min_natural 64; constructed sources in two declared regimes
    (uniform = the contract sampler, sparse) are verdicts reported per regime; source disagreements, filter
    sensitivity and COND-REFUTED are findings (reported, non-gating); 6.3's unseen filter over the whole scientist
    trajectory (E9/v3 change 3) with its audit; FileAudit (O-SIGNOFF-E9C5a/1);
@@ -50,17 +51,18 @@ STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching u
 F_MAX_MISS = 1
 DETERMINISTIC = ("c_tautology", "d_unsatisfiable", "e_invariant", "g_malformed_crc", "g_malformed_type",
                  "h_duplicate")
-BASES = {"full": 8_200_000, "pilot": 9_979_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45)
+BASES = {"full": 8_200_000, "pilot": 9_900_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45);
+# pilot 9,900,000: outside the DEV-LPC tuning set (9,979,000 + i) and E9/v4's first development pilot
 OFF = {"designer_layout": 10_000, "tester_layout": 30_000, "designer_seed": 50_000, "tester_seed": 60_000}
 MIX_V4 = {"natural": 256, "constructed": 128, "constructed:sparse": 128}
 PLANS = {
-    "full": {"W": 16, "m_f": 8, "walk": 128, "T": 128, "T_natural": 256, "mix": MIX_V4, "N": 512,
-             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12},
-    "pilot": {"W": 2, "m_f": 1, "walk": 16, "T": 128, "T_natural": 256, "mix": MIX_V4, "N": 512,
-              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12},
+    "full": {"W": 16, "m_f": 8, "walk": 256, "T": 128, "T_natural": 512, "mix": MIX_V4, "N": 512,
+             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12, "n_layouts_designer": 24},
+    "pilot": {"W": 2, "m_f": 1, "walk": 32, "T": 128, "T_natural": 512, "mix": MIX_V4, "N": 512,
+              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12, "n_layouts_designer": 24},
     "quick": {"W": 1, "m_f": 0, "walk": 8, "T": 64, "T_natural": 256, "mix": {"natural": 128, "constructed": 64,
                                                                                "constructed:sparse": 64},
-              "N": 256, "factor": 1, "horizons": (1, 2), "n_layouts": 12},
+              "N": 256, "factor": 1, "horizons": (1, 2), "n_layouts": 12, "n_layouts_designer": 12},
 }
 REGIMES = {"sparse": SAMPLERS["sparse"]}          # declared constructed regime besides the contract's "uniform"
 UNSEEN_MODE = "hash"                              # E9's Track D scientist: 6.3's filter (whole trajectory) + audit
@@ -103,8 +105,8 @@ def prerequisites_status() -> dict:
 # ---------------------------------------------------------------------------------------------- phase 1: designer
 def _seeds(scale: str, i: int, plan: dict) -> dict:
     b = BASES[scale]
-    n = plan["n_layouts"]
-    return {"world": b + i, "designer_layouts": [b + OFF["designer_layout"] + n * i + j for j in range(n)],
+    n, nd = plan["n_layouts"], plan["n_layouts_designer"]
+    return {"world": b + i, "designer_layouts": [b + OFF["designer_layout"] + nd * i + j for j in range(nd)],
             "tester_layouts": [b + OFF["tester_layout"] + n * i + j for j in range(n)],
             "designer_seed": b + OFF["designer_seed"] + i, "tester_seed": b + OFF["tester_seed"] + i}
 
@@ -121,7 +123,7 @@ def design_unit(args) -> dict:
         DB = WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["designer_layouts"]],
                        T=plan["T_natural"]).run()
         d = design_e9_natural(cfg, params, DB, plan["mix"]["natural"], hashes, seed=sd["designer_seed"],
-                              horizons=plan["horizons"])
+                              horizons=plan["horizons"], n_layouts=plan["n_layouts"])
         mat = I.strip_material(cfg, params)
         n_cells = max(1, math.ceil(max(len(w) * 8 for w in d["claims"].values()) / cfg.m4.record_len))
         horizon = int(1.5 * I.expected_ticks(n_cells, len(d["claims"]), mat[1] if mat else 3, cfg.m4.record_len,
