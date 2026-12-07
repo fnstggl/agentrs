@@ -635,7 +635,7 @@ def make_pop_act(PL: PopLearner, B: int):
     return act, values
 
 
-def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, debug: bool = False):
     """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
     same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
     `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
@@ -702,6 +702,13 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
                 jax.lax.psum(jnp.sum(vm), axis), 1.0)
         for kk, vv in batch.get("_stats", {}).items():
             mets["stats/" + kk] = jnp.sum(vv) if axis is None else jax.lax.psum(jnp.sum(vv), axis)
+        if debug:                                     # per-device (NOT reduced) rollout data, for trainer tests only
+            mets["_dbg/action"] = batch["action"]
+            mets["_dbg/reward"] = batch["reward"]
+            mets["_dbg/vec_sum"] = jnp.sum(batch["vec"], axis=-1)
+            mets["_dbg/rollout_key_in"] = carry["key"]
+            mets["_dbg/slot_world"] = carry["es"]["slot_world"] if isinstance(carry["es"], dict) and \
+                "slot_world" in carry["es"] else jnp.zeros((B,), jnp.int32)
         return {"es": es, "obs": obs, "first": first, "key": key, "ls": dict(ls, groups=groups, hidden=hidden)}, mets
 
     def init_one(ls, key):

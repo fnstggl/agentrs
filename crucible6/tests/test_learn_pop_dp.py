@@ -17,8 +17,8 @@ import textwrap
 SRC = os.path.join(os.path.dirname(__file__), "..", "src")
 
 
-def _run(code: str, timeout: int = 600) -> str:
-    env = dict(os.environ, XLA_FLAGS="--xla_force_host_platform_device_count=2", JAX_PLATFORMS="cpu",
+def _run(code: str, timeout: int = 600, devices: int = 2) -> str:
+    env = dict(os.environ, XLA_FLAGS=f"--xla_force_host_platform_device_count={devices}", JAX_PLATFORMS="cpu",
                PYTHONPATH=SRC)
     out = subprocess.run([sys.executable, "-c", textwrap.dedent(code)], env=env, capture_output=True, text=True,
                          timeout=timeout)
@@ -110,3 +110,50 @@ def test_dp_trainer_keeps_replicas_identical_and_learns():
     same, a0, a1, s0, s1, a2 = map(float, out.split("RESULT")[1].split())
     assert same == 1.0
     assert min(a0, a1, s0, s1) > 0.5 and (a0 + a1 + s0 + s1) / 4 > 0.8 and a2 < 0.4, (a0, a1, s0, s1, a2)
+
+
+def test_dp_trainer_data_diversity_across_devices_and_updates():
+    """D6-53 Step 0(a): on 4 host devices with a v3 world pool, every device has its own environment reset key (its
+    own world order and world assignment), its own rollout keys and trajectories; the global batch is the union of 4
+    distinct shards (no duplicated trajectory); rollout keys advance across updates, not just within one."""
+    out = _run("""
+        import jax, numpy as np
+        from crucible6 import gen
+        from crucible6.config import M2Config, M3Config, WorldConfig
+        from crucible6.env import VecEnv
+        from crucible6.env.pool import WorldPool
+        from crucible6.learn import PPOHParams, PopLearner, PopulationSpec, make_pop_train, unreplicate
+        assert len(jax.devices()) == 4
+        cfg = WorldConfig(height=10, width=10, n_agents=2, m2=M2Config(), m3=M3Config(bandwidth=1))
+        seeds = list(range(200, 216))
+        ps = [gen.generate(cfg, s) for s in seeds]
+        pool = WorldPool(cfg, seeds, ps, [gen.initial_state(cfg, p, s) for p, s in zip(ps, seeds)],
+                         [{"seed_requested": s, "seed_used": s, "tries": 1, "rejections": []} for s in seeds])
+        fe = VecEnv(cfg, "jax", n_worlds=2, mode="team_intake", pool=pool, order="shuffle", horizon=6).functional()
+        hp = PPOHParams(n_steps=4, n_minibatches=2, update_epochs=1, hidden=16, conv_channels=4, vec_hidden=8)
+        PL = PopLearner(cfg, PopulationSpec("independent"), 0, hp=hp)
+        init, train = make_pop_train(fe, PL, n_steps=4, n_devices=4, debug=True)
+        carry = init(PL.init(), jax.random.PRNGKey(3))
+        orders = np.asarray(carry["es"]["order"])                       # [D, P] world permutation per device
+        assign0 = np.asarray(carry["es"]["slot_world"])                 # [D, B_d]
+        D = orders.shape[0]
+        assert all(not np.array_equal(orders[i], orders[j]) for i in range(D) for j in range(i + 1, D))
+        assert all(not np.array_equal(assign0[i], assign0[j]) for i in range(D) for j in range(i + 1, D))
+        keys, acts = [], []
+        for u in range(3):
+            carry, m = train(carry, 1)
+            keys.append(np.asarray(m["_dbg/rollout_key_in"])[:, 0])     # [D, 2]: the key each device rolled out with
+            acts.append(np.asarray(m["_dbg/action"])[:, 0])             # [D, T, B_d, A]
+            k = keys[-1]
+            assert len({tuple(x) for x in k}) == D                      # distinct per device
+            a = acts[-1]
+            flat = [tuple(a[d].reshape(-1).tolist()) for d in range(D)]
+            assert len(set(flat)) == D                                  # no duplicated shard
+            traj = [tuple(a[d][:, b].reshape(-1).tolist()) for d in range(D) for b in range(a.shape[2])]
+            assert len(set(traj)) == len(traj)                          # every world slot's trajectory distinct
+        for d in range(D):                                              # keys advance across updates
+            assert len({tuple(keys[u][d]) for u in range(3)}) == 3
+        unreplicate(carry)                                              # replicas identical
+        print("RESULT ok", D, len(traj))
+    """, devices=4)
+    assert "RESULT ok" in out
