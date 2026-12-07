@@ -796,10 +796,54 @@ INCONCLUSIVE, with no threshold adjustment afterwards. Overall and per-class acc
 reported for each clone and body. The rest of section 13 is unchanged.
 Correction (WS-EL): importing crucible6.jaxb enables x64, so every M3 run with the jax env ran in x64, consistently.
 No result is affected.
-Addendum (lead, commit ce9b028ab at 13:42:44 UTC: 19 s after BC training started at 13:42:25 and before any training output, evaluation or result existed). WS-EL implemented the 13:37 sentence
+Addendum (lead, commit ce9b028ab at 13:42:44 UTC: 19 s after BC training started at 13:42:25. Training logs had begun, but the lead had seen none, and no evaluation output, on which the reading depends, existed; corrected per WS-EL). WS-EL implemented the 13:37 sentence
 literally, making the whole both-<=51 branch INCONCLUSIVE when the navigation majority baseline is >= 0.6. WS-EL
 committed that as c6/el5 b510d637b and flagged it. The lead's intent, now fixed: when that baseline is >= 0.6, only
 REPRESENTATION is unreachable (< 0.6 would sit at or below a trivial predictor). Navigation accuracy >= 0.8 still reads
 COVARIATE SHIFT, and anything else reads INCONCLUSIVE. When the baseline is < 0.6, the reading is as amended at
 13:37. The thresholds are unchanged. The facts that prompted this are properties of the teacher data, not outcomes: a
 smoke sample of 4 validation worlds puts the assay body's navigation majority baseline at 0.62.
+
+## D6-61 Independent review REJECTS T5c; D6-58's adoption (N19.5) is withdrawn; C6-SCI-3 stays open (2026-12-07)
+WS-R2, a fresh independent reviewer, reviewed the N19.5 implementation (c6/n10 6f47b2278). The review is
+docs/reviews/M4_N19_5_T5C_REVIEW.md, with evidence in docs/reviews/m4_n19_5_evidence; it was cherry-picked from c6/r10
+9a6a68dbb, review files only. Verdict: REJECT for evidence use. The code is faithful: the reviewer's independent
+implementation agrees on 19,668 fresh inputs and 19 edge cases, and the seeds and size under the simulation's own
+model reproduce. The procedure, however, fails on real natural banks.
+* F1, blocking: T5c scores each episode by its first case, while the contract's p is a case-level rate. On real banks:
+  * a precondition true from tick 0 gives one run per cell starting at t0 = 0, so T5c tests only the initial state;
+  * onset ticks behave unlike the rest of a run.
+  The lead checked the reviewer's real-bank output (real_bank_tester_T128.txt, real_bank_T512.txt). For
+  TRUE -> heat(t0+1) <= median, the case rate is 0.50 but the episode rate is 1.0, and a correctly case-calibrated
+  p = 0.50 is rejected at z = 59 against a critical value of about 3.5. In modes natural and learning, 4 of 7
+  case-calibrated claims get wrong verdicts, and a claim false at the case level (0.495 against 0.75) is SUPPORTED.
+* F2, blocking: within-layout dependence. Hash-filter splitting multiplies episodes by 2.2-4.6, and adjacent cells
+  correlate. Dependence models reach 2.5-3.2% size.
+Should-fix findings, carried to any successor:
+* F3: the E11 science-route re-run test is missing, and the notes about E11 are inaccurate.
+* F4: the contract says one-sided 95%, but code and simulation use 0.975.
+* F5: the tests do not pin c.
+* F6: mixed e9 reports are labelled T5c.
+* F7: per-learner reliability, ECE and Brier use clustered natural hits with no scope.
+* F8: INCONCLUSIVE triggers source-disagreement findings.
+* F9: in learning mode, an abstaining source masks a refutation on the other source.
+Also noted: the 1.2% bar used to choose c was not documented; at the 1.5% bar the calibration file picks 0.40.
+Lead's error: D6-58 adopted T5c on simulation evidence without requiring that the simulation's episode model match
+real banks. The review gate caught this before any evidence used T5c.
+Ruling:
+* D6-58's adoption of N19.5 is WITHDRAWN. c6/n10 is not merged, and no evidence may use T5c.
+* C6-SCI-3 stays HIGH and open. The pooled natural test remains invalid under clustering, so natural-mode verdicts
+  are not evidence, as in D6-55. F7 extends C6-SCI-3's scope: reliability, ECE and Brier computed over natural hits
+  are not evidence either.
+* E9 stays PASSED-SCOPED at v3.
+Requirements for any successor, set now:
+1. a ruling on the natural estimand: the case-level rate over the natural regime, with an explicit rule for runs that
+   start at t0 = 0;
+2. a statistic consistent for that estimand, with layouts as the independent units;
+3. validation by EMPIRICAL size on real banks: claims set to case-level rates taken from a large disjoint reference
+   set of real layouts, with rejection rates measured over many resampled banks. The bar is <= 1.5% on a
+   pre-registered claim set that includes tick-0 preconditions and onset conditions, with power reported on false
+   claims;
+4. fixes for F3-F9;
+5. an independent re-review.
+WS-N proposes the estimand and plan, with no large compute, and the lead rules before any build.
