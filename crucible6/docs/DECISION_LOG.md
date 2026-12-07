@@ -392,3 +392,11 @@ after the failure. E11/v6 FAILED on C22: 21/22 pass, but C22 counted per-run ent
 shared jail directory; E11/v6.1 will attribute entries to the run (C22') with a concurrency control, registered before a
 complete rerun.
 
+## D6-45 E9 PASSED-SCOPED; natural-condition validity is a precondition for learner science (2026-12-07)
+Independent review M4_E9_REVIEW: E9/v3 pipeline sound, re-execution byte-identical on every verdict-bearing file,
+registration integrity OK (one unlisted change: CD's gate change altered admission, now recorded). E9 is marked
+PASSED-SCOPED to the constructed source. The reviewer's natural-condition sample shows tester verdicts can invert (2 of 4
+worlds), so no learner-science result (L2/L9 science route) may be scored by evalx.science until C6-SCI-2 is fixed:
+minimum natural n per claim, separate natural/constructed verdicts, disagreements reported. The lead's earlier reading of
+"a_true 3 mismatches (borderline)" was a misread of a world-id list; the correct figure is 1 of 16.
+

@@ -264,3 +264,13 @@ evidence, fix commit and regression test when fixed.
   - It removes small shared trees after a day.
   - Each Cluster holds a descriptor on its run directory, and a learner's chroot is removed when it closes (as before).
 
+### C6-SCI-2 (high for learning use, open): science tester verdicts are decided by constructed cases; natural cases can disagree
+* (M4_E9_REVIEW) For E9/v3's statistical claims >99% of tested cases were tester-constructed (uniform random matter/heat
+  3x3 neighbourhoods run under the real law); natural cases were 0-7 per claim (attempt budget too small for rare
+  preconditions). In the reviewer's independent natural sample (12 fresh layouts per law) verdicts inverted in 2 of 4
+  worlds (e.g. world 16: a_true SUPPORTED but natural hit rate 0.041 vs claimed 0.92). Also: the Track D designer
+  calibrates with the tester's own generators (partly circular); the 3x3 unseen filter lets a learner hide
+  counterexamples by visiting them. Required BEFORE the tester scores learner science (L2/L9): a minimum natural n per
+  claim with a much larger attempt budget, natural and constructed verdicts reported separately, disagreement treated as a
+  finding. Owner: WS-N.
+
