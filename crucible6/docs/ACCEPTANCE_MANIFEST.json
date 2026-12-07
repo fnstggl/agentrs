@@ -903,6 +903,20 @@
       "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
      },
      "note": "E11 marked PASSED at v6.1 (scoped) after independent review; v4 learner and availability gates lifted (D6-46)"
+    },
+    {
+     "at": "2026-12-07T04:17:10+00:00",
+     "criteria": {
+      "procedure": "E11/v7 = E11/v6.1 with C22'' (private jail directory per evidence run: every non-cache leftover counts whoever made it; journal only attributes; 5 positive-control plants incl. the reviewer's three; concurrency control in the shared directory) and C19'(b) (verifier RSS read by the orchestrator from /proc/<pid>/status at 9 points, any failed read fails; 96 MiB positive control)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v7",
+      "document_commit": "c6/iso14 d630ee0d7 (merged)",
+      "document_sha256": "7c301365629f5ab6a115d7ee7ab240e3d391b05f3f652ca2c2365f3e514412d5",
+      "block_sha256_proposed_criteria_v7": "c674c68b068410b5c364ce94d5bd579052984c7502e26a2abf46f2df256ce122",
+      "rule": "all criteria C1-C18', C19', C20, C21, C22'' hold with their controls",
+      "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v7.json; independent review",
+      "note": "addresses the E11/v6.1 review's scope notes R-E11v6-1 (C6-ISO-13) and R-E11v6-2 (C6-ISO-14); E11 stays PASSED at v6.1 meanwhile"
+     },
+     "note": "E11/v7 registered by the lead before any E11/v7 evidence run"
     }
    ],
    "evidence": [
@@ -1023,6 +1037,16 @@
    "review_v6": {
     "doc": "crucible6/docs/reviews/M4_E11v6_REVIEW.md (c6/r 5f49f6b6d)",
     "verdict": "ACCEPT-SCOPED (v6.1); v6 FAILED stands"
+   },
+   "criteria_v7": {
+    "procedure": "E11/v7 = E11/v6.1 with C22'' (private jail directory per evidence run: every non-cache leftover counts whoever made it; journal only attributes; 5 positive-control plants incl. the reviewer's three; concurrency control in the shared directory) and C19'(b) (verifier RSS read by the orchestrator from /proc/<pid>/status at 9 points, any failed read fails; 96 MiB positive control)",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v7",
+    "document_commit": "c6/iso14 d630ee0d7 (merged)",
+    "document_sha256": "7c301365629f5ab6a115d7ee7ab240e3d391b05f3f652ca2c2365f3e514412d5",
+    "block_sha256_proposed_criteria_v7": "c674c68b068410b5c364ce94d5bd579052984c7502e26a2abf46f2df256ce122",
+    "rule": "all criteria C1-C18', C19', C20, C21, C22'' hold with their controls",
+    "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v7.json; independent review",
+    "note": "addresses the E11/v6.1 review's scope notes R-E11v6-1 (C6-ISO-13) and R-E11v6-2 (C6-ISO-14); E11 stays PASSED at v6.1 meanwhile"
    }
   },
   {
