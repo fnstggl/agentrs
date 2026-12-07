@@ -312,3 +312,49 @@ routes), not more budget.
      declared episodic count bonus, which learned faster early at L0) or a denser L1i variant (WS-CD: dense non-fuel
      deposits, fuel near the assay body only).
 3. No L3 registration until (i)-(iii) hold on validation.
+
+## 7. Curriculum feasibility pilot (L0 -> L1i), 2026-12-07: FAIL
+
+**Design** (approved before the run).
+* Arm and seeds: no-channel arm only, seeds 0 and 1, 4 XLA host devices x 2 threads per seed (CPUs 24-31, 32-39).
+* Stage 1: F2 L0, recorded 1,024-world training pool (sha256 fc3c0390…), 1,800 updates = 14.7M agent-steps.
+* Stage 2: L1i, recorded pool 44cb3332…, the same learner continued (params, optimiser, one LR schedule annealed
+  over 2,500 updates), 700 updates = 5.7M.
+* Evaluations: stage 1 on L0 validation (64 worlds, sha256 92f59523…) and on L1i validation (128 worlds);
+  stage 2 on L1i validation. Each uses 2 policy-sampling repeats.
+* Pass condition: L1i validation Y clearly above random (0.49) in both seeds.
+
+**Results.** Mean team net chem per world, with a 95% world-level bootstrap CI; C0 is the trained policy (C1-C3
+are identical with no channel).
+
+| checkpoint | evaluated on | seed 0 | seed 1 | random |
+|---|---|---|---|---|
+| stage 1 (14.7M) | L0 validation | 0.49 [-1.37, 2.60] | 1.30 [-0.72, 3.28] | 0.59 [-1.48, 2.66] |
+| stage 1 (14.7M) | L1i validation | -0.45 [-1.19, 0.18] | -0.44 [-1.45, 0.33] | 0.49 [0.03, 1.18] |
+| stage 2 (+5.7M) | L1i validation | 0.03 [-0.88, 1.06] | 0.11 [-0.49, 0.70] | 0.49 [0.03, 1.17] |
+
+* Stage-2 training curves are flat (seed 0) or falling (seed 1).
+* Verdict: **FAIL**. No checkpoint is distinguishable from random, on L0 or on L1i.
+
+**The measurement finding (lead, verified here).** team_chem is 0 in about 98% of L1i world-episodes.
+
+| evaluation | non-zero world-episodes | their values |
+|---|---|---|
+| random on L1i | 4 of 256 | +8, +22, +28, +68 |
+| stage 2, seed 0, on L1i | 4 of 256 | -66, -35, +9, +99 |
+| stage 2, seed 1, on L1i | 3 of 256 | -53, +34, +48 |
+| L0 (any policy) | 10-15 of 128 | magnitudes up to 80, both signs |
+
+* Every mean above therefore rests on 3-5 rare events of magnitude 8-99, of either sign.
+* At this evaluation size the metric cannot separate ANY policy from random, even on L0. Earlier read-outs that
+  looked like "no learning" (sections 3, 6) carry the same caveat: they show the absence of a large effect, not the
+  absence of learning.
+* L3 cannot be supported by this outcome at this evaluation size. The next level must come with a positive control
+  that the metric can separate from random, and with a power calculation, before any training.
+
+**Artifacts.**
+* Small, committed: `crucible6/evidence/raw/M3-curriculum-feas-20261207/` (eval_final*.json, curve.jsonl,
+  meta.json, per-run SHA256SUMS, logs; MANIFEST.sha256).
+* Full, with checkpoints: GitHub pre-release `c6-m3-curriculum-evidence-20261207`, asset
+  `c6-m3-curriculum-feas-raw-20261207.tar.zst` (149.6 MB, sha256
+  263fcbe0618546da837d6a8486ef53375a0bec740444f221c4bf56e76dab103b; download verified).
