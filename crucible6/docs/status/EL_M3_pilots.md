@@ -544,3 +544,28 @@ No defect was found.
     learner and is rerun unchanged on the fixed trainer before any learner change;
   * anything in between is inconclusive: report to the lead and launch nothing further.
 * Output: `/workspace/crucible6-runs/m3-pilots/step0/F2_assay_novice-L0-nochannel-s1-dp4`.
+
+**(b) Result: CLEARED.** The run finished at 11:10 UTC: 1,600 updates (13,107,200 agent-steps), 27.6 min wall.
+
+* Statistic (updates 1,201-1,600): **12.976** (197,587 / 15,227 world episodes), against the single-device reference
+  13.059 (199,156 / 15,251). This is >= 8.0, so the data-parallel trainer is cleared.
+* The two curves agree throughout (team chem per world episode on training worlds, 200-update bins):
+
+| run | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600 |
+|---|---|---|---|---|---|---|---|---|
+| 4-device data parallel | 1.12 | 1.12 | 1.30 | 6.85 | 10.49 | 10.41 | 12.33 | 13.63 |
+| single device (reference) | 1.04 | 1.06 | 3.57 | 4.23 | 7.72 | 11.15 | 12.54 | 13.58 |
+
+* Meaning (lead's frozen reading, (c)): the trainer is not the cause. The L0-256 learning was mostly memorisation of
+  256 training worlds (it never generalised to validation, sections 3 and 7). With 1,024 worlds (curriculum stage 1,
+  L1i, G4) nothing was learned in 15-50M agent-steps. Step 1 (the count bonus) is next, on the lead's confirmation.
+* Evidence: `evidence/raw/M3-step0-dp-check-20261207/` (curve.jsonl, meta.json, train.log, SHA256SUMS, plus the
+  reference run's curve.jsonl and meta.json). Checkpoints: pre-release `c6-m3-step0-evidence-20261207`.
+
+**Step 1 scale (training worlds only; for information, the coefficient is frozen).**
+* Setup: the first 128 L1i-r training worlds, learner-reward units per agent-episode (team_intake = the mean over the
+  team of intake / 16 per tick); file `step0/bonus_scale_L1ir.json`.
+* Random policy: total count bonus 2.25, extrinsic reward 0.0013.
+* Privileged oracle: extrinsic reward 73.2.
+* Under random play the bonus is about 1,700x the extrinsic reward, which is the exploration signal it is meant to
+  be. Next to competent intake it is about 3%.

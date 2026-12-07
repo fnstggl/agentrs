@@ -1,0 +1,267 @@
+{
+ "family": "F2_assay_novice",
+ "level": 0,
+ "arm": "nochannel",
+ "signal": "team_intake",
+ "seed": 1,
+ "planned_updates": 1600,
+ "n_worlds": 64,
+ "hp": {
+  "lr": 0.0003,
+  "anneal_lr": true,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_eps": 0.2,
+  "ent_coef": 0.05,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "update_epochs": 2,
+  "n_minibatches": 4,
+  "n_steps": 64,
+  "hidden": 128,
+  "conv_channels": 8,
+  "vec_hidden": 64,
+  "head_gain": 0.01
+ },
+ "sym_ent_coef": 0.005,
+ "agent_steps_per_update": 8192,
+ "config": {
+  "family": "F2_assay_novice",
+  "level": 0,
+  "label": "F2_assay_novice L0 (v2-off base)",
+  "config_json": {
+   "agent_energy_cap": 2000,
+   "agent_energy_init": 300,
+   "basal_cost": 1,
+   "carry_cap": 24,
+   "chemistry": {
+    "activation_max": 64,
+    "atom_energy_max": 30,
+    "bond_energy_max": 40,
+    "max_atoms_per_species": 3,
+    "max_coeff": 2,
+    "n_atoms": 3,
+    "n_reactions": 8,
+    "n_species": 8,
+    "p_catalysed": 0.25
+   },
+   "chunk": 16,
+   "cond_shift": 7,
+   "deposit_fraction": 0.35,
+   "deposit_max": 24,
+   "emit_cost": 1,
+   "grasp_cost": 1,
+   "grasp_units": 1,
+   "heat_cost": 1,
+   "heat_units": 8,
+   "height": 16,
+   "horizon": 512,
+   "m2": {
+    "act_stim": 8,
+    "activate_cost": 1,
+    "attach_cost": 1,
+    "bond_aff_max": 3,
+    "bond_energy": 4,
+    "bond_max": 4,
+    "bond_melt_range": [
+     192,
+     384
+    ],
+    "bond_threshold_range": [
+     2,
+     6
+    ],
+    "bonds": false,
+    "contact_conduction": false,
+    "detach_cost": 1,
+    "econd_min_range": [
+     2,
+     6
+    ],
+    "ex_chem": false,
+    "ex_energy_range": [
+     1,
+     4
+    ],
+    "ex_fire_heat_range": [
+     128,
+     320
+    ],
+    "ex_min_range": [
+     2,
+     6
+    ],
+    "ex_refractory_range": [
+     1,
+     3
+    ],
+    "ex_threshold_base_range": [
+     2,
+     3
+    ],
+    "excitability_range": [
+     -1,
+     1
+    ],
+    "excitation": false,
+    "exec_cost": 1,
+    "ih_min_range": [
+     2,
+     6
+    ],
+    "law": {
+     "const_bits": 9,
+     "depth_max": 4,
+     "family_weights": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "max_tries": 64,
+     "nontrivial_1024": 32,
+     "p_const_1024": 256,
+     "p_neg_1024": 128,
+     "shift_max": 4,
+     "size_max": 8,
+     "stack_max": 8
+    },
+    "law_conditions": true,
+    "mark_cost": 1,
+    "marks": false,
+    "n_marks": 4,
+    "p_bondable": 0.5,
+    "p_econd": 0.25,
+    "p_ex_sensitive": 0.5,
+    "p_excitability": 0.5,
+    "p_excitable": 0.5,
+    "p_inhibitor": 0.34,
+    "push": false,
+    "push_cost": 1,
+    "push_force": 800,
+    "push_mass_shift": 5,
+    "push_max_cells": 8,
+    "spark_energy": 4,
+    "vm": false,
+    "vm_bootstrap": "genesis",
+    "vm_call_depth": 2,
+    "vm_instr_cost": 1,
+    "vm_max_len": 32,
+    "vm_max_steps": 64,
+    "vm_stack": 8
+   },
+   "m3": {
+    "agent_profile": [
+     0,
+     1
+    ],
+    "bandwidth": 1,
+    "boulder_fraction": 0.0,
+    "boulder_mass_range": [
+     900,
+     1500
+    ],
+    "channel": "parallel",
+    "comm_range": -1,
+    "hear_far": "auto",
+    "line_of_sight": true,
+    "obs_profile_id": true,
+    "placement": "random",
+    "profile_species_frac": 1.0,
+    "profiles": [
+     {
+      "agents": true,
+      "assay": true,
+      "bonds": true,
+      "compass": true,
+      "excitation": true,
+      "heat": true,
+      "marks": true,
+      "messages": true,
+      "radius": 5,
+      "species_visible": null
+     },
+     {
+      "agents": true,
+      "assay": false,
+      "bonds": true,
+      "compass": true,
+      "excitation": true,
+      "heat": true,
+      "marks": true,
+      "messages": true,
+      "radius": 3,
+      "species_visible": null
+     }
+    ],
+    "push_pool": false,
+    "respawn": false,
+    "respawn_delay": 32,
+    "respawn_energy": null,
+    "shared_alphabet": true,
+    "teams": null,
+    "transfer": true,
+    "transfer_cost": 1,
+    "transfer_energy": 16,
+    "utter_cost": 1,
+    "voice_id": false
+   },
+   "mobility_shift": 5,
+   "move_cost": 2,
+   "n_agents": 2,
+   "n_sources": 6,
+   "n_symbols": 8,
+   "rad_shift": 6,
+   "react_cost": 1,
+   "release_cost": 1,
+   "rock_fraction": 0.12,
+   "solid_mass": 400,
+   "source_period_range": [
+    4,
+    24
+   ],
+   "sun_fraction": 0.35,
+   "sun_max": 3,
+   "turn_cost": 1,
+   "view": 11,
+   "width": 16
+  },
+  "config_sha256": "d895cf5a16b46fbc01b3767233b8371b931786cb25c84134c6070053f313f736",
+  "spec_hash_seed0": "e923d57c511cc9cb4803490dd856e2fef1d3e6724ba67bb79de1a2eea6560b19",
+  "spec_hash_rule": "per world: WorldConfig.spec_hash(seed) = sha256('crucible6/world/v<schema>/' + config JSON + '/seed=<seed>')",
+  "n_actions": 53,
+  "obs_shapes": {
+   "grid": [
+    11,
+    11,
+    41
+   ],
+   "vec": [
+    114
+   ]
+  },
+  "utter_bandwidth": 1,
+  "n_symbols": 8
+ },
+ "train_pool": {
+  "n": 256,
+  "seeds_sha256": "93dd7a63e85ddd8af6657da9ff8df584e5418d8481d658a65fd1ba443c02ae58"
+ },
+ "population": "independently learning population (one parameter set, optimiser and RNG per slot; the only route between learners is the world)",
+ "param_count": 599214,
+ "tree": "9befd60afd6669bb7e386824c927155db3b78ef9",
+ "trees": {
+  "src": "20b1b98f33e1f7a08a8d5e470e8343f77240d854",
+  "scripts": "a67a98d3bb60e7b6751c50d00d7f2573d4002521"
+ },
+ "deliver": "ablated",
+ "started": 1796640160.908336,
+ "silence_bias": 0.0,
+ "resumed_from": null,
+ "resumed_at_update": 0,
+ "devices": 4,
+ "worlds_per_device": 16,
+ "updates_run": 1600,
+ "agent_steps_run": 13107200,
+ "wall_s": 1653.8126652240753
+}
