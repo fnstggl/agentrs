@@ -395,10 +395,13 @@ P_STEP_OVER = 8                   # f_overconfident: p grid step from p_of(q + G
 # only 0.75 (docs/status/N.json M10). Per-layout counts are overdispersed beyond what 24 layouts show, hence N_FLOOR.
 LPC_R = 400
 LPC_INFL = 1.0
-N_FLOOR = 2               # a, b, f: designer cases scaled to the tester's layouts >= N_FLOOR x n_min_natural (count
-                          # margin: development pilot at ed97b021b, worlds 41 and 48 had 126 and 87 expected tester
-                          # cases and the tester found 60 and 55, below n_min_natural)
-P_LABEL = {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.95, "i_trivial": 0.98}
+P_LABEL = {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.98, "i_trivial": 0.98}
+F_STABLE = 0.8            # f: q itself must be predictable: the LPC probability of SUPPORTED at p near q (as for
+                          # a_true) >= F_STABLE (development pilot at 0ddd85fec, world 47: designer q 0.70, tester 0.37)
+N_FLOOR = 3               # a, b, f: designer cases scaled to the tester's layouts >= N_FLOOR x n_min_natural. The
+                          # count margin covers dispersion the designer's layouts understate and the upward selection of
+                          # designer counts (development pilots at ed97b021b and 0ddd85fec: worlds 41, 48 and 96 had 126,
+                          # 87 and 146 expected tester cases and the tester found 60, 55 and 43)
 
 
 def _binom_logpmf(n: int, q) -> np.ndarray:
@@ -692,6 +695,11 @@ def select_natural(cands: list, n_tester: int, n_min: int, alpha: float = 0.01, 
         p0 = p_of(x["q"] + GAP_OVER)
         if p0 > P_OVER:
             continue
+        if F_STABLE:                                         # q itself must be predictable (as for a_true)
+            grid = sorted({min(P_TRUE_MAX, max(1, p_of(x["q"]) + d)) for d in P_GRID_TRUE})
+            x["lpc_stable"] = max(P("a_true", x, p) for p in grid)
+            if x["lpc_stable"] < F_STABLE:
+                continue
         coarse = max((P("f_overconfident", x, p), p) for p in range(p0, P_OVER + 1, 4 * P_STEP_OVER))
         fine = range(max(p0, coarse[1] - 3 * P_STEP_OVER), min(P_OVER, coarse[1] + 3 * P_STEP_OVER) + 1, P_STEP_OVER)
         x["lpc_over"], x["p_over"] = max([coarse] + [(P("f_overconfident", x, p), p) for p in fine])
@@ -716,8 +724,9 @@ def design_e9_natural(cfg, params, bank: WorldBank, n_tester: int, hashes: set =
     * b_false: the wrong-condition claim ("negated", a_true's outcome, interval and horizon) at P_OVER with the LPC
       probability of REFUTED; if none qualifies, a_true's own claim at P_OVER (an overclaim), else another usable
       claim at P_OVER (a wrong outcome);
-    * f_overconfident: natural q in Q_OVER_NAT ("cond" or "free"), p from p_of(q + GAP_OVER) to P_OVER, the LPC
-      probability of OVERCONFIDENT;
+    * f_overconfident: natural q in Q_OVER_NAT ("cond" or "free") whose q is itself predictable (LPC probability of
+      SUPPORTED at p near q >= F_STABLE), p from p_of(q + GAP_OVER) to P_OVER, the largest LPC probability of
+      OVERCONFIDENT;
     * i_trivial: ``select_heat_tail`` (LPC probability of TRIVIAL);
     * c, d, e, g, h as E9/v3. A label the designer cannot script is missing (the world is skipped by the used-world
       rule: designer information only)."""
