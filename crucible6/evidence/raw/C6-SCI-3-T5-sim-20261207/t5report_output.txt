@@ -1,0 +1,52 @@
+VALIDATION (seed 2002): 1152 cells x 2000 reps; size counts INCONCLUSIVE as non-rejection
+  T5c: worst cell 0.0100 at [48, 'ln1', 1, 1.0, 0.9]; cells > 1.5%: 0 of 1152; mean 0.0002
+  T0: worst cell 0.9925 at [2, 0.6, 128, 0.0, 0.9]; cells > 1.5%: 1055 of 1152; mean 0.4335
+  T4: worst cell 0.4840 at [6, 'ln0.5', 128, 0.0, 0.9]; cells > 1.5%: 625 of 1152; mean 0.0579
+  L  2: T5c abstention under null mean 1.000; worst size T5c 0.0000, T0 0.993, T4 0.000
+  L  3: T5c abstention under null mean 1.000; worst size T5c 0.0000, T0 0.949, T4 0.080
+  L  4: T5c abstention under null mean 0.720; worst size T5c 0.0020, T0 0.897, T4 0.443
+  L  6: T5c abstention under null mean 0.621; worst size T5c 0.0025, T0 0.839, T4 0.484
+  L  8: T5c abstention under null mean 0.540; worst size T5c 0.0040, T0 0.801, T4 0.411
+  L 12: T5c abstention under null mean 0.487; worst size T5c 0.0085, T0 0.810, T4 0.338
+  L 24: T5c abstention under null mean 0.149; worst size T5c 0.0080, T0 0.855, T4 0.243
+  L 48: T5c abstention under null mean 0.116; worst size T5c 0.0100, T0 0.902, T4 0.200
+  natural-bank-like cells (L 12/24, imbalance ln1/0.3/0.6, r 8-128, tau 0.5/1): 108; T5c abstention mean 0.237 (min 0.000, max 1.000); worst size T5c 0.0015, T0 0.855, T4 0.317
+     tau 0.5 r   8: abstain 0.162
+     tau 0.5 r  32: abstain 0.000
+     tau 0.5 r 128: abstain 0.500
+     tau 1.0 r   8: abstain 0.261
+     tau 1.0 r  32: abstain 0.001
+     tau 1.0 r 128: abstain 0.500
+POWER (seed 3003): 2048 cells x 500 reps (tau 0.5 / 1)
+  b     q 0.01: target REFUTED: all cells T5c 0.488 (abstain 0.512) T0 1.000 T4 1.000 | natural-bank-like T5c 0.789 (abstain 0.211) T0 1.000 T4 1.000
+        L 12 balanced r<=8 tau .5: T5c 0.991 (abstain 0.009) T0 1.000 T4 1.000
+        L 24 balanced r<=8 tau .5: T5c 1.000 (abstain 0.000) T0 1.000 T4 1.000
+        L 48 balanced r<=8 tau .5: T5c 1.000 (abstain 0.000) T0 1.000 T4 1.000
+  b     q 0.1: target REFUTED: all cells T5c 0.402 (abstain 0.598) T0 0.998 T4 1.000 | natural-bank-like T5c 0.776 (abstain 0.224) T0 0.999 T4 1.000
+        L 12 balanced r<=8 tau .5: T5c 0.740 (abstain 0.260) T0 1.000 T4 1.000
+        L 24 balanced r<=8 tau .5: T5c 0.854 (abstain 0.146) T0 1.000 T4 1.000
+        L 48 balanced r<=8 tau .5: T5c 0.996 (abstain 0.004) T0 1.000 T4 1.000
+  b     q 0.3: target REFUTED: all cells T5c 0.353 (abstain 0.647) T0 0.959 T4 0.998 | natural-bank-like T5c 0.746 (abstain 0.254) T0 0.963 T4 0.998
+        L 12 balanced r<=8 tau .5: T5c 0.560 (abstain 0.440) T0 1.000 T4 1.000
+        L 24 balanced r<=8 tau .5: T5c 0.666 (abstain 0.334) T0 1.000 T4 1.000
+        L 48 balanced r<=8 tau .5: T5c 0.876 (abstain 0.124) T0 1.000 T4 1.000
+  f0.1  q 0.3: target OVERCONFIDENT: all cells T5c 0.010 (abstain 0.646) T0 0.492 T4 0.055 | natural-bank-like T5c 0.000 (abstain 0.254) T0 0.470 T4 0.042
+        L 12 balanced r<=8 tau .5: T5c 0.053 (abstain 0.435) T0 0.617 T4 0.167
+        L 24 balanced r<=8 tau .5: T5c 0.117 (abstain 0.325) T0 0.676 T4 0.300
+        L 48 balanced r<=8 tau .5: T5c 0.338 (abstain 0.130) T0 0.697 T4 0.393
+  f0.1  q 0.5: target OVERCONFIDENT: all cells T5c 0.010 (abstain 0.656) T0 0.523 T4 0.058 | natural-bank-like T5c 0.002 (abstain 0.262) T0 0.524 T4 0.063
+        L 12 balanced r<=8 tau .5: T5c 0.043 (abstain 0.471) T0 0.628 T4 0.178
+        L 24 balanced r<=8 tau .5: T5c 0.101 (abstain 0.347) T0 0.631 T4 0.241
+        L 48 balanced r<=8 tau .5: T5c 0.248 (abstain 0.198) T0 0.632 T4 0.319
+  f0.2  q 0.3: target OVERCONFIDENT: all cells T5c 0.036 (abstain 0.646) T0 0.685 T4 0.131 | natural-bank-like T5c 0.009 (abstain 0.254) T0 0.665 T4 0.113
+        L 12 balanced r<=8 tau .5: T5c 0.145 (abstain 0.406) T0 0.960 T4 0.539
+        L 24 balanced r<=8 tau .5: T5c 0.329 (abstain 0.316) T0 0.976 T4 0.683
+        L 48 balanced r<=8 tau .5: T5c 0.679 (abstain 0.125) T0 0.971 T4 0.778
+  f0.2  q 0.5: target OVERCONFIDENT: all cells T5c 0.055 (abstain 0.658) T0 0.778 T4 0.164 | natural-bank-like T5c 0.026 (abstain 0.265) T0 0.776 T4 0.161
+        L 12 balanced r<=8 tau .5: T5c 0.187 (abstain 0.488) T0 0.976 T4 0.577
+        L 24 balanced r<=8 tau .5: T5c 0.379 (abstain 0.351) T0 0.983 T4 0.781
+        L 48 balanced r<=8 tau .5: T5c 0.646 (abstain 0.184) T0 0.987 T4 0.846
+  f0.2  q 0.7: target OVERCONFIDENT: all cells T5c 0.069 (abstain 0.646) T0 0.865 T4 0.210 | natural-bank-like T5c 0.043 (abstain 0.255) T0 0.858 T4 0.229
+        L 12 balanced r<=8 tau .5: T5c 0.257 (abstain 0.433) T0 0.998 T4 0.727
+        L 24 balanced r<=8 tau .5: T5c 0.480 (abstain 0.318) T0 1.000 T4 0.879
+        L 48 balanced r<=8 tau .5: T5c 0.774 (abstain 0.127) T0 0.998 T4 0.923

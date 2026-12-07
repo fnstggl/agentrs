@@ -665,3 +665,54 @@ failure is again test_independent_learners_learn_factorised_task_and_train_mask_
 now failed in all three full-suite runs today, so C6-TEST-1's learner test is no longer intermittent under -n 7.
 Owner WS-EL: make it load-independent (serial xdist group or fixed XLA threads, plus a threshold that holds across
 thread counts) before the next learner merge.
+
+## D6-58 T5c adopted as the tester's natural-mode test (N19.5), with an explicit power scope; E9/v5 not pursued (2026-12-07)
+WS-N ran the D6-55 follow-up simulation on one core, as simulation only. The outputs are in git:
+evidence/raw/C6-SCI-3-T5-sim-20261207, with SHA256SUMS, scripts and the report output; the lead ran the report.
+T5c is the complete procedure:
+* T5 (episode-collapsed, CR2-type layout-cluster SE, t(G_eff - 1)) at nominal 0.002;
+* INCONCLUSIVE when episodes < 16 or G_eff < 3;
+* INCONCLUSIVE when tau_hat > 0.35, where tau_hat is the DerSimonian-Laird between-layout SD of logit episode rates
+  and c = 0.35 was fixed on the calibration set (seed 1001) only.
+
+Validation set (fresh seed 2002; 1,152 cells x 2,000 reps; L' 2-48, four imbalance settings, persistence 1-128, tau
+0/0.5/1, p 0.1/0.5/0.9). Size counts INCONCLUSIVE as non-rejection:
+
+| test | worst cell | cells over 1.5% |
+|---|---|---|
+| T5c | 1.0% | 0 |
+| pooled binomial | 99% | 1,055 |
+| case-level CR2 | 48% | 625 |
+
+Mean abstention under the null by layout count: 100% at L' 2-3, 72% at 4, 49% at 12, 15% at 24, 12% at 48. In the 108
+natural-bank-like cells (L 12/24, realistic imbalance, r 8-128, tau 0.5/1), mean abstention is 24% and the worst size
+is 0.15%.
+
+Power set (fresh seed 3003; 2,048 cells x 500 reps), in natural-bank-like cells:
+
+| claim type | T5c power | T5c abstention | pooled test power |
+|---|---|---|---|
+| b_false-type (REFUTED) | 0.75-0.79 | 21-25% | about 1.0, at invalid size |
+| f-type (OVERCONFIDENT) | 0.00-0.04 | about 25% | 0.47-0.86 |
+
+At L 48, balanced, f-type power is 0.25-0.77. WS-N's earlier statement that cluster tests cost no b_false detection
+holds for CR2 but not for T5c, which loses about a fifth through abstention.
+
+Ruling:
+* T5c meets both criteria set before the results (D6-55): size <= 1.5% in every validation cell, and it does not
+  mostly abstain in natural-bank-like cells. It replaces an invalid test with a valid, conservative one. T5c is
+  ADOPTED as ruling N19.5, amending N19: the tester's natural-mode test (modes natural and learning, and e9 natural
+  sources) becomes T5c. Constructed sources keep the case-level tests.
+* Scope, stated with the adoption: at 12-24 layouts, natural-source calibration verdicts (OVERCONFIDENT /
+  UNDERCONFIDENT) have power near zero. The absence of such a verdict on natural sources is NOT evidence of
+  calibration. Natural refutation is detected about three times in four; the rest are INCONCLUSIVE.
+* Learner science uses a 24-layout natural bank (N's recommendation), which lowers null abstention from about 49% to
+  about 15%.
+* T5c is not used for any evidence until (1) it is implemented in the tester with tests (size spot-check,
+  determinism, the INCONCLUSIVE rules, report fields), including an E11 re-run-equality check of the science route,
+  and (2) the implementation and this simulation are independently reviewed.
+E9/v5 is NOT pursued. E9's design needs m_f >= 8 f_overconfident worlds, and T5c's f-type power on natural sources is
+near zero at realistic bank sizes, so a natural-only E9/v5 with unchanged criteria cannot be designed. Changing E9's
+label requirements would be a new criterion version needing its own justification, which nothing currently
+motivates. E9 stays PASSED-SCOPED at v3 (constructed cases only). The v4 commitment 351244ab... remains minted and
+unused.
