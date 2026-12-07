@@ -228,6 +228,20 @@ evidence, fix commit and regression test when fixed.
   messages within a world are correlated: p-values are anti-conservative (p < 0.05 seen in no-channel runs). The null
   must permute at the world (cluster) level. Owner: WS-N (evalx.comm) with WS-EL (L3 entry).
 
+### C6-COMM-2 (medium, FIXED c6/el5 for future evaluations; affects reported numbers, see below): message content reached no-channel (C5) networks at evaluation
+* `scripts/m3_pilot.py` evaluated every run's "C0" with INTACT delivery, including no-channel arms trained with
+  receivers always silent (`deliver="ablated"`). Their message-input weights never receive a gradient (inputs always
+  zero) and keep their random initialisation, so delivered messages perturb a C5 network's actions at evaluation.
+  Evidence: no-channel networks have CIC 0.2e-6 to 1.4e-4 bits, not 0 (sections 3 and 6 of EL_M3_pilots.md), and the
+  G4 L1i-r no-channel seed 1 has C1 / C2 / C3 differing from C0 in 1 / 2 / 2 of 256 world-episodes. With identical
+  observations the per-tick keys give identical actions, so these differences are input-driven, not RNG coupling.
+* Affected read-outs: Y_C5 in the L1i readiness report (section 6) and the no-channel C0 values in sections 3, 6, 7
+  and 9 (G4). Every affected policy was near random, so the size is at the level of single events. The silence
+  condition C1 of the same evaluations is the correct C5 outcome; section 9 reports both.
+* Fix: `evaluate_run` evaluates a no-channel run's primary "C0" with silence (its training delivery) and keeps intact
+  delivery only as the diagnostic "C0_intact". Every evaluation now also records the pool's seeds and content sha256.
+  Owner: WS-EL.
+
 ### C6-TEST-2 (low, FIXED c6/iso8 1f8ed371c: tests skip with a reason below 8 CPUs): CPU-confinement tests need >= 8 cores in the caller's affinity set
 * tests/test_iso_cpu.py::test_cpu_confinement_and_its_positive_control and test_iso_e11 C15 fail on a 4-core run
   (no target CPU outside the pinned subset) and pass on 8 cores. They should skip with a reason below 8 cores. Owner: WS-O.

@@ -1,4 +1,25 @@
 {
+ "disjointness": {
+  "F2_assay_novice/LL1i-r/train/1024|validation/128": {
+   "checked_at": "2026-12-07T08:48:20+00:00",
+   "distinct_world_hashes": [
+    1024,
+    128
+   ],
+   "n": [
+    1024,
+    128
+   ],
+   "passed": true,
+   "pools": [
+    "F2_assay_novice/LL1i-r/train/1024",
+    "F2_assay_novice/LL1i-r/validation/128"
+   ],
+   "seeds_shared": 0,
+   "world_content_hashes_shared": 0,
+   "world_hash_rule": "sha256 over params + initial state, every field in sorted name order with dtype and shape"
+  }
+ },
  "pools": {
   "F2_assay_novice/L0/train/1024": {
    "candidate_rule": "m3_families.train_seeds('F2_assay_novice', 0, 40960); the first 1024 matching the level and admitted, in order",
@@ -40,6 +61,58 @@
     "candidates_tried": 256,
     "rejections": {
      "level_predicate": 183
+    }
+   }
+  },
+  "F2_assay_novice/LL1i-r/train/1024": {
+   "candidate_rule": "m3_families.train_seeds('F2_assay_novice', L1i-r, 40960); the first 1024 matching the level and admitted, in order",
+   "cfg_json_sha256": "3febd23e3b6a988df1e944dcb38b8480cccc44c72b53ce3fb8d3bc6a36185f68",
+   "config_sha256": "d895cf5a16b46fbc01b3767233b8371b931786cb25c84134c6070053f313f736",
+   "families_module_sha256": "c8ad89100dfcabe909888bf3a79b0364363fdb126f9faf3ac15e4c85b5e1dec9",
+   "family": "F2_assay_novice",
+   "first_seed": 6400006,
+   "generator_source_hash": "cc857ff08105d8aac869760534107d7d86215a47fbc81718e60e64d95c3d45dc",
+   "last_seed": 6434630,
+   "level": "L1i-r",
+   "n": 1024,
+   "pool_sha256": "a7038c0e58e8c10e46c7d946daa663fb41010a34189c2e19873fe5292bd80c24",
+   "role": "train",
+   "seeds_sha256": "3927f0c8011c85c3401dde4266eb537edea24f92de58f94a1351650e332080c8",
+   "selection": {
+    "candidates_tried": 34631,
+    "rejections": {
+     "admission:nondegenerate": 2,
+     "level_predicate:fuel_near_novice": 15411,
+     "level_predicate:fuel_not_abundant_near_assay": 2277,
+     "level_predicate:fuel_not_near_assay": 343,
+     "level_predicate:no_single_species_option": 15363,
+     "level_predicate:novice_not_far": 211
+    }
+   }
+  },
+  "F2_assay_novice/LL1i-r/validation/128": {
+   "candidate_rule": "m3_families.validation_seeds('F2_assay_novice', L1i-r, 5120); the first 128 matching the level and admitted, in order",
+   "cfg_json_sha256": "3febd23e3b6a988df1e944dcb38b8480cccc44c72b53ce3fb8d3bc6a36185f68",
+   "config_sha256": "d895cf5a16b46fbc01b3767233b8371b931786cb25c84134c6070053f313f736",
+   "families_module_sha256": "c8ad89100dfcabe909888bf3a79b0364363fdb126f9faf3ac15e4c85b5e1dec9",
+   "family": "F2_assay_novice",
+   "first_seed": 3444435556,
+   "generator_source_hash": "cc857ff08105d8aac869760534107d7d86215a47fbc81718e60e64d95c3d45dc",
+   "last_seed": 2411658671,
+   "level": "L1i-r",
+   "n": 128,
+   "pool_sha256": "a18c62bcc4f353cbdcf8c26f5a5abc446db957b1175d8237880e06a6c39452e3",
+   "role": "validation",
+   "seeds_sha256": "9be13a8ee2b1a4b73ca24a046b61912daf84c26bf9f4bda4486f495eec5562a2",
+   "selection": {
+    "candidates_tried": 4680,
+    "rejections": {
+     "admission:nondegenerate": 1,
+     "level_predicate:fuel_near_novice": 2023,
+     "level_predicate:fuel_not_abundant_near_assay": 316,
+     "level_predicate:fuel_not_near_assay": 44,
+     "level_predicate:no_single_species_option": 2132,
+     "level_predicate:novice_not_far": 36
     }
    }
   },

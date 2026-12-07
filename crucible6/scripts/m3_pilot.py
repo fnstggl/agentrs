@@ -65,7 +65,7 @@ def tree_hash(sub: str = "crucible6") -> str:
         return "unknown"
 
 
-POOL_SIZES = {"L1i": (1024, 128)}       # (train, validation) per level; the L0-L2 pilots used (256, 64)
+POOL_SIZES = {"L1i": (1024, 128), "L1i-r": (1024, 128)}   # (train, validation) per level; L0-L2 pilots used (256, 64)
 
 
 def pool_sizes(level):
@@ -334,7 +334,12 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     evalf, fe = make_eval(cfg, va, PL, cfg.horizon // RECORD_EVERY)
     W, A, S = len(va), cfg.n_agents, int(cfg.n_symbols)
     Bo = schema.obs_bandwidth(cfg)
+    from crucible6.evalx import l1a2_sealed as _S
     res = {"run": str(run), "ckpt": ck.name, "eval_level": str(res_level),
+           "pool": {"n": len(va), "seeds_sha256": _S.seed_commitment(va.seeds),
+                    "pool_sha256": _S.sha256_bytes(_S.pool_bytes(va))},
+           "primary_condition": "C0 = silence (the arm's training delivery)" if meta["arm"] == "nochannel"
+           else "C0 = intact delivery",
            "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
            "updates_run": meta.get("updates_run"), "conditions": {}}
     fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
@@ -354,6 +359,13 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
         logp = np.log(np.maximum(marg / max(marg.sum(), 1e-9), 1e-30))
         perm = controls.derangement(W, seed=7 + e)
         conds = {"C0": c0}
+        if meta["arm"] == "nochannel":
+            # C6-COMM-2: a no-channel (C5) network is evaluated under its TRAINING delivery (receivers silent): its
+            # primary outcome is "C0" = silence; intact delivery is kept separately as "C0_intact" (diagnostic only:
+            # message content would otherwise reach a network that never received a message in training)
+            conds = {"C0_intact": c0}
+            conds["C0"] = jax.device_get(evalf("trained", ls_tr["groups"], key, "C1", jnp.asarray(sent, jnp.int32),
+                                                jnp.asarray(perm), jnp.asarray(logp), fz)[0])
         for cond in ("C1", "C2", "C3"):
             conds[cond] = jax.device_get(evalf("trained", ls_tr["groups"], key, cond, jnp.asarray(sent, jnp.int32),
                                                 jnp.asarray(perm), jnp.asarray(logp), fz)[0])

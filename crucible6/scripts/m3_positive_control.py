@@ -34,9 +34,14 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+L0_DENS = {"deposit_fraction": 0.35, "deposit_max": 24}
 VARIANTS = {"L1i": {"min_fuel_near_assay": 1, "overrides": {}},
             "df3": {"min_fuel_near_assay": 3, "overrides": {}},
-            "df3x2": {"min_fuel_near_assay": 3, "overrides": {"deposit_fraction": 0.20}}}
+            "df3x2": {"min_fuel_near_assay": 3, "overrides": {"deposit_fraction": 0.20}},
+            # L1i-r candidates (G1/G2): the L1i predicate + abundant fuel near the assay start + a far novice
+            "rA": {"min_fuel_near_assay": 4, "min_sep": 6, "overrides": L0_DENS},
+            "rB": {"min_fuel_near_assay": 2, "min_sep": 6, "overrides": L0_DENS},
+            "rC": {"min_fuel_near_assay": 2, "min_sep": 6, "overrides": {}}}
 
 
 def variant_cfg(name):
@@ -61,6 +66,9 @@ def _select(args):
     ay, ax = (int(v) for v in s0["agent_pos"][a])
     near = int((np.abs(cells - [ay, ax]).max(1) <= rep["assay_radius"]).sum()) if len(cells) else 0
     if near < VARIANTS[name]["min_fuel_near_assay"]:
+        return None
+    ny, nx = (int(v) for v in s0["agent_pos"][rep["novice_slot"]])
+    if max(abs(ay - ny), abs(ax - nx)) < VARIANTS[name].get("min_sep", 0):
         return None
     if not admission.admit(cfg, p, s0)["admitted"]:
         return None
@@ -121,6 +129,7 @@ def boot(x, n=10000, seed=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--variant", choices=list(VARIANTS), required=True)
+    ap.add_argument("--random-only", action="store_true")
     ap.add_argument("--n-worlds", type=int, default=128)
     ap.add_argument("--episodes", type=int, default=2)
     ap.add_argument("--workers", type=int, default=16)
