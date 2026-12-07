@@ -73,6 +73,14 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   E11/v6's v4 leak audit) and to their full-admission rates (thermal 16/48, regulatory 7/48, mixed 11/48). WS-F's record
   readings F4-1..F4-6 are adopted; in particular MEASURE on an artifact cell is not "use" of a record (section 3.8 names
   INSCRIBE and READ only), and registrations using records declare open- vs closed-loop record tests (F4-5).
+* **N19** (2026-12-07, D6-47; C6-SCI-2, M4_E9_REVIEW): the science tester reports a verdict per source; for learner
+  science (L2, L9 science route) the headline verdict is the NATURAL source's, with n_min_natural = 64 natural cases per
+  claim (registrations may only tighten; fewer -> UNTESTABLE, detail UNTESTABLE-NATURAL), and learning claims also need
+  n_min_natural shifted cases (N5). Constructed cases come from declared regimes and are reported per regime; any
+  disagreement between testable sources is a reported finding, never averaged. **Amends section 6.3 for learner
+  experiments:** claims are tested on sealed natural layouts minted after the ledger is frozen, which the author never
+  visited (unseen="layout"); the trajectory-hash filter is kept as an audit (filter-sensitivity reported). A natural
+  TRIVIAL verdict carries detail COND-REFUTED when the claim fails under its own condition.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*
