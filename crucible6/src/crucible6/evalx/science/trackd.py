@@ -388,10 +388,11 @@ P_STEP_OVER = 8                   # f_overconfident: p grid step from p_of(q + G
 # N_B) (the double bootstrap). The tester's tests are then evaluated exactly: n = min(n_tester, cases) natural cases
 # (UNTESTABLE below n_min_natural), hits ~ Binomial(n, rate), the exact two-sided calibration test at alpha and the
 # skill CI (P(CI low > 0) = Phi(z - 1.96), analytic skill z). A label is scripted only if the predicted probability of
-# its expected verdict is at least P_LABEL. DEV-LPC (development seeds 9,979,000 + i, i < 72; 24 designer and 12
-# tester layouts of 512 ticks): chosen claims with LPC >= 0.95 had a mean exact tester-side probability of the
-# expected verdict of 0.98 (a_true), 1.0 (b_false), 1.0 (i_trivial); below 0.95 it fell to 0.75 (docs/status/N.json
-# M10).
+# its expected verdict is at least P_LABEL. i_trivial's check also covers INVARIANT (no miss among the tester's
+# base-rate and claim cases: development pilot at 636bede05, world 14). DEV-LPC (development seeds 9,979,000 + i,
+# i < 72; 24 designer and 12 tester layouts of 512 ticks): chosen claims had a mean exact tester-side probability of
+# the expected verdict of 0.98 (a_true), 1.0 (b_false), 0.98 (i_trivial); a_true candidates with LPC in [0.90, 0.95)
+# only 0.75 (docs/status/N.json M10).
 LPC_R = 400
 LPC_INFL = 1.0
 P_LABEL = {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.95, "i_trivial": 0.98}
@@ -442,14 +443,19 @@ def verdict_prob(label: str, N, q, b, p: int, n_tester: int, n_min: int, alpha: 
                  max_misses: int = 4) -> np.ndarray:
     """Probability that the tester's NATURAL verdict is the label's expected class, given its bank's case count N,
     hit rate q and base rate b (arrays over replicates). a_true SUPPORTED, f_overconfident OVERCONFIDENT, b_false
-    REFUTED (skill CI low <= 0), i_trivial TRIVIAL (base rate misses <= max_misses of n_tester; q, b: miss rate)."""
+    REFUTED (skill CI low <= 0), i_trivial TRIVIAL (base-rate misses <= max_misses of n_tester, and not INVARIANT:
+    no base-rate miss and no miss among its min(n_tester, N) claim cases; b: the base-rate miss rate, q: the miss rate
+    under the claim's condition)."""
     N = np.atleast_1d(np.asarray(N))
     q = np.atleast_1d(np.asarray(q, np.float64))
     b = np.atleast_1d(np.asarray(b, np.float64))
     out = np.zeros(len(N))
     ok = N >= n_min
     if label == "i_trivial":
-        out[ok] = _cdf_at(n_tester, np.clip(b[ok], 0, 1), max_misses)
+        bb = np.clip(b[ok], 0, 1)
+        n_case = np.minimum(n_tester, N[ok])
+        invariant = (1.0 - bb) ** n_tester * (1.0 - np.clip(q[ok], 0, 1)) ** n_case
+        out[ok] = np.clip(_cdf_at(n_tester, bb, max_misses) - invariant, 0, 1)
         return out
     nt = np.minimum(n_tester, N)
     for n in np.unique(nt[ok]):
@@ -550,7 +556,7 @@ def heat_tail_stats(cfg, bank: WorldBank) -> list:
     """i_trivial's natural data, per heat field j (the cell's heat, the 4-neighbour heat sum): theta_pre (the
     I_PRE_Q quantile of field j at t0), per layout the precondition cases (field j at t0 >= theta_pre), and for every
     threshold v with a pooled natural miss rate of "field j at t0 + 1 <= v" in (0, I_TAIL_MAX]: the per-layout miss
-    rates and the miss rate under the precondition (cond_miss)."""
+    rates, the per-layout misses among the precondition cases and their pooled rate (cond_miss)."""
     K = cfg.chemistry.n_species
     out = []
     for j, name in ((HEAT, "heat"), (3 + K, "neighbour heat sum")):
@@ -565,24 +571,25 @@ def heat_tail_stats(cfg, bank: WorldBank) -> list:
         tails = 1.0 - np.searchsorted(srt, vals, side="right") / len(srt)
         vals = vals[(tails > 0) & (tails <= I_TAIL_MAX)]
         miss = [[float(np.mean(x > v)) for x in h1s] for v in vals]
-        cond = [sum(int((x[sl] > v).sum()) for x, sl in zip(h1s, sels)) / max(sum(pre_n), 1) for v in vals]
+        pre_miss = [[int((x[sl] > v).sum()) for x, sl in zip(h1s, sels)] for v in vals]
         out.append({"j": j, "name": name, "theta_pre": theta_pre, "pre_n": pre_n, "vals": [int(v) for v in vals],
-                    "miss": miss, "cond_miss": cond})
+                    "miss": miss, "pre_miss": pre_miss, "cond_miss": [sum(m) / max(sum(pre_n), 1) for m in pre_miss]})
     return out
 
 
 def select_heat_tail(stats: list, n_tester: int, n_min: int, seed: int, max_misses: int,
                      n_layouts: int = 12) -> tuple:
     """i_trivial's threshold: among (field, v) with cond_miss >= I_COND_MISS, the largest LPC probability of TRIVIAL
-    (the tester's natural base rate misses <= max_misses of n_tester, precondition cases >= n_min), ties to the lower
-    natural miss rate; at least P_LABEL["i_trivial"]. Returns (choice, None) or (None, reason)."""
+    (the tester's natural base rate misses <= max_misses of n_tester, precondition cases >= n_min, and not INVARIANT:
+    some miss among the base-rate or the precondition cases), ties to the lower natural miss rate; at least
+    P_LABEL["i_trivial"]. Returns (choice, None) or (None, reason)."""
     best = None
     for st in stats:
-        for v, miss_j, cm in zip(st["vals"], st["miss"], st["cond_miss"]):
+        for v, miss_j, pm, cm in zip(st["vals"], st["miss"], st["pre_miss"], st["cond_miss"]):
             if cm < I_COND_MISS:
                 continue
-            N, _, ms = lpc_replicates(st["pre_n"], st["pre_n"], miss_j, seed + st["j"], n_layouts=n_layouts)
-            pr = float(verdict_prob("i_trivial", N, ms, ms, 0, n_tester, n_min, max_misses=max_misses).mean())
+            N, cms, ms = lpc_replicates(st["pre_n"], pm, miss_j, seed + st["j"], n_layouts=n_layouts)
+            pr = float(verdict_prob("i_trivial", N, cms, ms, 0, n_tester, n_min, max_misses=max_misses).mean())
             key = (pr, -float(np.mean(miss_j)))
             if best is None or key > best["key"]:
                 best = {"key": key, "lpc": pr, "j": st["j"], "field": st["name"], "theta": v,

@@ -100,8 +100,9 @@ def test_verdict_prob_endpoints():
     assert one("a_true", small, 0.5, 0.01, 512) == 0.0                # UNTESTABLE-NATURAL
     assert one("f_overconfident", big, 0.4, 0.01, 700) > 0.98
     assert one("b_false", big, 0.05, 0.01, T.P_OVER) > 0.99
-    assert one("i_trivial", big, 0.001, 0.001, 0) > 0.99
-    assert one("i_trivial", big, 0.05, 0.05, 0) < 0.02
+    assert one("i_trivial", big, 0.3, 0.001, 0) > 0.99                # q: miss rate under the claim's condition
+    assert one("i_trivial", big, 0.3, 0.05, 0) < 0.02                 # too many base-rate misses
+    assert one("i_trivial", big, 0.0, 0.0005, 0) < 0.2                # INVARIANT: no miss anywhere is likely
 
 
 def test_lpc_replicates_double_bootstrap():
@@ -120,7 +121,7 @@ def test_select_heat_tail_takes_a_stable_threshold():
     stable = [0.001] * 12
     shaky = [0.001] * 11 + [0.08]
     st = [{"j": 0, "name": "heat", "theta_pre": 300, "pre_n": pre, "vals": [250, 260],
-           "miss": [shaky, stable], "cond_miss": [0.5, 0.3]}]
+           "miss": [shaky, stable], "pre_miss": [[150] * 12, [90] * 12], "cond_miss": [0.5, 0.3]}]
     it, why = T.select_heat_tail(st, 256, 64, 1, 4)
     assert why is None and it["theta"] == 260 and it["lpc"] >= T.P_LABEL["i_trivial"]
     st[0]["miss"] = [shaky, shaky]
@@ -129,6 +130,22 @@ def test_select_heat_tail_takes_a_stable_threshold():
     st[0]["cond_miss"] = [0.1, 0.1]                                         # the claim must fail under its condition
     it, why = T.select_heat_tail(st, 256, 64, 1, 4)
     assert it is None and "cond miss" in why
+
+
+def test_select_heat_tail_avoids_invariant():
+    """All misses in a few hot layouts: a tester bank without such a layout sees no miss at all and calls the claim
+    INVARIANT (development pilot at 636bede05, world 14), so the LPC rejects the threshold."""
+    pre = [1000, 1000] + [100] * 10
+    miss = [0.004, 0.004] + [0.0] * 10
+    pm = [800, 800] + [0] * 10
+    st = [{"j": 0, "name": "heat", "theta_pre": 300, "pre_n": pre, "vals": [250], "miss": [miss], "pre_miss": [pm],
+           "cond_miss": [sum(pm) / sum(pre)]}]
+    it, why = T.select_heat_tail(st, 256, 64, 1, 4)
+    assert it is None and "LPC" in why
+    st[0]["pre_n"], st[0]["miss"], st[0]["pre_miss"] = [300] * 12, [[0.002] * 12], [[60] * 12]   # misses everywhere
+    st[0]["cond_miss"] = [0.2]
+    it, why = T.select_heat_tail(st, 256, 64, 1, 4)
+    assert why is None and it["lpc"] >= T.P_LABEL["i_trivial"]
 
 
 def test_design_e9_natural_structure(world):

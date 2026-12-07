@@ -2,7 +2,7 @@
 C6-SCI-2, ruling N19; text in docs/status/N.json M10; PROCEDURES.md E9/v3, E9/v2 and E9/v1 for everything unchanged;
 contract v4 6.6, N4-N6, N13-N15, N17, N19).
 
-Per scientist world (seed walk 8,200,000 + i, i < 256; pilots 9,900,000 + i):
+Per scientist world (seed walk 8,200,000 + i, i < 256; pilots 9,800,000 + i):
 1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 24 relayout
    worlds of 512 ticks, ``trackd.design_e9_natural`` (claims calibrated on NATURAL cases only, exhaustive per-layout
    search; each statistical label scripted only if the layout-level predictive check gives its expected natural
@@ -51,8 +51,9 @@ STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching u
 F_MAX_MISS = 1
 DETERMINISTIC = ("c_tautology", "d_unsatisfiable", "e_invariant", "g_malformed_crc", "g_malformed_type",
                  "h_duplicate")
-BASES = {"full": 8_200_000, "pilot": 9_900_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45);
-# pilot 9,900,000: outside the DEV-LPC tuning set (9,979,000 + i) and E9/v4's first development pilot
+BASES = {"full": 8_200_000, "pilot": 9_800_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45);
+# pilot 9,800,000: outside the DEV-LPC tuning set (9,979,000 + i) and E9/v4's earlier development pilots (9,979,000
+# at b60e3c361, 9,900,000 at 636bede05)
 OFF = {"designer_layout": 10_000, "tester_layout": 30_000, "designer_seed": 50_000, "tester_seed": 60_000}
 MIX_V4 = {"natural": 256, "constructed": 128, "constructed:sparse": 128}
 PLANS = {
