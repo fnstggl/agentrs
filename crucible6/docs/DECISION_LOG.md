@@ -888,3 +888,11 @@ Ruling:
    re-review. Estimated cost: about 16 CPU-hours plus the build.
 E9 stays PASSED-SCOPED at v3. C6-SCI-3 stays HIGH and open until the trigger work is done; with natural verdicts
 disabled, it can no longer produce false evidence.
+Addendum (lead diff review of c6/n11; merged at e16d5d163): item 3's instruction that "mode learning's headline uses
+constructed sources only" was the lead's error. It contradicts N5 (constructed cases never suffice alone) and the M4
+E9 review's warning that a learner optimising verdicts would be rewarded for claims true only in the sampler's regime.
+Corrected before merge: mode learning yields NO verdicts until the trigger. Its headline is always DESCRIPTIVE, and
+constructed sources in a learning mix are only scored, in constructed_report, with no verdict, so they never reach BH,
+the verdict counts, findings or reliability. WS-N's mutation check kills 13 of 13 mutants, including a restored
+constructed headline. Secret-name scan: 0 hits; sealed-salt value: 0 hits; iso/e11.py untouched.
+Full suite on the merge (23ccc7d87), default XLA flags, CPUs 40-47 (pytest -n 7): 1,160 passed, 27 skipped, 8 xfailed, 0 failed.
