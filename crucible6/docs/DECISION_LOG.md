@@ -896,3 +896,57 @@ constructed sources in a learning mix are only scored, in constructed_report, wi
 the verdict counts, findings or reliability. WS-N's mutation check kills 13 of 13 mutants, including a restored
 constructed headline. Secret-name scan: 0 hits; sealed-salt value: 0 hits; iso/e11.py untouched.
 Full suite on the merge (23ccc7d87), default XLA flags, CPUs 40-47 (pytest -n 7): 1,160 passed, 27 skipped, 8 xfailed, 0 failed.
+
+## D6-63 (B)(i) diagnostic reads INFORMATION; L3 DEFERRED with a documented negative feasibility result; next for WS-EL: E12/v2 training resume (2026-12-07)
+The behaviour-cloning capacity diagnostic was run under the plan committed before launch (c6/el5 fc1ab0e5c), with
+the pre-result amendments of D6-60. Commits per phase: collection and training fc1ab0e5c, evaluation and report
+047c5f874; collection, training and loss code are byte-identical across them. The c6/el5 result was merged at
+16a41fcc7. It is diagnostic only and not Track A evidence; its isolation is tested.
+Assay body, 128 validation worlds, sampled x 2 (the lead re-read both evaluation.json files):
+
+| policy | assay-body chem [95% CI] |
+|---|---|
+| (i-a) observation only | 28.7 [15.1, 44.3] |
+| (i-b) observation + fuel species and units | 298.5 [227.9, 375.1] |
+| silent Track D expert | 504.4 |
+| Step 1 RL learners | 2.5 / 1.7 |
+| random | 0.4 |
+
+Frozen reading: INFORMATION, since (i-a) <= 51 and (i-b) >= 255.
+Teacher-forced accuracy on 32 held-out worlds:
+* navigation does not separate the clones: 0.681 vs 0.668, against a 0.602 baseline;
+* grasping the right species does: 0.707 vs 0.927.
+Given the fuel's identity, the learners' own network and encoding run the policy at 59% of the expert. Without it,
+even dense expert supervision reaches 5.6%. L1i-r is hard for an observation-only learner mainly because it must infer
+which species is fuel; the Track D expert has that by design (D6-59). Caveat: both clones reach 0.99 on training
+worlds, so part of (i-a)'s deficit may be data (256 worlds) rather than missing information; the reading does not
+separate the two.
+Ruling, option (A): L3 is DEFERRED with a documented negative feasibility result. The record:
+* L1i 50M pilot (D6-49);
+* curriculum (D6-50);
+* the positive control and metric power (D6-51);
+* gates G1-G3 (D6-52);
+* G4 (D6-53);
+* the trainer check (D6-54);
+* the count bonus (D6-56, D6-59);
+* this diagnostic.
+Neither (ii) option targets INFORMATION. Conditions for a revisit, all before any RL pilot:
+1. a level whose fuel identity an observation-only body can obtain;
+2. a positive control in which the Track D speaker obtains the identity only through its own observation or assay,
+   not by design;
+3. a behaviour-cloning check on that level with (i-a) >= half the expert.
+L1/L2 on these worlds inherit the same caution.
+Process lapses, recorded:
+* WS-EL's archive compressions (Step 0, curriculum, G4, Step 1, BC) ran without taskset. The lead's own archive
+  verification downloads and decompressions (Step 0, G4, Step 1, the E9 development archive) did too, until the BC
+  check, which was pinned to 40-47.
+* These short single-process jobs may have been scheduled on CPUs 0-23 / 56-79, which are reserved for live CAM.
+* Standing rule from now on: every non-trivial command, archive and verify operations included, runs under taskset
+  within 24-55 / 80-111.
+Archive: pre-release c6-m3-bc-diagnostic-evidence-20261207 (target 16a41fcc7), 5.6 MB, sha256 2f90554e..., re-downloaded
+by the lead (pinned to 40-47): the sha matches, 53 entries. The teacher arrays (about 3.8 GB) are excluded: they can
+be regenerated, and their hashes are in the data manifests.
+Next for WS-EL: E12/v2, training-run resume, proposal first. E12/v1 explicitly does not cover resuming the PPO
+training loop (review R-K-4), and m3_pilot now has train --resume. WS-EL proposes the procedure and criteria;
+the lead registers them before any evidence run; an independent review follows.
+Full suite on the merge (fffead539), default XLA flags, CPUs 40-47: 1169 passed, 27 skipped, 8 xfailed, 50 warnings in 567.55s (0:09:27).
