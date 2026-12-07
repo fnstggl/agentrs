@@ -98,14 +98,19 @@ def recorded_pool(family, level, role, n):
     return None
 
 
-def pools(family, level, val=True, workers=8, train=True):
+def pools(family, level, val=True, workers=8, train=True, n_train=None):
     nt, nv = pool_sizes(level)
+    nt = int(n_train) if n_train else nt
     if MF.is_l1i(level):                                   # recorded pools (content hash), never rebuilt silently
         tr = recorded_pool(family, level, "train", nt) if train else None
         va = recorded_pool(family, level, "validation", nv) if val else None
         if (train and tr is None) or (val and va is None):
             raise RuntimeError(f"recorded {family} {level} pool not found in {POOLS} (or content hash differs)")
         return tr, va
+    rtr = recorded_pool(family, level, "train", nt) if train else None      # recorded pools first (content hash)
+    rva = recorded_pool(family, level, "validation", nv) if val else None
+    if (not train or rtr is not None) and (not val or rva is not None):
+        return rtr, rva
     tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * nt), nt, workers, POOLS)
     va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * nv), nv, workers, POOLS) if val else None
     return tr, va
@@ -134,7 +139,7 @@ def cmd_train(a):
         log.flush()
 
     cfg = MF.pilot_cfg(a.family, a.level)
-    tr, _ = pools(a.family, a.level, val=False)
+    tr, _ = pools(a.family, a.level, val=False, n_train=a.n_train_worlds)
     D = int(a.devices)
     if N_WORLDS % D:
         raise ValueError(f"{N_WORLDS} worlds do not split over {D} devices")
@@ -168,8 +173,9 @@ def cmd_train(a):
     carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
     done, t0 = start, time.time()
     curve = open(out / "curve.jsonl", "a")
-    while done < a.updates:
-        k = min(a.chunk, a.updates - done)
+    stop = min(a.updates, a.stop_at) if a.stop_at else a.updates
+    while done < stop:
+        k = min(a.chunk, stop - done)
         carry, m = train(carry, k)
         m = jax.device_get(m)
         if D > 1:                                       # metrics are reduced across devices: identical replicas
@@ -185,7 +191,7 @@ def cmd_train(a):
         say(f"update {done}/{a.updates} agent-steps {done * meta['agent_steps_per_update']:,} "
             f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
             f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
-        if done % a.ckpt_every == 0 or done == a.updates:
+        if done % a.ckpt_every == 0 or done == stop:
             (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(state_of(carry)))
         if a.deadline and time.time() > a.deadline:
             say(f"deadline reached after {done} updates")
@@ -294,8 +300,9 @@ def frame_codes(sent, S):
 
 def cmd_eval(a):
     run = Path(a.run)
-    res = evaluate_run(run, a.ckpt, None, a.episodes, a.K, a.max_records)
-    (run / f"eval_{Path(res['ckpt']).stem}.json").write_text(json.dumps(res, default=float))
+    res = evaluate_run(run, a.ckpt, None, a.episodes, a.K, a.max_records, level=a.eval_level or None)
+    tag = f"_on{MF.norm_level(a.eval_level)}" if a.eval_level else ""
+    (run / f"eval_{Path(res['ckpt']).stem}{tag}.json").write_text(json.dumps(res, default=float))
     comm = res["comm"]
     s = {k: float(np.mean(v["team_chem"])) for k, v in res["conditions"].items()}
     print(json.dumps({"run": run.name, "team_chem": s, "cic": comm.get("cic", {}).get("cic_mean"),
@@ -303,7 +310,8 @@ def cmd_eval(a):
                       "silence": comm.get("silence_fraction")}), flush=True)
 
 
-def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8, max_records: int = 400) -> dict:
+def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8, max_records: int = 400,
+                 level=None) -> dict:
     """Evaluate one run's checkpoint on `pool` (default: its family/level VALIDATION pool): C0-C3, init, random;
     communication read-outs; CIC of the trained network and of the same network at initialisation (each on its own
     C0 rollout records)."""
@@ -315,16 +323,19 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     from crucible6.env.public import public_params, sensing_v3
     from crucible6.evalx.comm import causal, controls, metrics
     meta = json.loads((run / "meta.json").read_text())
-    cfg = MF.pilot_cfg(meta["family"], meta["level"])
-    va = pool if pool is not None else pools(meta["family"], meta["level"], train=False)[1]
+    lev = meta["level"] if level is None else MF.norm_level(level)        # e.g. a curriculum stage evaluated on L1i
+    cfg = MF.pilot_cfg(meta["family"], lev)
+    va = pool if pool is not None else pools(meta["family"], lev, train=False)[1]
     PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
     ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
+    res_level = lev
     ls_tr = PL.load(ck.read_bytes())
     ls_in = PL.load((run / "init.msgpack").read_bytes())
     evalf, fe = make_eval(cfg, va, PL, cfg.horizon // RECORD_EVERY)
     W, A, S = len(va), cfg.n_agents, int(cfg.n_symbols)
     Bo = schema.obs_bandwidth(cfg)
-    res = {"run": str(run), "ckpt": ck.name, "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
+    res = {"run": str(run), "ckpt": ck.name, "eval_level": str(res_level),
+           "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
            "updates_run": meta.get("updates_run"), "conditions": {}}
     fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
     fz = jnp.asarray(fuel, jnp.int32)
@@ -528,12 +539,16 @@ def main():
     t.add_argument("--devices", type=int, default=1, help="XLA host devices (data parallel; set XLA_FLAGS="
                                                           "--xla_force_host_platform_device_count)")
     t.add_argument("--resume", default="")
+    t.add_argument("--n-train-worlds", type=int, default=0, help="training pool size (default: the level's)")
+    t.add_argument("--stop-at", type=int, default=0, help="stop after this many updates (LR still annealed over "
+                                                          "--updates: a curriculum stage)")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--ckpt", default="final")
     e.add_argument("--episodes", type=int, default=2)
     e.add_argument("--K", type=int, default=8)
     e.add_argument("--max-records", type=int, default=400)
+    e.add_argument("--eval-level", default="", help="evaluate on this level's validation pool (same family)")
     d = sp.add_parser("trackd")
     d.add_argument("--family", required=True)
     d.add_argument("--level", type=MF.norm_level, default=0)
