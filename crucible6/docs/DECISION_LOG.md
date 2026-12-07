@@ -475,3 +475,18 @@ G2 and G3 pass. G2 threshold change: the "~8%" target was approximate. The lead 
 random non-zero world-episodes on the official L1i-r validation pool AFTER seeing WS-EL's exploratory measurement of
 6.2% on an exploration seed stream (rB 4.3%, rC 2.3%). The official measurement on the recorded validation pool
 decides it; below 6.0% stops for a lead decision, with no further tuning of the definition.
+
+## D6-52 L1i-r passes gates G1-G3; G4 feasibility pilot confirmed with its pass condition fixed before launch (2026-12-07)
+On the official 128-world L1i-r validation pool (c6/el5 3178592da, evidence/raw/M3-L1ir-gates-20261207; 4,680 candidates,
+2.7% acceptance; world config identical to F2 L0 on the v2-off base, only the world selection differs):
+G2 PASS - random non-zero world-episodes 7.42% (19/256) against the D6-51 threshold of 6.0%; random mean -0.15
+[-2.11, 1.85]; privileged oracle 2,519 [2,227, 2,827], non-zero in 100%. G3 PASS - Track D expert/novice pair
+(evaluator side only): with channel 777 [625, 938], channel cut 531 [426, 639], paired gap +247 [164, 335], sign-flip
+p 1e-4, 65 worlds positive / 16 negative, the gap carried by the novice (+249), 0 invariant failures; 124 worlds are
+needed for 80% power on half the gap, so 128 only just suffices. The lead re-read l1ir_gates.json; all values match.
+G4 confirmed: 1,024 L1i-r training worlds from their own seed stream, with a recorded check that no seed and no world
+content hash is shared with the validation pool; no-channel arm trained directly on L1i-r (no L0 stage, since the configs
+are identical), seeds 0 and 1, 2,500 updates (~20M agent-steps), learner hyperparameters unchanged from the curriculum pilot.
+Pass condition, fixed now, before any training: stage-2 C0 beats random with a 95% world-level CI excluding zero, in both
+seeds, on the L1i-r 128-world validation pool. Planning note: the registered L3 test should use >= 256 fresh held-out
+worlds, since 128 is marginal for half the scripted channel gap. L3 remains DEFERRED.
