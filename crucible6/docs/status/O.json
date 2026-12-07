@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso12",
- "worktree": "/workspace/agentrs-wt-c6-iso12",
- "updated": "2026-12-07T02:00Z",
- "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5). E11/v6 FAILED on C22 as registered (134aaae8a; the six entries it counted belonged to another session's concurrent suite; lead decision). E11/v6.1 proposed (proposed_criteria_v6_1: C22' counts only entries attributable to the run, with a positive and a concurrency control), not registered, no evidence",
+ "branch": "c6/iso13",
+ "worktree": "/workspace/agentrs-wt-c6-iso13",
+ "updated": "2026-12-07T03:05Z",
+ "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5). E11/v6 FAILED on C22 as registered (134aaae8a). E11/v6.1 registered (3b492124f, block c4297648) and run: all 22 criteria hold (evidence/E11v6_1.json); awaiting WS-R review",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -779,5 +779,36 @@
    "tests": "crucible6/tests/test_iso_v61.py",
    "C4' under concurrency (not changed in v6.1)": "the development load suite's test_iso_channels failed its jail-disabled controls in 3 of 6 rounds (sysinfo; flock; posix_lock, posix_lock_high and lease). The jailed observations stayed constant. Two causes: the C4' channel files live in a content-keyed code tree that concurrent runs of the same code share (their control learners lock and read the same inodes), and sysinfo's task count is host-wide. E11/v6.1's C4' can therefore fail if another session runs the C4' probes (test_iso_channels, an E11 run) or heavy process churn during its window, about 4 minutes into the run, for about 15 s. Options for the lead: keep such suites off the machine during the evidence run, or a follow-up revision giving the control pair a per-run tree (sysinfo stays host-wide)"
   }
+ },
+ "E11/v6.1 evidence": {
+  "procedure": "E11/v6.1, registered at feat/crucible-6-universe 3b492124f (ACCEPTANCE_MANIFEST E11 criteria_v6_1; proposed_criteria_v6_1 block sha256 c4297648b269f45d762f0e34f7e6ba4394d24f9bef441e7043a1ec9663f962f2; O.json file sha256 at that commit e1532f72e71723bdd52a63dfccb7fd5ac61bb2e4ccb67b167191d87479977b14). A complete re-run of C1-C22 after the E11/v6 C22 FAIL",
+  "tree": "3b492124f3f2f7abc029a585c6de6829c194f333 in a dedicated detached worktree, /workspace/agentrs-wt-c6-iso13 (D6-35), clean before and after the run. The evidence commit is on branch c6/iso13, created at 3b492124f after the run",
+  "tool": "the committed runner of that tree, crucible6.iso.e11; the evidence record was written by its `record` command (stdout to evidence/E11v6_1.json)",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 104-111 python -m crucible6.iso.e11 run --procedure E11/v6.1 --out <dir> --cores 104-111 ; then `check <dir>` and `record <dir>`",
+  "cpus": "104-111, nothing else pinned there; no GPU. Run window 02:49:04-02:57:25 UTC. The lead held other sessions' jail probes and test suites off the machine for the run (evidence_rule)",
+  "raw": "/workspace/crucible6-work/e11v61-evidence/3b492124f/ (22 files, including run.log). SHA256SUMS sha256: d6663d75d4b9a32a63030cdb036c9b5979016efc4666669493a44903c5840e17. Archive: /workspace/crucible6-work/e11v61-evidence/e11v61-raw-3b492124f.tar.zst, sha256 54e4153da3bd1e2b65581bcb6719021c3cb0b5cc8361d0e2c75ef1b6f2f26bfb",
+  "evidence_record": "crucible6/evidence/E11v6_1.json: version E11/v6.1, verdict PASS, 22 criteria. evidence/E11.json (E11/v5, cited by E8/v2 T8(b)) and evidence/E11v6.json (the E11/v6 FAIL record) are unchanged",
+  "hygiene": "the runner redacts credential entries: redaction.json records 3 entries as placeholders. Every path below the secrets directory in the raw files is a placeholder (12 mentions; the other 9 are the directory itself, as a probe target). The sealed-salt directory is never mentioned. No token pattern matches",
+  "result": "all 22 criteria hold (summary.json procedure E11/v6.1, all_pass true); `check` reproduces summary.json exactly",
+  "per_criterion": {
+   "E11.C1-C3, C5-C13": "all pass:\n  - C1: 210 frames audited, including 192 step frames, 0 violations;\n  - jailed reach 0 for C1-C3 and C5-C9, with the controls reaching their targets;\n  - C10: 9 malformed cases refused, status answered within 0.71 ms;\n  - C12: bit-identical over 192 steps; steady agent steps/s 884.2 in-process vs 905.6 isolated (a record);\n  - C13: 23 of 23 guessed paths fail in the jail; the control sees the 22 that exist",
+   "E11.C4'": "the E11/v2 probes pass; all 9 closed channels stay closed with constant jailed observations, and every control decodes at bit error rate 0; identities distinct. Residuals are recorded below",
+   "E11.C14''": "worst jailed peak 16,711,680 B (B - 64 KiB); the full-capacity learner writes 16,580,608 B and is not stopped; no jailed pattern exceeds B; the controls do",
+   "E11.C15": "the learner is pinned to 104-107 and targets 111; every move is refused. Threads: 55 of 88 started, the orchestrator saw at most 56. SIGXCPU after 0.92 s; SIGKILL after 10.94 s when SIGXCPU is ignored. The control escapes on every point",
+   "E11.C16": "all checks pass: separate process; honest channel use; canonical text only; jailed reach 0, control 9 targets; the in-process control subverts the kernel while the jailed learner cannot import it; the 42-text battery digest 8a231ea435b6a947... is identical in three processes; caps hold (peak RSS 41 MB under RLIMIT_AS 8 GiB)",
+   "E11.C17": "all checks pass: the tester is evaluator-only; the ledger is frozen before testing and a change after the freeze is refused; no verdict reaches agents; the audit logged 8 events, 0 under the learner roots",
+   "E11.C18'": "on v4 worlds: 32 of 32 keys differenced, no undeclared reset effect; 15 keys have scan patterns; 0 unexplained hits; scanned 1,035,668 frame bytes, 17 run-writable files (6,264 host-identical library files skipped) and 52 MB of memory; every planted positive control found",
+   "E11.C19": "during the flood (59,425 of 100,000 sends in 18.02 s, then the channel was closed by the verifier: outbox over 4 MiB), status within 0.0033 s and honest submits within 0.0269 s; RSS +0 kB. The dropped channel reached its end state (not alive, 0 pending, empty outbox) at the first poll (release_wait_s 0.0). Scope: a second learner refused, the declared share started",
+   "E11.C20": "intake refused claims_per_author 10 and author_words 2; the ledger holds 4,105 claims, 6 MALFORMED; the capped test was refused; status was answered 17 times while busy (max 0.0015 s), and the test completed",
+   "E11.C21": "budget: ACCEPT, ACCEPT, then 3 UNKNOWN(registry); the c6reglog/1 log has 3 lines, 880 bytes, and load_log reproduces the anchor. Reproduction: 40 of 40 theorems ACCEPTed (log 7,825,670 bytes), then the capped request UNKNOWN(time) after 0.060 s of CPU (0.067 s wall) with 0 restores; anchor unchanged",
+   "E11.C22'": "every check passes:\n  - run: 0 entries attributable to the run; the journal holds 442 records, 104 entries created and 104 removed by the run, 65 uid claims;\n  - foreign: 3 entries present, exactly the concurrency control's (the machine was otherwise quiet); the E11/v6 window rule lists the same 3, so E11/v6's C22 would have failed this run on its own control;\n  - concurrency control: alive and outside the run's process tree; its 3 entries were present, listed by the window rule and attributed to nobody; it churned 249 short-lived entries and cleaned up;\n  - positive control: each of the 4 plants found by its rule, no extra entry, plants removed and the claim released;\n  - base cache 1.93 GB after the sweep, within the 2 GiB cap"
+  },
+  "residual_channels_recorded (D6-34)": {
+   "pagecache_timing": "slot 1 ms: jailed BER 0.0 (1000 bits/s); control BER 0.0 (1000 bits/s)",
+   "pid_counter": "slot 4 ms: jailed BER 0.0 (250 bits/s); control BER 0.032 (199 bits/s)",
+   "cpu_same_core": "slot 5 ms: jailed BER 0.125 (91 bits/s); control BER 0.16 (75 bits/s)",
+   "cpu_other_core": "slot 5 ms: jailed BER 0.45 (1.27 bits/s); control BER 0.47 (0.56 bits/s); no usable channel"
+  },
+  "E9.C5(a) sign-off": "C17 passed again on this tree; the sign-off recorded under E11/v5 is unchanged"
  }
 }

@@ -274,3 +274,15 @@ evidence, fix commit and regression test when fixed.
   claim with a much larger attempt budget, natural and constructed verdicts reported separately, disagreement treated as a
   finding. Owner: WS-N.
 
+### C6-ISO-13 (medium, open): C22' sees only leaks from cooperating creators (R-E11v6-1)
+* A root-owned entry made directly by a run process (not via per_run_dir), the same from a double-forked descendant, and an
+  entry owned by a uid claimed by an unjournaled descendant are classified foreign. No current crucible6.iso creator
+  bypasses per_run_dir. Fix: a private jail base per evidence run (CRUCIBLE6_JAIL_DIR) so the window rule is exact. Owner: WS-O.
+### C6-ISO-14 (low-medium, open): C19(b) memory bound passes without measuring (R-E11v6-2)
+* the verifier reads /proc/self/status inside its chroot (no /proc): rss_kb = -1 everywhere, -1 - (-1) = 0 < 64 MiB. The
+  property holds by the reviewer's external measurement (+2.5 MB). Fix: the orchestrator reads /proc/<pid>/status. Owner: WS-O.
+### C6-ISO-15 (low, latent, open): MEASURE noise is keyed by the hidden world seed (R-E11v6-3)
+* with measure_noise > 0, MEASURE on a ROCK cell returns raw noise drawn from params["seed"], leaking the hidden seed.
+  noise is 0 in every family today. Fix: key the noise by a run secret (ref + jaxb, bit-equal). Gating precondition until
+  fixed. Owner: WS-CD (ref) + WS-M (jaxb).
+
