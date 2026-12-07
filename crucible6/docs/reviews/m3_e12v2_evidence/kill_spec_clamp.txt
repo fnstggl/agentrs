@@ -1,0 +1,17 @@
+kill_spec(mid_update) by committed checkpoint (reviewer demonstration of the k>=4 clamp):
+  B committed u=  0: k in [4, 5, 6]
+  B committed u= 10: k in [4, 5]
+  B committed u= 20: k in [4]
+  B committed u= 30: k in [4]
+  B committed u= 40: k in [4]
+  B committed u= 50: k in [3]   <-- k < 4 (violates the section's 'k >= 4')
+  B committed u= 60: k in [2]   <-- k < 4 (violates the section's 'k >= 4')
+  B committed u= 70: k in [1]   <-- k < 4 (violates the section's 'k >= 4')
+  A/C committed u=  0: k in [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+  A/C committed u= 20: k in [4, 5, 6, 7, 8, 9, 10, 11]
+  A/C committed u= 40: k in [4, 5, 6, 7, 8, 9]
+  A/C committed u= 60: k in [4, 5, 6, 7, 8]
+  A/C committed u= 80: k in [4, 5, 6]
+  A/C committed u=100: k in [4]
+  A/C committed u=120: k in [4]
+  A/C committed u=140: k in [2]   <-- k < 4 (violates the section's 'k >= 4')

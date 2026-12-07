@@ -1,0 +1,27 @@
+E12/v2 archive and raw-manifest checks (review c6/r11, 2026-12-07)
+
+1. GitHub release API: GET https://api.github.com/repos/fnstggl/agentrs/releases/tags/c6-e12v2-evidence-20261207
+   tag c6-e12v2-evidence-20261207 prerelease True target_commitish f62485b045ed43b3aed891c15302f3c7eb817dc4 published_at 2026-12-07T17:54:08Z
+    c6-e12v2-raw-20261207.tar.zst.part00 1900000000 sha256:6e260570ea47e1795ab6fc2147d082c3d7f9da0f253acc702da8e899deaf7920 uploaded
+    c6-e12v2-raw-20261207.tar.zst.part01 1900000000 sha256:c2f069309a2006a66d39bbb30917d1b82b9b4315821dc89063161fd37326ece9 uploaded
+    c6-e12v2-raw-20261207.tar.zst.part02 220523493 sha256:b96722a6ba4947445b78d1ad91f1a138afea24e5234133e5c2e309a211671f2e uploaded
+   REPRODUCIBILITY.md row (4563a59f3):
+    part00` (1,900,000,000 bytes, sha256 `6e260570ea47e1795ab6fc2147d082c3d7f9da0f253acc702da8e899deaf7920
+    part01` (1,900,000,000 bytes, sha256 `c2f069309a2006a66d39bbb30917d1b82b9b4315821dc89063161fd37326ece9
+    part02` (220,523,493 bytes, sha256 `b96722a6ba4947445b78d1ad91f1a138afea24e5234133e5c2e309a211671f2e
+
+2. part02 downloaded (curl, taskset 82) and hashed locally:
+   b96722a6ba4947445b78d1ad91f1a138afea24e5234133e5c2e309a211671f2e  c6-e12v2-raw-20261207.tar.zst.part02
+   220523493
+
+3. part00 bytes 0-12582911 (HTTP range) | zstd -dc | tar -x: tar root 20261207T165952Z-f62485b04/; complete entries vs raw SHA256SUMS:
+   12 match, 1 differs (units/A0/ref/ckpt_00020.msgpack: the entry cut by the range end, expected)
+
+4. raw SHA256SUMS sha256 (E12v2.json raw.sha256sums_sha256 = e6864733acfd9dc33c0a3f1ba49520b73efcf274ad1af202e5acff3b256e88fb):
+   e6864733acfd9dc33c0a3f1ba49520b73efcf274ad1af202e5acff3b256e88fb  /workspace/crucible6-runs/acceptance/E12/20261207T165952Z-f62485b04/SHA256SUMS
+   lines: 1092; files under raw dir excluding SHA256SUMS: 1092; symlinks: 0; files with >1 hard link: 0
+   ALL 1,092 lines re-verified by re-hashing every file (sha256sum, taskset 84-91): 0 mismatches, 0 missing, 0 extra
+
+5. Review raw outputs (not in the repo): /workspace/crucible6-runs/e12v2-review/
+   B1/{ref,int,ctl-oldflip}, B1/reexec_result.json, mutations/mut-*, recompute_full.json, hashes/, download/
+   SHA256SUMS: 369 files; sha256 of SHA256SUMS = 157092dfbe53dd0b69a34709b426d084b3f3fbb0085ea0e6d3ddd8d1aaeaf4d4

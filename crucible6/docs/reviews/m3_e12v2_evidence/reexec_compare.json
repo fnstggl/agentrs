@@ -1,0 +1,154 @@
+{
+ "ref": {
+  "n_files": 23,
+  "sets_equal": true,
+  "differ": [],
+  "all_equal": true,
+  "complete": true,
+  "records_ok": true,
+  "aside": [],
+  "resume_lines": [],
+  "affinity": [
+   [
+    52,
+    53,
+    54,
+    55
+   ]
+  ]
+ },
+ "int": {
+  "n_files": 23,
+  "sets_equal": true,
+  "differ": [],
+  "all_equal": true,
+  "complete": true,
+  "records_ok": true,
+  "aside": [
+   {
+    "file": "0000-state_00050.msgpack.tmp",
+    "bytes": 2097152,
+    "of": 10985002,
+    "prefix_of_ref": true
+   },
+   {
+    "file": "0001-curve.jsonl",
+    "after_u": 40,
+    "rows": 10,
+    "exact_ref_range": true
+   }
+  ],
+  "resume_lines": [
+   "RESUME from the committed checkpoint u=40 (4 records kept)",
+   "RESUME from the committed checkpoint u=40 (4 records kept)"
+  ],
+  "affinity": [
+   [
+    48,
+    49,
+    50,
+    51
+   ]
+  ]
+ },
+ "ctl-oldflip": {
+  "n_files": 23,
+  "sets_equal": true,
+  "differ": [],
+  "all_equal": true,
+  "complete": true,
+  "records_ok": true,
+  "aside": [
+   {
+    "file": "0000-ckpt_00010.msgpack",
+    "equal_to_ref": true,
+    "note": "set aside by a refusal (the file itself may be the corrupted one)"
+   },
+   {
+    "file": "0001-state_00010.msgpack",
+    "equal_to_ref": false,
+    "note": "set aside by a refusal (the file itself may be the corrupted one)"
+   },
+   {
+    "file": "0002-ckpt_00020.msgpack",
+    "equal_to_ref": true,
+    "note": "set aside by a refusal (the file itself may be the corrupted one)"
+   },
+   {
+    "file": "0003-state_00020.msgpack",
+    "equal_to_ref": true,
+    "note": "set aside by a refusal (the file itself may be the corrupted one)"
+   },
+   {
+    "file": "0004-checkpoints.jsonl",
+    "bytes": 712,
+    "substring_of_ref": true
+   },
+   {
+    "file": "0005-curve.jsonl",
+    "after_u": 0,
+    "rows": 20,
+    "exact_ref_range": true
+   }
+  ],
+  "resume_lines": [
+   "checkpoint u=10 REFUSED: state_00010.msgpack fails verification (10985002 bytes, sha 7614b3a00d1a)",
+   "no committed checkpoint: restart from the initial state"
+  ],
+  "affinity": [
+   [
+    52,
+    53,
+    54,
+    55
+   ]
+  ]
+ },
+ "mid_update_attempt": {
+  "spec": "mid_update:5:0.5",
+  "returncode": -9,
+  "chunks_logged": 4,
+  "rows_after": 40,
+  "committed_after": 40,
+  "timer_delay_s": 12.361,
+  "death_after_chunk4_event_s": 12.71,
+  "chunk_durations_s": [
+   36.524,
+   24.811,
+   24.966,
+   24.722
+  ]
+ },
+ "external_attempt": {
+  "spec": "SIGKILL on first top-level *.tmp after resume",
+  "returncode": -9,
+  "tmp_seen": [
+   "state_00050.msgpack.tmp"
+  ],
+  "tmp_sizes_after": {
+   "state_00050.msgpack.tmp": 2097152
+  },
+  "committed_after": 40,
+  "rows_after": 50
+ },
+ "ctl": {
+  "corrupted": "state_00010.msgpack",
+  "byte_index": 5504846,
+  "bit": 3,
+  "byte_before": 54,
+  "byte_after": 62,
+  "returncode": 0,
+  "base_committed": 20,
+  "complete": true
+ },
+ "returncodes": {
+  "ref": 0,
+  "int_attempts": [
+   -9,
+   -9
+  ],
+  "int_final": [
+   0
+  ]
+ }
+}
