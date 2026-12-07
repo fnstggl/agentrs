@@ -381,3 +381,14 @@ confirmed in code, power against 6 injected kernel defects (each caught by >= 2 
 with the reviewer's scope (manifest status_note). T10(b) is reworded as a completeness check (E8v2-1); conditional
 soundness rests on T2, T6, T9, T12 and T10(a).
 
+## D6-44 E9/v3 registered; E11/v6 FAILED on C22; evidence diagnosis must use the run commit (2026-12-07)
+E9/v2's world-7 failure was diagnosed on world 7 at the run commit (seed_used 2,794,922,314): a source-fed walkway cell
+became solid (mass 468 at tick 671), the open-loop scientist's MOVE failed unchecked, and the next record was written one
+cell off. The lead's first cross-check was wrong because CD's later identifiability-gate change alters admission walks, so
+the same call at a later commit admits a different world. RULE: diagnose evidence at the run commit (or from the
+recorded seed_used/params hash), never at a later commit. E9/v3 (closed-loop scientist, designer-only safe sites,
+whole-trajectory unseen filter fixing a latent C4 inconsistency, fresh seeds) is registered (section sha256 8d83868d...)
+after the failure. E11/v6 FAILED on C22: 21/22 pass, but C22 counted per-run entries created by a concurrent session in the
+shared jail directory; E11/v6.1 will attribute entries to the run (C22') with a concurrency control, registered before a
+complete rerun.
+

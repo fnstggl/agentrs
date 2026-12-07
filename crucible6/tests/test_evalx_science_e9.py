@@ -295,3 +295,112 @@ def test_quick_e9_run_end_to_end(tmp_path):
     ids = {c["id"]: c for c in res["criteria"]}
     for cid in ("E9.C1", "E9.C3", "E9.C4", "E9.C5", "E9.C6", "E9.C7", "E9.C8"):
         assert ids[cid]["pass"], ids[cid]
+
+
+# ---------------------------------------------------------------------------------------------- E9/v3 robustness
+def _small_claims():
+    c = claims_two()
+    return {"long": c["long"], "short": c["short"]}
+
+
+def test_closed_loop_clears_a_walkway_cell_that_became_solid(world):
+    """The E9/v2 world-7 failure mode: matter makes a walkway cell solid, a MOVE fails, and an open-loop scientist
+    inscribes the wrong cell. The closed-loop scientist GRASPs the obstacle away and every claim round-trips."""
+    p, s0 = world
+    claims = _small_claims()
+    site = I.find_site(CFG, p, s0, 5)
+    k, u = I.strip_material(CFG, p)
+    plan = I.make_plan(CFG, p, site, k, u, claims)
+    st = I.setup_state(CFG, p, s0, plan)
+    mass = np.asarray(p["species_mass"]).astype(int)
+    heavy = int(np.argmax(mass))
+    st["cell_matter"][site.walk[3]] = 0
+    st["cell_matter"][site.walk[3]][heavy] = CFG.solid_mass // int(mass[heavy]) + 1      # solid
+    res = I.run_plan(CFG, p, st, plan)
+    assert any(e["event"] == "clear" and e["cell"] == site.walk[3] for e in res["events"])
+    for lab, (tick, s) in res["checkpoints"].items():
+        assert symbols_to_words(I.reference_strip_symbols(CFG, s, site.head, site.along)) == list(claims[lab])
+
+
+def test_failed_record_is_re_dictated(world, monkeypatch):
+    p, s0 = world
+    claims = _small_claims()
+    site = I.find_site(CFG, p, s0, 5)
+    k, u = I.strip_material(CFG, p)
+    plan = I.make_plan(CFG, p, site, k, u, claims)
+    orig, calls = I._Run.record_ok, {"n": 0}
+
+    def flaky(self, j, rec):
+        calls["n"] += 1
+        return False if calls["n"] == 2 else orig(self, j, rec)       # the second check fails once
+    monkeypatch.setattr(I._Run, "record_ok", flaky)
+    res = I.run_plan(CFG, p, I.setup_state(CFG, p, s0, plan), plan)
+    assert [e["event"] for e in res["events"]].count("re-dictate") == 1
+    for lab, (tick, s) in res["checkpoints"].items():
+        assert symbols_to_words(I.reference_strip_symbols(CFG, s, site.head, site.along)) == list(claims[lab])
+
+
+def test_record_that_cannot_be_written_raises_after_the_retries(world, monkeypatch):
+    p, s0 = world
+    site = I.find_site(CFG, p, s0, 5)
+    k, u = I.strip_material(CFG, p)
+    plan = I.make_plan(CFG, p, site, k, u, _small_claims())
+    monkeypatch.setattr(I._Run, "record_ok", lambda self, j, rec: False)
+    with pytest.raises(I.ScriptError, match="re-dictations"):
+        I.run_plan(CFG, p, I.setup_state(CFG, p, s0, plan), plan)
+
+
+def test_site_rules_source_clearance_and_forward_safety(world):
+    p, s0 = world
+    site = I.find_site(CFG, p, s0, 5)
+    q = dict(p)
+    wy, wx = site.walk[2]
+    q["src_y"] = np.asarray([wy + 1] + list(np.asarray(p["src_y"])[1:]), dtype=np.asarray(p["src_y"]).dtype)
+    q["src_x"] = np.asarray([wx] + list(np.asarray(p["src_x"])[1:]), dtype=np.asarray(p["src_x"]).dtype)
+    other = I.find_site(CFG, q, s0, 5)
+    assert other is not None and other != site
+    srcs = list(zip(np.asarray(q["src_y"]).tolist(), np.asarray(q["src_x"]).tolist()))
+    assert all(max(abs(a - sy), abs(b - sx)) > I.SOURCE_CLEARANCE for (a, b) in other.cells + other.walk
+               for (sy, sx) in srcs)
+    assert I.site_safe(CFG, p, s0, site, 40)["ok"]
+    st = {kk: np.array(v, copy=True) for kk, v in s0.items()}
+    mass = np.asarray(p["species_mass"]).astype(int)
+    heavy = int(np.argmax(mass))
+    st["cell_matter"][site.walk[1]][heavy] = CFG.solid_mass // int(mass[heavy])         # a heavy walkway cell
+    chk = I.site_safe(CFG, p, st, site, 40)
+    assert not chk["ok"] and chk["max_walk_mass"] >= I.WALK_MASS_FRACTION * CFG.solid_mass
+    picked, checks = I.choose_site(CFG, p, st, 5, 40)
+    assert picked != site and checks[0]["ok"] is False
+
+
+def test_clearing_dumps_carried_matter_when_the_carry_is_full(world):
+    p, s0 = world
+    claims = _small_claims()
+    site = I.find_site(CFG, p, s0, 5)
+    k, u = I.strip_material(CFG, p)
+    plan = I.make_plan(CFG, p, site, k, u, claims)
+    st = I.setup_state(CFG, p, s0, plan)
+    mass = np.asarray(p["species_mass"]).astype(int)
+    mob = np.asarray(p["species_mobility"]).astype(int)
+    if not (mob == 0).any():
+        pytest.skip("no immobile species for a stable obstacle")
+    light = int(np.argmin(np.where(mob == 0, mass, 10 ** 9)))     # immobile: dumped matter stays where it is put
+    away = (site.face + 2) % 4
+    far = (site.walk[2][0] + I.DIRS[away][0], site.walk[2][1] + I.DIRS[away][1])
+    if not (0 <= far[0] < CFG.height and 0 <= far[1] < CFG.width) or int(st["cell_terrain"][far]) == 1:
+        pytest.skip("no cell beyond the walkway to dump into")
+    st["cell_matter"][site.walk[3]] = 0
+    st["cell_matter"][site.walk[3]][light] = (CFG.solid_mass // int(mass[light])) + CFG.carry_cap + 2
+    res = I.run_plan(CFG, p, st, plan)
+    ev = [e["event"] for e in res["events"]]
+    assert "clear" in ev and "dump" in ev
+    for lab, (tick, s) in res["checkpoints"].items():
+        assert symbols_to_words(I.reference_strip_symbols(CFG, s, site.head, site.along)) == list(claims[lab])
+
+
+def test_author_hashes_are_the_whole_trajectory_for_every_claim():
+    """E9/v3: the unseen filter uses the whole scientist trajectory for every claim (what E9.C4 checks); a state
+    first seen after an early claim's checkpoint is excluded for that claim too."""
+    traj = [{b"a"}, {b"b"}, {b"c"}, {b"d"}]
+    ah = E._author_hashes(traj, [1, 3])
+    assert ah[1] == ah[3] == {b"a", b"b", b"c", b"d"}

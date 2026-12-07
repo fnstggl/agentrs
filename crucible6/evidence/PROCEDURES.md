@@ -1225,3 +1225,92 @@ pilot, and those counts are unchanged by revision 3. The T10 and T12 minima are 
 * any learner discovery (L9);
 * the mathematical interest of F0 or FG;
 * kernel correctness beyond the tested cases and the scope statements above.
+
+## E9/v3 (proposal) — post-result version of E9/v2: a closed-loop scientist and safe strip sites, fresh seeds
+(`E9/v3`)
+
+Proposed by workstream N (docs/status/N.json, key M8) for registration by the lead. This is a post-result change
+(D6-41).
+
+**Why a new version.** The registered E9/v2 run failed: feat 18ace69b9, evaluation seeds, full scale, raw
+`/workspace/crucible6-runs/acceptance/E9/20261206T220515Z-18ace69b9`.
+* E9.C0 failed because world 7 raised a ScriptError at tick 698. Record 0 of e_invariant at strip cell (0, 4) did not
+  hold the dictated record.
+* E9.C1 failed only as a consequence: world 7 has no verdicts. In the other 15 worlds every deterministic class was
+  right.
+* C2-C8 passed.
+
+**Cause, established on world 7 itself.** The scientist's recorded run was replayed at the run commit; the store is
+empty because the run aborted before saving it.
+* World 7 is seed 8,600,007. The E9/v2 run's admission walk admitted seed_used 2,794,922,314 (params sha256 prefix
+  c827906c, identical at later commits). Its sources are at (1, 3) (species 2, mobility 2) and (4, 4).
+* The strip was (0, 4)-(0, 8), with walkway (1, 4)-(1, 8); walk[0] (1, 4) is 1 cell from the source at (1, 3).
+* From tick 60, when the scientist leaves (1, 4), mobile species 2 from the source flows into (1, 4). That cell also
+  held a deposit of 4 units of species 4.
+* At tick 671 the cell holds [6, 0, 21, 0, 4, 0], mass 468 >= solid_mass 400. The open-loop scientist's MOVE west
+  from (1, 5) fails there (ok = 0), unchecked.
+* At tick 698 its INSCRIBE writes record e_invariant/0 into (0, 5) instead of (0, 4). (0, 4) keeps the previous
+  claim's record. The first differing symbol is index 18 (got 3, wanted 5): the claim's p field. All claims share the
+  MAGIC word, hence the equal 8-symbol prefixes.
+* ref v4 behaved as specified. This was a world event the open-loop E9/v2 scientist did not handle.
+* Under E9/v3, world 7's old site is excluded by the source-clearance rule (distance 1) and by the forward check
+  (walkway mass 828). No site of that world passes, so the world is skipped on designer information.
+* Forcing the old site, the closed-loop scientist clears (1, 4) repeatedly from tick 690, but the source refills it,
+  and it raises after 3 re-dictations rather than writing a wrong record. The site rule is therefore the necessary
+  guard; the closed loop is the second line.
+* Note: CD's later identifiability-gate change (b8ad55a49) changes some admission walks. At later commits
+  generate_admitted(cfg, 8,600,007) admits 8,600,007 itself, a different world, so world 7 must be examined at the
+  run commit or through seed_used.
+* Development reproduction: seed 9,980,136 shows the same mechanism (walkway next to a source; the MOVE west to
+  walk[0]
+  fails at tick 511; the e_invariant/0 record is written to the wrong cell).
+
+Everything not listed below is E9/v2 verbatim (and E9/v1 where E9/v2 refers to it): worlds (`inscribe.e9_config()`),
+tester, mix, N = 512, designer and its constants, the used-world rule, the walk length, the decoding with WS-F's
+helper, and criteria C0-C8 with every count and threshold.
+
+**Changes.**
+1. **Closed-loop scientist** (`evalx.science.inscribe.run_plan`). After the designed setup it still acts only
+   through actions, and it now checks every effect:
+   * Its position and heading are checked before every INSCRIBE.
+   * A walkway cell that has become solid is cleared by GRASPing its heaviest species, then the scientist moves on.
+   * Each record is dictated in a window of L / B = 32 frames, followed by a silent INSCRIBE tick.
+   * Each record is verified after INSCRIBE. If the INSCRIBE failed, the scientist was out of position or the record
+     differs, the record is re-dictated, up to 3 times; otherwise the run raises (failure accounting, C0).
+   * The whole strip is verified before each claim's checkpoint; any changed record is re-written first.
+   * A lost utterance (energy) raises.
+   * The scientist's events (clearings, re-dictations) are recorded in its store.
+   * The energy budget is the nominal schedule x 1.3 + 256.
+2. **Safe strip sites, decided from designer information only** (`inscribe.choose_site`):
+   * no source within Chebyshev distance 2 of a strip or walkway cell;
+   * the designer runs the scientist's own world without agents for 1.5 x the nominal run length; every walkway cell
+     must stay below half the solid mass, and no matter may enter a strip cell.
+   The first site in `find_site` order that passes is used (up to 8 candidates). A world without one is skipped by
+   the used-world rule, which uses designer information only (N17, Q-E9-4).
+3. **Unseen filter consistent with E9.C4.** For every claim, the tester's author hashes are the whole scientist
+   trajectory, from the setup state to the last checkpoint.
+   * E9/v2 change 4 used the trajectory up to each claim's checkpoint, as contract 6.3 states. But C4 checks kept case
+     hashes against the whole trajectory, so a state the scientist first sees after an early claim's checkpoint could
+     be kept for that claim and count as a C4 leak.
+   * This happened in the development pilot at ed96c0edb, world 6: claim a_true (checkpoint tick 186) kept a baseline
+     case whose local state the scientist first saw at tick 351.
+   * The stricter filter (it excludes more states than 6.3 requires) keeps C4's text and threshold unchanged.
+4. **Fresh seeds.** Scientist worlds 8,700,000 + i; designer layouts 8,710,000 + 4i + j; tester layouts
+   8,720,000 + 4i + j; designer seed 8,730,000 + i; tester seed 8,740,000 + i. E9/v2 used 8,600,000 +; development
+   pilots use >= 9,000,000.
+5. **Runner.** `python -m crucible6.evalx.accept E9 --version E9/v3` (`crucible6.evalx.proc_e9`). Its prerequisites
+   are unchanged:
+   * WS-F's helper on the tree;
+   * WS-O's sign-off O-SIGNOFF-E9C5a/1 recorded in O.json; the tester runs inside `evalx.science.audit.FileAudit` and
+     the record cites the id;
+   * the claim-intake hardening of R-E11v5-3.
+
+**Development pilot (full scale, development seeds only; not evidence).** The runner (commit 0f91dd426, which includes
+CD's gate change b8ad55a49; E9_PILOT_PLAN=full) ran on seeds 9,975,000 + i with the full-scale plan and WS-F's helper;
+all criteria C0-C8 passed. W = 16 and m_f = 8 within 24 seeds. Every deterministic class was right in 16/16 worlds.
+a_true mismatched in 1 world (allowed 3); b_false, i_trivial and f_overconfident in none. Every claim round-tripped
+and replays were hash-equal; C4 had 0 leaks, the FileAudit was clean, and re-runs were identical. No clearing or
+re-dictation was needed on the chosen sites. Raw outputs:
+/workspace/crucible6-work/e9v3-pilot/E9/pilot-pilot-20261207T005023Z-0f91dd426 (SHA256SUMS sha256
+0c93fcf20743d01620f286ebe93926c01aaf17221d40feb4b04d74b8cc971d76). The pilot before change 3 (ed96c0edb) failed C4 in
+world 6, as described in change 3.
