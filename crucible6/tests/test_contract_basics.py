@@ -25,15 +25,21 @@ def test_spec_hash_depends_on_config_and_seed():
 def test_hash_and_order_identical_on_numpy_and_jax():
     jnp = pytest.importorskip("jax.numpy")
     import jax
+    # C6-TEST-1 root cause (WS-EL, D6-59): this flag is process-global; restore it so later tests in the same
+    # xdist worker (e.g. test_learn_pop's learning check) do not silently train in x64
+    prev = bool(jax.config.jax_enable_x64)
     jax.config.update("jax_enable_x64", True)
-    for seed in (0, 1, 2**31 + 7):
-        for tick in (0, 5, 2**33 + 3):
-            idx = np.arange(64, dtype=np.uint32)
-            h_np = rng.hash4(np, seed, np.int64(tick), rng.STREAM_ORDER, idx)
-            h_j = rng.hash4(jnp, seed, jnp.int64(tick), rng.STREAM_ORDER, jnp.asarray(idx))
-            assert np.array_equal(h_np, np.asarray(h_j))
-            assert np.array_equal(rng.agent_order(np, seed, np.int64(tick), 16),
-                                  np.asarray(rng.agent_order(jnp, seed, jnp.int64(tick), 16)))
+    try:
+        for seed in (0, 1, 2**31 + 7):
+            for tick in (0, 5, 2**33 + 3):
+                idx = np.arange(64, dtype=np.uint32)
+                h_np = rng.hash4(np, seed, np.int64(tick), rng.STREAM_ORDER, idx)
+                h_j = rng.hash4(jnp, seed, jnp.int64(tick), rng.STREAM_ORDER, jnp.asarray(idx))
+                assert np.array_equal(h_np, np.asarray(h_j))
+                assert np.array_equal(rng.agent_order(np, seed, np.int64(tick), 16),
+                                      np.asarray(rng.agent_order(jnp, seed, jnp.int64(tick), 16)))
+    finally:
+        jax.config.update("jax_enable_x64", prev)
 
 
 def test_config_json_round_trip():

@@ -716,3 +716,64 @@ near zero at realistic bank sizes, so a natural-only E9/v5 with unchanged criter
 label requirements would be a new criterion version needing its own justification, which nothing currently
 motivates. E9 stays PASSED-SCOPED at v3 (constructed cases only). The v4 commitment 351244ab... remains minted and
 unused.
+
+## D6-59 c6/el5 merged (Step 0, Step 1 write-up); correction on G3's 531; C6-TEST-1 root cause; (B)(i) capacity diagnostic approved (2026-12-07)
+c6/el5 was merged at c12f10f79 into feat (708fa97cf). Secret-name scan: 0 hits; sealed-salt value: 0 hits. Archives,
+both re-downloaded by the lead with matching sha and REPRODUCIBILITY rows added:
+* Step 0, c6-m3-step0-evidence-20261207: 54.9 MB, sha d555262f..., 18 entries;
+* Step 1, c6-m3-l1ir-countbonus-evidence-20261207: 136.0 MB, sha 43289003..., 43 entries.
+
+Step 1 write-up (EL_M3_pilots.md section 12): the lead's D6-56 hypothesis is CONFIRMED, and the validation gain is
+longer lives, not better intake.
+
+| run | intake events per 1,000 agent-ticks | lifetime per agent-episode (ticks) | silence |
+|---|---|---|---|
+| Step 1 | 0.447 / 0.481 | 126.7 / 146.3 | 0.61 / 0.998 |
+| G4 | 0.497 / 0.377 | 98.3 / 98.4 | 0.03-0.06 |
+| random | 0.117 | | |
+
+Lives are 29-49% longer because the agents talk less.
+
+Correction to D6-56 (and to how G3 was read in D6-52): G3's 531 with the channel cut is not the Track D novice. It
+splits as the expert (assay body) 509 [415, 608] plus the novice 22 [-15, 67]. With the channel, the split is
+506 + 271. The expert's design knows the fuel species and unit count, which is privileged design knowledge. The novice
+acts on its own perception plus explicit memory and path integration, with no hidden state. So "an observation-only
+policy reaches about 500 on L1i-r" is NOT established; the observation-plus-memory novice reaches about 22 without the
+channel. G3 remains valid as a communication positive control (the channel carries +247 when the speaker has the
+information). It is not a demonstration that the task is solvable from observation.
+
+Process lapse (WS-EL, self-reported): b2b8fab71, 533d45a1f and 2843180ce were pushed without the full suite. Two
+failures came from that code and are fixed in c12f10f79:
+* the count-bonus module was missing from the learner's import closure;
+* evaluation rebuilt the learner with the bonus flag. This was construction only; a new test shows identical actions,
+  log-probabilities and values with and without the bonus, so the Step 1 evaluation is unaffected.
+Standing rule, restated: the full suite runs before every push of code.
+
+C6-TEST-1 root cause (WS-EL): tests/test_contract_basics.py turned jax_enable_x64 on process-wide and never restored
+it, so test_learn_pop's learning check could train in x64 in the same xdist worker (slot 1 reaches 0.712; reproduced
+deterministically). WS-EL moved that check into a fresh interpreter. The lead made test_contract_basics restore the
+flag (try/finally). Importing crucible6.jaxb also enables x64 process-wide by design, so the fresh-interpreter
+isolation is the robust part of the fix. test_iso_channels::test_closed_channel[atime] failed once in four runs and
+remains under C6-TEST-1 (load-sensitive, WS-O).
+
+Decision on L3's next step: (B)(i), the behaviour-cloning capacity diagnostic, is approved.
+* Setup: the channel-cut Track D pair cloned into the same FactorisedActorCriticGRU and encoding, in two variants:
+  (i-a) observation only; (i-b) observation plus fuel species and unit count.
+* Additions by the lead:
+  * Isolation: the BC nets, data and weights never initialise, warm-start or distil into any Track A learner in any
+    L-test. The privileged-feature path is behind a diagnostic-only flag that registered entry points refuse, with a
+    test. Outputs are labelled "diagnostic, not Track A evidence".
+  * Teacher-forced action-match accuracy and cross-entropy on 32 held-out validation worlds, to separate
+    representation from covariate shift. "Representation bottleneck" requires the (i-b) assay-body teacher-forced
+    accuracy to be < 0.6. If that accuracy is >= 0.8 while the rollout is <= 51, the reading is "covariate shift"
+    (inconclusive; one DAgger round proposed, not launched).
+* Thresholds, from the proposal, on assay-body chem per agent-episode on validation:
+  * (i-a) >= 255: RL credit or discrimination;
+  * (i-a) <= 51 with (i-b) >= 255: the information is not readily obtainable from observation;
+  * both <= 51 (plus the accuracy condition): representation;
+  * otherwise: inconclusive.
+* The plan and all thresholds are committed as EL_M3_pilots.md section 13 before the run.
+L3 remains DEFERRED. The choice between (ii), one learner change chosen by (i)'s reading, and (A), deferring L3 with a
+documented negative feasibility result, is made on (i)'s frozen reading.
+Full suite on the merge plus the lead's flag-restore fix, with default XLA flags on CPUs 40-47 (pytest -n 7): 1,150 passed,
+27 skipped, 8 xfailed, 0 failed. This is the first fully clean full-suite run since C6-TEST-1 was filed.
