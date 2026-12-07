@@ -442,7 +442,8 @@ def reading(ia_assay: float, ib_assay: float, ib_nav_acc: float, ib_nav_baseline
     """The frozen reading (section 13 as amended by D6-60 at 13:38 UTC, before any training output): assay-body chem
     per agent-episode, sampled rollouts, validation; in the "both rollouts <= 51" branch, the teacher-forced
     NAVIGATION-class accuracy (MOVE / TURN ids) of (i-b)'s assay body on the 32 held-out worlds. If that class's
-    majority baseline is itself >= 0.6, REPRESENTATION cannot be reached as defined and the branch reads INCONCLUSIVE."""
+    majority baseline is itself >= 0.6, REPRESENTATION cannot be reached; COVARIATE SHIFT (>= 0.8) stays readable and
+    anything else reads INCONCLUSIVE (D6-60 addendum, lead clarification about 13:45 UTC)."""
     t = THRESH
     both_low = ia_assay <= t["low"] and ib_assay <= t["low"]
     if ia_assay >= t["rl"]:
@@ -451,21 +452,23 @@ def reading(ia_assay: float, ib_assay: float, ib_nav_acc: float, ib_nav_baseline
     elif ia_assay <= t["low"] and ib_assay >= t["rl"]:
         r, why = "INFORMATION", "(i-a) <= 51 and (i-b) >= 255: the information the expert uses is not readily " \
                                 "obtainable from the observation"
-    elif both_low and ib_nav_baseline >= t["tf_repr"]:
-        r, why = "INCONCLUSIVE", "both rollouts <= 51 but the navigation majority baseline is >= 0.6: REPRESENTATION " \
-                                 "cannot be reached as defined, so the branch reads INCONCLUSIVE (D6-60)"
-    elif both_low and ib_nav_acc < t["tf_repr"]:
-        r, why = "REPRESENTATION", "both rollouts <= 51 and (i-b) navigation teacher-forced accuracy < 0.6"
     elif both_low and ib_nav_acc >= t["tf_shift"]:
         r, why = "COVARIATE_SHIFT", "both rollouts <= 51 but (i-b) navigation teacher-forced accuracy >= 0.8: " \
                                     "covariate shift; inconclusive about representation (follow-up: one DAgger " \
                                     "round, proposed)"
+    elif both_low and ib_nav_baseline < t["tf_repr"] and ib_nav_acc < t["tf_repr"]:
+        r, why = "REPRESENTATION", "both rollouts <= 51 and (i-b) navigation teacher-forced accuracy < 0.6 (navigation " \
+                                   "majority baseline < 0.6)"
+    elif both_low and ib_nav_baseline >= t["tf_repr"]:
+        r, why = "INCONCLUSIVE", "both rollouts <= 51, navigation accuracy < 0.8, and the navigation majority " \
+                                 "baseline is >= 0.6: REPRESENTATION cannot be reached (D6-60 addendum)"
     else:
         r, why = "INCONCLUSIVE", "no frozen condition holds"
     return {"reading": r, "why": why, "inputs": {"ia_assay_chem": ia_assay, "ib_assay_chem": ib_assay,
                                                  "ib_nav_tf_acc_assay": ib_nav_acc,
                                                  "ib_nav_majority_baseline": ib_nav_baseline},
-            "thresholds": dict(t), "amendment": "D6-60 (13:38 UTC): navigation-class accuracy in the both-low branch"}
+            "thresholds": dict(t), "amendment": "D6-60 (13:38 UTC) + addendum (about 13:45 UTC): navigation-class accuracy in the "
+                          "both-low branch; a navigation baseline >= 0.6 blocks only REPRESENTATION"}
 
 
 # ------------------------------------------------------------------------------------------------ commands

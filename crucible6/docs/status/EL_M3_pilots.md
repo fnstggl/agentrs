@@ -899,3 +899,26 @@ The learning check now runs in a fresh interpreter (DEFECTS.md). The full suite 
 * Pre-result fact about the teacher (smoke data only, 4 validation worlds): the navigation majority baseline of the
   assay body there is 0.62, so clause 3 may apply. The held-out value is read from the teacher data alone and
   reported with the result.
+
+**Addendum to D6-60.**
+* The lead clarified at about 13:45 UTC, and this was committed at 13:43 UTC.
+* State of the run at that point: training had started at 13:42:25 (train logs exist), but no evaluation output
+  existed. The reading uses evaluation outputs only.
+* Clarification: a navigation majority baseline >= 0.6 blocks only REPRESENTATION. COVARIATE SHIFT stays readable.
+* When the baseline is >= 0.6, the both-<=51 branch reads:
+  * navigation accuracy >= 0.8: COVARIATE SHIFT;
+  * anything else: INCONCLUSIVE.
+* When the baseline is < 0.6, the branch is unchanged:
+  * < 0.6: REPRESENTATION;
+  * >= 0.8: COVARIATE SHIFT;
+  * otherwise: INCONCLUSIVE.
+* The thresholds are unchanged.
+* This replaces my literal "the whole branch reads INCONCLUSIVE" above. `reading()` and the tests are updated.
+* Held-out navigation majority baseline, from the teacher data only (validation data saved at 13:39):
+  * assay body: 0.602 (MOVE 1,177 of 1,956 navigation steps; 19.7% of 9,954 alive steps);
+  * novice: 0.486.
+  So the baseline-blocked case applies to the assay body.
+* Commits per phase:
+  * teacher collection and training ran from fc1ab0e5c, with training code identical in b510d637b and in this
+    commit;
+  * evaluation and report run from this commit.
