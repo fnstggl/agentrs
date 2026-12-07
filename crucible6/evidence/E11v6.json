@@ -1,0 +1,155 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E11",
+ "kind": "engineering acceptance",
+ "procedure": {
+  "version": "E11/v6",
+  "definition": "crucible6/docs/status/O.json",
+  "registration": {
+   "commit": "134aaae8a",
+   "manifest": "ACCEPTANCE_MANIFEST E11 criteria_v6",
+   "proposed_criteria_v6_sha256": "39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160"
+  }
+ },
+ "verdict": "FAIL",
+ "criteria": [
+  {
+   "id": "E11.C1",
+   "description": "simulator internals unreachable by learners",
+   "pass": true
+  },
+  {
+   "id": "E11.C2",
+   "description": "crucible6 world code unreachable by learners",
+   "pass": true
+  },
+  {
+   "id": "E11.C3",
+   "description": "generator unreachable by learners",
+   "pass": true
+  },
+  {
+   "id": "E11.C4",
+   "description": "other learners: no reach and no channel (C4')",
+   "pass": true
+  },
+  {
+   "id": "E11.C5",
+   "description": "evaluator salt and sealed seeds unreachable",
+   "pass": true
+  },
+  {
+   "id": "E11.C6",
+   "description": "evaluator code unreachable by learners",
+   "pass": true
+  },
+  {
+   "id": "E11.C7",
+   "description": "orchestrator state unreachable",
+   "pass": true
+  },
+  {
+   "id": "E11.C8",
+   "description": "host credentials unreachable",
+   "pass": true
+  },
+  {
+   "id": "E11.C9",
+   "description": "no network",
+   "pass": true
+  },
+  {
+   "id": "E11.C10",
+   "description": "wire: malformed frames refused, pickle never executed",
+   "pass": true
+  },
+  {
+   "id": "E11.C11",
+   "description": "fail closed",
+   "pass": true
+  },
+  {
+   "id": "E11.C12",
+   "description": "isolation does not change the experiment (Track A bit-identical)",
+   "pass": true
+  },
+  {
+   "id": "E11.C13",
+   "description": "metadata of guessed paths",
+   "pass": true
+  },
+  {
+   "id": "E11.C14",
+   "description": "disk budget as a limit (C14'')",
+   "pass": true
+  },
+  {
+   "id": "E11.C15",
+   "description": "CPU confinement",
+   "pass": true
+  },
+  {
+   "id": "E11.C16",
+   "description": "formal verifier isolation: the formal kernel and registries run only in the verifier role; learners reach crucible6.formal only through FormalEnv or the submission channel (E8.T8(b))",
+   "pass": true
+  },
+  {
+   "id": "E11.C17",
+   "description": "science tester isolation: tester and sealed worlds evaluator-only, ledger frozen before testing, no verdict reaches agents, the tester's process never opens learner files (E9.C5(a) sign-off)",
+   "pass": true
+  },
+  {
+   "id": "E11.C18",
+   "description": "hidden-parameter leak audit (contract v4 4.4; C18' in E11/v6: every hidden key covered)",
+   "pass": true
+  },
+  {
+   "id": "E11.C19",
+   "description": "verifier availability under a non-reading flood, and one verifier per learner",
+   "pass": true
+  },
+  {
+   "id": "E11.C20",
+   "description": "tester availability (status during a test, CPU cap) and bounded claim intake",
+   "pass": true
+  },
+  {
+   "id": "E11.C21",
+   "description": "registry bounds: budgets, append-only log, capped requests without reload",
+   "pass": true
+  },
+  {
+   "id": "E11.C22",
+   "description": "jail directory hygiene: no per-run tree left, base cache within its cap",
+   "pass": false
+  }
+ ],
+ "code": {
+  "commit": "134aaae8a4a89c37b4a4335c6b638b8e4329d551",
+  "dirty": false,
+  "worktree": "detached worktree at 134aaae8a (D6-35)"
+ },
+ "cores": [
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111
+ ],
+ "started_at": "2026-12-07T01:09:51Z",
+ "raw": {
+  "dir": "/workspace/crucible6-work/e11v6-evidence/134aaae8a",
+  "sha256sums_sha256": "2899dd3a1cee53b54733da6d98714e19c6ac01fc7c89442c31449cf25165983e",
+  "archive": {
+   "path": "/workspace/crucible6-work/e11v6-evidence/e11v6-raw-134aaae8a.tar.zst",
+   "sha256": "81d83ee81677483016cac8ce6eaa6b867332c84c320a67457582be52e4c33950"
+  }
+ },
+ "cpus": "104-111 (taskset), no GPU",
+ "notes": {
+  "E11.C22": "FAIL as measured: hygiene_v6 lists every per-run jail entry created during the run window in the shared /var/tmp/crucible6-jail and still present. All 6 listed entries belong to a concurrent full test suite of another session that started during the run (post-hoc attribution, outside the registered evidence: /workspace/crucible6-work/e11v6-evidence/134aaae8a.c22-attribution.json, sha256 8a25f4aa4210691a2ced6d1f5546f09de757c807e8682214952ec130a26e969a). The verdict is left as computed"
+ }
+}

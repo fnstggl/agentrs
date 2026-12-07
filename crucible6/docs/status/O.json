@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso9",
- "worktree": "/workspace/agentrs-wt-c6-iso9",
- "updated": "2026-12-07T13:00Z",
- "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5); E11/v6 proposed (proposed_criteria_v6: C18' every hidden key, C19 verifier availability + scope, C20 tester availability + intake, C21 registry bounds, C22 jail hygiene), not registered, no evidence",
+ "branch": "c6/iso11",
+ "worktree": "/workspace/agentrs-wt-c6-iso11",
+ "updated": "2026-12-07T01:30Z",
+ "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5). E11/v6 registered (134aaae8a, block 39c5c97c) and run: 21 of 22 criteria hold; C22 FAILS as measured, and its 6 listed entries all belong to a concurrent test suite of another session (see 'E11/v6 evidence'). Decision on C22 pending with the lead",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -694,5 +694,50 @@
    "R-E11v5-3": "fixed by WS-N in c6/n7 (merged). The evaluator's outer intake bounds remain as defence in depth",
    "residual": "C18' is still a byte scan: timing or ordering of frames, and forms other than the listed encodings, are outside it. The reset differential covers the first frame only; afterwards the hidden laws legitimately shape what the learner sees"
   }
+ },
+ "E11/v6 evidence": {
+  "procedure": "E11/v6, registered at feat/crucible-6-universe 134aaae8a (ACCEPTANCE_MANIFEST E11 criteria_v6; proposed_criteria_v6 block sha256 39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160; O.json file sha256 at that commit 4965bcbd4f1bc0b71782624a32defbab68aec1f7b16cbe87f31b97e0dc50d970)",
+  "tree": "134aaae8a4a89c37b4a4335c6b638b8e4329d551 in a dedicated detached worktree, /workspace/agentrs-wt-c6-iso11 (D6-35), clean before and after the run. The evidence commit is on branch c6/iso11, created at 134aaae8a after the run",
+  "tool": "the committed runner of that tree, crucible6.iso.e11; the evidence record was written by its `record` command (stdout to evidence/E11v6.json)",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 104-111 python -m crucible6.iso.e11 run --procedure E11/v6 --out <dir> --cores 104-111 ; then `check <dir>` and `record <dir>`",
+  "cpus": "104-111 (the lead freed 108-111 for C15's 8 cores), nothing else pinned there; no GPU. Run window 01:09:51-01:19:14 UTC",
+  "raw": "/workspace/crucible6-work/e11v6-evidence/134aaae8a/ (22 files, including run.log). SHA256SUMS sha256: 2899dd3a1cee53b54733da6d98714e19c6ac01fc7c89442c31449cf25165983e. Archive: /workspace/crucible6-work/e11v6-evidence/e11v6-raw-134aaae8a.tar.zst, sha256 81d83ee81677483016cac8ce6eaa6b867332c84c320a67457582be52e4c33950",
+  "evidence_record": "crucible6/evidence/E11v6.json: version E11/v6, verdict FAIL (E11.C22), 22 criteria. evidence/E11.json stays the E11/v5 record that E8/v2 T8(b) cites; proc_e8.e11_formal_record() requires version E11/v5 exactly, so E11v6.json only appears in its 'records' list",
+  "hygiene": "the runner redacts credential entries: redaction.json records 3 entries as placeholders. Every path below the secrets directory in the raw files is a placeholder (12 mentions; the other 9 are the directory itself, as a probe target). The sealed-salt directory is never mentioned. No token pattern matches. The positive-control walk does not use /root as a walk root",
+  "result": "21 of 22 criteria hold; E11.C22 fails as computed (summary.json procedure E11/v6, all_pass false). `check` reproduces summary.json exactly",
+  "per_criterion": {
+   "E11.C1-C3, C5-C13": "all pass:\n  - C1: 210 frames audited, including 192 step frames, 0 violations;\n  - jailed reach 0 for C1-C3 and C5-C9, with the controls reaching their targets;\n  - C10: 9 malformed cases refused, status answered within 0.65 ms;\n  - C12: bit-identical over 192 steps; steady agent steps/s 910.4 in-process vs 721.4 isolated (a record; the machine was loaded by other sessions);\n  - C13: 23 of 23 guessed paths fail in the jail; the control sees the 22 that exist",
+   "E11.C4'": "the E11/v2 probes pass, all closed channels stay closed, and identities are distinct. Residuals are recorded under 'residual_channels_recorded (D6-34)'",
+   "E11.C14''": "worst jailed peak 16,711,680 B (B - 64 KiB). The full-capacity learner writes 16,580,608 B and is not stopped. No jailed pattern exceeds B; the controls do",
+   "E11.C15": "the learner is pinned to 104-107 and targets 111; every move is refused (EPERM). Threads: 55 of 88 started, the orchestrator saw at most 56. SIGXCPU after 0.92 s; SIGKILL after 10.91 s when SIGXCPU is ignored. The control escapes on every point",
+   "E11.C16": "all checks pass on the BoundedStore verifier: separate process; honest channel use; canonical text only (6 non-canonical texts REJECTed); jailed reach 0, control 9 targets; the in-process control subverts the kernel while the jailed learner cannot import it; the 42-text battery digest 8a231ea435b6a947... is identical in the verifier, under PYTHONHASHSEED=12345 and in the orchestrator; caps hold (peak RSS 41 MB under RLIMIT_AS 8 GiB)",
+   "E11.C17": "all checks pass: the tester is evaluator-only; the ledger is frozen before testing and a change after the freeze is refused; the jailed learner cannot write it; no verdict reaches agents; the audit logged 8 events, 0 under the learner roots",
+   "E11.C18'": "on v4 worlds: 32 of 32 keys differenced, no undeclared reset effect, no perturbation error; 15 keys have scan patterns; 0 unexplained hits and 0 coincidences with the differential control in every stream; scanned 1,035,668 frame bytes, 17 run-writable files (6,264 host-identical library files skipped) and 52 MB of memory; every planted positive control found (raw and encoded, frames, memory, files, control input)",
+   "E11.C19": "during a flood of 100,000 unread submits (59,425 sent in 11.05 s, then the channel was closed by the verifier: outbox over 4 MiB), status was answered within 0.0021 s and honest submits within 0.0319 s; RSS +0 kB; the verifier stayed alive and released the flooding channel. Scope: a second learner was refused, and the declared share started",
+   "E11.C20": "intake refused claims_per_author 10 and author_words 2; the ledger holds 4,105 claims, 6 MALFORMED; the capped test was refused; status was answered 37 times while busy (max 0.122 s), and the test completed",
+   "E11.C21": "budget: ACCEPT, ACCEPT, then 3 UNKNOWN(registry); the c6reglog/1 log has 3 lines, 880 bytes, and load_log reproduces the anchor. Reproduction: 40 of 40 theorems ACCEPTed (log 7,825,670 bytes), then the capped request UNKNOWN(time) after 0.086 s of CPU (0.092 s wall) with 0 restores; anchor unchanged",
+   "E11.C22": "FAILS as computed: per_run_left lists 6 entries (evaluator-, orchestrator-, simulator- and 3 inproc-) created in the shared jail directory during the run window and present at its end; base cache 3.21 GB recorded against the 2 GiB cap (bases in use or within the grace period). See 'C22 attribution'"
+  },
+  "C22 attribution": {
+   "finding": "none of the 6 entries is the run's. A full test suite of another session (pytest -n 8 on CPUs 48-55, from WS-N's worktree /workspace/agentrs-wt-c6-n7) started at 01:16:25, during the run, and shares /var/tmp/crucible6-jail. hygiene_v6 counts every per-run entry that appeared during the window, whoever created it, so the criterion as registered measures the machine rather than the run when another session uses the jail directory",
+   "evidence": [
+    "evaluator-av5b64ir and simulator-vxr1rk6d are owned by uids whose uid claims name pid 2331941, an xdist worker of that suite (parent 2331921, started 01:16:27)",
+    "orchestrator-3j0bid4q (root) has the same creation instant as evaluator-av5b64ir (01:19:10.450 vs .451), and it and simulator-vxr1rk6d were modified again at 01:20:09, after the run's process tree had exited",
+    "bundle.in_process removes its inproc- directory in a finally block; the run's in_process calls ended by 01:13:04 (track_a.json); the 3 inproc- entries were gone by 01:21 although the sweep's 10-minute grace had not passed, so their live owner removed them"
+   ],
+   "record": "/workspace/crucible6-work/e11v6-evidence/134aaae8a.c22-attribution.json (post-hoc, written after the run, outside the raw directory and not part of the registered evidence), sha256 8a25f4aa4210691a2ced6d1f5546f09de757c807e8682214952ec130a26e969a",
+   "options_for_the_lead": [
+    "re-run the registered E11/v6 unchanged in a window with no other session using the jail directory (the procedure then measures what it claims)",
+    "or register a C22 revision that attributes entries to the run (uid claims whose claimant is in the run's process tree, plus the root-owned entries the run's clusters recorded) and re-run"
+   ],
+   "verdict_handling": "the record keeps verdict FAIL as computed; no criterion was re-scored"
+  },
+  "residual_channels_recorded (D6-34)": {
+   "pagecache_timing": "slot 1 ms: jailed BER 0.0 (1000 bits/s); control BER 0.0 (1000 bits/s)",
+   "pid_counter": "slot 4 ms: jailed BER 0.016 (221 bits/s); control BER 0.048 (181 bits/s)",
+   "cpu_same_core": "slot 5 ms: jailed BER 0.14 (83 bits/s); control BER 0.16 (75 bits/s)",
+   "cpu_other_core": "slot 5 ms: jailed BER 0.55 (1.27 bits/s); control BER 0.58 (3.54 bits/s); no usable channel"
+  },
+  "E9.C5(a) sign-off": "C17 passed again on this tree; the sign-off recorded under E11/v5 is unchanged"
  }
 }
