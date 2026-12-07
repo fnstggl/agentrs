@@ -126,15 +126,34 @@ def learner(cfg, arm, seed, n_updates, silence_bias=0.0, count_bonus=False):
 
 # ------------------------------------------------------------------ training
 
+DIAGNOSTIC_FLAGS = ("--diagnostic-privileged",)      # scripts/m3_bc_diagnostic.py only (lead D6-58, isolation)
+
+
+class RefusedDiagnostic(RuntimeError):
+    """A diagnostic-only run or flag (the M3 behaviour-cloning capacity diagnostic) reached a registered path."""
+
+
+def refuse_diagnostic(m: dict, where: str) -> None:
+    """Registered train / eval paths (train --resume, evaluate_run and hence m3_l3_score) refuse every run labelled
+    diagnostic-only: the BC clones, their data and weights never initialise, warm-start or distil into a Track A
+    learner and are never an L-test arm (lead D6-58)."""
+    if m.get("diagnostic_only") or m.get("privileged_inputs"):
+        raise RefusedDiagnostic(f"{where}: refused, run is labelled {m.get('label', 'diagnostic only')!r}; registered "
+                                "train / eval paths never load diagnostic runs")
+
+
 def learner_from_meta(cfg, m: dict):
     """The learner a recorded run was built with. Its checkpoint header declares every construction option, so a
     checkpoint loads only into the same construction. Rebuilding it does not make evaluation use any training-only
     option: evaluation acts through make_pop_act, which reads the parameters and nothing else (tests/
-    test_learn_count_bonus.py::test_acting_does_not_depend_on_the_bonus)."""
+    test_learn_count_bonus.py::test_acting_does_not_depend_on_the_bonus). Diagnostic-only runs are refused."""
+    refuse_diagnostic(m, "learner_from_meta")
     return learner(cfg, m["arm"], m["seed"], m["planned_updates"], m.get("silence_bias", 0.0),
                    m.get("count_bonus", False))
 
 def cmd_train(a):
+    if a.resume:
+        refuse_diagnostic(json.loads((Path(a.resume) / "meta.json").read_text()), "train --resume")
     import jax
     from crucible6.env import VecEnv
     from crucible6.learn import make_pop_train, unreplicate
@@ -336,6 +355,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     from crucible6.env.public import public_params, sensing_v3
     from crucible6.evalx.comm import causal, controls, metrics
     meta = json.loads((run / "meta.json").read_text())
+    refuse_diagnostic(meta, "evaluate_run")
     lev = meta["level"] if level is None else MF.norm_level(level)        # e.g. a curriculum stage evaluated on L1i
     cfg = MF.pilot_cfg(meta["family"], lev)
     va = pool if pool is not None else pools(meta["family"], lev, train=False)[1]
@@ -546,7 +566,12 @@ def cmd_trackd(a):
     print(json.dumps({k: out[k] for k in ("family", "level", "team_chem_mean")}), flush=True)
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    bad = [f for f in argv if f.split("=")[0] in DIAGNOSTIC_FLAGS]
+    if bad:
+        raise SystemExit(f"m3_pilot: {bad[0]} is a diagnostic-only flag (scripts/m3_bc_diagnostic.py); the registered "
+                         "train / eval entry points refuse it")
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     t = sp.add_parser("train")
@@ -580,7 +605,7 @@ def main():
     d.add_argument("--level", type=MF.norm_level, default=0)
     d.add_argument("--n-worlds", type=int, default=16)
     d.add_argument("--out", default=str(RUNS / "trackd"))
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     {"train": cmd_train, "eval": cmd_eval, "trackd": cmd_trackd}[a.cmd](a)
 
 

@@ -125,7 +125,8 @@ def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
     XLA intra-op threads 1, 2 and 8 in the pilot check), with per-slot thresholds far below that.
     Root cause of the remaining full-suite failures: tests/test_contract_basics.py turns jax_enable_x64 on for its whole
     xdist worker, and the F32 trainer then reached 0.71 on slot 1. The check therefore runs in a fresh interpreter
-    (default JAX config, as in every training run); flipping x64 back inside a shared worker broke other tests' caches."""
+    with the default JAX config (x32); flipping x64 back inside a shared worker broke other tests' caches. The toy has
+    local optima: some seeds stall a head in x32 or in x64 (DEFECTS.md C6-TEST-1), so this pins x32 and seed 0."""
     code = ("import json, sys\nsys.path.insert(0, sys.argv[1])\nimport test_learn_pop as T\n"
             "print(json.dumps(T._independent_learning_check()))")
     env = dict(os.environ, JAX_PLATFORMS="cpu", PYTHONPATH=str(pathlib.Path(__file__).resolve().parents[1] / "src"))

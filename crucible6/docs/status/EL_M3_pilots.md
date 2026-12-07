@@ -758,3 +758,119 @@ The learning check now runs in a fresh interpreter (DEFECTS.md). The full suite 
   * the hypothesis test above.
   (B)(i) is cheap and its answer applies to every Track A experiment on these worlds (L1, L2, L3), so I would run it
   even if L3 itself is deferred.
+
+## 13. (B)(i) behaviour-cloning capacity diagnostic: plan (D6-57 / D6-58), committed BEFORE the run
+
+**Status.**
+* DIAGNOSTIC, NOT TRACK A EVIDENCE. It is never an L-test arm.
+* L3 stays DEFERRED. The lead decides between (ii) and (A) on the frozen reading below.
+
+**Code.**
+* `scripts/m3_bc_diagnostic.py`: collect, check-runpair, check-evaluator, train, evaluate, report.
+* `scripts/m3_bc_run.sh`: the launcher.
+* `tests/test_m3_bc_isolation.py`.
+
+**Isolation (lead addition 1).**
+* The clones, their data and their weights never initialise, warm-start or distil into any Track A learner.
+* Every run directory the script writes has meta `{"diagnostic_only": true, "label": "diagnostic, not Track A evidence"}`.
+* `m3_pilot.refuse_diagnostic` refuses such runs in:
+  * `learner_from_meta`;
+  * `evaluate_run`, and hence `m3_l3_score`;
+  * `train --resume`.
+* m3_pilot's CLI refuses `--diagnostic-privileged` for train and eval.
+* Every clone checkpoint header carries `diagnostic_clone`, so it never loads into a registered PopLearner.
+* (i-b)'s privileged inputs, and the (i-b) clone itself, need `--diagnostic-privileged` even inside the diagnostic
+  script.
+* All of the above is tested in `tests/test_m3_bc_isolation.py`.
+* Raw outputs go to `/workspace/crucible6-runs/m3-pilots/bc/`. Committed evidence goes to
+  `evidence/raw/M3-bc-diagnostic-20261207/`, with a README carrying the label.
+
+**Teacher.**
+* The Track D pair (`ref.trackd_l1i`):
+  * the Expert is the assay body, slot 0;
+  * the Novice is slot 1;
+  * these slots hold in all 256 + 128 worlds used.
+* The channel is cut: receivers are silent, as in the no-channel arm.
+* The expert's naming is switched off, so the teacher's symbols are silence, which is the clones' symbol target.
+* The pair is driven through the SAME functional env the learners use (`make_functional_v3`, team_intake, sequential
+  order, silence frames: evaluate_run's C0 for the no-channel arm). The recorded observations are therefore exactly
+  the learners' observations.
+* Checks:
+  * (a) The speaking teacher, driven this way, equals `trackd_l1i.run_pair(..., "ablated")` per world (expert chem,
+    novice chem, ticks). This is run on the first 16 validation worlds; the smoke test matched on 4 of 4.
+  * (b) The silent teacher's chem on all 128 validation worlds is reported as the reference. In the smoke test on 4
+    worlds it was identical to the speaking teacher.
+* Data:
+  * training: the first 256 training-pool worlds;
+  * HELD-OUT: the first 32 validation-pool worlds, never trained on.
+  * Each world contributes one first episode, until world_done (at most 512 ticks). Observations are stored as
+    float16.
+
+**Student.**
+* m3_pilot's no-channel PopLearner (independent groups: one FactorisedActorCriticGRU per slot, m3_pilot.HP with
+  conv 8, GRU 128, vec 64, seed 0).
+* (i-a) uses the observation only. (i-b) appends one-hot fuel species (8) and units / 2 to vec.
+* Loss: recurrent cross-entropy on the teacher's action, plus the symbol head's cross-entropy against silence.
+  Masked to alive ticks of the first episode, with the hidden state reset at t = 0.
+* Change from the (B)(i) proposal, fixed here before the run: training uses FULL first episodes (padded to a multiple
+  of 64), not 64-tick windows. The expert acts on its memory of fuel cells seen over the whole episode, and a window
+  would cut that memory.
+* Optimisation: batch 16 episodes, 3,000 Adam steps per body, lr 3e-4, global-norm clip 0.5.
+* The FINAL parameters are used, with no early stopping or selection.
+
+**Evaluator.**
+* `make_rollout` re-implements evaluate_run's C0 for the no-channel arm, because evaluate_run cannot take (i-b)'s
+  extra inputs:
+  * same functional env and silence frames;
+  * reset key 0;
+  * per tick: key, k1, k2 = split(key, 3);
+  * make_pop_act;
+  * keys 1000 + e.
+* Check, run before this plan (`bc/data/check_evaluator.json`): on Step 1 seed 0's registered checkpoint it
+  reproduces evaluate_run's C0 agent chem EXACTLY (max abs diff 0; team 2.5586 both). The launcher reruns it.
+* 2 sampled repeats are READ. A greedy rollout (argmax of both heads) is reported, not read.
+
+**Read-outs.**
+* ROLLOUT, read: assay-body chem per agent-episode, sampled, mean over 128 validation worlds x 2 repeats, for (i-a)
+  and for (i-b).
+* TF, read for (i-b)'s assay body: teacher-forced action-match accuracy (argmax = the teacher's action) on the 32
+  HELD-OUT worlds' expert trajectories.
+* Reported per body and per clone, not read:
+  * per-step action cross-entropy, symbol CE, accuracy by action class (WAIT / MOVE / TURN / GRASP / REACT);
+  * the same on the first 32 TRAINING worlds (fit vs generalisation);
+  * greedy rollouts, novice and team chem, survival;
+  * the majority baselines (see the caveat below);
+  * the teacher references.
+* The novice clone is reported, never read.
+
+**Frozen reading** (`m3_bc_diagnostic.reading`, tested). The thresholds are 255 = 50% and 51 = 10% of the expert's
+509 (channel cut, `trackd_split.json`). Applied in this order:
+1. (i-a) >= 255: **RL**. The network and encoding represent an observation-to-intake policy, so the bottleneck is RL
+   credit / discrimination.
+2. (i-a) <= 51 and (i-b) >= 255: **INFORMATION**. What the expert uses is not readily obtainable from the observation.
+3. (i-a) <= 51, (i-b) <= 51, and (i-b) assay TF accuracy < 0.6: **REPRESENTATION**.
+4. (i-a) <= 51, (i-b) <= 51, and (i-b) assay TF accuracy >= 0.8: **COVARIATE SHIFT**. This is inconclusive about
+   representation. Follow-up: one DAgger round, proposed and not launched.
+5. Anything else: **INCONCLUSIVE**.
+
+**Pre-registered caveat on the TF thresholds.**
+* In the smoke data (4 training + 4 validation worlds), the expert's actions are 67-79% GRASP of the fuel species,
+  5-17% REACT, and the rest MOVE / TURN.
+* GRASP action ids are species-specific. A policy that knows the fuel species and always grasps it therefore gets
+  roughly that fraction right, without representing anything else. So (i-b) TF >= 0.8 is weak evidence of
+  representation, and 0.6 lies below this trivial baseline.
+* The thresholds stay as the lead froze them. With the reading I report:
+  * the held-out majority baselines (always the most frequent action id; the per-world most frequent action);
+  * per-class accuracy, especially MOVE / TURN, the navigation part.
+
+**Compute.**
+* CPUs: 24-39 and 80-95 (taskset), with four training jobs of 8 CPUs each. CPUs 40-55 are not used.
+* Measured: about 1.36 s per step at 512-tick padding on 4 CPUs.
+* Estimate: collection about 15 min, training about 50-70 min, evaluation about 10 min.
+
+**Outputs.**
+* `bc/data/`: teacher_*.json, check_*.json, train/ and val/ arrays with MANIFEST.json (sha256). The arrays are
+  regenerable and are not archived.
+* `bc/clone_{ia,ib}/`: meta.json, params_body{0,1}.msgpack, clone.msgpack, curve_body*.jsonl, train logs,
+  evaluation.json.
+* `bc/report.json`: the reading. SHA256SUMS are written after the final log line.
