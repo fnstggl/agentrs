@@ -37,6 +37,7 @@ from flax import serialization
 from .. import schema
 from . import nets
 from .base import TRACK_A_COMMON, spec_of, to_numpy_tree, tree_param_count
+from .count_bonus import SimHashCounter
 from .ppo_rnn import F32, PPOHParams, compute_gae, make_optimizer
 
 MODES = ("independent", "shared", "groups")
@@ -293,7 +294,6 @@ class PopLearner:
         self.vec_dim = int(self.obs_shapes["vec"][0]) + (self.A if self.id_input else 0)
         self.counter = None
         if count_bonus:                       # declared episodic count bonus (learn.count_bonus; D6-53 Step 1)
-            from .count_bonus import SimHashCounter
             from ..config import WorldConfig as _WC
             names = (schema.obs_grid_channels(cfg), schema.obs_vec_fields(cfg)) if isinstance(cfg, _WC) else (None, None)
             self.counter = SimHashCounter(self.obs_shapes, names[0], names[1], seed=self.seed)

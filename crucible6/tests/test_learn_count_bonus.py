@@ -20,6 +20,7 @@ from crucible6.config import M2Config, M3Config, WorldConfig
 from crucible6.env import VecEnv
 from crucible6.env.pool import WorldPool
 from crucible6.learn import PPOHParams, PopLearner, PopulationSpec, make_pop_train
+from crucible6.learn.pop import make_pop_act
 from crucible6.learn.count_bonus import BETA, EXCLUDED_PREFIXES, N_BITS, SimHashCounter
 
 CFG = WorldConfig(height=10, width=10, n_agents=2, m2=M2Config(), m3=M3Config(bandwidth=2, comm_range=-1))
@@ -114,3 +115,28 @@ def _evaluator_sources():
 def test_no_evaluation_code_refers_to_the_bonus():
     for src in _evaluator_sources():
         assert "count_bonus" not in src and "SimHashCounter" not in src and "bonus_mean" not in src
+
+
+def test_acting_does_not_depend_on_the_bonus():
+    """Evaluation rebuilds a run's learner with its declared options (scripts/m3_pilot.learner_from_meta) so that the
+    checkpoint header matches. With the bonus declared or not, the same parameters give the same actions, log-probs
+    and values: acting never reads the counter."""
+    hp = PPOHParams(n_steps=6, n_minibatches=1, update_epochs=1, hidden=16, conv_channels=4, vec_hidden=8)
+    PLs = {cb: PopLearner(CFG, PopulationSpec("independent"), 0, hp=hp, count_bonus=cb) for cb in (False, True)}
+    B, A = 3, CFG.n_agents
+    ls = PLs[False].init(B)
+    assert all(jax.tree_util.tree_all(jax.tree_util.tree_map(lambda x, y: bool(jnp.array_equal(x, y)),
+                                                             ga["params"], gb["params"]))
+               for ga, gb in zip(ls["groups"], PLs[True].init(B)["groups"]))
+    rng = np.random.default_rng(0)
+    sh = schema.obs_shapes(CFG)
+    obs = {"grid": jnp.asarray(rng.random((B, A) + tuple(sh["grid"])), jnp.float32),
+           "vec": jnp.asarray(rng.random((B, A) + tuple(sh["vec"])), jnp.float32)}
+    first = jnp.ones((B, A), bool)
+    outs = {}
+    for cb, PL in PLs.items():
+        act, values = make_pop_act(PL, B)
+        a, u, lp, v, _ = jax.jit(act)(ls["groups"], ls["hidden"], obs, first, jax.random.PRNGKey(5))
+        outs[cb] = [np.asarray(x) for x in (a, u, lp, v, values(ls["groups"], ls["hidden"], obs, first))]
+    for x, y in zip(outs[False], outs[True]):
+        assert np.array_equal(x, y)

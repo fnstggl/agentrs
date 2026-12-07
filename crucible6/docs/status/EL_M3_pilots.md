@@ -655,8 +655,8 @@ against 0.38-0.50. Its agents live 29-49% longer (they talk less: silence 0.61 /
 they collect more events per episode. Step 1's gain over G4 is explained by longer lives at the same per-tick intake
 rate, not by better intake.
 
-Both learners react about 4 times as often as random per tick (G4 already did), but with almost as many negative
-reactions. Nearly all events come from the assay body (slot 0 in all 128 worlds):
+Both learners react about 4 times as often as random per tick (G4 already did), but 29-44% of their reactions are
+negative. Nearly all events come from the assay body (slot 0 in all 128 worlds):
 * assay-body chem per agent-episode: Step 1 2.54 / 1.74, G4 1.32 / -0.63, random 0.41;
 * novice: about 0.
 
@@ -688,6 +688,29 @@ reactions. Nearly all events come from the assay body (slot 0 in all 128 worlds)
   observation-plus-memory NOVICE reaches about 22 without a channel. Whether an observation-only ASSAY body can
   approach the expert's 509 is exactly what the capacity diagnostic below would test.
 
+**Artifacts.**
+* Small, committed: `crucible6/evidence/raw/M3-L1ir-countbonus-20261207/` (per seed: eval_final.json, meta.json,
+  curve.jsonl, train.log, SHA256SUMS; eval and stdout logs; lifetime_intake_check.json; trackd_split.json;
+  MANIFEST.sha256).
+* Full, with checkpoints: GitHub pre-release `c6-m3-l1ir-countbonus-evidence-20261207` (target c6/el5 2843180ce),
+  asset `c6-m3-l1ir-countbonus-raw-20261207.tar.zst` (136,011,102 bytes, sha256
+  432890030fe9a1fe8cdeaeaa92cf357b5ec1ca1bfa3bbe1fa5d2ad34a4944ef7; download re-verified, 43 entries).
+
+**Process note (test suite).** The full suite was not run before the pushes of b2b8fab71, 533d45a1f and
+2843180ce; only the pop / DP / predict / count-bonus files were. Run afterwards, it showed two failures from my
+code:
+* tests/test_iso_bundle.py: count_bonus was imported lazily inside PopLearner, so `import crucible6.learn` did not load
+  a module the learner closure declares. Fixed with a top-level import.
+* tests/test_learn_count_bonus.py::test_no_evaluation_code_refers_to_the_bonus: evaluate_run passed meta's
+  count_bonus flag when rebuilding the learner. A checkpoint loads only into a learner whose header matches, and the
+  header declares the bonus. Fixed by moving the rebuild into `learner_from_meta` (shared with --resume).
+  * A new test, test_acting_does_not_depend_on_the_bonus, checks that the same parameters give identical actions,
+    log-probs and values whether the bonus is declared or not.
+  * So the Step 1 evaluation, which used the old code path, did not use the bonus.
+
+The third failure was C6-TEST-1. Its root cause is now found: tests/test_contract_basics.py leaks jax_enable_x64.
+The learning check now runs in a fresh interpreter (DEFECTS.md). The full suite after the fixes is reported in the commit message.
+
 **Proposal (lead decides between (A) defer and (B) one more targeted step; nothing launched).**
 * **(B)(i) Capacity diagnostic, behaviour cloning. Recommended first.**
   * What it does: clone the Track D pair, channel cut (no channel, like the no-channel arm), into the SAME
@@ -700,18 +723,27 @@ reactions. Nearly all events come from the assay body (slot 0 in all 128 worlds)
     steps.
   * Evaluation: `evaluate_run` C0 on the 128-world validation pool.
   * Status: a diagnostic only. It is never an L-test arm and never evidence of independent discovery (Track D rule).
-  * Cost: about 3 h to implement and test, plus about 1 h of compute on 8 CPUs.
-  * Frozen reading (on the assay body, whose information is in its own observation):
-    * assay-body chem per agent-episode >= 255 (50% of the expert's 509): the network and encoding CAN represent an
-      observation-to-intake policy, so the bottleneck is reinforcement learning (credit / discrimination);
-    * <= 51 (10%): they cannot, so the bottleneck is representation;
-    * in between: inconclusive, report.
+  * Cost: about 3 h to implement and test, plus about 1.5 h of compute on 8 CPUs for both clones.
+  * Caveat: the expert's design knows the fuel species and unit count, which its observation carries only
+    indirectly (through the assay channel). A low clone score is therefore ambiguous between capacity and missing
+    information. To separate the two, the clone is trained twice:
+    * (i-a) observation only;
+    * (i-b) the same, with those two privileged quantities appended to the vec input. Diagnostic only; about
+      +40 min of compute.
+  * Frozen reading (assay-body chem per agent-episode on validation, C0):
+    * (i-a) >= 255 (50% of the expert's 509): the network and encoding CAN represent an observation-to-intake
+      policy on these worlds, so the bottleneck is reinforcement learning (credit / discrimination);
+    * (i-a) <= 51 (10%) and (i-b) >= 255: the representation is adequate, but the observation does not readily
+      give what the expert knows, so the level is harder from observation than G3 suggested;
+    * (i-a) and (i-b) both <= 51: the network / encoding is inadequate, so the bottleneck is representation;
+    * anything else: inconclusive, report.
   * The novice clone is reported but not read (its scripted reference is about 22).
 * **(B)(ii) The learner change after (i).**
   * If (i) says representation: widen the encoder, conv_channels 8 -> 32 (the PPOHParams default; everything else
     unchanged), on the no-channel arm.
-    * Evidence: the learned assay body reacts 4 times as often as random but half its reactions are negative, and it
-      gets about 2 per episode against the expert's 509, although the assay channel shows where the energy is.
+    * Evidence: the learned assay body reacts 4 times as often as random, but 29-36% of its reactions are
+      negative (12 of 41 and 20 of 56 on validation). It gets about 2 per episode against the expert's 509, although
+      its assay channel indicates which species is fuel.
       With 41 input channels squeezed into 8 conv features, the assay channel competes with 40 others.
     * Cost: about 2.5x slower per update, 2 seeds x 20.48M, about 2.5-3 h on 16 CPUs.
     * Pass condition: as Step 1's frozen (c).

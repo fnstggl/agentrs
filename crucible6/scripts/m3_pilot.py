@@ -125,6 +125,15 @@ def learner(cfg, arm, seed, n_updates, silence_bias=0.0, count_bonus=False):
 
 
 # ------------------------------------------------------------------ training
+
+def learner_from_meta(cfg, m: dict):
+    """The learner a recorded run was built with. Its checkpoint header declares every construction option, so a
+    checkpoint loads only into the same construction. Rebuilding it does not make evaluation use any training-only
+    option: evaluation acts through make_pop_act, which reads the parameters and nothing else (tests/
+    test_learn_count_bonus.py::test_acting_does_not_depend_on_the_bonus)."""
+    return learner(cfg, m["arm"], m["seed"], m["planned_updates"], m.get("silence_bias", 0.0),
+                   m.get("count_bonus", False))
+
 def cmd_train(a):
     import jax
     from crucible6.env import VecEnv
@@ -154,8 +163,7 @@ def cmd_train(a):
     if a.resume:                                 # diagnostic continuation: params + optimiser state of a finished run
         src = Path(a.resume)
         sm = json.loads((src / "meta.json").read_text())
-        old = learner(cfg, sm["arm"], sm["seed"], sm["planned_updates"], sm.get("silence_bias", 0.0),
-                      sm.get("count_bonus", False))
+        old = learner_from_meta(cfg, sm)
         ls_r = old.load((src / "final.msgpack").read_bytes())
         start = int(sm["updates_run"])
         (out / "init.msgpack").write_bytes(PL.save(old.load((src / "init.msgpack").read_bytes())))  # true init
@@ -331,8 +339,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     lev = meta["level"] if level is None else MF.norm_level(level)        # e.g. a curriculum stage evaluated on L1i
     cfg = MF.pilot_cfg(meta["family"], lev)
     va = pool if pool is not None else pools(meta["family"], lev, train=False)[1]
-    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0),
-                 meta.get("count_bonus", False))
+    PL = learner_from_meta(cfg, meta)
     ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
     res_level = lev
     ls_tr = PL.load(ck.read_bytes())
