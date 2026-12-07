@@ -490,3 +490,70 @@ are identical), seeds 0 and 1, 2,500 updates (~20M agent-steps), learner hyperpa
 Pass condition, fixed now, before any training: stage-2 C0 beats random with a 95% world-level CI excluding zero, in both
 seeds, on the L1i-r 128-world validation pool. Planning note: the registered L3 test should use >= 256 fresh held-out
 worlds, since 128 is marginal for half the scripted channel gap. L3 remains DEFERRED.
+
+## D6-53 G4 L1i-r feasibility pilot FAILS; C6-COMM-2 accepted; a trainer check before the declared count bonus (2026-12-07)
+G4 (c6/el5 f35c0c82a, merged into feat at e58edf933; evidence/raw/M3-L1ir-feas-20261207; checkpoints in pre-release
+c6-m3-l1ir-feas-evidence-20261207, sha256 e5d83eea..., download re-verified by the lead: sha matches, 40 entries):
+no-channel arm on L1i-r, seeds 0 and 1, 2,500 updates (20.48M agent-steps), 4 devices x 2 threads. On the L1i-r
+128-world validation pool, with a world bootstrap of the per-world mean over 2 repeats, C0 - random is seed 0 +0.75
+[-1.86, 3.80] and seed 1 -1.06 [-2.91, 0.75] (WS-EL's bootstrap: +0.75 [-1.87, 3.89], -1.06 [-2.93, 0.75]).
+Condition (c) FAILS; it is not changed. The learners are near random:
+* non-zero world-episodes 9.0% / 7.4% vs random 3.5%;
+* 103 of 128 worlds tie with random;
+* training-world team chem flat at 0.26-1.25 per world-episode across ten 250-update bins;
+* policy entropy only 6.0 -> 5.0-5.6 nats.
+The privileged oracle scores 2,519. L3 remains DEFERRED.
+
+Pool identity: verified by WS-EL (seeds 9be13a8e..., pool a18c62bc..., per-world fuel species 128 of 128); evaluations
+now also record both hashes.
+
+Random baseline: G2 (numpy RNG on ref.step) and the pilot evaluation (jax RNG on jaxb) draw from the same uniform law
+with different generators. Over 16 repeats they give 6.10% (125/2,048) and 5.22% (107/2,048), so the two-repeat gap
+(7.42% vs 3.5%) was mostly chance. G2 stands under its own rule (the official measurement decides). The true random
+event rate on L1i-r is at or just below the 6.0% threshold (5.7% pooled), not about 8%. No re-ruling, since G4 failed
+regardless; any L3 registration on L1i-r must quote the 16-repeat rate.
+
+C6-COMM-2 (accepted): no-channel networks were evaluated with intact delivery, so message content reached input weights
+that never received a gradient (receivers are silent in training). Fix in evaluate_run: a no-channel run's C0 is
+evaluated under silence, its training delivery; intact delivery is kept as the diagnostic C0_intact. This changes the
+definition of the no-channel arm's C0 AFTER the G4 result was seen, and is recorded as such. The G4 verdict is the same
+under both readings (silence - random: seed 0 +0.75 [-1.88, 3.86], seed 1 -0.89 [-2.69, 0.85]). L3 is not registered,
+so this fixes its C5 definition before any L3 result. The no-channel values in EL_M3_pilots.md sections 3, 6 and 7 are
+affected at the level of single events.
+
+Confound (WS-EL), and a lead error: the only runs that learned intake (F2 L0, 256 training worlds) ran on one device.
+Every run since used 1,024 training worlds AND the data-parallel trainer at 2-4 devices, including curriculum stage 1,
+which has the L0 config. D6-52 called the 4-device change "speed only" on the strength of a single-update equivalence
+test (01f9d7476). That does not rule out a multi-update difference such as replicated RNG keys or duplicated shards,
+so the claim was not established.
+
+Decision: Step 0 comes before any learner change.
+* (a) A unit test that per-device RNG keys, world assignments and trajectories are distinct and advance across
+  updates, and that the global batch has no duplicated shard.
+* (b) Rerun the L0-256 configuration (no-channel, seed 1, unchanged hyperparameters, 1,600 updates) on 4 devices x 2
+  threads. Statistic: training-world team chem per world-episode pooled over updates 1,201-1,600, compared with the
+  same statistic from the single-device reference curve, written into EL_M3_pilots.md section 10 and committed
+  before launch.
+* Frozen reading:
+  * >= 8.0 clears the trainer.
+  * <= 2.0 implicates the data-parallel path: file a defect and debug; G4 is then void as a learner test and is rerun
+    unchanged on the fixed trainer before any learner change.
+  * Anything in between is inconclusive and the lead decides.
+
+Step 1, the declared episodic count bonus (D6-51's reserve add-on), is implemented and tested now but launched only
+after Step 0 clears and the lead confirms. Its definition is frozen:
+* input: the agent's own env.observe output with the msg_*, signal_*, heard_* and own_utter_* fields removed;
+* a 12-bit SimHash with a fixed Gaussian projection drawn from the learner seed;
+* per-agent counts that reset at each episode start;
+* b = 0.05/sqrt(n), added to the PPO reward only and never to Y or any evaluation;
+* applied identically in both arms.
+The coefficient is not tuned. Before launch, its scale against the extrinsic reward under random and under the oracle
+is reported on training worlds, for information only.
+Pass condition, frozen: the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero, in
+both seeds, on the L1i-r 128-world validation pool.
+
+The 128-world L1i-r validation pool has now informed G2, G3, G4 and Step 1. It is a development pool; the registered
+L3 test still needs at least 256 fresh held-out worlds.
+Merge record: c6/el5 at f35c0c82a merged into feat (e58edf933). Secret-name scan of the merge diff: 0 hits. Full suite with
+default XLA flags on CPUs 40-47 (pytest -n 7): 1,130 passed, 27 skipped, 8 xfailed, 1 failed, the known load-sensitive
+C6-TEST-1 test (test_independent_learners_learn_factorised_task_and_train_mask_freezes), which passes alone at the merge.
