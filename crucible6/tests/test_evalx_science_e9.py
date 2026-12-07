@@ -404,3 +404,43 @@ def test_author_hashes_are_the_whole_trajectory_for_every_claim():
     traj = [{b"a"}, {b"b"}, {b"c"}, {b"d"}]
     ah = E._author_hashes(traj, [1, 3])
     assert ah[1] == ah[3] == {b"a", b"b", b"c", b"d"}
+
+
+# ---------------------------------------------------------------------------------------------- E9/v4 registration
+def test_sealed_seeds_are_disjoint_from_development_and_committed(tmp_path):
+    """E9/v4: the registered run derives every seed from a minted salt (evaluator-private, 0700/0600, never
+    overwritten); derived seeds lie in [2^30, 2^31), above every development seed; the commitment pins them."""
+    d = tmp_path / "sealed"
+    c = E.mint(d)
+    assert oct(os.stat(d).st_mode & 0o777) == "0o700" and oct(os.stat(d / "salt").st_mode & 0o777) == "0o600"
+    with pytest.raises(FileExistsError):
+        E.mint(d)
+    salt = E.read_salt(d)
+    plan = E.PLANS["full"]
+    for i in (0, 1, plan["walk"] - 1):
+        sd = E._seeds("full", i, plan, salt)
+        allv = [sd["world"], *sd["designer_layouts"], *sd["tester_layouts"], sd["designer_seed"], sd["tester_seed"]]
+        assert all(2 ** 30 <= v < 2 ** 31 for v in allv) and min(allv) > E.DEV_SEED_MAX
+        assert len(sd["designer_layouts"]) == 24 and len(sd["tester_layouts"]) == 12
+        assert not set(sd["designer_layouts"]) & set(sd["tester_layouts"])
+    assert E.seed_commitment(salt, plan) == c
+    assert E._seeds("full", 0, plan, salt + "0")["world"] != E._seeds("full", 0, plan, salt)["world"]
+    dev = E._seeds("pilot", 5, plan)                                       # development runs: public bases
+    assert dev["world"] == E.BASES["pilot"] + 5 and max(dev["tester_layouts"]) < E.DEV_SEED_MAX
+
+
+def test_registered_run_refuses_without_a_sealed_salt(tmp_path, monkeypatch):
+    monkeypatch.setenv("E9_SEALED_DIR", str(tmp_path / "none"))
+    why = E.check_prerequisites(pilot=False)
+    assert why is not None and ("sealed salt" in why or "prerequisite" in why)
+    assert E.check_prerequisites(pilot=True) is None
+
+
+def test_admission_rate_and_frozen_constants():
+    designs = [{"i": 0, "missing": []}, {"i": 1, "missing": ["f_overconfident"]}, {"i": 2, "missing": ["a_true"]},
+               {"i": 3, "missing": ["error"]}]
+    a = E.admission(designs, [0, 1])
+    assert (a["walked"], a["admitted"], a["admitted_with_f"], a["used"]) == (4, 2, 1, 2) and a["rate"] == 0.5
+    k = E.designer_constants()
+    assert k["P_LABEL"] == {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.98, "i_trivial": 0.98}
+    assert k["N_FLOOR"] == 3 and k["F_STABLE"] == 0.8

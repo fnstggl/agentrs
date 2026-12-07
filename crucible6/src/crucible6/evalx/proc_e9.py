@@ -23,9 +23,11 @@ records come only from full-scale, non-pilot runs (accept.py refuses unless PROC
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -90,6 +92,9 @@ def check_prerequisites(pilot: bool) -> str | None:
         return f"WS-F's claim-strip helper {I.STRIP_HELPER} is not on this tree (E9 prerequisite 2)"
     if os.environ.get("E9_O_SIGNOFF", O_SIGNOFF) != O_SIGNOFF or not _o_signoff_recorded():
         return f"WS-O's sign-off {O_SIGNOFF} for E9.C5(a) is not recorded in docs/status/O.json (E9 prerequisite 3)"
+    if read_salt() is None:
+        return f"no sealed salt in {sealed_dir()} (E9/v4: the registered run's seeds derive from it; mint with " \
+               f"python -m crucible6.evalx.proc_e9 --mint)"
     return None
 
 
@@ -103,20 +108,81 @@ def prerequisites_status() -> dict:
             "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384)"}
 
 
+# ---------------------------------------------------------------------------------------------- sealed seeds
+# The registered (full, non-pilot) run derives every seed from a salt minted by the evaluator role (the lead) in an
+# evaluator-private directory, as L1-A2 does (evalx.l1a2_sealed); development runs use the public BASES. Derived
+# seeds lie in [2^30, 2^31), disjoint by construction from every development seed (all below 2 x 10^7: DEV-LPC
+# 9,979,000 + i, pilots 9,600,000-9,979,000 with their layout and tester offsets).
+SEALED_DIR = "/root/.crucible6_sealed/e9v4"
+SEALED_TAG = "crucible6/E9/v4/sealed"
+DEV_SEED_MAX = 20_000_000
+
+
+def derive_seed(salt: str, kind: str, i: int, j: int = 0) -> int:
+    """seed = sha256("crucible6/E9/v4/sealed/<salt>/<kind>/<i>/<j>")[:4] little-endian, mapped into [2^30, 2^31)."""
+    h = hashlib.sha256(f"{SEALED_TAG}/{salt}/{kind}/{i}/{j}".encode()).digest()
+    return (int.from_bytes(h[:4], "little") & 0x3FFFFFFF) | 0x40000000
+
+
+def sealed_dir() -> Path:
+    return Path(os.environ.get("E9_SEALED_DIR", SEALED_DIR))
+
+
+def read_salt(d: Path | None = None) -> str | None:
+    f = (d or sealed_dir()) / "salt"
+    try:
+        return f.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def seed_commitment(salt: str, plan: dict) -> str:
+    """sha256 of the JSON list of every derived seed of the walk (world, designer and tester layouts, designer and
+    tester seeds, in walk order): published before the run, checkable after the salt is revealed."""
+    seeds = []
+    for i in range(plan["walk"]):
+        sd = _seeds("full", i, plan, salt)
+        seeds += [sd["world"], *sd["designer_layouts"], *sd["tester_layouts"], sd["designer_seed"], sd["tester_seed"]]
+    return hashlib.sha256(json.dumps(seeds).encode()).hexdigest()
+
+
+def mint(d: Path | None = None) -> str:
+    """Evaluator role: create the sealed directory (0700) and a fresh salt (0600, never overwritten); returns the
+    commitment of the full plan's seeds (the only thing to publish)."""
+    d = d or sealed_dir()
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(d, 0o700)
+    fd = os.open(d / "salt", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, secrets.token_hex(32).encode())
+    finally:
+        os.close(fd)
+    return seed_commitment(read_salt(d), PLANS["full"])
+
+
 # ---------------------------------------------------------------------------------------------- phase 1: designer
-def _seeds(scale: str, i: int, plan: dict) -> dict:
-    b = BASES[scale]
+def _seeds(scale: str, i: int, plan: dict, salt: str | None = None) -> dict:
     n, nd = plan["n_layouts"], plan["n_layouts_designer"]
+    if salt is not None:
+        out = {"world": derive_seed(salt, "world", i),
+               "designer_layouts": [derive_seed(salt, "designer_layout", i, j) for j in range(nd)],
+               "tester_layouts": [derive_seed(salt, "tester_layout", i, j) for j in range(n)],
+               "designer_seed": derive_seed(salt, "designer_seed", i),
+               "tester_seed": derive_seed(salt, "tester_seed", i)}
+        assert min(out["world"], *out["designer_layouts"], *out["tester_layouts"]) > DEV_SEED_MAX
+        return out
+    b = BASES[scale]
     return {"world": b + i, "designer_layouts": [b + OFF["designer_layout"] + nd * i + j for j in range(nd)],
             "tester_layouts": [b + OFF["tester_layout"] + n * i + j for j in range(n)],
             "designer_seed": b + OFF["designer_seed"] + i, "tester_seed": b + OFF["tester_seed"] + i}
 
 
 def design_unit(args) -> dict:
-    scale, i, plan = args
+    scale, i, plan = args[:3]
+    salt = args[3] if len(args) > 3 else None
     t0 = time.time()
     cfg = I.e9_config()
-    sd = _seeds(scale, i, plan)
+    sd = _seeds(scale, i, plan, salt)
     try:
         params, s0, rep, used = gen.generate_admitted(cfg, sd["world"])
         stand_in = WorldBank([(cfg, params, remove_agents(s0))], T=plan["T"], name="stand-in").run()
@@ -421,18 +487,41 @@ def per_source_section(units: list) -> dict:
     return out
 
 
+def admission(designs: list, used: list) -> dict:
+    """The designer's admission rate (scope of the natural headline): walked worlds whose every label except possibly
+    f_overconfident is scriptable (the used-world rule's admission), and those with every label."""
+    ok = [d["i"] for d in designs if not [m for m in d["missing"] if m != "f_overconfident"]]
+    full = [d["i"] for d in designs if not d["missing"]]
+    n = max(1, len(designs))
+    return {"walked": len(designs), "admitted": len(ok), "admitted_with_f": len(full), "rate": len(ok) / n,
+            "rate_with_f": len(full) / n, "used": len(used),
+            "scope": "natural-headline verdicts hold for the admitted subpopulation of worlds only"}
+
+
+def designer_constants() -> dict:
+    """The LPC thresholds and margins frozen at registration (E9/v4 condition 4)."""
+    from .science import trackd as TD
+    return {"P_LABEL": dict(TD.P_LABEL), "N_FLOOR": TD.N_FLOOR, "F_STABLE": TD.F_STABLE, "LPC_R": TD.LPC_R,
+            "LPC_INFL": TD.LPC_INFL, "B_NAT_MAX": TD.B_NAT_MAX, "Q_TRUE_NAT": TD.Q_TRUE_NAT,
+            "Q_OVER_NAT": list(TD.Q_OVER_NAT), "I_PRE_Q": TD.I_PRE_Q, "I_COND_MISS": TD.I_COND_MISS,
+            "I_TAIL_MAX": TD.I_TAIL_MAX, "P_TRUE_MAX": TD.P_TRUE_MAX, "P_OVER": TD.P_OVER}
+
+
 # ---------------------------------------------------------------------------------------------- entry
 def run(ctx: Context) -> dict:
     scale = ctx.scale
     plan = PLANS["full"] if scale == "pilot" and os.environ.get("E9_PILOT_PLAN") == "full" else PLANS[scale]
     ctx.log(f"E9 {VERSION} scale {scale}: plan {plan}; prerequisites {prerequisites_status()}")
     mp = get_context("fork")
+    salt = read_salt() if scale == "full" and not ctx.pilot else None
+    if scale == "full" and not ctx.pilot and salt is None:
+        raise RuntimeError(f"E9/v4: no sealed salt in {sealed_dir()}")
     designs, used, stop = [], [], False
     with ProcessPoolExecutor(max_workers=max(1, ctx.procs), mp_context=mp) as ex:
         i = 0
         while i < plan["walk"] and not stop:
             batch = list(range(i, min(plan["walk"], i + max(1, ctx.procs))))
-            designs += list(ex.map(design_unit, [(scale, j, plan) for j in batch]))
+            designs += list(ex.map(design_unit, [(scale, j, plan, salt) for j in batch]))
             i = batch[-1] + 1
             used, stop = choose_worlds(designs, plan["W"], plan["m_f"])
             ctx.log(f"  designer walk to i = {i - 1}: used {used} stop {stop}")
@@ -444,14 +533,18 @@ def run(ctx: Context) -> dict:
                                                                      for k, v in u["rows"].items())))
     crit = evaluate(units, designs, used, stop, plan)
     return {"criteria": crit,
-            "metrics": {"W": len(used), "walk_seeds": len(designs),
+            "metrics": {"W": len(used), "walk_seeds": len(designs), "admission": admission(designs, used),
                         "per_source_section": per_source_section(units),   # reported, non-gating (ruling N19.4)
                         "skipped": {d["i"]: d["missing"] for d in designs if d["i"] not in used},
                         "seconds_design": [d["seconds"] for d in designs],
                         "seconds_test": [u.get("seconds") for u in units]},
             "plan": {k: (list(v) if isinstance(v, tuple) else v) for k, v in plan.items()},
             "config": {"world": "inscribe.e9_config()", "mix": plan["mix"], "N": plan["N"]},
-            "seeds": {"base": BASES[scale], "offsets": OFF},
+            "seeds": ({"sealed": True, "dir": str(sealed_dir()), "commitment": seed_commitment(salt, plan),
+                       "derivation": f"sha256('{SEALED_TAG}/<salt>/<kind>/<i>/<j>')[:4] LE -> [2^30, 2^31)",
+                       "disjoint_from_development": f"all derived seeds > {DEV_SEED_MAX}"}
+                      if salt is not None else {"sealed": False, "base": BASES[scale], "offsets": OFF}),
+            "designer_constants": designer_constants(),
             "prerequisites": prerequisites_status(),
             "failures": [u for u in units if "error" in u]}
 
@@ -459,5 +552,14 @@ def run(ctx: Context) -> dict:
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--rerun":
         sys.exit(rerun(sys.argv[2]))
-    print("usage: python -m crucible6.evalx.proc_e9 --rerun <world dir>  (runs go through crucible6.evalx.accept)")
+    if len(sys.argv) in (2, 3) and sys.argv[1] in ("--mint", "--commitment"):
+        d = Path(sys.argv[2]) if len(sys.argv) == 3 else None
+        if sys.argv[1] == "--mint":
+            print(mint(d))
+        else:
+            salt = read_salt(d)
+            print(seed_commitment(salt, PLANS["full"]) if salt else "no salt")
+        sys.exit(0)
+    print("usage: python -m crucible6.evalx.proc_e9 --rerun <world dir> | --mint [dir] | --commitment [dir]  (runs go "
+          "through crucible6.evalx.accept)")
     sys.exit(2)
