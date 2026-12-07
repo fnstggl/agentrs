@@ -1,0 +1,51 @@
+{
+ "label": "DEVELOPMENT DATA ONLY (L1-V pilot), not evidence",
+ "init_run": "/workspace/crucible6-runs/l1c/run-A",
+ "seed": 2,
+ "init_sha256": "d51668a15f67fc4013ffad6e05a4e3368ab691e48c390b102cdda32543e28b06",
+ "mode": "priced_intake",
+ "agent_steps": 10649600,
+ "updates": 650,
+ "blocks": 5,
+ "devices": 4,
+ "hp_stage2": {
+  "lr": 0.0003,
+  "anneal_lr": true,
+  "anneal_updates": 650,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_eps": 0.2,
+  "ent_coef": 0.02,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "update_epochs": 4,
+  "n_minibatches": 4,
+  "n_steps": 64,
+  "hidden": 128,
+  "conv_channels": 16,
+  "vec_hidden": 64,
+  "head_gain": 0.01
+ },
+ "signal_schedule": {
+  "ramp_steps": 20800
+ },
+ "train_pool": {
+  "n": 1024,
+  "first_seed": 3000000
+ },
+ "validation_pool": {
+  "n": 64,
+  "rule": "ladder.validation_seeds(0, 20 * n_val), level-0 selected"
+ },
+ "affinity": [
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39
+ ],
+ "XLA_FLAGS": "--xla_force_host_platform_device_count=4 --xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2"
+}

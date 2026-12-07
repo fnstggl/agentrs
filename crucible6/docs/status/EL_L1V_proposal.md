@@ -301,3 +301,109 @@ schedule.**
 2. accept a new declared signal mode for the priced-intake schedule (env.signals, like D6-22), or name an alternative;
 3. reuse the L1-C stage-1 learners, or retrain stage 1 fresh;
 4. whether the stage-1-only comparison gates.
+
+## 11. Phase A (D6-68): result. Gate: **FAIL** (development data only)
+
+**Outcome.**
+* **Forager (positive control): PASS.** The observation-only forager lives 457 ticks on average, well above 300.
+* **Learner: FAIL.** Every priced-intake configuration ends at or below WAIT-only's 300 ticks, in both development
+  seeds.
+* Under the frozen gate, L1-V is **not registered** and stays **OPEN**, with a documented negative development
+  result.
+* No frozen procedure section is drafted.
+
+**The `priced_intake` signal mode** (`env.signals.priced_intake`, VecEnv `signal_schedule={"ramp_steps": R}`):
+* Definition:
+
+      r_t = [dE_t + basal_paid_t + (1 - lambda_t) * spent_t] / 16
+
+  * basal_paid = min(basal, E_{t-1}).
+  * spent = cost_paid + heat_moved:
+    * cost_paid = c(a_{t-1}) if E_{t-1} - basal_paid >= c(a_{t-1}), else 0. This is the v1 charging rule; c is the
+      declared cost table.
+    * heat_moved = min(heat_units, E_{t-1} - basal_paid - heat_cost) when a_{t-1} is APPLY_HEAT and last_ok = 1,
+      else 0.
+  * lambda = min(1, env steps since reset / R), fixed when the environment is constructed. Phase A used
+    R = (stage-2 updates x 64) / 2, i.e. lambda goes from 0 to 1 over the first half of stage 2.
+* **One refinement of your example formula, which you should confirm.** APPLY_HEAT moves up to heat_units (8)
+  energy into the front cell in addition to its cost of 1. With c(a) alone, lambda = 0 would NOT equal intake on
+  APPLY_HEAT ticks (the endpoint test caught it). "spent" therefore includes the moved heat. It is computable from
+  the agent's own observation: last action, `last_ok` and E_{t-1}.
+* Cap spill stays inside dE at every lambda.
+* Tests (`tests/test_signals_priced_intake.py`, 5 passed):
+  1. On the ref and jax backends, the signal recomputed from the agent's own observation stream (energy x 1000,
+     last-action one-hot, last_ok, the declared costs; lambda from the declared schedule) equals the environment's
+     signal on every step of 220 random-ish steps, over 3 worlds x 4 agents with successful REACTs and deaths. It is
+     exact at lambda in {0, 1}, and within 1e-6 at fractional lambda (float32).
+  2. Endpoints on reference-step transitions: lambda = 0 equals `intake` exactly; lambda = 1 equals
+     B = (dE + basal_paid) / 16 exactly; WAIT scores 0 under B.
+  3. Only observation-visible keys are read: agent_alive and agent_energy (previous state); agent_last_denergy,
+     agent_last_action and agent_last_ok (next state). All are a subset of observe.STATE_KEYS_READ. A call with only
+     these keys gives the same result, and the function body names no params, pool or cell fields.
+  4. The schedule must be declared, is refused for other modes, and the signal refuses to run without lambda.
+* `priced_intake` is v1-only; v3 VecEnv refuses it.
+
+**The forager** (`scripts/l1v_forager.py`; `tests/test_l1v_forager.py`, 3 passed):
+* It is constructed from the declared configuration only, and its module imports only jax, `crucible6.schema` and
+  `crucible6.config`.
+* `policy_step(params, hidden, obs, first, key)` reads only obs["grid"] and obs["vec"] and its own hidden memory. It
+  is traced under jit and is deterministic.
+* It runs through the learner's own `make_evaluator` path.
+* Results on the 64-world level-0 pilot validation pool, first episodes, deterministic:
+
+  | forager version | ep_len | median | > 300 | horizon | net chem | worlds > 300 | WAIT share |
+  |---|---|---|---|---|---|---|---|
+  | v1 | 275.7 | 174 | 36.7% | 26.2% | 489 | 35.9% | |
+  | **v2** | **457.1** | **512** | **84.0%** | **77.0%** | **1,568** | **93.8%** | 20.9% |
+
+  * v1 had a steering bug: a diagonal target made it turn left and right forever.
+  * v2 moves ahead while the target is ahead, then turns. v2 is the version kept.
+  * v2's result was re-run and reproduced exactly (`forager_final_eval.json`).
+* **The information is obtainable from observation, and a frugal, acquiring policy exists at level 0.**
+
+**Every learner configuration tried (stage 2 from the L1-C learner of the named seed).**
+* Settings: fresh Adam, lr 3e-4 annealed, priced_intake, lambda 0 -> 1 over the first half; 10.65M agent-steps;
+  evaluation every 2.13M on the pilot validation pool, 2 episodes.
+* Ranges set by Phase A: entropy coefficient in [0.01, 0.05]; stage-2 budget 10.65M (my stated full-run budget was
+  20M).
+
+| config | seed | final ep_len (median) | > 300 | net chem | WAIT share | world Delta vs WAIT, CI95 | trajectory |
+|---|---|---|---|---|---|---|---|
+| ent 0.02 | 0 | 300.2 (300) | 0.2% | 0.7 | 99.9% | +0.25 [-0.17, +1.00] | 204 ticks / chem 104 at 4.3M (lambda 0.80), then collapse to WAIT by 6.4M |
+| ent 0.02 | 2 | 300.0 (300) | 0% | 0.0 | 100% | -0.04 [-0.07, -0.02] | 251 / chem 45 / WAIT 66% at 6.4M, collapsed by 8.5M |
+| ent 0.01 | 0 | 299.9 (300) | 0.2% | 0.0 | 100% | -0.10 [-0.27, +0.01] | 207 / chem 121 at 4.3M, collapsed by 6.4M |
+| ent 0.05 | 0 | 183.8 (159) | 7.0% | 65.0 | 12.0% | -116 [-126, -106] | near-random throughout (180-190) |
+| ent 0.05 | 2 | 185.1 (160) | 6.1% | 55.9 | 12.4% | -115 [-124, -105] | near-random throughout (171-186) |
+
+* Stage-1 references (L1-C, same pool):
+  * seed 0: 163.9 ticks, net chem 78.9;
+  * seed 2: 158.1 ticks, net chem 50.8.
+* Gate (frozen): both seeds must reach ep_len >= 350 with net chem >= 50 in one configuration. Best: ent 0.02,
+  301 / 300 ticks with net chem 0.7 / 0. **Not met.**
+* **Reading.**
+  * The cost-pricing schedule delays the collapse but does not prevent it. While lambda < 1, acquisition still pays
+    and survival rises (to 204-251).
+  * As the price approaches the full cost, PPO drops acquisition entirely and converges to WAIT. This is the
+    survival-by-inaction bound, exactly 300.
+  * With entropy 0.05 it never collapses, but it never becomes frugal or selective either.
+  * The forager shows that the information and a policy reaching about 457 ticks exist from the same observation.
+    So, unlike L3, the bottleneck is the learner's optimisation under a cost-priced signal, not information or
+    observability.
+* A FAIL here means only that this learner and this signal family, at these budgets, do not reach viability. It
+  does not mean viability is unlearnable.
+
+**CPU (wall x CPUs, upper bounds).**
+* Phase A runs: 3.14 + 3.32 + 2.01 + 2.29 + 1.93 = 12.7 CPU-h. This double counts a 5-minute overlap of two runs on
+  24-31, worth about 0.7.
+* Forager evaluations: about 0.6.
+* Tests: about 0.1.
+* **Total about 13 CPU-h** (cap 15). The proposal's own pilots used about 4 more.
+
+**Raw outputs.**
+* `/workspace/crucible6-runs/l1v-phaseA/` (per-run SHA256SUMS; forager files) and `/workspace/crucible6-runs/l1v-pilots/`.
+* Archive: GitHub pre-release `c6-l1v-dev-evidence-20261207`, asset `c6-l1v-dev-raw-20261207.tar.zst` (25,387,455
+  bytes, 72 entries, sha256 0a3a367741fda9315f7017871632e6183a9a5225a7cafec46158dd94588b9d40).
+* Small copies: `evidence/raw/L1V-phaseA-20261207/`.
+* Checksum note: in every pilot and Phase A run, the final `pilot.log` line `done` was written AFTER that run's
+  SHA256SUMS. `head -n -1 pilot.log` matches the recorded sha256 in all 8 runs, and the script now writes the final
+  log line first.

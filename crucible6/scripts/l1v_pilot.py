@@ -34,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--init-run", default="/workspace/crucible6-runs/l1c/run-A")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--mode", choices=("viability", "survival", "intake"), default="viability")
+    ap.add_argument("--mode", choices=("viability", "survival", "intake", "priced_intake"), default="viability")
     ap.add_argument("--agent-steps", type=int, default=5_000_000)
     ap.add_argument("--blocks", type=int, default=5, help="evaluations during stage 2")
     ap.add_argument("--chunk", type=int, default=10)
@@ -62,19 +62,22 @@ def main():
     cfg = ladder.level_cfg(0)
     tr, va = ladder_pools.pools(0, n_train=1024, n_val=a.n_val, workers=8, log=log)
     D = a.devices
+    steps_per_update = C.PPO["n_steps"] * C.N_WORLDS_PARALLEL * cfg.n_agents
+    per_block = -(-a.agent_steps // steps_per_update // a.blocks)
+    per_block = -(-per_block // a.chunk) * a.chunk
+    n_updates = per_block * a.blocks
+    # priced_intake (D6-68): lambda 0 -> 1 linearly over the FIRST HALF of stage 2, in environment steps (each update
+    # steps every world slot n_steps times), fixed here before training
+    sched = {"ramp_steps": n_updates * C.PPO["n_steps"] // 2} if a.mode == "priced_intake" else None
     fe_tr = VecEnv(cfg, "jax", n_worlds=C.N_WORLDS_PARALLEL // D, mode=a.mode, pool=tr, horizon=cfg.horizon,
-                   order="shuffle").functional()
-    fe_va = VecEnv(cfg, "jax", n_worlds=len(va), mode=a.mode, pool=va, horizon=cfg.horizon,
-                   order="sequential").functional()
+                   order="shuffle", signal_schedule=sched).functional()
+    fe_va = VecEnv(cfg, "jax", n_worlds=len(va), mode="intake", pool=va, horizon=cfg.horizon,
+                   order="sequential").functional()                   # evaluation: the reward is not used
     man = json.loads((Path(a.init_run) / "manifest.json").read_text())
     hp1 = PPOHParams(**man["ppo"])
     L1 = PPORNN(cfg, a.seed, hp=hp1)
     blob = (Path(a.init_run) / f"seed{a.seed}" / "learner.msgpack").read_bytes()
     ls1 = L1.load(blob)
-    steps_per_update = C.PPO["n_steps"] * C.N_WORLDS_PARALLEL * cfg.n_agents
-    per_block = -(-a.agent_steps // steps_per_update // a.blocks)
-    per_block = -(-per_block // a.chunk) * a.chunk
-    n_updates = per_block * a.blocks
     base2 = dict(C.PPO)
     if a.ent_coef is not None:
         base2["ent_coef"] = a.ent_coef
@@ -86,6 +89,7 @@ def main():
     meta = {"label": "DEVELOPMENT DATA ONLY (L1-V pilot), not evidence", "init_run": a.init_run, "seed": a.seed,
             "init_sha256": hashlib.sha256(blob).hexdigest(), "mode": a.mode, "agent_steps": n_updates * steps_per_update,
             "updates": n_updates, "blocks": a.blocks, "devices": D, "hp_stage2": hp2.to_dict(),
+            "signal_schedule": sched,
             "train_pool": {"n": len(tr), "first_seed": tr.seeds[0]},
             "validation_pool": {"n": len(va), "rule": "ladder.validation_seeds(0, 20 * n_val), level-0 selected"},
             "affinity": sorted(os.sched_getaffinity(0)), "XLA_FLAGS": os.environ.get("XLA_FLAGS")}
@@ -129,10 +133,11 @@ def main():
         evaluate(f"stage2 {a.mode} after {(b + 1) * per_block * steps_per_update / 1e6:.2f}M agent-steps", ls)
     (out / "curve.json").write_text(json.dumps(curve))
     (out / "learner_stage2.msgpack").write_bytes(L2.save(ls))
+    log("done")                                          # the final log line comes BEFORE SHA256SUMS
+    logf.close()
     lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in sorted(out.iterdir())
              if p.is_file() and p.name != "SHA256SUMS"]
     (out / "SHA256SUMS").write_text("\n".join(lines) + "\n")
-    log("done")
 
 
 def _boot(x, n=10000, seed=0):

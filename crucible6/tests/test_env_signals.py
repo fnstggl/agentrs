@@ -18,7 +18,7 @@ def _pair():
 
 
 def test_modes_are_declared():
-    assert MODES == ("observation_only", "viability", "survival", "intake", "team_intake")
+    assert MODES == ("observation_only", "viability", "survival", "intake", "team_intake", "priced_intake")
     with pytest.raises(ValueError):
         signal(np, CFG, "evaluator_score", *_pair())
 
@@ -29,7 +29,8 @@ def test_signal_values():
     np.testing.assert_allclose(signal(np, CFG, "viability", prev, nxt), [-1 / 16, 2.0, -7 / 16, 0.0])
     np.testing.assert_array_equal(signal(np, CFG, "survival", prev, nxt), [1, 1, 0, 0])
     for m in [m for m in MODES if m != "team_intake"]:          # team_intake: v3 worlds only
-        assert signal(np, CFG, m, prev, nxt).dtype == np.float32
+        lam = 0.5 if m == "priced_intake" else None              # priced_intake: lambda from the declared schedule
+        assert signal(np, CFG, m, prev, nxt, lam=lam).dtype == np.float32
 
 
 def test_signal_jax_batched_matches_numpy():
@@ -38,9 +39,10 @@ def test_signal_jax_batched_matches_numpy():
     bp = {k: jnp.stack([jnp.asarray(v)] * 3) for k, v in prev.items()}
     bn = {k: jnp.stack([jnp.asarray(v)] * 3) for k, v in nxt.items()}
     for m in [m for m in MODES if m != "team_intake"]:          # team_intake: v3 worlds only
-        out = np.asarray(signal(jnp, CFG, m, bp, bn))
+        lam = 0.5 if m == "priced_intake" else None              # priced_intake: lambda from the declared schedule
+        out = np.asarray(signal(jnp, CFG, m, bp, bn, lam=lam))
         assert out.shape == (3, 4)
-        np.testing.assert_allclose(out[1], signal(np, CFG, m, prev, nxt))
+        np.testing.assert_allclose(out[1], signal(np, CFG, m, prev, nxt, lam=lam))
 
 
 def test_intake_values():
