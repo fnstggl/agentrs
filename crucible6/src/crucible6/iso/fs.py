@@ -29,7 +29,12 @@ import sysconfig
 import tempfile
 import time
 
-BASE = os.environ.get("CRUCIBLE6_JAIL_DIR", "/var/tmp/crucible6-jail")
+SHARED_BASE = "/var/tmp/crucible6-jail"
+BASE = os.environ.get("CRUCIBLE6_JAIL_DIR", SHARED_BASE)
+# uid claims are host-wide, whatever the jail directory: two jail directories must never hand out one uid (C6-ISO-13)
+UID_CLAIMS = os.environ.get("CRUCIBLE6_UID_CLAIMS", os.path.join(SHARED_BASE, "uid-claims"))
+# set (to the jail directory) by a runner that owns a private jail directory: the sweep keeps its per-run entries
+PRIVATE_ENV = "CRUCIBLE6_JAIL_PRIVATE"
 UID_BASE = 0x5E000000            # Crucible 6 role uids: UID_BASE + [0, UID_SPAN) (Crucible 5 uses 0x5D......)
 UID_SPAN = 0x10000
 RO_SYSTEM = ["/usr", "/lib", "/lib64", "/etc/ld.so.cache", "/etc/localtime", "/usr/share/zoneinfo",
@@ -70,6 +75,15 @@ def base() -> str:
     os.makedirs(BASE, exist_ok=True)
     os.chmod(BASE, 0o711)
     return BASE
+
+
+def use_base(path: str) -> str:
+    """Make `path` the jail directory of this process and of the descendants it starts from now on
+    (CRUCIBLE6_JAIL_DIR). Returns the previous one. E11/v7 C22'': a private jail directory per evidence run."""
+    global BASE
+    prev, BASE = BASE, path
+    os.environ["CRUCIBLE6_JAIL_DIR"] = path
+    return prev
 
 
 def loaders() -> list[str]:
@@ -160,7 +174,7 @@ def journal(op: str, **kw) -> None:
 def per_run_dir(prefix: str) -> str:
     """A new top-level entry of the jail directory (tempfile.mkdtemp, mode 0700), recorded in the run journal."""
     d = tempfile.mkdtemp(prefix=prefix, dir=base())
-    journal("create", entry=os.path.basename(d))
+    journal("create", entry=os.path.basename(d), dir=BASE)
     return d
 
 
@@ -170,7 +184,7 @@ def remove_per_run(path: str) -> None:
     shutil.rmtree(path, ignore_errors=True)
     p = os.path.normpath(path)
     if os.path.dirname(p) == os.path.normpath(base()):
-        journal("remove", entry=os.path.basename(p), gone=not os.path.lexists(p))
+        journal("remove", entry=os.path.basename(p), gone=not os.path.lexists(p), dir=BASE)
 
 
 def entries_in_use() -> set:
@@ -237,7 +251,8 @@ def _tree_bytes(p: str) -> int:
 
 def sweep(keep=(), force: bool = False) -> dict:
     """Apply the disk policy to the jail directory; returns what was removed and kept. Never removes an entry in
-    `keep`, one a live process uses, one touched within SWEEP_GRACE_S, or the uid claims."""
+    `keep`, one a live process uses, one touched within SWEEP_GRACE_S, or the uid claims; in a run's private jail
+    directory (PRIVATE_ENV) never a per-run entry (they are that run's hygiene evidence)."""
     b = base()
     stamp = os.path.join(b, ".last-sweep")
     now = time.time()
@@ -253,6 +268,7 @@ def sweep(keep=(), force: bool = False) -> dict:
     except OSError:
         pass
     used = entries_in_use() | {os.path.basename(k.rstrip("/")) for k in keep}
+    private = os.environ.get(PRIVATE_ENV) == b       # a run's private directory: its per-run entries are its evidence
     removed, kept_bases, base_bytes = [], [], 0
     bases = []
     for e in os.listdir(b):
@@ -268,7 +284,8 @@ def sweep(keep=(), force: bool = False) -> dict:
             continue
         if e.startswith("root-"):
             bases.append((now - age, e))
-        elif e.startswith(PER_RUN_PREFIXES) or (e.startswith(SHARED_PREFIXES) and age > SHARED_TREE_STALE_S):
+        elif (e.startswith(PER_RUN_PREFIXES) and not private) or \
+                (e.startswith(SHARED_PREFIXES) and age > SHARED_TREE_STALE_S):
             shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.unlink(p)
             removed.append(e)
     for _mt, e in sorted(bases, reverse=True):               # most recently used first
@@ -552,9 +569,25 @@ def python_ro(sites_inside=()) -> list[str]:
 
 # ---------------------------------------------------------------------------------------------- uids
 def _claim_dir() -> str:
-    d = os.path.join(base(), "uid-claims")
-    os.makedirs(d, mode=0o700, exist_ok=True)
-    return d
+    parent = os.path.dirname(UID_CLAIMS)
+    if not os.path.isdir(parent):
+        os.makedirs(parent, exist_ok=True)
+        os.chmod(parent, 0o711)
+    os.makedirs(UID_CLAIMS, mode=0o700, exist_ok=True)
+    return UID_CLAIMS
+
+
+def proc_rss_kb(pid: int) -> int | None:
+    """VmRSS of `pid` in kB, read by this (orchestrator, root) process from /proc/<pid>/status; None if unreadable.
+    E11/v7 C19(b): a role inside its chroot has no /proc, so it cannot measure itself (C6-ISO-14)."""
+    try:
+        with open(f"/proc/{int(pid)}/status") as fh:
+            for ln in fh:
+                if ln.startswith("VmRSS:"):
+                    return int(ln.split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
 
 
 def _proc_start(pid: int) -> str:
