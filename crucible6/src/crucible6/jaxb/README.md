@@ -125,7 +125,13 @@ patch, read through `m4spec.py`) on a v3-on-v2 world, bit-equal to `ref.step4.st
 
 * MEASURE(q), q < Q = K + 4 (heat, matter_k, excite, deg, mass), on the in-bounds front cell (ROCK included) at the
   agent's turn in the action scan; needs `M4Config.instruments` and the body's `SensorProfile.instruments`;
-  [OPT] noise `measure_noise = n`: + u - n, u = rng.uniform_int(seed, tick, STREAM_ENV, 2^30 + slot, 2n + 1) (V4-5).
+  [OPT] noise `measure_noise = n`: + u - n, u = rng.uniform_int(noise_key, tick, STREAM_ENV, 2^30 + slot, 2n + 1)
+  (V4-5). `noise_key` (C6-ISO-15) is the run's uint32 MEASURE-noise key, held simulator-side and supplied by the
+  orchestrator: it rides in the params layout as `m4spec.NOISE_KEY` (`params_to_jax(cfg, p, noise_key=k)`,
+  `to_jax(..., noise_key=k)`, `with_noise_key`; [B] in a batch) and ref takes it as `ref.step(..., noise_key=k)`. It is
+  not a schema param (never hashed, serialised or stored; `to_numpy` drops it; `env.public` withholds it from
+  observe) and the world seed never enters the draw. measure_noise > 0 without a key refuses to trace (ValueError;
+  ref, which can, raises at the first successful MEASURE instead); measure_noise 0 ignores any key.
 * Speech FIFO `agent_speech` [A, L_rec] after the signals (pooled PUSH 2b), before deaths: every agent alive at that
   point appends the frame it actually sent (parallel: `agent_utter` as charged; emit: its signal symbol), oldest
   first from position 0 (L_rec // B_s frames, the rest 0); dead agents zeroed; not updated with records off (V4-6).

@@ -257,11 +257,19 @@ def _events_schema(ev: Mapping[str, np.ndarray]):
     return [(k, ev[k].dtype.name, tuple(ev[k].shape)) for k in sorted(ev)]
 
 
-def resolve_step(backend: str) -> StepFn:
-    """The transition function of a named backend (``ref`` or ``jaxb``), imported lazily."""
+def resolve_step(backend: str, noise_key=None) -> StepFn:
+    """The transition function of a named backend (``ref`` or ``jaxb``), imported lazily. ``noise_key``: the run's
+    MEASURE-noise key (C6-ISO-15), bound into the step; the orchestrator supplies it from its sealed run secret
+    (``ref.step4.derive_noise_key``), and it is required to run, replay or resume a world with measure_noise > 0. It
+    is never written to the store."""
     if backend == "ref":
         from .. import ref
-        return ref.step
+        if noise_key is None:
+            return ref.step
+
+        def step_keyed(cfg, params, state, actions):
+            return ref.step(cfg, params, state, actions, noise_key=noise_key)
+        return step_keyed
     if backend in ("jax", "jaxb"):
         from .. import jaxb                      # one world per call; params padded to the jaxb layout once
         cache: dict = {}
@@ -269,7 +277,7 @@ def resolve_step(backend: str) -> StepFn:
         def step(cfg, params, state, actions):
             key = (id(params), cfg)
             if cache.get("key") != key:
-                cache.update(key=key, params=params, jp=jaxb.params_to_jax(cfg, params))
+                cache.update(key=key, params=params, jp=jaxb.params_to_jax(cfg, params, noise_key=noise_key))
             s, e = jaxb.step(cfg, cache["jp"], jaxb.state_to_jax(cfg, state),
                              np.asarray(actions, dtype=np.int32))
             e = {k: np.asarray(v) for k, v in e.items()}

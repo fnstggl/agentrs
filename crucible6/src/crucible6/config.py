@@ -218,7 +218,9 @@ class M4Config:
     verify_budget: int = 4096
     thm_max: int = 256
     claim_schema: str = "none"        # "none" (strict Track A) or "c6claim/1" (Track B, declared)
-    measure_noise: int = 0            # N1 [OPT]: MEASURE adds a uniform integer in [-n, n]; 0 = exact (default)
+    measure_noise: int = 0            # N1 [OPT]: MEASURE adds a uniform integer in [-n, n]; 0 = exact (default).
+    #                                   n > 0: keyed by the run's noise key (step noise_key=...), never the world
+    #                                   seed; the key is a run secret, not world identity (C6-ISO-15)
     mech_split: tuple = ()            # 4.2: MechSplit constraints every generated condition (or network) must meet
     ident_k: int = 0                  # 4.3 / N13 identifiability gate: alternatives per target (0 = gate off)
     ident_ticks: int = 192            # T_id: total experiment ticks per target

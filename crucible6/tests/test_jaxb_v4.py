@@ -42,6 +42,11 @@ CFG4_NOREC = m4spec.make_cfg(m2=M2Config(), m3=M3Config(), m4=M4Config(records=F
 CFG4_NOINST = m4spec.make_cfg(m2=M2Config(), m3=M3Config(push_pool=False), m4=M4Config(instruments=False), **DIMS)
 
 
+def noise_key(cfg, b=0):
+    """A throwaway run noise key per world slot b for worlds with measure_noise > 0 (C6-ISO-15), None otherwise."""
+    return (0xBB67AE85 + 0x9E3779B1 * b) & 0xFFFFFFFF if cfg.m4.measure_noise else None
+
+
 def _ref_step():
     """crucible6.ref.step (v4 capable); None without ref v4."""
     try:
@@ -112,7 +117,7 @@ def _coverage(cfg, cov, s0, s1, ev):
 
 def run_v4(cfg, step_fn, n_worlds, n_ticks, seed0, coverage=None):
     ws = v4_worlds(cfg, n_worlds, seed0)
-    P = jaxb.stack([jaxb.to_jax(cfg, p) for p, _ in ws])
+    P = jaxb.stack([jaxb.to_jax(cfg, p, noise_key=noise_key(cfg, b)) for b, (p, _) in enumerate(ws)])
     S = jaxb.stack([jaxb.to_jax(cfg, s) for _, s in ws])
     seqs = [worlds.stress_actions_v4(cfg, np.random.default_rng([seed0, b]), n_ticks) for b in range(n_worlds)]
     acts = np.stack([a for a, _ in seqs], axis=1)
@@ -122,7 +127,8 @@ def run_v4(cfg, step_fn, n_worlds, n_ticks, seed0, coverage=None):
         S, EV = jaxb.batch_step(cfg, P, S, acts[t], None if utt is None else utt[t])
         got_s, got_e = jaxb.to_numpy(cfg, S), jaxb.to_numpy(cfg, EV)
         for b, (p, _) in enumerate(ws):
-            ws_, we = step_fn(cfg, p, want[b], acts[t, b], utter=None if utt is None else utt[t, b])
+            ws_, we = step_fn(cfg, p, want[b], acts[t, b], utter=None if utt is None else utt[t, b],
+                              noise_key=noise_key(cfg, b))
             ctx = f"[v4 {cfg.m3.channel} world {seed0 + b} tick {t}]"
             for name, dt, shape in m4spec.state_fields(cfg):
                 g, w = np.asarray(got_s[b][name]), np.asarray(ws_[name])
@@ -181,7 +187,8 @@ def test_measure_noise_matches_the_declared_stream():
     acts = np.full(CFG4_EMIT.n_agents, m4spec.a_measure(CFG4_EMIT, 0), np.int32)
     diffs = 0
     for t in range(6):
-        sn, _ = jaxb.step(CFG4_EMIT, jaxb.to_jax(CFG4_EMIT, p), jaxb.to_jax(CFG4_EMIT, s), acts)
+        sn, _ = jaxb.step(CFG4_EMIT, jaxb.to_jax(CFG4_EMIT, p, noise_key=noise_key(CFG4_EMIT)),
+                          jaxb.to_jax(CFG4_EMIT, s), acts)
         se, _ = jaxb.step(exact, jaxb.to_jax(exact, p), jaxb.to_jax(exact, s), acts)
         rn, re_ = np.asarray(sn["agent_reading"]), np.asarray(se["agent_reading"])
         assert np.array_equal(rn[:, 0], re_[:, 0])
@@ -248,7 +255,7 @@ def test_v4_actions_in_v4_off_world_are_charged_and_fail():
 def test_v4_batched_equals_single_and_rollout():
     for cfg in (CFG4, CFG4_EMIT):
         ws = [worlds.stress_world_v4(cfg, 500 + j) for j in range(3)]
-        pjs = [jaxb.to_jax(cfg, p) for p, _ in ws]
+        pjs = [jaxb.to_jax(cfg, p, noise_key=noise_key(cfg, j)) for j, (p, _) in enumerate(ws)]
         sjs = [jaxb.to_jax(cfg, s) for _, s in ws]
         T = 10
         seqs = [worlds.stress_actions_v4(cfg, np.random.default_rng([5, b]), T) for b in range(3)]

@@ -1,6 +1,7 @@
 """World-side helpers at the boundary between the simulator and the experience interface.
 
-* `public_params(params)` removes every schema.HIDDEN_PARAMS key (what may be handed to `observe`).
+* `public_params(params)` removes every schema.HIDDEN_PARAMS key, the jaxb layout masks and the run's MEASURE-noise
+  key (WITHHELD; what may be handed to `observe`).
 * `cell_solid(xp, cfg, params, state)` computes the physical solidity map (terrain == ROCK or matter mass >=
   solid_mass) on the WORLD side, with the full params (species_mass is hidden). The resulting boolean map is a
   perceivable property of cells (contract 5 lists the `blocked` channel) and is what `observe(..., solid=...)` reads.
@@ -17,7 +18,11 @@ from ..config import WorldConfig
 # number of sources. Not in schema.HIDDEN_PARAMS (they are backend layout, not schema params) but withheld the same
 # way (contract issue EL-C2).
 LAYOUT_HIDDEN = ("rx_valid", "src_valid")
-WITHHELD = tuple(schema.HIDDEN_PARAMS) + LAYOUT_HIDDEN
+# C6-ISO-15: the run's MEASURE-noise key rides in the jaxb params layout (jaxb.m4spec.NOISE_KEY) of worlds with
+# measure_noise > 0. It is a run secret, never an observation input (spelled out here: importing crucible6.jaxb would
+# switch JAX to x64 as a side effect).
+RUN_SECRETS = ("noise_key",)
+WITHHELD = tuple(schema.HIDDEN_PARAMS) + LAYOUT_HIDDEN + RUN_SECRETS
 
 
 def public_params(params: dict) -> dict:

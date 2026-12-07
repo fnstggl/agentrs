@@ -15,6 +15,11 @@ from crucible6.schema import A_WAIT, TERRAIN_ROCK
 
 COMP = [[1, 0], [0, 1]]
 E, S_, W_, N_ = 1, 2, 3, 0
+NOISE_KEY = 0x6A09E667          # a throwaway run noise key (C6-ISO-15: measure_noise > 0 needs one)
+
+
+def noise_key(cfg):
+    return NOISE_KEY if cfg.m4.measure_noise else None
 
 
 def world(m4=None, m3=None, n_agents=3, H=9, W=9, **kw):
@@ -96,8 +101,8 @@ def test_measure_noise_is_declared_bounded_and_deterministic():
     s = tiny_state(cfg, heat=heat, agents=agents(((4, 4), E, 1000)))
     values = []
     for _ in range(40):
-        s1, _ = ref.step(cfg, p, s, acts(cfg, schema4.a_measure(cfg, 0)), utter=silent(cfg))
-        again, _ = ref.step(cfg, p, s, acts(cfg, schema4.a_measure(cfg, 0)), utter=silent(cfg))
+        s1, _ = ref.step(cfg, p, s, acts(cfg, schema4.a_measure(cfg, 0)), utter=silent(cfg), noise_key=NOISE_KEY)
+        again, _ = ref.step(cfg, p, s, acts(cfg, schema4.a_measure(cfg, 0)), utter=silent(cfg), noise_key=NOISE_KEY)
         assert np.array_equal(s1["agent_reading"], again["agent_reading"])
         v = int(s1["agent_reading"][0, 1])
         assert 37 <= v <= 43
@@ -342,7 +347,7 @@ def _random_run(cfg, seed, ticks, frac_v4=0.4):
                      r.integers(0, schema4.n_actions(cfg), A)).astype(np.int32)
         u = np.where(r.random((A, B)) < 0.5, r.integers(1, cfg.n_symbols + 1, (A, B)), 0).astype(np.int32)
         before = {k: v.copy() for k, v in s.items()}
-        s, ev = ref.step(cfg, p, s, a, utter=u if B else None)
+        s, ev = ref.step(cfg, p, s, a, utter=u if B else None, noise_key=noise_key(cfg))
         assert all(np.array_equal(before[k], v) for k, v in before.items())   # inputs untouched
         out.append((s, ev))
     return cfg, p, s0, out
