@@ -80,7 +80,31 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   disagreement between testable sources is a reported finding, never averaged. **Amends section 6.3 for learner
   experiments:** claims are tested on sealed natural layouts minted after the ledger is frozen, which the author never
   visited (unseen="layout"); the trajectory-hash filter is kept as an audit (filter-sensitivity reported). A natural
-  TRIVIAL verdict carries detail COND-REFUTED when the claim fails under its own condition.
+  TRIVIAL verdict carries detail COND-REFUTED when the claim fails under its own condition. *Amended by N19.6:* the
+  natural source is a sample of the declared natural regime W, and its headline is DESCRIPTIVE until a validated
+  natural test exists (D6-62).
+* **N19.6** (2026-12-07, D6-62; C6-SCI-3, D6-55, D6-61): **the natural estimand (definition).** A claim's natural p is
+  q_W(c) = E_L[K_L] / E_L[N_L]: the probability that a case drawn uniformly from all valid (layout, cell, t0) cases of
+  the natural regime W hits. Here L is a layout drawn from the law's layout distribution (relayout with a fresh layout
+  seed, gen.initial_state, the declared background policy; default no agents), N_L counts the valid cases of L (pre
+  holds at t0, t0 in [B, T - h], no agent within rho during (t0, t0 + h]) and K_L those that hit. Every valid case
+  counts once, at every t0, including t0 = 0 and onset ticks; there are no episodes. **W = (T, B) is declared** per
+  experiment; the default is B = 0 and T = the learner's own episode horizon. A stationary claim declares a burn-in
+  B, applied to all claims alike. A bank whose W differs from the claim's W estimates a different quantity.
+  **Status (D6-62):** no natural test is validated (the pooled case-level test is invalid under clustering and
+  persistence, C6-SCI-3; T5c was rejected, D6-61). Until the first registered learner experiment that produces
+  natural claims, natural and shifted sources in modes natural and learning (and e9 mixes without a constructed
+  source) emit DESCRIPTIVE (C6-SCI-3) in place of a verdict class: the case-level rate q over every valid case of
+  the bank, N, G_eff = N^2 / sum N_L^2, the per-layout N_L and K_L, and the bank's W. They never count as SUPPORTED,
+  REFUTED or calibrated, never enter BH, verdict counts or source-disagreement findings, and per-learner
+  reliability, ECE and Brier wherever natural sources are involved are descriptive (decisive claims only, scope
+  stated). Mode learning yields no verdicts until the trigger: its headline is always DESCRIPTIVE, and its
+  constructed sources are only scored and reported (constructed_report, no verdict; constructed cases never suffice
+  alone, N5). Registered e9 mixes with a constructed
+  source (E9/v1-v3) keep their pooled headline and per-source verdicts, labelled with the C6-SCI-3 caveat and
+  ``headline_test``. N17 and 6.5 are not amended (no new verdict class). The plan for the trigger (a layout-unit
+  CR test with a floor, abstention rules and a jackknife skill test, validated by empirical size on real banks) is
+  pre-agreed in D6-62.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*
@@ -417,6 +441,10 @@ Claim = (pre: B-program, obs: I-program, lo: int32, hi: int32, h: horizon ticks 
 "For a cell c at time t0 where pre(c) holds on the fields at t0, and no alive agent is within Chebyshev rho of c
  during (t0, t0 + h], obs(c) evaluated at t0 + h lies in [lo, hi] with probability p."
 ```
+
+* *Amended by N19.6 (D6-62):* on natural conditions p is the case-level rate q_W over a declared natural regime
+  W = (T, B): every valid (layout, cell, t0) case of W counts once, t0 = 0 and onset ticks included; by default
+  B = 0 and T is the learner's own episode horizon.
 
 * `obs` may read the fields at t0 + h (`READ j`) and at t0 (`READ0 j` = word op 2 with `arg = F + j`), so changes
   (Δheat, matter produced) are expressible. `pre` reads t0 fields.

@@ -1,5 +1,5 @@
-"""C6-SCI-3 (D6-55, HIGH): its natural-source verdicts (pooled with constructed in mode "e9") use the tester's pooled
-natural test, invalid for clustered, persistent natural cases; not evidence.
+"""C6-SCI-3 (D6-55, D6-62): its natural-source verdicts (pooled with constructed in mode "e9", a registered mix) use
+the case-level test, invalid for clustered, persistent natural cases; they carry the C6-SCI-3 caveat; not evidence.
 
 Development pilot of the proposed E9/v1 (docs/status/N.json, key M4): the scripted designer's ten claims per
 M4-thermal world, tested by evalx.science.Tester exactly as E9/v1 fixes it (N = 512 declared, mix natural 128 +

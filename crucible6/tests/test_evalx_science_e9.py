@@ -207,10 +207,12 @@ def test_learning_mode_with_a_declared_shift(world):
     led.add("a", 2, words=encode_words(make_claim(TRUE, [R(0), read0(0, K), L.word(L.SUB)], -200, 200, 1, 1000)))
     led.freeze()
     rep = t.test(led)
-    assert rep["claims"][0]["verdict"] == "UNFALSIFIABLE"
+    assert rep["claims"][0]["verdict"] == "DESCRIPTIVE (C6-SCI-3)"   # D6-62: no constructed source in the mix
+    assert rep["claims"][0]["verdict_by_source"]["shifted"]["pooled_test_invalid_C6_SCI_3"]["verdict"] == \
+        "UNFALSIFIABLE"
     r = rep["claims"][1]
     assert r["per_source"]["shifted"]["n"] >= 32 and r["per_source"]["natural"]["n"] >= 32
-    assert r["verdict"] in ("INVARIANT", "TRIVIAL")
+    assert r["descriptive"]["shifted"]["N"] > 0 and r["descriptive"]["shifted"]["W"] == {"T": 48, "B": 0}
 
 
 # ---------------------------------------------------------------------------------------------- runner rules
