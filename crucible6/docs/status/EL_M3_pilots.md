@@ -511,3 +511,36 @@ reward_mean over the last 50 updates: 3.5e-4 (seed 0) and 1.6e-4 (seed 1).
     world-level CI excluding zero, in both seeds, on the L1i-r 128-world validation pool.
 * **Not more updates:** both 20M-step curves are flat (no upward trend across ten 250-update bins). More budget
   without a change is unlikely to help.
+
+## 10. Step 0 (D6-53): data-parallel trainer check (plan written and committed BEFORE the run)
+
+**(a) Data-diversity test: PASS** (a9af13da6). The test is
+`tests/test_learn_pop_dp.py::test_dp_trainer_data_diversity_across_devices_and_updates`: 4 host devices, a 16-world
+v3 pool, 3 single-update chunks. It checks that:
+* every device has its own world permutation and world assignment (pairwise different);
+* every device rolls out with its own key, and the 4 shards' action trajectories are pairwise distinct;
+* every world slot's trajectory is distinct (the global batch is the union of 4 distinct shards, with no
+  duplicate);
+* each device's rollout key advances across updates (3 distinct keys over 3 updates);
+* the replicas stay identical.
+
+No defect was found.
+
+**(b) Plan.**
+* Configuration: F2 L0 (v2-off base), the 256-world training pool, the no-channel arm, seed 1, unchanged
+  hyperparameters (`m3_pilot.HP`, sym_ent 0.005; the same planned_updates = 1,600, so the same LR schedule),
+  1,600 updates, data parallel on **4 devices x 2 threads on CPUs 24-31**.
+* The pool is the SAME as the reference run's:
+  * seeds sha256 (json list) 93dd7a63e85ddd8a…, recorded as `F2_assay_novice/L0/train/256`;
+  * content sha256 860064db8fa540c5… equals the cached pool the reference run used (`pool-M30f3c7d7ea319eae592d8bd`).
+* Single-device reference run: `/workspace/crucible6-runs/m3-pilots/runs/F2_assay_novice-L0-nochannel-s1`
+  (curve.jsonl sha256 5f1fbb76f4c79329…, meta.json sha256 5ffc392abf47e0f4…; 1 device, 2 threads, 1,600 updates).
+* Statistic: training-world team chem per world episode, pooled over updates 1,201-1,600 (sum of
+  stats/ep_chem_net_sum over sum of stats/n_world_ep).
+  * Reference value: **13.059** (199,156 / 15,251 world episodes).
+* **Frozen reading (lead, D6-53):**
+  * >= 8.0 clears the trainer: the L0-256 learning was mostly memorisation, and Step 1 is next;
+  * <= 2.0 implicates the data-parallel path: stop, file a defect and debug; G4 is then void as a test of the
+    learner and is rerun unchanged on the fixed trainer before any learner change;
+  * anything in between is inconclusive: report to the lead and launch nothing further.
+* Output: `/workspace/crucible6-runs/m3-pilots/step0/F2_assay_novice-L0-nochannel-s1-dp4`.
