@@ -264,7 +264,7 @@ evidence, fix commit and regression test when fixed.
   - It removes small shared trees after a day.
   - Each Cluster holds a descriptor on its run directory, and a learner's chroot is removed when it closes (as before).
 
-### C6-SCI-2 (high for learning use, open): science tester verdicts are decided by constructed cases; natural cases can disagree
+### C6-SCI-2 (high for learning use, FIXED in the tester c6/n8; E9/v4 pending to lift E9's scope): science tester verdicts are decided by constructed cases; natural cases can disagree
 * (M4_E9_REVIEW) For E9/v3's statistical claims >99% of tested cases were tester-constructed (uniform random matter/heat
   3x3 neighbourhoods run under the real law); natural cases were 0-7 per claim (attempt budget too small for rare
   preconditions). In the reviewer's independent natural sample (12 fresh layouts per law) verdicts inverted in 2 of 4
