@@ -415,3 +415,9 @@ natural headlines with n_min_natural = 64 for learner science and amends contrac
 experiments. E9 stays PASSED-SCOPED (constructed source) until E9/v4 (natural designer, natural headlines, fresh seeds)
 is registered, run and reviewed.
 
+## D6-48 E11 PASSED at v7 (2026-12-07)
+Independent review M4_E11v7_REVIEW: ACCEPT. Fresh-clone re-execution 22/22; C19'(b) reads the verifier's own pid from the
+orchestrator (100 Hz adversarial sampling peaked at +5.4 MB vs the 64 MiB bound); C22'' catches the three leaks v6.1
+missed and is exact within the private jail directory. Deliberate evasion outside the private directory is a scope note,
+not a defect. Optional hardening noted (VmHWM peak, /var/tmp window findings, post-run environment check).
+
