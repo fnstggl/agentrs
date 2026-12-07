@@ -1103,3 +1103,60 @@ The criteria are unchanged since registration (f62485b04).
 The reviewer's re-execution outputs (/workspace/crucible6-runs/e12v2-review, SHA256SUMS sha256 157092df...) are not
 archived. Their compared files are byte-identical to the archived B1 reference, and the scripts and summaries are
 committed under docs/reviews/m3_e12v2_evidence/.
+
+## D6-68 L1-V proposal: Phase A approved with conditions; nothing registered (2026-12-07)
+Proposal: WS-EL, c6/el6 46ab603e4, docs/status/EL_L1V_proposal.md.
+The claim: a Track A PPO-RNN, from random initialisation, trained only on declared signals computable from its own
+observed energy, outlives WAIT-only (300 ticks = E0 / basal, the frugality bound) on sealed level-0 worlds by a margin.
+By the identity ep_len <= E0 + net_chem, a pass needs both frugality and net acquisition.
+Development pilots (L1-C stage-1 learner seed 0, about 4 CPU-h, development data only):
+* every simple stage-2 signal failed;
+* viability at entropy 0.05: near-random, 185 ticks;
+* survival: acquisition abandoned, 208 ticks;
+* viability at entropy 0.01: collapse to WAIT, 299 ticks, net chem 0. It was transiently at 288 ticks, with 20% of
+  validation worlds above 300, at 1.3M steps.
+Rulings:
+(a) Phase A is APPROVED, about 10-12 CPU-h with a hard cap of 15 CPU-h. Its go/no-go gate is frozen as written in the
+    proposal:
+    * on BOTH development seeds, a priced-intake variant reaches validation mean ep_len >= 350 with net chem >= 50;
+    * the observation-only forager exceeds 300.
+    Phase A may set only the entropy coefficient and the stage-2 budget, within the ranges stated in the proposal. The
+    lambda schedule is fixed as proposed: 0 -> 1 over the first half of stage 2.
+    Every configuration tried is reported; no silent selection.
+    If the gate fails, there is no registration, and L1-V stays OPEN with a documented negative development result.
+(b) A new declared signal mode, `priced_intake`, is ACCEPTED on these conditions:
+    * It must be defined EXACTLY from the agent's own consecutive observations (energy, last action, last_ok) and the
+      declared action-cost table, as
+      r_t = [dE_t + basal + (1 - lambda_t) * c(a_{t-1})] / 16, or an equivalent stated form.
+      * at lambda = 1 it equals B, the net balance;
+      * at lambda = 0 it equals the observation-computed intake of D6-22;
+      * cap spill is treated identically at every lambda.
+    * Tests must show:
+      * the signal recomputed from the observation stream equals the environment's signal;
+      * the two endpoints above;
+      * that it reads no world parameter, pool record or simulator internals.
+    * The schedule is environment-side, declared and fixed before training; it never adapts to results.
+    * Scope note: the signal is environment-provided, though computable from the agent's own observation. The claim is
+      not "observation-only learning". At lambda = 1 the reward is the metric's undiscounted form, as in L1-C.
+(c) Evidence stage 1 is RETRAINED FRESH. The L1-C learners are not reused.
+    * Phase A tunes stage 2 on the stage-1 learners of L1-C seeds 0 and 2. Evidence that reused them would inherit
+      that tuning.
+    * Fresh learners keep "from random initialisation" inside the registered experiment.
+    * Seeds: 10-14, once WS-EL has confirmed they are unused by every L-test, pilot and diagnostic. Otherwise WS-EL
+      proposes another fresh block.
+    * The stage-1 recipe is exactly L1-C's. This adds about 60 CPU-h, which is accepted.
+(d) Stage-1-only and intake-continued are REPORTED, not gating. The claim is viability competence, not the causal role
+    of the priced signal. The record and scope note must say whether intake-continued also exceeds 300, i.e. whether
+    the pricing or simply more training produced the result.
+Other conditions:
+* The observation-only forager:
+  * takes only the agent's observation, plus its own memory;
+  * lives in scripts/;
+  * has a test that it receives nothing else;
+  * runs through the same evaluator path as the learner.
+* It is a positive control for whether the information is obtainable. It is never learning evidence.
+* Registration (EXPERIMENT_REGISTRY), if Phase A passes, is written by the lead before any evidence run. It covers:
+  * the frozen procedure section, the seeds and the sealing;
+  * the gating comparisons: vs WAIT-only, random and frozen;
+  * the criteria: CI lower bound > 25 ticks, Holm p < 0.05, >= 4 of 5 seeds above 300, and validity.
+  An independent review follows.
