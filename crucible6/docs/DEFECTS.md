@@ -342,3 +342,36 @@ evidence, fix commit and regression test when fixed.
   noise is 0 in every family today. Fix: key the noise by a run secret (ref + jaxb, bit-equal). Gating precondition until
   fixed. Owner: WS-CD (ref) + WS-M (jaxb).
 
+
+### C6-E12-1 (MAJOR for any future E12 version, open; owner WS-EL): proc_e12v2.kill_spec breaks the registered "mid_update ... k >= 4" (review R-E12v2 F1, D6-67)
+* kill_spec clamps k to the chunks that remain after the newest commit (evalx/proc_e12v2.py:213):
+  * B: k = 3, 2, 1 after commits at u = 50, 60, 70;
+  * A/C: k = 2 after u = 140.
+* B1's evidence kill (k = 1) therefore fired during XLA compilation of the resumed process's first chunk call, not
+  during update execution.
+* The m3_killhook docstring (lines 7-9) makes the same false promise. tests/test_evalx_e12v2.py tests kill_spec only on
+  an empty run directory, so the clamp is never exercised.
+* E12/v2's verdict is unaffected: C1 holds without that kill (D6-67).
+* Fix before any future E12 version:
+  * enforce k >= 4 (for example, change the kind when fewer than 4 chunks remain), or state the exception in the
+    frozen text;
+  * add a kill_spec test on a directory that already has commits;
+  * fix the docstring;
+  * record the observed stage, not only the planned one (F8).
+
+### C6-E12-2 (minor, open; owner WS-EL): E12/v2 orchestrator and R2 gaps (review R-E12v2 F2-F9, D6-67)
+* F2: only identity refusals happen before any write.
+  * The curve-prefix, state-header and carry-leaf refusals come after a timing.jsonl write and after set-aside or
+    truncation (scripts/m3_resume.py:308-330).
+  * D6-65's "every refusal path raises before any write" was overstated (corrected in D6-67). E12.C5's refusal
+    controls (d)-(h) are all identity refusals, so they are unaffected.
+* F3: the orchestrator does not itself check C4's "nothing a commit record references is missing".
+* F4: C5 does not check that the corruption was actually applied.
+* The reviewer verified F3 and F4 independently for E12/v2.
+* Notes:
+  * F5: the fragment test accepts a prefix of any reference row.
+  * F6: a commit record is not required to list its state file.
+  * F7: identity.json omits CPU model / ISA and --deadline. A resume on another CPU model is accepted, not refused;
+    that is outside E12/v2's scope.
+  * F8: the record's stage labels are planned, not observed.
+  * F9: the per-run SHA256SUMS is written non-atomically.

@@ -1078,7 +1078,7 @@
    "kind": "engineering",
    "requirement": "Experiments resume reproducibly after process or machine interruption.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E12/v2 (M3 PPO training runs, R2 crash resume of m3_pilot train: 12 units A/B/C on the recorded L1i-r pool, 31 planned SIGKILLs (16 external, 15 internal over 7 write-protocol stages), byte equality of whole compared files with an uninterrupted reference, detection controls (a)-(c) and refusal controls (d)-(h), second reference C6; learner seeds 12,000+i)",
     "document": "crucible6/evidence/PROCEDURES.md section E12/v2",
@@ -1127,6 +1127,21 @@
       "note": "registered after two development pilots (seeds 19,000+ and 19,500+, never evidence) and before any evidence-seed run; a change after results needs a DECISION_LOG entry, a new version and fresh seeds"
      },
      "note": "E12/v2 registered by the lead before any evidence run (D6-65); E12/v1 criteria and evidence unchanged (criteria_by_version)"
+    },
+    {
+     "at": "2026-12-07T19:41:00+00:00",
+     "criteria": {
+      "procedure": "E12/v2 (M3 PPO training runs, R2 crash resume of m3_pilot train: 12 units A/B/C on the recorded L1i-r pool, 31 planned SIGKILLs (16 external, 15 internal over 7 write-protocol stages), byte equality of whole compared files with an uninterrupted reference, detection controls (a)-(c) and refusal controls (d)-(h), second reference C6; learner seeds 12,000+i)",
+      "document": "crucible6/evidence/PROCEDURES.md section E12/v2",
+      "document_commit": "c6/el5 3ee01ad0b (merged into feat as 0fd18a488; file identical)",
+      "document_sha256": "f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60",
+      "document_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b",
+      "section_sha256": "b544fce76a6bb0ebe5404455d05980e97a64d0453f1d84c58c7332f2010ea587",
+      "rule": "all criteria E12.C1-C6 in that section hold, at full scale, from a clean checkout of the registration commit; E12 becomes PASSED (scoped) only with E12/v1 PASS (held) AND E12/v2 PASS AND an independent review ACCEPT",
+      "run": "cd crucible6 && CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 python -m crucible6.evalx.accept E12 --version E12/v2",
+      "note": "registered after two development pilots (seeds 19,000+ and 19,500+, never evidence) and before any evidence-seed run; a change after results needs a DECISION_LOG entry, a new version and fresh seeds"
+     },
+     "note": "E12 marked PASSED (scoped) by the lead after independent review ACCEPT WITH SCOPE NOTES of the E12/v2 run (c6/r11 c971cd74d; D6-67); criteria unchanged"
     }
    ],
    "evidence": [
@@ -1134,11 +1149,17 @@
      "record": "crucible6/evidence/E12.json (c6/n d76f7407f)",
      "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
      "commit": "b30608a42"
+    },
+    {
+     "record": "crucible6/evidence/E12v2.json (merged 4d565e8d0)",
+     "raw": "GitHub pre-release c6-e12v2-evidence-20261207, c6-e12v2-raw-20261207.tar.zst as .part00/.part01/.part02 (reassembled sha256 856b1ff40058525a820adc55eca403a4a4f198f0b22c8ac89d6110df2b11ee9b, 1,184 entries); raw SHA256SUMS sha256 e6864733acfd9dc33c0a3f1ba49520b73efcf274ad1af202e5acff3b256e88fb",
+     "commit": "f62485b04 (registration commit, clean dedicated worktree)",
+     "procedure": "E12/v2"
     }
    ],
-   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce; E12/v2: crucible6/docs/reviews/M3_E12v2_REVIEW.md (c6/r11 c971cd74d, merged 829d29b07): ACCEPT WITH SCOPE NOTES. C1-C6 recomputed from the raw files with the reviewer's own code; all 1,092 SHA256SUMS lines re-hashed; unit B1 re-executed from a fresh worktree (reference, an interrupted run with 2 unplanned kills, 1 unplanned detection control), 23/23 files byte-identical to the recorded reference; a mutation check shows that each of 8 carry components is needed for equality",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "partial evidence: kernel-recorded world runs resume byte-identically after 27 landed kills (PASSED its v1 procedure); not covered: a negative control showing a broken resume is detected, learner-training resume (R-K-4), power loss; 21/27 kills resumed worlds with no agent alive",
+   "scope_note": "PASSED (scoped): E12/v1 (kernel-recorded world runs, 27 landed kills) AND E12/v2 (M3 PPO training runs with R2 crash resume: 12 runs, 31 landed SIGKILLs, 29 resumes from committed checkpoints u > 0, byte-identical whole files; corrupted checkpoints detected and recovered; identity mismatches refused). Scope: one machine and CPU model, the pinned jax / jaxlib / XLA versions and flags (cross-version, cross-CPU and cross-machine resume not claimed; a CPU-model change is not refused, C6-E12-2 F7); no real power loss (fsync ordering exercised only); M3 no-channel arm on F2 L1i-r at 80-160 updates; evaluation is re-run, not resumed; GPU not covered. The 'mid_update' kills that hit update execution are 4-device data parallel only. For the single-device trainer, death during execution is shown by external kills and by the reviewer's re-execution. B1's planned mid_update (k = 1) hit compilation (C6-E12-1); C1 holds without it. Non-identity refusals are not write-free (C6-E12-2 F2). Engineering acceptance only: no learning evidence.",
    "criteria_by_version": {
     "E12/v1": {
      "procedure": "E12/v1",

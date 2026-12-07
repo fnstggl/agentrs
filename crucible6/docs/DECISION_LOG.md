@@ -1068,3 +1068,38 @@ Other points for the reviewer:
 * B0's ckpt_committed kill landed after the final commit record, so its resume only wrote complete.json.
 * 10 runs set aside abandoned curve rows, and every such row matched the reference.
 Status: E12 stays IN_PROGRESS until an independent review (c6/r11) of this run.
+
+## D6-67 E12 marked PASSED (scoped) after independent review of E12/v2 (2026-12-07)
+Review: c6/r11 c971cd74d (merged 829d29b07), crucible6/docs/reviews/M3_E12v2_REVIEW.md. Verdict: ACCEPT WITH SCOPE
+NOTES, with no BLOCKING finding.
+What the reviewer did:
+* recomputed C1-C6 from the raw files with its own code, and every value matches the record;
+* re-hashed all 1,092 SHA256SUMS lines;
+* checked the release digests and downloaded part02;
+* showed that 29 resumes started from committed checkpoints at u > 0, and that 74 of the 96 kept checkpoints were
+  written by processes that were later killed;
+* re-executed unit B1 from a fresh worktree: the reference, an interrupted run with 2 unplanned kills, and 1
+  unplanned detection control. All are 23/23 files byte-identical to the RECORDED reference. The lead re-checked this
+  with cmp (23/23 for each of the three).
+* ran a mutation check: a wrong restore of any one of 8 carry components breaks equality.
+Findings:
+* F1 (MAJOR, procedure defect) is the B1 deviation recorded in D6-66. kill_spec clamps mid_update's k below the
+  registered k >= 4. It changes no criterion: C1 holds without it. Filed as C6-E12-1, to be fixed before any future
+  E12 version.
+* F2-F4 (MINOR) and F5-F9 (NOTE) are filed as C6-E12-2.
+* Correction of the lead's D6-65 statement "every refusal path raises before any write": only IDENTITY refusals are
+  write-free. The curve-prefix, state-header and carry-leaf refusals come after a timing.jsonl write and after
+  set-aside or truncation (F2). E12.C5's refusal controls (d)-(h) are identity refusals, so they are unaffected.
+Status: E12 is PASSED (scoped). It requires both E12/v1 and E12/v2; the scope note is in ACCEPTANCE_MANIFEST.json:
+* one machine and CPU model, with the pinned jax / jaxlib / XLA versions and flags;
+* no real power loss;
+* M3 no-channel arm on F2 L1i-r;
+* evaluation is re-run, not resumed;
+* no GPU;
+* mid_update kills during execution are shown for data parallel only; single-device execution kills are shown by
+  external kills and by the reviewer's re-execution.
+* Engineering acceptance only; it is never learning evidence.
+The criteria are unchanged since registration (f62485b04).
+The reviewer's re-execution outputs (/workspace/crucible6-runs/e12v2-review, SHA256SUMS sha256 157092df...) are not
+archived. Their compared files are byte-identical to the archived B1 reference, and the scripts and summaries are
+committed under docs/reviews/m3_e12v2_evidence/.
