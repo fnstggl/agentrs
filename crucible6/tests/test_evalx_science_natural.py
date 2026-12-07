@@ -181,3 +181,21 @@ def test_layout_holdout_keeps_visited_counterexamples_in_the_test(world):
     assert fa["layout_holdout"] and fa["significant"]
     with pytest.raises(ValueError, match="layout"):
         Tester(K, {"natural": nat}, mix={"natural": 256}, mode="e9", unseen="layout")
+
+
+def test_trivial_but_refuted_under_its_condition_is_cond_refuted(world):
+    """N19.3: an event almost always true without the condition (b >= 1 - 2^-6) keeps the class TRIVIAL, but a claim
+    that fails under its own condition gets detail COND-REFUTED and a finding."""
+    nat = synth(world, 12, rate_flag=0.005, hot_if=1.0, T=64, n_worlds=6)
+    claim = make_claim([C(0), R(M0), W(L.LT)], [R(HEAT)], 0, 199, 1, 1000)     # "stays cool" where it gets hot
+    r = one(Tester(K, {"natural": nat}, mix={"natural": 256}, mode="natural", seed=13), claim)
+    nv = r["verdict_by_source"]["natural"]
+    assert r["verdict"] == "TRIVIAL" and r["detail"] == "COND-REFUTED", nv
+    assert nv["hit_rate"] < 0.1 and nv["baseline_b"] >= 1 - 2 ** -6
+    assert any(f["finding"] == "cond-refuted" for f in r["findings"])
+    ok = one(Tester(K, {"natural": nat}, mix={"natural": 256}, mode="natural", seed=13),
+             make_claim(TRUE_PRE, [R(HEAT)], 0, 399, 1, 1016))
+    assert ok.get("detail") != "COND-REFUTED"
+
+
+TRUE_PRE = [C(0), C(0), W(L.EQ)]

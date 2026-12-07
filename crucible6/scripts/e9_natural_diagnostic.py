@@ -1,4 +1,7 @@
-"""C6-SCI-2 diagnostic (not evidence): WS-R's natural-case check (docs/reviews/m4_e9_evidence/natural_check_e9.py)
+"""C6-SCI-3 (D6-55, HIGH): the natural verdicts reported here are computed with the tester's pooled natural test, which
+treats clustered, persistent natural cases as independent; they are not evidence.
+
+C6-SCI-2 diagnostic (not evidence): WS-R's natural-case check (docs/reviews/m4_e9_evidence/natural_check_e9.py)
 re-run against the fixed tester. For one world of a registered E9 run, the frozen ledger (claims.json), the
 scientist's trajectory (replayed from its store) and the law (seed_used asserted) are reused; the tester runs in mode
 "natural" on WS-R's natural layouts (9,990,000 + 100 i + j) with the whole-bank natural budget, and reports per source:

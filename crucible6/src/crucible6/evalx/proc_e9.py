@@ -1,32 +1,36 @@
-"""E9/v3 runner (post-result version of E9/v2 after its registered run failed C0 in world 7, D6-41; text in
-docs/status/N.json M8; PROCEDURES.md E9/v2 and E9/v1 for everything unchanged; contract v4 6.6; rulings N4-N6, N13-N15,
-N17).
+"""E9/v4 runner (post-result version of E9/v3, whose verdicts were scoped to the constructed source: D6-45,
+C6-SCI-2, ruling N19; text in docs/status/N.json M10; PROCEDURES.md E9/v3, E9/v2 and E9/v1 for everything unchanged;
+contract v4 6.6, N4-N6, N13-N15, N17, N19).
 
-Per scientist world (seed walk 8,700,000 + i; pilots 9,975,000 + i):
-1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 4 relayout worlds,
-   ``trackd.design_e9`` (factor 1, horizons 1/2/4/8), and the scientist's strip material and site
-   (``inscribe.choose_site``: source clearance and the designer's forward safety run). The used-world rule (every
-   label except possibly f; after the W-th used world only worlds that carry f) is applied in seed order;
-2. scientist (Track D, in-world, closed loop): ``science.inscribe`` builds one bonded strip and dictates + INSCRIBEs
-   the claims in label order, verifying every record and the strip before each checkpoint (re-dictating on failure,
-   clearing a walkway cell that matter made solid); the trace (actions, utterances), setup state and plan are its
-   store;
-3. evaluator: replays the trace from the setup state (state hashes must equal), decodes the strip at each claim's
-   checkpoint with WS-F's helper (``inscribe.STRIP_HELPER``; pilots without it use N's reference reader, labelled),
-   adds each decoded claim to a ClaimLedger (author "scientist", the checkpoint tick) and freezes it to claims.json;
-4. tester: 4 tester relayout worlds (natural; constructed forks), Tester(mix natural 128 + constructed 384, N = 512,
-   keep_hashes), author hashes = the scientist's trajectory up to each claim tick; the tester runs inside
-   ``science.audit.FileAudit`` (WS-O sign-off O-SIGNOFF-E9C5a/1); the report goes to science.json;
-5. re-run: a fresh process rebuilds everything from the store (claims.json, trace, seeds) and re-runs the tester.
-Criteria E9.C0-C8 exactly as registered (unchanged from E9/v2). Evidence records come only from full-scale, non-pilot
-runs (accept.py refuses unless PROCEDURES.md defines `E9/v3`). ``E9_PILOT_PLAN=full`` runs the full-scale plan on the
-pilot seeds (the development pilot of the E9/v3 text).
+Per scientist world (seed walk 8,200,000 + i, i < 512; pilots 9,600,000 + i):
+1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 24 relayout
+   worlds of 512 ticks, ``trackd.design_e9_natural`` (claims calibrated on NATURAL cases only, exhaustive per-layout
+   search; each statistical label scripted only if the layout-level predictive check gives its expected natural
+   verdict a probability >= P_LABEL; b_false the wrong-condition claim; i_trivial from natural quantiles) and the
+   scientist's strip material and site (``inscribe.choose_site``). The used-world rule (every label except possibly
+   f; after the W-th used world only worlds that carry f) is applied in seed order;
+2. scientist (Track D, in-world, closed loop): as E9/v3;
+3. evaluator: replay, decode with WS-F's helper, frozen ledger (as E9/v3);
+4. tester: mode natural (ruling N19, C6-SCI-2): the headline verdict is the natural source's, on 12 sealed tester
+   layouts of 512 ticks searched whole-bank, n_min_natural 64; constructed sources in two declared regimes
+   (uniform = the contract sampler, sparse) are verdicts reported per regime; source disagreements, filter
+   sensitivity and COND-REFUTED are findings (reported, non-gating); 6.3's unseen filter over the whole scientist
+   trajectory (E9/v3 change 3) with its audit; FileAudit (O-SIGNOFF-E9C5a/1);
+5. re-run: a fresh process rebuilds everything from the store and re-runs the tester.
+C6-SCI-3 (D6-55, HIGH): the natural headline here uses the tester's pooled natural test, which is invalid for
+clustered, persistent natural cases; E9/v4 was not registered (D6-55) and no run of this module counts as evidence of
+natural validity. Criteria E9.C0-C8 as registered, with C1 / C2 on the natural headline; the per-source section is
+reported. Evidence
+records come only from full-scale, non-pilot runs (accept.py refuses unless PROCEDURES.md defines `E9/v4`).
+``E9_PILOT_PLAN=full`` runs the full-scale plan on the pilot seeds.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -41,27 +45,33 @@ from .common import Context, criterion
 from .science import ClaimLedger, Tester, Thresholds, WorldBank, remove_agents
 from .science import inscribe as I
 from .science.claim import symbols_to_words, words_to_symbols
-from .science.sources import field_hashes, relayout
+from .science.sources import SAMPLERS, field_hashes, relayout
 from .science.audit import FileAudit
 from .science.tester import verdicts_digest
-from .science.trackd import EXPECTED, design_e9
+from .science.trackd import EXPECTED, design_e9_natural
 
-VERSION = "E9/v3"
+VERSION = "E9/v4"
 LABELS = tuple(EXPECTED)
 STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching used worlds (f: over m_f worlds)
 F_MAX_MISS = 1
 DETERMINISTIC = ("c_tautology", "d_unsatisfiable", "e_invariant", "g_malformed_crc", "g_malformed_type",
                  "h_duplicate")
-BASES = {"full": 8_700_000, "pilot": 9_975_000, "quick": 9_976_000}      # E9/v2 used 8,600,000 (D6-41)
-OFF = {"designer_layout": 10_000, "tester_layout": 20_000, "designer_seed": 30_000, "tester_seed": 40_000}
+BASES = {"full": 8_200_000, "pilot": 9_600_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45);
+# pilot 9,600,000: outside the DEV-LPC tuning set (9,979,000 + i) and E9/v4's earlier development pilots (9,979,000
+# at b60e3c361, 9,900,000 at 636bede05, 9,800,000 at ed97b021b, 9,700,000 at 0ddd85fec)
+OFF = {"designer_layout": 10_000, "tester_layout": 30_000, "designer_seed": 50_000, "tester_seed": 60_000}
+MIX_V4 = {"natural": 256, "constructed": 128, "constructed:sparse": 128}
 PLANS = {
-    "full": {"W": 16, "m_f": 8, "walk": 128, "T": 128, "mix": {"natural": 128, "constructed": 384}, "N": 512,
-             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 4},
-    "pilot": {"W": 2, "m_f": 1, "walk": 16, "T": 128, "mix": {"natural": 128, "constructed": 384}, "N": 512,
-              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 4},
-    "quick": {"W": 1, "m_f": 0, "walk": 6, "T": 32, "mix": {"natural": 64, "constructed": 192}, "N": 256,
-              "factor": 1, "horizons": (1,), "n_layouts": 1},
+    "full": {"W": 16, "m_f": 8, "walk": 512, "T": 128, "T_natural": 512, "mix": MIX_V4, "N": 512,
+             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12, "n_layouts_designer": 24},
+    "pilot": {"W": 2, "m_f": 1, "walk": 32, "T": 128, "T_natural": 512, "mix": MIX_V4, "N": 512,
+              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12, "n_layouts_designer": 24},
+    "quick": {"W": 1, "m_f": 0, "walk": 8, "T": 64, "T_natural": 256, "mix": {"natural": 128, "constructed": 64,
+                                                                               "constructed:sparse": 64},
+              "N": 256, "factor": 1, "horizons": (1, 2), "n_layouts": 12, "n_layouts_designer": 12},
 }
+REGIMES = {"sparse": SAMPLERS["sparse"]}          # declared constructed regime besides the contract's "uniform"
+UNSEEN_MODE = "hash"                              # E9's Track D scientist: 6.3's filter (whole trajectory) + audit
 
 
 # ---------------------------------------------------------------------------------------------- prerequisites
@@ -85,6 +95,9 @@ def check_prerequisites(pilot: bool) -> str | None:
         return f"WS-F's claim-strip helper {I.STRIP_HELPER} is not on this tree (E9 prerequisite 2)"
     if os.environ.get("E9_O_SIGNOFF", O_SIGNOFF) != O_SIGNOFF or not _o_signoff_recorded():
         return f"WS-O's sign-off {O_SIGNOFF} for E9.C5(a) is not recorded in docs/status/O.json (E9 prerequisite 3)"
+    if read_salt() is None:
+        return f"no sealed salt in {sealed_dir()} (E9/v4: the registered run's seeds derive from it; mint with " \
+               f"python -m crucible6.evalx.proc_e9 --mint)"
     return None
 
 
@@ -98,27 +111,89 @@ def prerequisites_status() -> dict:
             "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384)"}
 
 
+# ---------------------------------------------------------------------------------------------- sealed seeds
+# The registered (full, non-pilot) run derives every seed from a salt minted by the evaluator role (the lead) in an
+# evaluator-private directory, as L1-A2 does (evalx.l1a2_sealed); development runs use the public BASES. Derived
+# seeds lie in [2^30, 2^31), disjoint by construction from every development seed (all below 2 x 10^7: DEV-LPC
+# 9,979,000 + i, pilots 9,600,000-9,979,000 with their layout and tester offsets).
+SEALED_DIR = "/root/.crucible6_sealed/e9v4"
+SEALED_TAG = "crucible6/E9/v4/sealed"
+DEV_SEED_MAX = 20_000_000
+
+
+def derive_seed(salt: str, kind: str, i: int, j: int = 0) -> int:
+    """seed = sha256("crucible6/E9/v4/sealed/<salt>/<kind>/<i>/<j>")[:4] little-endian, mapped into [2^30, 2^31)."""
+    h = hashlib.sha256(f"{SEALED_TAG}/{salt}/{kind}/{i}/{j}".encode()).digest()
+    return (int.from_bytes(h[:4], "little") & 0x3FFFFFFF) | 0x40000000
+
+
+def sealed_dir() -> Path:
+    return Path(os.environ.get("E9_SEALED_DIR", SEALED_DIR))
+
+
+def read_salt(d: Path | None = None) -> str | None:
+    f = (d or sealed_dir()) / "salt"
+    try:
+        return f.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def seed_commitment(salt: str, plan: dict) -> str:
+    """sha256 of the JSON list of every derived seed of the walk (world, designer and tester layouts, designer and
+    tester seeds, in walk order): published before the run, checkable after the salt is revealed."""
+    seeds = []
+    for i in range(plan["walk"]):
+        sd = _seeds("full", i, plan, salt)
+        seeds += [sd["world"], *sd["designer_layouts"], *sd["tester_layouts"], sd["designer_seed"], sd["tester_seed"]]
+    return hashlib.sha256(json.dumps(seeds).encode()).hexdigest()
+
+
+def mint(d: Path | None = None) -> str:
+    """Evaluator role: create the sealed directory (0700) and a fresh salt (0600, never overwritten); returns the
+    commitment of the full plan's seeds (the only thing to publish)."""
+    d = d or sealed_dir()
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(d, 0o700)
+    fd = os.open(d / "salt", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, secrets.token_hex(32).encode())
+    finally:
+        os.close(fd)
+    return seed_commitment(read_salt(d), PLANS["full"])
+
+
 # ---------------------------------------------------------------------------------------------- phase 1: designer
-def _seeds(scale: str, i: int, plan: dict) -> dict:
+def _seeds(scale: str, i: int, plan: dict, salt: str | None = None) -> dict:
+    n, nd = plan["n_layouts"], plan["n_layouts_designer"]
+    if salt is not None:
+        out = {"world": derive_seed(salt, "world", i),
+               "designer_layouts": [derive_seed(salt, "designer_layout", i, j) for j in range(nd)],
+               "tester_layouts": [derive_seed(salt, "tester_layout", i, j) for j in range(n)],
+               "designer_seed": derive_seed(salt, "designer_seed", i),
+               "tester_seed": derive_seed(salt, "tester_seed", i)}
+        assert min(out["world"], *out["designer_layouts"], *out["tester_layouts"]) > DEV_SEED_MAX
+        return out
     b = BASES[scale]
-    n = plan["n_layouts"]
-    return {"world": b + i, "designer_layouts": [b + OFF["designer_layout"] + n * i + j for j in range(n)],
+    return {"world": b + i, "designer_layouts": [b + OFF["designer_layout"] + nd * i + j for j in range(nd)],
             "tester_layouts": [b + OFF["tester_layout"] + n * i + j for j in range(n)],
             "designer_seed": b + OFF["designer_seed"] + i, "tester_seed": b + OFF["tester_seed"] + i}
 
 
 def design_unit(args) -> dict:
-    scale, i, plan = args
+    scale, i, plan = args[:3]
+    salt = args[3] if len(args) > 3 else None
     t0 = time.time()
     cfg = I.e9_config()
-    sd = _seeds(scale, i, plan)
+    sd = _seeds(scale, i, plan, salt)
     try:
         params, s0, rep, used = gen.generate_admitted(cfg, sd["world"])
         stand_in = WorldBank([(cfg, params, remove_agents(s0))], T=plan["T"], name="stand-in").run()
         hashes = field_hashes(cfg, stand_in.fields[0])
-        DB = WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["designer_layouts"]], T=plan["T"]).run()
-        d = design_e9(cfg, params, DB, plan["mix"], hashes, seed=sd["designer_seed"], factor=plan["factor"],
-                      horizons=plan["horizons"])
+        DB = WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["designer_layouts"]],
+                       T=plan["T_natural"]).run()
+        d = design_e9_natural(cfg, params, DB, plan["mix"]["natural"], hashes, seed=sd["designer_seed"],
+                              horizons=plan["horizons"], n_layouts=plan["n_layouts"])
         mat = I.strip_material(cfg, params)
         n_cells = max(1, math.ceil(max(len(w) * 8 for w in d["claims"].values()) / cfg.m4.record_len))
         horizon = int(1.5 * I.expected_ticks(n_cells, len(d["claims"]), mat[1] if mat else 3, cfg.m4.record_len,
@@ -169,7 +244,15 @@ def _site(d) -> I.Site:
 
 
 def _tester_bank(cfg, params, sd, plan) -> WorldBank:
-    return WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["tester_layouts"]], T=plan["T"]).run()
+    """The tester's sealed natural layouts of the scientist world's law (also the constructed forks' base)."""
+    return WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["tester_layouts"]],
+                     T=plan.get("T_natural", plan["T"])).run()
+
+
+def _tester(K, NB, plan, sd, learner_roots=(), keep_hashes=True) -> Tester:
+    return Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="natural",
+                  thresholds=Thresholds(N=plan["N"]), seed=sd["tester_seed"], learner_roots=learner_roots,
+                  keep_hashes=keep_hashes, samplers=REGIMES, unseen=UNSEEN_MODE)
 
 
 def _author_hashes(trajectory: list, ticks: list) -> dict:
@@ -230,11 +313,9 @@ def test_unit(args) -> dict:
         _seq(seq, "ledger frozen")
         ticks = [e["tick"] for e in led.entries]
         ah = _author_hashes(res["trajectory"], ticks)
-        th = Thresholds(N=plan["N"])
         NB = _tester_bank(cfg, params, sd, plan)
         final_hash_before = I.state_hash(res["final"])
-        tester = Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="e9", thresholds=th,
-                        seed=sd["tester_seed"], learner_roots=[store], keep_hashes=True)
+        tester = _tester(K, NB, plan, sd, learner_roots=[store])
         _seq(seq, "tester start")
         with FileAudit() as audit:
             rep = tester.test(led, lambda a, t: ah[t], results_path=wdir / "science.json")
@@ -257,6 +338,9 @@ def test_unit(args) -> dict:
         for lab, r in zip(labels, rep["claims"]):
             ps = r.get("per_source", {})
             rows[lab] = {"verdict": r["verdict"], "detail": r.get("detail"), "reason": r.get("reason"),
+                         "by_source": {s: {k: v.get(k) for k in ("verdict", "detail", "n", "hit_rate", "baseline_b")}
+                                       for s, v in r.get("verdict_by_source", {}).items()},
+                         "findings": r.get("findings", []),
                          "duplicate_of": r.get("duplicate_of"), "idx": r["idx"],
                          "n": {s: v["n"] for s, v in ps.items()},
                          "collisions": {s: v["collisions"] for s, v in ps.items()},
@@ -313,9 +397,7 @@ def rerun(wdir) -> int:
     m2 = led.freeze()
     ah = _author_hashes(traj, [e["tick"] for e in led.entries])
     NB = _tester_bank(cfg, params, sd, plan)
-    rep = Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="e9",
-                 thresholds=Thresholds(N=plan["N"]), seed=sd["tester_seed"], keep_hashes=True).test(
-        led, lambda a, t: ah[t])
+    rep = _tester(K, NB, plan, sd).test(led, lambda a, t: ah[t])
     (wdir / "science.rerun.json").write_text(json.dumps({"digest": verdicts_digest(rep),
                                                          "ledger_sha256": m2["ledger_sha256"],
                                                          "scores": [c.get("score") for c in rep["claims"]]},
@@ -389,18 +471,61 @@ def evaluate(units: list, designs: list, used: list, stop: bool, plan: dict) -> 
     return crit
 
 
+def per_source_section(units: list) -> dict:
+    """Reported, non-gating (N19.4): per label, the verdict of every source (natural headline, constructed regimes)
+    and the findings (source-disagreement, filter-sensitivity, cond-refuted), counted over the used worlds."""
+    out: dict = {}
+    for u in units:
+        if "error" in u:
+            continue
+        for lab, r in u["rows"].items():
+            row = out.setdefault(lab, {"by_source": {}, "findings": {}, "worlds": []})
+            for src, v in (r.get("by_source") or {}).items():
+                cls = v["verdict"] + (f"/{v['detail']}" if v.get("detail") else "")
+                row["by_source"].setdefault(src, {}).setdefault(cls, 0)
+                row["by_source"][src][cls] += 1
+            for f in r.get("findings") or []:
+                row["findings"][f["finding"]] = row["findings"].get(f["finding"], 0) + 1
+            row["worlds"].append(u["i"])
+    return out
+
+
+def admission(designs: list, used: list) -> dict:
+    """The designer's admission rate (scope of the natural headline): walked worlds whose every label except possibly
+    f_overconfident is scriptable (the used-world rule's admission), and those with every label."""
+    ok = [d["i"] for d in designs if not [m for m in d["missing"] if m != "f_overconfident"]]
+    full = [d["i"] for d in designs if not d["missing"]]
+    n = max(1, len(designs))
+    return {"walked": len(designs), "admitted": len(ok), "admitted_with_f": len(full), "rate": len(ok) / n,
+            "rate_with_f": len(full) / n, "used": len(used),
+            "scope": "natural-headline verdicts hold for the admitted subpopulation of worlds only"}
+
+
+def designer_constants() -> dict:
+    """The LPC thresholds and margins frozen at registration (E9/v4 condition 4)."""
+    from .science import trackd as TD
+    return {"P_LABEL": dict(TD.P_LABEL), "N_FLOOR": TD.N_FLOOR, "F_STABLE": TD.F_STABLE, "I_PRESENCE": TD.I_PRESENCE,
+            "I_MISS_MULT": TD.I_MISS_MULT, "LPC_R": TD.LPC_R,
+            "LPC_INFL": TD.LPC_INFL, "B_NAT_MAX": TD.B_NAT_MAX, "Q_TRUE_NAT": TD.Q_TRUE_NAT,
+            "Q_OVER_NAT": list(TD.Q_OVER_NAT), "I_PRE_Q": TD.I_PRE_Q, "I_COND_MISS": TD.I_COND_MISS,
+            "I_TAIL_MAX": TD.I_TAIL_MAX, "P_TRUE_MAX": TD.P_TRUE_MAX, "P_OVER": TD.P_OVER}
+
+
 # ---------------------------------------------------------------------------------------------- entry
 def run(ctx: Context) -> dict:
     scale = ctx.scale
     plan = PLANS["full"] if scale == "pilot" and os.environ.get("E9_PILOT_PLAN") == "full" else PLANS[scale]
     ctx.log(f"E9 {VERSION} scale {scale}: plan {plan}; prerequisites {prerequisites_status()}")
     mp = get_context("fork")
+    salt = read_salt() if scale == "full" and not ctx.pilot else None
+    if scale == "full" and not ctx.pilot and salt is None:
+        raise RuntimeError(f"E9/v4: no sealed salt in {sealed_dir()}")
     designs, used, stop = [], [], False
     with ProcessPoolExecutor(max_workers=max(1, ctx.procs), mp_context=mp) as ex:
         i = 0
         while i < plan["walk"] and not stop:
             batch = list(range(i, min(plan["walk"], i + max(1, ctx.procs))))
-            designs += list(ex.map(design_unit, [(scale, j, plan) for j in batch]))
+            designs += list(ex.map(design_unit, [(scale, j, plan, salt) for j in batch]))
             i = batch[-1] + 1
             used, stop = choose_worlds(designs, plan["W"], plan["m_f"])
             ctx.log(f"  designer walk to i = {i - 1}: used {used} stop {stop}")
@@ -412,13 +537,19 @@ def run(ctx: Context) -> dict:
                                                                      for k, v in u["rows"].items())))
     crit = evaluate(units, designs, used, stop, plan)
     return {"criteria": crit,
-            "metrics": {"W": len(used), "walk_seeds": len(designs),
+            "metrics": {"W": len(used), "walk_seeds": len(designs), "admission": admission(designs, used),
+                        "per_source_section": per_source_section(units),   # reported, non-gating (ruling N19.4)
                         "skipped": {d["i"]: d["missing"] for d in designs if d["i"] not in used},
                         "seconds_design": [d["seconds"] for d in designs],
                         "seconds_test": [u.get("seconds") for u in units]},
             "plan": {k: (list(v) if isinstance(v, tuple) else v) for k, v in plan.items()},
             "config": {"world": "inscribe.e9_config()", "mix": plan["mix"], "N": plan["N"]},
-            "seeds": {"base": BASES[scale], "offsets": OFF},
+            "seeds": ({"sealed": True, "dir": str(sealed_dir()), "commitment": seed_commitment(salt, plan),
+                       "derivation": f"sha256('{SEALED_TAG}/<salt>/<kind>/<i>/<j>')[:4] LE -> [2^30, 2^31)",
+                       "disjoint_from_development": f"all derived seeds > {DEV_SEED_MAX}"}
+                      if salt is not None else {"sealed": False, "base": BASES[scale], "offsets": OFF}),
+            "designer_constants": designer_constants(),
+            "natural_test_status": "C6-SCI-3 (D6-55): natural headline computed with the invalid pooled natural test",
             "prerequisites": prerequisites_status(),
             "failures": [u for u in units if "error" in u]}
 
@@ -426,5 +557,14 @@ def run(ctx: Context) -> dict:
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--rerun":
         sys.exit(rerun(sys.argv[2]))
-    print("usage: python -m crucible6.evalx.proc_e9 --rerun <world dir>  (runs go through crucible6.evalx.accept)")
+    if len(sys.argv) in (2, 3) and sys.argv[1] in ("--mint", "--commitment"):
+        d = Path(sys.argv[2]) if len(sys.argv) == 3 else None
+        if sys.argv[1] == "--mint":
+            print(mint(d))
+        else:
+            salt = read_salt(d)
+            print(seed_commitment(salt, PLANS["full"]) if salt else "no salt")
+        sys.exit(0)
+    print("usage: python -m crucible6.evalx.proc_e9 --rerun <world dir> | --mint [dir] | --commitment [dir]  (runs go "
+          "through crucible6.evalx.accept)")
     sys.exit(2)
