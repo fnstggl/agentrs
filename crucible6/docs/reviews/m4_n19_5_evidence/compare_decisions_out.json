@@ -1,0 +1,1113 @@
+{
+ "seed": 5191905,
+ "random_inputs": 19668,
+ "decisive_in_impl": 6857,
+ "by_status": {
+  "INCONCLUSIVE/EPISODES": 4479,
+  "INCONCLUSIVE/LAYOUTS": 6678,
+  "OK": 6857,
+  "INCONCLUSIVE/HETEROGENEITY": 1654
+ },
+ "mismatches_vs_sim_reading_0975": 0,
+ "examples": [],
+ "informative_differs_if_contract_text_one_sided_95": 169,
+ "examples95": [
+  {
+   "i": 278,
+   "e": [
+    2,
+    0,
+    2,
+    2,
+    1,
+    0,
+    0,
+    1,
+    0,
+    2,
+    6,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "k": [
+    1,
+    0,
+    0,
+    2,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "p": 0.9921875,
+   "b": 0.9990234375,
+   "impl_lo": -0.019822687828185748,
+   "lo95": 0.2420156133547794
+  },
+  {
+   "i": 341,
+   "e": [
+    2,
+    1,
+    0,
+    1,
+    2,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    5,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "k": [
+    2,
+    1,
+    0,
+    1,
+    2,
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    5,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "p": 0.98,
+   "b": 0.5,
+   "impl_lo": -0.03574295548735362,
+   "lo95": 0.10551411627522089
+  },
+  {
+   "i": 585,
+   "e": [
+    3,
+    2,
+    1,
+    6,
+    2,
+    2
+   ],
+   "k": [
+    2,
+    0,
+    1,
+    1,
+    1,
+    2
+   ],
+   "p": 0.06640625,
+   "b": 0.0009765625,
+   "impl_lo": -0.5377713215898887,
+   "lo95": 0.23787560588441314
+  },
+  {
+   "i": 598,
+   "e": [
+    2,
+    1,
+    9,
+    2,
+    1,
+    6,
+    7,
+    2,
+    3,
+    1,
+    3,
+    4
+   ],
+   "k": [
+    1,
+    1,
+    9,
+    2,
+    1,
+    5,
+    6,
+    2,
+    3,
+    1,
+    2,
+    2
+   ],
+   "p": 0.9,
+   "b": 0.5,
+   "impl_lo": -0.0577189644454183,
+   "lo95": 0.03060134120057212
+  },
+  {
+   "i": 604,
+   "e": [
+    1,
+    4,
+    4,
+    2,
+    7,
+    3
+   ],
+   "k": [
+    1,
+    3,
+    2,
+    1,
+    6,
+    2
+   ],
+   "p": 0.7,
+   "b": 0.9990234375,
+   "impl_lo": -0.5037769640461331,
+   "lo95": 0.09659611731644979
+  }
+ ],
+ "edge_cases": [
+  {
+   "case": "zero-variance layouts (each layout all-hit or all-miss)",
+   "e": [
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
+   ],
+   "k": [
+    30,
+    0,
+    30,
+    0,
+    30,
+    0,
+    30,
+    0
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "HETEROGENEITY",
+    "g_eff": 8.0,
+    "tau_hat": 4.1570037839844005,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "HETEROGENEITY",
+    "g_eff": 8.0,
+    "tau_hat": 4.1570037839844005,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "zero-variance layouts (identical rates)",
+   "e": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+   ],
+   "k": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 10.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": false,
+    "se": 0.035355339059327376,
+    "z": 0.0,
+    "critical": 4.296805662729918,
+    "skill_p": 1.133064479579943e-05
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 10.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": false,
+    "se": 0.035355339059327376,
+    "z": 0.0,
+    "crit": 4.296805662729918
+   },
+   "diff": []
+  },
+  {
+   "case": "all-0 rates",
+   "e": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "k": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p": 0.05,
+   "b": 0.01,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": false,
+    "hits_below_p": true,
+    "se": 0.014863722029092832,
+    "z": 3.363894985531536,
+    "critical": 7.252562699829996,
+    "skill_p": 1.0
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": false,
+    "below": true,
+    "se": 0.014863722029092832,
+    "z": 3.363894985531536,
+    "crit": 7.252562699829996
+   },
+   "diff": []
+  },
+  {
+   "case": "all-0 rates, p tiny",
+   "e": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "k": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p": 0.0009765625,
+   "b": 0.01,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": true,
+    "se": 0.0021301914158816304,
+    "z": 0.458438848602639,
+    "critical": 7.252562699829996,
+    "skill_p": 4.349939328986963e-19
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": true,
+    "se": 0.0021301914158816304,
+    "z": 0.458438848602639,
+    "crit": 7.252562699829996
+   },
+   "diff": []
+  },
+  {
+   "case": "all-1 rates",
+   "e": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "k": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "p": 0.95,
+   "b": 0.5,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": false,
+    "se": 0.014863722029092839,
+    "z": 3.363894985531537,
+    "critical": 7.252562699829996,
+    "skill_p": 5.216844028114127e-26
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": false,
+    "se": 0.014863722029092839,
+    "z": 3.363894985531537,
+    "crit": 7.252562699829996
+   },
+   "diff": []
+  },
+  {
+   "case": "all-1 rates, p max",
+   "e": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "k": [
+    25,
+    40,
+    60,
+    10,
+    30,
+    50
+   ],
+   "p": 0.9990234375,
+   "b": 0.5,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": false,
+    "se": 0.0021301914158816304,
+    "z": 0.458438848602639,
+    "critical": 7.252562699829996,
+    "skill_p": 1.1450037914386861e-24
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.957104557640751,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": false,
+    "se": 0.0021301914158816304,
+    "z": 0.458438848602639,
+    "crit": 7.252562699829996
+   },
+   "diff": []
+  },
+  {
+   "case": "all-0 rates, widely imbalanced",
+   "e": [
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000,
+    3000,
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000,
+    3000
+   ],
+   "k": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p": 0.01,
+   "b": 0.2,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "HETEROGENEITY",
+    "g_eff": 3.9085697280341005,
+    "tau_hat": 1.8274236608059502,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "HETEROGENEITY",
+    "g_eff": 3.9085697280341005,
+    "tau_hat": 1.8274236608059506,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "single dominant layout",
+   "e": [
+    500,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "k": [
+    250,
+    2,
+    3,
+    2,
+    3,
+    2
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 1.1019490254872564,
+    "tau_hat": null,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 1.1019490254872564,
+    "tau_hat": null,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "single layout",
+   "e": [
+    100
+   ],
+   "k": [
+    50
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 1.0,
+    "tau_hat": null,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 1.0,
+    "tau_hat": null,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "G_eff exactly 3",
+   "e": [
+    6,
+    6,
+    6
+   ],
+   "k": [
+    3,
+    3,
+    3
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 3.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": false,
+    "hits_below_p": false,
+    "se": 0.11785113019775792,
+    "z": 0.0,
+    "critical": 22.327124770119866,
+    "skill_p": 0.06955245838216569
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 3.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": false,
+    "below": false,
+    "se": 0.11785113019775792,
+    "z": 0.0,
+    "crit": 22.327124770119866
+   },
+   "diff": []
+  },
+  {
+   "case": "G_eff exactly 3, rejecting",
+   "e": [
+    6,
+    6,
+    6
+   ],
+   "k": [
+    0,
+    0,
+    0
+   ],
+   "p": 0.9,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 3.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": false,
+    "hits_below_p": true,
+    "se": 0.07071067811865475,
+    "z": 12.727922061357855,
+    "critical": 22.327124770119866,
+    "skill_p": 0.9999999999998551
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 3.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": false,
+    "below": true,
+    "se": 0.07071067811865475,
+    "z": 12.727922061357855,
+    "crit": 22.327124770119866
+   },
+   "diff": []
+  },
+  {
+   "case": "G_eff just below 3",
+   "e": [
+    7,
+    6,
+    6
+   ],
+   "k": [
+    3,
+    3,
+    3
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 2.9834710743801653,
+    "tau_hat": null,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "LAYOUTS",
+    "g_eff": 2.9834710743801653,
+    "tau_hat": null,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "exactly 16 episodes",
+   "e": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "k": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": false,
+    "hits_below_p": false,
+    "se": 0.125,
+    "z": 0.0,
+    "critical": 10.214531852407383,
+    "skill_p": 0.054660091700020286
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": false,
+    "below": false,
+    "se": 0.125,
+    "z": 0.0,
+    "crit": 10.214531852407383
+   },
+   "diff": []
+  },
+  {
+   "case": "exactly 16 episodes, rejecting",
+   "e": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "k": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "p": 0.9,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": true,
+    "informative": false,
+    "hits_below_p": true,
+    "se": 0.075,
+    "z": 12.0,
+    "critical": 10.214531852407383,
+    "skill_p": 1.0
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 4.0,
+    "tau_hat": 0.0,
+    "reject": true,
+    "informative": false,
+    "below": true,
+    "se": 0.075,
+    "z": 12.0,
+    "crit": 10.214531852407383
+   },
+   "diff": []
+  },
+  {
+   "case": "15 episodes",
+   "e": [
+    4,
+    4,
+    4,
+    3
+   ],
+   "k": [
+    2,
+    2,
+    2,
+    1
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "INCONCLUSIVE",
+    "reason": "EPISODES",
+    "g_eff": 3.9473684210526314,
+    "tau_hat": null,
+    "calibration_rejects": null,
+    "informative": null,
+    "hits_below_p": null,
+    "se": null,
+    "z": null,
+    "critical": null,
+    "skill_p": null
+   },
+   "indep": {
+    "status": "INCONCLUSIVE",
+    "reason": "EPISODES",
+    "g_eff": 3.9473684210526314,
+    "tau_hat": null,
+    "reject": null,
+    "informative": null,
+    "below": null,
+    "se": null,
+    "z": null,
+    "crit": null
+   },
+   "diff": []
+  },
+  {
+   "case": "layouts without episodes",
+   "e": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    0,
+    0,
+    0
+   ],
+   "k": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    0,
+    0,
+    0
+   ],
+   "p": 0.5,
+   "b": 0.01,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 12.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": false,
+    "se": 0.02282177322938192,
+    "z": 0.0,
+    "critical": 4.024701037630738,
+    "skill_p": 4.332749450571059e-09
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 12.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": false,
+    "se": 0.02282177322938192,
+    "z": 0.0,
+    "crit": 4.024701037630738
+   },
+   "diff": []
+  },
+  {
+   "case": "p equals b",
+   "e": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "k": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+   ],
+   "p": 0.5,
+   "b": 0.5,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 12.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": false,
+    "hits_below_p": false,
+    "se": 0.02282177322938192,
+    "z": 0.0,
+    "critical": 4.024701037630738,
+    "skill_p": 0.0
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 12.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": false,
+    "below": false,
+    "se": 0.02282177322938192,
+    "z": 0.0,
+    "crit": 4.024701037630738
+   },
+   "diff": []
+  },
+  {
+   "case": "huge E",
+   "e": [
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "k": [
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000
+   ],
+   "p": 0.5,
+   "b": 0.05,
+   "impl": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 24.0,
+    "tau_hat": 0.0,
+    "calibration_rejects": false,
+    "informative": true,
+    "hits_below_p": false,
+    "se": 0.0010206207261596577,
+    "z": 0.0,
+    "critical": 3.484964374939813,
+    "skill_p": 2.6393537335190583e-42
+   },
+   "indep": {
+    "status": "OK",
+    "reason": null,
+    "g_eff": 24.0,
+    "tau_hat": 0.0,
+    "reject": false,
+    "informative": true,
+    "below": false,
+    "se": 0.0010206207261596577,
+    "z": 0.0,
+    "crit": 3.484964374939813
+   },
+   "diff": []
+  },
+  {
+   "case": "tau_hat exactly at the threshold (threshold := tau_hat)",
+   "tau_hat": 0.0,
+   "impl_status": "OK",
+   "indep_status": "OK",
+   "diff": [],
+   "threshold_one_ulp_below": {
+    "impl": "OK/None",
+    "indep": "OK/None"
+   }
+  }
+ ],
+ "edge_mismatches": 0
+}

@@ -1,0 +1,133 @@
+{
+ "TAU_MAX 0.35 -> 0.7": {
+  "killed": false,
+  "summary": "93 passed, 1 skipped in 30.09s",
+  "failed": []
+ },
+ "no heterogeneity rule": {
+  "killed": true,
+  "summary": "1 failed, 53 passed in 6.68s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_inconclusive_rules - AssertionError:..."
+  ]
+ },
+ "ALPHA 0.002 -> 0.01": {
+  "killed": true,
+  "summary": "2 failed, 39 passed in 6.69s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell0]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell4]"
+  ]
+ },
+ "E_MIN 16 -> 8": {
+  "killed": true,
+  "summary": "2 failed, 40 passed in 6.75s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell3]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_inconclusive_rules - AssertionError:..."
+  ]
+ },
+ "G_MIN 3 -> 2": {
+  "killed": true,
+  "summary": "2 failed, 40 passed in 6.78s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell6]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell5]"
+  ]
+ },
+ "skill one-sided 97.5% -> 95%": {
+  "killed": true,
+  "summary": "2 failed, 39 passed in 6.98s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell0]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell4]"
+  ]
+ },
+ "no CR2 adjustment": {
+  "killed": true,
+  "summary": "2 failed, 42 passed in 6.76s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell2]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell5]"
+  ]
+ },
+ "no binomial SE floor": {
+  "killed": true,
+  "summary": "5 failed, 33 passed in 4.57s",
+  "failed": [
+   "FAILED tests/test_evalx_science.py::test_invariant_and_trivial - ZeroDivision...",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell0]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell4]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_inconclusive_rules - ZeroDivisionErr...",
+   "FAILED tests/test_evalx_science.py::test_supported_overconfident_refuted - Ze..."
+  ]
+ },
+ "df G_eff - 1 -> G_eff": {
+  "killed": true,
+  "summary": "2 failed, 48 passed in 6.67s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell5]",
+   "FAILED tests/test_evalx_t5c.py::test_t5c_reproduces_the_simulated_decisions[cell2]"
+  ]
+ },
+ "every valid case is an episode": {
+  "killed": true,
+  "summary": "1 failed, 50 passed in 6.75s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_episodes_count_runs_once_and_match_the_case_search"
+  ]
+ },
+ "episode outcome = last case": {
+  "killed": true,
+  "summary": "1 failed, 48 passed in 6.80s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_episodes_count_runs_once_and_match_the_case_search"
+  ]
+ },
+ "hash filter ignored in episodes": {
+  "killed": true,
+  "summary": "1 failed, 57 passed in 29.06s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_episodes_count_runs_once_and_match_the_case_search"
+  ]
+ },
+ "agent exclusion ignored in episodes": {
+  "killed": false,
+  "summary": "93 passed, 1 skipped in 29.01s",
+  "failed": []
+ },
+ "INCONCLUSIVE scored SUPPORTED (tester)": {
+  "killed": true,
+  "summary": "2 failed, 59 passed in 29.18s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_tester_natural_verdicts_use_t5c_and_report_it",
+   "FAILED tests/test_evalx_science.py::test_agent_exclusion_radius - KeyError: '..."
+  ]
+ },
+ "learning ignores an abstaining source": {
+  "killed": false,
+  "summary": "93 passed, 1 skipped in 29.24s",
+  "failed": []
+ },
+ "natural-only e9 keeps the pooled headline": {
+  "killed": true,
+  "summary": "1 failed, 62 passed in 30.78s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_tester_natural_verdicts_use_t5c_and_report_it"
+  ]
+ },
+ "COND-REFUTED ignores T5c": {
+  "killed": true,
+  "summary": "1 failed, 74 passed in 28.83s",
+  "failed": [
+   "FAILED tests/test_evalx_science_natural.py::test_trivial_but_refuted_under_its_condition_is_cond_refuted"
+  ]
+ },
+ "learning bank size unchecked": {
+  "killed": true,
+  "summary": "1 failed, 48 passed in 6.64s",
+  "failed": [
+   "FAILED tests/test_evalx_t5c.py::test_learning_mode_uses_a_24_layout_bank_unless_declared"
+  ]
+ }
+}

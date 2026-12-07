@@ -1,0 +1,49 @@
+TRUE -> heat(t0+1) <= median {"bank_A": {"case_rate": 0.4967447916666667, "episode_rate": 0.75, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 128.0}, "bank_B": {"case_rate": 0.4945475260416667, "episode_rate": 0.75, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 128.0}, "p_from_A_case_rate": {"p": 0.4970703125, "status": "OK", "reason": null, "z": 29.738846913999787, "calibration_rejects": true}, "p_from_B_case_rate": {"p": 0.494140625, "status": "OK", "reason": null, "z": 30.084861737999695, "calibration_rejects": true}, "p_from_B_episode_rate": {"p": 0.75, "status": "OK", "reason": null, "z": 0.0, "calibration_rejects": false}}
+TRUE -> heat(t0+4) <= median {"bank_A": {"case_rate": 0.4922222222222222, "episode_rate": 0.6527777777777778, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 125.0}, "bank_B": {"case_rate": 0.4899722222222222, "episode_rate": 0.6527777777777778, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 125.0}, "p_from_A_case_rate": {"p": 0.4921875, "status": "OK", "reason": null, "z": 18.883788724656835, "calibration_rejects": true}, "p_from_B_case_rate": {"p": 0.490234375, "status": "OK", "reason": null, "z": 19.11476929801026, "calibration_rejects": true}, "p_from_B_episode_rate": {"p": 0.65234375, "status": "OK", "reason": null, "z": 0.053578570044805165, "calibration_rejects": false}}
+matter0 >= 1 -> heat(t0+1) >= q75 {"bank_A": {"case_rate": 0.2749451754385965, "episode_rate": 0.0, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 128.0}, "bank_B": {"case_rate": 0.3002530971093646, "episode_rate": 0.01694915254237288, "share_episodes_starting_at_t0_0": 0.9830508474576272, "mean_run": 127.23728813559322}, "p_from_A_case_rate": {"p": 0.275390625, "status": "OK", "reason": null, "z": 4.4438732406952175, "calibration_rejects": true}, "p_from_B_case_rate": {"p": 0.2998046875, "status": "OK", "reason": null, "z": 4.742003589493475, "calibration_rejects": true}, "p_from_B_episode_rate": {"p": 0.0166015625, "status": "OK", "reason": null, "z": 0.020452028324823356, "calibration_rejects": false}}
+heat > q75 -> heat does not rise in 1 {"bank_A": {"case_rate": 0.4070901628104689, "episode_rate": 0.19799691833590138, "share_episodes_starting_at_t0_0": 0.0, "mean_run": 84.27657935285053}, "bank_B": {"case_rate": 0.4085958521718438, "episode_rate": 0.21798780487804878, "share_episodes_starting_at_t0_0": 0.0, "mean_run": 83.27896341463415}, "p_from_A_case_rate": {"p": 0.4072265625, "status": "OK", "reason": null, "z": 11.44177515079579, "calibration_rejects": true}, "p_from_B_case_rate": {"p": 0.408203125, "status": "OK", "reason": null, "z": 11.500820183040299, "calibration_rejects": true}, "p_from_B_episode_rate": {"p": 0.2177734375, "status": "OK", "reason": null, "z": 0.012961104639038613, "calibration_rejects": false}}
+heat < q25 -> heat rises in 2 {"bank_A": {"case_rate": null, "episode_rate": null, "share_episodes_starting_at_t0_0": null, "mean_run": null}, "bank_B": {"case_rate": null, "episode_rate": null, "share_episodes_starting_at_t0_0": null, "mean_run": null}}
+matter1 >= 1 -> matter1 unchanged in 4 {"bank_A": {"case_rate": 1.0, "episode_rate": 1.0, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 125.0}, "bank_B": {"case_rate": 1.0, "episode_rate": 1.0, "share_episodes_starting_at_t0_0": 1.0, "mean_run": 125.0}, "p_from_A_case_rate": {"p": 0.9990234375, "status": "OK", "reason": null, "z": 0.23186944788008412, "calibration_rejects": false}, "p_from_B_case_rate": {"p": 0.9990234375, "status": "OK", "reason": null, "z": 0.23186944788008412, "calibration_rejects": false}, "p_from_B_episode_rate": {"p": 0.9990234375, "status": "OK", "reason": null, "z": 0.23186944788008412, "calibration_rejects": false}}
+excite >= 1 -> excite 0 after 1 {"bank_A": {"case_rate": null, "episode_rate": null, "share_episodes_starting_at_t0_0": null, "mean_run": null}, "bank_B": {"case_rate": null, "episode_rate": null, "share_episodes_starting_at_t0_0": null, "mean_run": null}}
+{
+"TRUE -> heat(t0+1) <= median | no_filter": {
+"equal": true,
+"episodes": 3456,
+"cases": 442368
+},
+"TRUE -> heat(t0+1) <= median | hash_filter": {
+"equal": true,
+"episodes": 6036,
+"cases": 343934
+},
+"TRUE -> heat(t0+4) <= median | no_filter": {
+"equal": true,
+"episodes": 3456,
+"cases": 432000
+},
+"TRUE -> heat(t0+4) <= median | hash_filter": {
+"equal": true,
+"episodes": 5924,
+"cases": 335191
+},
+"matter0 >= 1 -> heat(t0+1) >= q75 | no_filter": {
+"equal": true,
+"episodes": 59,
+"cases": 7507
+},
+"matter0 >= 1 -> heat(t0+1) >= q75 | hash_filter": {
+"equal": true,
+"episodes": 146,
+"cases": 7259
+},
+"heat > q75 -> heat does not rise in 1 | no_filter": {
+"equal": true,
+"episodes": 1312,
+"cases": 109262
+},
+"heat > q75 -> heat does not rise in 1 | hash_filter": {
+"equal": true,
+"episodes": 2291,
+"cases": 107406
+}
+}
