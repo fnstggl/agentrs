@@ -581,7 +581,7 @@
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E9/v2 FAILED; E9/v3 registered)",
+   "status": "IN_REVIEW (E9/v3 PASS 9/9; E9/v2 FAILED)",
    "criteria": {
     "procedure": "E9/v3 (post-result version after E9/v2 FAILED, D6-41): E9/v2 criteria and thresholds unchanged; closed-loop scientist (position/heading checks, solid-walkway clearing, record verification and re-dictation, strip verification before checkpoints); safe strip sites chosen from designer information only (no source within Chebyshev 2; agent-free forward run keeps walkway below half solid mass); unseen filter over the whole scientist trajectory (matches C4); fresh seeds 8,700,000+",
     "document": "crucible6/evidence/PROCEDURES.md section E9/v3",
@@ -640,6 +640,12 @@
      "raw": "crucible6/evidence/raw/c6-E9v2-raw-18ace69b9.tar.zst sha256 393bb41bb391d6597bc6c926ec54c55641a6361039f3cc6e0ecc0ccbf6461470 (run SHA256SUMS sha256 87d4105712d743bc20157dd14d04fdd0fcceb24a18123b436dd19c3a431c6b32)",
      "verdict": "FAIL",
      "summary": "C2-C8 PASS (claims round-trip in-world, 0 leaks, audit clean, fresh-process re-run equal, ledger frozen first); C0 FAIL: world 7's scripted scientist raised ScriptError at tick 698 (record e_invariant/0 at (0,4) not as intended), so not every unit completed; C1 FAIL only because world 7 has no verdicts (15 other worlds: every deterministic class correct)"
+    },
+    {
+     "record": "crucible6/evidence/E9.json (E9/v3 registered run, dedicated detached worktree at 302e55e40)",
+     "raw": "crucible6/evidence/raw/c6-E9v3-raw-302e55e40.tar.zst sha256 9fe9805c20d19c9f079056c1d7ce3217e76d915aa0fd24629d0542c884c9d08b (run SHA256SUMS sha256 28a8a65709d0903b33d21f9b52509610e470e19c35e8d213910744e5c7abffae)",
+     "verdict": "PASS 9/9 (IN_REVIEW)",
+     "summary": "C0-C8 pass on fresh evaluation seeds: W=16, m_f=13, every unit completed; every deterministic verdict class correct in all 16 worlds; a_true mismatches 3 (= the registered maximum 3: borderline), b_false/i_trivial 0; claims round-trip in-world through WS-F's strip reader; 0 leaks; audit clean (no tester file under the scientist's store); fresh-process re-runs identical; ledger frozen before testing"
     }
    ],
    "review": null,
