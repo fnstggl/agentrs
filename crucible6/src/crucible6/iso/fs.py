@@ -135,6 +135,44 @@ def _entry(p: str):
     return p[len(root):].split("/")[0] if p.startswith(root) else None
 
 
+# ---------------------------------------------------------------------------------------------- run journal
+# E11/v6.1 C22' (deviation: E11/v6 C22 FAILED at 134aaae8a because it counted every per-run entry that appeared in
+# the shared jail directory during the run, and another session's concurrent test suite left six). A run sets
+# JOURNAL_ENV to a file; this process and every descendant that inherits the variable then record each per-run entry
+# they create (per_run_dir) and remove (remove_per_run), and each uid they claim and release. Role processes never
+# inherit it (role_env is a complete environment); without the variable nothing is recorded.
+JOURNAL_ENV = "CRUCIBLE6_JAIL_JOURNAL"
+
+
+def journal(op: str, **kw) -> None:
+    path = os.environ.get(JOURNAL_ENV)
+    if not path:
+        return
+    pid = os.getpid()
+    line = json.dumps(dict(kw, op=op, pid=pid, start=_proc_start(pid), t=round(time.time(), 3)), sort_keys=True)
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    try:
+        os.write(fd, (line + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def per_run_dir(prefix: str) -> str:
+    """A new top-level entry of the jail directory (tempfile.mkdtemp, mode 0700), recorded in the run journal."""
+    d = tempfile.mkdtemp(prefix=prefix, dir=base())
+    journal("create", entry=os.path.basename(d))
+    return d
+
+
+def remove_per_run(path: str) -> None:
+    """shutil.rmtree (errors ignored); a top-level entry of the jail directory is recorded in the run journal, with
+    whether it is gone."""
+    shutil.rmtree(path, ignore_errors=True)
+    p = os.path.normpath(path)
+    if os.path.dirname(p) == os.path.normpath(base()):
+        journal("remove", entry=os.path.basename(p), gone=not os.path.lexists(p))
+
+
 def entries_in_use() -> set:
     """Top-level entries of the jail directory that a live process uses: as its root, working directory or
     executable, through an open descriptor, on its command line, or in the read / exec / write / chroot lists of a
@@ -571,6 +609,7 @@ def claim_uid(kind: str) -> int:
         if _uid_busy(uid):
             os.unlink(path)
             continue
+        journal("claim", uid=uid, claim=me)
         return uid
     raise IsolationError("no free role uid")
 
@@ -582,6 +621,7 @@ def release_uid(uid: int | None) -> None:
     try:
         if open(path).read().split()[0] == str(os.getpid()):
             os.unlink(path)
+            journal("release", uid=int(uid))
     except (OSError, IndexError):
         pass
 
@@ -765,7 +805,7 @@ def learner_root_base(paths=(), trees=()) -> str:
         os.utime(dst)
         return dst
     sweep(keep=[dst], force=True)                  # the LRU cap on bases (and orphans) before adding one
-    tmp = tempfile.mkdtemp(prefix=".root-tmp-", dir=base())
+    tmp = per_run_dir(".root-tmp-")
     os.chmod(tmp, 0o755)
     try:
         m = _Mirror(tmp)
@@ -798,18 +838,18 @@ def learner_root_base(paths=(), trees=()) -> str:
         except OSError:
             pass
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        remove_per_run(tmp)
     return dst
 
 
 def learner_root(base_tree: str) -> str:
     """A per-instance copy of a learner root (hard links to the base's private inodes, which no host process
     uses; nothing of another learner exists in it)."""
-    dst = tempfile.mkdtemp(prefix="chroot-", dir=base())
+    dst = per_run_dir("chroot-")
     os.rmdir(dst)
     r = subprocess.run(["cp", "-al", base_tree, dst], capture_output=True, text=True)
     if r.returncode != 0:
-        shutil.rmtree(dst, ignore_errors=True)
+        remove_per_run(dst)
         raise IsolationError(f"cannot build the learner root: {r.stderr[-400:]}")
     os.chmod(dst, 0o755)
     return dst

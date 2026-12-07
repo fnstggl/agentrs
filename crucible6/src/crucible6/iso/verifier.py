@@ -115,6 +115,8 @@ class _Channel:
                     break
                 except queue.Full:
                     continue
+            if self.dead:     # a put blocked on the full queue completes when drop() drains it: discard it again
+                self._drain()
 
     def _write(self) -> None:
         while True:
@@ -163,12 +165,15 @@ class _Channel:
             self.sock.close()
         except OSError:
             pass
+        self._drain()
+        self.wake.set()
+
+    def _drain(self) -> None:
         while True:
             try:
                 self.inbox.get_nowait()
             except queue.Empty:
                 break
-        self.wake.set()
 
 
 class _Verifier:
@@ -420,6 +425,7 @@ def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 
             if c.dead:
                 for idx in [c.idx] if c.idx in v.envs else []:
                     v.envs.pop(idx, None)                   # the channel's FormalEnv is released
+                c._drain()                                  # nothing of a dropped channel is kept or served
                 continue
             try:
                 kind, h, a = c.inbox.get_nowait()

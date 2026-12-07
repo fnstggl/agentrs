@@ -36,12 +36,10 @@ import os
 import resource
 import secrets
 import select
-import shutil
 import signal
 import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections import deque
@@ -189,7 +187,7 @@ class Role:
                 self.work = chroot + inner
                 os.mkdir(self.work, 0o700)
             else:
-                self.work = private or tempfile.mkdtemp(prefix=f"{role}-", dir=fs.base())
+                self.work = private or fs.per_run_dir(f"{role}-")
                 inner = self.work
             self.inner_work = inner
             self.slot_hint = None
@@ -406,7 +404,7 @@ class Role:
         fs.release_uid(self.uid)
         self.uid = None
         if self.chroot:
-            shutil.rmtree(self.chroot, ignore_errors=True)
+            fs.remove_per_run(self.chroot)
 
 
 class Cluster:
@@ -428,7 +426,7 @@ class Cluster:
             fs.sweep()                                    # orphans and the base-tree cache (rate-limited per host)
         except OSError:
             pass
-        self.run_dir = tempfile.mkdtemp(prefix="orchestrator-", dir=fs.base())     # 0700 root
+        self.run_dir = fs.per_run_dir("orchestrator-")                              # 0700 root
         self._hold = os.open(self.run_dir, os.O_RDONLY | os.O_DIRECTORY)        # in use while this cluster lives
         self.roles: list[Role] = []
         self.salt_dir = None
@@ -485,7 +483,7 @@ class Cluster:
         a, b = socket.socketpair()
         self._fds += [a, b]
         self._sim_e = a
-        self.salt_dir = tempfile.mkdtemp(prefix="evaluator-", dir=fs.base())
+        self.salt_dir = fs.per_run_dir("evaluator-")
         paths, ro = self.world_ro(None)
         self._guard("evaluator", ro, but=self.salt_dir)
         bfd = b.fileno()
@@ -531,7 +529,7 @@ class Cluster:
         pairs = [socket.socketpair() for _ in range(int(n_channels))]
         for p in pairs:
             self._fds += list(p)
-        store = tempfile.mkdtemp(prefix="verifier-", dir=fs.base())     # 0700 root; the jail chowns it
+        store = fs.per_run_dir("verifier-")                             # 0700 root; the jail chowns it
         for name, data in (("foundation.mm", bytes(foundation)),
                            ("sealed_targets.json", json.dumps([str(t) for t in sealed]).encode())):
             with open(os.path.join(store, name), "wb") as fh:
@@ -598,7 +596,7 @@ class Cluster:
                      cpu_seconds=cpu_seconds or self.cpu_seconds, threads=threads)
         except BaseException:
             if chroot:
-                shutil.rmtree(chroot, ignore_errors=True)
+                fs.remove_per_run(chroot)
             raise
         for v in verifiers:
             self._verifier_user.setdefault(v, r)
@@ -628,10 +626,10 @@ class Cluster:
                 pass
         for r in self.roles:
             if r.work != self.salt_dir:
-                shutil.rmtree(r.chroot or r.work, ignore_errors=True)
+                fs.remove_per_run(r.chroot or r.work)
         if self.salt_dir:
-            shutil.rmtree(self.salt_dir, ignore_errors=True)
-        shutil.rmtree(self.run_dir, ignore_errors=True)
+            fs.remove_per_run(self.salt_dir)
+        fs.remove_per_run(self.run_dir)
         try:
             os.close(self._hold)
         except OSError:

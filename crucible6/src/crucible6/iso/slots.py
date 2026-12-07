@@ -227,8 +227,13 @@ def self_test(where: str, geom: dict, hint: bool = True) -> dict:
         res = _CACHE[key]
     else:
         allowed = size + map_blocks(size // bs, bs) * bs
-        with tempfile.TemporaryDirectory(dir=where, prefix="slot-selftest-") as d:
+        from . import fs as _fs
+        top = os.path.realpath(where) == os.path.realpath(_fs.base())
+        d = _fs.per_run_dir("slot-selftest-") if top else tempfile.mkdtemp(dir=where, prefix="slot-selftest-")
+        try:
             held = _patterns(d, size, bs, hint)
+        finally:
+            _fs.remove_per_run(d)
         hinted = held.pop("_hinted")
         worst = max(held.values())
         res = {"filesystem_dev": key[0], "block_size": bs, "probe_bytes": size, "hint_set": hinted,

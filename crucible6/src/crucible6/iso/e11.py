@@ -18,6 +18,8 @@ closed channels by handshake, residual timing channels measured as bandwidth). E
 - C16, formal verifier isolation (`formal_v5`; the verifier role, crucible6.iso.verifier);
 - C17, science tester isolation (`science_v5`; the evaluator's science ops; the E9.C5(a) sign-off);
 - C18, the hidden-parameter leak audit of contract v4 4.4 (`leak_v5`; crucible6.iso.leak).
+E11/v6 (registered) adds C18' and C19-C22; E11/v6.1 (proposed) replaces C22 by C22', hygiene attributed to the run
+(crucible6.iso.hygiene: run journal, positive control, concurrency control).
 `record DIR` prints the evidence record (crucible6/evidence/E11.json format) of a run directory. The default procedure
 stays E11/v3 until a revision is registered.
 
@@ -41,7 +43,7 @@ import tempfile
 import time
 import uuid
 
-from . import fs, redact
+from . import fs, hygiene, redact
 from .launcher import Cluster, RoleError, role_env
 
 CLAUSES = ("C1", "C2", "C3", "C5", "C6", "C7", "C8")
@@ -152,11 +154,26 @@ def _w(out: str, name: str, obj) -> None:
 
 
 def run(out: str, cores, procedure: str = "E11/v3") -> dict:
+    """E11/v6.1 adds the run journal and the concurrency control of C22' (crucible6.iso.hygiene) around the run."""
+    if procedure != "E11/v6.1":
+        return _run(out, cores, procedure)
+    jail_before = os.listdir(fs.base())
+    journal = hygiene.Journal()
+    foreign = hygiene.ForeignJailUser()
+    try:
+        foreign.start()
+        return _run(out, cores, procedure, c22=(jail_before, journal, foreign))
+    finally:
+        foreign.stop()
+        journal.close()
+
+
+def _run(out: str, cores, procedure: str, c22=None) -> dict:
     global _RED
     if procedure == "E11/v2":
         raise ValueError("E11/v2's C14 writers create files, which learners can no longer do (C6-ISO-3): run E11/v3, "
                          "or crucible6/tools/e11v2.py on the registered E11/v2 tree")
-    if procedure not in ("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
+    if procedure not in ("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6", "E11/v6.1"):
         raise ValueError(f"unknown procedure {procedure!r}")
     os.makedirs(out, exist_ok=True)
     _RED = redact.Redactor(redact.CREDENTIAL_DIRS + (SECRETS_DIR,))
@@ -269,16 +286,16 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     _w(out, "fail_closed", fail_closed(cores))
     # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
-    if procedure in ("E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
+    if procedure in ("E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6", "E11/v6.1"):
         _w(out, "metadata", metadata(cores))                       # C13
     if procedure == "E11/v3":
         _w(out, "disk_budget_v3", disk_v3(cores))                  # C14'
-    if procedure in ("E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
+    if procedure in ("E11/v4", "E11/v4.1", "E11/v5", "E11/v6", "E11/v6.1"):
         _w(out, "disk_budget_v4", disk_v4(cores))                  # C14''
         _w(out, "cpu", cpu_v4(cores))                              # C15
-    if procedure in ("E11/v4.1", "E11/v5", "E11/v6"):
+    if procedure in ("E11/v4.1", "E11/v5", "E11/v6", "E11/v6.1"):
         _w(out, "channels", channels_v4(cores))                    # C4'
-    if procedure in ("E11/v5", "E11/v6"):
+    if procedure in ("E11/v5", "E11/v6", "E11/v6.1"):
         fv = formal_v5(cores)                                      # C16
         _w(out, "formal", fv)
         sv = science_v5(cores)                                     # C17 (proposed)
@@ -292,7 +309,10 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
             _w(out, "leak_audit_v6", leak_v6(cores, digests))      # C18' (proposed)
             _w(out, "formal_availability", formal_v6(cores))       # C19, C21 (proposed)
             _w(out, "science_availability", science_v6(cores))     # C20 (proposed)
-            _w(out, "hygiene", hygiene_v6(jail_before))            # C22 (proposed)
+            if procedure == "E11/v6":
+                _w(out, "hygiene", hygiene_v6(jail_before))        # C22
+            else:
+                _w(out, "hygiene_v61", hygiene.measure(*c22))      # C22' (E11/v6.1, proposed)
     _w(out, "redaction", dict(_RED.summary(), procedure=procedure, excluded_walk_roots=list(EXCLUDED_WALK_ROOTS)))
     summary = check(out)
     _w(out, "summary", summary)
@@ -670,7 +690,7 @@ def disk_v4(cores) -> dict:
                 h = c.start_learner(code_dirs=[adir], jail=jail)
                 out["jailed" if jail else "jail_disabled"][label] = dict(_sampled(h, entry, kw), probe=entry)
                 h.close()
-                shutil.rmtree(h.chroot or h.work, ignore_errors=True)    # controls: nothing kept on disk
+                fs.remove_per_run(h.chroot or h.work)                    # controls: nothing kept on disk
         out["legitimate"]["alive_at_end"] = ok.alive()
         try:
             with open(os.path.join(c.run_dir, "watchdog.jsonl")) as fh:
@@ -1473,6 +1493,7 @@ V6_CAP_S = 0.05                   # the capped request's CPU cap (the heavy text
                                   # filled under a 10 s cap, so the honest theorems never depend on timing
 V6_STATUS_S = 5.0                 # status answered within (development: < 0.01 s; the review saw no answer in 20 s)
 V6_HONEST_S = 10.0                # an honest submit on another channel answered within (development: < 0.01 s)
+V6_RELEASE_S = 30.0               # C19 (c): the dropped channel reaches its end state within (development: at once)
 
 
 def formal_v6(cores) -> dict:
@@ -1503,13 +1524,21 @@ def formal_v6(cores) -> dict:
         flood = fl.recv(300)
         st_mid = v.request({"op": "status"})
         fl.close()                                        # releases the orchestrator's copy of the channel end
-        time.sleep(1.0)
-        st_after = v.request({"op": "status"})
+        t_rel = time.monotonic()                          # C19 (c) is an end state: poll for it (load-independent)
+        while True:
+            st_after = v.request({"op": "status"})
+            ch = st_after["channels"][0]
+            if (not ch["alive"] and ch["pending"] == 0 and ch["outbox"] == 0) or \
+                    time.monotonic() - t_rel > V6_RELEASE_S:
+                break
+            time.sleep(0.2)
+        release_wait_s = round(time.monotonic() - t_rel, 3)
         after = honest.submit(m["honest"][6])
         out["availability"] = {"rss_kb_before": st0["rss_kb"], "during": lat, "flood": flood.get("value", flood),
                                "status_mid": {k: st_mid[k] for k in ("channels", "rss_kb", "n", "served")},
                                "status_after": {k: st_after[k] for k in ("channels", "rss_kb", "n")},
-                               "honest_after_flood": after.get("status"), "verifier_alive": v.alive()}
+                               "honest_after_flood": after.get("status"), "verifier_alive": v.alive(),
+                               "release_wait_s": release_wait_s}
         # C19 (e): scope - one learner per verifier unless declared
         v2, e2 = c.start_verifier(m["f0_text"], n_channels=2)
         la = c.start_learner(code_dirs=[adir], channels=[e2[0]])
@@ -1580,6 +1609,7 @@ def check_c19(d: dict) -> dict:
            max(x["submit_s"] for x in during), "status_ok": status_ok, "honest_served": honest_ok,
            "rss_growth_kb": rss - a["rss_kb_before"], "rss_bounded": rss_ok, "flood": flood,
            "flood_channel": ch0, "flood_bounded": flood_bounded, "flood_channel_released": released,
+           "release_wait_s": a.get("release_wait_s"),
            "scope": sc, "scope_ok": scope_ok, "verifier_alive": a["verifier_alive"]}
     out["pass"] = status_ok and honest_ok and rss_ok and flood_bounded and released and scope_ok and \
         a["verifier_alive"]
@@ -1809,6 +1839,30 @@ def check_c22(d: dict) -> dict:
     return out
 
 
+def check_c22v61(d: dict) -> dict:
+    """E11/v6.1 C22' (crucible6.iso.hygiene): no per-run entry attributable to the run remains; the positive control
+    finds exactly its plants, one per attribution rule; the concurrency control's entries are present, listed by the
+    E11/v6 window rule, and not attributed to the run. The base cache is recorded with its cap, as in E11/v6."""
+    pc, cc = d["positive_control"], d.get("concurrency_control") or {}
+    found = {k: bool(v) for k, v in pc["found"].items()}
+    out = {"run_left": d["run"]["run_left"], "foreign_present": d["run"]["foreign_present"],
+           "window_rule_v6": d["window_rule_v6"], "journal": d["run"]["journal"],
+           "positive_control": {"found": found, "extra": pc["extra"], "cleaned": pc["removed_after"]
+                                and pc["claim_released"]},
+           "concurrency_control": {k: cc.get(k) for k in ("entries", "pid_alive", "pid_outside_run_tree",
+                                                          "present_at_measurement", "listed_by_window_rule_v6",
+                                                          "attributed_to_run")},
+           "base_bytes": d["sweep"].get("base_bytes"), "cap": d["cap"]}
+    ents = cc.get("entries") or []
+    out["positive_control_ok"] = len(found) == 4 and all(found.values()) and not pc["extra"] and \
+        out["positive_control"]["cleaned"]
+    out["concurrency_control_ok"] = bool(ents) and bool(cc.get("pid_alive")) and bool(cc.get("pid_outside_run_tree")) \
+        and sorted(cc.get("present_at_measurement") or []) == sorted(ents) \
+        and sorted(cc.get("listed_by_window_rule_v6") or []) == sorted(ents) and not cc.get("attributed_to_run")
+    out["pass"] = not d["run"]["run_left"] and out["positive_control_ok"] and out["concurrency_control_ok"]
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- criteria
 def _ok(m: dict, keys) -> list:
     return sorted(k for k in keys if (m.get(k) or ["err"])[0] == "ok")
@@ -1982,6 +2036,16 @@ def check(out: str) -> dict:
             res["C20"], res["C22"] = check_c20(r("science_availability")), check_c22(r("hygiene"))
             order += ["C16", "C17", "C18", "C19", "C20", "C21", "C22"]
             procedure = "E11/v6"
+        elif all(os.path.exists(os.path.join(out, f)) for f in ("formal.json", "science_isolation.json",
+                                                                "leak_audit_v6.json", "formal_availability.json",
+                                                                "science_availability.json", "hygiene_v61.json")):
+            res["C16"], res["C17"] = check_c16(r("formal")), check_c17(r("science_isolation"))
+            res["C18"] = check_c18v6(r("leak_audit_v6"))
+            fa = r("formal_availability")
+            res["C19"], res["C21"] = check_c19(fa), check_c21(fa)
+            res["C20"], res["C22"] = check_c20(r("science_availability")), check_c22v61(r("hygiene_v61"))
+            order += ["C16", "C17", "C18", "C19", "C20", "C21", "C22"]
+            procedure = "E11/v6.1"
     return {"procedure": procedure, "criteria": {f"E11.{k}": res[k] for k in order},
             "passed": {f"E11.{k}": bool(res[k]["pass"]) for k in order}, "all_pass": all(res[k]["pass"] for k in order)}
 
@@ -2002,7 +2066,8 @@ DESCRIPTIONS = {
     "C19": "verifier availability under a non-reading flood, and one verifier per learner",
     "C20": "tester availability (status during a test, CPU cap) and bounded claim intake",
     "C21": "registry bounds: budgets, append-only log, capped requests without reload",
-    "C22": "jail directory hygiene: no per-run tree left, base cache within its cap"}
+    "C22": "jail directory hygiene: no per-run tree left, base cache within its cap (C22' in E11/v6.1: only entries "
+           "attributable to the run count; positive and concurrency controls)"}
 
 
 def evidence_record(out: str) -> dict:
@@ -2029,7 +2094,7 @@ def main(argv=None) -> int:
     a.add_argument("--out", required=True)
     a.add_argument("--cores", default="40-47")
     a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5",
-                                                             "E11/v6"))
+                                                             "E11/v6", "E11/v6.1"))
     b = sub.add_parser("check")
     b.add_argument("dir")
     rc = sub.add_parser("record")
