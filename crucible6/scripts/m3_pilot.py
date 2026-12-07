@@ -102,6 +102,14 @@ def pools(family, level, val=True, workers=8, train=True, n_train=None):
     nt, nv = pool_sizes(level)
     nt = int(n_train) if n_train else nt
     if MF.is_l1i(level):                                   # recorded pools (content hash), never rebuilt silently
+        full = pool_sizes(level)[0]
+        if train and nt < full:                            # the FIRST nt worlds of the recorded training pool
+            tr = recorded_pool(family, level, "train", full)
+            tr = None if tr is None else _subpool(tr, nt)
+            va = recorded_pool(family, level, "validation", nv) if val else None
+            if tr is None or (val and va is None):
+                raise RuntimeError(f"recorded {family} {level} pool not found in {POOLS} (or content hash differs)")
+            return tr, va
         tr = recorded_pool(family, level, "train", nt) if train else None
         va = recorded_pool(family, level, "validation", nv) if val else None
         if (train and tr is None) or (val and va is None):
@@ -114,6 +122,12 @@ def pools(family, level, val=True, workers=8, train=True, n_train=None):
     tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * nt), nt, workers, POOLS)
     va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * nv), nv, workers, POOLS) if val else None
     return tr, va
+
+
+def _subpool(pool, n: int):
+    from crucible6.env.pool import WorldPool
+    return WorldPool(pool.cfg, list(pool.seeds[:n]), list(pool.params[:n]), list(pool.states[:n]),
+                     list(pool.summaries[:n]) if pool.summaries else [])
 
 
 def learner(cfg, arm, seed, n_updates, silence_bias=0.0, count_bonus=False):
@@ -133,8 +147,13 @@ class RefusedDiagnostic(RuntimeError):
     """A diagnostic-only run or flag (the M3 behaviour-cloning capacity diagnostic) reached a registered path."""
 
 
+def _run_updates(run: Path):
+    import m3_resume
+    return m3_resume.run_updates(run)
+
+
 def refuse_diagnostic(m: dict, where: str) -> None:
-    """Registered train / eval paths (train --resume, evaluate_run and hence m3_l3_score) refuse every run labelled
+    """Registered train / eval paths (train --continue-finished, evaluate_run and hence m3_l3_score) refuse every run labelled
     diagnostic-only: the BC clones, their data and weights never initialise, warm-start or distil into a Track A
     learner and are never an L-test arm (lead D6-58)."""
     if m.get("diagnostic_only") or m.get("privileged_inputs"):
@@ -151,22 +170,73 @@ def learner_from_meta(cfg, m: dict):
     return learner(cfg, m["arm"], m["seed"], m["planned_updates"], m.get("silence_bias", 0.0),
                    m.get("count_bonus", False))
 
+def train_identity(a, cfg, tr, PL, start: int, source: dict | None) -> tuple[dict, dict]:
+    """R2 identity (every field that determines the run's bytes; never the E12 kill variable) and meta.json."""
+    import m3_resume as R
+    from crucible6.evalx import l1a2_sealed as _S
+    D = int(a.devices)
+    stop = min(a.updates, a.stop_at) if a.stop_at else a.updates
+    pool = {"n": len(tr), "seeds_sha256": hashlib.sha256(json.dumps(tr.seeds).encode()).hexdigest(),
+            "content_sha256": _S.sha256_bytes(_S.pool_bytes(tr))}
+    code = {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts"), **dirty_digest()}
+    ident = {"format": "m3_pilot.train/R2", "family": a.family, "level": a.level, "arm": a.arm, "signal": a.signal,
+             "seed": a.seed, "planned_updates": a.updates, "stop": stop, "chunk": a.chunk, "ckpt_every": a.ckpt_every,
+             "silence_bias": a.silence_bias, "count_bonus": bool(a.count_bonus),
+             "count_bonus_declaration": PL.counter.declaration() if PL.counter is not None else None,
+             "devices": D, "worlds_per_device": N_WORLDS // D, "n_worlds": N_WORLDS, "hp": HP, "sym_ent_coef": SYM_ENT,
+             "deliver": "ablated" if a.arm == "nochannel" else "intact", "learner_header": PL.header(),
+             "train_pool": pool, "config": MF.cfg_record(a.family, a.level), "code": code,
+             "runtime": R.runtime_identity(), "continue_finished": source, "start_update": start}
+    meta = {"family": a.family, "level": a.level, "arm": a.arm, "signal": a.signal, "seed": a.seed,
+            "planned_updates": a.updates, "stop": stop, "n_worlds": N_WORLDS, "hp": HP, "sym_ent_coef": SYM_ENT,
+            "agent_steps_per_update": N_WORLDS * cfg.n_agents * HP["n_steps"], "config": MF.cfg_record(a.family, a.level),
+            "train_pool": pool, "population": PL.declared_priors()["population"], "param_count": PL.param_count(),
+            "trees": {"src": code["src"], "scripts": code["scripts"]}, "deliver": ident["deliver"],
+            "silence_bias": a.silence_bias, "continued_from": source, "resumed_at_update": start, "devices": D,
+            "worlds_per_device": N_WORLDS // D, "count_bonus": bool(a.count_bonus),
+            "count_bonus_declaration": ident["count_bonus_declaration"], "format": "R2 (m3_resume)"}
+    return ident, meta
+
+
+def dirty_digest() -> dict:
+    """Whether crucible6/src or crucible6/scripts differ from HEAD, and a digest of the difference (so a resume
+    after an uncommitted code edit is refused)."""
+    try:
+        st = subprocess.check_output(["git", "-C", str(HERE), "status", "--porcelain", "--untracked-files=all", "--",
+                                      "../src", "."], text=True)
+        st = "\n".join(ln for ln in st.splitlines() if "__pycache__" not in ln)
+        diff = subprocess.check_output(["git", "-C", str(HERE), "diff", "HEAD", "--", "../src", "."], text=True)
+        h = hashlib.sha256((st + "\n" + diff).encode())
+        for ln in st.splitlines():
+            if ln.startswith("??"):
+                f = (HERE / ".." / ".." / ln[3:]).resolve()
+                if f.is_file():
+                    h.update(f.read_bytes())
+        return {"dirty": bool(st.strip()), "dirty_sha256": h.hexdigest() if st.strip() else None}
+    except Exception:                                    # noqa: BLE001
+        return {"dirty": None, "dirty_sha256": None}
+
+
 def cmd_train(a):
+    """Train with R2 crash resume (m3_resume): re-invoking the identical command resumes a killed run from its
+    newest committed checkpoint and reproduces the uninterrupted run byte for byte (E12/v2)."""
+    import m3_resume as R
     if a.resume:
-        refuse_diagnostic(json.loads((Path(a.resume) / "meta.json").read_text()), "train --resume")
+        raise SystemExit("m3_pilot train: --resume was renamed --continue-finished (a DIAGNOSTIC continuation of a "
+                         "FINISHED run with a fresh environment, not reproducible). To resume an interrupted run, "
+                         "re-run the identical command.")
+    source = None
+    if a.continue_finished:
+        src = Path(a.continue_finished)
+        sm = json.loads((src / "meta.json").read_text())
+        refuse_diagnostic(sm, "train --continue-finished")
+        if not R.is_finished(src):
+            raise SystemExit(f"m3_pilot train --continue-finished: {src} is not a finished run (no complete run "
+                             "record and final.msgpack); an interrupted run is resumed by re-running its own command")
     import jax
     from crucible6.env import VecEnv
     from crucible6.learn import make_pop_train, unreplicate
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    log = open(out / "train.log", "a")
-
-    def say(msg):
-        line = f"{time.strftime('%H:%M:%S')} {msg}"
-        print(line, flush=True)
-        log.write(line + "\n")
-        log.flush()
-
     cfg = MF.pilot_cfg(a.family, a.level)
     tr, _ = pools(a.family, a.level, val=False, n_train=a.n_train_worlds)
     D = int(a.devices)
@@ -177,64 +247,28 @@ def cmd_train(a):
     fe = E.functional()
     PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias, a.count_bonus)
     ls0 = PL.init()
-    (out / "init.msgpack").write_bytes(PL.save(ls0))
     start = 0
-    if a.resume:                                 # diagnostic continuation: params + optimiser state of a finished run
-        src = Path(a.resume)
+    if a.continue_finished:                      # diagnostic continuation: params + optimiser state of a finished run
+        src = Path(a.continue_finished)
         sm = json.loads((src / "meta.json").read_text())
         old = learner_from_meta(cfg, sm)
-        ls_r = old.load((src / "final.msgpack").read_bytes())
-        start = int(sm["updates_run"])
-        (out / "init.msgpack").write_bytes(PL.save(old.load((src / "init.msgpack").read_bytes())))  # true init
+        fin = (src / "final.msgpack").read_bytes()
+        ls_r = old.load(fin)
+        start = int(R.run_updates(src))
+        source = {"run": str(src), "final_sha256": hashlib.sha256(fin).hexdigest(), "updates_run": start}
         ls0 = {"groups": ls_r["groups"], "hidden": ls0["hidden"]}
-    meta = {"family": a.family, "level": a.level, "arm": a.arm, "signal": a.signal, "seed": a.seed,
-            "planned_updates": a.updates, "n_worlds": N_WORLDS, "hp": HP, "sym_ent_coef": SYM_ENT,
-            "agent_steps_per_update": N_WORLDS * cfg.n_agents * HP["n_steps"], "config": MF.cfg_record(a.family, a.level),
-            "train_pool": {"n": len(tr), "seeds_sha256": hashlib.sha256(json.dumps(tr.seeds).encode()).hexdigest()},
-            "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
-            "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
-            "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
-            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start,
-            "devices": int(a.devices), "worlds_per_device": N_WORLDS // int(a.devices),
-            "count_bonus": bool(a.count_bonus),
-            "count_bonus_declaration": PL.counter.declaration() if PL.counter is not None else None}
-    (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
+    ident, meta = train_identity(a, cfg, tr, PL, start, source)
     init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"], n_devices=D)
     state_of = (lambda c: c["ls"]) if D == 1 else (lambda c: unreplicate(c))  # noqa: E731
-    carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
-    done, t0 = start, time.time()
-    curve = open(out / "curve.jsonl", "a")
-    stop = min(a.updates, a.stop_at) if a.stop_at else a.updates
-    while done < stop:
-        k = min(a.chunk, stop - done)
-        carry, m = train(carry, k)
-        m = jax.device_get(m)
-        if D > 1:                                       # metrics are reduced across devices: identical replicas
-            m = {kk: np.asarray(v)[0] for kk, v in m.items()}
-        for i in range(k):
-            row = {kk: float(np.asarray(v)[i]) for kk, v in m.items()}
-            row["update"] = done + i + 1
-            curve.write(json.dumps(row) + "\n")
-        curve.flush()
-        done += k
-        st = {kk: float(np.sum(np.asarray(v))) for kk, v in m.items() if kk.startswith("stats/")}
-        team = st.get("stats/ep_chem_net_sum", 0.0) / max(st.get("stats/n_world_ep", 0.0), 1.0)
-        bon = f" bonus {float(np.mean(m['bonus_mean'])):.4f}" if "bonus_mean" in m else ""
-        say(f"update {done}/{a.updates} agent-steps {done * meta['agent_steps_per_update']:,} "
-            f"reward {float(np.mean(m['reward_mean'])):.4f}{bon} team-chem/world-ep {team:.2f} "
-            f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
-        if done % a.ckpt_every == 0 or done == stop:
-            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(state_of(carry)))
-        if a.deadline and time.time() > a.deadline:
-            say(f"deadline reached after {done} updates")
-            break
-    (out / "final.msgpack").write_bytes(PL.save(state_of(carry)))
-    meta.update(updates_run=done, agent_steps_run=done * meta["agent_steps_per_update"], wall_s=time.time() - t0)
-    (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
-    say(f"FINAL updates_run={done} agent_steps={meta['agent_steps_run']:,} wall={meta['wall_s']:.0f}s")
-    log.close()
-    curve.close()
-    write_sums(out)
+    stop = ident["stop"]
+    try:
+        res = R.run_training(out, ident, meta, PL, init, train, state_of, ls0,
+                             jax.random.PRNGKey(int(a.seed) + 7919 * start), stop, int(a.chunk), int(a.ckpt_every),
+                             n_devices=D, start=start, deadline=a.deadline)
+    except R.RefusedResume as ex:
+        print(f"REFUSED: {ex}", file=sys.stderr, flush=True)
+        raise SystemExit(3)
+    print(json.dumps(res), flush=True)
 
 
 # ------------------------------------------------------------------ evaluation
@@ -374,7 +408,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
            "primary_condition": "C0 = silence (the arm's training delivery)" if meta["arm"] == "nochannel"
            else "C0 = intact delivery",
            "meta": {k: meta[k] for k in ("family", "level", "arm", "seed", "signal")},
-           "updates_run": meta.get("updates_run"), "conditions": {}}
+           "updates_run": _run_updates(run), "conditions": {}}
     fuel = np.array([MF.fuel_species(cfg, p, s) for p, s in zip(va.params, va.states)])
     fz = jnp.asarray(fuel, jnp.int32)
     nul = jnp.zeros((cfg.horizon, W, A, Bo), jnp.int32), jnp.arange(W), jnp.zeros(((S + 1) ** Bo,)), fz
@@ -581,7 +615,7 @@ def main(argv=None):
     t.add_argument("--signal", default="team_intake")
     t.add_argument("--seed", type=int, default=0)
     t.add_argument("--updates", type=int, required=True)
-    t.add_argument("--chunk", type=int, default=25)
+    t.add_argument("--chunk", type=int, default=25, help="updates per compiled chunk; must divide --ckpt-every")
     t.add_argument("--ckpt-every", type=int, default=100)
     t.add_argument("--deadline", type=float, default=0.0)
     t.add_argument("--out", required=True)
@@ -589,7 +623,11 @@ def main(argv=None):
     t.add_argument("--count-bonus", action="store_true", help="declared episodic count bonus (learn.count_bonus)")
     t.add_argument("--devices", type=int, default=1, help="XLA host devices (data parallel; set XLA_FLAGS="
                                                           "--xla_force_host_platform_device_count)")
-    t.add_argument("--resume", default="")
+    t.add_argument("--resume", default="", help=argparse.SUPPRESS)          # renamed: refused with a message
+    t.add_argument("--continue-finished", default="",
+                   help="DIAGNOSTIC continuation of a FINISHED run (its final params and optimiser state, a FRESH "
+                        "environment and rollout key): not reproducible, refused on an unfinished run. An interrupted "
+                        "run is resumed by re-running its identical command (R2).")
     t.add_argument("--n-train-worlds", type=int, default=0, help="training pool size (default: the level's)")
     t.add_argument("--stop-at", type=int, default=0, help="stop after this many updates (LR still annealed over "
                                                           "--updates: a curriculum stage)")

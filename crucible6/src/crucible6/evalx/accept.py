@@ -38,8 +38,9 @@ REQUIREMENTS = {
 
 
 VERSIONS = {"E6": {"E6/v1": "proc_e6", "E6/v2": "proc_e6v2"},     # every other id has one version (proc_<id>)
-            "E7": {"E7/v2": "proc_e7", "E7/v3": "proc_e7v3"}}
-LATEST = {"E6": "E6/v2", "E7": "E7/v3"}
+            "E7": {"E7/v2": "proc_e7", "E7/v3": "proc_e7v3"},
+            "E12": {"E12/v1": "proc_e12", "E12/v2": "proc_e12v2"}}
+LATEST = {"E6": "E6/v2", "E7": "E7/v3", "E12": "E12/v1"}          # E12/v2 by --version until the lead registers it
 
 
 def _module(ident: str, version: str | None = None):

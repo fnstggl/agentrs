@@ -80,8 +80,10 @@ def main():
             d, m = runs[(arm, s)]
             if m.get("trees") != entry["training_code_trees"]:
                 raise Invalid(f"{d.name}: code trees {m.get('trees')} differ from the registered training trees")
-            if int(m.get("updates_run", -1)) != budget_updates:
-                raise Invalid(f"{d.name}: updates_run {m.get('updates_run')} != registered {budget_updates}")
+            import m3_resume
+            upd = m3_resume.run_updates(d)                # R2: complete.json; legacy: meta.json
+            if int(upd if upd is not None else -1) != budget_updates:
+                raise Invalid(f"{d.name}: updates_run {upd} != registered {budget_updates}")
             sums_ok(d)
             for f in ("final.msgpack", "init.msgpack"):
                 if (d / f).stat().st_mtime >= seal_time:

@@ -20,7 +20,7 @@ cont() {  # cpus source-run
   local n=$2-long
   local seed=$(echo $2 | sed 's/.*-s\([0-9]\)$/\1/'); local arm=$(echo $2 | sed 's/F2_assay_novice-L0-\(.*\)-s[0-9]$/\1/')
   taskset -c $1 $PY scripts/m3_pilot.py train --family F2_assay_novice --level 0 --arm $arm --seed $seed --updates 3050 \
-    --resume $R/$2 --deadline $DL --out $D/$n > $D/$n.stdout 2>&1 &
+    --continue-finished $R/$2 --deadline $DL --out $D/$n > $D/$n.stdout 2>&1 &
 }
 sb 24-25 channel 0
 sb 26-27 channel 1
