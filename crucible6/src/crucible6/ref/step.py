@@ -429,14 +429,16 @@ def step_v1(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict,
                           env["energy_out"], env["atoms_in"])
 
 
-def step(cfg: WorldConfig, params: dict, state: dict, actions, utter=None) -> tuple[dict, dict]:
+def step(cfg: WorldConfig, params: dict, state: dict, actions, utter=None, *, noise_key=None) -> tuple[dict, dict]:
     """One tick of the world. Pure: returns (new state, events); inputs untouched. v1 worlds (cfg.m2 None):
     INTERFACE_CONTRACTS v1.1 3.1; v2 worlds: INTERFACE_CONTRACTS_v2 3.4 (``ref.step2.step_v2``); v3 worlds
     (``cfg.m3`` set): INTERFACE_CONTRACTS_v3 3.4 (``ref.step3.step_v3``; ``utter`` int32[A, B] in parallel mode);
-    v4 worlds (``cfg.m4`` set): INTERFACE_CONTRACTS_v4 3.3 (``ref.step4.step_v4``)."""
+    v4 worlds (``cfg.m4`` set): INTERFACE_CONTRACTS_v4 3.3 (``ref.step4.step_v4``). ``noise_key``: the run's
+    MEASURE-noise key (C6-ISO-15), needed by a successful MEASURE in a v4 world with measure_noise > 0 and ignored
+    by every other world."""
     if getattr(cfg, "m4", None) is not None:
         from .step4 import step_v4
-        return step_v4(cfg, params, state, actions, utter)
+        return step_v4(cfg, params, state, actions, utter, noise_key=noise_key)
     if getattr(cfg, "m3", None) is not None:
         from .step3 import step_v3
         return step_v3(cfg, params, state, actions, utter)

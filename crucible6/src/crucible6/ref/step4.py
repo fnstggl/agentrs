@@ -13,8 +13,14 @@ The tick is the v3 tick (``ref.step3.step_v3``) with this layer plugged in (v4 3
 Readings fixed here (docs/status/CD.json "contract_issues_v4"):
   * MEASURE succeeds on any in-bounds front cell, ROCK included, for every q (rock holds no matter, bonds or
     excitation, so those read 0); values are read at the agent's turn (after earlier agents' actions this tick).
-  * MEASURE noise (N1 [OPT], ``measure_noise = n > 0``): value + u - n, u = rng.uniform_int(seed, tick, STREAM_ENV,
-    2**30 + i, 2n + 1) (an index range the respawn draws never use).
+  * MEASURE noise (N1 [OPT], ``measure_noise = n > 0``): value + u - n, u = rng.uniform_int(noise_key, tick,
+    STREAM_ENV, 2**30 + i, 2n + 1) (an index range the respawn draws never use). ``noise_key`` (C6-ISO-15) is the run's
+    uint32 MEASURE-noise key, supplied by the orchestrator to the simulator (``step_v4(..., noise_key=k)``); it is not
+    in cfg, params, state or events, and the world seed never enters the draw (keying it by ``params["seed"]`` leaked
+    the seed, hence the hidden laws, through noisy readings of known quantities, review R-E11v6-3). With
+    ``measure_noise > 0`` a successful MEASURE without a key raises ValueError (ticks without one, e.g. the
+    generator's no-agent admission run, need no key); with ``measure_noise == 0`` any key is ignored.
+    ``derive_noise_key(secret, label)`` derives the key from an orchestrator-held run secret.
   * INSCRIBE writes ``agent_speech`` as it was at the start of the tick (this tick's utterance enters the FIFO in
     step 3, after the action); a blank buffer is a valid inscription (it erases the record; ok = 1, 0 symbols).
   * READ of a blank record fails (ok = 0) and leaves ``agent_read`` all zero.
@@ -22,6 +28,8 @@ Readings fixed here (docs/status/CD.json "contract_issues_v4"):
   * Events ``verify_status`` / ``verify_steps`` are always present (all zero) so the event layout is fixed.
 """
 from __future__ import annotations
+
+import hashlib
 
 import numpy as np
 
@@ -32,14 +40,43 @@ from .step import I64, _i32, charge
 from .step3 import step_v3
 
 NOISE_INDEX = 1 << 30
+NOISE_KEY_DOMAIN = b"crucible6/measure-noise-key/v1"
+NOISE_SECRET_MIN_BYTES = 16
+
+
+def derive_noise_key(secret: bytes, label: str) -> int:
+    """C6-ISO-15: the uint32 MEASURE-noise key of one run (or one world slot of a run), computed ORCHESTRATOR-side
+    from the run secret (>= 16 random bytes, e.g. ``secrets.token_bytes(32)``, held outside the repository like the
+    evaluator salts) and a run-local public label (run id, world slot; never the world seed or anything hidden).
+    sha256 is one-way, so a learner who recovers the key from its readings learns nothing about the secret, and the
+    key carries no information about any world."""
+    secret = bytes(secret)
+    if len(secret) < NOISE_SECRET_MIN_BYTES:
+        raise ValueError(f"the MEASURE-noise secret must be at least {NOISE_SECRET_MIN_BYTES} bytes")
+    msg = NOISE_KEY_DOMAIN + len(secret).to_bytes(4, "little") + secret + str(label).encode()
+    return int.from_bytes(hashlib.sha256(msg).digest()[:4], "little")
+
+
+def check_noise_key(cfg, noise_key) -> int | None:
+    """The key the step uses: None when the world draws no MEASURE noise (a given key is validated, then ignored) or
+    when no key was given; otherwise the key as an int in [0, 2**32)."""
+    if noise_key is not None:
+        a = np.asarray(noise_key)
+        if a.ndim != 0 or a.dtype == np.bool_ or not np.issubdtype(a.dtype, np.integer):
+            raise ValueError(f"noise_key must be one integer, got {noise_key!r}")
+        noise_key = int(a)
+        if not 0 <= noise_key < 1 << 32:
+            raise ValueError(f"noise_key must be in [0, 2**32), got {noise_key}")
+    return None if int(cfg.m4.measure_noise) == 0 else noise_key
 
 
 class V4Layer:
     """The v4 extension of ``step_v3`` (see the module docstring)."""
 
-    def __init__(self, cfg, params):
+    def __init__(self, cfg, params, noise_key=None):
         schema4.check_config(cfg)
         self.cfg, self.params, self.m4 = cfg, params, cfg.m4
+        self.noise_key = check_noise_key(cfg, noise_key)             # None with measure_noise 0 (or no key)
         self.n_actions = schema4.n_actions(cfg)
         self.state_fields = schema4.state_fields(cfg)
         self.Q = schema4.n_quantities(cfg)
@@ -103,8 +140,12 @@ class V4Layer:
         else:
             v = int(w.matter[fy, fx] @ w.mass)
         n = int(self.m4.measure_noise)
-        if n > 0:
-            u = int(rng.uniform_int(np, params["seed"], np.int64(w.v4_t), rng.STREAM_ENV, NOISE_INDEX + i, 2 * n + 1))
+        if n > 0:                                           # keyed by the run's noise key, never params["seed"]
+            if self.noise_key is None:
+                raise ValueError("measure_noise > 0 needs the run's MEASURE-noise key (noise_key=...): the noise is "
+                                 "keyed by an orchestrator-held run secret, never by the world seed (C6-ISO-15)")
+            u = int(rng.uniform_int(np, np.uint32(self.noise_key), np.int64(w.v4_t), rng.STREAM_ENV, NOISE_INDEX + i,
+                                    2 * n + 1))
             v += u - n
         w.v4_reading[i] = (q + 1, v)
         w.v4_measure_q[i] = q
@@ -167,7 +208,10 @@ class V4Layer:
         })
 
 
-def step_v4(cfg, params: dict, state: dict, actions, utter=None, *, environment: bool = True) -> tuple[dict, dict]:
+def step_v4(cfg, params: dict, state: dict, actions, utter=None, *, environment: bool = True,
+            noise_key=None) -> tuple[dict, dict]:
     """One tick of a v4 world. Pure: returns (state, events); inputs untouched. ``environment=False``: as
-    ``step_v3`` (diagnostic only)."""
-    return step_v3(cfg, params, state, actions, utter, environment=environment, _ext=V4Layer(cfg, params))
+    ``step_v3`` (diagnostic only). ``noise_key``: the run's MEASURE-noise key (needed by a successful MEASURE when
+    measure_noise > 0; see the module docstring)."""
+    return step_v3(cfg, params, state, actions, utter, environment=environment,
+                   _ext=V4Layer(cfg, params, noise_key))

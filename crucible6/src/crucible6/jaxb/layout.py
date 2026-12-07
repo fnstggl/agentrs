@@ -15,13 +15,19 @@ every world of a config has the same array shapes (and batches of worlds with di
   phase 0) and a mask `src_valid` (int32[S_max]); padded sources never emit (the mask is checked).
 
 `to_numpy` strips the padding again (using the masks), so `to_numpy(cfg, to_jax(cfg, p))` equals `p` field for field.
+
+MEASURE-noise key (C6-ISO-15): a v4 world with `measure_noise > 0` reads the run's noise key from the layout entry
+`m4spec.NOISE_KEY` (uint32; a scalar per world, [B] in a batch), added only on request (`params_to_jax(...,
+noise_key=k)`, `to_jax(..., noise_key=k)`, `with_noise_key`). It is a run secret held simulator-side, not a schema
+param: it is never hashed, serialised or stored, `to_numpy` / `unpad_params` drop it, and `env.public.public_params`
+withholds it from `observe`. Without `noise_key` the layout is exactly the schema params plus the two masks.
 """
 from __future__ import annotations
 
 import numpy as np
 
 from ..config import WorldConfig
-from . import m2spec, m3spec
+from . import m2spec, m3spec, m4spec
 
 INT32_MAX = np.iinfo(np.int32).max
 
@@ -97,9 +103,25 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
     return out
 
 
-def params_to_jax(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: int | None = None) -> dict:
+def with_noise_key(params_layout: dict, noise_key) -> dict:
+    """A copy of a jaxb params layout (one world, or a batch with one key per world) carrying the run's MEASURE-noise
+    key under m4spec.NOISE_KEY (C6-ISO-15)."""
+    out = dict(params_layout)
+    out[m4spec.NOISE_KEY] = m4spec.check_noise_key(noise_key)
+    return out
+
+
+def params_to_jax(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: int | None = None,
+                  noise_key=None) -> dict:
+    """numpy params -> the jaxb layout on device; ``noise_key``: the run's MEASURE-noise key (C6-ISO-15), added only
+    when given."""
     jnp = _jnp()
-    return {k: jnp.asarray(v) for k, v in pad_params(cfg, params, rmax, smax).items()}
+    pad = pad_params(cfg, params, rmax, smax)
+    if noise_key is not None:
+        if np.ndim(noise_key) != 0:
+            raise ValueError("params_to_jax builds ONE world's layout: noise_key must be a single integer")
+        pad = with_noise_key(pad, noise_key)
+    return {k: jnp.asarray(v) for k, v in pad.items()}
 
 
 # ---------------------------------------------------------------- state
@@ -130,13 +152,18 @@ def is_events(tree: dict) -> bool:
     return "rx_cell_count" in tree
 
 
-def to_jax(cfg: WorldConfig, tree: dict, rmax: int | None = None, smax: int | None = None) -> dict:
-    """ONE world's numpy params or state -> the jaxb layout (params padded + masks; state unchanged)."""
+def to_jax(cfg: WorldConfig, tree: dict, rmax: int | None = None, smax: int | None = None, noise_key=None) -> dict:
+    """ONE world's numpy params or state -> the jaxb layout (params padded + masks; state unchanged). ``noise_key``
+    (params only): the run's MEASURE-noise key (C6-ISO-15), added to the params layout when given."""
     if is_params(tree):
         if "rx_valid" in tree:      # already padded: just move to device
             jnp = _jnp()
+            if noise_key is not None:
+                tree = with_noise_key(tree, noise_key)
             return {k: jnp.asarray(v) for k, v in tree.items()}
-        return params_to_jax(cfg, tree, rmax, smax)
+        return params_to_jax(cfg, tree, rmax, smax, noise_key=noise_key)
+    if noise_key is not None:
+        raise ValueError("noise_key belongs to the params layout, not to a state")
     if is_state(tree):
         return state_to_jax(cfg, tree)
     raise ValueError("to_jax: tree is neither params nor state")

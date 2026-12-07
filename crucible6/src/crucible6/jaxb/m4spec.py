@@ -7,7 +7,10 @@ the v4 additions on a v4 config). jaxb reads every v4 name through this module.
 Readings shared with ref v4 (CD, docs/status/CD.json "contract_issues_v4", adopted by N15):
   V4-3 VERIFY is charged `verify_step_cost` and fails; formal_bridge = True is refused (N10; jaxb raises like L11);
   V4-4 MEASURE succeeds on any in-bounds front cell (ROCK included) for every q, read at the agent's turn;
-  V4-5 noise: value + u - n, u = rng.uniform_int(seed, tick, STREAM_ENV, NOISE_INDEX + slot, 2n + 1);
+  V4-5 noise: value + u - n, u = rng.uniform_int(noise_key, tick, STREAM_ENV, NOISE_INDEX + slot, 2n + 1), where
+       noise_key (C6-ISO-15) is the run's uint32 MEASURE-noise key carried in the jaxb params layout as NOISE_KEY
+       (``layout.params_to_jax(..., noise_key=k)`` / ``to_jax`` / ``with_noise_key``), never the world seed; a world
+       with measure_noise > 0 refuses to trace without it, and with measure_noise 0 it is ignored;
   V4-6 the FIFO packs frames from position 0, oldest first, appends the frame actually sent, zeroes agents dead at
        step 3 and is not updated with records off;
   V4-7 INSCRIBE writes the start-of-tick buffer (blank erases, ok 1, 0 symbols); per-symbol part unaffordable ->
@@ -29,6 +32,19 @@ state_fields = _schema.state_fields          # v4 fields appended after the v3 o
 event_fields = _schema.event_fields
 check_config = _schema.check_v4_config       # m2 and m3 required; records need marks; formal_bridge refused (N10)
 NOISE_INDEX = 1 << 30                        # V4-5: the rng index range of MEASURE noise (respawn never uses it)
+NOISE_KEY = "noise_key"                      # C6-ISO-15: params-layout entry of the run's MEASURE-noise key (uint32)
+
+
+def check_noise_key(noise_key):
+    """The run's MEASURE-noise key as a uint32 numpy array (a scalar for one world, [B] for a batch); every entry
+    must be an integer in [0, 2**32)."""
+    import numpy as np
+    a = np.asarray(noise_key)
+    if a.dtype == np.bool_ or not np.issubdtype(a.dtype, np.integer):
+        raise ValueError(f"noise_key must be an integer (array), got dtype {a.dtype}")
+    if a.size and (int(a.min()) < 0 or int(a.max()) >= 1 << 32):
+        raise ValueError("noise_key must be in [0, 2**32)")
+    return a.astype(np.uint32)
 
 
 def m4_of(cfg):

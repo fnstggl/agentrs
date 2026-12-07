@@ -39,7 +39,8 @@ def _states(cfg, n_worlds=3, n_ticks=12):
     for b in range(n_worlds):
         p, s = worlds.stress_world_v4(cfg, 30 + b)
         acts, utt = worlds.stress_actions_v4(cfg, np.random.default_rng([3, b]), n_ticks)
-        P, S = jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)
+        key = 0x3C6EF372 + b if cfg.m4.measure_noise else None          # throwaway run noise key (C6-ISO-15)
+        P, S = jaxb.to_jax(cfg, p, noise_key=key), jaxb.to_jax(cfg, s)
         for t in range(n_ticks):
             S, _ = jaxb.step(cfg, P, S, acts[t], None if utt is None else utt[t])
             out.append((P, S))

@@ -339,8 +339,11 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         can_read = marks_tab[prof4] & bool(m4.records)
         n_noise = int(m4.measure_noise)
         noise = None
-        if n_noise > 0:                                                 # N1 [OPT] / V4-5
-            noise = (rng.uniform_int(jnp, p["seed"], t, rng.STREAM_ENV,
+        if n_noise > 0:                                                 # N1 [OPT] / V4-5, keyed per C6-ISO-15
+            if m4spec.NOISE_KEY not in p:                               # never fall back to the world seed
+                raise ValueError("measure_noise > 0 needs the run's MEASURE-noise key in the params layout "
+                                 "(jaxb.params_to_jax(..., noise_key=k)); the world seed never keys it (C6-ISO-15)")
+            noise = (rng.uniform_int(jnp, p[m4spec.NOISE_KEY], t, rng.STREAM_ENV,
                                      jnp.uint32(m4spec.NOISE_INDEX) + jnp.arange(A, dtype=jnp.uint32),
                                      2 * n_noise + 1).astype(I64) - n_noise)
 

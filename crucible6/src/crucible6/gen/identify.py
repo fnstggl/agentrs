@@ -38,6 +38,10 @@ from . import schema3, schema4
 from .draws import PHASE_M4_ALT, PHASE_M4_IDENT
 
 _CLASS_OPS = [(lang.ADD, lang.SUB, lang.MUL, lang.MIN, lang.MAX), (lang.LT, lang.EQ), (lang.AND, lang.OR)]
+# C6-ISO-15: with measure_noise > 0 the lab's MEASUREs need a noise key. The gate's readings never leave the
+# evaluator, and every outcome it compares (true program vs alternative) is read on the same ticks by the same slot,
+# so the noise is common-mode and the verdict does not depend on the key: a fixed evaluator-side key, not a run secret.
+GATE_NOISE_KEY = 0
 MAX_ALT_TRIES = 512
 
 
@@ -381,7 +385,7 @@ def run(cfg, params, s, actions) -> tuple[tuple, int]:
     for a0 in actions:
         a = np.full(A, A_WAIT, np.int32)
         a[0] = a0
-        s, ev = ref.step(cfg, params, s, a, utter=silence)
+        s, ev = ref.step(cfg, params, s, a, utter=silence, noise_key=GATE_NOISE_KEY)
         out.append(tuple(int(v) for v in s["agent_reading"][0]) if int(ev["measure_q"][0]) >= 0 else None)
     return tuple(out), e0 - int(s["agent_energy"][0])
 
