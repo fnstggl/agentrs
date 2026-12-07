@@ -645,3 +645,23 @@ behaviour shift (less talking, longer lives) rather than learned intake. L3 rema
 after WS-EL's report: (A) defer L3 with a documented negative feasibility result, or (B) one better-targeted step, a
 capacity diagnostic (behaviour cloning of an observation-only Track D policy, diagnostic only, never an L-test arm or
 evidence of discovery) or a single stronger-learner change.
+
+## D6-57 c6/n9 merged (E9/v4 development evidence, C6-SCI-3 annotations); C6-TEST-1 now fails in every full-suite run (2026-12-07)
+c6/n9 was merged at 88b745ad8 into feat. Checks:
+* secret-name scan: 0 hits; sealed-salt value: 0 hits;
+* iso/evaluator.py (WS-O's code): a comment only.
+Archive: pre-release c6-n-e9v4-dev-evidence-20261207 (asset sha256 ba0dcad8...), re-downloaded by the lead: the sha
+matches, 2,029 entries. The in-git summary archive's sha256 is 6cdcadf6..., and its REPRODUCIBILITY row is added.
+This is development data, not evidence.
+C6-SCI-3 annotations are in place, with nothing re-scored:
+* the tester (NATURAL_TEST_STATUS in every report with a natural or shifted source; verdict digests unchanged);
+* proc_e9, e9_natural_diagnostic, e9_pilot and the iso science endpoint;
+* N.json M9 and M10;
+* a lead-marked note appended to docs/reviews/M4_E9_REVIEW.md, with the reviewer's text unchanged.
+The M4 E9 review's raw re-run output sits outside the repo (/workspace/crucible6-work/e9-review, SHA256SUMS
+9d4fea54...). Its verdict-bearing comparisons are in git (m4_e9_evidence); the raw re-run can be regenerated.
+Full suite with default XLA flags on CPUs 40-47 (pytest -n 7): 1,142 passed, 27 skipped, 8 xfailed, 1 failed. The
+failure is again test_independent_learners_learn_factorised_task_and_train_mask_freezes, which passes alone. It has
+now failed in all three full-suite runs today, so C6-TEST-1's learner test is no longer intermittent under -n 7.
+Owner WS-EL: make it load-independent (serial xdist group or fixed XLA threads, plus a threshold that holds across
+thread counts) before the next learner merge.

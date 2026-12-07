@@ -210,3 +210,12 @@ scientists.
   outside every registered range), regenerating each law and asserting `seed_used` equals the recorded one.
 - `m4_e9_evidence/compare_e9_out.json`: the reviewer re-run compared with the registered run.
 - Raw output (outside the repo): `/workspace/crucible6-work/e9-review/`, with SHA256SUMS (sha256 9d4fea54…).
+
+---
+**Lead note (2026-12-07, D6-55; added by the lead, not by the reviewer).** C6-SCI-3 (HIGH): natural cases cluster by
+layout and persist in time. The tester's pooled-binomial natural test treats them as independent. In WS-N's
+simulation it falsely rejects true claims up to 0.71 of the time at nominal 1%, so no natural-mode tester verdict
+computed with it is evidence. The natural hit rates in this review also pool cases across 12 layouts, so the
+uncertainty around them is understated. Read them as descriptive. The review's scope conclusion is unaffected, since
+it is the more conservative reading: E9's statistical verdicts are evidence on constructed cases only, and natural
+validity is not established. The reviewer's text above is unchanged.

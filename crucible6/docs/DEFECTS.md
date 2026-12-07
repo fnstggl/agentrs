@@ -185,6 +185,8 @@ evidence, fix commit and regression test when fixed.
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
   likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
   load-independent assertions. Evidence procedures must not depend on machine load.
+* 2026-12-07 (D6-57): test_independent_learners_learn_factorised_task_and_train_mask_freezes failed in all three
+  full-suite runs today (pytest -n 7, CPUs 40-47) and passes alone; make it load-independent before the next learner merge.
 * 2026-12-07: tests/test_learn_pop.py::test_fused_trainer_equals_python_loop asserts exact equality of fused-trainer and
   Python-loop learner states and fails (alone, at every commit tried) when run with
   XLA_FLAGS=--xla_cpu_multi_thread_eigen=false; it passes with default XLA flags. Run the suite with default XLA flags;
