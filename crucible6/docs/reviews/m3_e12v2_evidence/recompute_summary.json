@@ -1,0 +1,2161 @@
+{
+ "units": {
+  "A0": {
+   "cpus": "24-31",
+   "seed": 12000,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 3,
+   "n_attempts": 3,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6263,
+      "after_u": 80,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-curve.jsonl",
+      "bytes": 6304,
+      "after_u": 140,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 20,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "mid_update",
+     "spec": "mid_update:10:0.3032",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+     ],
+     "committed_before": 0,
+     "committed_after": 80,
+     "rows_after": 90,
+     "next_resume_u": 80,
+     "next_aside": [
+      "set aside 6263 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=80)"
+     ],
+     "startup_s": 40.16,
+     "death_t": 1796663359.31,
+     "chunk_k_start_t": 1796663355.5,
+     "timer_delay_s": 3.656,
+     "fastest_chunk_s": 12.058,
+     "typical_chunk_s": 12.686,
+     "death_after_chunk_k_start_s": 3.81,
+     "stage_signature_ok": true,
+     "stage_evidence": "9 chunks logged (k-1=9); rows after 90 (= u0+(k-1)*chunk 90)"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 150,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 80,
+     "start_event": true,
+     "chunks_in_process": [
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150
+     ],
+     "committed_before": 80,
+     "committed_after": 140,
+     "rows_after": 150,
+     "next_resume_u": 140,
+     "next_aside": [
+      "set aside 6304 bytes of curve.jsonl -> aside/0001-curve.jsonl (abandoned tail after u=140)"
+     ],
+     "startup_s": 61.63,
+     "death_t": 1796663564.63,
+     "target_update": 150,
+     "rows_at_kill": 150,
+     "after_resume_point": true,
+     "delay_s": 1.4968,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "A1": {
+   "cpus": "32-39",
+   "seed": 12001,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 3,
+   "n_attempts": 3,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6254,
+      "after_u": 60,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-curve.jsonl",
+      "bytes": 3466,
+      "after_u": 140,
+      "exact_ref_range": true,
+      "complete_rows": 5,
+      "fragment_bytes": 347,
+      "ok": true
+     }
+    ],
+    "complete_rows": 15,
+    "fragments": 1,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 67,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70
+     ],
+     "committed_before": 0,
+     "committed_after": 60,
+     "rows_after": 70,
+     "next_resume_u": 60,
+     "next_aside": [
+      "set aside 6254 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=60)"
+     ],
+     "startup_s": 39.12,
+     "death_t": 1796663353.68,
+     "target_update": 67,
+     "rows_at_kill": 70,
+     "after_resume_point": true,
+     "delay_s": 0.4861,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "curve_partial",
+     "spec": "curve_partial:9:0.5546",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 60,
+     "start_event": true,
+     "chunks_in_process": [
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140
+     ],
+     "committed_before": 60,
+     "committed_after": 140,
+     "rows_after": 145,
+     "next_resume_u": 140,
+     "next_aside": [
+      "set aside 3466 bytes of curve.jsonl -> aside/0001-curve.jsonl (abandoned tail after u=140)"
+     ],
+     "startup_s": 70.23,
+     "death_t": 1796663566.39,
+     "stage_signature_ok": true,
+     "stage_evidence": "8 chunks logged (k-1=8); next process set aside [3466] bytes, expected 3466"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "A2": {
+   "cpus": "80-87",
+   "seed": 12002,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 12533,
+      "after_u": 0,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-curve.jsonl",
+      "bytes": 6325,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0002-curve.jsonl",
+      "bytes": 12616,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 50,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 17,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20
+     ],
+     "committed_before": 0,
+     "committed_after": 0,
+     "rows_after": 20,
+     "next_resume_u": 0,
+     "next_aside": [
+      "set aside 12533 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=0)"
+     ],
+     "startup_s": 40.13,
+     "death_t": 1796663268.6,
+     "target_update": 17,
+     "rows_at_kill": 20,
+     "after_resume_point": true,
+     "delay_s": 1.6108,
+     "landed_where": "after a checkpoint update's curve rows, before any checkpoint file (carry serialization)"
+    },
+    {
+     "mode": "internal",
+     "stage": "curve_synced",
+     "spec": "curve_synced:11:0.2077",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+     ],
+     "committed_before": 0,
+     "committed_after": 100,
+     "rows_after": 110,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 6325 bytes of curve.jsonl -> aside/0001-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 64.47,
+     "death_t": 1796663511.18,
+     "stage_signature_ok": true,
+     "stage_evidence": "10 chunks logged (k-1=10); next process set aside [6325] bytes, expected 6325"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 116,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 100,
+     "start_event": true,
+     "chunks_in_process": [
+      110,
+      120
+     ],
+     "committed_before": 100,
+     "committed_after": 100,
+     "rows_after": 120,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 12616 bytes of curve.jsonl -> aside/0002-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 64.51,
+     "death_t": 1796663627.5,
+     "target_update": 116,
+     "rows_at_kill": 120,
+     "after_resume_point": true,
+     "delay_s": 1.6628,
+     "landed_where": "after a checkpoint update's curve rows, before any checkpoint file (carry serialization)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "A3": {
+   "cpus": "88-95",
+   "seed": 12003,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 3,
+   "n_attempts": 3,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6283,
+      "after_u": 120,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-state_00160.msgpack.tmp",
+      "bytes": 1403745,
+      "prefix_of_ref": true,
+      "frac_of_ref": 0.0431,
+      "ok": true
+     },
+     {
+      "file": "0002-curve.jsonl",
+      "bytes": 12506,
+      "after_u": 140,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 30,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 125,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130
+     ],
+     "committed_before": 0,
+     "committed_after": 120,
+     "rows_after": 130,
+     "next_resume_u": 120,
+     "next_aside": [
+      "set aside 6283 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=120)"
+     ],
+     "startup_s": 39.76,
+     "death_t": 1796663427.36,
+     "target_update": 125,
+     "rows_at_kill": 130,
+     "after_resume_point": true,
+     "delay_s": 1.9778,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "ckpt_partial",
+     "spec": "ckpt_partial:3:0.0431",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 120,
+     "start_event": true,
+     "chunks_in_process": [
+      130,
+      140,
+      150,
+      160
+     ],
+     "committed_before": 120,
+     "committed_after": 140,
+     "rows_after": 160,
+     "next_resume_u": 140,
+     "next_aside": [
+      "set aside state_00160.msgpack.tmp -> aside/0001-state_00160.msgpack.tmp (not covered by a kept commit record)",
+      "set aside 12506 bytes of curve.jsonl -> aside/0002-curve.jsonl (abandoned tail after u=140)"
+     ],
+     "startup_s": 52.18,
+     "death_t": 1796663584.37,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint file state_00160.msgpack: .tmp set aside True, prefix of ref True, fraction 0.0431 (planned 0.0431)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "A4": {
+   "cpus": "24-31",
+   "seed": 12004,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6298,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-ckpt_00120.msgpack",
+      "bytes": 7263203,
+      "equal_to_ref": true,
+      "ok": true
+     },
+     {
+      "file": "0002-state_00120.msgpack",
+      "bytes": 32569492,
+      "equal_to_ref": true,
+      "ok": true
+     },
+     {
+      "file": "0003-curve.jsonl",
+      "bytes": 12570,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0004-curve.jsonl",
+      "bytes": 12570,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 50,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 103,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110
+     ],
+     "committed_before": 0,
+     "committed_after": 100,
+     "rows_after": 110,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 6298 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 65.27,
+     "death_t": 1796664263.52,
+     "target_update": 103,
+     "rows_at_kill": 110,
+     "after_resume_point": true,
+     "delay_s": 1.7764,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "ckpt_renamed",
+     "spec": "ckpt_renamed:1:0.6799",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 100,
+     "start_event": true,
+     "chunks_in_process": [
+      110,
+      120
+     ],
+     "committed_before": 100,
+     "committed_after": 100,
+     "rows_after": 120,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside ckpt_00120.msgpack -> aside/0001-ckpt_00120.msgpack (not covered by a kept commit record)",
+      "set aside state_00120.msgpack -> aside/0002-state_00120.msgpack (not covered by a kept commit record)",
+      "set aside 12570 bytes of curve.jsonl -> aside/0003-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 44.24,
+     "death_t": 1796664364.55,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint u=120; committed after 100; renamed files set aside 2; next resume u=100"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 112,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 100,
+     "start_event": true,
+     "chunks_in_process": [
+      110,
+      120
+     ],
+     "committed_before": 100,
+     "committed_after": 100,
+     "rows_after": 120,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 12570 bytes of curve.jsonl -> aside/0004-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 66.17,
+     "death_t": 1796664493.98,
+     "target_update": 112,
+     "rows_at_kill": 120,
+     "after_resume_point": true,
+     "delay_s": 0.099,
+     "landed_where": "after a checkpoint update's curve rows, before any checkpoint file (carry serialization)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "B0": {
+   "cpus": "48-51",
+   "seed": 12005,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 3,
+   "n_attempts": 3,
+   "aside": {
+    "files": [],
+    "complete_rows": 0,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 64,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70
+     ],
+     "committed_before": 0,
+     "committed_after": 70,
+     "rows_after": 70,
+     "next_resume_u": 70,
+     "next_aside": [],
+     "startup_s": 39.92,
+     "death_t": 1796663444.47,
+     "target_update": 64,
+     "rows_at_kill": 70,
+     "after_resume_point": true,
+     "delay_s": 0.8276,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "ckpt_committed",
+     "spec": "ckpt_committed:1:0.1816",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 70,
+     "start_event": true,
+     "chunks_in_process": [
+      80
+     ],
+     "committed_before": 70,
+     "committed_after": 80,
+     "rows_after": 80,
+     "next_resume_u": 80,
+     "next_aside": [],
+     "startup_s": 42.98,
+     "death_t": 1796663540.36,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint u=80; committed after 80; renamed files set aside 0; next resume u=80"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "B1": {
+   "cpus": "52-55",
+   "seed": 12006,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [],
+    "complete_rows": 0,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 62,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70
+     ],
+     "committed_before": 0,
+     "committed_after": 70,
+     "rows_after": 70,
+     "next_resume_u": 70,
+     "next_aside": [],
+     "startup_s": 39.86,
+     "death_t": 1796663450.47,
+     "target_update": 62,
+     "rows_at_kill": 70,
+     "after_resume_point": true,
+     "delay_s": 0.9594,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "resume_loaded",
+     "spec": "resume_loaded:1:0.0181",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 70,
+     "start_event": false,
+     "chunks_in_process": [],
+     "committed_before": 70,
+     "committed_after": 70,
+     "rows_after": 70,
+     "next_resume_u": 70,
+     "next_aside": [],
+     "startup_s": 43.77,
+     "death_t": 1796663496.75,
+     "stage_signature_ok": true,
+     "stage_evidence": "no started/resumed event, no chunk, log resume point u=70"
+    },
+    {
+     "mode": "internal",
+     "stage": "mid_update",
+     "spec": "mid_update:1:0.8252",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 70,
+     "start_event": true,
+     "chunks_in_process": [],
+     "committed_before": 70,
+     "committed_after": 70,
+     "rows_after": 70,
+     "next_resume_u": 70,
+     "next_aside": [],
+     "startup_s": 43.89,
+     "death_t": 1796663547.33,
+     "chunk_k_start_t": 1796663543.3,
+     "timer_delay_s": 4.126,
+     "fastest_chunk_s": null,
+     "typical_chunk_s": null,
+     "death_after_chunk_k_start_s": 4.03,
+     "stage_signature_ok": true,
+     "stage_evidence": "0 chunks logged (k-1=0); rows after 70 (= u0+(k-1)*chunk 70)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "B2": {
+   "cpus": "48-51",
+   "seed": 12007,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 5162,
+      "after_u": 40,
+      "exact_ref_range": true,
+      "complete_rows": 8,
+      "fragment_bytes": 157,
+      "ok": true
+     }
+    ],
+    "complete_rows": 8,
+    "fragments": 1,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "curve_partial",
+     "spec": "curve_partial:5:0.8241",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40
+     ],
+     "committed_before": 0,
+     "committed_after": 40,
+     "rows_after": 48,
+     "next_resume_u": 40,
+     "next_aside": [
+      "set aside 5162 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=40)"
+     ],
+     "startup_s": 43.55,
+     "death_t": 1796664121.79,
+     "stage_signature_ok": true,
+     "stage_evidence": "4 chunks logged (k-1=4); next process set aside [5162] bytes, expected 5162"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 58,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 40,
+     "start_event": true,
+     "chunks_in_process": [
+      50,
+      60
+     ],
+     "committed_before": 40,
+     "committed_after": 60,
+     "rows_after": 60,
+     "next_resume_u": 60,
+     "next_aside": [],
+     "startup_s": 42.92,
+     "death_t": 1796664252.77,
+     "target_update": 58,
+     "rows_at_kill": 60,
+     "after_resume_point": true,
+     "delay_s": 2.6047,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 70,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 60,
+     "start_event": true,
+     "chunks_in_process": [
+      70
+     ],
+     "committed_before": 60,
+     "committed_after": 70,
+     "rows_after": 70,
+     "next_resume_u": 70,
+     "next_aside": [],
+     "startup_s": 42.62,
+     "death_t": 1796664341.78,
+     "target_update": 70,
+     "rows_at_kill": 70,
+     "after_resume_point": true,
+     "delay_s": 2.711,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "B3": {
+   "cpus": "52-55",
+   "seed": 12008,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6245,
+      "after_u": 0,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0001-ckpt_00070.msgpack.tmp",
+      "bytes": 5790950,
+      "prefix_of_ref": true,
+      "frac_of_ref": 0.7973,
+      "ok": true
+     },
+     {
+      "file": "0002-state_00070.msgpack",
+      "bytes": 10985002,
+      "equal_to_ref": true,
+      "ok": true
+     },
+     {
+      "file": "0003-curve.jsonl",
+      "bytes": 6272,
+      "after_u": 60,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 20,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "curve_synced",
+     "spec": "curve_synced:1:0.9512",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [],
+     "committed_before": 0,
+     "committed_after": 0,
+     "rows_after": 10,
+     "next_resume_u": 0,
+     "next_aside": [
+      "set aside 6245 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=0)"
+     ],
+     "startup_s": 44.01,
+     "death_t": 1796664058.95,
+     "stage_signature_ok": true,
+     "stage_evidence": "0 chunks logged (k-1=0); next process set aside [6245] bytes, expected 6245"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 51,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60
+     ],
+     "committed_before": 0,
+     "committed_after": 60,
+     "rows_after": 60,
+     "next_resume_u": 60,
+     "next_aside": [],
+     "startup_s": 42.31,
+     "death_t": 1796664310.49,
+     "target_update": 51,
+     "rows_at_kill": 60,
+     "after_resume_point": true,
+     "delay_s": 2.3937,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "ckpt_partial",
+     "spec": "ckpt_partial:2:0.7973",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 60,
+     "start_event": true,
+     "chunks_in_process": [
+      70
+     ],
+     "committed_before": 60,
+     "committed_after": 60,
+     "rows_after": 70,
+     "next_resume_u": 60,
+     "next_aside": [
+      "set aside ckpt_00070.msgpack.tmp -> aside/0001-ckpt_00070.msgpack.tmp (not covered by a kept commit record)",
+      "set aside state_00070.msgpack -> aside/0002-state_00070.msgpack (not covered by a kept commit record)",
+      "set aside 6272 bytes of curve.jsonl -> aside/0003-curve.jsonl (abandoned tail after u=60)"
+     ],
+     "startup_s": 41.1,
+     "death_t": 1796664395.02,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint file ckpt_00070.msgpack: .tmp set aside True, prefix of ref True, fraction 0.7973 (planned 0.7973)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "C0": {
+   "cpus": "32-39",
+   "seed": 12009,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-ckpt_00040.msgpack",
+      "bytes": 7263550,
+      "equal_to_ref": true,
+      "ok": true
+     },
+     {
+      "file": "0001-state_00040.msgpack",
+      "bytes": 34666638,
+      "equal_to_ref": true,
+      "ok": true
+     },
+     {
+      "file": "0002-curve.jsonl",
+      "bytes": 13083,
+      "after_u": 20,
+      "exact_ref_range": true,
+      "complete_rows": 20,
+      "fragment_bytes": 0,
+      "ok": true
+     },
+     {
+      "file": "0003-curve.jsonl",
+      "bytes": 6563,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 30,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "ckpt_renamed",
+     "spec": "ckpt_renamed:2:0.2048",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40
+     ],
+     "committed_before": 0,
+     "committed_after": 20,
+     "rows_after": 40,
+     "next_resume_u": 20,
+     "next_aside": [
+      "set aside ckpt_00040.msgpack -> aside/0000-ckpt_00040.msgpack (not covered by a kept commit record)",
+      "set aside state_00040.msgpack -> aside/0001-state_00040.msgpack (not covered by a kept commit record)",
+      "set aside 13083 bytes of curve.jsonl -> aside/0002-curve.jsonl (abandoned tail after u=20)"
+     ],
+     "startup_s": 49.13,
+     "death_t": 1796664174.37,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint u=40; committed after 20; renamed files set aside 2; next resume u=20"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 52,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 20,
+     "start_event": true,
+     "chunks_in_process": [
+      30,
+      40,
+      50,
+      60
+     ],
+     "committed_before": 20,
+     "committed_after": 60,
+     "rows_after": 60,
+     "next_resume_u": 60,
+     "next_aside": [],
+     "startup_s": 71.9,
+     "death_t": 1796664329.3,
+     "target_update": 52,
+     "rows_at_kill": 60,
+     "after_resume_point": true,
+     "delay_s": 0.6775,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 102,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 60,
+     "start_event": true,
+     "chunks_in_process": [
+      70,
+      80,
+      90,
+      100,
+      110
+     ],
+     "committed_before": 60,
+     "committed_after": 100,
+     "rows_after": 110,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 6563 bytes of curve.jsonl -> aside/0003-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 48.28,
+     "death_t": 1796664472.05,
+     "target_update": 102,
+     "rows_at_kill": 110,
+     "after_resume_point": true,
+     "delay_s": 1.2724,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "C1": {
+   "cpus": "80-87",
+   "seed": 12010,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 4,
+   "n_attempts": 4,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6547,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 10,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "ckpt_committed",
+     "spec": "ckpt_committed:1:0.3655",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20
+     ],
+     "committed_before": 0,
+     "committed_after": 20,
+     "rows_after": 20,
+     "next_resume_u": 20,
+     "next_aside": [],
+     "startup_s": 65.38,
+     "death_t": 1796664277.39,
+     "stage_signature_ok": true,
+     "stage_evidence": "k-th checkpoint u=20; committed after 20; renamed files set aside 0; next resume u=20"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 103,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 20,
+     "start_event": true,
+     "chunks_in_process": [
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110
+     ],
+     "committed_before": 20,
+     "committed_after": 100,
+     "rows_after": 110,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 6547 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 41.76,
+     "death_t": 1796664466.29,
+     "target_update": 103,
+     "rows_at_kill": 110,
+     "after_resume_point": true,
+     "delay_s": 1.4246,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    },
+    {
+     "mode": "internal",
+     "stage": "resume_loaded",
+     "spec": "resume_loaded:1:0.4704",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 100,
+     "start_event": false,
+     "chunks_in_process": [],
+     "committed_before": 100,
+     "committed_after": 100,
+     "rows_after": 100,
+     "next_resume_u": 100,
+     "next_aside": [],
+     "startup_s": 49.59,
+     "death_t": 1796664520.31,
+     "stage_signature_ok": true,
+     "stage_evidence": "no started/resumed event, no chunk, log resume point u=100"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  },
+  "C2": {
+   "cpus": "88-95",
+   "seed": 12011,
+   "identity_ok": true,
+   "cmp": {
+    "n_ref": 23,
+    "n_run": 23,
+    "only_ref": [],
+    "only_run": [],
+    "differ": [],
+    "sets_equal": true,
+    "all_equal": true,
+    "ref_is_expected_set": true,
+    "run_is_expected_set": true,
+    "non_file_entries": {
+     "ref": [],
+     "run": []
+    },
+    "final_equal": true,
+    "curve_equal": true
+   },
+   "records_ref": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "records_int": {
+    "ok": true,
+    "n": 8,
+    "us": [
+     20,
+     40,
+     60,
+     80,
+     100,
+     120,
+     140,
+     160
+    ]
+   },
+   "ref_processes": 1,
+   "ref_ok": true,
+   "n_processes": 3,
+   "n_attempts": 3,
+   "aside": {
+    "files": [
+     {
+      "file": "0000-curve.jsonl",
+      "bytes": 6579,
+      "after_u": 100,
+      "exact_ref_range": true,
+      "complete_rows": 10,
+      "fragment_bytes": 0,
+      "ok": true
+     }
+    ],
+    "complete_rows": 10,
+    "fragments": 0,
+    "ok": true
+   },
+   "attempts": [
+    {
+     "mode": "internal",
+     "stage": "mid_update",
+     "spec": "mid_update:11:0.7543",
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 0,
+     "start_event": true,
+     "chunks_in_process": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+     ],
+     "committed_before": 0,
+     "committed_after": 100,
+     "rows_after": 100,
+     "next_resume_u": 100,
+     "next_aside": [],
+     "startup_s": 43.26,
+     "death_t": 1796664275.16,
+     "chunk_k_start_t": 1796664266.11,
+     "timer_delay_s": 8.198,
+     "fastest_chunk_s": 10.868,
+     "typical_chunk_s": 11.881,
+     "death_after_chunk_k_start_s": 9.05,
+     "stage_signature_ok": true,
+     "stage_evidence": "10 chunks logged (k-1=10); rows after 100 (= u0+(k-1)*chunk 100)"
+    },
+    {
+     "mode": "external",
+     "stage": null,
+     "spec": 101,
+     "rc": -9,
+     "landed": true,
+     "hook_flag_ok": true,
+     "u0": 100,
+     "start_event": true,
+     "chunks_in_process": [
+      110
+     ],
+     "committed_before": 100,
+     "committed_after": 100,
+     "rows_after": 110,
+     "next_resume_u": 100,
+     "next_aside": [
+      "set aside 6579 bytes of curve.jsonl -> aside/0000-curve.jsonl (abandoned tail after u=100)"
+     ],
+     "startup_s": 59.3,
+     "death_t": 1796664365.5,
+     "target_update": 101,
+     "rows_at_kill": 110,
+     "after_resume_point": true,
+     "delay_s": 1.9879,
+     "landed_where": "during a chunk computation (or between chunk and its log)"
+    }
+   ],
+   "every_run_landed": true,
+   "complete": true,
+   "c2": true,
+   "c3": true,
+   "c4": true
+  }
+ },
+ "issues": [],
+ "c6": {
+  "A0": {
+   "rc": 0,
+   "cpus": "32-39",
+   "affinity_ok": true,
+   "all_equal": true,
+   "n_files": 23,
+   "records_ok": true
+  },
+  "B0": {
+   "rc": 0,
+   "cpus": "52-55",
+   "affinity_ok": true,
+   "all_equal": true,
+   "n_files": 23,
+   "records_ok": true
+  },
+  "C0": {
+   "rc": 0,
+   "cpus": "80-87",
+   "affinity_ok": true,
+   "all_equal": true,
+   "n_files": 23,
+   "records_ok": true
+  }
+ },
+ "controls": {
+  "A1": {
+   "base_records": [
+    20,
+    40
+   ],
+   "base_rc": -9,
+   "base_hook": [
+    true
+   ],
+   "base_affinity_ok": true,
+   "detect": {
+    "truncate": {
+     "corruption_applied": true,
+     "corruption": "set-aside state_00040.msgpack is a 0.674 byte prefix of the base's",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 20,
+     "expected": 20,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    },
+    "flip": {
+     "corruption_applied": true,
+     "corruption": "same size; differing bytes [25516034]",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 20,
+     "expected": 20,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    },
+    "torn": {
+     "corruption_applied": true,
+     "corruption": "set-aside record tail 98 of 355 bytes, prefix True",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 20,
+     "expected": 20,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    }
+   },
+   "refuse": {
+    "seed": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "count_bonus": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "devices": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "pool": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "xla_flags": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    }
+   }
+  },
+  "B1": {
+   "base_records": [
+    10,
+    20
+   ],
+   "base_rc": -9,
+   "base_hook": [
+    true
+   ],
+   "base_affinity_ok": true,
+   "detect": {
+    "truncate": {
+     "corruption_applied": true,
+     "corruption": "set-aside state_00020.msgpack is a 0.708 byte prefix of the base's",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 10,
+     "expected": 10,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    },
+    "flip": {
+     "corruption_applied": true,
+     "corruption": "same size; differing bytes [10363205]",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 10,
+     "expected": 10,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    },
+    "torn": {
+     "corruption_applied": true,
+     "corruption": "set-aside record tail 207 of 355 bytes, prefix True",
+     "rc": 0,
+     "complete": true,
+     "refusal_logged": true,
+     "resumed_from": 10,
+     "expected": 10,
+     "all_equal": true,
+     "records_ok": true,
+     "affinity_ok": true,
+     "processes": 2
+    }
+   },
+   "refuse": {
+    "seed": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "count_bonus": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "devices": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "pool": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    },
+    "xla_flags": {
+     "rc": 3,
+     "tree_equals_base": true,
+     "refused_logged": true,
+     "field_named": true
+    }
+   }
+  }
+ },
+ "criteria": {
+  "C1": {
+   "runs": 12,
+   "planned": 31,
+   "landed": 31,
+   "external": 16,
+   "internal": 15,
+   "by_kind": {
+    "mid_update": 3,
+    "curve_partial": 2,
+    "curve_synced": 2,
+    "ckpt_partial": 2,
+    "ckpt_renamed": 2,
+    "ckpt_committed": 2,
+    "resume_loaded": 2
+   },
+   "every_run_landed": true,
+   "complete": 12,
+   "failed_tasks": 0,
+   "pass": true
+  },
+  "C2": "12/12",
+  "C3": "12/12 (abandoned complete rows 243, fragments 2, runs with aside curve rows 10)",
+  "C4": "12/12",
+  "C5": {
+   "detect": "6/6",
+   "refuse": "10/10"
+  },
+  "C6": "3/3"
+ },
+ "resumes": {
+  "processes_with_a_resume_point": 31,
+  "from_u_gt_0": 29,
+  "from_u_gt_0_and_trained": 25
+ }
+}
