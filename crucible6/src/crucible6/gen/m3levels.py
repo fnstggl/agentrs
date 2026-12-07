@@ -12,6 +12,14 @@ Bodies are identified from the world's own profiles (agent_profile, M3Config.pro
 smallest-radius body). Selection only filters which generated worlds enter a pool: nothing is scripted and nothing
 but ``env.observe`` and the declared signal reaches a learner. The predicate reads params and state (world side).
 
+**F2 "L1i-r"** (workstream EL, D6-51; the reward-rate variant of L1i): the L1i predicate EXACTLY as above (``hide``
+"best"), on the L1-level-0 densities (deposit_fraction 0.35, deposit_max 24), plus two placement constraints at t = 0:
+  (d) abundant fuel near the assay body: at least L1IR_MIN_FUEL_NEAR_ASSAY = 4 cells holding the fuel within the
+      assay body's radius (Chebyshev <= 5) of its start;
+  (e) the novice far away: Chebyshev distance between the two bodies' starts >= L1IR_MIN_SEP = 6 (with (b) of L1i:
+      no fuel cell or fuel source within the novice's radius 3).
+Train stream slot 4; validation tag "crucible6/m3/F2_assay_novice/L1i-r/validation".
+
 Seed streams (disjoint by construction; EL's scheme, level slot 3 = L1i, unused by EL's L0-L2):
   train       5_000_000 + 1_000_000 * family_index + 100_000 * 3 + i        (i < 100_000; top bit clear)
   validation  sha256("crucible6/m3/<family>/L1i/validation/<i>")[:4] LE | 2**31
@@ -32,6 +40,18 @@ FAMILY = "F2_assay_novice"
 FAMILY_INDEX = 1                                   # EL's m3_families.FAMILIES = ("F1_scout_forager", "F2_assay_novice")
 LEVEL_SLOT = 3                                     # train-stream slot of L1i (EL's L0-L2 use 0-2)
 V2_OFF = M2Config(bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False)
+
+
+L1IR_DENSITY = {"deposit_fraction": 0.35, "deposit_max": 24}
+L1IR_MIN_FUEL_NEAR_ASSAY = 4
+L1IR_MIN_SEP = 6
+L1IR_SLOT = 4
+LEVELS = ("L1i", "L1i-r")
+
+
+def l1ir_cfg() -> WorldConfig:
+    """The exact L1i-r world configuration: the L1i configuration with the L1-level-0 densities."""
+    return l1i_cfg(**L1IR_DENSITY)
 
 
 def l1i_cfg(**overrides) -> WorldConfig:
@@ -127,11 +147,44 @@ def l1i_matches(cfg, params, s0, hide: str = "best") -> bool:
     return l1i_report(cfg, params, s0, hide)["ok"]
 
 
+def l1ir_report(cfg, params, s0) -> dict:
+    """The L1i-r predicate: the L1i predicate (unchanged, hide "best") AND (d) >= L1IR_MIN_FUEL_NEAR_ASSAY fuel cells
+    within the assay body's radius of its start AND (e) the bodies' starts >= L1IR_MIN_SEP apart (Chebyshev)."""
+    rep = l1i_report(cfg, params, s0, "best")
+    if not rep["ok"]:
+        return rep
+    k, a, ra, n = rep["fuel"], rep["assay_slot"], rep["assay_radius"], rep["novice_slot"]
+    cells = np.argwhere(np.asarray(s0["cell_matter"])[:, :, k] > 0)
+    ay, ax = (int(v) for v in s0["agent_pos"][a])
+    ny, nx = (int(v) for v in s0["agent_pos"][n])
+    near = int((_cheb_cells(cells, ay, ax) <= ra).sum())
+    sep = int(max(abs(ay - ny), abs(ax - nx)))
+    rep = dict(rep, fuel_cells_near_assay=near, separation=sep)
+    if near < L1IR_MIN_FUEL_NEAR_ASSAY:
+        return dict(rep, ok=False, reason="fuel_not_abundant_near_assay")
+    if sep < L1IR_MIN_SEP:
+        return dict(rep, ok=False, reason="novice_not_far")
+    return rep
+
+
+def level_report(level: str, cfg, params, s0, hide: str = "best") -> dict:
+    if level == "L1i":
+        return l1i_report(cfg, params, s0, hide)
+    if level == "L1i-r":
+        return l1ir_report(cfg, params, s0)
+    raise ValueError(f"unknown level {level!r}; known: {LEVELS}")
+
+
+def level_cfg(level: str) -> WorldConfig:
+    return {"L1i": l1i_cfg, "L1i-r": l1ir_cfg}[level]()
+
+
 # ------------------------------------------------------------------ seeds
-def train_seeds(n: int) -> list[int]:
+def train_seeds(n: int, level: str = "L1i") -> list[int]:
     if n > 100_000:
         raise ValueError("the L1i train stream holds 100,000 seeds")
-    return [5_000_000 + 1_000_000 * FAMILY_INDEX + 100_000 * LEVEL_SLOT + i for i in range(n)]
+    slot = {"L1i": LEVEL_SLOT, "L1i-r": L1IR_SLOT}[level]
+    return [5_000_000 + 1_000_000 * FAMILY_INDEX + 100_000 * slot + i for i in range(n)]
 
 
 def hashed_seeds(tag: str, n: int) -> list[int]:
@@ -145,8 +198,10 @@ def hashed_seeds(tag: str, n: int) -> list[int]:
     return out
 
 
-def validation_seeds(n: int) -> list[int]:
-    return hashed_seeds(f"crucible6/m3/{FAMILY}/L1i/validation", n)
+def validation_seeds(n: int, level: str = "L1i") -> list[int]:
+    if level not in LEVELS:
+        raise ValueError(f"unknown level {level!r}")
+    return hashed_seeds(f"crucible6/m3/{FAMILY}/{level}/validation", n)
 
 
 def sealed_seeds(experiment: str, salt: str, n: int) -> list[int]:
@@ -154,7 +209,8 @@ def sealed_seeds(experiment: str, salt: str, n: int) -> list[int]:
 
 
 # ------------------------------------------------------------------ selection
-def select(cfg, seed: int, ticks: int | None = None, hide: str = "best") -> tuple[dict | None, dict | None, dict]:
+def select(cfg, seed: int, ticks: int | None = None, hide: str = "best",
+           level: str = "L1i") -> tuple[dict | None, dict | None, dict]:
     """(params, state0, info) if the generated world matches L1i and passes normal admission, else
     (None, None, info with the reason). The predicate runs first (cheap), admission second."""
     from . import admission, world
@@ -163,7 +219,7 @@ def select(cfg, seed: int, ticks: int | None = None, hide: str = "best") -> tupl
         s0 = world.initial_state(cfg, p, int(seed))
     except ValueError as e:
         return None, None, {"seed": int(seed), "reason": f"generation_error: {e}"}
-    rep = l1i_report(cfg, p, s0, hide)
+    rep = level_report(level, cfg, p, s0, hide)
     if not rep["ok"]:
         return None, None, {"seed": int(seed), "reason": "level_predicate:" + rep["reason"], "l1i": rep}
     adm = admission.admit(cfg, p, s0) if ticks is None else admission.admit(cfg, p, s0, ticks=ticks)
@@ -173,16 +229,16 @@ def select(cfg, seed: int, ticks: int | None = None, hide: str = "best") -> tupl
 
 
 def _select_job(args):
-    cfg_json, seed, ticks, hide = args
-    return select(WorldConfig.from_json(cfg_json), seed, ticks, hide)
+    cfg_json, seed, ticks, hide, level = args
+    return select(WorldConfig.from_json(cfg_json), seed, ticks, hide, level)
 
 
 def build_pool(candidates, n: int, cfg=None, ticks: int | None = None, log=None, workers: int = 1,
-               hide: str = "best") -> dict:
+               hide: str = "best", level: str = "L1i") -> dict:
     """The first n candidate seeds (in candidate order) whose world matches L1i and is admitted:
     {"seeds", "worlds": [(params, state0)], "infos", "tried", "rejections": {reason: count}}. ``workers`` > 1
     evaluates candidates in parallel (spawned processes; the result is the same)."""
-    cfg = l1i_cfg() if cfg is None else cfg
+    cfg = level_cfg(level) if cfg is None else cfg
     cands = [int(s) for s in candidates]
     seeds, worlds, infos, rej, tried = [], [], [], {}, 0
     pool = None
@@ -194,7 +250,7 @@ def build_pool(candidates, n: int, cfg=None, ticks: int | None = None, log=None,
         while len(seeds) < n and i < len(cands):
             batch = cands[i:i + chunk]
             i += len(batch)
-            jobs = [(cfg.to_json(), s, ticks, hide) for s in batch]
+            jobs = [(cfg.to_json(), s, ticks, hide, level) for s in batch]
             res = pool.map(_select_job, jobs, chunksize=1) if pool is not None else [_select_job(j) for j in jobs]
             for s, (p, s0, info) in zip(batch, res):
                 if len(seeds) == n:
@@ -208,10 +264,10 @@ def build_pool(candidates, n: int, cfg=None, ticks: int | None = None, log=None,
                 worlds.append((p, s0))
                 infos.append(info)
             if log is not None:
-                log(f"L1i: {len(seeds)}/{n} after {tried} candidates {rej}")
+                log(f"{level}: {len(seeds)}/{n} after {tried} candidates {rej}")
     finally:
         if pool is not None:
             pool.close()
     if len(seeds) < n:
-        raise RuntimeError(f"L1i: only {len(seeds)} of {n} worlds in {tried} candidates ({rej})")
+        raise RuntimeError(f"{level}: only {len(seeds)} of {n} worlds in {tried} candidates ({rej})")
     return {"seeds": seeds, "worlds": worlds, "infos": infos, "tried": tried, "rejections": rej}

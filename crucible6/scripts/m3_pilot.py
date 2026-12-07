@@ -65,7 +65,7 @@ def tree_hash(sub: str = "crucible6") -> str:
         return "unknown"
 
 
-POOL_SIZES = {"L1i": (1024, 128)}       # (train, validation) per level; the L0-L2 pilots used (256, 64)
+POOL_SIZES = {"L1i": (1024, 128), "L1i-r": (1024, 128)}   # (train, validation) per level; L0-L2 pilots used (256, 64)
 
 
 def pool_sizes(level):
