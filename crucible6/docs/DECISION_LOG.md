@@ -374,3 +374,10 @@ identifiability-gate pass rates on fresh development seeds to thermal 28/48, reg
 any world the old gate admitted. All three families may be used for L2/L4 validation pilots (still gated by D6-40).
 WS-F's record readings F4-1..F4-6 adopted (MEASURE is not record use).
 
+## D6-43 E8 PASSED-SCOPED (2026-12-07)
+Independent review M4_E8v2_REVIEW of the E8/v2 rev 3 evidence run: fresh-clone re-execution byte-identical on the full
+case set (65,285 files), independent recomputation with fresh tool runs and own oracles 0 mismatches, rev-3 fixes
+confirmed in code, power against 6 injected kernel defects (each caught by >= 2 criteria). E8 is marked PASSED-SCOPED
+with the reviewer's scope (manifest status_note). T10(b) is reworded as a completeness check (E8v2-1); conditional
+soundness rests on T2, T6, T9, T12 and T10(a).
+
