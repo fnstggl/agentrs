@@ -429,3 +429,20 @@ intake learning under L1i's sparse reward for this PPO learner, not communicatio
 (no-channel arm, 2 seeds, 1-2 h) of either a declared L0 -> L1i curriculum or an L1i-dense variant, before any full
 C0/C5 pilot. L3 remains DEFERRED.
 
+
+## D6-50 Curriculum feasibility check fails; the L1i evaluation metric is underpowered; dense-fuel variant with a positive control next (2026-12-07)
+The D6-49 feasibility check (no-channel arm, F2 L0 for 1,800 updates, then L1i for 700 updates, seeds 0/1) FAILS its
+pass condition (L1i validation Y clearly above random in both seeds). Means per world and 95% world-level bootstrap CIs, C0 vs random:
+stage 2 on L1i, s0 0.03 [-0.91, 1.05] and s1 0.11 [-0.49, 0.72] vs random 0.49 [0.03, 1.2] (128 worlds); stage 1 on L1i,
+both seeds -0.44, CIs below random; stage 1 on L0, s0 0.49 and s1 1.30 vs random 0.59, all CIs overlapping. Stage-2
+training curves are flat (s0) or falling (s1).
+Diagnosis: team_chem is 0 in about 98% of world-episodes. Every mean above rests on 3-5 non-zero events out of 256, each of
+magnitude 8 to 99. Random's 0.49 on L1i is 4 events. At this evaluation size the metric separates no policy from random,
+so it cannot support L3 as built. Criterion (i)'s failure in D6-49 stands (no policy is near 25), but whether stage 1
+transfers cannot be resolved with this metric.
+Decision: the next feasibility pilot uses the dense-fuel L1i variant, not the count bonus, because a count bonus
+leaves evaluation power unchanged. Before any training it must show (a) a positive control: a privileged scripted F2
+policy run in the evaluator, never a learner input, that beats random with a world CI excluding zero at the
+evaluation scale; and (b) a power calculation: the number of evaluation worlds needed to detect half the
+oracle-minus-random gap at 80% power. Its pass condition (stage-2 C0 beats random with a world CI excluding zero,
+in both seeds) is written down before it runs. L3 remains DEFERRED.
