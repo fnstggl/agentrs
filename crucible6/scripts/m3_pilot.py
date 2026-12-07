@@ -72,8 +72,40 @@ def pool_sizes(level):
     return POOL_SIZES.get(MF.norm_level(level), (N_TRAIN, N_VAL))
 
 
-def pools(family, level, val=True, workers=8):
+RECORDS = HERE.parent / "docs/status/EL_M3_pools.json"
+
+
+def recorded_pool(family, level, role, n):
+    """The cached pool whose content hash equals the one recorded in EL_M3_pools.json (m3_pools.py) for this
+    family / level / role / size, or None. Pools are taken by their recorded CONTENT hash, so an unrelated change of
+    the generator package (which changes generator_source_hash and hence the build cache key) never triggers a
+    silent rebuild of the worlds a pilot was trained or evaluated on."""
+    from crucible6.evalx import l1a2_sealed as S
+    from crucible6.env.pool import WorldPool
+    if not RECORDS.exists():
+        return None
+    rec = json.loads(RECORDS.read_text())["pools"].get(f"{family}/L{MF.norm_level(level)}/{role}/{n}")
+    if rec is None:
+        return None
+    cfg = MF.pilot_cfg(family, level)
+    for m in sorted(POOLS.glob("pool-*.json")):
+        man = json.loads(m.read_text())
+        if len(man.get("seeds_requested", [])) != n or S.seed_commitment(man["seeds_requested"]) != rec["seeds_sha256"]:
+            continue
+        pool = WorldPool._load(cfg, POOLS, m.stem[len("pool-"):])
+        if pool is not None and S.sha256_bytes(S.pool_bytes(pool)) == rec["pool_sha256"]:
+            return pool
+    return None
+
+
+def pools(family, level, val=True, workers=8, train=True):
     nt, nv = pool_sizes(level)
+    if MF.is_l1i(level):                                   # recorded pools (content hash), never rebuilt silently
+        tr = recorded_pool(family, level, "train", nt) if train else None
+        va = recorded_pool(family, level, "validation", nv) if val else None
+        if (train and tr is None) or (val and va is None):
+            raise RuntimeError(f"recorded {family} {level} pool not found in {POOLS} (or content hash differs)")
+        return tr, va
     tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * nt), nt, workers, POOLS)
     va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * nv), nv, workers, POOLS) if val else None
     return tr, va
@@ -284,7 +316,7 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     from crucible6.evalx.comm import causal, controls, metrics
     meta = json.loads((run / "meta.json").read_text())
     cfg = MF.pilot_cfg(meta["family"], meta["level"])
-    va = pool if pool is not None else pools(meta["family"], meta["level"])[1]
+    va = pool if pool is not None else pools(meta["family"], meta["level"], train=False)[1]
     PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
     ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
     ls_tr = PL.load(ck.read_bytes())
