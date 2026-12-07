@@ -1,0 +1,62 @@
+{
+ "leaks": {
+  "L1_root_unjournaled_by_run": {
+   "entry": "chroot-revL1-uao0wzxq",
+   "attributed": false,
+   "why": null,
+   "classified_foreign": true
+  },
+  "L2_journaled_by_double_forked": {
+   "entry": "inproc-revL2-fe3arfvb",
+   "attributed": true,
+   "why": [
+    "journal: created by the run, present"
+   ],
+   "classified_foreign": false
+  },
+  "L3_uid_claimed_by_unjournaled_double_forked_live": {
+   "entry": "simulator-revL3-_m3y0499",
+   "attributed": false,
+   "why": null,
+   "classified_foreign": true
+  },
+  "L4_uid_claimed_and_released": {
+   "entry": "verifier-revL4-d77078c6",
+   "attributed": true,
+   "why": [
+    "uid claim: claimed by the run, released"
+   ],
+   "classified_foreign": false
+  },
+  "L5_root_unjournaled_by_double_forked": {
+   "entry": "orchestrator-revL5-dbghhdo5",
+   "attributed": false,
+   "why": null,
+   "classified_foreign": true
+  },
+  "L6_owned_by_live_run_claim_made_by_unjournaled": {
+   "entry": "learner-revL6-g0ii4wxg",
+   "attributed": true,
+   "why": [
+    "uid claim: claimed by a process of the run"
+   ],
+   "classified_foreign": false
+  }
+ },
+ "window_rule_v6_lists": {
+  "L1_root_unjournaled_by_run": true,
+  "L2_journaled_by_double_forked": true,
+  "L3_uid_claimed_by_unjournaled_double_forked_live": true,
+  "L4_uid_claimed_and_released": true,
+  "L5_root_unjournaled_by_double_forked": true,
+  "L6_owned_by_live_run_claim_made_by_unjournaled": true
+ },
+ "journal": {
+  "records": 17,
+  "created": 5,
+  "removed": 4,
+  "uids_claimed": 3,
+  "processes": 2
+ },
+ "cleaned": true
+}
