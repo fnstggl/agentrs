@@ -1,0 +1,722 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E12",
+ "kind": "engineering",
+ "requirement": "Experiments resume reproducibly after process or machine interruption.",
+ "procedure": {
+  "version": "E12/v2",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60",
+  "procedures_md_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "PASS",
+ "criteria": [
+  {
+   "id": "E12.C1",
+   "description": "units, landed kills (SIGKILL before complete.json) and completion",
+   "threshold": {
+    "runs": 12,
+    "landed": 24,
+    "external": 8,
+    "internal": 12,
+    "each_internal_kind": 2
+   },
+   "value": {
+    "runs": 12,
+    "planned_kills": 31,
+    "landed": 31,
+    "external": 16,
+    "internal": 15,
+    "by_internal_kind": {
+     "mid_update": 3,
+     "curve_partial": 2,
+     "curve_synced": 2,
+     "ckpt_partial": 2,
+     "ckpt_renamed": 2,
+     "ckpt_committed": 2,
+     "resume_loaded": 2
+    },
+    "every_run_landed": true,
+    "complete": 12,
+    "failed_tasks": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E12.C2",
+   "description": "final full-carry state file and final.msgpack byte-identical to the reference",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C3",
+   "description": "curve.jsonl byte-identical; every abandoned row equals the reference's row",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C4",
+   "description": "every compared file byte-identical, same file set, nothing missing",
+   "threshold": "12/12",
+   "value": "12/12",
+   "pass": true
+  },
+  {
+   "id": "E12.C5",
+   "description": "negative controls: (a)-(c) detected, refused, set aside, fall back, complete equal to the reference; (d)-(h) refused (exit 3) before any write",
+   "threshold": {
+    "detect": 6,
+    "refuse": 10
+   },
+   "value": {
+    "detect_ok": 6,
+    "refuse_ok": 10
+   },
+   "pass": true
+  },
+  {
+   "id": "E12.C6",
+   "description": "a second uninterrupted reference on a different CPU set of the same width is byte-identical",
+   "threshold": "3/3",
+   "value": "3/3",
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "runs": 12,
+  "planned_kills": 31,
+  "landed": 31,
+  "landed_external": 16,
+  "landed_internal": 15,
+  "landed_by_internal_kind": {
+   "mid_update": 3,
+   "curve_partial": 2,
+   "curve_synced": 2,
+   "ckpt_partial": 2,
+   "ckpt_renamed": 2,
+   "ckpt_committed": 2,
+   "resume_loaded": 2
+  },
+  "missed_kills": 0,
+  "per_run": [
+   {
+    "unit": "A0",
+    "cpus": "24-31",
+    "seed": 12000,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "mid_update",
+      "spec": "mid_update:10:0.3032",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 80
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 150,
+      "landed": true,
+      "committed_before": 80,
+      "committed_after": 140
+     }
+    ],
+    "abandoned_rows": 20,
+    "aside_files": 2,
+    "all_files_identical": true
+   },
+   {
+    "unit": "A4",
+    "cpus": "24-31",
+    "seed": 12004,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 103,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 100
+     },
+     {
+      "mode": "internal",
+      "stage": "ckpt_renamed",
+      "spec": "ckpt_renamed:1:0.6799",
+      "landed": true,
+      "committed_before": 100,
+      "committed_after": 100
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 112,
+      "landed": true,
+      "committed_before": 100,
+      "committed_after": 100
+     }
+    ],
+    "abandoned_rows": 50,
+    "aside_files": 5,
+    "all_files_identical": true
+   },
+   {
+    "unit": "A1",
+    "cpus": "32-39",
+    "seed": 12001,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 67,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 60
+     },
+     {
+      "mode": "internal",
+      "stage": "curve_partial",
+      "spec": "curve_partial:9:0.5546",
+      "landed": true,
+      "committed_before": 60,
+      "committed_after": 140
+     }
+    ],
+    "abandoned_rows": 15,
+    "aside_files": 2,
+    "all_files_identical": true
+   },
+   {
+    "unit": "C0",
+    "cpus": "32-39",
+    "seed": 12009,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "ckpt_renamed",
+      "spec": "ckpt_renamed:2:0.2048",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 20
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 52,
+      "landed": true,
+      "committed_before": 20,
+      "committed_after": 60
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 102,
+      "landed": true,
+      "committed_before": 60,
+      "committed_after": 100
+     }
+    ],
+    "abandoned_rows": 30,
+    "aside_files": 4,
+    "all_files_identical": true
+   },
+   {
+    "unit": "A2",
+    "cpus": "80-87",
+    "seed": 12002,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 17,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 0
+     },
+     {
+      "mode": "internal",
+      "stage": "curve_synced",
+      "spec": "curve_synced:11:0.2077",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 100
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 116,
+      "landed": true,
+      "committed_before": 100,
+      "committed_after": 100
+     }
+    ],
+    "abandoned_rows": 50,
+    "aside_files": 3,
+    "all_files_identical": true
+   },
+   {
+    "unit": "C1",
+    "cpus": "80-87",
+    "seed": 12010,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "ckpt_committed",
+      "spec": "ckpt_committed:1:0.3655",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 20
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 103,
+      "landed": true,
+      "committed_before": 20,
+      "committed_after": 100
+     },
+     {
+      "mode": "internal",
+      "stage": "resume_loaded",
+      "spec": "resume_loaded:1:0.4704",
+      "landed": true,
+      "committed_before": 100,
+      "committed_after": 100
+     }
+    ],
+    "abandoned_rows": 10,
+    "aside_files": 1,
+    "all_files_identical": true
+   },
+   {
+    "unit": "A3",
+    "cpus": "88-95",
+    "seed": 12003,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 125,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 120
+     },
+     {
+      "mode": "internal",
+      "stage": "ckpt_partial",
+      "spec": "ckpt_partial:3:0.0431",
+      "landed": true,
+      "committed_before": 120,
+      "committed_after": 140
+     }
+    ],
+    "abandoned_rows": 30,
+    "aside_files": 3,
+    "all_files_identical": true
+   },
+   {
+    "unit": "C2",
+    "cpus": "88-95",
+    "seed": 12011,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "mid_update",
+      "spec": "mid_update:11:0.7543",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 100
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 101,
+      "landed": true,
+      "committed_before": 100,
+      "committed_after": 100
+     }
+    ],
+    "abandoned_rows": 10,
+    "aside_files": 1,
+    "all_files_identical": true
+   },
+   {
+    "unit": "B0",
+    "cpus": "48-51",
+    "seed": 12005,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 64,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 70
+     },
+     {
+      "mode": "internal",
+      "stage": "ckpt_committed",
+      "spec": "ckpt_committed:1:0.1816",
+      "landed": true,
+      "committed_before": 70,
+      "committed_after": 80
+     }
+    ],
+    "abandoned_rows": 0,
+    "aside_files": 0,
+    "all_files_identical": true
+   },
+   {
+    "unit": "B2",
+    "cpus": "48-51",
+    "seed": 12007,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "curve_partial",
+      "spec": "curve_partial:5:0.8241",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 40
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 58,
+      "landed": true,
+      "committed_before": 40,
+      "committed_after": 60
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 70,
+      "landed": true,
+      "committed_before": 60,
+      "committed_after": 70
+     }
+    ],
+    "abandoned_rows": 8,
+    "aside_files": 1,
+    "all_files_identical": true
+   },
+   {
+    "unit": "B1",
+    "cpus": "52-55",
+    "seed": 12006,
+    "kills": [
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 62,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 70
+     },
+     {
+      "mode": "internal",
+      "stage": "resume_loaded",
+      "spec": "resume_loaded:1:0.0181",
+      "landed": true,
+      "committed_before": 70,
+      "committed_after": 70
+     },
+     {
+      "mode": "internal",
+      "stage": "mid_update",
+      "spec": "mid_update:1:0.8252",
+      "landed": true,
+      "committed_before": 70,
+      "committed_after": 70
+     }
+    ],
+    "abandoned_rows": 0,
+    "aside_files": 0,
+    "all_files_identical": true
+   },
+   {
+    "unit": "B3",
+    "cpus": "52-55",
+    "seed": 12008,
+    "kills": [
+     {
+      "mode": "internal",
+      "stage": "curve_synced",
+      "spec": "curve_synced:1:0.9512",
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 0
+     },
+     {
+      "mode": "external",
+      "stage": null,
+      "spec": 51,
+      "landed": true,
+      "committed_before": 0,
+      "committed_after": 60
+     },
+     {
+      "mode": "internal",
+      "stage": "ckpt_partial",
+      "spec": "ckpt_partial:2:0.7973",
+      "landed": true,
+      "committed_before": 60,
+      "committed_after": 60
+     }
+    ],
+    "abandoned_rows": 20,
+    "aside_files": 4,
+    "all_files_identical": true
+   }
+  ]
+ },
+ "plan": {
+  "scale": "full",
+  "counts": {
+   "A": 5,
+   "B": 4,
+   "C": 3
+  },
+  "seed_base": 12000,
+  "scale_updates": 1.0,
+  "c6": [
+   "A",
+   "B",
+   "C"
+  ],
+  "controls": [
+   "A",
+   "B"
+  ]
+ },
+ "config": {
+  "family": "F2_assay_novice",
+  "level": "L1i-r",
+  "arm": "nochannel",
+  "types": {
+   "A": {
+    "devices": 4,
+    "width": 8,
+    "count_bonus": false,
+    "updates": 160,
+    "chunk": 10,
+    "ckpt_every": 20
+   },
+   "B": {
+    "devices": 1,
+    "width": 4,
+    "count_bonus": false,
+    "updates": 80,
+    "chunk": 10,
+    "ckpt_every": 10
+   },
+   "C": {
+    "devices": 4,
+    "width": 8,
+    "count_bonus": true,
+    "updates": 160,
+    "chunk": 10,
+    "ckpt_every": 20
+   }
+  },
+  "dp_xla_flags": "--xla_force_host_platform_device_count=4 --xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2",
+  "omp_num_threads": 2,
+  "lanes": {
+   "24-31": [
+    [
+     "run",
+     "A0"
+    ],
+    [
+     "run",
+     "A4"
+    ]
+   ],
+   "32-39": [
+    [
+     "run",
+     "A1"
+    ],
+    [
+     "run",
+     "C0"
+    ],
+    [
+     "controls",
+     "A1"
+    ],
+    [
+     "c6",
+     "A0"
+    ]
+   ],
+   "80-87": [
+    [
+     "run",
+     "A2"
+    ],
+    [
+     "run",
+     "C1"
+    ],
+    [
+     "c6",
+     "C0"
+    ]
+   ],
+   "88-95": [
+    [
+     "run",
+     "A3"
+    ],
+    [
+     "run",
+     "C2"
+    ]
+   ],
+   "48-51": [
+    [
+     "run",
+     "B0"
+    ],
+    [
+     "run",
+     "B2"
+    ]
+   ],
+   "52-55": [
+    [
+     "run",
+     "B1"
+    ],
+    [
+     "run",
+     "B3"
+    ],
+    [
+     "controls",
+     "B1"
+    ],
+    [
+     "c6",
+     "B0"
+    ]
+   ]
+  }
+ },
+ "seeds": {
+  "learner_seeds": {
+   "A0": 12000,
+   "A1": 12001,
+   "A2": 12002,
+   "A3": 12003,
+   "A4": 12004,
+   "B0": 12005,
+   "B1": 12006,
+   "B2": 12007,
+   "B3": 12008,
+   "C0": 12009,
+   "C1": 12010,
+   "C2": 12011
+  },
+  "seed_base": 12000,
+  "kill_plan_rule": "proc_e12v2.kill_plans (rng.hash4 on the learner seed)"
+ },
+ "prerequisites": null,
+ "scope": null,
+ "independence": null,
+ "code": {
+  "commit": "f62485b045ed43b3aed891c15302f3c7eb817dc4",
+  "branch": "HEAD",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "24-27",
+  "n_affinity_cores": 4,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   0.90966796875,
+   3.3232421875,
+   6.88623046875
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": "1",
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   4.20654296875,
+   6.6650390625,
+   11.0166015625
+  ]
+ },
+ "started_at": "2026-12-07T16:59:52Z",
+ "finished_at": "2026-12-07T17:50:52Z",
+ "wall_s": 3048.5,
+ "cpu_s": 49876.8,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E12/20261207T165952Z-f62485b04",
+  "sha256sums_sha256": "e6864733acfd9dc33c0a3f1ba49520b73efcf274ad1af202e5acff3b256e88fb",
+  "n_files": 1092,
+  "bytes": 10086133799,
+  "top_level_files": [
+   "SHA256SUMS",
+   "c6.jsonl",
+   "controls.jsonl",
+   "failures.jsonl",
+   "plan.json",
+   "result.json",
+   "run.log",
+   "runs.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout f62485b045ed43b3aed891c15302f3c7eb817dc4 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E12 --version E12/v2 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "PASSED (pending independent review)",
+ "previous": [
+  {
+   "verdict": "PASS",
+   "started_at": "2026-12-06T05:27:13Z",
+   "code": {
+    "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+    "branch": "c6/n",
+    "dirty": false,
+    "dirty_files": [],
+    "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e"
+   },
+   "raw": {
+    "dir": "/workspace/crucible6-runs/acceptance/E12/20261206T052713Z-b30608a42",
+    "sha256sums_sha256": "15c45284607f2dcaf7681e63bec5a97b1bf5d29f033378e1500a945120a89326",
+    "n_files": 7185,
+    "bytes": 23527837,
+    "top_level_files": [
+     "SHA256SUMS",
+     "failures.jsonl",
+     "result.json",
+     "run.log",
+     "runs.jsonl",
+     "worlds.jsonl"
+    ]
+   },
+   "procedure": {
+    "version": "E12/v1",
+    "definition": "crucible6/evidence/PROCEDURES.md",
+    "procedures_md_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+    "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e",
+    "defined_in_procedures_md": true
+   }
+  }
+ ]
+}
