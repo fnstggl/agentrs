@@ -396,3 +396,11 @@ def test_clearing_dumps_carried_matter_when_the_carry_is_full(world):
     assert "clear" in ev and "dump" in ev
     for lab, (tick, s) in res["checkpoints"].items():
         assert symbols_to_words(I.reference_strip_symbols(CFG, s, site.head, site.along)) == list(claims[lab])
+
+
+def test_author_hashes_are_the_whole_trajectory_for_every_claim():
+    """E9/v3: the unseen filter uses the whole scientist trajectory for every claim (what E9.C4 checks); a state
+    first seen after an early claim's checkpoint is excluded for that claim too."""
+    traj = [{b"a"}, {b"b"}, {b"c"}, {b"d"}]
+    ah = E._author_hashes(traj, [1, 3])
+    assert ah[1] == ah[3] == {b"a", b"b", b"c", b"d"}

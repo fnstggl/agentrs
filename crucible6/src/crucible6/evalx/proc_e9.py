@@ -173,14 +173,12 @@ def _tester_bank(cfg, params, sd, plan) -> WorldBank:
 
 
 def _author_hashes(trajectory: list, ticks: list) -> dict:
-    """tick -> union of the trajectory's local hashes over states 0..tick."""
-    out, acc, k = {}, set(), 0
-    for t in sorted(set(ticks)):
-        while k <= t:
-            acc |= trajectory[k]
-            k += 1
-        out[t] = set(acc)
-    return out
+    """tick -> the unseen filter's author hashes. E9/v3: the WHOLE scientist trajectory (setup to the last checkpoint)
+    for every claim - stricter than contract 6.3's "up to the claim tick" and exactly the set E9.C4 checks (E9/v2 used
+    the trajectory up to each claim's checkpoint, so a state the scientist saw only later could be kept as a case and
+    count as a C4 leak; development pilot at ed96c0edb, world 6)."""
+    full = set().union(*trajectory)
+    return {t: full for t in set(ticks)}
 
 
 def _decode_and_ledger(cfg, params, d, store: Path, states, plan_cps, helper, K) -> tuple:
