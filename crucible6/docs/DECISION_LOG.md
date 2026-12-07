@@ -446,3 +446,32 @@ policy run in the evaluator, never a learner input, that beats random with a wor
 evaluation scale; and (b) a power calculation: the number of evaluation worlds needed to detect half the
 oracle-minus-random gap at 80% power. Its pass condition (stage-2 C0 beats random with a world CI excluding zero,
 in both seeds) is written down before it runs. L3 remains DEFERRED.
+
+## D6-51 Correction to D6-50: the L1i metric is adequately powered, the learners are near random; variant L1i-r approved under gates G1-G4 (2026-12-07)
+WS-EL's positive control (scripts/m3_positive_control.py, evidence/raw/M3-positive-control-20261207; c6/el5 f179d68b3)
+overturns D6-50's diagnosis. A privileged scripted chemistry oracle (run by the evaluator on the reference transition, never
+a learner input) scores team chem 1,145 [927, 1,375] on L1i vs random 0.36 [-0.41, 1.18] (128 validation worlds x 2
+repeats, world-level CIs), non-zero in 97% of world-episodes vs 3.5% for random. Half the oracle-minus-random gap is
+detectable at 80% power with 41 worlds; an effect of Y = 25 spread over ~10% of episodes needs ~80. The sparsity D6-50
+reported is a property of near-random policies, not of the metric: the L1i and curriculum pilots' learners really were
+close to random. D6-50's statement that the metric "cannot support L3 as built" is withdrawn.
+Dense fuel near the assay body (drafts df3, df3x2) does not raise random's non-zero rate (1.6%, 2.0% vs 3.5% on L1i)
+and cuts acceptance to 1.7-4.3%, so D6-50's dense-fuel decision is superseded. L0, where training-world learning appeared,
+has ~8% random non-zero episodes: the lever is the early reward rate.
+Decision: WS-EL builds variant L1i-r (a new level; L1i and its pools unchanged): the L1i information-bearing predicate
+unchanged, plus abundant fuel within radius 5 of the assay body's start and the novice placed far away with an empty
+radius-3 window. Gates, in order: G1 predicate retained and acceptance rate recorded (cost reported before building
+training pools if acceptance < ~3%); G2 random non-zero rate on the variant's 128-world validation pool measured before
+any training (target >= ~8%); G3 a communication positive control - scripted speaker-listener vs the same script with
+the channel cut, paired gap with a world-level CI excluding zero at 128 worlds and its power - otherwise the variant
+cannot support a C0-vs-C5 claim; G4 only after G1-G3 are confirmed by the lead, the 2-seed no-channel feasibility pilot
+under the pass condition fixed before launch (stage-2 C0 beats random with a 95% world CI excluding zero, both seeds).
+The count bonus stays in reserve as a declared add-on; a stronger learner is not used yet (one change at a time).
+L3 remains DEFERRED.
+Addendum, same day, recorded before the official G2 measurement: G1 accepted. L1i-r (c6/el5 1f76170aa) = the L1i
+predicate + at least 4 fuel cells within radius 5 of the assay body's start + body separation >= 6 (Chebyshev),
+at L0 densities; acceptance ~2.5%. The 1,024-world training pool (~41,000 candidates, ~50-60 min) is built only after
+G2 and G3 pass. G2 threshold change: the "~8%" target was approximate. The lead set the pass threshold at >= 6.0%
+random non-zero world-episodes on the official L1i-r validation pool AFTER seeing WS-EL's exploratory measurement of
+6.2% on an exploration seed stream (rB 4.3%, rC 2.3%). The official measurement on the recorded validation pool
+decides it; below 6.0% stops for a lead decision, with no further tuning of the definition.

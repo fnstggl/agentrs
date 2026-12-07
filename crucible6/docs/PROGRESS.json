@@ -282,12 +282,11 @@
   "L1-V": "OPEN: viability/survival competence (a signal that prices frugality as well as intake, or a learner reaching the survival bound)",
   "E8": "PASSED-SCOPED (E8/v2 rev 3; reviewed ACCEPT-SCOPED: empirical soundness on F0/FG/adversarial shapes; not availability, not formal proof)",
   "E9": "PASSED-SCOPED (E9/v3; pipeline + deterministic classes; statistical verdicts valid on constructed cases only - natural-condition validity NOT established, C6-SCI-2)",
-  "L3": "DEFERRED: L1i 50M pilot failed criterion (i) (D6-49); L0->L1i curriculum feasibility check FAILED (D6-50): stage-2 L1i C0 0.03/0.11 vs random 0.49, world CIs overlapping; team_chem is non-zero in ~2% of world-episodes, so the metric is underpowered at the current evaluation size. Next: dense-fuel L1i variant with a privileged scripted positive control and a power calculation before any training."
+  "L3": "DEFERRED: L1i 50M pilot failed criterion (i) (D6-49); L0->L1i curriculum feasibility FAILED (D6-50). D6-51: positive control shows the metric is adequately powered (oracle 1,145 vs random 0.36 on L1i, 41 worlds for half the gap) - learners are near random. Variant L1i-r (c6/el5 1f76170aa, not yet merged) under gates G1 (accepted, 2.5% acceptance), G2 (random non-zero >= 6.0% on the official validation pool; threshold set after an exploratory 6.2%), G3 (communication positive control), G4 (2-seed feasibility pilot, needs lead confirmation)."
  },
  "known_integration_issues": [],
  "next_priorities": [
-  "L3: WS-EL dense-fuel L1i variant - positive control (scripted F2 oracle, evaluator-side) + power calculation first, then a 2-seed feasibility pilot with a pass condition written in advance (D6-50)",
-  "Merge c6/el5 into feat once WS-EL commits the curriculum feasibility report and archives its artifacts",
+  "L3: WS-EL variant L1i-r - official G2 (>= 6.0%) and G3 (Track D expert/novice, channel vs cut) on the 128-world validation pool; then the lead confirms G4 (2-seed no-channel feasibility pilot under the frozen pass condition) (D6-51)",
   "E9/v4 (WS-N, c6/n9): pilot 5 running; sealed salt minted by the lead (commitment 351244ab...); register, run from a dedicated worktree (D6-35), independent review",
   "C6-ISO-15: MEASURE noise keyed by a run secret (gate: noise stays off until fixed)",
   "L1-V viability learning control (open item from the L1-C review)",
