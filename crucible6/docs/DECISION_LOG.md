@@ -796,7 +796,7 @@ INCONCLUSIVE, with no threshold adjustment afterwards. Overall and per-class acc
 reported for each clone and body. The rest of section 13 is unchanged.
 Correction (WS-EL): importing crucible6.jaxb enables x64, so every M3 run with the jax env ran in x64, consistently.
 No result is affected.
-Addendum (lead, about 13:45 UTC; pre-result, with no training output in existence). WS-EL implemented the 13:37 sentence
+Addendum (lead, commit ce9b028ab at 13:42:44 UTC: 19 s after BC training started at 13:42:25 and before any training output, evaluation or result existed). WS-EL implemented the 13:37 sentence
 literally, making the whole both-<=51 branch INCONCLUSIVE when the navigation majority baseline is >= 0.6. WS-EL
 committed that as c6/el5 b510d637b and flagged it. The lead's intent, now fixed: when that baseline is >= 0.6, only
 REPRESENTATION is unreachable (< 0.6 would sit at or below a trivial predictor). Navigation accuracy >= 0.8 still reads
