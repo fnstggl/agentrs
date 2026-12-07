@@ -58,6 +58,15 @@ EVAL_EPISODES = 2
 OUT = Path("/workspace/crucible6-runs/m3-pilots/bc")
 EXPERT_CUT = 509.0                    # Track D expert (assay body), channel cut, validation (trackd_split.json)
 THRESH = {"rl": 255.0, "low": 51.0, "tf_repr": 0.6, "tf_shift": 0.8}
+NAV_IDS = [0, 0, 0]                   # set below from schema: MOVE, TURN_L, TURN_R (D6-60 navigation class)
+
+
+def _nav_ids():
+    from crucible6 import schema
+    return [schema.A_MOVE, schema.A_TURN_L, schema.A_TURN_R]
+
+
+NAV_IDS = _nav_ids()
 
 
 class DiagnosticFlagRequired(PermissionError):
@@ -311,7 +320,8 @@ def teacher_forced(cfg, PL, ls, data: dict, extra, n_worlds: int | None = None) 
     W = data["grid"].shape[0] if n_worlds is None else min(int(n_worlds), data["grid"].shape[0])
     L = int(np.asarray(data["length"][:W]).max())
     classes = {"WAIT": [schema.A_WAIT], "MOVE": [schema.A_MOVE], "TURN": [schema.A_TURN_L, schema.A_TURN_R],
-               "GRASP": [schema.a_grasp(cfg, k) for k in range(8)], "REACT": [schema.a_react(cfg)]}
+               "GRASP": [schema.a_grasp(cfg, k) for k in range(8)], "REACT": [schema.a_react(cfg)],
+               "NAVIGATION": NAV_IDS}                                   # D6-60: MOVE / TURN action ids only
     out = {}
     for b in range(cfg.n_agents):
         g = jnp.swapaxes(jnp.asarray(data["grid"][:W, :L, b]), 0, 1)
@@ -328,6 +338,8 @@ def teacher_forced(cfg, PL, ls, data: dict, extra, n_worlds: int | None = None) 
         for name, ids in classes.items():
             sel = mn & np.isin(an, ids)
             by[name] = {"n": int(sel.sum()), "acc": float((pred[sel] == an[sel]).mean()) if sel.any() else None}
+        nav = an[mn & np.isin(an, NAV_IDS)]
+        by["NAVIGATION"]["majority_baseline_acc"] = (float(np.bincount(nav).max() / nav.size) if nav.size else None)
         x = an[mn]
         glob = float(np.bincount(x).max() / max(x.size, 1)) if x.size else None
         per_w = [np.bincount(an[:, w][mn[:, w]]).max() for w in range(an.shape[1]) if mn[:, w].any()]
@@ -426,25 +438,34 @@ def _boot(x, n=20000, seed=0):
     return [float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))]
 
 
-def reading(ia_assay: float, ib_assay: float, ib_tf_acc_assay: float) -> dict:
-    """The frozen reading (section 13; lead D6-58): assay-body chem per agent-episode, sampled rollouts, validation;
-    teacher-forced accuracy of (i-b)'s assay body on the held-out worlds."""
+def reading(ia_assay: float, ib_assay: float, ib_nav_acc: float, ib_nav_baseline: float) -> dict:
+    """The frozen reading (section 13 as amended by D6-60 at 13:38 UTC, before any training output): assay-body chem
+    per agent-episode, sampled rollouts, validation; in the "both rollouts <= 51" branch, the teacher-forced
+    NAVIGATION-class accuracy (MOVE / TURN ids) of (i-b)'s assay body on the 32 held-out worlds. If that class's
+    majority baseline is itself >= 0.6, REPRESENTATION cannot be reached as defined and the branch reads INCONCLUSIVE."""
     t = THRESH
+    both_low = ia_assay <= t["low"] and ib_assay <= t["low"]
     if ia_assay >= t["rl"]:
         r, why = "RL", "(i-a) >= 255: the network and encoding represent an observation-to-intake policy; the " \
                        "bottleneck is RL credit / discrimination"
     elif ia_assay <= t["low"] and ib_assay >= t["rl"]:
         r, why = "INFORMATION", "(i-a) <= 51 and (i-b) >= 255: the information the expert uses is not readily " \
                                 "obtainable from the observation"
-    elif ia_assay <= t["low"] and ib_assay <= t["low"] and ib_tf_acc_assay < t["tf_repr"]:
-        r, why = "REPRESENTATION", "both rollouts <= 51 and (i-b) teacher-forced accuracy < 0.6: representation"
-    elif ia_assay <= t["low"] and ib_assay <= t["low"] and ib_tf_acc_assay >= t["tf_shift"]:
-        r, why = "COVARIATE_SHIFT", "both rollouts <= 51 but (i-b) teacher-forced accuracy >= 0.8: covariate " \
-                                    "shift; inconclusive about representation (follow-up: one DAgger round, proposed)"
+    elif both_low and ib_nav_baseline >= t["tf_repr"]:
+        r, why = "INCONCLUSIVE", "both rollouts <= 51 but the navigation majority baseline is >= 0.6: REPRESENTATION " \
+                                 "cannot be reached as defined, so the branch reads INCONCLUSIVE (D6-60)"
+    elif both_low and ib_nav_acc < t["tf_repr"]:
+        r, why = "REPRESENTATION", "both rollouts <= 51 and (i-b) navigation teacher-forced accuracy < 0.6"
+    elif both_low and ib_nav_acc >= t["tf_shift"]:
+        r, why = "COVARIATE_SHIFT", "both rollouts <= 51 but (i-b) navigation teacher-forced accuracy >= 0.8: " \
+                                    "covariate shift; inconclusive about representation (follow-up: one DAgger " \
+                                    "round, proposed)"
     else:
         r, why = "INCONCLUSIVE", "no frozen condition holds"
     return {"reading": r, "why": why, "inputs": {"ia_assay_chem": ia_assay, "ib_assay_chem": ib_assay,
-                                                 "ib_tf_acc_assay": ib_tf_acc_assay}, "thresholds": dict(t)}
+                                                 "ib_nav_tf_acc_assay": ib_nav_acc,
+                                                 "ib_nav_majority_baseline": ib_nav_baseline},
+            "thresholds": dict(t), "amendment": "D6-60 (13:38 UTC): navigation-class accuracy in the both-low branch"}
 
 
 # ------------------------------------------------------------------------------------------------ commands
@@ -577,8 +598,8 @@ def cmd_report(a):
     base = Path(a.base)
     ia = json.loads((base / "clone_ia" / "evaluation.json").read_text())
     ib = json.loads((base / "clone_ib" / "evaluation.json").read_text())
-    rd = reading(ia["summary"]["assay_chem"], ib["summary"]["assay_chem"],
-                 ib["teacher_forced_heldout"]["0"]["acc"])
+    nav = ib["teacher_forced_heldout"]["0"]["by_class"]["NAVIGATION"]
+    rd = reading(ia["summary"]["assay_chem"], ib["summary"]["assay_chem"], nav["acc"], nav["majority_baseline_acc"])
     rep = {"label": LABEL, "reading": rd,
            "clones": {k: {"summary": v["summary"], "teacher_forced_heldout": v["teacher_forced_heldout"],
                           "teacher_forced_train32": v["teacher_forced_train32"]} for k, v in (("ia", ia), ("ib", ib))}}

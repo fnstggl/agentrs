@@ -82,12 +82,20 @@ def test_a_clone_checkpoint_never_loads_into_a_registered_learner():
 
 
 def test_frozen_reading():
+    """Section 13 as amended by D6-60: the both-low branch reads the NAVIGATION-class accuracy; a navigation majority
+    baseline >= 0.6 makes that branch INCONCLUSIVE."""
     r = BC.reading
-    assert r(300, 0, 0.1)["reading"] == "RL"
-    assert r(40, 300, 0.9)["reading"] == "INFORMATION"
-    assert r(40, 40, 0.5)["reading"] == "REPRESENTATION"
-    assert r(40, 40, 0.85)["reading"] == "COVARIATE_SHIFT"
-    assert r(40, 40, 0.7)["reading"] == "INCONCLUSIVE"
-    assert r(100, 300, 0.9)["reading"] == "INCONCLUSIVE"
-    assert r(40, 100, 0.9)["reading"] == "INCONCLUSIVE"
-    assert r(255, 0, 0)["reading"] == "RL" and r(51, 51, 0.59)["reading"] == "REPRESENTATION"
+    assert r(300, 0, 0.1, 0.3)["reading"] == "RL"
+    assert r(40, 300, 0.9, 0.3)["reading"] == "INFORMATION"
+    assert r(40, 40, 0.5, 0.4)["reading"] == "REPRESENTATION"
+    assert r(40, 40, 0.85, 0.4)["reading"] == "COVARIATE_SHIFT"
+    assert r(40, 40, 0.7, 0.4)["reading"] == "INCONCLUSIVE"
+    assert r(40, 40, 0.5, 0.6)["reading"] == "INCONCLUSIVE"            # REPRESENTATION unreachable as defined
+    assert r(40, 40, 0.85, 0.65)["reading"] == "INCONCLUSIVE"
+    assert r(100, 300, 0.9, 0.3)["reading"] == "INCONCLUSIVE"
+    assert r(40, 100, 0.9, 0.3)["reading"] == "INCONCLUSIVE"
+    assert r(255, 0, 0, 0.9)["reading"] == "RL" and r(51, 51, 0.59, 0.59)["reading"] == "REPRESENTATION"
+    assert sorted(BC.NAV_IDS) == sorted([BC_schema.A_MOVE, BC_schema.A_TURN_L, BC_schema.A_TURN_R])
+
+
+from crucible6 import schema as BC_schema  # noqa: E402

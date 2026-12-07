@@ -874,3 +874,28 @@ The learning check now runs in a fresh interpreter (DEFECTS.md). The full suite 
 * `bc/clone_{ia,ib}/`: meta.json, params_body{0,1}.msgpack, clone.msgpack, curve_body*.jsonl, train logs,
   evaluation.json.
 * `bc/report.json`: the reading. SHA256SUMS are written after the final log line.
+
+**Amendment D6-60.**
+* Made by the lead at 13:38 UTC and committed at 13:42 UTC. Collection was still running, no training output
+  existed, and `bc/` held only data/, run.log and launcher.stdout.
+* In the "both rollouts <= 51" branch, the teacher-forced accuracy is now the NAVIGATION-class accuracy:
+  * the MOVE / TURN_L / TURN_R action ids only;
+  * on the steps where the teacher took one of those actions;
+  * for (i-b)'s assay body on the 32 held-out worlds.
+* The thresholds are unchanged: < 0.6 reads REPRESENTATION, >= 0.8 reads COVARIATE SHIFT.
+* The navigation majority baseline is the fraction of those steps on which the teacher's action is the most frequent
+  navigation id. If this baseline is >= 0.6, REPRESENTATION cannot be reached as defined, and the whole "both <= 51"
+  branch reads INCONCLUSIVE, whatever the accuracy. This is my literal reading of "the branch reads INCONCLUSIVE".
+  The thresholds are not adjusted afterwards.
+* Also reported: the navigation majority baseline, overall accuracy, and per-class accuracy for each clone and body.
+* Order of the reading (`m3_bc_diagnostic.reading`, tests updated):
+  1. RL;
+  2. INFORMATION;
+  3. both <= 51 with navigation baseline >= 0.6: INCONCLUSIVE;
+  4. both <= 51 with navigation accuracy < 0.6: REPRESENTATION;
+  5. both <= 51 with navigation accuracy >= 0.8: COVARIATE SHIFT;
+  6. otherwise: INCONCLUSIVE.
+  Everything else in section 13 is unchanged.
+* Pre-result fact about the teacher (smoke data only, 4 validation worlds): the navigation majority baseline of the
+  assay body there is 0.62, so clause 3 may apply. The held-out value is read from the teacher data alone and
+  reported with the result.
