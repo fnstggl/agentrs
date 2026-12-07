@@ -106,7 +106,7 @@ def _transitions():
 
 def test_endpoints_intake_and_net_balance():
     tr = _transitions()
-    n_ok = 0
+    n_ok = n_heat = 0
     for s, s1 in tr:
         r0 = SIG.signal(np, CFG, "priced_intake", s, s1, lam=0.0)
         r1 = SIG.signal(np, CFG, "priced_intake", s, s1, lam=1.0)
@@ -118,7 +118,9 @@ def test_endpoints_intake_and_net_balance():
         wait = alive & (s1["agent_last_action"] == schema.A_WAIT)
         assert np.all(r1[wait] == 0.0)                                       # WAIT scores 0 under B
         n_ok += int((alive & (s1["agent_last_action"] == schema.a_react(CFG)) & (s1["agent_last_ok"] > 0)).sum())
+        n_heat += int((alive & (s1["agent_last_action"] == schema.a_heat(CFG)) & (s1["agent_last_ok"] > 0)).sum())
     assert n_ok > 0
+    assert n_heat > 0                     # the heat_moved term is exercised (D6-69 review: 18 successful APPLY_HEATs)
 
 
 def test_reads_only_observation_visible_state():

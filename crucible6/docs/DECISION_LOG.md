@@ -1160,3 +1160,59 @@ Other conditions:
   * the gating comparisons: vs WAIT-only, random and frozen;
   * the criteria: CI lower bound > 25 ticks, Holm p < 0.05, >= 4 of 5 seeds above 300, and validity.
   An independent review follows.
+
+## D6-69 L1-V Phase A: gate FAIL accepted, L1-V stays OPEN; priced_intake heat term confirmed; next learner work (2026-12-07)
+
+Merged c6/el6 (46ab603e4 proposal, 57b952113 Phase A, 99d5a2f48 REPRODUCIBILITY row) into feat as 66cac6714.
+Results: docs/status/EL_L1V_proposal.md section 11.
+
+**Outcome (development data only; nothing registered, no evidence run).**
+* Positive control PASS: the observation-only forager (scripts/l1v_forager.py, v2) lives 457.1 ticks on the 64-world
+  level-0 pilot validation pool (median 512; 84.0% of agent-episodes beyond 300; net chem 1,568). v1 (275.7) had a
+  steering bug; both versions are reported.
+* Learner FAIL against the frozen D6-68 gate (both seeds >= 350 ticks with net chem >= 50 in one configuration).
+  Five configurations (entropy 0.01 / 0.02 / 0.05; seeds 0 and 2; 10.65M agent-steps; lambda 0 -> 1 over the first
+  half). Best: entropy 0.02, 300.2 / 300.0 ticks, net chem 0.7 / 0.0, i.e. WAIT. Entropy 0.05 stays near-random
+  (184 / 185 ticks).
+* Reading, adopted: the price schedule delays but does not prevent the collapse to WAIT. While lambda < 1 the policy
+  still acquires and lives longer (204-251 ticks), but its foraging stays net-negative, so as the price reaches full
+  cost PPO drops acquisition. The forager reaches 457 from the same observation, so per MASTER_SPEC section 19 this is
+  INSUFFICIENT LEARNER CAPABILITY (optimisation under a cost-priced signal at these budgets), not an environment
+  defect and not missing information (contrast L3, D6-63).
+* L1 stays PASSED-SCOPED (L1-C, intake control). L1-V stays OPEN with this documented negative development result.
+
+**Ruling on the heat refinement: CONFIRMED.** APPLY_HEAT moves up to heat_units of the agent's own energy into the
+front cell on top of its cost, so it is spending. "spent" = cost_paid + heat_moved, with
+heat_moved = min(heat_units, E_{t-1} - basal_paid - heat_cost) on a successful APPLY_HEAT. This is what makes
+lambda = 0 equal intake exactly, which D6-68 (b) required, and it is computable from the agent's own observation
+(E_{t-1}, last action, last_ok) and the declared configuration. The implemented definition
+(env/signals.py priced_intake and its docstring) is the binding definition of the mode.
+
+**Lead verification.**
+* Code review of signals.py, vecenv.py (schedule clock sig_steps; refusal paths), the forager and its isolation test,
+  the pilot script and the 5 signal tests. No defect found in the signal or the schedule.
+* Test gap closed by the lead: the endpoint test now also asserts that successful APPLY_HEATs occur (its transitions
+  contain 18), so the heat term cannot silently go unexercised.
+* Pre-release c6-l1v-dev-evidence-20261207: API digest sha256:0a3a3677...d9b40 and size 25,387,455 match the report;
+  target 57b952113. Small copies: MANIFEST.sha256 verifies.
+* Checksum lapse (pilot.log "done" written after SHA256SUMS) spot-checked on 2 of 8 runs: head -n -1 pilot.log matches
+  the recorded sha256. Accepted; the script now logs first.
+* Secret-name scan and sealed-salt scan on the merge diff: 0 and 0.
+* Full suite on the merged tree with the lead's test change (taskset 40-47): 1195 passed, 27 skipped, 8 xfailed.
+* CPU: Phase A about 13 CPU-h (cap 15, upper bound incl. a 0.7 CPU-h double count), plus about 4 CPU-h of proposal
+  pilots before D6-68. Lanes 24-39 and 80-95 under taskset.
+
+**Notes for any future use of priced_intake.**
+* The lambda clock sig_steps is environment state that counts env steps since reset. It is not in any R2 carry; a
+  resumed run must carry it (or derive lambda from the update counter) or lambda restarts at 0.
+* Seeds 10-14 were confirmed unused and stay unused; they are not reserved.
+
+**What happens to L1-V.** No Phase B is approved now. A further attempt needs a new written proposal that names a
+mechanism hypothesis for why the learner's foraging stays net-negative (the forager's edge is in-episode
+identification of fuel and bounded, frugal exploration), its own CPU cap and a frozen gate, before any run. Evidence
+learners would still be trained fresh (D6-68 (c)). Priority: below the L4 and L2 proposals.
+
+**Next learner work (WS-EL).** Proposals, not registrations, each with a frozen pilot gate the lead rules on before
+any evidence run:
+1. L4 (transfer to novel configurations), building on the L1-C stack, with capped development pilots.
+2. L2 (prediction and intervention on discoverable hidden mechanisms): design only, plus smoke tests.
