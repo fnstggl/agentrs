@@ -581,16 +581,15 @@
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "FAILED (E9/v2); diagnosis and E9/v3 by WS-N",
+   "status": "IN_PROGRESS (E9/v2 FAILED; E9/v3 registered)",
    "criteria": {
-    "procedure": "E9/v2 (pre-run amendment of E9/v1, never run: scientist worlds = M4-thermal with n_symbols 16, record_len 64, agent_energy_cap 16384, claim_schema c6claim/1 (same hidden law, params bit-identical); one bonded strip rewritten per claim with a checkpoint after each claim, decoded by the evaluator at each checkpoint; scientist trajectory defined; replay equality added to C3; C5(a)/C6 procedures precised; everything else E9/v1 verbatim)",
-    "document": "crucible6/evidence/PROCEDURES.md section E9/v2",
-    "document_commit": "text from c6/n5 87dabe6a2 docs/status/N.json M5.E9_v2_proposal",
-    "section_sha256": "187e457665494893eda1f97a458705e0b9c1c9d3dee2dcfd44d2bb7520c2d1e2",
-    "document_sha256": "02de71e7c90e4f585fc3d187280e3b6c827f153e1f01bd9a66780ad76a5cd272",
-    "rule": "all E9/v2 criteria hold",
-    "prerequisites": "WS-F claim-strip helper on feat (c6/f4); WS-O sign-off for C5(a) (E11/v5 C17); evidence from a dedicated detached worktree (D6-35)",
-    "note": "E9/v1 superseded before any run because its S = 4 worlds cannot carry c6claim/1 nibbles (contract 6.1 needs S >= 16)"
+    "procedure": "E9/v3 (post-result version after E9/v2 FAILED, D6-41): E9/v2 criteria and thresholds unchanged; closed-loop scientist (position/heading checks, solid-walkway clearing, record verification and re-dictation, strip verification before checkpoints); safe strip sites chosen from designer information only (no source within Chebyshev 2; agent-free forward run keeps walkway below half solid mass); unseen filter over the whole scientist trajectory (matches C4); fresh seeds 8,700,000+",
+    "document": "crucible6/evidence/PROCEDURES.md section E9/v3",
+    "document_commit": "text from c6/n7 018ba6e37 docs/status/N.json M8.E9_v3_proposal",
+    "section_sha256": "8d83868d94af98ce2cd5f64833e484069d0cc52748920fd66f90aa749edc84f1",
+    "document_sha256": "f658ff96fad0b7c591e06dc5ebb0ae41f2700999667bc617681a5297b89eb6fe",
+    "rule": "all E9/v3 criteria hold",
+    "note": "change made AFTER observing the E9/v2 result; complete rerun on fresh seeds and independent review required"
    },
    "criteria_history": [
     {
@@ -620,6 +619,19 @@
       "note": "E9/v1 superseded before any run because its S = 4 worlds cannot carry c6claim/1 nibbles (contract 6.1 needs S >= 16)"
      },
      "note": "E9/v2 registered by the lead; supersedes E9/v1 before any run"
+    },
+    {
+     "at": "2026-12-07T01:47:05+00:00",
+     "criteria": {
+      "procedure": "E9/v3 (post-result version after E9/v2 FAILED, D6-41): E9/v2 criteria and thresholds unchanged; closed-loop scientist (position/heading checks, solid-walkway clearing, record verification and re-dictation, strip verification before checkpoints); safe strip sites chosen from designer information only (no source within Chebyshev 2; agent-free forward run keeps walkway below half solid mass); unseen filter over the whole scientist trajectory (matches C4); fresh seeds 8,700,000+",
+      "document": "crucible6/evidence/PROCEDURES.md section E9/v3",
+      "document_commit": "text from c6/n7 018ba6e37 docs/status/N.json M8.E9_v3_proposal",
+      "section_sha256": "8d83868d94af98ce2cd5f64833e484069d0cc52748920fd66f90aa749edc84f1",
+      "document_sha256": "f658ff96fad0b7c591e06dc5ebb0ae41f2700999667bc617681a5297b89eb6fe",
+      "rule": "all E9/v3 criteria hold",
+      "note": "change made AFTER observing the E9/v2 result; complete rerun on fresh seeds and independent review required"
+     },
+     "note": "E9/v3 registered by the lead after the E9/v2 FAIL and its diagnosis on world 7 at the run commit"
     }
    ],
    "evidence": [
@@ -871,6 +883,13 @@
      "raw": "/workspace/crucible6-work/e11v5-evidence/38b04c84d/ (SHA256SUMS sha256 eb43e9a58ed175817cc6f7234ee9e0bffd1a55dfd2be70618a7a4697b181bbb8; archive e11v5-raw-38b04c84d.tar.zst sha256 8652ef1f595b0caf4ff97656328ee8d89655cbbb13a8ae79857ddc8d8d14b541)",
      "commit": "38b04c84d (dedicated detached worktree)",
      "verdict": "PASS 18/18 (WS-O); independent review ACCEPT-SCOPED (M4_E11v5_REVIEW)"
+    },
+    {
+     "record": "crucible6/evidence/E11v6.json (E11/v6 registered run, dedicated detached worktree at 134aaae8a; c6/iso11 572004dc5)",
+     "raw": "/workspace/crucible6-work/e11v6-evidence/134aaae8a/ (SHA256SUMS sha256 2899dd3a1cee53b54733da6d98714e19c6ac01fc7c89442c31449cf25165983e; archive e11v6-raw-134aaae8a.tar.zst sha256 81d83ee81677483016cac8ce6eaa6b867332c84c320a67457582be52e4c33950)",
+     "commit": "134aaae8a",
+     "verdict": "FAIL (C22)",
+     "summary": "21/22 pass incl. C18' (32/32 keys, 0 unexplained hits), C19 (status 0.0021 s during flood, flooder dropped), C20, C21 (0.086 s CPU, 0 restores); C22 FAIL: per_run_left lists 6 entries that WS-O attributes to WS-N's concurrent pytest run in the shared jail directory (attribution file /workspace/crucible6-work/e11v6-evidence/134aaae8a.c22-attribution.json, not part of the registered evidence)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -885,7 +904,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O).",
+   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O). | E11/v6 FAILED on C22 (measurement counted a concurrent session's per-run entries); E11/v6.1 with run-attributed C22' in preparation.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
