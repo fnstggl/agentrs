@@ -35,13 +35,13 @@ from crucible6.config import M2Config, WorldConfig
 
 FAMILIES = ("F1_scout_forager", "F2_assay_novice")
 LEVELS = (0, 1, 2)
-EXTRA_LEVELS = ("L1i",)                  # information-bearing F2 level of WS-CD: crucible6.gen.m3levels (m3-levels/v1)
+EXTRA_LEVELS = ("L1i", "L1i-r")         # information-bearing F2 levels in crucible6.gen.m3levels (L1i: WS-CD; L1i-r: EL, D6-51)
 
 
 def norm_level(level):
     """0 / 1 / 2 (this module's ladder) or "L1i" (gen.m3levels)."""
-    if isinstance(level, str) and level.strip().upper() == "L1I":
-        return "L1i"
+    if isinstance(level, str) and level.strip().upper() in ("L1I", "L1I-R"):
+        return "L1i" if level.strip().upper() == "L1I" else "L1i-r"
     level = int(level)
     if level not in LEVELS:
         raise ValueError(f"unknown level {level!r}")
@@ -49,7 +49,8 @@ def norm_level(level):
 
 
 def is_l1i(level) -> bool:
-    return norm_level(level) == "L1i"
+    """True for the gen.m3levels levels (L1i, L1i-r)."""
+    return norm_level(level) in EXTRA_LEVELS
 VERSION = "m3-families/v1"
 V2_OFF = M2Config(bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False)
 L0_DENSITY = dict(deposit_fraction=0.35, deposit_max=24)
@@ -62,8 +63,8 @@ def pilot_cfg(family: str, level: int, base: str = "v2off") -> WorldConfig:
     if is_l1i(level):
         from crucible6.gen import m3levels
         if family != m3levels.FAMILY or base != "v2off":
-            raise ValueError("L1i is defined for F2_assay_novice on the v2-off base only")
-        return m3levels.l1i_cfg()
+            raise ValueError("L1i / L1i-r are defined for F2_assay_novice on the v2-off base only")
+        return m3levels.level_cfg(norm_level(level))
     level = norm_level(level)
     if family not in FAMILIES:
         raise ValueError(f"unknown family/level {family}/{level}")
@@ -103,7 +104,7 @@ def family_index(family: str) -> int:
 def train_seeds(family: str, level, n: int) -> list[int]:
     if is_l1i(level):
         from crucible6.gen import m3levels
-        return m3levels.train_seeds(n)
+        return m3levels.train_seeds(n, norm_level(level))
     return [5_000_000 + 1_000_000 * family_index(family) + 100_000 * norm_level(level) + i for i in range(n)]
 
 
@@ -122,7 +123,7 @@ def hashed_seeds(tag: str, n: int) -> list[int]:
 def validation_seeds(family: str, level, n: int) -> list[int]:
     if is_l1i(level):
         from crucible6.gen import m3levels
-        return m3levels.validation_seeds(n)
+        return m3levels.validation_seeds(n, norm_level(level))
     return hashed_seeds(f"crucible6/m3/{family}/L{level}/validation", n)
 
 
@@ -157,7 +158,7 @@ def build_pool(family: str, level, candidates, n: int, workers: int = 8, cache_d
     from crucible6.env.pool import WorldPool, generator_source_hash
     cfg = pilot_cfg(family, level)
     if is_l1i(level):
-        return _build_l1i(cfg, candidates, n, workers, cache_dir, log)
+        return _build_l1i(cfg, candidates, n, workers, cache_dir, log, norm_level(level))
     cands = [int(s) for s in candidates]
     key = None
     if cache_dir is not None:
@@ -195,7 +196,7 @@ def build_pool(family: str, level, candidates, n: int, workers: int = 8, cache_d
     return out
 
 
-def _build_l1i(cfg, candidates, n, workers, cache_dir, log):
+def _build_l1i(cfg, candidates, n, workers, cache_dir, log, level="L1i"):
     from crucible6.env.pool import WorldPool, generator_source_hash
     from crucible6.gen import m3levels
     cands = [int(s) for s in candidates]
@@ -203,17 +204,17 @@ def _build_l1i(cfg, candidates, n, workers, cache_dir, log):
     if cache_dir is not None:
         h = hashlib.sha256()
         h.update(cfg.to_json().encode())
-        h.update(json.dumps([m3levels.VERSION, "L1i", cands[0], len(cands), n]).encode())
+        h.update(json.dumps([m3levels.VERSION, level, cands[0], len(cands), n]).encode())
         h.update(Path(m3levels.__file__).read_bytes())
         h.update(generator_source_hash().encode())
-        key = "M3L1i" + h.hexdigest()[:19]
+        key = ("M3L1i" if level == "L1i" else "M3L1ir") + h.hexdigest()[:19]
         hit = WorldPool._load(cfg, Path(cache_dir), key)
         if hit is not None:
-            log(f"m3 pool cache hit {key} (F2 L1i, {n} worlds)")
+            log(f"m3 pool cache hit {key} (F2 {level}, {n} worlds)")
             return hit
-    res = m3levels.build_pool(cands, n, cfg=cfg, log=log, workers=workers)
+    res = m3levels.build_pool(cands, n, cfg=cfg, log=log, workers=workers, level=level)
     summaries = [{"seed_requested": int(s), "seed_used": int(s), "tries": 1, "rejections": [], "family":
-                  "F2_assay_novice", "level": "L1i", "l1i": info.get("l1i")} for s, info in zip(res["seeds"], res["infos"])]
+                  "F2_assay_novice", "level": level, "l1i": info.get("l1i")} for s, info in zip(res["seeds"], res["infos"])]
     summaries[0]["selection"] = {"candidates_tried": res["tried"], "rejections": res["rejections"]}
     out = WorldPool(cfg, list(res["seeds"]), [w[0] for w in res["worlds"]], [w[1] for w in res["worlds"]], summaries)
     if key is not None:

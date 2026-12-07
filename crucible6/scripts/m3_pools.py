@@ -50,6 +50,8 @@ def main():
         for L in a.levels:
             for role, n, seeds in (("train", a.n_train, MF.train_seeds(f, L, 40 * a.n_train)),
                                    ("validation", a.n_val, MF.validation_seeds(f, L, 40 * a.n_val))):
+                if n <= 0:
+                    continue
                 pool = MF.build_pool(f, L, seeds, n, a.workers, CACHE)
                 r = pool_record(pool, f, L, role, len(seeds))
                 recs["pools"][f"{f}/L{L}/{role}/{n}"] = r

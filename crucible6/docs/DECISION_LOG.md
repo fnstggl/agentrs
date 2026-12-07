@@ -421,3 +421,207 @@ orchestrator (100 Hz adversarial sampling peaked at +5.4 MB vs the 64 MiB bound)
 missed and is exact within the private jail directory. Deliberate evasion outside the private directory is a scope note,
 not a defect. Optional hardening noted (VmHWM peak, /var/tmp window findings, post-run environment check).
 
+## D6-49 L1i pilot fails readiness criterion (i); L3 stays deferred (2026-12-07)
+The D6-39 pilot (F2 L1i, 1,024 training worlds, 8 runs x 50M agent-steps, data-parallel trainer) ended with validation
+team net chemical energy ~0 in every arm (random 0.49; criterion (i) requires >= 25 in the no-channel arm) and C0 = C1 = C2
+= C3 exactly (policies ignore messages). Per D6-39 this calls for diagnosis, not a family switch: the bottleneck is
+intake learning under L1i's sparse reward for this PPO learner, not communication. Next: a cheap feasibility check
+(no-channel arm, 2 seeds, 1-2 h) of either a declared L0 -> L1i curriculum or an L1i-dense variant, before any full
+C0/C5 pilot. L3 remains DEFERRED.
+
+
+## D6-50 Curriculum feasibility check fails; the L1i evaluation metric is underpowered; dense-fuel variant with a positive control next (2026-12-07)
+The D6-49 feasibility check (no-channel arm, F2 L0 for 1,800 updates, then L1i for 700 updates, seeds 0/1) FAILS its
+pass condition (L1i validation Y clearly above random in both seeds). Means per world and 95% world-level bootstrap CIs, C0 vs random:
+stage 2 on L1i, s0 0.03 [-0.91, 1.05] and s1 0.11 [-0.49, 0.72] vs random 0.49 [0.03, 1.2] (128 worlds); stage 1 on L1i,
+both seeds -0.44, CIs below random; stage 1 on L0, s0 0.49 and s1 1.30 vs random 0.59, all CIs overlapping. Stage-2
+training curves are flat (s0) or falling (s1).
+Diagnosis: team_chem is 0 in about 98% of world-episodes. Every mean above rests on 3-5 non-zero events out of 256, each of
+magnitude 8 to 99. Random's 0.49 on L1i is 4 events. At this evaluation size the metric separates no policy from random,
+so it cannot support L3 as built. Criterion (i)'s failure in D6-49 stands (no policy is near 25), but whether stage 1
+transfers cannot be resolved with this metric.
+Decision: the next feasibility pilot uses the dense-fuel L1i variant, not the count bonus, because a count bonus
+leaves evaluation power unchanged. Before any training it must show (a) a positive control: a privileged scripted F2
+policy run in the evaluator, never a learner input, that beats random with a world CI excluding zero at the
+evaluation scale; and (b) a power calculation: the number of evaluation worlds needed to detect half the
+oracle-minus-random gap at 80% power. Its pass condition (stage-2 C0 beats random with a world CI excluding zero,
+in both seeds) is written down before it runs. L3 remains DEFERRED.
+
+## D6-51 Correction to D6-50: the L1i metric is adequately powered, the learners are near random; variant L1i-r approved under gates G1-G4 (2026-12-07)
+WS-EL's positive control (scripts/m3_positive_control.py, evidence/raw/M3-positive-control-20261207; c6/el5 f179d68b3)
+overturns D6-50's diagnosis. A privileged scripted chemistry oracle (run by the evaluator on the reference transition, never
+a learner input) scores team chem 1,145 [927, 1,375] on L1i vs random 0.36 [-0.41, 1.18] (128 validation worlds x 2
+repeats, world-level CIs), non-zero in 97% of world-episodes vs 3.5% for random. Half the oracle-minus-random gap is
+detectable at 80% power with 41 worlds; an effect of Y = 25 spread over ~10% of episodes needs ~80. The sparsity D6-50
+reported is a property of near-random policies, not of the metric: the L1i and curriculum pilots' learners really were
+close to random. D6-50's statement that the metric "cannot support L3 as built" is withdrawn.
+Dense fuel near the assay body (drafts df3, df3x2) does not raise random's non-zero rate (1.6%, 2.0% vs 3.5% on L1i)
+and cuts acceptance to 1.7-4.3%, so D6-50's dense-fuel decision is superseded. L0, where training-world learning appeared,
+has ~8% random non-zero episodes: the lever is the early reward rate.
+Decision: WS-EL builds variant L1i-r (a new level; L1i and its pools unchanged): the L1i information-bearing predicate
+unchanged, plus abundant fuel within radius 5 of the assay body's start and the novice placed far away with an empty
+radius-3 window. Gates, in order: G1 predicate retained and acceptance rate recorded (cost reported before building
+training pools if acceptance < ~3%); G2 random non-zero rate on the variant's 128-world validation pool measured before
+any training (target >= ~8%); G3 a communication positive control - scripted speaker-listener vs the same script with
+the channel cut, paired gap with a world-level CI excluding zero at 128 worlds and its power - otherwise the variant
+cannot support a C0-vs-C5 claim; G4 only after G1-G3 are confirmed by the lead, the 2-seed no-channel feasibility pilot
+under the pass condition fixed before launch (stage-2 C0 beats random with a 95% world CI excluding zero, both seeds).
+The count bonus stays in reserve as a declared add-on; a stronger learner is not used yet (one change at a time).
+L3 remains DEFERRED.
+Addendum, same day, recorded before the official G2 measurement: G1 accepted. L1i-r (c6/el5 1f76170aa) = the L1i
+predicate + at least 4 fuel cells within radius 5 of the assay body's start + body separation >= 6 (Chebyshev),
+at L0 densities; acceptance ~2.5%. The 1,024-world training pool (~41,000 candidates, ~50-60 min) is built only after
+G2 and G3 pass. G2 threshold change: the "~8%" target was approximate. The lead set the pass threshold at >= 6.0%
+random non-zero world-episodes on the official L1i-r validation pool AFTER seeing WS-EL's exploratory measurement of
+6.2% on an exploration seed stream (rB 4.3%, rC 2.3%). The official measurement on the recorded validation pool
+decides it; below 6.0% stops for a lead decision, with no further tuning of the definition.
+
+## D6-52 L1i-r passes gates G1-G3; G4 feasibility pilot confirmed with its pass condition fixed before launch (2026-12-07)
+On the official 128-world L1i-r validation pool (c6/el5 3178592da, evidence/raw/M3-L1ir-gates-20261207; 4,680 candidates,
+2.7% acceptance; world config identical to F2 L0 on the v2-off base, only the world selection differs):
+G2 PASS - random non-zero world-episodes 7.42% (19/256) against the D6-51 threshold of 6.0%; random mean -0.15
+[-2.11, 1.85]; privileged oracle 2,519 [2,227, 2,827], non-zero in 100%. G3 PASS - Track D expert/novice pair
+(evaluator side only): with channel 777 [625, 938], channel cut 531 [426, 639], paired gap +247 [164, 335], sign-flip
+p 1e-4, 65 worlds positive / 16 negative, the gap carried by the novice (+249), 0 invariant failures; 124 worlds are
+needed for 80% power on half the gap, so 128 only just suffices. The lead re-read l1ir_gates.json; all values match.
+G4 confirmed: 1,024 L1i-r training worlds from their own seed stream, with a recorded check that no seed and no world
+content hash is shared with the validation pool; no-channel arm trained directly on L1i-r (no L0 stage, since the configs
+are identical), seeds 0 and 1, 2,500 updates (~20M agent-steps), learner hyperparameters unchanged from the curriculum pilot.
+Pass condition, fixed now, before any training: stage-2 C0 beats random with a 95% world-level CI excluding zero, in both
+seeds, on the L1i-r 128-world validation pool. Planning note: the registered L3 test should use >= 256 fresh held-out
+worlds, since 128 is marginal for half the scripted channel gap. L3 remains DEFERRED.
+
+## D6-53 G4 L1i-r feasibility pilot FAILS; C6-COMM-2 accepted; a trainer check before the declared count bonus (2026-12-07)
+G4 (c6/el5 f35c0c82a, merged into feat at e58edf933; evidence/raw/M3-L1ir-feas-20261207; checkpoints in pre-release
+c6-m3-l1ir-feas-evidence-20261207, sha256 e5d83eea..., download re-verified by the lead: sha matches, 40 entries):
+no-channel arm on L1i-r, seeds 0 and 1, 2,500 updates (20.48M agent-steps), 4 devices x 2 threads. On the L1i-r
+128-world validation pool, with a world bootstrap of the per-world mean over 2 repeats, C0 - random is seed 0 +0.75
+[-1.86, 3.80] and seed 1 -1.06 [-2.91, 0.75] (WS-EL's bootstrap: +0.75 [-1.87, 3.89], -1.06 [-2.93, 0.75]).
+Condition (c) FAILS; it is not changed. The learners are near random:
+* non-zero world-episodes 9.0% / 7.4% vs random 3.5%;
+* 103 of 128 worlds tie with random;
+* training-world team chem flat at 0.26-1.25 per world-episode across ten 250-update bins;
+* policy entropy only 6.0 -> 5.0-5.6 nats.
+The privileged oracle scores 2,519. L3 remains DEFERRED.
+
+Pool identity: verified by WS-EL (seeds 9be13a8e..., pool a18c62bc..., per-world fuel species 128 of 128); evaluations
+now also record both hashes.
+
+Random baseline: G2 (numpy RNG on ref.step) and the pilot evaluation (jax RNG on jaxb) draw from the same uniform law
+with different generators. Over 16 repeats they give 6.10% (125/2,048) and 5.22% (107/2,048), so the two-repeat gap
+(7.42% vs 3.5%) was mostly chance. G2 stands under its own rule (the official measurement decides). The true random
+event rate on L1i-r is at or just below the 6.0% threshold (5.7% pooled), not about 8%. No re-ruling, since G4 failed
+regardless; any L3 registration on L1i-r must quote the 16-repeat rate.
+
+C6-COMM-2 (accepted): no-channel networks were evaluated with intact delivery, so message content reached input weights
+that never received a gradient (receivers are silent in training). Fix in evaluate_run: a no-channel run's C0 is
+evaluated under silence, its training delivery; intact delivery is kept as the diagnostic C0_intact. This changes the
+definition of the no-channel arm's C0 AFTER the G4 result was seen, and is recorded as such. The G4 verdict is the same
+under both readings (silence - random: seed 0 +0.75 [-1.88, 3.86], seed 1 -0.89 [-2.69, 0.85]). L3 is not registered,
+so this fixes its C5 definition before any L3 result. The no-channel values in EL_M3_pilots.md sections 3, 6 and 7 are
+affected at the level of single events.
+
+Confound (WS-EL), and a lead error: the only runs that learned intake (F2 L0, 256 training worlds) ran on one device.
+Every run since used 1,024 training worlds AND the data-parallel trainer at 2-4 devices, including curriculum stage 1,
+which has the L0 config. D6-52 called the 4-device change "speed only" on the strength of a single-update equivalence
+test (01f9d7476). That does not rule out a multi-update difference such as replicated RNG keys or duplicated shards,
+so the claim was not established.
+
+Decision: Step 0 comes before any learner change.
+* (a) A unit test that per-device RNG keys, world assignments and trajectories are distinct and advance across
+  updates, and that the global batch has no duplicated shard.
+* (b) Rerun the L0-256 configuration (no-channel, seed 1, unchanged hyperparameters, 1,600 updates) on 4 devices x 2
+  threads. Statistic: training-world team chem per world-episode pooled over updates 1,201-1,600, compared with the
+  same statistic from the single-device reference curve, written into EL_M3_pilots.md section 10 and committed
+  before launch.
+* Frozen reading:
+  * >= 8.0 clears the trainer.
+  * <= 2.0 implicates the data-parallel path: file a defect and debug; G4 is then void as a learner test and is rerun
+    unchanged on the fixed trainer before any learner change.
+  * Anything in between is inconclusive and the lead decides.
+
+Step 1, the declared episodic count bonus (D6-51's reserve add-on), is implemented and tested now but launched only
+after Step 0 clears and the lead confirms. Its definition is frozen:
+* input: the agent's own env.observe output with the msg_*, signal_*, heard_* and own_utter_* fields removed;
+* a 12-bit SimHash with a fixed Gaussian projection drawn from the learner seed;
+* per-agent counts that reset at each episode start;
+* b = 0.05/sqrt(n), added to the PPO reward only and never to Y or any evaluation;
+* applied identically in both arms.
+The coefficient is not tuned. Before launch, its scale against the extrinsic reward under random and under the oracle
+is reported on training worlds, for information only.
+Pass condition, frozen: the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero, in
+both seeds, on the L1i-r 128-world validation pool.
+
+The 128-world L1i-r validation pool has now informed G2, G3, G4 and Step 1. It is a development pool; the registered
+L3 test still needs at least 256 fresh held-out worlds.
+Merge record: c6/el5 at f35c0c82a merged into feat (e58edf933). Secret-name scan of the merge diff: 0 hits. Full suite with
+default XLA flags on CPUs 40-47 (pytest -n 7): 1,130 passed, 27 skipped, 8 xfailed, 1 failed, the known load-sensitive
+C6-TEST-1 test (test_independent_learners_learn_factorised_task_and_train_mask_freezes), which passes alone at the merge.
+
+## D6-54 Step 0 clears the data-parallel trainer; Step 1 (declared episodic count bonus) confirmed (2026-12-07)
+Step 0(a): the data-diversity test passes (c6/el5 a9af13da6, tests/test_learn_pop_dp.py). On 4 host devices, each device
+has its own world permutation and assignment, its own rollout key and distinct trajectories, with no duplicated shard;
+keys advance across updates and replicas stay identical.
+Step 0(b) followed the plan committed before launch (c6/el5 1e38cd0dc, EL_M3_pilots.md section 10): F2 L0, the
+256-world pool (verified identical to the reference run's by seed and content hash), no-channel arm, seed 1, unchanged
+hyperparameters, 1,600 updates, 4 devices x 2 threads. Frozen statistic: training-world team chem per world-episode
+pooled over updates 1,201-1,600.
+* Lead's independent reading from curve.jsonl: 12.976 (197,587 / 15,227 world-episodes).
+* Single-device reference: 13.059 (199,156 / 15,251; curve sha256 5f1fbb76...).
+* 200-update bins: 4 devices 1.12, 1.12, 1.30, 6.85, 10.49, 10.41, 12.33, 13.63; reference 1.04, 1.06, 3.57, 4.23,
+  7.72, 11.15, 12.54, 13.58.
+Reading: >= 8.0, so the trainer is CLEARED. The D6-52 device change did not cause the non-learning; G4 stands as a valid
+FAIL of the learner. As D6-53 anticipated, the L0-256 learning was mostly specific to the training worlds (the
+validation gap in EL_M3_pilots.md 3.2), and learning stalls with the 1,024-world pools.
+Step 1 is confirmed by the lead, exactly as frozen in D6-53. Code c6/el5 b2b8fab71 and tests f62818a13 (5 tests:
+the bonus is absent from Y and from evaluation; message-field invariance; per-episode reset; observation-only input).
+Bonus scale on 128 training worlds, information only: random 2.25 bonus vs 0.0013 extrinsic per agent-episode; oracle
+extrinsic 73.2. The run plan (no-channel arm on L1i-r, 1,024-world pool a7038c0e..., seeds 0/1, 2,500 updates,
+4 devices x 2 threads on CPUs 24-31 / 32-39) is committed as EL_M3_pilots.md section 11 before launch. Pass condition
+unchanged: the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero, in both seeds, on
+the L1i-r 128-world validation pool. L3 remains DEFERRED.
+
+## D6-55 E9/v4 not registered; C6-SCI-3 confirmed (high); T5 not yet adopted pending a specified follow-up simulation (2026-12-07)
+WS-N's option C (c6/n9 b78659299, N.json M10) ran the full E9/v4 pipeline with rules frozen at 46dec86b1 on the fresh
+development block 9,300,000 + i (W 32, m_f 16, walk 512, development only).
+* Admission: 12 of 512 (2.3%, Jeffreys 95% CI 1.3-3.9%). The realized C0 fails (12 used worlds, m_f 6). C2 shows 0
+  mismatches.
+* C2 design probability out of sample:
+  * 1.00 / 0.999 (W 16 / 20) on C's 12 worlds;
+  * 0.66 / 0.51 pooled with the 7 pipeline-admitted worlds of the 9,400,000 block.
+  The pooled 19-world estimate is the relevant one; neither block alone is representative.
+* C0 supply at walk 512: P(stop) 0.16 (0.93 needs walk 1,536). a_true is the main bottleneck: it is missing in 488 of
+  512 walked worlds.
+Ruling:
+* Pilot 6's criterion (>= 0.90 at both W = 16 and 20) is not met. E9/v4 is not registered. The sealed-seed commitment
+  351244ab... stays on record as minted and unused.
+* E9 remains PASSED-SCOPED at v3 with its existing limitation (statistical verdicts valid on constructed cases only;
+  natural validity not established). This is the standing state (option D), not a new pass.
+C6-SCI-3 is raised to HIGH. In simulation (layout clustering, imbalance up to one layout at 60%, persistence runs up to
+128), the pooled-binomial natural test's false-rejection rate at nominal 1% reaches 0.71 in the worst cell (mean
+0.27-0.41 by effective layouts). Layout-cluster CR1/CR2 tests on cases reach 0.14. No natural-mode verdict computed
+with the pooled test is evidence. Affected places are annotated, not re-scored:
+* tester._classify / score_claim in modes natural, learning and e9;
+* proc_e9; scripts/e9_natural_diagnostic.py; scripts/e9_pilot.py;
+* iso/evaluator.py's science endpoint;
+* the per-source natural verdicts in E9/v1-v3 reports (headlines more than 99% constructed).
+There are no learner natural verdicts yet.
+WS-N's candidate T5 (episode-collapsed, CR2-type layout-cluster SE, t(G_eff - 1)) is NOT adopted. It fails the size
+bar the lead set before the report (<= 1.5% everywhere on the grid) at tau = 1: 0.048 at nominal 1%, 0.024 at nominal
+0.002. Its cost in f-type detection is large: the cluster tests detect about 0.14-0.22 vs the pooled test's 0.80-0.95,
+whose power is unusable at its size. The cost to b_false is nil.
+Follow-up simulation, specified before it runs (simulation only; no E9 world data informs any choice):
+* the complete procedure: T5 at nominal 0.002, INCONCLUSIVE when G_eff < 3 or episodes < 16, and a tau-diagnostic
+  INCONCLUSIVE rule;
+* the diagnostic's statistic and threshold are fixed on a calibration simulation set; size and power are measured on a
+  separate validation set with fresh simulation seeds;
+* size counts INCONCLUSIVE as non-rejection, and the bar is <= 1.5% in every cell, including tau = 1 and L' 24 / 48;
+* reported per cell: the abstention rate and T5's own power against b_false-type and f-type claims. Cells like the
+  natural bank (12 and 24 layouts) are marked; a procedure that mostly abstains there is not useful even at size.
+If T5 is later adopted:
+* it becomes an N19 amendment, replacing the tester's natural-mode test, with tests;
+* then E9/v5 follows, with its own seed derivation string, the natural bank size decided before any v5 data, rules
+  chosen on one fresh disjoint development block and the design probability estimated on another, walk length set
+  from the measured v5 admission rate for P(stop) >= 0.9, and the 46dec86b1 margins unless changed before the first
+  v5 block;
+* the pilot 6 criterion is unchanged. No v5 development block runs before the T5 ruling.

@@ -185,6 +185,10 @@ evidence, fix commit and regression test when fixed.
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
   likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
   load-independent assertions. Evidence procedures must not depend on machine load.
+* 2026-12-07: tests/test_learn_pop.py::test_fused_trainer_equals_python_loop asserts exact equality of fused-trainer and
+  Python-loop learner states and fails (alone, at every commit tried) when run with
+  XLA_FLAGS=--xla_cpu_multi_thread_eigen=false; it passes with default XLA flags. Run the suite with default XLA flags;
+  the assertion should compare within a float tolerance (owner WS-EL, low).
 * status of the C15 part (WS-O, c6/iso4, pending review): C15's CPU-time probes now burn CPU time (getrusage) with a
   900 s wall bound instead of spinning for a wall time, and C4' closed channels use a per-bit handshake. The full
   suite under pytest -n 7 on CPUs 40-47 passed (706 passed). In development, C15 and C4' also passed with 8 busy
@@ -223,6 +227,20 @@ evidence, fix commit and regression test when fixed.
   CIC, with an absolute minimum. (b) evalx.comm's MI permutation null shuffles the meaning variable per message while
   messages within a world are correlated: p-values are anti-conservative (p < 0.05 seen in no-channel runs). The null
   must permute at the world (cluster) level. Owner: WS-N (evalx.comm) with WS-EL (L3 entry).
+
+### C6-COMM-2 (medium, FIXED c6/el5 for future evaluations; affects reported numbers, see below): message content reached no-channel (C5) networks at evaluation
+* `scripts/m3_pilot.py` evaluated every run's "C0" with INTACT delivery, including no-channel arms trained with
+  receivers always silent (`deliver="ablated"`). Their message-input weights never receive a gradient (inputs always
+  zero) and keep their random initialisation, so delivered messages perturb a C5 network's actions at evaluation.
+  Evidence: no-channel networks have CIC 0.2e-6 to 1.4e-4 bits, not 0 (sections 3 and 6 of EL_M3_pilots.md), and the
+  G4 L1i-r no-channel seed 1 has C1 / C2 / C3 differing from C0 in 1 / 2 / 2 of 256 world-episodes. With identical
+  observations the per-tick keys give identical actions, so these differences are input-driven, not RNG coupling.
+* Affected read-outs: Y_C5 in the L1i readiness report (section 6) and the no-channel C0 values in sections 3, 6, 7
+  and 9 (G4). Every affected policy was near random, so the size is at the level of single events. The silence
+  condition C1 of the same evaluations is the correct C5 outcome; section 9 reports both.
+* Fix: `evaluate_run` evaluates a no-channel run's primary "C0" with silence (its training delivery) and keeps intact
+  delivery only as the diagnostic "C0_intact". Every evaluation now also records the pool's seeds and content sha256.
+  Owner: WS-EL.
 
 ### C6-TEST-2 (low, FIXED c6/iso8 1f8ed371c: tests skip with a reason below 8 CPUs): CPU-confinement tests need >= 8 cores in the caller's affinity set
 * tests/test_iso_cpu.py::test_cpu_confinement_and_its_positive_control and test_iso_e11 C15 fail on a 4-core run
@@ -273,6 +291,19 @@ evidence, fix commit and regression test when fixed.
   counterexamples by visiting them. Required BEFORE the tester scores learner science (L2/L9): a minimum natural n per
   claim with a much larger attempt budget, natural and constructed verdicts reported separately, disagreement treated as a
   finding. Owner: WS-N.
+
+### C6-SCI-3 (HIGH since D6-55, open; owner WS-N, ruling by the lead): natural-case verdicts treat clustered cases as independent
+* area: science tester, natural headline (ruling N19). The tester pools natural cases over its 12 layouts and tests the
+  pooled rate as if cases were independent binomial draws. Cases cluster by layout: in E9/v4 development world 78 (block
+  9,400,000 + i) one tester layout with persistent states holds 473 of 797 cases at q 0.06, while the other 11 layouts run
+  at 0.94-1.0, so the pooled rate is 0.44 and a claim true on 23 of the designer's 24 layouts is REFUTED. The effective
+  sample size is far below the case count, and one anomalous layout can decide a verdict.
+* consequence: E9/v4's out-of-sample design probability that C2 passes is 0.28 at W = 16 (in-sample 0.988); pilot 6 is
+  held. Beyond E9, learner claims judged by N19 natural headlines are exposed to the same failure.
+* next: WS-N checks whether the pipeline's admission filters explain the harness/pilot discrepancy (C0), measures the
+  design probability with the full pipeline on a fresh block (C), and drafts a cluster-aware natural headline (layout cap,
+  layout-level test or effective-sample-size correction) for a lead ruling amending N19. Designer changes that follow are
+  decided on a further fresh development block.
 
 ### C6-ISO-13 (medium, FIXED in E11/v7 C22'' private directory; reviewed ACCEPT): C22' sees only leaks from cooperating creators (R-E11v6-1)
 * A root-owned entry made directly by a run process (not via per_run_dir), the same from a double-forked descendant, and an
