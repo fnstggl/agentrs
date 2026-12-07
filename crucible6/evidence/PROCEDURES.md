@@ -281,6 +281,199 @@ stand-in stateful learner only; concurrent writers and storage corruption (C6-K-
 
 ---
 
+## E12/v2 — M3 PPO training runs resume reproducibly after interruption  (`E12/v2`)
+
+**Why a new version.**
+* E12/v1 covers kernel-recorded world experiments with a stand-in learner. It does not cover the PPO training loop
+  (review R-K-4).
+* E12/v2 covers M3 PPO training runs (`scripts/m3_pilot.py train`) with R2 crash resume:
+  * `scripts/m3_resume.py` is the driver;
+  * `scripts/m3_killhook.py` holds the kill hooks;
+  * `tests/test_m3_resume.py` holds the unit tests.
+* Proposal and approval: `docs/status/EL_E12v2_proposal.md` (3302e051b) and lead rulings D6-63 / D6-64.
+* E12/v1 stays as it is. This section is new. `accept E12` without `--version` still runs E12/v1.
+
+**Determinism premise** (measured before this section; proposal section 2): the trainer is bit-deterministic on XLA
+CPU, single-device and 4-device data parallel, in every comparison made:
+* run to run;
+* across thread counts and XLA thread flags;
+* across chunking;
+* across a mid-run host round trip of the full carry.
+
+The criteria are therefore BYTE EQUALITY of whole files, with no tolerance. E12.C6 re-establishes the premise at
+full length.
+
+**Units.** 12 training runs, each a separate OS process under a fixed taskset.
+* Common settings: F2 L1i-r, the recorded 1,024-world training pool (content hash in `docs/status/EL_M3_pools.json`),
+  no-channel arm, team_intake, m3_pilot.HP, 64 worlds.
+
+| type | trainer | CPU-set width | count bonus | runs | updates | chunk | checkpoint every |
+|---|---|---|---|---|---|---|---|
+| A | 4-device data parallel | 8 | no | 5 | 160 | 10 | 20 |
+| B | single device | 4 | no | 4 | 80 | 10 | 10 |
+| C | 4-device data parallel | 8 | yes (the frozen D6-53 bonus) | 3 | 160 | 10 | 20 |
+
+* Every run crosses 8 checkpoints, the last one at the final update.
+
+**Environment and command.** Every execution of a unit uses the IDENTICAL command line and the IDENTICAL environment,
+apart from the kill variable `CRUCIBLE6_E12V2_KILL`. That variable is set only in interrupted executions.
+* The command line is `taskset -c <the unit's CPU set> python scripts/m3_pilot.py train --family F2_assay_novice
+  --level L1i-r --arm nochannel --seed <s> --updates <n> --chunk <c> --ckpt-every <k> --devices <d>
+  [--count-bonus] --out <dir>`, run from `crucible6/`.
+* The environment holds `PYTHONPATH=src:scripts`, `JAX_PLATFORMS=cpu`, `CUDA_VISIBLE_DEVICES=""` and
+  `OMP_NUM_THREADS=2`.
+* For A and C it also holds `XLA_FLAGS="--xla_force_host_platform_device_count=4 --xla_cpu_multi_thread_eigen=true
+  intra_op_parallelism_threads=2"`. For B, XLA_FLAGS is unset.
+* The kill variable never enters identity.json or any compared file. tests/test_m3_resume.py checks this with a set
+  but never-firing value.
+* identity.json records the following, and any re-invocation that differs is refused before any write:
+  * every argument except --out;
+  * HP, the learner header and the count-bonus declaration;
+  * the pool content hash and the git tree hashes of crucible6/src and crucible6/scripts (with a dirty digest);
+  * python / numpy / jax / jaxlib / flax / optax versions, and XLA_FLAGS, JAX_PLATFORMS, OMP_NUM_THREADS,
+    JAX_ENABLE_X64 and CUDA_VISIBLE_DEVICES.
+
+**CPU sets (fixed; recorded per unit in plan.json).**
+* The DP units (A, C) take the 8-CPU lanes 24-31, 32-39, 80-87 and 88-95, round-robin in unit order.
+* The B units take the 4-CPU lanes 48-51 and 52-55.
+* A unit's reference, its interrupted execution and its negative controls run on the SAME CPU set. The E12.C6 second
+  reference runs on the next lane of the same width.
+* The orchestrator itself runs under `taskset -c 24-27`.
+* CPUs 40-47 and 96-111 are never used.
+
+**Seeds** (learner seeds; the worlds are the recorded pool).
+
+| use | seeds | status |
+|---|---|---|
+| evidence (this procedure) | 12,000 + i, i = 0..11 in unit order (A0-A4, B0-B3, C0-C2) | registered run |
+| pilot (`--scale pilot`: 1 A, 1 B, 1 C at half length) | 19,000 + i | development data only, never evidence |
+| quick (`--scale quick`: 1 A, 1 B at 1/8 length) | 19,500 + i | development data only, never evidence |
+
+**Procedure per unit.**
+1. Reference: run the command uninterrupted into `units/<u>/ref`.
+2. Interrupted: run the identical command into `units/<u>/int`, SIGKILLed per `proc_e12v2.kill_plans`, then
+   re-invoked until `complete.json` exists.
+   * **Kill plan.** Each run gets 2 kills (one external, one internal, hash-chosen order). About half the runs get
+     a third, of hash-chosen kind. Draws are `rng.hash4` on the learner seed.
+   * **External kill.** The orchestrator waits until the process has passed its resume point, then until
+     curve.jsonl reaches a target update, then a further 0-3 s, and sends SIGKILL. The target is a hash-chosen
+     fraction of the updates remaining after the newest committed checkpoint, capped one chunk before the end.
+   * **Internal kill.** The job kills itself at the k-th occurrence of one stage:
+     * `mid_update`: a timer thread, k >= 4, fires frac x the fastest chunk so far;
+     * `curve_partial`: frac of a chunk's curve bytes written;
+     * `curve_synced`;
+     * `ckpt_partial`: frac of a checkpoint file's bytes written to its .tmp;
+     * `ckpt_renamed`: files in place, commit record not written;
+     * `ckpt_committed`;
+     * `resume_loaded`: in a re-invoked process, after its restart point.
+
+     k is a hash-chosen position among the remaining occurrences. Internal kinds are assigned round-robin over all
+     runs' internal slots, and `resume_loaded` is never a run's first kill. Every kind therefore has at least 2
+     planned kills (15 internal and 16 external planned in all).
+   * **Landed kill:** the process ended by SIGKILL while `complete.json` did not exist.
+3. Compare the interrupted directory with the reference.
+
+**Compared and uncompared files** (scripts/m3_resume.py).
+* COMPARED, whole files byte for byte:
+  * identity.json, meta.json, init.msgpack;
+  * curve.jsonl, checkpoints.jsonl;
+  * every state_UUUUU.msgpack (the full trainer carry minus the constant pool tensors);
+  * every ckpt_UUUUU.msgpack, final.msgpack, complete.json.
+
+  The two directories must hold the same set of these files.
+* NOT COMPARED:
+  * train.log (wall-clock times; resume and refusal records);
+  * timing.jsonl (wall-clock times);
+  * SHA256SUMS (it covers the uncompared files);
+  * aside/, where resume sets aside abandoned curve tails, torn or refused records, refused or uncommitted
+    checkpoint files, and leftover .tmp files. Abandoned curve rows are checked under E12.C3.
+
+  No file is compared field by field.
+
+**Negative controls.** These run for one A unit (A1) and one B unit (B1), on that unit's CPU set.
+* Base: the identical command with `CRUCIBLE6_E12V2_KILL=ckpt_committed:2`, which kills the process right after its
+  second commit record.
+* Detection controls, each on a copy of the base. The identical command is then re-invoked:
+  * (a) the newest committed state file truncated to a hash-chosen 5-95% of its bytes;
+  * (b) one hash-chosen bit of it flipped (same size);
+  * (c) the last commit record torn to a hash-chosen strict prefix.
+* Refusal controls, each on a copy of the base, re-invoked with one change:
+  * (d) `--seed` + 1;
+  * (e) `--count-bonus` toggled;
+  * (f) `--devices` 4 to 1 (A; XLA_FLAGS unset), or 1 to 4 (B; DP XLA_FLAGS);
+  * (g) `--n-train-worlds 512`, the first 512 worlds of the recorded pool, so a different pool;
+  * (h) XLA_FLAGS plus ` --xla_cpu_multi_thread_eigen=false`.
+
+**Criteria (all must hold).**
+* **E12.C1** 12 runs. Every run has at least 1 landed kill. At least 24 landed kills in total: at least 8 external,
+  at least 12 internal, and at least 2 landed of each of the 7 internal kinds. No task fails. Every interrupted run
+  reaches complete.json.
+* **E12.C2** For 12 of 12 runs, the final full-carry state file `state_<final>.msgpack` and `final.msgpack` are
+  byte-identical to the reference's. Together they hold the parameters, the optimiser state (including the step
+  count, hence the LR schedule position), the per-group RNG, n_updates, the recurrent state, the env state, the
+  rollout key and the counts.
+* **E12.C3** For 12 of 12 runs, `curve.jsonl` is byte-identical to the reference's. Every complete row set aside in
+  `aside/` equals the reference's row for the same update, and a trailing fragment is a byte prefix of a reference
+  row.
+* **E12.C4** For 12 of 12 runs, every compared file is byte-identical, the file sets are equal, and nothing a commit
+  record references is missing.
+* **E12.C5** Detection controls (a)-(c), for both units (6 of 6):
+  * exit 0 and complete.json;
+  * train.log records the refusal ((a), (b): "REFUSED" and the failing file) or the torn record set aside ((c));
+  * the run resumes from the previous checkpoint;
+  * every compared file is byte-identical to the unit's reference.
+
+  Refusal controls (d)-(h), for both units (10 of 10):
+  * exit 3, with "REFUSED: identity differs" in the output;
+  * the directory's tree digest is unchanged.
+* **E12.C6** For one unit per type (A0, B0, C0), a second uninterrupted reference, on the next lane of the same
+  width, is byte-identical to the first in every compared file (3 of 3).
+
+**Does not establish:**
+* recovery from machine or power loss (fsync ordering is exercised, but there is no real power cut);
+* resume on another machine, CPU model, or jax / jaxlib / XLA version (identity refuses a version or XLA-flag
+  change; bit-exactness across them is not claimed);
+* data-parallel runs with other thread flags or CPU-set widths;
+* runs much longer than the units (thousands of updates);
+* the channel and shared arms, the predictive learner (PL.predict) and v4 worlds;
+* evaluation (`m3_pilot eval` is re-run, not resumed);
+* the diagnostic `--continue-finished` (formerly `--resume`), which by design is not reproducible and is refused on
+  an unfinished run;
+* storage corruption other than (a)-(c);
+* concurrent writers; GPU;
+* anything about learning.
+
+**Run.** From `crucible6/` on a clean commit, after the lead's registration:
+
+`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 python -m crucible6.evalx.accept E12
+--version E12/v2`
+
+Cost: about 19-20 CPU-hours, about 45-60 min wall.
+
+**Pilots run before this section was frozen** (instrument checks; development data only, seeds >= 19,000; raw under
+`/workspace/crucible6-runs/acceptance/E12/`).
+* **quick** (`pilot-quick-20261207T153928Z-3302e051b`; R2 uncommitted at the time, dirty tree):
+  * 2 units, A at 40 updates and B at 20;
+  * 6 of 6 kills landed: 3 external, plus mid_update, curve_partial and curve_synced;
+  * E12.C2-C4: 2 of 2;
+  * controls on B: 3 of 3 detected (fell back to u=10), 5 of 5 refused;
+  * 16 min wall.
+* **pilot** (`pilot-pilot-20261207T155558Z-d82fdc7b1`; commit d82fdc7b1, clean; SHA256SUMS sha256
+  fabb6ffe66f3cc26…):
+  * 3 units: A and C at 80 updates, B at 40;
+  * 7 of 7 kills landed: 3 external, plus mid_update, curve_partial, curve_synced and ckpt_partial;
+  * E12.C2-C4: 3 of 3;
+  * controls on A and B: 6 of 6 detected (each resumed from the previous checkpoint), 10 of 10 refused before any
+    write;
+  * E12.C6: 1 of 1;
+  * 22 min wall, about 2.6 CPU-hours.
+* The pilots did not exercise ckpt_renamed, ckpt_committed and resume_loaded as planned kills. Those stages are
+  covered by tests/test_m3_resume.py. The controls' base kill is ckpt_committed, and one quick external kill landed
+  between a rename and its commit record (the files were set aside).
+* No procedure change followed from the pilots.
+
+---
+
 ## E6/v2 — hidden-law structures outside the training structural distribution, on v2 worlds with generated law conditions  (`E6/v2`)
 
 **Why a new version.** E6/v1 FAILED as registered (record `crucible6/evidence/E6.json`, commit b30608a42: 0/200 OOD
