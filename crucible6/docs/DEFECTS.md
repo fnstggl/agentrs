@@ -278,6 +278,19 @@ evidence, fix commit and regression test when fixed.
   claim with a much larger attempt budget, natural and constructed verdicts reported separately, disagreement treated as a
   finding. Owner: WS-N.
 
+### C6-SCI-3 (medium, open; owner WS-N, ruling by the lead): natural-case verdicts treat clustered cases as independent
+* area: science tester, natural headline (ruling N19). The tester pools natural cases over its 12 layouts and tests the
+  pooled rate as if cases were independent binomial draws. Cases cluster by layout: in E9/v4 development world 78 (block
+  9,400,000 + i) one tester layout with persistent states holds 473 of 797 cases at q 0.06, while the other 11 layouts run
+  at 0.94-1.0, so the pooled rate is 0.44 and a claim true on 23 of the designer's 24 layouts is REFUTED. The effective
+  sample size is far below the case count, and one anomalous layout can decide a verdict.
+* consequence: E9/v4's out-of-sample design probability that C2 passes is 0.28 at W = 16 (in-sample 0.988); pilot 6 is
+  held. Beyond E9, learner claims judged by N19 natural headlines are exposed to the same failure.
+* next: WS-N checks whether the pipeline's admission filters explain the harness/pilot discrepancy (C0), measures the
+  design probability with the full pipeline on a fresh block (C), and drafts a cluster-aware natural headline (layout cap,
+  layout-level test or effective-sample-size correction) for a lead ruling amending N19. Designer changes that follow are
+  decided on a further fresh development block.
+
 ### C6-ISO-13 (medium, FIXED in E11/v7 C22'' private directory; reviewed ACCEPT): C22' sees only leaks from cooperating creators (R-E11v6-1)
 * A root-owned entry made directly by a run process (not via per_run_dir), the same from a double-forked descendant, and an
   entry owned by a uid claimed by an unjournaled descendant are classified foreign. No current crucible6.iso creator
