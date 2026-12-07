@@ -721,7 +721,7 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "PASSED (v6.1, scoped)",
+   "status": "PASSED (v7)",
    "criteria": {
     "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
     "document": "crucible6/docs/status/O.json E11/v1 section",
@@ -903,6 +903,34 @@
       "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
      },
      "note": "E11 marked PASSED at v6.1 (scoped) after independent review; v4 learner and availability gates lifted (D6-46)"
+    },
+    {
+     "at": "2026-12-07T04:17:10+00:00",
+     "criteria": {
+      "procedure": "E11/v7 = E11/v6.1 with C22'' (private jail directory per evidence run: every non-cache leftover counts whoever made it; journal only attributes; 5 positive-control plants incl. the reviewer's three; concurrency control in the shared directory) and C19'(b) (verifier RSS read by the orchestrator from /proc/<pid>/status at 9 points, any failed read fails; 96 MiB positive control)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v7",
+      "document_commit": "c6/iso14 d630ee0d7 (merged)",
+      "document_sha256": "7c301365629f5ab6a115d7ee7ab240e3d391b05f3f652ca2c2365f3e514412d5",
+      "block_sha256_proposed_criteria_v7": "c674c68b068410b5c364ce94d5bd579052984c7502e26a2abf46f2df256ce122",
+      "rule": "all criteria C1-C18', C19', C20, C21, C22'' hold with their controls",
+      "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v7.json; independent review",
+      "note": "addresses the E11/v6.1 review's scope notes R-E11v6-1 (C6-ISO-13) and R-E11v6-2 (C6-ISO-14); E11 stays PASSED at v6.1 meanwhile"
+     },
+     "note": "E11/v7 registered by the lead before any E11/v7 evidence run"
+    },
+    {
+     "at": "2026-12-07T04:45:23+00:00",
+     "criteria": {
+      "procedure": "E11/v7 = E11/v6.1 with C22'' (private jail directory per evidence run: every non-cache leftover counts whoever made it; journal only attributes; 5 positive-control plants incl. the reviewer's three; concurrency control in the shared directory) and C19'(b) (verifier RSS read by the orchestrator from /proc/<pid>/status at 9 points, any failed read fails; 96 MiB positive control)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v7",
+      "document_commit": "c6/iso14 d630ee0d7 (merged)",
+      "document_sha256": "7c301365629f5ab6a115d7ee7ab240e3d391b05f3f652ca2c2365f3e514412d5",
+      "block_sha256_proposed_criteria_v7": "c674c68b068410b5c364ce94d5bd579052984c7502e26a2abf46f2df256ce122",
+      "rule": "all criteria C1-C18', C19', C20, C21, C22'' hold with their controls",
+      "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v7.json; independent review",
+      "note": "addresses the E11/v6.1 review's scope notes R-E11v6-1 (C6-ISO-13) and R-E11v6-2 (C6-ISO-14); E11 stays PASSED at v6.1 meanwhile"
+     },
+     "note": "E11 marked PASSED at v7 after independent review ACCEPT"
     }
    ],
    "evidence": [
@@ -947,6 +975,12 @@
      "raw": "/workspace/crucible6-work/e11v61-evidence/3b492124f/ (SHA256SUMS sha256 d6663d75d4b9a32a63030cdb036c9b5979016efc4666669493a44903c5840e17; archive e11v61-raw-3b492124f.tar.zst sha256 54e4153da3bd1e2b65581bcb6719021c3cb0b5cc8361d0e2c75ef1b6f2f26bfb)",
      "commit": "3b492124f",
      "verdict": "PASS 22/22; independent review ACCEPT-SCOPED (M4_E11v6_REVIEW)"
+    },
+    {
+     "record": "crucible6/evidence/E11v7.json (E11/v7 registered run, dedicated detached worktree at 8c5fe0699; c6/iso15 f01cedbee)",
+     "raw": "/workspace/crucible6-work/e11v7-evidence/8c5fe0699/ (SHA256SUMS sha256 fb7da405f33461778b26b77f6968960d5551d60dceb2b780a3ffc55d6bbe5a58; archive e11v7-raw-8c5fe0699.tar.zst sha256 624f3533a7d8848c7ca56ff26ed0cb1042a2f50d645c84552f8a767f3e3bb2a2)",
+     "commit": "8c5fe0699",
+     "verdict": "PASS 22/22; independent review ACCEPT (M4_E11v7_REVIEW)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -961,7 +995,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11 PASSED at v6.1 (independent review ACCEPT-SCOPED): C1-C22 hold and the E11/v5 defects R-E11v5-1..4 are closed (verifier and tester availability, registry bounds, claim intake, full hidden-key coverage of the leak audit on v4 worlds). Scope: C22' measures the jail hygiene of journaled and uid-claiming creators, not arbitrary leaks (R-E11v6-1); C19(b)'s memory bound is shown by the review's external measurement, not by the registered check, which read no RSS inside the chroot (R-E11v6-2); residual timing channels between learners remain (D6-34/D6-37). E11/v6 FAILED on C22 (concurrent session counted). Gating preconditions updated (D6-46).",
+   "status_note": "E11 PASSED at v7 (independent review ACCEPT): C1-C22 hold; C19'(b) is measured by the orchestrator from /proc/<pid>/status; C22'' is exact within the run's private jail directory. Scope: deliberate writes outside the private directory or detaching past the run's end are outside C22'' (no crucible6.iso creator does this); residual timing channels between learners remain (D6-34/D6-37). Note: the v7 block did not name the evalx.science tester change in its range (0c7155dcd, C6-SCI-2); C17/C20 use the unchanged mode-e9 path and pass.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
@@ -1023,6 +1057,20 @@
    "review_v6": {
     "doc": "crucible6/docs/reviews/M4_E11v6_REVIEW.md (c6/r 5f49f6b6d)",
     "verdict": "ACCEPT-SCOPED (v6.1); v6 FAILED stands"
+   },
+   "criteria_v7": {
+    "procedure": "E11/v7 = E11/v6.1 with C22'' (private jail directory per evidence run: every non-cache leftover counts whoever made it; journal only attributes; 5 positive-control plants incl. the reviewer's three; concurrency control in the shared directory) and C19'(b) (verifier RSS read by the orchestrator from /proc/<pid>/status at 9 points, any failed read fails; 96 MiB positive control)",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v7",
+    "document_commit": "c6/iso14 d630ee0d7 (merged)",
+    "document_sha256": "7c301365629f5ab6a115d7ee7ab240e3d391b05f3f652ca2c2365f3e514412d5",
+    "block_sha256_proposed_criteria_v7": "c674c68b068410b5c364ce94d5bd579052984c7502e26a2abf46f2df256ce122",
+    "rule": "all criteria C1-C18', C19', C20, C21, C22'' hold with their controls",
+    "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v7.json; independent review",
+    "note": "addresses the E11/v6.1 review's scope notes R-E11v6-1 (C6-ISO-13) and R-E11v6-2 (C6-ISO-14); E11 stays PASSED at v6.1 meanwhile"
+   },
+   "review_v7": {
+    "doc": "crucible6/docs/reviews/M4_E11v7_REVIEW.md (c6/r d59ade105)",
+    "verdict": "ACCEPT"
    }
   },
   {

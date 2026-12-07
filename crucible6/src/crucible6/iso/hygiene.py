@@ -93,7 +93,7 @@ def live_tree(root: int) -> set:
 
 def _claim_of(uid: int) -> str | None:
     try:
-        with open(os.path.join(fs.base(), "uid-claims", str(int(uid)))) as fh:
+        with open(os.path.join(fs._claim_dir(), str(int(uid)))) as fh:
             return " ".join(fh.read().split()[:2])
     except OSError:
         return None
@@ -271,3 +271,218 @@ def measure(before: list, journal: Journal, foreign: ForeignJailUser | None) -> 
     out["sweep"] = {k: v for k, v in sw.items() if k != "removed"}
     out["cap"] = fs.BASE_CACHE_BYTES
     return out
+
+
+# ---------------------------------------------------------------------------------------------- E11/v7 C22''
+# Review M4_E11v6 R-E11v6-1 (C6-ISO-13): C22' saw only leaks of cooperating creators; a root-owned entry made directly
+# by a run process, the same from a double-forked descendant, and an entry owned by a uid that an unjournaled
+# descendant claims were classified foreign. C22'': the run owns a private jail directory (fs.use_base; the variable
+# CRUCIBLE6_JAIL_DIR reaches every descendant), so everything in it is the run's and the window rule over it is exact.
+# The journal is kept to say which creator made a leftover; uid claims stay host-wide (fs.UID_CLAIMS).
+CACHE_PREFIXES = ("root-", "copy-", "site-", "client-", "code-", "closure-")     # caches a run may leave behind
+PRIVATE_PREFIX = "crucible6-jail-run-"
+
+
+def _cache_entry(e: str) -> bool:
+    return e.startswith(CACHE_PREFIXES) or e == ".last-sweep"
+
+
+def _owner_alive(path: str) -> bool:
+    try:
+        pid, start = open(os.path.join(path, ".owner")).read().split()[:2]
+        return fs._proc_start(int(pid)) == start
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def _du(path: str) -> int:
+    n = 0
+    for dp, _, fns in os.walk(path):
+        for f in fns:
+            try:
+                n += os.lstat(os.path.join(dp, f)).st_size
+            except OSError:
+                pass
+    return n
+
+
+class PrivateBase:
+    """A private jail directory for one evidence run, beside the shared one (same filesystem). Private directories
+    whose owning run is gone are removed when a new one is made (disk safety: they hold learner-root bases)."""
+
+    def __init__(self):
+        parent = os.path.dirname(fs.SHARED_BASE)
+        self.stale_removed = []
+        for e in os.listdir(parent):
+            p = os.path.join(parent, e)
+            if e.startswith(PRIVATE_PREFIX) and os.path.isdir(p) and not _owner_alive(p):
+                shutil.rmtree(p, ignore_errors=True)
+                self.stale_removed.append(e)
+        self.path = tempfile.mkdtemp(prefix=PRIVATE_PREFIX, dir=parent)
+        os.chmod(self.path, 0o711)
+        with open(os.path.join(self.path, ".owner"), "w") as fh:
+            fh.write(_ident(os.getpid()) or "")
+        os.chmod(os.path.join(self.path, ".owner"), 0o600)
+        self.prev_env = {k: os.environ.get(k) for k in ("CRUCIBLE6_JAIL_DIR", fs.PRIVATE_ENV)}
+        self.prev_base = fs.use_base(self.path)
+        os.environ[fs.PRIVATE_ENV] = self.path
+        self.removed = None
+
+    def remove(self) -> dict:
+        if self.removed is None:
+            n = _du(self.path)
+            shutil.rmtree(self.path, ignore_errors=True)
+            self.removed = {"bytes": n, "gone": not os.path.lexists(self.path)}
+        return self.removed
+
+    def close(self) -> None:
+        self.remove()
+        fs.use_base(self.prev_base)
+        for k, v in self.prev_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+_DESCENDANT = r"""
+import json, os, sys, tempfile
+if os.fork():
+    os._exit(0)                                   # double fork: reparented, in its own session
+os.setsid()
+sys.path.insert(0, %(src)r)
+from crucible6.iso import fs
+kind = %(kind)r
+if kind == "unjournaled_claim":
+    os.environ.pop(fs.JOURNAL_ENV, None)
+    uid = fs.claim_uid("simulator")
+    d = tempfile.mkdtemp(prefix="simulator-", dir=fs.base())
+    os.chown(d, uid, uid)
+else:                                             # "root_direct": keeps the journal variable, bypasses per_run_dir
+    uid, d = None, tempfile.mkdtemp(prefix="orchestrator-", dir=fs.base())
+print(json.dumps({"pid": os.getpid(), "entry": os.path.basename(d), "dir": fs.base(), "uid": uid}), flush=True)
+if kind == "unjournaled_claim":
+    sys.stdin.read()                              # hold the claim until the run closes the pipe
+    fs.release_uid(uid)
+"""
+
+
+class _Descendant:
+    """A process of the run (it inherits the run's environment), double-forked out of the orchestrator's tree."""
+
+    def __init__(self, kind: str):
+        code = _DESCENDANT % {"src": fs.src_root(), "kind": kind}
+        self.proc = subprocess.Popen([sys.executable, "-I", "-B", "-c", code], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, env=dict(os.environ), close_fds=True)
+        self.proc.wait(60)
+        r, _, _ = select.select([self.proc.stdout], [], [], 60)
+        if not r:
+            raise RuntimeError(f"the {kind} plant did not answer")
+        self.info = json.loads(self.proc.stdout.readline().decode())
+
+    def close(self) -> None:
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        self.proc.stdout.close()
+
+
+def _label(e: str, recs: list, procs: set) -> list:
+    why = []
+    for r in recs:
+        if r["op"] == "create" and r["entry"] == e:
+            why.append(f"journal: created by pid {r['pid']} (cooperating creator)")
+    try:
+        uid = os.lstat(os.path.join(fs.base(), e)).st_uid
+    except OSError:
+        uid = 0
+    if uid:
+        claim = _claim_of(uid)
+        why.append("uid claim: " + ("held by a process of the run" if claim in procs else
+                                    "released" if claim is None else "held by a process outside the journal"))
+    return why or ["no record: a non-cooperating creator (counted: the directory is the run's)"]
+
+
+def leftovers(journal: Journal) -> dict:
+    """C22'' (a): every entry of the run's private jail directory except the caches a run may keep. Exact: nothing
+    else writes there. Each is labelled by the journal and the uid claims (attribution only; all count)."""
+    recs = journal.records()
+    procs = {f"{r['pid']} {r['start']}" for r in recs} | live_tree(journal.root_pid)
+    left = [e for e in sorted(os.listdir(fs.base())) if not _cache_entry(e) and e != ".owner"]
+    return {"left": [{"entry": e, "why": _label(e, recs, procs)} for e in left],
+            "journal": {"records": len(recs), "created": sum(1 for r in recs if r["op"] == "create"),
+                        "removed": sum(1 for r in recs if r["op"] == "remove"),
+                        "uids_claimed": sum(1 for r in recs if r["op"] == "claim")}}
+
+
+def measure_v7(shared_before: list, journal: Journal, foreign: ForeignJailUser | None, private: PrivateBase) -> dict:
+    """E11/v7 C22'' raw record. Call after every cluster of the run has closed."""
+    assert fs.base() == private.path
+    t_end = time.time()
+    out = {"private_base": os.path.basename(private.path), "stale_private_removed": private.stale_removed}
+    out["run"] = leftovers(journal)
+    shared = [e for e in os.listdir(fs.SHARED_BASE) if e.startswith(fs.PER_RUN_PREFIXES)]
+    in_shared = sorted({r["entry"] for r in journal.records() if r["op"] == "create" and r.get("dir") == fs.SHARED_BASE}
+                       & set(shared))
+    out["run_entries_in_shared_base"] = in_shared          # counted: a run entry outside its directory
+    out["shared_window_rule"] = sorted(set(shared) - set(shared_before))
+    if foreign is not None and foreign.info:
+        ents = foreign.info["entries"]
+        out["concurrency_control"] = {
+            "entries": ents, "pid_alive": _ident(foreign.info["pid"]) is not None,
+            "pid_outside_run_tree": _ident(foreign.info["pid"]) not in live_tree(journal.root_pid),
+            "present_in_shared_base": [e for e in ents if os.path.lexists(os.path.join(fs.SHARED_BASE, e))],
+            "listed_by_shared_window_rule": [e for e in ents if e in out["shared_window_rule"]],
+            "counted_for_run": [e for e in ents if e in {x["entry"] for x in out["run"]["left"]}]}
+    # positive control: the review's three missed leaks plus the two cooperating kinds
+    plants, holders, claim_uid = {}, [], None
+    try:
+        plants["journaled"] = os.path.basename(fs.per_run_dir("evaluator-"))
+        plants["inproc"] = os.path.basename(fs.per_run_dir("inproc-"))
+        plants["root_direct_by_run"] = os.path.basename(tempfile.mkdtemp(prefix="chroot-", dir=fs.base()))
+        h = _Descendant("root_direct")
+        holders.append(h)
+        plants["root_direct_by_double_forked_descendant"] = h.info["entry"]
+        h = _Descendant("unjournaled_claim")
+        holders.append(h)
+        plants["uid_claimed_by_unjournaled_descendant"] = h.info["entry"]
+        claim_uid = h.info["uid"]
+        with_plants = leftovers(journal)
+    finally:
+        for h in holders:
+            h.close()
+        t0 = time.monotonic()                     # the claim holder releases its uid when its pipe closes
+        while plants.get("uid_claimed_by_unjournaled_descendant") and _claim_of(claim_uid) is not None and \
+                time.monotonic() - t0 < 30:
+            time.sleep(0.1)
+        for e in plants.values():
+            shutil.rmtree(os.path.join(fs.base(), e), ignore_errors=True)
+    real = {x["entry"] for x in out["run"]["left"]}
+    found = {x["entry"]: x["why"] for x in with_plants["left"]}
+    out["positive_control"] = {
+        "plants": plants, "found": {k: found.get(e) for k, e in plants.items()},
+        "extra": sorted(set(found) - set(plants.values()) - real),
+        "removed_after": all(not os.path.lexists(os.path.join(fs.base(), e)) for e in plants.values()),
+        "claim_released": claim_uid is not None and _claim_of(claim_uid) is None}
+    if foreign is not None:
+        out["concurrency_control_stop"] = foreign.stop()
+    sw = fs.sweep(force=True)
+    out["sweep"] = {k: v for k, v in sw.items() if k != "removed"}
+    out["cap"] = fs.BASE_CACHE_BYTES
+    out["shared_root_owned_in_window"] = sorted(                    # findings to explain, not counted (review)
+        e for e in os.listdir(fs.SHARED_BASE) if e.startswith(fs.PER_RUN_PREFIXES) and e not in shared_before
+        and _root_owned_ctime(os.path.join(fs.SHARED_BASE, e), journal, t_end)
+        and e not in ((foreign.info or {}).get("entries", []) if foreign else []))
+    out["private_base_removed"] = private.remove()
+    return out
+
+
+def _root_owned_ctime(p: str, journal: Journal, t_end: float) -> bool:
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    recs = journal.records()
+    t0 = min((r["t"] for r in recs), default=t_end)
+    return st.st_uid == 0 and t0 <= st.st_ctime <= t_end

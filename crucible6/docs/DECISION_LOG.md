@@ -408,3 +408,16 @@ profile mask affects observations). E11 is marked PASSED at v6.1 with scope note
 C19(b) shown externally). The D6-40 gates "no v4 world to learners before C18 on v4" and "no hostile learner on the
 verifier/tester before E11/v6" are LIFTED. New gate: MEASURE noise stays off until keyed by a run secret (C6-ISO-15).
 
+## D6-47 Ruling N19: natural headline verdicts and layout holdout for learner science; E9/v4 commissioned (2026-12-07)
+WS-N's C6-SCI-2 fix (c6/n8) makes the tester report per-source verdicts; re-run on the reviewer's natural diagnostic it
+reports world 16's inversion (natural REFUTED, hit rate 0.094 vs claimed 0.92) instead of SUPPORTED. Ruling N19 sets
+natural headlines with n_min_natural = 64 for learner science and amends contract 6.3 to a layout holdout for learner
+experiments. E9 stays PASSED-SCOPED (constructed source) until E9/v4 (natural designer, natural headlines, fresh seeds)
+is registered, run and reviewed.
+
+## D6-48 E11 PASSED at v7 (2026-12-07)
+Independent review M4_E11v7_REVIEW: ACCEPT. Fresh-clone re-execution 22/22; C19'(b) reads the verifier's own pid from the
+orchestrator (100 Hz adversarial sampling peaked at +5.4 MB vs the 64 MiB bound); C22'' catches the three leaks v6.1
+missed and is exact within the private jail directory. Deliberate evasion outside the private directory is a scope note,
+not a defect. Optional hardening noted (VmHWM peak, /var/tmp window findings, post-run environment check).
+
