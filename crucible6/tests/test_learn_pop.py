@@ -1,7 +1,11 @@
 """Population learners (contract v3 6): partitions, factorised heads, per-group training with train_mask, reinit for
 newcomers, the evaluator-only policy_dist probe, save/load, and the evaluator-side message-intervention hook (never
 reachable from the learner role)."""
+import json
+import os
 import pathlib
+import subprocess
+import sys
 
 import jax
 import jax.numpy as jnp
@@ -98,26 +102,42 @@ def test_fused_trainer_equals_python_loop():
         make_pop_train(utter_bandit(bandwidth=1), PL)
 
 
-def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
-    """C6-TEST-1: evaluated on EVERY cue for every slot (not on the shared TOY's random cue draws, whose state depends
-    on which tests ran earlier in the same worker process), after 100 updates (per-slot probabilities >= 0.98 for
-    XLA intra-op threads 1, 2 and 8 in the pilot check), with per-slot thresholds far below that."""
+def _independent_learning_check() -> dict:
     fe = utter_bandit()
     PL = PopLearner(fe, PopulationSpec("independent", train_mask=(1, 1, 0)), 0, hp=SMALL)
     ls0 = PL.init()
     init, train = make_pop_train(fe, PL, n_steps=8)
     carry, _ = train(init(ls0, jax.random.PRNGKey(0)), 100)
     ls = carry["ls"]
-    assert _same(ls["groups"][2]["params"], ls0["groups"][2]["params"])           # masked slot: never updated
-    assert not _same(ls["groups"][0]["params"], ls0["groups"][0]["params"])
     cue = np.tile(np.arange(4)[:, None], (1, 3))                                  # world b shows cue b to all slots
     obs = {"grid": np.zeros((4, 3, 3, 3, 1), np.float32), "vec": np.eye(4, dtype=np.float32)[cue]}
     d = PL.policy_dist(ls, obs, [jnp.zeros((4, 32))] * 3, first=np.ones((4, 3), bool))
     p_act = np.take_along_axis(d["action_probs"], cue[..., None], -1)[..., 0].mean(0)        # per slot, all cues
     p_sym = np.take_along_axis(d["symbol_probs"][:, :, 0], (cue + 1)[..., None], -1)[..., 0].mean(0)
-    assert (p_act[:2] > 0.8).all() and (p_sym[:2] > 0.8).all()                    # each trained slot, both heads
-    assert p_act[2] < 0.4 and p_sym[2] < 0.4                                       # the frozen slot did not
+    return {"masked_same": bool(_same(ls["groups"][2]["params"], ls0["groups"][2]["params"])),
+            "slot0_changed": not _same(ls["groups"][0]["params"], ls0["groups"][0]["params"]),
+            "p_act": [float(x) for x in p_act], "p_sym": [float(x) for x in p_sym]}
 
+
+def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
+    """C6-TEST-1: evaluated on EVERY cue for every slot (not on the shared TOY's random cue draws, whose state depends
+    on which tests ran earlier in the same worker process), after 100 updates (per-slot probabilities >= 0.98 for
+    XLA intra-op threads 1, 2 and 8 in the pilot check), with per-slot thresholds far below that.
+    Root cause of the remaining full-suite failures: tests/test_contract_basics.py turns jax_enable_x64 on for its whole
+    xdist worker, and the F32 trainer then reached 0.71 on slot 1. The check therefore runs in a fresh interpreter
+    (default JAX config, as in every training run); flipping x64 back inside a shared worker broke other tests' caches."""
+    code = ("import json, sys\nsys.path.insert(0, sys.argv[1])\nimport test_learn_pop as T\n"
+            "print(json.dumps(T._independent_learning_check()))")
+    env = dict(os.environ, JAX_PLATFORMS="cpu", PYTHONPATH=str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+    env.pop("XLA_FLAGS", None)
+    r = subprocess.run([sys.executable, "-c", code, str(pathlib.Path(__file__).resolve().parent)], env=env,
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr[-4000:]
+    res = json.loads(r.stdout.strip().splitlines()[-1])
+    assert res["masked_same"] and res["slot0_changed"]                            # masked slot: never updated
+    p_act, p_sym = np.asarray(res["p_act"]), np.asarray(res["p_sym"])
+    assert (p_act[:2] > 0.8).all() and (p_sym[:2] > 0.8).all(), res               # each trained slot, both heads
+    assert p_act[2] < 0.4 and p_sym[2] < 0.4, res                                  # the frozen slot did not
 
 def test_shared_update_ignores_masked_slots_data():
     PL = PopLearner(TOY, PopulationSpec("shared", train_mask=(1, 0, 1)), 1, hp=SMALL)

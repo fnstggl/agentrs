@@ -511,3 +511,250 @@ reward_mean over the last 50 updates: 3.5e-4 (seed 0) and 1.6e-4 (seed 1).
     world-level CI excluding zero, in both seeds, on the L1i-r 128-world validation pool.
 * **Not more updates:** both 20M-step curves are flat (no upward trend across ten 250-update bins). More budget
   without a change is unlikely to help.
+
+## 10. Step 0 (D6-53): data-parallel trainer check (plan written and committed BEFORE the run)
+
+**(a) Data-diversity test: PASS** (a9af13da6). The test is
+`tests/test_learn_pop_dp.py::test_dp_trainer_data_diversity_across_devices_and_updates`: 4 host devices, a 16-world
+v3 pool, 3 single-update chunks. It checks that:
+* every device has its own world permutation and world assignment (pairwise different);
+* every device rolls out with its own key, and the 4 shards' action trajectories are pairwise distinct;
+* every world slot's trajectory is distinct (the global batch is the union of 4 distinct shards, with no
+  duplicate);
+* each device's rollout key advances across updates (3 distinct keys over 3 updates);
+* the replicas stay identical.
+
+No defect was found.
+
+**(b) Plan.**
+* Configuration: F2 L0 (v2-off base), the 256-world training pool, the no-channel arm, seed 1, unchanged
+  hyperparameters (`m3_pilot.HP`, sym_ent 0.005; the same planned_updates = 1,600, so the same LR schedule),
+  1,600 updates, data parallel on **4 devices x 2 threads on CPUs 24-31**.
+* The pool is the SAME as the reference run's:
+  * seeds sha256 (json list) 93dd7a63e85ddd8a…, recorded as `F2_assay_novice/L0/train/256`;
+  * content sha256 860064db8fa540c5… equals the cached pool the reference run used (`pool-M30f3c7d7ea319eae592d8bd`).
+* Single-device reference run: `/workspace/crucible6-runs/m3-pilots/runs/F2_assay_novice-L0-nochannel-s1`
+  (curve.jsonl sha256 5f1fbb76f4c79329…, meta.json sha256 5ffc392abf47e0f4…; 1 device, 2 threads, 1,600 updates).
+* Statistic: training-world team chem per world episode, pooled over updates 1,201-1,600 (sum of
+  stats/ep_chem_net_sum over sum of stats/n_world_ep).
+  * Reference value: **13.059** (199,156 / 15,251 world episodes).
+* **Frozen reading (lead, D6-53):**
+  * >= 8.0 clears the trainer: the L0-256 learning was mostly memorisation, and Step 1 is next;
+  * <= 2.0 implicates the data-parallel path: stop, file a defect and debug; G4 is then void as a test of the
+    learner and is rerun unchanged on the fixed trainer before any learner change;
+  * anything in between is inconclusive: report to the lead and launch nothing further.
+* Output: `/workspace/crucible6-runs/m3-pilots/step0/F2_assay_novice-L0-nochannel-s1-dp4`.
+
+**(b) Result: CLEARED.** The run finished at 11:10 UTC: 1,600 updates (13,107,200 agent-steps), 27.6 min wall.
+
+* Statistic (updates 1,201-1,600): **12.976** (197,587 / 15,227 world episodes), against the single-device reference
+  13.059 (199,156 / 15,251). This is >= 8.0, so the data-parallel trainer is cleared.
+* The two curves agree throughout (team chem per world episode on training worlds, 200-update bins):
+
+| run | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600 |
+|---|---|---|---|---|---|---|---|---|
+| 4-device data parallel | 1.12 | 1.12 | 1.30 | 6.85 | 10.49 | 10.41 | 12.33 | 13.63 |
+| single device (reference) | 1.04 | 1.06 | 3.57 | 4.23 | 7.72 | 11.15 | 12.54 | 13.58 |
+
+* Meaning (lead's frozen reading, (c)): the trainer is not the cause. The L0-256 learning was mostly memorisation of
+  256 training worlds (it never generalised to validation, sections 3 and 7). With 1,024 worlds (curriculum stage 1,
+  L1i, G4) nothing was learned in 15-50M agent-steps. Step 1 (the count bonus) is next, on the lead's confirmation.
+* Evidence: `evidence/raw/M3-step0-dp-check-20261207/` (curve.jsonl, meta.json, train.log, SHA256SUMS, plus the
+  reference run's curve.jsonl and meta.json). Checkpoints: pre-release `c6-m3-step0-evidence-20261207`.
+
+**Step 1 scale (training worlds only; for information, the coefficient is frozen).**
+* Setup: the first 128 L1i-r training worlds, learner-reward units per agent-episode (team_intake = the mean over the
+  team of intake / 16 per tick); file `step0/bonus_scale_L1ir.json`.
+* Random policy: total count bonus 2.25, extrinsic reward 0.0013.
+* Privileged oracle: extrinsic reward 73.2.
+* Under random play the bonus is about 1,700x the extrinsic reward, which is the exploration signal it is meant to
+  be. Next to competent intake it is about 3%.
+
+## 11. Step 1 (D6-53/54): L1i-r no-channel pilot WITH the declared count bonus (plan committed BEFORE the run)
+
+**Learner.**
+* The count bonus is exactly as committed in b2b8fab71 (code) and f62818a13 (tests), `learn/count_bonus.py`:
+  * the hash input is the agent's own env.observe output minus the grid msg_*, signal_* and vec heard_*,
+    own_utter_* fields;
+  * the code is a 12-bit SimHash with a fixed Gaussian P drawn from the learner seed;
+  * counts are kept per agent and reset at each episode start;
+  * b = **0.05** / sqrt(n), added to the PPO reward only.
+* The coefficient is frozen and was not tuned on any data.
+* Everything else is unchanged: `m3_pilot.HP`, sym_ent 0.005, no silence prior.
+
+**Run.**
+* World: F2 L1i-r, the recorded 1,024-world training pool (sha256 a7038c0e…, disjoint from validation: acb5cf8ee).
+* Arm: no-channel (receivers always silent), seeds 0 and 1, 2,500 updates (20.48M agent-steps) each.
+* Devices: 4 XLA devices x 2 threads, seed 0 on CPUs 24-31 and seed 1 on 32-39.
+* Launcher: `scripts/m3_l1ir_cb.sh` (`m3_pilot.py train ... --count-bonus`; run metadata records the bonus
+  declaration). Outputs: `/workspace/crucible6-runs/m3-pilots/l1ir_cb/`.
+
+**Evaluation.** The final checkpoints are evaluated on the L1i-r 128-world validation pool (sha256 a18c62bc…) with
+2 repeats. C0 = silence, the arm's training delivery (C6-COMM-2); the bonus plays no part in evaluation.
+
+**Frozen pass condition:** the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero,
+in both seeds, on the L1i-r 128-world validation pool.
+
+**Reported for information only.**
+* The training-world curve: team chem per world episode, plus reward_mean (the declared signal) and bonus_mean,
+  separately.
+* C0_intact (a diagnostic), the non-zero fractions, and the oracle reference 2,519.
+* The training-world statistic, pooled team chem per world episode over updates 2,101-2,500, compared with G4 on the
+  same updates: G4 gave **0.815** (seed 0) and **1.155** (seed 1).
+
+## 12. Step 1 result (D6-56): count bonus on L1i-r, no-channel arm: FAIL
+
+**Run.** As planned in section 11 (533d45a1f). Both seeds completed 2,500 updates (20.48M agent-steps). The
+evaluations used the recorded validation pool (pool sha256 a18c62bc… recorded in both eval outputs).
+
+**Verdict.** The frozen condition requires the no-channel arm's C0 (silence) to beat random with a 95% world-level
+CI excluding zero, in both seeds. It **FAILS**:
+* seed 0: C0 - random = +2.37 [0.47, 4.31] (excludes zero);
+* seed 1: C0 - random = +2.01 [-0.21, 4.22] (does not exclude zero).
+
+The lead's independent reading (100k resamples x 5 RNG seeds) is +2.37 [0.47, 4.33] and +2.01 [-0.19, 4.20].
+
+**Per-seed table.** Validation, team net chem per world episode, 2 repeats. nz is the fraction of non-zero
+world-episodes; survival is mean ticks alive per agent-episode.
+
+| run | C0 (silence) | C0_intact | C1 | C2 | C3 | init | random | C0 nz | C0 survival | silence fraction |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Step 1 s0 | 2.56 | 2.40 | 2.56 | 2.40 | 2.40 | -0.02 | 0.19 | 9.0% | 126.7 | 0.61 |
+| Step 1 s1 | 2.20 | 2.20 | 2.20 | 2.20 | 2.20 | -0.02 | 0.19 | 13.3% | 146.3 | 0.998 |
+| G4 s0 | 0.94 (intact) | | 0.94 | 0.94 | 0.94 | -0.02 | 0.19 | 9.0% | 98.3 | 0.06 |
+| G4 s1 | -0.87 (intact) | | -0.70 | -0.65 | -0.46 | -0.02 | 0.19 | 7.4% | 98.4 | 0.03 |
+
+Random: non-zero 3.5%, survival 100.1. Init: non-zero 3.1%, survival 99.9. Oracle reference: 2,519.
+
+**Training curves.** Training worlds, 250-update bins; each cell shows team chem per world episode, then reward_mean
+(the declared signal, x1e-4), then bonus_mean (per agent-step).
+
+| seed | 250 | 500 | 1000 | 1500 | 1750 | 2000 | 2250 | 2500 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0.11 / 0.3 / 0.034 | 0.24 / 0.4 / 0.037 | 0.53 / 0.7 / 0.037 | 0.89 / 1.4 / 0.037 | 2.06 / 3.3 / 0.036 | 1.17 / 1.8 / 0.037 | 1.28 / 1.8 / 0.037 | 1.19 / 1.9 / 0.038 |
+| 1 | 0.47 / 1.2 / 0.034 | 0.94 / 1.5 / 0.034 | 0.59 / 1.2 / 0.036 | 1.16 / 2.4 / 0.037 | 1.28 / 2.7 / 0.037 | 1.88 / 3.8 / 0.037 | 1.52 / 3.0 / 0.037 | 1.37 / 2.7 / 0.037 |
+
+* Training-world statistic (updates 2,101-2,500): **1.20 / 1.36**, against G4's 0.815 / 1.155. That is
+  essentially unchanged.
+* The bonus (about 0.037 per agent-step, about 4.7 per agent-episode) is about 150 times the declared signal
+  throughout training.
+
+**The lead's hypothesis, tested directly** (`l1ir_cb/lifetime_intake_check.json`). Positive and negative intake
+events and lifetimes, validation, 2 repeats, C0 = silence:
+
+| policy | lifetime per agent-episode | + events per 1,000 agent-ticks | + events / - events | net chem per 1,000 agent-ticks |
+|---|---|---|---|---|
+| Step 1 s0 | 126.7 | 0.447 | 29 / 12 | 10.1 |
+| Step 1 s1 | 146.3 | 0.481 | 36 / 20 | 7.5 |
+| G4 s0 | 98.3 | 0.497 | 25 / 14 | 4.8 |
+| G4 s1 | 98.4 | 0.377 | 19 / 15 | -3.6 |
+| random | 100.1 | 0.117 | 6 / 6 | 1.0 |
+
+**Confirmed.** Step 1 trades no more often per tick than G4: 0.45-0.48 positive events per 1,000 agent-ticks
+against 0.38-0.50. Its agents live 29-49% longer (they talk less: silence 0.61 / 0.998, against 0.03-0.06 in G4), so
+they collect more events per episode. Step 1's gain over G4 is explained by longer lives at the same per-tick intake
+rate, not by better intake.
+
+Both learners react about 4 times as often as random per tick (G4 already did), but 29-44% of their reactions are
+negative. Nearly all events come from the assay body (slot 0 in all 128 worlds):
+* assay-body chem per agent-episode: Step 1 2.54 / 1.74, G4 1.32 / -0.63, random 0.41;
+* novice: about 0.
+
+**Diagnosis.**
+* The learner has learned "react more" and, with the bonus, "talk less", but not "react on the right species".
+* For the assay body, the right species is visible in its own observation: the grid assay channel is
+  log2(1 + best releasable energy) / 8, inside its radius. Yet the learned assay body gets about 2 per
+  agent-episode, against the Track D expert's 509 on the same worlds.
+* So the bottleneck is mapping that observation to targeted GRASP / REACT, not exploration of the reward rate (the
+  bonus did not raise the per-tick event rate).
+
+**Track D split (lead's point 3).** `l1ir_cb/trackd_split.json`; validation, 1 episode per world per condition.
+
+| condition | team | expert (assay body) | novice |
+|---|---|---|---|
+| with channel | 777 [625, 941] | 506 [412, 605] | 271 [193, 353] |
+| channel cut | 531 [426, 642] | 509 [415, 608] | **22 [-15, 67]** |
+
+* The novice acts on its OWN perception (`trackd_l1i.Perceiver`): the cells within its profile radius, with species
+  masked by its profile; blocked; other agents within its radius; its heading, energy, last energy change, last_ok
+  and carry; and the frames delivered to it. It adds unbounded cell memory and path integration of its own moves.
+  It uses no hidden parameter and does not read the transition.
+* Two differences from env.observe: it sees EXACT matter counts and energy, where observe gives log-compressed
+  values, and its memory is explicit.
+* Without the channel it reaches only about 22 (CI includes zero). The 531 is almost entirely the expert (the
+  assay body). The expert's design knows the world's fuel species and unit count (privileged design); the assay
+  channel in its observation carries that information only indirectly.
+* So "an observation-only policy reaches ~500 on L1i-r" is not established by G3. What is established is that an
+  observation-plus-memory NOVICE reaches about 22 without a channel. Whether an observation-only ASSAY body can
+  approach the expert's 509 is exactly what the capacity diagnostic below would test.
+
+**Artifacts.**
+* Small, committed: `crucible6/evidence/raw/M3-L1ir-countbonus-20261207/` (per seed: eval_final.json, meta.json,
+  curve.jsonl, train.log, SHA256SUMS; eval and stdout logs; lifetime_intake_check.json; trackd_split.json;
+  MANIFEST.sha256).
+* Full, with checkpoints: GitHub pre-release `c6-m3-l1ir-countbonus-evidence-20261207` (target c6/el5 2843180ce),
+  asset `c6-m3-l1ir-countbonus-raw-20261207.tar.zst` (136,011,102 bytes, sha256
+  432890030fe9a1fe8cdeaeaa92cf357b5ec1ca1bfa3bbe1fa5d2ad34a4944ef7; download re-verified, 43 entries).
+
+**Process note (test suite).** The full suite was not run before the pushes of b2b8fab71, 533d45a1f and
+2843180ce; only the pop / DP / predict / count-bonus files were. Run afterwards, it showed two failures from my
+code:
+* tests/test_iso_bundle.py: count_bonus was imported lazily inside PopLearner, so `import crucible6.learn` did not load
+  a module the learner closure declares. Fixed with a top-level import.
+* tests/test_learn_count_bonus.py::test_no_evaluation_code_refers_to_the_bonus: evaluate_run passed meta's
+  count_bonus flag when rebuilding the learner. A checkpoint loads only into a learner whose header matches, and the
+  header declares the bonus. Fixed by moving the rebuild into `learner_from_meta` (shared with --resume).
+  * A new test, test_acting_does_not_depend_on_the_bonus, checks that the same parameters give identical actions,
+    log-probs and values whether the bonus is declared or not.
+  * So the Step 1 evaluation, which used the old code path, did not use the bonus.
+
+The third failure was C6-TEST-1. Its root cause is now found: tests/test_contract_basics.py leaks jax_enable_x64.
+The learning check now runs in a fresh interpreter (DEFECTS.md). The full suite after the fixes is reported in the commit message.
+
+**Proposal (lead decides between (A) defer and (B) one more targeted step; nothing launched).**
+* **(B)(i) Capacity diagnostic, behaviour cloning. Recommended first.**
+  * What it does: clone the Track D pair, channel cut (no channel, like the no-channel arm), into the SAME
+    FactorisedActorCriticGRU with the SAME observation encoding (`m3_pilot.HP`, conv 8, GRU 128), one network per
+    body. The target is the scripted action per tick given the body's own env.observe output (silence delivery);
+    symbols are trained to silence.
+  * Data: 256 L1i-r training worlds, one episode each, about 300 ticks x 2 bodies (about 150k steps per body;
+    float16 storage, about 1.5 GB).
+  * Training: recurrent cross-entropy on 64-tick sequences with episode-start resets, Adam 3e-4, about 3,000
+    steps.
+  * Evaluation: `evaluate_run` C0 on the 128-world validation pool.
+  * Status: a diagnostic only. It is never an L-test arm and never evidence of independent discovery (Track D rule).
+  * Cost: about 3 h to implement and test, plus about 1.5 h of compute on 8 CPUs for both clones.
+  * Caveat: the expert's design knows the fuel species and unit count, which its observation carries only
+    indirectly (through the assay channel). A low clone score is therefore ambiguous between capacity and missing
+    information. To separate the two, the clone is trained twice:
+    * (i-a) observation only;
+    * (i-b) the same, with those two privileged quantities appended to the vec input. Diagnostic only; about
+      +40 min of compute.
+  * Frozen reading (assay-body chem per agent-episode on validation, C0):
+    * (i-a) >= 255 (50% of the expert's 509): the network and encoding CAN represent an observation-to-intake
+      policy on these worlds, so the bottleneck is reinforcement learning (credit / discrimination);
+    * (i-a) <= 51 (10%) and (i-b) >= 255: the representation is adequate, but the observation does not readily
+      give what the expert knows, so the level is harder from observation than G3 suggested;
+    * (i-a) and (i-b) both <= 51: the network / encoding is inadequate, so the bottleneck is representation;
+    * anything else: inconclusive, report.
+  * The novice clone is reported but not read (its scripted reference is about 22).
+* **(B)(ii) The learner change after (i).**
+  * If (i) says representation: widen the encoder, conv_channels 8 -> 32 (the PPOHParams default; everything else
+    unchanged), on the no-channel arm.
+    * Evidence: the learned assay body reacts 4 times as often as random, but 29-36% of its reactions are
+      negative (12 of 41 and 20 of 56 on validation). It gets about 2 per episode against the expert's 509, although
+      its assay channel indicates which species is fuel.
+      With 41 input channels squeezed into 8 conv features, the assay channel competes with 40 others.
+    * Cost: about 2.5x slower per update, 2 seeds x 20.48M, about 2.5-3 h on 16 CPUs.
+    * Pass condition: as Step 1's frozen (c).
+  * If (i) says reinforcement learning: the next single change is the update rule, not the network. The candidate
+    is more PPO epochs per batch (2 -> 4, the L1 setting), and its evidence and cost would come with (i)'s result.
+* **(A) Defer L3.** This is the fifth failed feasibility step (L1i 50M, curriculum, G4, Step 1; Step 0 was a check).
+  If deferred, the negative result is fully documented here:
+  * the level, its admission and gates;
+  * the positive controls;
+  * the power;
+  * the trainer check;
+  * the hypothesis test above.
+  (B)(i) is cheap and its answer applies to every Track A experiment on these worlds (L1, L2, L3), so I would run it
+  even if L3 itself is deferred.

@@ -37,6 +37,7 @@ from flax import serialization
 from .. import schema
 from . import nets
 from .base import TRACK_A_COMMON, spec_of, to_numpy_tree, tree_param_count
+from .count_bonus import SimHashCounter
 from .ppo_rnn import F32, PPOHParams, compute_gae, make_optimizer
 
 MODES = ("independent", "shared", "groups")
@@ -272,7 +273,7 @@ class PopLearner:
 
     def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
                  sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0, predictive: bool = False,
-                 pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4):
+                 pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4, count_bonus: bool = False):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
         self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
         self.sym_silence_bias = float(sym_silence_bias)
@@ -291,6 +292,11 @@ class PopLearner:
                     for g in range(len(self.groups))]
         self.id_input = bool(spec.agent_id_input)
         self.vec_dim = int(self.obs_shapes["vec"][0]) + (self.A if self.id_input else 0)
+        self.counter = None
+        if count_bonus:                       # declared episodic count bonus (learn.count_bonus; D6-53 Step 1)
+            from ..config import WorldConfig as _WC
+            names = (schema.obs_grid_channels(cfg), schema.obs_vec_fields(cfg)) if isinstance(cfg, _WC) else (None, None)
+            self.counter = SimHashCounter(self.obs_shapes, names[0], names[1], seed=self.seed)
         self.predictive = bool(predictive)
         self.pred = (float(pred_coef), tuple(int(k) for k in pred_horizons), int(n_bins)) if predictive else None
         if predictive:
@@ -528,6 +534,8 @@ class PopLearner:
                                   "symbol_entropy_coef": self.sym_ent_coef if self.sym_ent_coef is not None
                                   else "= ent_coef",
                                   "symbol_silence_bias": self.sym_silence_bias,
+                                  "count_bonus": (self.counter.declaration() if self.counter is not None else
+                                                  {"declared": False}),
                                   "prediction_head": ({"declared": True, "aux_loss_coef": self.pred[0],
                                                        "train_horizons": list(self.pred[1]), "n_bins": self.pred[2],
                                                        "targets": "the learner's own coarse observation bins "
@@ -549,6 +557,8 @@ class PopLearner:
             h["sym_silence_bias"] = self.sym_silence_bias
         if self.predictive:
             h["prediction_head"] = {"coef": self.pred[0], "horizons": list(self.pred[1]), "n_bins": self.pred[2]}
+        if self.counter is not None:
+            h["count_bonus"] = self.counter.declaration()
         return h
 
     def save(self, ls) -> bytes:
@@ -635,7 +645,7 @@ def make_pop_act(PL: PopLearner, B: int):
     return act, values
 
 
-def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, debug: bool = False):
     """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
     same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
     `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
@@ -663,6 +673,13 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
     axis = "dev" if D > 1 else None
 
     act, values = make_pop_act(PL, B)
+    counter = PL.counter
+
+    def counts0(obs):
+        if counter is None:
+            return jnp.zeros((), jnp.int32)
+        c, _ = counter.step(counter.init_counts((B, A)), obs["grid"], obs["vec"], jnp.ones((B, A), bool))
+        return c
 
     def env_step(es, a, u):
         return fe.step(es, a, u) if Bw else fe.step(es, a)
@@ -672,12 +689,16 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
         h0 = list(ls["hidden"])
 
         def rollout(c, _):
-            es, obs, first, hidden, key = c
+            es, obs, first, hidden, key, counts = c
             key, k = jax.random.split(key)
             a, u, lp, v, hid = act(ls["groups"], hidden, obs, first, k)
             es2, obs2, r, done, info = env_step(es, a, u)
+            r_learn = r.astype(F32)
+            if counter is not None:                    # learner-side bonus on the agent's own next observation
+                counts, bonus = counter.step(counts, obs2["grid"], obs2["vec"], done.astype(bool))
+                r_learn = r_learn + bonus
             row = {"grid": obs["grid"], "vec": obs["vec"], "first": first, "action": a, "utter": u, "logp": lp,
-                   "value": v, "reward": r.astype(F32), "done": done.astype(bool),
+                   "value": v, "reward": r_learn, "reward_ext": r.astype(F32), "done": done.astype(bool),
                    "valid": info["valid"].astype(bool)}
             if "ep_done" in info:                          # episode statistics for training curves (not learned from)
                 ed = info["ep_done"].astype(F32)
@@ -687,28 +708,36 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
                 for kk in ("ep_return", "ep_len", "ep_chem_net"):
                     if kk in info:
                         row["_stats"][kk + "_sum"] = jnp.sum(info[kk].astype(F32) * ed)
-            return (es2, obs2, done.astype(bool), hid, key), row
+            return (es2, obs2, done.astype(bool), hid, key, counts), row
 
-        (es, obs, first, hidden, key), batch = jax.lax.scan(
-            rollout, (carry["es"], carry["obs"], carry["first"], h0, carry["key"]), None, n_steps)
+        (es, obs, first, hidden, key, counts), batch = jax.lax.scan(
+            rollout, (carry["es"], carry["obs"], carry["first"], h0, carry["key"], carry["counts"]), None, n_steps)
         batch = dict(batch, init_hidden=h0, last_value=values(ls["groups"], hidden, obs, first))
         groups, mets = PL._update_groups(ls["groups"], batch,
                                          lambda net, hp, sym, pred: _update_fn(net, hp, sym, pred, axis_name=axis))
         vm = batch["valid"].astype(F32)
-        if axis is None:
-            mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
-        else:
-            mets["reward_mean"] = jax.lax.psum(jnp.sum(batch["reward"] * vm), axis) / jnp.maximum(
-                jax.lax.psum(jnp.sum(vm), axis), 1.0)
+        red = (lambda x: x) if axis is None else (lambda x: jax.lax.psum(x, axis))  # noqa: E731
+        nv = jnp.maximum(red(jnp.sum(vm)), 1.0)
+        mets["reward_mean"] = red(jnp.sum(batch["reward_ext"] * vm)) / nv          # the declared signal only
+        if counter is not None:
+            mets["bonus_mean"] = red(jnp.sum((batch["reward"] - batch["reward_ext"]) * vm)) / nv
         for kk, vv in batch.get("_stats", {}).items():
             mets["stats/" + kk] = jnp.sum(vv) if axis is None else jax.lax.psum(jnp.sum(vv), axis)
-        return {"es": es, "obs": obs, "first": first, "key": key, "ls": dict(ls, groups=groups, hidden=hidden)}, mets
+        if debug:                                     # per-device (NOT reduced) rollout data, for trainer tests only
+            mets["_dbg/action"] = batch["action"]
+            mets["_dbg/reward"] = batch["reward"]
+            mets["_dbg/vec_sum"] = jnp.sum(batch["vec"], axis=-1)
+            mets["_dbg/rollout_key_in"] = carry["key"]
+            mets["_dbg/slot_world"] = carry["es"]["slot_world"] if isinstance(carry["es"], dict) and \
+                "slot_world" in carry["es"] else jnp.zeros((B,), jnp.int32)
+        return {"es": es, "obs": obs, "first": first, "key": key, "counts": counts,
+                "ls": dict(ls, groups=groups, hidden=hidden)}, mets
 
     def init_one(ls, key):
         key, k = jax.random.split(key)
         es, obs = fe.reset(k)
         hidden = [jnp.zeros((B * len(sl), PL.hps[g].hidden), F32) for g, sl in enumerate(PL.groups)]
-        return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key,
+        return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key, "counts": counts0(obs),
                 "ls": {"groups": list(ls["groups"]), "hidden": hidden}}
 
     if D == 1:
@@ -716,7 +745,7 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1):
             key, k = jax.random.split(key)
             es, obs = jax.jit(fe.reset)(k)
             hidden = [jnp.zeros((B * len(sl), PL.hps[g].hidden), F32) for g, sl in enumerate(PL.groups)]
-            return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key,
+            return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key, "counts": counts0(obs),
                     "ls": {"groups": list(ls["groups"]), "hidden": hidden}}
 
         @functools.partial(jax.jit, static_argnums=1)

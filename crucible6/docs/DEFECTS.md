@@ -180,7 +180,7 @@ evidence, fix commit and regression test when fixed.
   - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
   - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
 
-### C6-TEST-1 (low, open; EL's fix ab48e321a holds alone and in small parallel groups, but the test still failed once under the full suite at -n 14 on 16 cores - interaction remains): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
+### C6-TEST-1 (low, open; test_learn_pop part: root cause found and fixed, see the last bullet; EL's fix ab48e321a holds alone and in small parallel groups, but the test still failed once under the full suite at -n 14 on 16 cores - interaction remains): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
 * tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
   likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
@@ -195,6 +195,15 @@ evidence, fix commit and regression test when fixed.
   900 s wall bound instead of spinning for a wall time, and C4' closed channels use a per-bit handshake. The full
   suite under pytest -n 7 on CPUs 40-47 passed (706 passed). In development, C15 and C4' also passed with 8 busy
   loops on those cores.
+* root cause of the test_learn_pop part (EL, 2026-12-07): not load or thread count but a global-state leak.
+  tests/test_contract_basics.py::test_hash_and_order_identical_on_numpy_and_jax calls
+  jax.config.update("jax_enable_x64", True) and never restores it. Any later test in the same xdist worker runs the
+  F32 trainer in x64 mode. Reproduced deterministically by running the two tests in one process (slot 1 reaches 0.712
+  instead of 0.99, the same value as in the failing full-suite runs). Fix in the EL-owned file: the learning check
+  runs in a fresh interpreter (default JAX config, as in every training run). A first attempt pinned x64 off with a
+  fixture inside the shared worker; that broke another test's x64-built caches, so it was dropped. Suggested for the owner of
+  test_contract_basics.py: restore the flag (try/finally, or the jax.experimental.enable_x64 context) so no other
+  test inherits it. Training runs never enable x64, so no run result is affected.
 
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
