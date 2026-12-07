@@ -199,11 +199,21 @@ evidence, fix commit and regression test when fixed.
   tests/test_contract_basics.py::test_hash_and_order_identical_on_numpy_and_jax calls
   jax.config.update("jax_enable_x64", True) and never restores it. Any later test in the same xdist worker runs the
   F32 trainer in x64 mode. Reproduced deterministically by running the two tests in one process (slot 1 reaches 0.712
-  instead of 0.99, the same value as in the failing full-suite runs). Fix in the EL-owned file: the learning check
-  runs in a fresh interpreter (default JAX config, as in every training run). A first attempt pinned x64 off with a
-  fixture inside the shared worker; that broke another test's x64-built caches, so it was dropped. Suggested for the owner of
-  test_contract_basics.py: restore the flag (try/finally, or the jax.experimental.enable_x64 context) so no other
-  test inherits it. Training runs never enable x64, so no run result is affected.
+  instead of 0.99, the same value as in the failing full-suite runs).
+* Fix in the EL-owned file: the learning check runs in a fresh interpreter, with the default JAX config.
+  * A first attempt pinned x64 off with a fixture inside the shared worker. It broke another test's x64-built caches,
+    so it was dropped.
+  * Suggested for the owner of test_contract_basics.py: restore the flag (try/finally, or the
+    jax.experimental.enable_x64 context) so no other test inherits it.
+* CORRECTION (EL, same day): commit c12f10f79 said here that training runs never enable x64. That is wrong.
+  * crucible6.jaxb enables x64 when it is imported, and the functional env imports it. So every M3 training and
+    evaluation run with the jax env has run with x64 on, consistently.
+  * x64 is not broken for the learner. On this toy, 100 updates over 4 seeds x 2 configs: in x32, seeds 2 and 3 stall
+    one symbol head at 0.75; in x64, seed 0 stalls slot 1 (0.71 / 0.50) and seed 1 stalls slot 0's action head
+    (0.72). The other runs reach >= 0.93 on every head. The toy has local optima, and x64 only changes which random
+    trajectory a given seed follows (sampled values differ).
+  * So the test is trajectory-specific: x32, seed 0, fresh interpreter. A seed-robust version would need a
+    different toy or more updates. Owner: WS-EL; low priority.
 
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
