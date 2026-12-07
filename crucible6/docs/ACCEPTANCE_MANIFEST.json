@@ -858,6 +858,20 @@
       "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35), written to evidence/E11v6.json (evidence/E11.json stays the E11/v5 record that E8/v2 T8(b) cites); independent fresh-clone re-execution + adversarial review (WS-R)"
      },
      "note": "E11/v6 registered by the lead before any E11/v6 evidence run (fixes for R-E11v5-1/2/4, C6-DISK-1)"
+    },
+    {
+     "at": "2026-12-07T02:48:30+00:00",
+     "criteria": {
+      "procedure": "E11/v6.1 (post-result version after E11/v6 FAILED on C22): E11/v6 unchanged except C22' - jail hygiene counted only for entries attributable to the run (run journal of per-run entries; uid claims whose claimant is a run process; released run claims), base-cache rule kept, one positive-control plant per rule, a concurrency control (an unrelated process creating and holding entries during the run must not count). Declared code fix: C19(c) dropped-channel pending request (no criterion text change).",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v6_1",
+      "document_commit": "c6/iso12 4af7e451f (merged)",
+      "document_sha256": "e1532f72e71723bdd52a63dfccb7fd5ac61bb2e4ccb67b167191d87479977b14",
+      "block_sha256_proposed_criteria_v6_1": "c4297648b269f45d762f0e34f7e6ba4394d24f9bef441e7043a1ec9663f962f2",
+      "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C21, C22' hold with their controls",
+      "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v6_1.json; no other session runs jail/iso probes during the run (C4' controls share a content-keyed code tree, noted in the block); independent review (WS-R)",
+      "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
+     },
+     "note": "E11/v6.1 registered by the lead after the E11/v6 C22 FAIL, before any E11/v6.1 evidence run"
     }
    ],
    "evidence": [
@@ -959,6 +973,16 @@
     "block_sha256_proposed_criteria_v6": "39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160",
     "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C22 hold with their controls; residual timing channels recorded (D6-34/D6-37)",
     "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35), written to evidence/E11v6.json (evidence/E11.json stays the E11/v5 record that E8/v2 T8(b) cites); independent fresh-clone re-execution + adversarial review (WS-R)"
+   },
+   "criteria_v6_1": {
+    "procedure": "E11/v6.1 (post-result version after E11/v6 FAILED on C22): E11/v6 unchanged except C22' - jail hygiene counted only for entries attributable to the run (run journal of per-run entries; uid claims whose claimant is a run process; released run claims), base-cache rule kept, one positive-control plant per rule, a concurrency control (an unrelated process creating and holding entries during the run must not count). Declared code fix: C19(c) dropped-channel pending request (no criterion text change).",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v6_1",
+    "document_commit": "c6/iso12 4af7e451f (merged)",
+    "document_sha256": "e1532f72e71723bdd52a63dfccb7fd5ac61bb2e4ccb67b167191d87479977b14",
+    "block_sha256_proposed_criteria_v6_1": "c4297648b269f45d762f0e34f7e6ba4394d24f9bef441e7043a1ec9663f962f2",
+    "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C21, C22' hold with their controls",
+    "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v6_1.json; no other session runs jail/iso probes during the run (C4' controls share a content-keyed code tree, noted in the block); independent review (WS-R)",
+    "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
    }
   },
   {
