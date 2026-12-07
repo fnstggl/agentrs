@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "H",
  "scope": "formal reasoning system crucible6.formal (contract v4 section 5; rulings N7-N11): Metamath-subset kernel, F0, generated foundations FG, append-only registry, trivial/reference provers, differential testing vs mmverify.py and metamath-knife, FormalEnv API, E8 proposal",
- "branch": "c6/h",
+ "branch": "c6/h2 (C6-ISO-11 formal side; from c6/h ba47a6e88 + feat 56f622f97)",
  "updated": "2026-12-06",
- "code_commit": "b6e34e58e",
- "state": "C6-FORM-1/2 fixed; E8/v2 revision 3 (after R2's pre-registration review: B1, R1-R4, N1-N12) implemented and piloted at full counts on development seeds, all criteria holding at the final commit; E8/v2 proposal below supersedes E8/v1 (never run). No evaluation seeds run.",
+ "code_commit": "54768b96b",
+ "state": "C6-FORM-1/2 fixed; E8/v2 revision 3 (after R2's pre-registration review: B1, R1-R4, N1-N12) implemented and piloted at full counts on development seeds, all criteria holding at the final commit; E8/v2 proposal below supersedes E8/v1 (never run). No evaluation seeds run. C6-ISO-11 (R-E11v5-2) formal side delivered on c6/h2: formal.store (RegistryBudget, BoundedStore commit/restore, load_log/snapshot) (registry.py unchanged), tested in-process; the verifier wiring is WS-O's (store_integration_for_O).",
  "design": {
   "kernel": "formal/kernel.py, the only trusted file. Foundation(text): strict canonical Metamath-subset database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with sorted $d pairs and $e; no $p, no comments, no includes); parse + re-serialise must reproduce the bytes; identity sha256(bytes). Theorem(foundation_hash, stmt, ehyps, dv, proof): declaration-free; proof labels = foundation $f/$a labels, h.<i> (own hypotheses), thm.<k> (registry, k < len(registry)). verify(): static checks (structure, foundation and registry hash, proof_len cap, symbols/dv/label syntax, typecodes, expr_len cap), label resolution in proof order (unknown_label / forward_or_self_reference / foreign_dependency), then Metamath RPN semantics per step (underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth), final stack == stmt. Cost per label = 1 + len(pushed expression), exact integers; any cap exceeded -> UNKNOWN, never ACCEPT. ACCEPT carries steps, deps (all foundation $a used, transitively through cited registry entries, in foundation order) and conditional (non-empty ehyps). verify_text() parses c6thm/1 text: any Metamath declaration token anywhere ($a $c $v $f ${ $} $( $) $[ $]) -> REJECT malformed/declaration_token. reverify(foundation, registry_prefix, entry) re-checks an entry from scratch incl. proof hash and deps. step()/resolve() are exposed for FormalEnv. Pure Python, imports only hashlib/dataclasses, no I/O, deterministic (no set iteration reaches outputs).",
   "stricter_than_metamath": [
@@ -76,10 +76,6 @@
    "total": 63,
    "code": 41
   },
-  "formal/registry.py": {
-   "total": 203,
-   "code": 140
-  },
   "formal/foundations/F0.mm": {
    "total": 36
   },
@@ -124,7 +120,19 @@
    "code": 86
   },
   "kernel_limit_N7": "kernel.py: 499 lines total (401 code) <= 500",
-  "note": "formal/adversarial.py is R2's code (vendored), not H's"
+  "note": "formal/adversarial.py is R2's code (vendored), not H's",
+  "formal/store.py": {
+   "total": 313,
+   "code": 217
+  },
+  "tests/test_formal_store.py": {
+   "total": 367,
+   "code": 297
+  },
+  "formal/registry.py": {
+   "total": 203,
+   "code": 140
+  }
  },
  "tests": {
   "files": [
@@ -241,7 +249,7 @@
   "F0 has 32 labels (target 'about 40'); it can be enlarged (more variables or term operators) before registration without code changes.",
   "budget semantics: the per-label cost follows contract 5.3 exactly (1 + len of the pushed expression); $e matching work is not charged separately (bounded by expr_len x number of hypotheses; lengths are compared before substitution).",
   "kernel 'deps' contains every $a used, including syntax axioms (wi, weq, ...); provers/registry use it unchanged.",
-  "C6-ISO-11 (registry unbounded; post-cap reload uncapped; owners WS-O / WS-H) is open and not addressed in this revision; E8/v2 does not test availability (C6-ISO-10)."
+  "C6-ISO-11: formal side delivered on c6/h2 (formal.store); open until WS-O wires it into iso/verifier.py per store_integration_for_O and registers a C16 probe. E8/v2 does not test availability (C6-ISO-10)."
  ],
  "reproduce": {
   "tools": "bash crucible6/docs/env/provision-scripts/fetch_formal_tools.sh  (writes /workspace/crucible6-work/formal-tools and MANIFEST.sha256)",
@@ -736,5 +744,97 @@
    "f4f25e2a6cfa6cfa978bf0b134f69dd6b80c3dd0f460316ba40165fa85669bfd"
   ]
  },
- "note_for_EL": "R2 N11: FormalEnv goals given as numpy strings (or any non-builtin str/tuple) are REJECT malformed/structure since the C6-FORM-1 trust boundary; goal samplers must pass plain str and tuple. FormalEnv runs evaluator-side (verifier role); learners use crucible6_client.formal."
+ "note_for_EL": "R2 N11: FormalEnv goals given as numpy strings (or any non-builtin str/tuple) are REJECT malformed/structure since the C6-FORM-1 trust boundary; goal samplers must pass plain str and tuple. FormalEnv runs evaluator-side (verifier role); learners use crucible6_client.formal.",
+ "store_integration_for_O": {
+  "owner": "WS-O wires iso/verifier.py, iso/launcher.py (Cluster.start_verifier) and iso/e11.py; WS-H changes none of them. Approved by the lead (C6-ISO-11 answers a-d).",
+  "import": "from crucible6.formal.store import BoundedStore, RegistryBudget, load_log, REASON  (also read_log, LOG_NAME='registry.log', ANCHOR_NAME='anchor.json', SNAPSHOT_NAME='registry.json')",
+  "launch": "serve(..., registry_budget=None, learners=None) and Cluster.start_verifier(..., registry_budget=None, learners=None). registry_budget: dict of RegistryBudget fields {entries, bytes, learner_entries, learner_bytes}; omitted fields take the approved defaults 4,096 entries / 64 MiB per run and 1,024 entries / 16 MiB per learner; experiments declare their own. learners: optional {submitter: learner id}, e.g. {'channel-0': 'L0', 'channel-1': 'L0'}; a submitter not in it is its own learner (default one channel per learner).",
+  "construct": "_Verifier.__init__: self.reg = BoundedStore(store, self.fd, scope, RegistryBudget(**(registry_budget or {})), learners=learners). The store creates registry.log (header line) and anchor.json itself, so drop the initial _persist(); self.anchor becomes self.reg.committed_anchor. A fresh store per verifier start: an existing registry.log raises FileExistsError. A bad budget raises RegistryError.",
+  "_persist": "becomes self.reg.commit(): appends only the new entries' lines (O_APPEND, fsync) then replaces anchor.json; returns the bytes appended (0 if nothing new). Call it outside _capped, as today. Raises RegistryError on a write failure, after which the store is failed closed.",
+  "_reload": "becomes self.reg.restore(): truncates the in-memory registry to the last committed entry, no file read and no kernel replay, then checks it against the committed anchor. The FormalEnvs hold the same object, so no env.registry reassignment is needed. On a mismatch it raises RegistryError and the store fails closed: every later submit is UNKNOWN reason 'registry' detail 'unavailable' and commit() raises; status should show it (usage()['failed']).",
+  "submit_reply": "Verdict UNKNOWN with reason store.REASON ('registry') -> {'status': 'UNKNOWN', 'cap': 'registry'} (approved answer a), like the existing time/memory/text_len caps; detail (run_entries, run_bytes, learner_entries, learner_bytes, unavailable) only if the experiment declares reasons. A duplicate of a registered theorem still returns ACCEPT with the earlier index when the learner is at its budget.",
+  "formalenv": "FormalEnv(self.fd, self.reg) works unchanged on the store (it has the registry interface: foundation, entries, len, head, anchor, find, prefix, blob, submit, submit_text, appended); an env submission over budget gets the UNKNOWN 'registry' verdict evaluator-side and appends nothing. env_step commits as submit does.",
+  "dump": "the 'dump' op calls sha = self.reg.write_snapshot(): it writes registry.json (exactly Registry.dumps of the committed state, c6reg/1) and returns its sha256; reply {'ok': True, 'sha256': sha, 'anchor': self.reg.committed_anchor}. registry.json exists only after a dump, so readers (iso/e11.py formal_v5 reads it after status) call dump first, then Registry.loads(data, fd, expected=anchor) as today; or read registry.log with store.load_log(data, fd, expected=anchor).",
+  "status": "adds 'usage': self.reg.usage() = {entries, bytes (the log file's bytes), budget, learners: {id: {entries, bytes}}, failed}; n/head/anchor as today.",
+  "files": "verifier store: registry.log (append-only, c6reglog/1: header line, then one JSON line per entry {i, text, submitter, tick, digest}; may run ahead of the anchor or end in a torn line, readers use the anchored count), anchor.json (replaced atomically after each commit), registry.json (only on dump).",
+  "suggested_C16_probe": "the reviewer's case over the real channel (tests/test_formal_store.py has the in-process harness): 40 distinct ~180 KB conditional theorems under time_cap_s 0.3, then one request over the cap returns UNKNOWN(time) in about the cap (0.31 s in-process vs 4.7 s for the E11/v5 path here, 7.58 s in the review); registry.log grows by each entry's line only; a learner over its budget gets cap 'registry'.",
+  "not_covered": "availability under a flood (C6-ISO-10, WS-O's serve loop) and restart from an existing log (not needed: a verifier starts a fresh store)."
+ },
+ "C6_ISO_11": {
+  "defect": "registry unbounded; post-cap reload uncapped (R-E11v5-2, M4_E11v5_REVIEW); formal side owned by WS-H",
+  "delivered": [
+   "src/crucible6/formal/store.py: RegistryBudget, BoundedStore (bounded submit/submit_text, commit, restore, usage, snapshot, write_snapshot), read_log, load_log, and the rollback _truncate (kept out of Registry so that Registry still has no mutation method; O(removed entries), repairs an append interrupted part-way)",
+   "tests/test_formal_store.py",
+   "registry.py and kernel.py are unchanged (byte-identical to ba47a6e88)"
+  ],
+  "reproduction_in_process": {
+   "case": "40 distinct conditional theorems '$e |- ph $.' x (15,000 + i), 180,092-180,560 bytes each, then one of 60,000 hypotheses, time_cap_s 0.3 (ITIMER_PROF), the verifier's request path",
+   "store": {
+    "accepted": 40,
+    "capped_request": "UNKNOWN time",
+    "capped_request_cpu_s": 0.309,
+    "capped_request_wall_s": 0.309,
+    "bytes_written": 7819010,
+    "log_bytes": 7819230
+   },
+   "E11v5_path_control": {
+    "accepted": 40,
+    "capped_request": "UNKNOWN time",
+    "capped_request_cpu_s": 4.697,
+    "capped_request_wall_s": 4.697,
+    "bytes_written": 160222958,
+    "registry_json_bytes": 7818937
+   },
+   "cpus": "108-111, no GPU"
+  },
+  "tests": [
+   "reviewer reproduction (in a fresh subprocess, as the verifier role is) with the E11/v5 path as control (store: capped request < cap + 0.25 s CPU, wall < half the control's; control > 10x cap; bytes written < 8 MB vs > 50 MB; still serving after the cap)",
+   "commit appends exactly the new lines; anchor.json = committed anchor; dedup writes nothing",
+   "budgets: learner entries (two channels mapped to one learner), run entries, learner bytes, run bytes; refused appends rolled back; duplicates still get their index; usage bytes = log file bytes",
+   "budget validation; a store never adopts an existing log",
+   "an append interrupted at every executed line of registry.py/store.py (sys.settrace), with and without the over-budget rollback, is undone by restore(); the same submission then appends normally",
+   "load_log: torn tail ignored, log ahead of the anchor, forged submitter/tick/index/text, wrong schema, short log, other foundation, anchor mismatch all refused",
+   "snapshot() == Registry.dumps() of the same submissions; write_snapshot sha256; uncommitted refused",
+   "the F0 corpus registers in order through the store (kernel resolves thm.k against it); FormalEnv appends through it and is bounded by it",
+   "fail closed after a failed restore"
+  ],
+  "deviation_note": "Made after E8/v2 revision 3 (08077787...) was proposed for registration. Confined to the registry/verifier layer: one new module, formal/store.py, which neither the kernel nor the E8 runner, e8cases or the E8 tests import. kernel.py, registry.py, env.py and every other file E8/v2 measures are byte-identical to the registered c6/h commit ba47a6e88, so nothing E8/v2 measures changes.",
+  "e8_invariance": {
+   "check": "E8 quick run (development seeds, --scale quick, CPUs 108-111) at ba47a6e88 (the c6/h commit merged for registration) and at c6/h2 54768b96b (also at eda422a20, an earlier c6/h2 commit: identical)",
+   "commits": [
+    "ba47a6e88cee764a9d9e6e1bad615104a7e30070",
+    "54768b96b6d62ee8145d0343e4aa4cb0dbef1744"
+   ],
+   "verdicts": [
+    "PASS",
+    "PASS"
+   ],
+   "criteria_identical": true,
+   "criteria": [
+    "E8.T1",
+    "E8.T10",
+    "E8.T11",
+    "E8.T12",
+    "E8.T2",
+    "E8.T3",
+    "E8.T4",
+    "E8.T5",
+    "E8.T6",
+    "E8.T7",
+    "E8.T8",
+    "E8.T9"
+   ],
+   "differences": {},
+   "t7_main_digests": [
+    {
+     "stream_sha256": "bdf7822c4916712a0cacc535ce0c41b5b04f1dc94524124953edc617f26e4de4",
+     "foundations_sha256": "aea2d3896edef10d96c8e4070b68f07a444b003a35aec5d531e6c81351512d6a"
+    },
+    {
+     "stream_sha256": "bdf7822c4916712a0cacc535ce0c41b5b04f1dc94524124953edc617f26e4de4",
+     "foundations_sha256": "aea2d3896edef10d96c8e4070b68f07a444b003a35aec5d531e6c81351512d6a"
+    }
+   ]
+  }
+ }
 }
