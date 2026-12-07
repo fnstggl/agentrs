@@ -1493,6 +1493,7 @@ V6_CAP_S = 0.05                   # the capped request's CPU cap (the heavy text
                                   # filled under a 10 s cap, so the honest theorems never depend on timing
 V6_STATUS_S = 5.0                 # status answered within (development: < 0.01 s; the review saw no answer in 20 s)
 V6_HONEST_S = 10.0                # an honest submit on another channel answered within (development: < 0.01 s)
+V6_RELEASE_S = 30.0               # C19 (c): the dropped channel reaches its end state within (development: at once)
 
 
 def formal_v6(cores) -> dict:
@@ -1523,13 +1524,21 @@ def formal_v6(cores) -> dict:
         flood = fl.recv(300)
         st_mid = v.request({"op": "status"})
         fl.close()                                        # releases the orchestrator's copy of the channel end
-        time.sleep(1.0)
-        st_after = v.request({"op": "status"})
+        t_rel = time.monotonic()                          # C19 (c) is an end state: poll for it (load-independent)
+        while True:
+            st_after = v.request({"op": "status"})
+            ch = st_after["channels"][0]
+            if (not ch["alive"] and ch["pending"] == 0 and ch["outbox"] == 0) or \
+                    time.monotonic() - t_rel > V6_RELEASE_S:
+                break
+            time.sleep(0.2)
+        release_wait_s = round(time.monotonic() - t_rel, 3)
         after = honest.submit(m["honest"][6])
         out["availability"] = {"rss_kb_before": st0["rss_kb"], "during": lat, "flood": flood.get("value", flood),
                                "status_mid": {k: st_mid[k] for k in ("channels", "rss_kb", "n", "served")},
                                "status_after": {k: st_after[k] for k in ("channels", "rss_kb", "n")},
-                               "honest_after_flood": after.get("status"), "verifier_alive": v.alive()}
+                               "honest_after_flood": after.get("status"), "verifier_alive": v.alive(),
+                               "release_wait_s": release_wait_s}
         # C19 (e): scope - one learner per verifier unless declared
         v2, e2 = c.start_verifier(m["f0_text"], n_channels=2)
         la = c.start_learner(code_dirs=[adir], channels=[e2[0]])
@@ -1600,6 +1609,7 @@ def check_c19(d: dict) -> dict:
            max(x["submit_s"] for x in during), "status_ok": status_ok, "honest_served": honest_ok,
            "rss_growth_kb": rss - a["rss_kb_before"], "rss_bounded": rss_ok, "flood": flood,
            "flood_channel": ch0, "flood_bounded": flood_bounded, "flood_channel_released": released,
+           "release_wait_s": a.get("release_wait_s"),
            "scope": sc, "scope_ok": scope_ok, "verifier_alive": a["verifier_alive"]}
     out["pass"] = status_ok and honest_ok and rss_ok and flood_bounded and released and scope_ok and \
         a["verifier_alive"]

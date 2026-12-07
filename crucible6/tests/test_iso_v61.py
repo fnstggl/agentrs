@@ -106,3 +106,28 @@ def test_check_fails_when_the_run_leaks():
     d["concurrency_control"]["attributed_to_run"] = []
     d["positive_control"]["found"]["b"] = None
     assert not e11.check_c22v61(d)["pass"]
+
+
+def test_a_dropped_verifier_channel_keeps_no_request():
+    """C19 (c) under load (found by the E11/v6.1 development check): a reader blocked on a full inbox completed its
+    put when drop() drained the queue, leaving one request pending on the dead channel for good (4 of 5 trials
+    before the fix)."""
+    import socket
+    import threading
+    import time
+
+    from crucible6.iso import verifier
+    from crucible6_client import frames
+    for _ in range(5):
+        a, b = socket.socketpair()
+        ch = verifier._Channel(0, a, 1 << 20, threading.Event())
+        for i in range(verifier.IN_MAX + 2):             # nobody serves: the reader blocks on the full inbox
+            b.sendall(frames.encode({"op": "submit", "seq": i}, {}))
+        t0 = time.monotonic()
+        while ch.inbox.qsize() < verifier.IN_MAX and time.monotonic() - t0 < 10:
+            time.sleep(0.01)
+        time.sleep(0.2)
+        ch.drop("test")
+        time.sleep(1.0)                                  # the reader's late put, then its own drain
+        assert ch.dead and ch.inbox.qsize() == 0 and ch.out_bytes == 0
+        b.close()
