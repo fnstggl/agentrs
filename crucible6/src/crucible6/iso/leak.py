@@ -166,13 +166,20 @@ class Tap:
         self.up = upstream
         self.down, self.learner_end = socket.socketpair()
         self.to_learner, self.from_learner = bytearray(), bytearray()
-        self._plant = None
+        self._plants: list = []
         self._frames = 0
         for src, dst, buf in ((self.up, self.down, self.to_learner), (self.down, self.up, self.from_learner)):
             threading.Thread(target=self._pump, args=(src, dst, buf), daemon=True).start()
 
     def plant(self, pattern: bytes, after: int = 1) -> None:
-        self._plant = (bytes(pattern), int(after))
+        """Queue a plant: overwrite the start of the first array payload of the `after`-th frame to the learner (or
+        the next frame after it whose first array is long enough)."""
+        self._plants.append((bytes(pattern), int(after)))
+        self._plants.sort(key=lambda x: x[1])
+
+    @property
+    def _plant(self):
+        return self._plants[0] if self._plants else None
 
     def _pump(self, src, dst, buf) -> None:
         import struct
@@ -208,7 +215,7 @@ class Tap:
                         first = h["arrays"][0]["nbytes"]
                         if first >= len(pat):
                             frame[8 + hl:8 + hl + len(pat)] = pat
-                            self._plant = None
+                            self._plants.pop(0)
                     out += frame
                 chunk = bytes(out)
                 if self._plant is None and pending:
@@ -221,3 +228,144 @@ class Tap:
                 dst.sendall(chunk)
             except OSError:
                 return
+
+
+
+# ---------------------------------------------------------------------------------------------- E11/v6 C18' coverage
+# Review R-E11v5-4: C18 matched exact copies of only 5 of 32 hidden keys. C18' covers every key in two independent
+# ways:
+# - `reset_differential`: perturbs each hidden key in turn (+1, roll, random) and recomputes the learner's reset
+#   observation exactly as the simulator does. Only declared effects may change it. This applies to the reset frame:
+#   after the first step, the hidden laws legitimately shape what the learner sees;
+# - `coverage_patterns`: whole arrays of >= WHOLE_MIN bytes whatever their byte diversity, informative rows, and the
+#   observation encodings (plain scalings and the log2 channels of env.observe). It also reports how many patterns
+#   each key has.
+# Hits are classified against a differential control: the same scan of a learner that drove an unrelated world. A
+# hit that also occurs there is a coincidence, not a leak.
+WHOLE_MIN = 64
+OBS_SCALES = (3.0, 4.0, 8.0, 16.0, 32.0, 64.0, 1000.0)
+DECLARED_RESET_EFFECTS = {"profile_species_mask": "species visibility (contract v3 3.2): which matter channels show"}
+
+
+def _obs_encodings(name: str, a: np.ndarray):
+    a = np.asarray(a)
+    if a.dtype.kind not in "iub" or a.size == 0:
+        return
+    x = a.astype(np.float64)
+    for sc in OBS_SCALES:
+        yield f"{name}:f32/{int(sc)}", np.ascontiguousarray((x / sc).astype("<f4")).tobytes()
+    if (x >= 0).all():
+        for sc in (8.0, 16.0):
+            yield f"{name}:log2p1/{int(sc)}", np.ascontiguousarray((np.log2(1.0 + x) / sc).astype("<f4")).tobytes()
+
+
+def coverage_patterns(params_list, cfg=None) -> tuple[list, dict]:
+    """([(name, bytes)], {key: number of patterns}) over every hidden key of every world."""
+    from crucible6 import schema
+    out, seen, per_key = [], set(), {}
+
+    def add(key, name, b, whole):
+        ok = (len(b) >= WHOLE_MIN or informative(b)) if whole else informative(b)
+        if ok and b not in seen:
+            seen.add(b)
+            out.append((name, b))
+            per_key[key] = per_key.get(key, 0) + 1
+    for i, p in enumerate(params_list):
+        for k in sorted(p):
+            if k not in schema.HIDDEN_PARAMS:
+                continue
+            per_key.setdefault(k, 0)
+            a = np.asarray(p[k])
+            for name, b in list(_encodings(f"w{i}/{k}", a)) + list(_obs_encodings(f"w{i}/{k}", a)):
+                add(k, name, b, True)
+            if a.ndim >= 2:
+                for r in range(a.shape[0]):
+                    for name, b in list(_encodings(f"w{i}/{k}[{r}]", a[r])) + \
+                            list(_obs_encodings(f"w{i}/{k}[{r}]", a[r])):
+                        add(k, name, b, False)
+        if cfg is not None and "rx_cond" in p:
+            from crucible6.law import structure
+            K = cfg.chemistry.n_species
+            rx = {k: p[k] for k in ("rx_reactants", "rx_products", "rx_catalyst") if k in p}
+            for r, s_ in enumerate(structure.fingerprint(p["rx_cond"], K, "exact", rx=rx)):
+                if s_ != "true" and len(s_) >= 8:
+                    add("rx_cond", f"w{i}/rx_cond[{r}]:canonical", s_.encode(), False)
+    return out, per_key
+
+
+def reset_observation(cfg, params: dict, state: dict) -> dict:
+    """The learner's reset observation of one world, computed exactly as the simulator's VecEnv does."""
+    from crucible6.env.observe import observe
+    from crucible6.env.public import cell_solid, public_params
+    if getattr(cfg, "m3", None) is not None:
+        from crucible6.env.public import sensing_v3
+        o = observe(np, cfg, public_params(params), state, sensing=sensing_v3(cfg, params, state))
+    else:
+        o = observe(np, cfg, public_params(params), state, solid=cell_solid(np, cfg, params, state))
+    return {k: np.asarray(v) for k, v in o.items()}
+
+
+def _perturb(a: np.ndarray, how: str, rng) -> np.ndarray:
+    a = np.asarray(a)
+    if a.dtype == np.bool_:
+        return ~a if how != "roll" else np.roll(a, 1, axis=0)
+    if how == "plus1":
+        return (a + 1).astype(a.dtype)
+    if how == "roll":
+        return np.roll(a, 1, axis=0) if a.ndim else (a + 1).astype(a.dtype)
+    lo, hi = (int(a.min()) - 3, int(a.max()) + 4) if a.size else (0, 4)
+    return rng.integers(lo, hi, size=a.shape).astype(a.dtype)
+
+
+def reset_differential(cfg, params: dict, state: dict, seed: int = 0) -> dict:
+    """{key: {perturbation: observation keys that changed}} for every hidden key of the world (the state is fixed)."""
+    from crucible6 import schema
+    rng = np.random.default_rng(seed)
+    base = reset_observation(cfg, params, state)
+    out = {}
+    for k in sorted(params):
+        if k not in schema.HIDDEN_PARAMS:
+            continue
+        row = {}
+        for how in ("plus1", "roll", "random"):
+            q = dict(params)
+            q[k] = _perturb(params[k], how, rng)
+            try:
+                o = reset_observation(cfg, q, state)
+                row[how] = sorted(n for n in base if not np.array_equal(base[n], o[n]))
+            except Exception as e:  # noqa: BLE001 - a perturbation the world cannot run is recorded, not a leak
+                row[how] = [f"error:{type(e).__name__}"]
+        out[k] = row
+    return out
+
+
+def scan_learner_tree(chroot: str, work_inner: str, patterns) -> dict:
+    """The files a learner can read, scanned for the patterns. It writes only its private directory
+    (`chroot + work_inner`), which is scanned in full. Every other file is scanned unless it is byte-identical to the
+    host file it mirrors (fixed content that existed before any world did)."""
+    hits, fixed, scanned, n_bytes = {}, 0, 0, 0
+    work = os.path.normpath(chroot + work_inner)
+    for dp, dns, fns in os.walk(chroot):
+        for f in fns:
+            p = os.path.join(dp, f)
+            if os.path.islink(p) or not os.path.isfile(p):
+                continue
+            try:
+                with open(p, "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                continue
+            if not p.startswith(work + "/"):
+                try:
+                    with open(p[len(chroot):], "rb") as fh:
+                        if fh.read() == data:
+                            fixed += 1
+                            continue
+                except OSError:
+                    pass
+            scanned += 1
+            n_bytes += len(data)
+            found = scan_bytes(data, patterns)
+            if found:
+                hits[os.path.relpath(p, chroot)] = found
+    return {"scanned_files": scanned, "scanned_bytes": n_bytes, "fixed_library_files": fixed, "hits": hits}

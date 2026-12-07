@@ -25,6 +25,15 @@ The science tester (E11/v5 C17; contract v4 6.2-6.6; rulings N5, N6, N14) runs h
   to the orchestrator. The kernel-level guarantee is the evaluator's Landlock read set, which holds no learner
   directory.
 The orchestrator receives only digests and the audit log. Verdicts stay in the salt directory.
+
+Availability and intake (E11/v6):
+- The control thread answers `status` itself, even while a freeze or test runs on the main thread.
+- A test runs under a CPU-time cap (`cpu_cap_s`, ITIMER_PROF); beyond it, it is refused with a cap: time error.
+- Learner-authored claims are bounded at intake per author: at most MAX_CLAIMS_PER_AUTHOR claims and
+  MAX_WORDS_PER_AUTHOR words. Claims past either limit are refused before the ledger, so one author cannot grow it
+  without bound. Every other claim enters the ledger. WS-N's decoder marks over-long or invalid programs MALFORMED
+  (C6-SCI-1), and any other decoder failure is recorded as a rejected entry (per-claim isolation). One learner can no
+  longer abort the freeze.
 """
 from __future__ import annotations
 
@@ -40,6 +49,8 @@ import numpy as np
 from crucible6_client import frames
 
 MAX_IN = 1 << 20
+MAX_CLAIMS_PER_AUTHOR = 4096
+MAX_WORDS_PER_AUTHOR = 1 << 20           # words of claim data one author may put into the ledger
 
 
 def _seed(salt: bytes, label: str, i: int) -> int:
@@ -119,21 +130,35 @@ class _Evaluator:
     def science_freeze(self, req: dict) -> dict:
         from crucible6.evalx.science import ClaimLedger
         led = ClaimLedger(int(req["K"]))
-        n_bad = 0
-        for c in req["claims"]:                         # per-claim isolation (R-E11v5-3): one bad claim is MALFORMED
-            try:
-                led.add(str(c["author"]), int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in c["words"]])
+        per_author: dict = {}
+        refused, n_bad = [], 0
+        for i, c in enumerate(req["claims"]):
+            c = c if isinstance(c, dict) else {"author": "?", "tick": -1, "words": None, "raw": repr(c)[:200]}
+            author, tick = str(c.get("author", "?"))[:64], c.get("tick", -1)
+            words = c.get("words") or []
+            n_words = len(words) if isinstance(words, (list, tuple)) else 0
+            used = per_author.setdefault(author, [0, 0])
+            # outer bounds (E11/v6 C20): refused before the ledger, so one author cannot grow it without bound
+            if used[0] >= MAX_CLAIMS_PER_AUTHOR:
+                refused.append({"i": i, "author": author, "reason": "claims_per_author"})
+                continue
+            if used[1] + n_words > MAX_WORDS_PER_AUTHOR:
+                refused.append({"i": i, "author": author, "reason": "author_words"})
+                continue
+            used[0] += 1
+            used[1] += n_words
+            try:                                        # per-claim isolation (WS-N, C6-SCI-1): one bad claim is
+                led.add(author, int(c["tick"]), words=[int(w) & 0xFFFFFFFF for w in words])   # recorded rejected
             except Exception as e:                      # noqa: BLE001 - learner-authored content
                 n_bad += 1
-                author = c.get("author", "?") if isinstance(c, dict) else "?"
-                tick = c.get("tick", -1) if isinstance(c, dict) else -1
+                refused.append({"i": i, "author": author, "reason": f"decode:{type(e).__name__}"})
                 led.add_rejected(author, tick, f"rejected at intake ({type(e).__name__})", raw=repr(c)[:4096])
         man = led.freeze(os.path.join(self.dir, "claims.json"))
         with open(os.path.join(self.dir, "claims.json"), "rb") as fh:
             self.ledger_file_sha256 = hashlib.sha256(fh.read()).hexdigest()   # the committed bytes, held in memory
         self.ledger = led
         return {"ok": True, "ledger_sha256": man["ledger_sha256"], "file_sha256": self.ledger_file_sha256,
-                "n": man["n_claims"], "n_rejected_at_intake": n_bad,
+                "n": man["n_claims"], "refused_at_intake": refused, "n_rejected_at_intake": n_bad,
                 "n_malformed": sum(1 for r in man["claims"] if r["status"] == "MALFORMED")}
 
     def science_test(self, req: dict) -> dict:
@@ -191,26 +216,69 @@ AUDIT_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob", "glob.glob/2", 
                 "shutil.copyfile", "shutil.copytree", "os.rename", "os.remove")
 
 
+class _Timeout(BaseException):
+    pass
+
+
+def _on_prof(signum, frame):
+    raise _Timeout()
+
+
 def serve(ctl, e_fd: int = -1, salt_dir: str = ".") -> None:
+    import queue
+    import signal
+    import time
+    signal.signal(signal.SIGPROF, _on_prof)
     ev = _Evaluator(salt_dir, e_fd)
     t = threading.Thread(target=ev.serve_channel, daemon=True, name="e-channel")
     t.start()
-    ctl.send({"ok": True, "serving": "evaluator", "pid": os.getpid(), "uid": os.getuid(),
-              "commitment": hashlib.sha256(ev.salt).hexdigest()})
+    lock = threading.Lock()
+    busy = {"op": None, "since": None}
+    work: queue.Queue = queue.Queue(maxsize=16)
+
+    def reply(obj):
+        with lock:
+            ctl.send(obj)
+
+    def control():
+        while True:
+            req = ctl.recv()
+            if req is None or req.get("op") == "close":
+                work.put(req)
+                return
+            if req.get("op") == "status":                 # answered here, even while a test runs
+                with ev.lock:
+                    reply({"ok": True, "issued": len(ev.issued), "headers": list(ev.headers), "busy": busy["op"],
+                           "busy_s": None if busy["since"] is None else round(time.time() - busy["since"], 3)})
+                continue
+            try:
+                work.put(req, timeout=5)
+            except queue.Full:
+                reply({"ok": False, "error": "busy: too many pending requests"})
+    reply({"ok": True, "serving": "evaluator", "pid": os.getpid(), "uid": os.getuid(),
+           "commitment": hashlib.sha256(ev.salt).hexdigest()})
+    threading.Thread(target=control, daemon=True, name="control").start()
     while True:
-        req = ctl.recv()
+        req = work.get()
         if req is None or req.get("op") == "close":
             if req is not None:
-                ctl.send({"ok": True})
+                reply({"ok": True})
             return
         op = req.get("op")
-        if op == "status":
-            with ev.lock:
-                ctl.send({"ok": True, "issued": len(ev.issued), "headers": list(ev.headers)})
-        elif op in ("science_freeze", "science_test"):
-            try:
-                ctl.send(ev.science_freeze(req) if op == "science_freeze" else ev.science_test(req))
-            except Exception as e:  # noqa: BLE001
-                ctl.send({"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"})
-        else:
-            ctl.send({"ok": False, "error": f"unknown evaluator request {op!r}"})
+        if op not in ("science_freeze", "science_test"):
+            reply({"ok": False, "error": f"unknown evaluator request {op!r}"})
+            continue
+        busy.update(op=op, since=time.time())
+        cap = float(req.get("cpu_cap_s", 1800.0))
+        signal.setitimer(signal.ITIMER_PROF, cap)
+        try:
+            out = ev.science_freeze(req) if op == "science_freeze" else ev.science_test(req)
+        except _Timeout:
+            ev.audit["on"] = False
+            out = {"ok": False, "error": f"cap: time ({cap} s of CPU)"}
+        except Exception as e:  # noqa: BLE001
+            out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+            busy.update(op=None, since=None)
+        reply(out)

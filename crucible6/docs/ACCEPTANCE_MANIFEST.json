@@ -502,16 +502,15 @@
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E8/v1 registered; superseding E8/v2 to be registered BEFORE any run to close review gaps G1-G11)",
+   "status": "IN_REVIEW (E8/v2 rev 3: PASS 12/12)",
    "criteria": {
-    "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
-    "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
-    "document_commit": "feat (this commit), text from c6/h 8a8dba103 docs/status/H.json E8_v1_proposal",
-    "section_sha256": "a2982099a1d10000d3df86d35f6beae3ab9e9dfae0900f653052bd000090734f",
-    "document_sha256": "d4a42e42429e1f77474ce736448f7613af4a939247359977e07705ef739e6e73",
-    "rule": "all criteria E8.T1-T8 hold",
-    "seeds": "evaluation foundations 8,300,000+ (T1-T5) and 8,400,000+ (T6); development used >= 9,900,000 only",
-    "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
+    "procedure": "E8/v2 rev 3 (supersedes E8/v1, never run): T1-T12 incl. T9 adversarial-shape differential (vendored generator), T10 semantic checks with meaningful conditional theorems (registered minima), T11 object-API/input-size battery, T12 registry tamper + FormalEnv in the verifier role; T8(b) requires the committed non-pilot E11 record with version 'E11/v5' and E11.C16 passing; exceptions, crashes, timeouts count as FAIL",
+    "document": "crucible6/evidence/PROCEDURES.md section E8/v2",
+    "document_commit": "text from c6/h ba47a6e88 docs/status/H.json E8_v2_proposal (rev 3)",
+    "section_sha256": "08077787a88c4d2687f837199dff7bd64a6bf80a6468ec990f754c0d6f47e9a0",
+    "document_sha256": "5724d99a9170532eb40eba337fa1fd6d14209e099b5fb49a501d2bd1fed8d50a",
+    "rule": "all E8/v2 criteria T1-T12 hold",
+    "note": "registered after WS-R2's pre-registration review (ACCEPT-SCOPED; B1, R1-R4 addressed in rev 3); evidence from a dedicated detached worktree"
    },
    "criteria_history": [
     {
@@ -527,9 +526,29 @@
       "note": "registered before any E8 evidence run and before the E8 runner exists; F0 and kernel independent review required before E8 evidence counts (N8/N16)"
      },
      "note": "E8/v1 registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T22:51:35+00:00",
+     "criteria": {
+      "procedure": "E8/v2 rev 3 (supersedes E8/v1, never run): T1-T12 incl. T9 adversarial-shape differential (vendored generator), T10 semantic checks with meaningful conditional theorems (registered minima), T11 object-API/input-size battery, T12 registry tamper + FormalEnv in the verifier role; T8(b) requires the committed non-pilot E11 record with version 'E11/v5' and E11.C16 passing; exceptions, crashes, timeouts count as FAIL",
+      "document": "crucible6/evidence/PROCEDURES.md section E8/v2",
+      "document_commit": "text from c6/h ba47a6e88 docs/status/H.json E8_v2_proposal (rev 3)",
+      "section_sha256": "08077787a88c4d2687f837199dff7bd64a6bf80a6468ec990f754c0d6f47e9a0",
+      "document_sha256": "5724d99a9170532eb40eba337fa1fd6d14209e099b5fb49a501d2bd1fed8d50a",
+      "rule": "all E8/v2 criteria T1-T12 hold",
+      "note": "registered after WS-R2's pre-registration review (ACCEPT-SCOPED; B1, R1-R4 addressed in rev 3); evidence from a dedicated detached worktree"
+     },
+     "note": "E8/v2 rev 3 registered by the lead before any E8 evaluation-seed run; supersedes E8/v1"
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E8.json (E8/v2 rev 3 registered run, dedicated detached worktree at 78d24fbd2)",
+     "raw": "crucible6/evidence/raw/c6-E8v2-raw-78d24fbd2.tar.zst sha256 8606dcbdeb2b8aaabeb5e29ae957b8b700960f3d18a58b5887e16664349c0b2b (run SHA256SUMS sha256 4f2d8c7415eeb447b4f80050f273e7e37250ee67ea2c1729fb3b2c8e4056dfd3)",
+     "verdict": "PASS 12/12 (IN_REVIEW)",
+     "summary": "T1-T12 pass on evaluation seeds: 13,974 standard and 12,957 adversarial-shape differential cases with 0 disagreements; 6,618 circular cases and 201 cycle scenarios rejected; ~34,000 mutants rejected with allowed reasons; 1,403 FG + 93 F0 walk theorems and 2,499 + 70 meaningful conditional theorems valid in their models; 987 object/text battery cases; 1,784 registry tamper cases refused; one determinism digest across 4 processes; T8(b) satisfied by E11/v5 C16"
+    }
+   ],
    "review": {
     "doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md (c6/r2 da73de764)",
     "verdict": "ACCEPT-SCOPED (F0 ACCEPT; kernel defects C6-FORM-1 to fix before evidence; E8/v1 gaps G1-G11)"
@@ -548,7 +567,7 @@
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E9/v2 registered)",
+   "status": "FAILED (E9/v2); diagnosis and E9/v3 by WS-N",
    "criteria": {
     "procedure": "E9/v2 (pre-run amendment of E9/v1, never run: scientist worlds = M4-thermal with n_symbols 16, record_len 64, agent_energy_cap 16384, claim_schema c6claim/1 (same hidden law, params bit-identical); one bonded strip rewritten per claim with a checkpoint after each claim, decoded by the evaluator at each checkpoint; scientist trajectory defined; replay equality added to C3; C5(a)/C6 procedures precised; everything else E9/v1 verbatim)",
     "document": "crucible6/evidence/PROCEDURES.md section E9/v2",
@@ -589,7 +608,14 @@
      "note": "E9/v2 registered by the lead; supersedes E9/v1 before any run"
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E9v2.json (E9/v2 registered run, dedicated detached worktree at 18ace69b9)",
+     "raw": "crucible6/evidence/raw/c6-E9v2-raw-18ace69b9.tar.zst sha256 393bb41bb391d6597bc6c926ec54c55641a6361039f3cc6e0ecc0ccbf6461470 (run SHA256SUMS sha256 87d4105712d743bc20157dd14d04fdd0fcceb24a18123b436dd19c3a431c6b32)",
+     "verdict": "FAIL",
+     "summary": "C2-C8 PASS (claims round-trip in-world, 0 leaks, audit clean, fresh-process re-run equal, ledger frozen first); C0 FAIL: world 7's scripted scientist raised ScriptError at tick 698 (record e_invariant/0 at (0,4) not as intended), so not every unit completed; C1 FAIL only because world 7 has no verdicts (15 other worlds: every deterministic class correct)"
+    }
+   ],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
   },
@@ -646,7 +672,7 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "PASSED",
+   "status": "PASSED (v4.1); v5 PASSED-SCOPED",
    "criteria": {
     "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
     "document": "crucible6/docs/status/O.json E11/v1 section",
@@ -773,6 +799,20 @@
       "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
      },
      "note": "E11/v5 registered by the lead before any E11/v5 evidence run; E11 stays PASSED at v4.1 meanwhile"
+    },
+    {
+     "at": "2026-12-06T21:46:08+00:00",
+     "criteria": {
+      "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v5",
+      "document_commit": "c6/iso6 f2fde7683 (merged)",
+      "document_sha256": "70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236",
+      "block_sha256_proposed_criteria_v5": "bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf",
+      "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
+      "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
+      "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+     },
+     "note": "E11/v5 marked PASSED-SCOPED after independent review; gating preconditions added (D6-40)"
     }
    ],
    "evidence": [
@@ -803,7 +843,7 @@
      "record": "crucible6/evidence/E11.json + docs/status/O.json 'E11/v5 evidence' (c6/iso7 e12ab53a4, merged 4c40b1186)",
      "raw": "/workspace/crucible6-work/e11v5-evidence/38b04c84d/ (SHA256SUMS sha256 eb43e9a58ed175817cc6f7234ee9e0bffd1a55dfd2be70618a7a4697b181bbb8; archive e11v5-raw-38b04c84d.tar.zst sha256 8652ef1f595b0caf4ff97656328ee8d89655cbbb13a8ae79857ddc8d8d14b541)",
      "commit": "38b04c84d (dedicated detached worktree)",
-     "verdict": "PASS 18/18 (WS-O), IN_REVIEW"
+     "verdict": "PASS 18/18 (WS-O); independent review ACCEPT-SCOPED (M4_E11v5_REVIEW)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -818,7 +858,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v4.1 PASSED (WS-O evidence + independent fresh-clone re-execution and adversarial review, ACCEPT). Scope and GATING PRECONDITIONS (D6-34, D6-37): residual timing channels between learners remain (page-cache ~1,000 bit/s, pid counter ~150, CPU same-core ~60, disjoint cores <= 5). This acceptance does NOT cover, and these experiment classes must not run under it: (1) untrusted or code-generating learners (need separate learner trees and a pid-channel re-evaluation); (2) two or more learners in a sender/receiver or collusion setup where a covert channel would confound the result, unless learners run on disjoint cores and separate trees; (3) any claim of inter-learner confidentiality under a shared core or tree. Measured cost: ~8% steady-state throughput (seccomp) for isolated Track A learners. | E11/v5 evidence: all 18 pass (WS-O, 38b04c84d), independent review pending.",
+   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O).",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
@@ -840,7 +880,10 @@
    "gating_preconditions": [
     "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running",
     "multi-learner sender/receiver or collusion-sensitive experiments (e.g. L3, L8 under isolation): disjoint cores AND separate learner trees",
-    "no inter-learner confidentiality claim under shared core or tree"
+    "no inter-learner confidentiality claim under shared core or tree",
+    "no v4 world is served to learners until C18 is re-registered on a v4 world with full hidden-key coverage (E11/v6)",
+    "isolated learners or arms each get their own formal verifier (a shared verifier is a deterministic inter-learner channel)",
+    "no hostile/untrusted learner talks to the verifier or the science tester until E11/v6 availability criteria pass"
    ],
    "criteria_v5": {
     "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
@@ -851,6 +894,10 @@
     "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
     "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
     "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+   },
+   "review_v5": {
+    "doc": "crucible6/docs/reviews/M4_E11v5_REVIEW.md (c6/r 13befdd0b)",
+    "verdict": "ACCEPT-SCOPED"
    }
   },
   {

@@ -296,11 +296,63 @@ def model_holds(g, model: Model, stmt) -> bool:
     return bool(np.all(ev(body[1]) == ev(body[2])))
 
 
+def parse_fg(g, tc: str, toks):
+    """Linear-time parser for generated foundations (fully parenthesised prefix terms, `wff` = `term = term`), the
+    semantic oracle's parser (R2 N12: logic.Grammar.parse is superlinear on long ill-typed strings). Returns the
+    same tree as Grammar.parse, or None."""
+    toks = tuple(toks)
+    if not hasattr(g, "_fg_tables"):
+        const, ops, weq = {}, {}, {}
+        for r in g.by_label.values():
+            if len(r.pattern) == 1 and not r.args:
+                const[r.pattern[0]] = r
+            elif len(r.pattern) >= 3 and r.pattern[0] == "(" and r.pattern[-1] == ")":
+                ops[r.pattern[1]] = r
+            elif r.tc == "wff" and len(r.pattern) == 3 and r.pattern[1] == "=":
+                weq[r.argsorts[0]] = r
+        g._fg_tables = (const, ops, weq)
+    const, ops, weq = g._fg_tables
+    sort = g.fd.sort
+
+    def term(i):
+        if i >= len(toks):
+            return None, i
+        t = toks[i]
+        if t in sort:
+            return t, i + 1
+        if t in const:
+            return (const[t].label,), i + 1
+        if t != "(" or i + 1 >= len(toks) or toks[i + 1] not in ops:
+            return None, i
+        r = ops[toks[i + 1]]
+        kids, j = {}, i + 2
+        for v in r.pattern[2:-1]:
+            k, j = term(j)
+            if k is None or g.sort_of(k) != sort[v]:
+                return None, i
+            kids[v] = k
+        if j >= len(toks) or toks[j] != ")":
+            return None, i
+        return (r.label,) + tuple(kids[v] for v in r.args), j + 1
+    if tc == "wff":
+        lhs, j = term(0)
+        if lhs is None or j >= len(toks) or toks[j] != "=":
+            return None
+        rhs, k = term(j + 1)
+        r = weq.get(g.sort_of(lhs)) if rhs is not None else None
+        if r is None or k != len(toks) or g.sort_of(rhs) != r.argsorts[1]:
+            return None
+        return (r.label, lhs, rhs)
+    t, j = term(0)
+    return t if t is not None and j == len(toks) and g.sort_of(t) == tc else None
+
+
 def model_rule_holds(g, model: Model, stmt, ehyps=()) -> bool:
     """Is `ehyps => stmt` a valid local rule in the model (all hypotheses equations; vectorised like model_holds)?
     False if any statement does not parse as an equation."""
     import numpy as np
-    bodies = [g.parse_stmt(tuple(s)) for s in (stmt,) + tuple(ehyps)]
+    bodies = [parse_fg(g, "wff", tuple(s)[1:]) if len(s) >= 2 and s[0] == PROVABLE else None
+              for s in (stmt,) + tuple(ehyps)]
     if any(b is None or not isinstance(b, tuple) or not b[0].startswith("weq") for b in bodies):
         return False
     vs = []

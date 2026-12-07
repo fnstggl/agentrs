@@ -13,6 +13,7 @@ registry citations), the F0 corpus where applicable, every mutation operator, an
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -54,9 +55,10 @@ def _classify(tool: str, rc, out: str) -> str:
         last = [ln for ln in out.strip().splitlines() if ln.strip()][-1:] or [""]
         return "reject" if last[0].startswith(("MMError", "__main__.MMError", "MMKeyError", "__main__.MMKeyError")) \
             else "crash"
-    if rc == 0 and "0 diagnostics issued" in out:
+    m = re.search(r"(?:^|\s)(\d+) diagnostics issued", out)       # parse the count (R2 N6)
+    if rc == 0 and m is not None and int(m.group(1)) == 0:
         return "accept"
-    return "reject" if rc == 1 and "diagnostics issued" in out else "crash"
+    return "reject" if rc == 1 and m is not None and int(m.group(1)) > 0 else "crash"
 
 
 def run_tools(mm_text: str, workdir: str = None, timeout: float = 120.0) -> dict:

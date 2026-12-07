@@ -185,6 +185,7 @@ def observe(xp, cfg: WorldConfig, params_public, state, solid=None, sensing=None
 # ================================================================================================ v3 (contract v3 4.2)
 QUADRANTS = tuple(schema.OBS_QUADRANTS)                          # ("ahead", "right", "behind", "left")
 STATE_KEYS_READ_V3 = ("agent_utter", "agent_recv_energy", "agent_recv_units")   # additionally read in v3 worlds
+STATE_KEYS_READ_V4 = ("agent_reading", "agent_read", "cell_record")                # additionally read in v4 worlds
 
 
 def _m3(cfg):
@@ -312,6 +313,11 @@ def _observe_v3(xp, cfg: WorldConfig, params_public, state, solid, sensing):
             raise ValueError("a profile has the assay sensor: sensing['assay'] (world-side map) is required")
         a_ch = xp.zeros_like(unseen)
     extra.append(a_ch)
+    m4 = getattr(cfg, "m4", None)
+    if m4 is not None:                         # contract v4 3.6 (readings R15-R18 in docs/status/EL.json)
+        rec = xp.asarray(state["cell_record"]).astype(xp.int32)[b["yc"], b["xc"]]          # [A, V, V, L_rec]
+        nonblank = xp.any(rec > 0, axis=-1).astype(f32)[..., None]
+        extra.append(nonblank * b["inb_f"][..., None] * sens_f * g("marks"))
     grid = xp.concatenate([grid] + extra, axis=-1)
 
     # ---- vec (R9)
@@ -331,5 +337,15 @@ def _observe_v3(xp, cfg: WorldConfig, params_public, state, solid, sensing):
     if m3.obs_profile_id:
         P = len(m3.profiles)
         vparts.append(xp.asarray((prof[:, None] == np.arange(P)[None, :]).astype(np.float32)))
+    if m4 is not None:
+        Q, L = schema.n_quantities(cfg), schema.record_len(cfg)
+        rd = xp.asarray(state["agent_reading"]).astype(xp.int64)                          # [A, 2]: (q + 1, value)
+        vparts.append((rd[:, 0:1] == xp.arange(Q + 2, dtype=xp.int64)[None, :]).astype(f32))   # R15
+        vparts.append((rd[:, 1:2] < 0).astype(f32))                                        # R16
+        mag = xp.minimum(xp.abs(rd[:, 1]), 2 ** schema.READING_BITS - 1)
+        bits = (mag[:, None] // (2 ** xp.arange(schema.READING_BITS, dtype=xp.int64))[None, :]) % 2
+        vparts.append(bits.astype(f32))                                                    # R17: bit b = 2^b
+        ar = xp.asarray(state["agent_read"]).astype(xp.int32)                              # [A, L_rec]
+        vparts.append((ar[..., None] == (xp.arange(S, dtype=xp.int32) + 1)).astype(f32).reshape((A, L * S)))  # R18
     vec = xp.concatenate(vparts, axis=-1)
     return {"grid": grid.astype(f32), "vec": vec.astype(f32)}
