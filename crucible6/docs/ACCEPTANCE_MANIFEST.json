@@ -827,6 +827,19 @@
       "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
      },
      "note": "E11/v5 marked PASSED-SCOPED after independent review; gating preconditions added (D6-40)"
+    },
+    {
+     "at": "2026-12-07T01:08:37+00:00",
+     "criteria": {
+      "procedure": "E11/v6 = E11/v5 with C18' (leak audit on v4 worlds covering all 32 hidden keys: perturbation dependence + raw/encoded byte scans, planted positive controls) replacing C18, plus C19 verifier availability and single-learner scope, C20 science tester availability and bounded intake, C21 registry bounds (BoundedStore budgets, append-only c6reglog/1 log reproducing the anchor, capped requests without restore), C22 jail hygiene (no per-run tree left; base cache within cap)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v6",
+      "document_commit": "c6/iso10 8017bd79a (merged)",
+      "document_sha256": "4965bcbd4f1bc0b71782624a32defbab68aec1f7b16cbe87f31b97e0dc50d970",
+      "block_sha256_proposed_criteria_v6": "39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160",
+      "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C22 hold with their controls; residual timing channels recorded (D6-34/D6-37)",
+      "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35), written to evidence/E11v6.json (evidence/E11.json stays the E11/v5 record that E8/v2 T8(b) cites); independent fresh-clone re-execution + adversarial review (WS-R)"
+     },
+     "note": "E11/v6 registered by the lead before any E11/v6 evidence run (fixes for R-E11v5-1/2/4, C6-DISK-1)"
     }
    ],
    "evidence": [
@@ -912,6 +925,15 @@
    "review_v5": {
     "doc": "crucible6/docs/reviews/M4_E11v5_REVIEW.md (c6/r 13befdd0b)",
     "verdict": "ACCEPT-SCOPED"
+   },
+   "criteria_v6": {
+    "procedure": "E11/v6 = E11/v5 with C18' (leak audit on v4 worlds covering all 32 hidden keys: perturbation dependence + raw/encoded byte scans, planted positive controls) replacing C18, plus C19 verifier availability and single-learner scope, C20 science tester availability and bounded intake, C21 registry bounds (BoundedStore budgets, append-only c6reglog/1 log reproducing the anchor, capped requests without restore), C22 jail hygiene (no per-run tree left; base cache within cap)",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v6",
+    "document_commit": "c6/iso10 8017bd79a (merged)",
+    "document_sha256": "4965bcbd4f1bc0b71782624a32defbab68aec1f7b16cbe87f31b97e0dc50d970",
+    "block_sha256_proposed_criteria_v6": "39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160",
+    "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C22 hold with their controls; residual timing channels recorded (D6-34/D6-37)",
+    "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35), written to evidence/E11v6.json (evidence/E11.json stays the E11/v5 record that E8/v2 T8(b) cites); independent fresh-clone re-execution + adversarial review (WS-R)"
    }
   },
   {
