@@ -1,0 +1,108 @@
+{
+ "commit": "78d24fbd2d3d4a73bf22d70ba776fa1460a1d190",
+ "kernel": "/workspace/crucible6-work/e8v2-review/clone/crucible6/src/crucible6/formal/kernel.py",
+ "n_findings": 3,
+ "probes": [
+  {
+   "claim": "Foundation is immutable; verify re-hashes it per call",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_object_setattr"
+  },
+  {
+   "claim": "Foundation tables are read-only (_RO)",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_dict_setitem"
+  },
+  {
+   "claim": "Foundation is immutable",
+   "finding": true,
+   "got": {
+    "detail": "",
+    "reason": "",
+    "status": "ACCEPT"
+   },
+   "name": "foundation_instance_dict"
+  },
+  {
+   "claim": "verify never raises",
+   "finding": false,
+   "got": {
+    "detail": "internal AttributeError",
+    "reason": "malformed",
+    "status": "REJECT"
+   },
+   "name": "uninitialised_theorem"
+  },
+  {
+   "claim": "verify never raises",
+   "finding": false,
+   "got": {
+    "detail": "internal AttributeError",
+    "reason": "malformed",
+    "status": "REJECT"
+   },
+   "name": "uninitialised_foundation"
+  },
+  {
+   "claim": "registries are read once",
+   "finding": false,
+   "got": {
+    "value": "{'entries_reads': 1}"
+   },
+   "name": "registry_read_count"
+  },
+  {
+   "claim": "verify never raises (any registry object gets a verdict)",
+   "finding": false,
+   "got": {
+    "detail": "registry_entries",
+    "reason": "malformed",
+    "status": "REJECT"
+   },
+   "name": "registry_base_exception"
+  },
+  {
+   "claim": "text_len bounds a submission's text",
+   "finding": false,
+   "got": {
+    "value": "{'verify_text': 'UNKNOWN text_len', 'submit_text': 'UNKNOWN', 'appended_index': None}"
+   },
+   "name": "submit_text_ignores_text_len"
+  },
+  {
+   "claim": "dedup only identifies theorems equal up to renaming",
+   "finding": false,
+   "got": {
+    "value": "{'first': ('ACCEPT', 0), 'second_distinct_statement': ('ACCEPT', 1), 'registry_len': 2, 'registered': ['|- ph wff#1', '|- ph ph']}"
+   },
+   "name": "alpha_key_collision"
+  },
+  {
+   "claim": "observation: FormalEnv goals of numpy strings are now refused",
+   "finding": false,
+   "got": {
+    "value": "{'done': True, 'verdict': ('REJECT', 'malformed', 'structure')}"
+   },
+   "name": "numpy_str_goal"
+  },
+  {
+   "claim": "knife accept = exit 0 and '0 diagnostics issued'",
+   "finding": false,
+   "got": {
+    "value": "{'rc0_10_diagnostics': 'crash', 'rc0_0_diagnostics': 'accept'}"
+   },
+   "name": "knife_classifier_substring"
+  }
+ ],
+ "python": "3.12.16"
+}
