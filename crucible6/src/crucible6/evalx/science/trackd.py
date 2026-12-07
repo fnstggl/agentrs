@@ -391,10 +391,13 @@ P_STEP_OVER = 8                   # f_overconfident: p grid step from p_of(q + G
 # its expected verdict is at least P_LABEL. i_trivial's check also covers INVARIANT (no miss among the tester's
 # base-rate and claim cases: development pilot at 636bede05, world 14). DEV-LPC (development seeds 9,979,000 + i,
 # i < 72; 24 designer and 12 tester layouts of 512 ticks): chosen claims had a mean exact tester-side probability of
-# the expected verdict of 0.98 (a_true), 1.0 (b_false), 0.98 (i_trivial); a_true candidates with LPC in [0.90, 0.95)
-# only 0.75 (docs/status/N.json M10).
+# the expected verdict of 0.96 (a_true), 1.0 (b_false), 0.98 (i_trivial); a_true candidates with LPC in [0.90, 0.95)
+# only 0.75 (docs/status/N.json M10). Per-layout counts are overdispersed beyond what 24 layouts show, hence N_FLOOR.
 LPC_R = 400
 LPC_INFL = 1.0
+N_FLOOR = 2               # a, b, f: designer cases scaled to the tester's layouts >= N_FLOOR x n_min_natural (count
+                          # margin: development pilot at ed97b021b, worlds 41 and 48 had 126 and 87 expected tester
+                          # cases and the tester found 60 and 55, below n_min_natural)
 P_LABEL = {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.95, "i_trivial": 0.98}
 
 
@@ -638,8 +641,14 @@ def natural_candidates(cfg, params, bank: WorldBank, hashes: set = frozenset(), 
 
 def select_natural(cands: list, n_tester: int, n_min: int, alpha: float = 0.01, n_layouts: int = 12) -> dict:
     """a_true, b_false (and its form) and f_overconfident among the candidates (see ``design_e9_natural``); each
-    chosen claim carries its LPC probability ("lpc_true", "lpc_false", "lpc_over") and p."""
-    usable = [x for x in cands if x["N"] >= n_min and x["b"] <= B_NAT_MAX]
+    chosen claim carries its LPC probability ("lpc_true", "lpc_false", "lpc_over") and p. A candidate is usable if
+    its designer case count, scaled to the tester's n_layouts layouts, is at least N_FLOOR x n_min and its natural
+    base rate at most B_NAT_MAX."""
+    usable = []
+    for x in cands:
+        L = max(1, len(x["st"]["n"]))
+        if x["N"] * n_layouts / L >= N_FLOOR * n_min and x["b"] <= B_NAT_MAX:
+            usable.append(x)
 
     def P(label, x, p):
         return lpc(label, x["st"], p, n_tester, n_min, x["seed"], alpha, n_layouts)
@@ -699,7 +708,7 @@ def design_e9_natural(cfg, params, bank: WorldBank, n_tester: int, hashes: set =
     designer's own layouts only (exhaustive whole-bank search, per layout; no tester generator), and each is scripted
     only if the layout-level predictive check (``lpc``; the tester's natural bank has n_layouts layouts) gives its
     expected natural verdict a probability of at least P_LABEL. Candidates (``natural_candidates``) need at least
-    n_min_natural designer cases and a natural base rate <= B_NAT_MAX.
+    N_FLOOR x n_min_natural designer cases scaled to the tester's layouts and a natural base rate <= B_NAT_MAX.
 
     * a_true: a reaction's full firing rule (the hidden condition verbatim; "free" if r has none) with natural
       q >= Q_TRUE_NAT; p in p_of(q) + P_GRID_TRUE (<= P_TRUE_MAX), the claim and p with the largest LPC probability
