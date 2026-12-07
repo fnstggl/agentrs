@@ -961,6 +961,12 @@
      "raw": "/workspace/crucible6-work/e11v61-evidence/3b492124f/ (SHA256SUMS sha256 d6663d75d4b9a32a63030cdb036c9b5979016efc4666669493a44903c5840e17; archive e11v61-raw-3b492124f.tar.zst sha256 54e4153da3bd1e2b65581bcb6719021c3cb0b5cc8361d0e2c75ef1b6f2f26bfb)",
      "commit": "3b492124f",
      "verdict": "PASS 22/22; independent review ACCEPT-SCOPED (M4_E11v6_REVIEW)"
+    },
+    {
+     "record": "crucible6/evidence/E11v7.json (E11/v7 registered run, dedicated detached worktree at 8c5fe0699; c6/iso15 f01cedbee)",
+     "raw": "/workspace/crucible6-work/e11v7-evidence/8c5fe0699/ (SHA256SUMS sha256 fb7da405f33461778b26b77f6968960d5551d60dceb2b780a3ffc55d6bbe5a58; archive e11v7-raw-8c5fe0699.tar.zst sha256 624f3533a7d8848c7ca56ff26ed0cb1042a2f50d645c84552f8a767f3e3bb2a2)",
+     "commit": "8c5fe0699",
+     "verdict": "PASS 22/22 (IN_REVIEW)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -975,7 +981,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11 PASSED at v6.1 (independent review ACCEPT-SCOPED): C1-C22 hold and the E11/v5 defects R-E11v5-1..4 are closed (verifier and tester availability, registry bounds, claim intake, full hidden-key coverage of the leak audit on v4 worlds). Scope: C22' measures the jail hygiene of journaled and uid-claiming creators, not arbitrary leaks (R-E11v6-1); C19(b)'s memory bound is shown by the review's external measurement, not by the registered check, which read no RSS inside the chroot (R-E11v6-2); residual timing channels between learners remain (D6-34/D6-37). E11/v6 FAILED on C22 (concurrent session counted). Gating preconditions updated (D6-46).",
+   "status_note": "E11 PASSED at v6.1 (independent review ACCEPT-SCOPED): C1-C22 hold and the E11/v5 defects R-E11v5-1..4 are closed (verifier and tester availability, registry bounds, claim intake, full hidden-key coverage of the leak audit on v4 worlds). Scope: C22' measures the jail hygiene of journaled and uid-claiming creators, not arbitrary leaks (R-E11v6-1); C19(b)'s memory bound is shown by the review's external measurement, not by the registered check, which read no RSS inside the chroot (R-E11v6-2); residual timing channels between learners remain (D6-34/D6-37). E11/v6 FAILED on C22 (concurrent session counted). Gating preconditions updated (D6-46). | E11/v7 evidence PASS 22/22 (8c5fe0699), independent review pending.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
