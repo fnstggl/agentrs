@@ -601,3 +601,128 @@ in both seeds, on the L1i-r 128-world validation pool.
 * C0_intact (a diagnostic), the non-zero fractions, and the oracle reference 2,519.
 * The training-world statistic, pooled team chem per world episode over updates 2,101-2,500, compared with G4 on the
   same updates: G4 gave **0.815** (seed 0) and **1.155** (seed 1).
+
+## 12. Step 1 result (D6-56): count bonus on L1i-r, no-channel arm: FAIL
+
+**Run.** As planned in section 11 (533d45a1f). Both seeds completed 2,500 updates (20.48M agent-steps). The
+evaluations used the recorded validation pool (pool sha256 a18c62bc… recorded in both eval outputs).
+
+**Verdict.** The frozen condition requires the no-channel arm's C0 (silence) to beat random with a 95% world-level
+CI excluding zero, in both seeds. It **FAILS**:
+* seed 0: C0 - random = +2.37 [0.47, 4.31] (excludes zero);
+* seed 1: C0 - random = +2.01 [-0.21, 4.22] (does not exclude zero).
+
+The lead's independent reading (100k resamples x 5 RNG seeds) is +2.37 [0.47, 4.33] and +2.01 [-0.19, 4.20].
+
+**Per-seed table.** Validation, team net chem per world episode, 2 repeats. nz is the fraction of non-zero
+world-episodes; survival is mean ticks alive per agent-episode.
+
+| run | C0 (silence) | C0_intact | C1 | C2 | C3 | init | random | C0 nz | C0 survival | silence fraction |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Step 1 s0 | 2.56 | 2.40 | 2.56 | 2.40 | 2.40 | -0.02 | 0.19 | 9.0% | 126.7 | 0.61 |
+| Step 1 s1 | 2.20 | 2.20 | 2.20 | 2.20 | 2.20 | -0.02 | 0.19 | 13.3% | 146.3 | 0.998 |
+| G4 s0 | 0.94 (intact) | | 0.94 | 0.94 | 0.94 | -0.02 | 0.19 | 9.0% | 98.3 | 0.06 |
+| G4 s1 | -0.87 (intact) | | -0.70 | -0.65 | -0.46 | -0.02 | 0.19 | 7.4% | 98.4 | 0.03 |
+
+Random: non-zero 3.5%, survival 100.1. Init: non-zero 3.1%, survival 99.9. Oracle reference: 2,519.
+
+**Training curves.** Training worlds, 250-update bins; each cell shows team chem per world episode, then reward_mean
+(the declared signal, x1e-4), then bonus_mean (per agent-step).
+
+| seed | 250 | 500 | 1000 | 1500 | 1750 | 2000 | 2250 | 2500 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0.11 / 0.3 / 0.034 | 0.24 / 0.4 / 0.037 | 0.53 / 0.7 / 0.037 | 0.89 / 1.4 / 0.037 | 2.06 / 3.3 / 0.036 | 1.17 / 1.8 / 0.037 | 1.28 / 1.8 / 0.037 | 1.19 / 1.9 / 0.038 |
+| 1 | 0.47 / 1.2 / 0.034 | 0.94 / 1.5 / 0.034 | 0.59 / 1.2 / 0.036 | 1.16 / 2.4 / 0.037 | 1.28 / 2.7 / 0.037 | 1.88 / 3.8 / 0.037 | 1.52 / 3.0 / 0.037 | 1.37 / 2.7 / 0.037 |
+
+* Training-world statistic (updates 2,101-2,500): **1.20 / 1.36**, against G4's 0.815 / 1.155. That is
+  essentially unchanged.
+* The bonus (about 0.037 per agent-step, about 4.7 per agent-episode) is about 150 times the declared signal
+  throughout training.
+
+**The lead's hypothesis, tested directly** (`l1ir_cb/lifetime_intake_check.json`). Positive and negative intake
+events and lifetimes, validation, 2 repeats, C0 = silence:
+
+| policy | lifetime per agent-episode | + events per 1,000 agent-ticks | + events / - events | net chem per 1,000 agent-ticks |
+|---|---|---|---|---|
+| Step 1 s0 | 126.7 | 0.447 | 29 / 12 | 10.1 |
+| Step 1 s1 | 146.3 | 0.481 | 36 / 20 | 7.5 |
+| G4 s0 | 98.3 | 0.497 | 25 / 14 | 4.8 |
+| G4 s1 | 98.4 | 0.377 | 19 / 15 | -3.6 |
+| random | 100.1 | 0.117 | 6 / 6 | 1.0 |
+
+**Confirmed.** Step 1 trades no more often per tick than G4: 0.45-0.48 positive events per 1,000 agent-ticks
+against 0.38-0.50. Its agents live 29-49% longer (they talk less: silence 0.61 / 0.998, against 0.03-0.06 in G4), so
+they collect more events per episode. Step 1's gain over G4 is explained by longer lives at the same per-tick intake
+rate, not by better intake.
+
+Both learners react about 4 times as often as random per tick (G4 already did), but with almost as many negative
+reactions. Nearly all events come from the assay body (slot 0 in all 128 worlds):
+* assay-body chem per agent-episode: Step 1 2.54 / 1.74, G4 1.32 / -0.63, random 0.41;
+* novice: about 0.
+
+**Diagnosis.**
+* The learner has learned "react more" and, with the bonus, "talk less", but not "react on the right species".
+* For the assay body, the right species is visible in its own observation: the grid assay channel is
+  log2(1 + best releasable energy) / 8, inside its radius. Yet the learned assay body gets about 2 per
+  agent-episode, against the Track D expert's 509 on the same worlds.
+* So the bottleneck is mapping that observation to targeted GRASP / REACT, not exploration of the reward rate (the
+  bonus did not raise the per-tick event rate).
+
+**Track D split (lead's point 3).** `l1ir_cb/trackd_split.json`; validation, 1 episode per world per condition.
+
+| condition | team | expert (assay body) | novice |
+|---|---|---|---|
+| with channel | 777 [625, 941] | 506 [412, 605] | 271 [193, 353] |
+| channel cut | 531 [426, 642] | 509 [415, 608] | **22 [-15, 67]** |
+
+* The novice acts on its OWN perception (`trackd_l1i.Perceiver`): the cells within its profile radius, with species
+  masked by its profile; blocked; other agents within its radius; its heading, energy, last energy change, last_ok
+  and carry; and the frames delivered to it. It adds unbounded cell memory and path integration of its own moves.
+  It uses no hidden parameter and does not read the transition.
+* Two differences from env.observe: it sees EXACT matter counts and energy, where observe gives log-compressed
+  values, and its memory is explicit.
+* Without the channel it reaches only about 22 (CI includes zero). The 531 is almost entirely the expert (the
+  assay body). The expert's design knows the world's fuel species and unit count (privileged design); the assay
+  channel in its observation carries that information only indirectly.
+* So "an observation-only policy reaches ~500 on L1i-r" is not established by G3. What is established is that an
+  observation-plus-memory NOVICE reaches about 22 without a channel. Whether an observation-only ASSAY body can
+  approach the expert's 509 is exactly what the capacity diagnostic below would test.
+
+**Proposal (lead decides between (A) defer and (B) one more targeted step; nothing launched).**
+* **(B)(i) Capacity diagnostic, behaviour cloning. Recommended first.**
+  * What it does: clone the Track D pair, channel cut (no channel, like the no-channel arm), into the SAME
+    FactorisedActorCriticGRU with the SAME observation encoding (`m3_pilot.HP`, conv 8, GRU 128), one network per
+    body. The target is the scripted action per tick given the body's own env.observe output (silence delivery);
+    symbols are trained to silence.
+  * Data: 256 L1i-r training worlds, one episode each, about 300 ticks x 2 bodies (about 150k steps per body;
+    float16 storage, about 1.5 GB).
+  * Training: recurrent cross-entropy on 64-tick sequences with episode-start resets, Adam 3e-4, about 3,000
+    steps.
+  * Evaluation: `evaluate_run` C0 on the 128-world validation pool.
+  * Status: a diagnostic only. It is never an L-test arm and never evidence of independent discovery (Track D rule).
+  * Cost: about 3 h to implement and test, plus about 1 h of compute on 8 CPUs.
+  * Frozen reading (on the assay body, whose information is in its own observation):
+    * assay-body chem per agent-episode >= 255 (50% of the expert's 509): the network and encoding CAN represent an
+      observation-to-intake policy, so the bottleneck is reinforcement learning (credit / discrimination);
+    * <= 51 (10%): they cannot, so the bottleneck is representation;
+    * in between: inconclusive, report.
+  * The novice clone is reported but not read (its scripted reference is about 22).
+* **(B)(ii) The learner change after (i).**
+  * If (i) says representation: widen the encoder, conv_channels 8 -> 32 (the PPOHParams default; everything else
+    unchanged), on the no-channel arm.
+    * Evidence: the learned assay body reacts 4 times as often as random but half its reactions are negative, and it
+      gets about 2 per episode against the expert's 509, although the assay channel shows where the energy is.
+      With 41 input channels squeezed into 8 conv features, the assay channel competes with 40 others.
+    * Cost: about 2.5x slower per update, 2 seeds x 20.48M, about 2.5-3 h on 16 CPUs.
+    * Pass condition: as Step 1's frozen (c).
+  * If (i) says reinforcement learning: the next single change is the update rule, not the network. The candidate
+    is more PPO epochs per batch (2 -> 4, the L1 setting), and its evidence and cost would come with (i)'s result.
+* **(A) Defer L3.** This is the fifth failed feasibility step (L1i 50M, curriculum, G4, Step 1; Step 0 was a check).
+  If deferred, the negative result is fully documented here:
+  * the level, its admission and gates;
+  * the positive controls;
+  * the power;
+  * the trainer check;
+  * the hypothesis test above.
+  (B)(i) is cheap and its answer applies to every Track A experiment on these worlds (L1, L2, L3), so I would run it
+  even if L3 itself is deferred.
