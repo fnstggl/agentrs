@@ -57,14 +57,29 @@ def _first_order(key, n_pool: int, order: str):
 
 
 # ---------------------------------------------------------------------------------------------- jax backend
+def _ramp_steps(mode: str, signal_schedule) -> int | None:
+    """priced_intake's environment-side lambda schedule (D6-68): lambda = min(1, steps / ramp_steps)."""
+    if mode != "priced_intake":
+        if signal_schedule is not None:
+            raise ValueError("signal_schedule applies to mode 'priced_intake' only")
+        return None
+    if not isinstance(signal_schedule, dict) or set(signal_schedule) != {"ramp_steps"}:
+        raise ValueError("priced_intake needs signal_schedule={'ramp_steps': R} (R >= 0, fixed before training)")
+    R = int(signal_schedule["ramp_steps"])
+    if R < 0:
+        raise ValueError("ramp_steps must be >= 0")
+    return R
+
+
 def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
-                    order: str = "shuffle") -> FunctionalEnv:
+                    order: str = "shuffle", signal_schedule=None) -> FunctionalEnv:
     from .. import jaxb                                    # enables x64
     import jax
     import jax.numpy as jnp
 
     if mode not in MODES:
         raise ValueError(f"unknown signal mode {mode!r}")
+    ramp = _ramp_steps(mode, signal_schedule)
     B, A, P = int(n_worlds), cfg.n_agents, len(pool)
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
@@ -90,12 +105,17 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
               "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
               "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
+        if ramp is not None:
+            es["sig_steps"] = jnp.zeros((), jnp.int32)          # env steps since reset (the lambda schedule clock)
         return es, obs_of(p, s)
 
     def step(es, actions):
         p, s = es["params"], es["state"]
         s1, _ = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
-        r = signal(jnp, cfg, mode, s, s1)
+        lam = None
+        if ramp is not None:
+            lam = jnp.minimum(1.0, es["sig_steps"].astype(jnp.float32) / max(ramp, 1)) if ramp else jnp.float32(1.0)
+        r = signal(jnp, cfg, mode, s, s1, lam=lam)
         alive_prev = s["agent_alive"] > 0
         alive_next = s1["agent_alive"] > 0
         t1 = es["t"] + 1
@@ -133,6 +153,8 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         acc = {kk: jnp.where(wd, jnp.zeros_like(v), v) for kk, v in acc.items()}
         es2 = dict(es, params=p2, state=s2, t=jnp.where(world_done, 0, t1), acc=acc, next=nxt, slot_world=idx,
                    e0=jnp.where(wd, s2["agent_energy"], es["e0"]))
+        if ramp is not None:
+            es2["sig_steps"] = es["sig_steps"] + 1
         return es2, obs_of(p2, s2), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
@@ -274,11 +296,13 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
 class _RefVecEnv:
     """Same semantics with crucible6.ref.step in a Python loop over worlds (tests, replay-grade checks)."""
 
-    def __init__(self, cfg, pool, n_worlds, mode, horizon, order):
+    def __init__(self, cfg, pool, n_worlds, mode, horizon, order, signal_schedule=None):
         if mode not in MODES:
             raise ValueError(f"unknown signal mode {mode!r}")
         self.cfg, self.pool, self.B, self.mode, self.horizon, self.order_kind = cfg, pool, n_worlds, mode, horizon, order
         self.A, self.P = cfg.n_agents, len(pool)
+        self.ramp = _ramp_steps(mode, signal_schedule)
+        self.sig_steps = 0
 
     def _obs(self):
         cfg = self.cfg
@@ -301,6 +325,7 @@ class _RefVecEnv:
         self.acc = {k: np.zeros((self.B, self.A), np.float32) for k in ("ret", "ein", "react", "chem")}
         self.acc["len"] = np.zeros((self.B, self.A), np.int32)
         self.e0 = np.stack([s["agent_energy"] for s in self.state])
+        self.sig_steps = 0
         return self._obs()
 
     def step(self, actions):
@@ -312,7 +337,12 @@ class _RefVecEnv:
         stackp = {k: np.stack([s[k] for s in prev]) for k in ("agent_alive", "agent_energy")}
         stackn = {k: np.stack([s[k] for s in nxt]) for k in ("agent_alive", "agent_last_denergy", "agent_energy",
                                                              "agent_last_action", "agent_last_ok")}
-        r = signal(np, cfg, self.mode, stackp, stackn)
+        lam = None
+        if self.ramp is not None:
+            lam = np.float32(min(1.0, np.float32(self.sig_steps) / np.float32(max(self.ramp, 1)))) if self.ramp \
+                else np.float32(1.0)
+            self.sig_steps += 1
+        r = signal(np, cfg, self.mode, stackp, stackn, lam=lam)
         alive_prev, alive_next = stackp["agent_alive"] > 0, stackn["agent_alive"] > 0
         t1 = self.t + 1
         horizon_hit = t1 >= self.horizon
@@ -445,7 +475,7 @@ class VecEnv:
     def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
                  pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
-                 deliver_filter=None, deliver: str = "intact"):
+                 deliver_filter=None, deliver: str = "intact", signal_schedule=None):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -464,6 +494,8 @@ class VecEnv:
         self.utter_bandwidth = schema.utter_bandwidth(cfg)
         self.n_symbols = int(cfg.n_symbols)
         if self.v3:
+            if mode == "priced_intake" or signal_schedule is not None:
+                raise ValueError("priced_intake is a v1 signal (D6-68)")
             if backend == "ref":
                 if deliver == "ablated":
                     if deliver_filter is not None:
@@ -484,11 +516,11 @@ class VecEnv:
             self._impl = ObjectEnv(self._fe)
             return
         if backend == "jax":
-            self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order)
+            self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule)
             self._impl = ObjectEnv(self._fe)
         elif backend == "ref":
             self._fe = None
-            self._impl = _RefVecEnv(cfg, pool, self.n_worlds, mode, self.horizon, order)
+            self._impl = _RefVecEnv(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule)
         else:
             raise ValueError(f"unknown backend {backend!r} (jax | ref)")
 
