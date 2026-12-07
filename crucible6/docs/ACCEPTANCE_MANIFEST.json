@@ -927,6 +927,12 @@
      "commit": "134aaae8a",
      "verdict": "FAIL (C22)",
      "summary": "21/22 pass incl. C18' (32/32 keys, 0 unexplained hits), C19 (status 0.0021 s during flood, flooder dropped), C20, C21 (0.086 s CPU, 0 restores); C22 FAIL: per_run_left lists 6 entries that WS-O attributes to WS-N's concurrent pytest run in the shared jail directory (attribution file /workspace/crucible6-work/e11v6-evidence/134aaae8a.c22-attribution.json, not part of the registered evidence)"
+    },
+    {
+     "record": "crucible6/evidence/E11v6_1.json (E11/v6.1 registered run, dedicated detached worktree at 3b492124f; c6/iso13 2fb608c72)",
+     "raw": "/workspace/crucible6-work/e11v61-evidence/3b492124f/ (SHA256SUMS sha256 d6663d75d4b9a32a63030cdb036c9b5979016efc4666669493a44903c5840e17; archive e11v61-raw-3b492124f.tar.zst sha256 54e4153da3bd1e2b65581bcb6719021c3cb0b5cc8361d0e2c75ef1b6f2f26bfb)",
+     "commit": "3b492124f",
+     "verdict": "PASS 22/22 (IN_REVIEW)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -941,7 +947,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O). | E11/v6 FAILED on C22 (measurement counted a concurrent session's per-run entries); E11/v6.1 with run-attributed C22' in preparation.",
+   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O). | E11/v6 FAILED on C22 (measurement counted a concurrent session's per-run entries); E11/v6.1 with run-attributed C22' in preparation. | E11/v6.1 evidence PASS 22/22 (3b492124f), independent review pending.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
