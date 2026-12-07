@@ -404,3 +404,110 @@ The report will give, for each seed:
 
 Planning note (lead): the registered L3 test should use at least 256 held-out worlds from a fresh stream. Those are
 not built yet.
+
+## 9. G4: L1i-r no-channel feasibility pilot (D6-52), 2026-12-07: FAIL
+
+**Run** (plan and pass condition committed before launch: 3fa89583b; device count: c2dabf91b).
+* No-channel arm, trained directly on L1i-r; seeds 0 and 1; 2,500 updates each = 20,480,000 agent-steps (both
+  completed).
+* 4 XLA devices x 2 threads per seed. Wall time: 56 min (seed 0) and 82 min (seed 1).
+* Training pool: 1,024 worlds, sha256 a7038c0e… It is disjoint from the validation pool: 0 shared seeds, 0 shared
+  world-content hashes (acb5cf8ee).
+* Evaluation: final checkpoints on the L1i-r 128-world validation pool, 2 repeats per world. Each world's mean over
+  repeats is used, with a world bootstrap (20k resamples).
+
+**Results** (team net chem per world episode, 95% world CI; random 0.191 [-0.80, 1.22], non-zero 3.5%; init non-zero
+3.1%; Track D oracle reference 2,519 [2,227, 2,827])
+
+| seed | C0 as frozen (intact delivery) | C0 - random | C0 non-zero | C1 = silence (the arm's training delivery, C6-COMM-2) | C1 - random |
+|---|---|---|---|---|---|
+| 0 | 0.941 [-1.48, 3.90] | +0.750 [-1.87, 3.89] | 9.0% | 0.941 (identical) | +0.750 [-1.88, 3.86] |
+| 1 | -0.871 [-2.73, 1.08] | -1.062 [-2.93, 0.75] | 7.4% | -0.699 [-2.48, 1.21] | -0.891 [-2.69, 0.85] |
+
+* Of 128 worlds, 13 have C0 > random, 12 have C0 < random, and 103 are tied.
+* Frozen condition (c), "stage-2 C0 beats random with a 95% world-level CI excluding zero, in both seeds", **FAILS**,
+  under either reading of C0.
+
+**Training curve** (team chem per world episode on training worlds, 250-update bins)
+
+| seed | 250 | 500 | 750 | 1000 | 1250 | 1500 | 1750 | 2000 | 2250 | 2500 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0.73 | 0.56 | 0.54 | 0.80 | 0.84 | 0.72 | 0.86 | 0.47 | 0.97 | 0.82 |
+| 1 | 0.26 | 0.87 | 0.56 | 0.93 | 0.76 | 0.77 | 1.03 | 1.14 | 0.97 | 1.25 |
+
+reward_mean over the last 50 updates: 3.5e-4 (seed 0) and 1.6e-4 (seed 1).
+
+**Lead's points 1-3.**
+1. *Pool identity.*
+   * Code path: `m3_pilot.evaluate_run` calls `pools(family, lev, train=False)[1]`, which for L1i / L1i-r calls
+     `recorded_pool(family, level, "validation", 128)`. That accepts a cached pool only if its seed commitment
+     equals the recorded `seeds_sha256` AND its content sha256 equals the recorded `pool_sha256` in
+     `EL_M3_pools.json`.
+   * Recomputed from the loaded pool: seeds sha256 9be13a8ee2b1…, pool sha256 a18c62bcc4f3…, 128 worlds.
+   * The eval outputs' per-world `fuel_species` list (128 entries) equals the pool's world by world, in both seeds.
+   * Evaluations now also record the pool's seeds and content sha256 (C6-COMM-2 fix).
+2. *Random baseline (G2 7.42% vs this eval 3.5%).*
+   * Same policy law, different generators. G2 (`m3_l1ir_gates.py`) draws with numpy
+     `default_rng([seed, repeat, 11])` on the reference transition (`ref.step`). The pilot evaluation draws with jax
+     `PRNGKey(1000 + repeat)` on jaxb. Both draw uniform actions over n_actions and uniform symbols over 0..S, for
+     every agent, every tick, over the world's first episode.
+   * A 16-repeat check (`scripts/m3_random_rate_check.py`) reproduces the first two repeats exactly (19 and 9
+     events). Over all 16 repeats:
+     * gate path: 6.10% (125 of 2,048), mean -0.10;
+     * eval path: 5.22% (107 of 2,048), mean -0.14.
+   * The residual 0.9 pp is about 1.2 SE. Events cluster in 56-63 of the 128 worlds.
+   * So the 2-repeat gap was mostly chance. Note for G2: at 16 repeats the gate-path rate (6.1%) is only just above
+     the 6.0% threshold, and the eval path (5.2%) is below it. The 7.42% that passed G2 was a high draw.
+3. *C1-C3 differ from C0 in the no-channel arm.*
+   * This is not RNG coupling. The per-tick keys are the same for every condition, so identical observations give
+     identical actions.
+   * It is message content. The evaluation delivered messages under C0 / C2 / C3 to a network trained with receivers
+     always silent. Its message-input weights never get a gradient and keep their random initialisation, so
+     delivered messages perturb its actions.
+   * Direct evidence: this arm's CIC is 1.82e-6 / 1.71e-6 bits, against 2.3e-9 / 1.9e-9 at initialisation, and C0
+     differs from C1 in 1 of 256 world-episodes in seed 1.
+   * Filed as **C6-COMM-2** in DEFECTS.md and fixed: a no-channel run's primary "C0" is now evaluated under silence,
+     with intact delivery kept only as "C0_intact".
+   * The table above reports both readings. The verdict is unchanged.
+
+**Diagnosis.**
+* No intake is learned on L1i-r in 20M agent-steps. The curve is flat at 0.5-1.25 team chem per world episode, and
+  C0 cannot be told apart from random on validation.
+* A confound must be resolved before anything else. The only runs that ever learned intake were F2 L0 with 256
+  training worlds on a single device:
+  * training-world team chem 13.2 at update 1,600 (section 3.2);
+  * 21.4 at 3,050.
+* Every run since has stayed at about 1 team chem per world episode:
+  * curriculum stage 1, which is the SAME world config as L1i-r: 1.0-1.6 through 1,800 updates;
+  * L1i, 50M steps;
+  * G4.
+* All of those changed two things at once:
+  * 1,024 training worlds instead of 256 (harder to memorise; the 256-world runs never generalised to validation
+    either);
+  * the data-parallel trainer, 2 or 4 devices instead of one.
+* The single-update equivalence test (01f9d7476) does not rule out a multi-update difference in practice.
+
+**Proposal (for the lead's decision; nothing launched).**
+* **Step 0, a trainer check (not a learner change).**
+  * Rerun the one configuration that learned (F2 L0, the 256-world training pool, no-channel, seed 1, the same
+    hyperparameters, 1,600 updates), but with the data-parallel trainer at 4 devices x 2 threads.
+  * Cost: one run, about 45-60 min on 8 CPUs.
+  * Interpretation, frozen before launch:
+    * training-world team chem >= 8 in the 1,200-1,600-update bins (single-device reference: 10.6 and 13.2) means
+      the trainer is fine, and the pool size (memorisation) explains the difference;
+    * <= 2 implicates the data-parallel path: stop and debug before any further pilot.
+* **Step 1, the single learner change: an episodic count bonus** (D6-51's reserve; declared).
+  * Definition: for each agent slot, the observation x_t is the agent's own env.observe output, with the message
+    fields removed (grid msg_*, signal_*; vec heard_*, own_utter_*), so the bonus is identical in both arms. Its
+    12-bit SimHash code is h_t = sign(P x_t), where P is a fixed Gaussian projection drawn from the learner seed.
+  * n_t = the number of times h_t has occurred in the agent's current episode (counts reset at episode start).
+    Bonus b_t = beta / sqrt(n_t), with beta = 0.05 (the EL_intake count arm's value).
+  * b_t is added to the learner's PPO reward only. It is never part of Y or of any evaluation. It uses no hidden
+    state and no evaluator score.
+  * It applies to both arms (C0 and C5), identically.
+  * Cost: about 1.5 h to implement in make_pop_train, with tests, plus 2 seeds x 20M agent-steps (about 1-1.5 h wall
+    on 16 CPUs).
+  * Pass condition to freeze: the no-channel arm's C0 (silence delivery, C6-COMM-2) beats random with a 95%
+    world-level CI excluding zero, in both seeds, on the L1i-r 128-world validation pool.
+* **Not more updates:** both 20M-step curves are flat (no upward trend across ten 250-update bins). More budget
+  without a change is unlikely to help.
