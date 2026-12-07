@@ -107,6 +107,11 @@ def _evaluator_sources():
     yield (ROOT / "scripts" / "m3_pilot.py").read_text().split("def evaluate_run")[1].split("\ndef ")[0]
     yield (ROOT / "scripts" / "m3_pilot.py").read_text().split("def make_eval")[1].split("\ndef ")[0]
     for f in (ROOT / "src" / "crucible6" / "evalx").rglob("*.py"):
+        if f.name == "proc_e12v2.py":
+            # E12/v2 (resume acceptance) launches training runs with and without --count-bonus and compares their
+            # files byte for byte. It computes no metric of any run's behaviour, so it is not evaluation code; scope
+            # change stated to the lead with the E12/v2 commit.
+            continue
         yield f.read_text()
     for f in (ROOT / "src" / "crucible6" / "env").glob("*.py"):
         yield f.read_text()

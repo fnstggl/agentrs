@@ -19,7 +19,7 @@ run_seed() {
   taskset -c $c $PY scripts/m3_pilot.py train --family F2_assay_novice --level 0 --arm nochannel --seed $s \
     --updates $TOT --stop-at $U1 --n-train-worlds 1024 --devices 4 --ckpt-every 250 --out $s1 > $s1.stdout 2>&1
   taskset -c $c $PY scripts/m3_pilot.py train --family F2_assay_novice --level L1i --arm nochannel --seed $s \
-    --updates $TOT --resume $s1 --devices 4 --ckpt-every 250 --out $s2 > $s2.stdout 2>&1
+    --updates $TOT --continue-finished $s1 --devices 4 --ckpt-every 250 --out $s2 > $s2.stdout 2>&1
   export XLA_FLAGS="--xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=2"
   taskset -c ${c%-*}-$(( ${c%-*} + 1 )) $PY scripts/m3_pilot.py eval --run $s2 --ckpt final --episodes 2 > $s2.eval.log 2>&1 &
   taskset -c $(( ${c%-*} + 2 ))-$(( ${c%-*} + 3 )) $PY scripts/m3_pilot.py eval --run $s1 --ckpt final --episodes 2 --eval-level L1i > $s1.eval_L1i.log 2>&1 &

@@ -2,7 +2,7 @@
 
 * m3_pilot's registered entry points refuse the diagnostic-only flag --diagnostic-privileged (train and eval).
 * m3_pilot's registered loaders refuse runs labelled diagnostic-only: learner_from_meta, evaluate_run (and hence
-  m3_l3_score), and train --resume (no warm start).
+  m3_l3_score), and train --continue-finished (no warm start; formerly --resume).
 * A clone checkpoint never loads into a registered PopLearner: its header is marked "diagnostic_clone".
 * (i-b)'s privileged inputs, and the (i-b) clone itself, need the explicit flag even inside the diagnostic script.
 * The frozen reading (EL_M3_pilots.md section 13) maps its inputs to the declared categories.
@@ -48,7 +48,7 @@ def test_registered_loaders_refuse_diagnostic_runs(tmp_path, meta):
         MP.evaluate_run(run, "final")
     with pytest.raises(MP.RefusedDiagnostic):                     # no warm start from a clone
         MP.main(["train", "--family", BC.FAMILY, "--level", BC.LEVEL, "--arm", "nochannel", "--updates", "1",
-                 "--out", str(tmp_path / "out"), "--resume", str(run)])
+                 "--out", str(tmp_path / "out"), "--continue-finished", str(run)])
 
 
 def test_the_diagnostic_script_writes_refused_metadata(tmp_path):

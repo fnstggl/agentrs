@@ -6,7 +6,7 @@ DIAGNOSTIC ONLY - NOT TRACK A EVIDENCE.
   * The clones, their data and their weights never initialise, warm-start or distil into any Track A learner, and
     they are never an L-test arm.
   * Every run directory this script writes carries meta {"diagnostic_only": true, "label": LABEL}.
-    m3_pilot.refuse_diagnostic refuses such runs in train --resume, evaluate_run and learner_from_meta, and hence in
+    m3_pilot.refuse_diagnostic refuses such runs in train --continue-finished, evaluate_run and learner_from_meta, and hence in
     m3_l3_score.
   * Every clone checkpoint header carries "diagnostic_clone", so it never loads into a registered PopLearner.
 * (i-b)'s privileged inputs are the Track D expert's design knowledge: the fuel species and the option's unit count.
