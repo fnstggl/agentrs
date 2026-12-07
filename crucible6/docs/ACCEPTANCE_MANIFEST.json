@@ -581,7 +581,7 @@
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "IN_REVIEW (E9/v3 PASS 9/9; E9/v2 FAILED)",
+   "status": "PASSED-SCOPED",
    "criteria": {
     "procedure": "E9/v3 (post-result version after E9/v2 FAILED, D6-41): E9/v2 criteria and thresholds unchanged; closed-loop scientist (position/heading checks, solid-walkway clearing, record verification and re-dictation, strip verification before checkpoints); safe strip sites chosen from designer information only (no source within Chebyshev 2; agent-free forward run keeps walkway below half solid mass); unseen filter over the whole scientist trajectory (matches C4); fresh seeds 8,700,000+",
     "document": "crucible6/evidence/PROCEDURES.md section E9/v3",
@@ -632,6 +632,19 @@
       "note": "change made AFTER observing the E9/v2 result; complete rerun on fresh seeds and independent review required"
      },
      "note": "E9/v3 registered by the lead after the E9/v2 FAIL and its diagnosis on world 7 at the run commit"
+    },
+    {
+     "at": "2026-12-07T02:57:19+00:00",
+     "criteria": {
+      "procedure": "E9/v3 (post-result version after E9/v2 FAILED, D6-41): E9/v2 criteria and thresholds unchanged; closed-loop scientist (position/heading checks, solid-walkway clearing, record verification and re-dictation, strip verification before checkpoints); safe strip sites chosen from designer information only (no source within Chebyshev 2; agent-free forward run keeps walkway below half solid mass); unseen filter over the whole scientist trajectory (matches C4); fresh seeds 8,700,000+",
+      "document": "crucible6/evidence/PROCEDURES.md section E9/v3",
+      "document_commit": "text from c6/n7 018ba6e37 docs/status/N.json M8.E9_v3_proposal",
+      "section_sha256": "8d83868d94af98ce2cd5f64833e484069d0cc52748920fd66f90aa749edc84f1",
+      "document_sha256": "f658ff96fad0b7c591e06dc5ebb0ae41f2700999667bc617681a5297b89eb6fe",
+      "rule": "all E9/v3 criteria hold",
+      "note": "change made AFTER observing the E9/v2 result; complete rerun on fresh seeds and independent review required"
+     },
+     "note": "E9 marked PASSED-SCOPED after independent review; natural-condition validity not established (C6-SCI-2)"
     }
    ],
    "evidence": [
@@ -644,12 +657,16 @@
     {
      "record": "crucible6/evidence/E9.json (E9/v3 registered run, dedicated detached worktree at 302e55e40)",
      "raw": "crucible6/evidence/raw/c6-E9v3-raw-302e55e40.tar.zst sha256 9fe9805c20d19c9f079056c1d7ce3217e76d915aa0fd24629d0542c884c9d08b (run SHA256SUMS sha256 28a8a65709d0903b33d21f9b52509610e470e19c35e8d213910744e5c7abffae)",
-     "verdict": "PASS 9/9 (IN_REVIEW)",
-     "summary": "C0-C8 pass on fresh evaluation seeds: W=16, m_f=13, every unit completed; every deterministic verdict class correct in all 16 worlds; a_true mismatches 3 (= the registered maximum 3: borderline), b_false/i_trivial 0; claims round-trip in-world through WS-F's strip reader; 0 leaks; audit clean (no tester file under the scientist's store); fresh-process re-runs identical; ledger frozen before testing"
+     "verdict": "PASS 9/9; independent review ACCEPT-SCOPED (M4_E9_REVIEW)",
+     "summary": "C0-C8 pass on fresh evaluation seeds: W=16, m_f=13, every unit completed; every deterministic verdict class correct in all 16 worlds; a_true mismatched in 1 world (world 3; the lead first misread the world-id list [3] as a count of 3), b_false/i_trivial 0; claims round-trip in-world through WS-F's strip reader; 0 leaks; audit clean (no tester file under the scientist's store); fresh-process re-runs identical; ledger frozen before testing"
     }
    ],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "review": {
+    "doc": "crucible6/docs/reviews/M4_E9_REVIEW.md (c6/r d8e73c5be)",
+    "verdict": "ACCEPT-SCOPED"
+   },
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "status_note": "E9 PASSED-SCOPED (E9/v3; E9/v2 FAILED). ESTABLISHED: the claim pipeline works end to end (in-world inscription by a scripted scientist, decoding, frozen ledger, evaluator-only tester, determinism, isolation); deterministic verdict classes correct in 16/16 worlds; statistical classes correct ON THE TESTER'S CONSTRUCTED SOURCE within tolerance. NOT ESTABLISHED: that the tester's statistical verdicts track whether a claim is true under natural conditions - >99% of tested cases for a_true/b_false/f_overconfident were constructed (uniform random 3x3 matter/heat), natural cases were 0-7 per claim, and in the reviewer's independent natural sample the verdicts inverted in 2 of 4 worlds (C6-SCI-2); nor that any learner does science. Scope: M4-thermal only, Track D scripted claims, world-law scope, constructed sources count for E9 only (N5). Notes: C4 now holds by construction (the whole-trajectory filter excludes exactly what C4 checks); CD's identifiability-gate change (b8ad55a49) altered the admitted-world population and should have been listed in the E9/v3 deviation record; the Track D designer calibrates with the tester's own case generators."
   },
   {
    "id": "E10",
