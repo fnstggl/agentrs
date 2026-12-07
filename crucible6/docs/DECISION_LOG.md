@@ -1037,3 +1037,34 @@ Evidence run: WS-EL runs it from a dedicated worktree at the registration commit
 then archived as a pre-release with a committed manifest. An independent review follows.
 Registered at 2026-12-07T16:57:47+00:00 (criteria_history).
 Full suite on the merge (0fd18a488), default XLA flags, CPUs 40-47: 1187 passed, 27 skipped, 8 xfailed, 0 failed (991.82s). A first attempt by the lead omitted PYTHONPATH=src and CUDA_VISIBLE_DEVICES="", and 95 modules failed to import "crucible6". The test venv's jax is CPU-only (no CUDA plugin), so no GPU was reachable. Rerun with the standard command.
+
+## D6-66 E12/v2 evidence run: PASS on C1-C6, pending independent review (2026-12-07)
+Run: WS-EL, from the dedicated worktree detached at the registration commit f62485b04 (clean), 16:59:52-17:50:52Z.
+The orchestrator ran on taskset 24-27, on the registered lanes. Wall 3,049 s; CPU 49,877 s.
+Record: evidence/E12v2.json (merged from c6/el5-e12v2-ev 9a800abbc as 4d565e8d0). evidence/E12.json still holds the
+E12/v1 record, unchanged.
+* C1: 12 runs. 31 of 31 planned kills landed (16 external, 15 internal); none missed.
+  * Internal kills by kind: mid_update 3, and 2 each of the other six.
+  * 12/12 runs completed; 0 failed tasks.
+* C2, C3, C4: 12/12 each.
+* C5: detection 6/6, refusal 10/10.
+* C6: 3/3.
+Raw: /workspace/crucible6-runs/acceptance/E12/20261207T165952Z-f62485b04 (1,092 files, 10.1 GB; SHA256SUMS sha256
+e6864733...).
+Archive: pre-release c6-e12v2-evidence-20261207 (target f62485b04), one tar.zst split into 3 parts.
+* Reassembled: sha256 856b1ff4..., 1,184 entries.
+* The lead checked GitHub's server-side sha256 digests of the three parts against the REPRODUCIBILITY row: all match.
+Deviation from the registered text, recorded and NOT re-run:
+* The section says mid_update uses k >= 4. kill_spec clamps k to the chunks remaining after the resume point, and
+  B1's mid_update kill was planned as k = 1 in a process resumed at u = 70 of 80.
+* The timer therefore used its 5 s default and fired 4.1 s into the first chunk call of the resumed process. That call
+  includes compilation, so the kill most likely landed during compilation, not during XLA's update execution.
+* C1 holds without this kill: mid_update 2 >= 2, internal 14 >= 12, landed 30 >= 24. The criteria are unchanged.
+* The reviewer decides whether the deviation affects the verdict.
+* The other two mid_update kills (A0 k = 10, C2 k = 11) died inside chunk k, before its curve rows were written.
+* WS-EL's separate DIAGNOSTIC (development seeds 19,900 / 19,901; not evidence) measured death times directly:
+  3.64 s into a ~10 s chunk (data parallel) and 12.33 s into a ~24 s chunk (single device).
+Other points for the reviewer:
+* B0's ckpt_committed kill landed after the final commit record, so its resume only wrote complete.json.
+* 10 runs set aside abandoned curve rows, and every such row matched the reference.
+Status: E12 stays IN_PROGRESS until an independent review (c6/r11) of this run.
