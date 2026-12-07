@@ -229,3 +229,132 @@ Thresholds would then be fixed from those pilots: delta_Y = half the smaller pil
 below the MDE80 of the registered design, and cic_min = half the observed CIC excess. If (i) holds but (ii)-(iii)
 fail at 50M, the next step is a different family (F4 complementary bodies, where TRANSFER and messages are the only
 routes), not more budget.
+
+## 6. L1i validation pilot (D6-39 plan; 2026-12-06/07)
+
+**Design.**
+* Level: F2 L1i (WS-CD, `crucible6.gen.m3levels`, config sha256 ac4692d0…). It passed the Track D channel
+  admission check: +67.8 team net chem with vs without channel, CI95 [14.5, 120.8].
+* Pools, by recorded content hash (`EL_M3_pools.json`): 1,024 training worlds (sha256 44cb3332…) and 128
+  validation worlds (sha256 6251842c…; the first 64 are CD's).
+* Runs: C0 (channel) and C5 (no channel) x silence prior {0, 4} x seeds {0, 1}. Each run: 6,104 updates =
+  50,003,968 agent-steps, data parallel on 2 XLA host devices x 2 threads (1,963 agent-steps/s measured). Every
+  run reached 6,104 updates and wrote SHA256SUMS.
+* Evaluation: final checkpoints on the 128 validation worlds, 2 policy-sampling repeats.
+  * C1-C3 on the same checkpoints.
+  * CIC with K = 8 counterfactual messages, 400 records per run, for the trained networks and the C5 networks.
+  * MI with the world-level cluster null: `mi_test(groups=world)`, 128 clusters.
+* Read-out: `scripts/m3_l1i_report.py`, output in `/workspace/crucible6-runs/m3-pilots/l1i_report.json`.
+
+**Results (Y = team net chem per world episode; validation)**
+
+| silence prior | arm | seed 0 | seed 1 | mean | C1 / C2 / C3 (same checkpoints) | init | random |
+|---|---|---|---|---|---|---|---|
+| 0 | channel (C0) | -0.06 | -0.05 | -0.06 | identical to C0 in every world | -0.12 | 0.49 |
+| 0 | no-channel (C5) | 0.00 | 0.42 | 0.21 | | -0.12 | 0.49 |
+| 4 | channel (C0) | -0.21 | 0.21 | 0.00 | identical to C0 in every world | -0.38 | 0.49 |
+| 4 | no-channel (C5) | 0.14 | -0.34 | -0.10 | | -0.38 | 0.49 |
+
+* C0 - C5:
+  * prior 0: -0.27, CI95 [-1.32, +0.83];
+  * prior 4: +0.10, CI95 [-1.07, +1.00].
+* Per seed: C0 - C5 = -0.06 / -0.48 (prior 0) and -0.35 / +0.55 (prior 4).
+* C0 - C1 = 0.00 exactly in every seed: the channel-trained policies take the same actions whether messages arrive
+  or not.
+* CIC (bits):
+
+| | channel-trained | no-channel-trained |
+|---|---|---|
+| prior 0 | 2.3e-6, 2.5e-6 | 2.9e-6, 1.4e-4 |
+| prior 4 | 1.2e-6, 3.1e-6 | 7.4e-7, 2.3e-7 |
+
+  * Excess over C5: -7e-5 (prior 0) and +1.7e-6 (prior 4).
+  * Action flip rate under counterfactual messages: 0.2-0.5%.
+* MI(slot-0 message; fuel species), world-level null: I / H(Z) <= 0.003, p 0.12-0.30 in every run (no
+  referential content).
+* Silence fraction at the end: 0.12-0.23 with or without the prior. H(M) is about 2.9-3.0 of 3.17 bits.
+* Survival: 100-105 ticks.
+* Training-world curves (context only): team chem stays between -0.1 and 0.3 for the full 50M steps in all 8 runs.
+* MDE80 for 5 seeds x 128 worlds, from these variance components: C0 - C5 0.8-1.0 team chem. C0 - C1 has zero
+  variance here because nothing depends on messages.
+
+**D6-39 readiness criteria**
+
+| criterion | prior 0 | prior 4 |
+|---|---|---|
+| (i) no-channel Y >= 25 in every seed | FAIL (0.00, 0.42) | FAIL (0.14, -0.34) |
+| (ii) C0 - C1 CI lower bound > 0 and C0 - C5 > 0 in every seed | FAIL (C0 - C1 = 0) | FAIL |
+| (iii) CIC excess over C5 >= 1e-3 bits | FAIL (-7e-5) | FAIL (+1.7e-6) |
+
+**Diagnosis ((i) fails).**
+* Nothing was learned at L1i. Neither the channel nor the no-channel learners acquired any intake in 50M agent-steps,
+  on training or validation worlds; trained Y is at or below the random policy's 0.49.
+* The bottleneck is acquiring the basic intake skill under sparse reward, before any question of communication:
+  * L1i keeps the F2 family density (deposit_fraction 0.10, 8 species, 8 reactions).
+  * The single-species fuel is out of the novice's sensor radius at t = 0 and only near the assay body.
+  * A random policy credits 0.49 per world episode.
+  * The same learner at L0 (0.35 density, fuel near both bodies) learned intake within 10-20M steps on training
+    worlds.
+* With no task competence there is nothing a message can improve, so (ii) and (iii) are untestable here, not
+  refuted.
+* The silence prior does not change this.
+
+**Proposal (for the lead).** Per D6-39, this is a diagnosis case, not an F4 switch, because (i) failed:
+1. **A declared two-stage curriculum**, a Track A declaration in the style of the L1 ladder.
+   * Stage 1: F2 L0 (dense), where intake is learnable, about 25M agent-steps.
+   * Stage 2: L1i, about 50M, for both arms with identical stage-1 budgets.
+   * Communication is still tested only on L1i, where it carries information.
+2. **A cheap pre-check before the full arms.** Train stage 1 only (2 seeds x 2 arms, no-channel and channel, 25M on
+   1,024 L0 training worlds, about 3.5 h). Then evaluate on the L1i validation pool.
+   * If the no-channel arm transfers to Y >= 25 there, criterion (i) is met by the curriculum, and stage 2 adds the
+     channel question.
+   * If not, the intake skill itself does not transfer to sparse worlds, and the next lever is exploration (the
+     declared episodic count bonus, which learned faster early at L0) or a denser L1i variant (WS-CD: dense non-fuel
+     deposits, fuel near the assay body only).
+3. No L3 registration until (i)-(iii) hold on validation.
+
+## 7. Curriculum feasibility pilot (L0 -> L1i), 2026-12-07: FAIL
+
+**Design** (approved before the run).
+* Arm and seeds: no-channel arm only, seeds 0 and 1, 4 XLA host devices x 2 threads per seed (CPUs 24-31, 32-39).
+* Stage 1: F2 L0, recorded 1,024-world training pool (sha256 fc3c0390…), 1,800 updates = 14.7M agent-steps.
+* Stage 2: L1i, recorded pool 44cb3332…, the same learner continued (params, optimiser, one LR schedule annealed
+  over 2,500 updates), 700 updates = 5.7M.
+* Evaluations: stage 1 on L0 validation (64 worlds, sha256 92f59523…) and on L1i validation (128 worlds);
+  stage 2 on L1i validation. Each uses 2 policy-sampling repeats.
+* Pass condition: L1i validation Y clearly above random (0.49) in both seeds.
+
+**Results.** Mean team net chem per world, with a 95% world-level bootstrap CI; C0 is the trained policy (C1-C3
+are identical with no channel).
+
+| checkpoint | evaluated on | seed 0 | seed 1 | random |
+|---|---|---|---|---|
+| stage 1 (14.7M) | L0 validation | 0.49 [-1.37, 2.60] | 1.30 [-0.72, 3.28] | 0.59 [-1.48, 2.66] |
+| stage 1 (14.7M) | L1i validation | -0.45 [-1.19, 0.18] | -0.44 [-1.45, 0.33] | 0.49 [0.03, 1.18] |
+| stage 2 (+5.7M) | L1i validation | 0.03 [-0.88, 1.06] | 0.11 [-0.49, 0.70] | 0.49 [0.03, 1.17] |
+
+* Stage-2 training curves are flat (seed 0) or falling (seed 1).
+* Verdict: **FAIL**. No checkpoint is distinguishable from random, on L0 or on L1i.
+
+**The measurement finding (lead, verified here).** team_chem is 0 in about 98% of L1i world-episodes.
+
+| evaluation | non-zero world-episodes | their values |
+|---|---|---|
+| random on L1i | 4 of 256 | +8, +22, +28, +68 |
+| stage 2, seed 0, on L1i | 4 of 256 | -66, -35, +9, +99 |
+| stage 2, seed 1, on L1i | 3 of 256 | -53, +34, +48 |
+| L0 (any policy) | 10-15 of 128 | magnitudes up to 80, both signs |
+
+* Every mean above therefore rests on 3-5 rare events of magnitude 8-99, of either sign.
+* At this evaluation size the metric cannot separate ANY policy from random, even on L0. Earlier read-outs that
+  looked like "no learning" (sections 3, 6) carry the same caveat: they show the absence of a large effect, not the
+  absence of learning.
+* L3 cannot be supported by this outcome at this evaluation size. The next level must come with a positive control
+  that the metric can separate from random, and with a power calculation, before any training.
+
+**Artifacts.**
+* Small, committed: `crucible6/evidence/raw/M3-curriculum-feas-20261207/` (eval_final*.json, curve.jsonl,
+  meta.json, per-run SHA256SUMS, logs; MANIFEST.sha256).
+* Full, with checkpoints: GitHub pre-release `c6-m3-curriculum-evidence-20261207`, asset
+  `c6-m3-curriculum-feas-raw-20261207.tar.zst` (149.6 MB, sha256
+  263fcbe0618546da837d6a8486ef53375a0bec740444f221c4bf56e76dab103b; download verified).
