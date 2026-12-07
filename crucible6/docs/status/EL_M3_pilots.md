@@ -569,3 +569,35 @@ No defect was found.
 * Privileged oracle: extrinsic reward 73.2.
 * Under random play the bonus is about 1,700x the extrinsic reward, which is the exploration signal it is meant to
   be. Next to competent intake it is about 3%.
+
+## 11. Step 1 (D6-53/54): L1i-r no-channel pilot WITH the declared count bonus (plan committed BEFORE the run)
+
+**Learner.**
+* The count bonus is exactly as committed in b2b8fab71 (code) and f62818a13 (tests), `learn/count_bonus.py`:
+  * the hash input is the agent's own env.observe output minus the grid msg_*, signal_* and vec heard_*,
+    own_utter_* fields;
+  * the code is a 12-bit SimHash with a fixed Gaussian P drawn from the learner seed;
+  * counts are kept per agent and reset at each episode start;
+  * b = **0.05** / sqrt(n), added to the PPO reward only.
+* The coefficient is frozen and was not tuned on any data.
+* Everything else is unchanged: `m3_pilot.HP`, sym_ent 0.005, no silence prior.
+
+**Run.**
+* World: F2 L1i-r, the recorded 1,024-world training pool (sha256 a7038c0e…, disjoint from validation: acb5cf8ee).
+* Arm: no-channel (receivers always silent), seeds 0 and 1, 2,500 updates (20.48M agent-steps) each.
+* Devices: 4 XLA devices x 2 threads, seed 0 on CPUs 24-31 and seed 1 on 32-39.
+* Launcher: `scripts/m3_l1ir_cb.sh` (`m3_pilot.py train ... --count-bonus`; run metadata records the bonus
+  declaration). Outputs: `/workspace/crucible6-runs/m3-pilots/l1ir_cb/`.
+
+**Evaluation.** The final checkpoints are evaluated on the L1i-r 128-world validation pool (sha256 a18c62bc…) with
+2 repeats. C0 = silence, the arm's training delivery (C6-COMM-2); the bonus plays no part in evaluation.
+
+**Frozen pass condition:** the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero,
+in both seeds, on the L1i-r 128-world validation pool.
+
+**Reported for information only.**
+* The training-world curve: team chem per world episode, plus reward_mean (the declared signal) and bonus_mean,
+  separately.
+* C0_intact (a diagnostic), the non-zero fractions, and the oracle reference 2,519.
+* The training-world statistic, pooled team chem per world episode over updates 2,101-2,500, compared with G4 on the
+  same updates: G4 gave **0.815** (seed 0) and **1.155** (seed 1).

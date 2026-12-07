@@ -116,11 +116,12 @@ def pools(family, level, val=True, workers=8, train=True, n_train=None):
     return tr, va
 
 
-def learner(cfg, arm, seed, n_updates, silence_bias=0.0):
+def learner(cfg, arm, seed, n_updates, silence_bias=0.0, count_bonus=False):
     from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
     hp = PPOHParams(**HP, anneal_updates=int(n_updates))
     spec = PopulationSpec("shared" if arm == "shared" else "independent")
-    return PopLearner(cfg, spec, int(seed), hp=hp, sym_ent_coef=SYM_ENT, sym_silence_bias=float(silence_bias))
+    return PopLearner(cfg, spec, int(seed), hp=hp, sym_ent_coef=SYM_ENT, sym_silence_bias=float(silence_bias),
+                      count_bonus=bool(count_bonus))
 
 
 # ------------------------------------------------------------------ training
@@ -146,14 +147,15 @@ def cmd_train(a):
     E = VecEnv(cfg, "jax", n_worlds=N_WORLDS // D, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
                deliver="ablated" if a.arm == "nochannel" else "intact")
     fe = E.functional()
-    PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias)
+    PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias, a.count_bonus)
     ls0 = PL.init()
     (out / "init.msgpack").write_bytes(PL.save(ls0))
     start = 0
     if a.resume:                                 # diagnostic continuation: params + optimiser state of a finished run
         src = Path(a.resume)
         sm = json.loads((src / "meta.json").read_text())
-        old = learner(cfg, sm["arm"], sm["seed"], sm["planned_updates"], sm.get("silence_bias", 0.0))
+        old = learner(cfg, sm["arm"], sm["seed"], sm["planned_updates"], sm.get("silence_bias", 0.0),
+                      sm.get("count_bonus", False))
         ls_r = old.load((src / "final.msgpack").read_bytes())
         start = int(sm["updates_run"])
         (out / "init.msgpack").write_bytes(PL.save(old.load((src / "init.msgpack").read_bytes())))  # true init
@@ -166,7 +168,9 @@ def cmd_train(a):
             "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
             "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
             "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start,
-            "devices": int(a.devices), "worlds_per_device": N_WORLDS // int(a.devices)}
+            "devices": int(a.devices), "worlds_per_device": N_WORLDS // int(a.devices),
+            "count_bonus": bool(a.count_bonus),
+            "count_bonus_declaration": PL.counter.declaration() if PL.counter is not None else None}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
     init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"], n_devices=D)
     state_of = (lambda c: c["ls"]) if D == 1 else (lambda c: unreplicate(c))  # noqa: E731
@@ -188,8 +192,9 @@ def cmd_train(a):
         done += k
         st = {kk: float(np.sum(np.asarray(v))) for kk, v in m.items() if kk.startswith("stats/")}
         team = st.get("stats/ep_chem_net_sum", 0.0) / max(st.get("stats/n_world_ep", 0.0), 1.0)
+        bon = f" bonus {float(np.mean(m['bonus_mean'])):.4f}" if "bonus_mean" in m else ""
         say(f"update {done}/{a.updates} agent-steps {done * meta['agent_steps_per_update']:,} "
-            f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
+            f"reward {float(np.mean(m['reward_mean'])):.4f}{bon} team-chem/world-ep {team:.2f} "
             f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
         if done % a.ckpt_every == 0 or done == stop:
             (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(state_of(carry)))
@@ -326,7 +331,8 @@ def evaluate_run(run: Path, ckpt: str, pool=None, episodes: int = 2, K: int = 8,
     lev = meta["level"] if level is None else MF.norm_level(level)        # e.g. a curriculum stage evaluated on L1i
     cfg = MF.pilot_cfg(meta["family"], lev)
     va = pool if pool is not None else pools(meta["family"], lev, train=False)[1]
-    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
+    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0),
+                 meta.get("count_bonus", False))
     ck = run / (f"{ckpt}.msgpack" if not ckpt.endswith(".msgpack") else ckpt)
     res_level = lev
     ls_tr = PL.load(ck.read_bytes())
@@ -548,6 +554,7 @@ def main():
     t.add_argument("--deadline", type=float, default=0.0)
     t.add_argument("--out", required=True)
     t.add_argument("--silence-bias", type=float, default=0.0)
+    t.add_argument("--count-bonus", action="store_true", help="declared episodic count bonus (learn.count_bonus)")
     t.add_argument("--devices", type=int, default=1, help="XLA host devices (data parallel; set XLA_FLAGS="
                                                           "--xla_force_host_platform_device_count)")
     t.add_argument("--resume", default="")
