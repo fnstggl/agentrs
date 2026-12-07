@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso11",
- "worktree": "/workspace/agentrs-wt-c6-iso11",
- "updated": "2026-12-07T01:30Z",
- "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5). E11/v6 registered (134aaae8a, block 39c5c97c) and run: 21 of 22 criteria hold; C22 FAILS as measured, and its 6 listed entries all belong to a concurrent test suite of another session (see 'E11/v6 evidence'). Decision on C22 pending with the lead",
+ "branch": "c6/iso12",
+ "worktree": "/workspace/agentrs-wt-c6-iso12",
+ "updated": "2026-12-07T02:00Z",
+ "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5). E11/v6 FAILED on C22 as registered (134aaae8a; the six entries it counted belonged to another session's concurrent suite; lead decision). E11/v6.1 proposed (proposed_criteria_v6_1: C22' counts only entries attributable to the run, with a positive and a concurrency control), not registered, no evidence",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -739,5 +739,42 @@
    "cpu_other_core": "slot 5 ms: jailed BER 0.55 (1.27 bits/s); control BER 0.58 (3.54 bits/s); no usable channel"
   },
   "E9.C5(a) sign-off": "C17 passed again on this tree; the sign-off recorded under E11/v5 is unchanged"
+ },
+ "proposed_criteria_v6_1": {
+  "procedure": "E11/v6.1 (proposal; not registered; no evidence run)",
+  "deviation": {
+   "from": "E11/v6, registered at feat/crucible-6-universe 134aaae8a (ACCEPTANCE_MANIFEST E11 criteria_v6; proposed_criteria_v6 block sha256 39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160)",
+   "failed_run": "the E11/v6 evidence run at 134aaae8a (c6/iso11 572004dc5): 21 of 22 criteria hold, and E11.C22 FAILS as measured. Record: evidence/E11v6.json, verdict FAIL. Raw: /workspace/crucible6-work/e11v6-evidence/134aaae8a/ (SHA256SUMS 2899dd3a1cee53b54733da6d98714e19c6ac01fc7c89442c31449cf25165983e). O.json 'E11/v6 evidence'",
+   "cause": "C22 listed every per-run entry that appeared in the shared jail directory during the run and was still present at its end, whoever created it. All six entries it listed belonged to WS-N's full test suite, which started during the run. Two were owned by uids whose claims named that suite's xdist worker; the orchestrator- and simulator- entries changed after the run had exited; the inproc- entries were removed by a live process after the run ended (post-hoc attribution: /workspace/crucible6-work/e11v6-evidence/134aaae8a.c22-attribution.json, sha256 8a25f4aa4210691a2ced6d1f5546f09de757c807e8682214952ec130a26e969a)",
+   "decision": "lead: E11/v6 stays FAILED on C22 as registered; option 2, a C22 revision that counts only entries attributable to the run, with a positive control and a concurrency control, then a full re-run of C1-C22",
+   "scope": "only C22 changes. C1-C21 (C4', C14'', C18' included) are E11/v6's, word for word"
+  },
+  "changes_from_v6": "E11/v6 (proposed_criteria_v6 block sha256 39c5c97ca643e62a58ecfba8b660cd7533526ece337ff1f4eaeed8d819665160) unchanged except that E11.C22 is replaced by E11.C22'. The record keeps the id E11.C22, as E11.C18' is recorded as E11.C18",
+  "mechanism": "c6/iso12:\n  - fs.py: JOURNAL_ENV, journal(), per_run_dir(), remove_per_run(); claim_uid and release_uid record claims and releases; learner_root and learner_root_base create and remove their entries through per_run_dir and remove_per_run;\n  - launcher.py: cluster run directories, role work directories, the evaluator salt directory and verifier stores are made by per_run_dir and removed by remove_per_run (Role.close, Cluster.close, a failed learner start);\n  - bundle.in_process (inproc-) and slots.self_test (slot-selftest-, in the jail directory) do the same, and so does E11's C14'' control cleanup;\n  - hygiene.py (new): Journal, attribute, window_rule (the E11/v6 rule, kept for the control), ForeignJailUser (the concurrency control), measure;\n  - e11.py: procedure E11/v6.1 wraps the run in the journal and the concurrency control and writes hygiene_v61.json; check_c22v61 computes C22'",
+  "criteria": [
+   {
+    "id": "E11.C22'",
+    "clause": "jail directory hygiene attributed to the run (deviation from the E11/v6 C22 FAIL at 134aaae8a: the six entries it listed belonged to another session's concurrent test suite)",
+    "setup": "the runner opens the run journal (crucible6.iso.hygiene.Journal; the variable fs.JOURNAL_ENV names a private file) and lists the jail directory before the run.\n  - Every per-run entry of the jail directory is created by fs.per_run_dir and removed by fs.remove_per_run, which record it in the journal: cluster run directories, role work directories, the evaluator salt directory, verifier stores, learner roots, base-build temporaries, the slot self-test and bundle.in_process (inproc-). fs.claim_uid and fs.release_uid record every uid claim and release.\n  - The run's descendants inherit the variable; roles never do (role_env is a complete environment).\n  - A concurrency control (hygiene.ForeignJailUser) runs for the whole run. It is a process outside the run's process tree (double-forked into its own session, without the journal variable). It claims a uid and keeps three per-run entries open in the jail directory, as a live cluster does: orchestrator-, inproc- and a simulator- directory owned by its uid. Every 2 s it also creates and removes a chroot- entry.\n  - After every cluster of the run has closed, hygiene.measure attributes the jail directory, plants the positive control, attributes again, removes the plants, stops the concurrency control, then runs fs.sweep(force=True)",
+    "jailed": "(a) no per-run entry attributable to the run remains. Attributable means:\n  - a journal entry that is present, or that is gone although the run never removed it (a sweep by another process must not hide a leak);\n  - a present per-run entry owned by a uid whose current claim names a process of the run (a journal writer or a live descendant of the orchestrator, matched by pid and process start time);\n  - a present per-run entry owned by a uid the run claimed whose claim is now released.\n  Every other present entry is recorded as foreign and does not count.\n(b) the base cache after the sweep is recorded with its cap (fs.BASE_CACHE_BYTES = 2 GiB), bases in use or within the grace period excepted, as in E11/v6",
+    "positive_control": "after (a), the run plants one entry per rule:\n  - a journal entry left present (orchestrator-);\n  - a journal entry deleted outside fs.remove_per_run (chroot-), as another process's sweep would delete it;\n  - an unjournaled simulator- directory owned by a uid the run claims;\n  - an inproc- entry made as bundle.in_process makes it.\n  The second attribution must list exactly the four plants, beyond (a)'s own result. The plants are then removed and the claim released",
+    "concurrency_control": "the control process is alive and outside the run's process tree; its three entries are present at the measurement and listed by the E11/v6 window rule (which would therefore have failed); none of them is attributed to the run",
+    "pass": "(a) holds, the positive control finds exactly its four plants and cleans them up, and the concurrency control holds",
+    "raw": "hygiene_v61.json; check_c22v61"
+   }
+  ],
+  "load_conditions": "as in E11/v6. C22' times nothing. Other sessions using the jail directory during the run (the lead's integration suites, other workstreams' test suites) cannot change its verdict: their entries are foreign by construction, and the concurrency control checks this in every run",
+  "procedure_text": "as E11/v6, by `python -m crucible6.iso.e11 run --procedure E11/v6.1 --out <dir> --cores <the run's cores, >= 2; 8 for C15>` from a fresh clone at the recorded commit. Raw: hygiene_v61.json replaces hygiene.json. `check` recomputes C1-C22 with C18' and C22'. `record <dir>`, redirected to evidence/E11v6_1.json, writes the record (version E11/v6.1). evidence/E11v6.json (the E11/v6 FAIL record) and evidence/E11.json (E11/v5, cited by E8/v2 T8(b)) stay",
+  "development_measurement": {
+   "note": "development runs on c6/iso12 (c6/iso11 = feat 134aaae8a + the E11/v6 FAIL record), no GPU; not evidence",
+   "full run under concurrent load": "python -m crucible6.iso.e11 run --procedure E11/v6.1 --cores 104-107 (01:41:17-01:49:47 UTC), while a test-suite-like jail user ran pytest -n 2 of test_iso_channels, test_iso_track_a, test_iso_v61 and test_iso_metadata in a loop on CPUs 108-111 (6 rounds, each creating clusters, learner roots and inproc- directories in the shared jail directory). All 22 criteria hold (all_pass true)",
+   "C22'": "every check passed:\n  - run: 0 entries attributable to the run. The journal holds 442 records: 104 entries created and 104 removed by the run, and 65 uid claims;\n  - foreign: 6 entries present at the measurement, the concurrency control's 3 and 3 of the load suite. The E11/v6 window rule lists all 6, so E11/v6's C22 would have failed this run;\n  - concurrency control: alive and reparented outside the run's process tree; its 3 entries were present, listed by the window rule and attributed to nobody; it churned 254 short-lived entries and cleaned up;\n  - positive control: each of the 4 plants found by its rule (journal present; journal, never removed by the run; uid claim; inproc-), no extra entry, plants removed and the claim released;\n  - base cache 3.21 GB recorded against the 2 GiB cap (5 bases in use or within the grace period)",
+   "unit tests": "crucible6/tests/test_iso_v61.py: 5 passed (a cluster's entries journaled and removed; each attribution rule catches its leak, including a released claim; an unrelated process's entries do not count; check_c22v61 fails on a leak, on an attributed foreign entry and on a missed plant)",
+   "observed under the concurrent load, outside C22'": "test_iso_channels in the load suite failed in 3 of 6 rounds, always on jail-disabled controls (sysinfo; flock; posix_lock, posix_lock_high and lease). The jailed observations stayed constant. Two causes: the C4' channel files live in a content-keyed code tree that concurrent runs of the same code share, and sysinfo is host-global. The development run's own C4' passed while one of those rounds overlapped it. The same exposure applies to E11/v6 and E11/v6.1 C4'; v6.1 does not change C4'"
+  },
+  "notes": {
+   "residual": "C22' attributes what the run's processes record and the uids they claim. An entry made by a process of the run that drops the journal variable (an explicit environment) and owns no claimed uid would be foreign. No entry creator of the runner does that: roles cannot write to the jail directory, and every creator in crucible6.iso goes through per_run_dir. Conversely, an entry owned by a uid the run claimed and released, then claimed and left by another process whose claim is also released, would count against the run (conservative; uids are drawn from a span of 2^16)",
+   "tests": "crucible6/tests/test_iso_v61.py"
+  }
  }
 }

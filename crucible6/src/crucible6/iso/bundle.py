@@ -224,9 +224,8 @@ print("C6RESULT " + json.dumps(out))
 def in_process(exp: dict, cores, timeout: float = 3600.0) -> dict:
     """The driver in one unjailed process with an in-process VecEnv (same env vars, affinity, XLA flags)."""
     from .launcher import Cluster, address_space, role_env
-    import tempfile
     cores = Cluster._own_cores(cores)          # never pinned outside the caller's own CPUs (C6-ISO-6)
-    work = tempfile.mkdtemp(prefix="inproc-", dir=fs.base())
+    work = fs.per_run_dir("inproc-")
     spec = dict(exp, paths=[track_a_bundle(), fs.src_root(), fs.site_packages()])
 
     def pre():
@@ -239,8 +238,7 @@ def in_process(exp: dict, cores, timeout: float = 3600.0) -> dict:
                            capture_output=True, text=True, timeout=timeout, env=role_env(work), cwd=work,
                            preexec_fn=pre)
     finally:
-        import shutil
-        shutil.rmtree(work, ignore_errors=True)
+        fs.remove_per_run(work)
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith("C6RESULT ")]
     if r.returncode != 0 or not lines:
         raise RuntimeError(f"in-process run failed: {r.stderr[-3000:]}")
