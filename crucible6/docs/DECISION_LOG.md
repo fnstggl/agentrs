@@ -991,3 +991,49 @@ Estimated cost: about 20 CPU-h for evidence. Approved with these lead additions:
 6. WS-EL writes proc_e12v2.py, the accept wiring and the draft PROCEDURES.md section on c6/el5; the lead writes the
    ACCEPTANCE_MANIFEST registration;
 7. pilot data uses a separate base seed and is development data only.
+
+## D6-65 E12/v2 merged and registered before any evidence run (2026-12-07)
+Merged c6/el5 3ee01ad0b into feat as 0fd18a488. It contains:
+* R2 crash resume for m3_pilot train (scripts/m3_resume.py, scripts/m3_killhook.py);
+* the E12/v2 orchestrator (evalx/proc_e12v2.py) and its accept wiring;
+* the frozen PROCEDURES.md section E12/v2;
+* the determinism probe;
+* tests (test_m3_resume.py, test_evalx_e12v2.py).
+Secret-name and sealed-salt scans of the merge diff: 0 hits.
+Lead review of the diff:
+* the trainer's update math is unchanged (same init key, same chunk loop, same curve rows);
+* every refusal path raises before any write to the run directory;
+* compared files are whole files, and timestamps live only in train.log and timing.jsonl;
+* the controls test what the section says.
+Accepted, and recorded here:
+1. Test scope change: test_no_evaluation_code_refers_to_the_bonus skips evalx/proc_e12v2.py. That file launches runs
+   with and without --count-bonus and compares bytes only. It computes no behaviour metric, so it is not evaluation
+   code in the sense of the test.
+2. Behaviour change in train --deadline: a deadline-stopped run is now INCOMPLETE (no final.msgpack or complete.json)
+   and is continued by re-invoking the identical command. Before, it wrote final.msgpack with updates_run < planned.
+   No registered experiment uses --deadline.
+3. On L1i levels, --n-train-worlds n below the recorded size now means the first n worlds of the recorded pool.
+   Before, it was an error. Control (g) relies on this.
+4. meta.json no longer carries "tree", "started" or "wall_s", and "resumed_from" is renamed "continued_from". Only
+   historical raw files hold the old fields; no code reads them.
+5. Known limit for the reviewer: a "landed" kill means SIGKILL before complete.json. For mid_update, the timer is
+   armed at the planned chunk but can fire after that chunk ends, so the stage label is planned, not verified. The
+   reviewer should check per-attempt timing.jsonl against the planned stage.
+6. The orchestrator (taskset 24-27) overlaps lane 24-31. It only polls files and sleeps, so this is accepted.
+7. The quick pilot ran on a dirty tree. Pilot data is development data only (seeds 19,000+ and 19,500+).
+Registration (ACCEPTANCE_MANIFEST.json, E12):
+* criteria = E12/v2:
+  * PROCEDURES.md sha256 f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60;
+  * git blob 495058d8;
+  * section sha256 b544fce76a6bb0ebe5404455d05980e97a64d0453f1d84c58c7332f2010ea587, computed from the heading line
+    to the last content line, as for E7/v3.
+* E12/v1's criteria are kept under criteria_by_version. Its evidence is unchanged.
+* Rule: E12 becomes PASSED (scoped) only with E12/v1 PASS (held), E12/v2 PASS on all of C1-C6 at full scale from a
+  clean checkout of the registration commit, and an independent review ACCEPT.
+* If E12/v2 fails, E12 stays IN_PROGRESS. Any change after results is a new version with fresh seeds.
+* accept's LATEST for E12 stays E12/v1, and the run names --version E12/v2 explicitly, so registration changes no code.
+Evidence run: WS-EL runs it from a dedicated worktree at the registration commit, on the section's lanes (24-39, 48-55,
+80-95; orchestrator 24-27), never 40-47 or 96-111. Raw outputs go to /workspace/crucible6-runs/acceptance/E12/ and are
+then archived as a pre-release with a committed manifest. An independent review follows.
+Registered at 2026-12-07T16:57:47+00:00 (criteria_history).
+Full suite on the merge (0fd18a488), default XLA flags, CPUs 40-47: 1187 passed, 27 skipped, 8 xfailed, 0 failed (991.82s). A first attempt by the lead omitted PYTHONPATH=src and CUDA_VISIBLE_DEVICES="", and 95 modules failed to import "crucible6". The test venv's jax is CPU-only (no CUDA plugin), so no GPU was reachable. Rerun with the standard command.

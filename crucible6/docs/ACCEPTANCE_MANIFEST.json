@@ -1080,11 +1080,15 @@
    "planned_milestone": "M1",
    "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E12/v1",
-    "document": "crucible6/evidence/PROCEDURES.md",
-    "document_commit": "c6/n b30608a42",
-    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
-    "rule": "all criteria E12.C* in that section must hold"
+    "procedure": "E12/v2 (M3 PPO training runs, R2 crash resume of m3_pilot train: 12 units A/B/C on the recorded L1i-r pool, 31 planned SIGKILLs (16 external, 15 internal over 7 write-protocol stages), byte equality of whole compared files with an uninterrupted reference, detection controls (a)-(c) and refusal controls (d)-(h), second reference C6; learner seeds 12,000+i)",
+    "document": "crucible6/evidence/PROCEDURES.md section E12/v2",
+    "document_commit": "c6/el5 3ee01ad0b (merged into feat as 0fd18a488; file identical)",
+    "document_sha256": "f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60",
+    "document_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b",
+    "section_sha256": "b544fce76a6bb0ebe5404455d05980e97a64d0453f1d84c58c7332f2010ea587",
+    "rule": "all criteria E12.C1-C6 in that section hold, at full scale, from a clean checkout of the registration commit; E12 becomes PASSED (scoped) only with E12/v1 PASS (held) AND E12/v2 PASS AND an independent review ACCEPT",
+    "run": "cd crucible6 && CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 python -m crucible6.evalx.accept E12 --version E12/v2",
+    "note": "registered after two development pilots (seeds 19,000+ and 19,500+, never evidence) and before any evidence-seed run; a change after results needs a DECISION_LOG entry, a new version and fresh seeds"
    },
    "criteria_history": [
     {
@@ -1108,6 +1112,21 @@
       "rule": "all criteria E12.C* in that section must hold"
      },
      "note": "status set to IN_PROGRESS by the lead after independent review"
+    },
+    {
+     "at": "2026-12-07T16:57:47+00:00",
+     "criteria": {
+      "procedure": "E12/v2 (M3 PPO training runs, R2 crash resume of m3_pilot train: 12 units A/B/C on the recorded L1i-r pool, 31 planned SIGKILLs (16 external, 15 internal over 7 write-protocol stages), byte equality of whole compared files with an uninterrupted reference, detection controls (a)-(c) and refusal controls (d)-(h), second reference C6; learner seeds 12,000+i)",
+      "document": "crucible6/evidence/PROCEDURES.md section E12/v2",
+      "document_commit": "c6/el5 3ee01ad0b (merged into feat as 0fd18a488; file identical)",
+      "document_sha256": "f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60",
+      "document_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b",
+      "section_sha256": "b544fce76a6bb0ebe5404455d05980e97a64d0453f1d84c58c7332f2010ea587",
+      "rule": "all criteria E12.C1-C6 in that section hold, at full scale, from a clean checkout of the registration commit; E12 becomes PASSED (scoped) only with E12/v1 PASS (held) AND E12/v2 PASS AND an independent review ACCEPT",
+      "run": "cd crucible6 && CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 python -m crucible6.evalx.accept E12 --version E12/v2",
+      "note": "registered after two development pilots (seeds 19,000+ and 19,500+, never evidence) and before any evidence-seed run; a change after results needs a DECISION_LOG entry, a new version and fresh seeds"
+     },
+     "note": "E12/v2 registered by the lead before any evidence run (D6-65); E12/v1 criteria and evidence unchanged (criteria_by_version)"
     }
    ],
    "evidence": [
@@ -1119,7 +1138,27 @@
    ],
    "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "partial evidence: kernel-recorded world runs resume byte-identically after 27 landed kills (PASSED its v1 procedure); not covered: a negative control showing a broken resume is detected, learner-training resume (R-K-4), power loss; 21/27 kills resumed worlds with no agent alive"
+   "scope_note": "partial evidence: kernel-recorded world runs resume byte-identically after 27 landed kills (PASSED its v1 procedure); not covered: a negative control showing a broken resume is detected, learner-training resume (R-K-4), power loss; 21/27 kills resumed worlds with no agent alive",
+   "criteria_by_version": {
+    "E12/v1": {
+     "procedure": "E12/v1",
+     "document": "crucible6/evidence/PROCEDURES.md",
+     "document_commit": "c6/n b30608a42",
+     "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+     "rule": "all criteria E12.C* in that section must hold"
+    },
+    "E12/v2": {
+     "procedure": "E12/v2 (M3 PPO training runs, R2 crash resume of m3_pilot train: 12 units A/B/C on the recorded L1i-r pool, 31 planned SIGKILLs (16 external, 15 internal over 7 write-protocol stages), byte equality of whole compared files with an uninterrupted reference, detection controls (a)-(c) and refusal controls (d)-(h), second reference C6; learner seeds 12,000+i)",
+     "document": "crucible6/evidence/PROCEDURES.md section E12/v2",
+     "document_commit": "c6/el5 3ee01ad0b (merged into feat as 0fd18a488; file identical)",
+     "document_sha256": "f5d6db63832e9102c3e4008b8e707a7ddd70b80b55cb2f4ecc95c20c293bde60",
+     "document_git_blob": "495058d82d2944da56f874d7cd4bf9ce516c709b",
+     "section_sha256": "b544fce76a6bb0ebe5404455d05980e97a64d0453f1d84c58c7332f2010ea587",
+     "rule": "all criteria E12.C1-C6 in that section hold, at full scale, from a clean checkout of the registration commit; E12 becomes PASSED (scoped) only with E12/v1 PASS (held) AND E12/v2 PASS AND an independent review ACCEPT",
+     "run": "cd crucible6 && CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-27 python -m crucible6.evalx.accept E12 --version E12/v2",
+     "note": "registered after two development pilots (seeds 19,000+ and 19,500+, never evidence) and before any evidence-seed run; a change after results needs a DECISION_LOG entry, a new version and fresh seeds"
+    }
+   }
   },
   {
    "id": "L1",
