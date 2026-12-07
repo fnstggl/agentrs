@@ -824,7 +824,19 @@
   "outcome": "validation: no listener-side effect, no channel-vs-no-channel effect, CIC at weight-drift level (matched by no-channel networks), task outcome 0-3 team chem (intake learned on training worlds only); recommendation: DEFER L3, next pilot on an information-bearing F2 level with 1,024 training worlds and 50M agent-steps",
   "methodology_findings": "C6-COMM-1 (a) (c') must compare with C5-trained networks; (b) MI null must permute at the world level",
   "raw_outputs": "/workspace/crucible6-runs/m3-pilots/{runs,diag,trackd,pools}; digests SHA256SUMS.eval and per-run SHA256SUMS",
-  "C6-TEST-1": "fixed in ab48e321a"
+  "C6-TEST-1": "fixed in ab48e321a",
+  "l1i_pilot": {
+   "runs": "/workspace/crucible6-runs/m3-pilots/l1i (8 runs x 6,104 updates, SHA256SUMS)",
+   "report": "/workspace/crucible6-runs/m3-pilots/l1i_report.json",
+   "readiness": {
+    "i": false,
+    "ii": false,
+    "iii": false
+   },
+   "diagnosis": "no intake learned at L1i in 50M steps (team chem ~0, at or below random 0.49) in either arm or prior; communication untestable",
+   "proposal": "declared two-stage curriculum F2 L0 -> L1i with a stage-1 transfer pre-check; no L3 registration until D6-39 (i)-(iii) hold",
+   "doc": "EL_M3_pilots.md section 6"
+  }
  },
  "obs_v4_readings": {
   "source": "written from INTERFACE_CONTRACTS_v4 3.6 and the schema names (V4-11) only, independently of WS-M's jaxb observe_v4 and M-V4-2",
