@@ -1,0 +1,395 @@
+{
+ "label": "diagnostic, not Track A evidence",
+ "reading": {
+  "reading": "INFORMATION",
+  "why": "(i-a) <= 51 and (i-b) >= 255: the information the expert uses is not readily obtainable from the observation",
+  "inputs": {
+   "ia_assay_chem": 28.71484375,
+   "ib_assay_chem": 298.45703125,
+   "ib_nav_tf_acc_assay": 0.6676891615541922,
+   "ib_nav_majority_baseline": 0.6017382413087935
+  },
+  "thresholds": {
+   "rl": 255.0,
+   "low": 51.0,
+   "tf_repr": 0.6,
+   "tf_shift": 0.8
+  },
+  "amendment": "D6-60 (13:38 UTC) + addendum (about 13:45 UTC): navigation-class accuracy in the both-low branch; a navigation baseline >= 0.6 blocks only REPRESENTATION"
+ },
+ "clones": {
+  "ia": {
+   "summary": {
+    "assay_chem": 28.71484375,
+    "novice_chem": -2.5703125,
+    "team_chem": 26.14453125,
+    "assay_nonzero": 0.15234375,
+    "assay_survival": 159.01953125,
+    "novice_survival": 141.453125,
+    "greedy_assay_chem": 10.203125,
+    "greedy_novice_chem": -4.265625,
+    "assay_chem_ci95": [
+     15.125,
+     44.25791015624999
+    ]
+   },
+   "teacher_forced_heldout": {
+    "0": {
+     "acc": 0.7325698137283325,
+     "ce_action": 1.3283418416976929,
+     "ce_symbol": 4.754473259538372e-09,
+     "n_steps": 9954,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 1177,
+       "acc": 0.7960917587085812
+      },
+      "TURN": {
+       "n": 779,
+       "acc": 0.5083440308087291
+      },
+      "GRASP": {
+       "n": 6353,
+       "acc": 0.7073823390524162
+      },
+      "REACT": {
+       "n": 1645,
+       "acc": 0.8905775075987842
+      },
+      "NAVIGATION": {
+       "n": 1956,
+       "acc": 0.6814928425357873,
+       "majority_baseline_acc": 0.6017382413087935
+      }
+     },
+     "baseline_global_majority_acc": 0.16526019690576652,
+     "baseline_per_world_majority_acc": 0.8221820373719108
+    },
+    "1": {
+     "acc": 0.7032546401023865,
+     "ce_action": 2.2351837158203125,
+     "ce_symbol": 6.136698260661433e-09,
+     "n_steps": 4701,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 222,
+       "acc": 0.44144144144144143
+      },
+      "TURN": {
+       "n": 235,
+       "acc": 0.3872340425531915
+      },
+      "GRASP": {
+       "n": 1484,
+       "acc": 0.3335579514824798
+      },
+      "REACT": {
+       "n": 2760,
+       "acc": 0.95
+      },
+      "NAVIGATION": {
+       "n": 457,
+       "acc": 0.4135667396061269,
+       "majority_baseline_acc": 0.48577680525164113
+      }
+     },
+     "baseline_global_majority_acc": 0.5871091257179324,
+     "baseline_per_world_majority_acc": 0.7968517336736864
+    }
+   },
+   "teacher_forced_train32": {
+    "0": {
+     "acc": 0.9940232038497925,
+     "ce_action": 0.023569300770759583,
+     "ce_symbol": 6.827130416553473e-09,
+     "n_steps": 11210,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 1225,
+       "acc": 0.9771428571428571
+      },
+      "TURN": {
+       "n": 1311,
+       "acc": 0.9824561403508771
+      },
+      "GRASP": {
+       "n": 7085,
+       "acc": 0.9978828510938603
+      },
+      "REACT": {
+       "n": 1589,
+       "acc": 0.9993706733794839
+      },
+      "NAVIGATION": {
+       "n": 2536,
+       "acc": 0.9798895899053628,
+       "majority_baseline_acc": 0.4830441640378549
+      }
+     },
+     "baseline_global_majority_acc": 0.1625334522747547,
+     "baseline_per_world_majority_acc": 0.7731489741302409
+    },
+    "1": {
+     "acc": 0.9930517673492432,
+     "ce_action": 0.02974255569279194,
+     "ce_symbol": 4.5338275356243685e-09,
+     "n_steps": 5469,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 284,
+       "acc": 0.9859154929577465
+      },
+      "TURN": {
+       "n": 451,
+       "acc": 0.9733924611973392
+      },
+      "GRASP": {
+       "n": 855,
+       "acc": 0.9812865497076023
+      },
+      "REACT": {
+       "n": 3879,
+       "acc": 0.9984532095901005
+      },
+      "NAVIGATION": {
+       "n": 735,
+       "acc": 0.9782312925170068,
+       "majority_baseline_acc": 0.5251700680272109
+      }
+     },
+     "baseline_global_majority_acc": 0.7092704333516182,
+     "baseline_per_world_majority_acc": 0.8356189431340282
+    }
+   }
+  },
+  "ib": {
+   "summary": {
+    "assay_chem": 298.45703125,
+    "novice_chem": -0.18359375,
+    "team_chem": 298.2734375,
+    "assay_nonzero": 0.7578125,
+    "assay_survival": 254.828125,
+    "novice_survival": 141.45703125,
+    "greedy_assay_chem": 259.953125,
+    "greedy_novice_chem": 1.0625,
+    "assay_chem_ci95": [
+     227.94443359375,
+     375.05624999999986
+    ]
+   },
+   "teacher_forced_heldout": {
+    "0": {
+     "acc": 0.8843681216239929,
+     "ce_action": 0.43829765915870667,
+     "ce_symbol": 8.946056340164432e-09,
+     "n_steps": 9954,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 1177,
+       "acc": 0.740016992353441
+      },
+      "TURN": {
+       "n": 779,
+       "acc": 0.558408215661104
+      },
+      "GRASP": {
+       "n": 6353,
+       "acc": 0.9269636392255627
+      },
+      "REACT": {
+       "n": 1645,
+       "acc": 0.9775075987841946
+      },
+      "NAVIGATION": {
+       "n": 1956,
+       "acc": 0.6676891615541922,
+       "majority_baseline_acc": 0.6017382413087935
+      }
+     },
+     "baseline_global_majority_acc": 0.16526019690576652,
+     "baseline_per_world_majority_acc": 0.8221820373719108
+    },
+    "1": {
+     "acc": 0.742820680141449,
+     "ce_action": 1.3056983947753906,
+     "ce_symbol": 2.8401256901844363e-09,
+     "n_steps": 4701,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 222,
+       "acc": 0.5630630630630631
+      },
+      "TURN": {
+       "n": 235,
+       "acc": 0.43829787234042555
+      },
+      "GRASP": {
+       "n": 1484,
+       "acc": 0.4615902964959569
+      },
+      "REACT": {
+       "n": 2760,
+       "acc": 0.9344202898550724
+      },
+      "NAVIGATION": {
+       "n": 457,
+       "acc": 0.4989059080962801,
+       "majority_baseline_acc": 0.48577680525164113
+      }
+     },
+     "baseline_global_majority_acc": 0.5871091257179324,
+     "baseline_per_world_majority_acc": 0.7968517336736864
+    }
+   },
+   "teacher_forced_train32": {
+    "0": {
+     "acc": 0.9894737005233765,
+     "ce_action": 0.03143901750445366,
+     "ce_symbol": 6.933483120974415e-09,
+     "n_steps": 11210,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 1225,
+       "acc": 0.9624489795918367
+      },
+      "TURN": {
+       "n": 1311,
+       "acc": 0.9664378337147216
+      },
+      "GRASP": {
+       "n": 7085,
+       "acc": 0.9970359915314044
+      },
+      "REACT": {
+       "n": 1589,
+       "acc": 0.9955947136563876
+      },
+      "NAVIGATION": {
+       "n": 2536,
+       "acc": 0.9645110410094637,
+       "majority_baseline_acc": 0.4830441640378549
+      }
+     },
+     "baseline_global_majority_acc": 0.1625334522747547,
+     "baseline_per_world_majority_acc": 0.7731489741302409
+    },
+    "1": {
+     "acc": 0.9893947839736938,
+     "ce_action": 0.048131659626960754,
+     "ce_symbol": 2.8554407727199305e-09,
+     "n_steps": 5469,
+     "by_class": {
+      "WAIT": {
+       "n": 0,
+       "acc": null
+      },
+      "MOVE": {
+       "n": 284,
+       "acc": 0.954225352112676
+      },
+      "TURN": {
+       "n": 451,
+       "acc": 0.9623059866962306
+      },
+      "GRASP": {
+       "n": 855,
+       "acc": 0.9707602339181286
+      },
+      "REACT": {
+       "n": 3879,
+       "acc": 0.9992266047950503
+      },
+      "NAVIGATION": {
+       "n": 735,
+       "acc": 0.9591836734693877,
+       "majority_baseline_acc": 0.5251700680272109
+      }
+     },
+     "baseline_global_majority_acc": 0.7092704333516182,
+     "baseline_per_world_majority_acc": 0.8356189431340282
+    }
+   }
+  }
+ },
+ "teacher_train": {
+  "label": "diagnostic, not Track A evidence",
+  "split": "train",
+  "speaking_teacher": false,
+  "n_worlds": 256,
+  "expert_chem_mean": 448.1171875,
+  "novice_chem_mean": 46.94140625,
+  "data_sha256": {
+   "grid": "11d6d421241a15466f9645a51b0c9746ce19729587647a4ab7ea948df983a8cd",
+   "vec": "39992237c259b038f2de8893782ea2f54b51f75db300d60f545e0909367bcf62",
+   "act": "5b091b60f9a3035263e4928f05d169aeae9aba2a281631a35155ae52c8e9bd1b",
+   "alive": "0be6366d5c051853b4885b5e91e1c4d77996087976344dc464d56a48f06532e6",
+   "length": "ee7ff8671c4f8318bf7aff250efd1b865216bc60ca0d590ef797c791e0c48057",
+   "chem": "31c193c4b4123cba051b0fc788833531676fb5a8bf04d6b361c62403382ab14f",
+   "ticks_alive": "4bb4f816652da4f011132eb110fda2748a7e44c8a2f54b66ff4e489bf7c2a4c2"
+  }
+ },
+ "teacher_val": {
+  "label": "diagnostic, not Track A evidence",
+  "split": "val",
+  "speaking_teacher": false,
+  "n_worlds": 128,
+  "expert_chem_mean": 504.359375,
+  "novice_chem_mean": 21.84375,
+  "data_sha256": {
+   "grid": "5cde43cc2a8a14e577065deafdd0f3b1bdf45f7cefa6153962b806370a1fdc01",
+   "vec": "e3cd65cd5f049a4c6ce89128a64f94f372023a07ecb7324cfd955a1d2e12049c",
+   "act": "2b2a3dc8851d1cc742f4bd53e6219265788264f1421642b716fde0c2ae3511ee",
+   "alive": "c1526be4317d9bf832690edf94e94506900210391e0708305e48268db23f1648",
+   "length": "21573b509be80dbbe6219548e38afb065338cee850331a54b5696f536402f321",
+   "chem": "eceea75c06440af0b19496499ced0fc6bfd6ab75fcfdfd1df68a40322d7a2845",
+   "ticks_alive": "c40aeaa4bf130ed3534a4ec566e02222fa41f395d9f6a86dfd40158fae17ab4f"
+  }
+ },
+ "teacher_val_speaking": {
+  "label": "diagnostic, not Track A evidence",
+  "split": "val",
+  "speaking_teacher": true,
+  "n_worlds": 128,
+  "expert_chem_mean": 508.8046875,
+  "novice_chem_mean": 21.84375
+ },
+ "check_runpair": {
+  "n": 16,
+  "identical": true
+ },
+ "check_evaluator": {
+  "run": "/workspace/crucible6-runs/m3-pilots/l1ir_cb/F2-L1i-r-nochannel-cb-s0",
+  "max_abs_diff_agent_chem": 0.0,
+  "identical": true,
+  "evaluate_run_C0_team": 2.55859375,
+  "this_rollout_team": 2.55859375
+ }
+}
