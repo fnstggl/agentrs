@@ -788,7 +788,7 @@ The evaluator reproduces evaluate_run's C0 exactly on Step 1 seed 0's checkpoint
 fixed before the run.
 WS-EL registered a caveat before the run: GRASP of the fuel species is 67-79% of the expert's actions, so in (i-b),
 where the fuel identity is given, overall teacher-forced accuracy is close to trivial.
-Amendment, made by the lead at 13:38 UTC during data collection, BEFORE any training output or result existed: in the
+Amendment, made by the lead at 13:37 UTC during data collection (commit e64d48b8d, 13:37:42 UTC), BEFORE any training output or result existed: in the
 REPRESENTATION and COVARIATE SHIFT sub-readings, the teacher-forced accuracy is the navigation-class (MOVE/TURN)
 accuracy of the assay body in (i-b) on the 32 held-out worlds. The thresholds are unchanged: < 0.6 means
 REPRESENTATION, >= 0.8 means COVARIATE SHIFT. If the navigation majority baseline is itself >= 0.6, that branch reads
