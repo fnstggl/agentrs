@@ -400,3 +400,11 @@ worlds), so no learner-science result (L2/L9 science route) may be scored by eva
 minimum natural n per claim, separate natural/constructed verdicts, disagreements reported. The lead's earlier reading of
 "a_true 3 mismatches (borderline)" was a misread of a world-id list; the correct figure is 1 of 16.
 
+## D6-46 E11 PASSED at v6.1 (scoped); D6-40 gates lifted; new MEASURE-noise gate (2026-12-07)
+Independent review M4_E11v6_REVIEW: v6.1 re-executes 22/22 from a fresh clone; the reviewer's own probes close R-E11v5-1
+(flood: honest latency <= 6 ms, verifier RSS +2.5 MB measured externally), -2 (registry budget, 0 restores), -3 (hostile
+claims MALFORMED in ms) and -4 (32/32 keys differenced; fixed-state differential over 65 states shows only the declared
+profile mask affects observations). E11 is marked PASSED at v6.1 with scope notes (C22' covers cooperating creators;
+C19(b) shown externally). The D6-40 gates "no v4 world to learners before C18 on v4" and "no hostile learner on the
+verifier/tester before E11/v6" are LIFTED. New gate: MEASURE noise stays off until keyed by a run secret (C6-ISO-15).
+

@@ -721,7 +721,7 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "PASSED (v4.1); v5 PASSED-SCOPED",
+   "status": "PASSED (v6.1, scoped)",
    "criteria": {
     "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
     "document": "crucible6/docs/status/O.json E11/v1 section",
@@ -889,6 +889,20 @@
       "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
      },
      "note": "E11/v6.1 registered by the lead after the E11/v6 C22 FAIL, before any E11/v6.1 evidence run"
+    },
+    {
+     "at": "2026-12-07T03:20:17+00:00",
+     "criteria": {
+      "procedure": "E11/v6.1 (post-result version after E11/v6 FAILED on C22): E11/v6 unchanged except C22' - jail hygiene counted only for entries attributable to the run (run journal of per-run entries; uid claims whose claimant is a run process; released run claims), base-cache rule kept, one positive-control plant per rule, a concurrency control (an unrelated process creating and holding entries during the run must not count). Declared code fix: C19(c) dropped-channel pending request (no criterion text change).",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v6_1",
+      "document_commit": "c6/iso12 4af7e451f (merged)",
+      "document_sha256": "e1532f72e71723bdd52a63dfccb7fd5ac61bb2e4ccb67b167191d87479977b14",
+      "block_sha256_proposed_criteria_v6_1": "c4297648b269f45d762f0e34f7e6ba4394d24f9bef441e7043a1ec9663f962f2",
+      "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C21, C22' hold with their controls",
+      "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v6_1.json; no other session runs jail/iso probes during the run (C4' controls share a content-keyed code tree, noted in the block); independent review (WS-R)",
+      "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
+     },
+     "note": "E11 marked PASSED at v6.1 (scoped) after independent review; v4 learner and availability gates lifted (D6-46)"
     }
    ],
    "evidence": [
@@ -932,7 +946,7 @@
      "record": "crucible6/evidence/E11v6_1.json (E11/v6.1 registered run, dedicated detached worktree at 3b492124f; c6/iso13 2fb608c72)",
      "raw": "/workspace/crucible6-work/e11v61-evidence/3b492124f/ (SHA256SUMS sha256 d6663d75d4b9a32a63030cdb036c9b5979016efc4666669493a44903c5840e17; archive e11v61-raw-3b492124f.tar.zst sha256 54e4153da3bd1e2b65581bcb6719021c3cb0b5cc8361d0e2c75ef1b6f2f26bfb)",
      "commit": "3b492124f",
-     "verdict": "PASS 22/22 (IN_REVIEW)"
+     "verdict": "PASS 22/22; independent review ACCEPT-SCOPED (M4_E11v6_REVIEW)"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -947,7 +961,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v4.1 PASSED (D6-37). E11/v5 PASSED-SCOPED after independent review: C16 establishes the formal verifier's integrity and confidentiality isolation, NOT its availability against a hostile learner (R-E11v5-1: a learner can freeze it); C17 establishes science tester isolation; C18 is an exact-copy audit of 5 of 32 hidden keys plus mechanism strings and digests on the v3 base (R-E11v5-4), though the reviewer's perturbation test found no undeclared dependence of learner observations on any hidden key. Gating preconditions added (D6-40). E11/v6 (availability, registry bounds, full-coverage C18' on v4) in preparation (WS-O). | E11/v6 FAILED on C22 (measurement counted a concurrent session's per-run entries); E11/v6.1 with run-attributed C22' in preparation. | E11/v6.1 evidence PASS 22/22 (3b492124f), independent review pending.",
+   "status_note": "E11 PASSED at v6.1 (independent review ACCEPT-SCOPED): C1-C22 hold and the E11/v5 defects R-E11v5-1..4 are closed (verifier and tester availability, registry bounds, claim intake, full hidden-key coverage of the leak audit on v4 worlds). Scope: C22' measures the jail hygiene of journaled and uid-claiming creators, not arbitrary leaks (R-E11v6-1); C19(b)'s memory bound is shown by the review's external measurement, not by the registered check, which read no RSS inside the chroot (R-E11v6-2); residual timing channels between learners remain (D6-34/D6-37). E11/v6 FAILED on C22 (concurrent session counted). Gating preconditions updated (D6-46).",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
@@ -967,12 +981,11 @@
     "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
    },
    "gating_preconditions": [
-    "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running",
-    "multi-learner sender/receiver or collusion-sensitive experiments (e.g. L3, L8 under isolation): disjoint cores AND separate learner trees",
-    "no inter-learner confidentiality claim under shared core or tree",
-    "no v4 world is served to learners until C18 is re-registered on a v4 world with full hidden-key coverage (E11/v6)",
-    "isolated learners or arms each get their own formal verifier (a shared verifier is a deterministic inter-learner channel)",
-    "no hostile/untrusted learner talks to the verifier or the science tester until E11/v6 availability criteria pass"
+    "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running (D6-34)",
+    "multi-learner sender/receiver or collusion-sensitive experiments under isolation: disjoint cores AND separate learner trees (D6-37)",
+    "no inter-learner confidentiality claim under shared core or tree (D6-37)",
+    "one formal verifier per isolated learner or arm unless sharing is declared (D6-40; enforced by C19's scope rule)",
+    "MEASURE noise (M4Config.measure_noise > 0) must not be enabled until it is keyed by a run secret, not the hidden world seed (R-E11v6-3)"
    ],
    "criteria_v5": {
     "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
@@ -1006,6 +1019,10 @@
     "rule": "all criteria C1-C3, C4', C5-C17, C18', C19-C21, C22' hold with their controls",
     "evidence_rule": "dedicated detached worktree at the registration commit; record to evidence/E11v6_1.json; no other session runs jail/iso probes during the run (C4' controls share a content-keyed code tree, noted in the block); independent review (WS-R)",
     "note": "change made AFTER observing the E11/v6 result (C22 counted a concurrent session's entries); complete rerun required"
+   },
+   "review_v6": {
+    "doc": "crucible6/docs/reviews/M4_E11v6_REVIEW.md (c6/r 5f49f6b6d)",
+    "verdict": "ACCEPT-SCOPED (v6.1); v6 FAILED stands"
    }
   },
   {
