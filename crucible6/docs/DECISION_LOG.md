@@ -557,3 +557,26 @@ L3 test still needs at least 256 fresh held-out worlds.
 Merge record: c6/el5 at f35c0c82a merged into feat (e58edf933). Secret-name scan of the merge diff: 0 hits. Full suite with
 default XLA flags on CPUs 40-47 (pytest -n 7): 1,130 passed, 27 skipped, 8 xfailed, 1 failed, the known load-sensitive
 C6-TEST-1 test (test_independent_learners_learn_factorised_task_and_train_mask_freezes), which passes alone at the merge.
+
+## D6-54 Step 0 clears the data-parallel trainer; Step 1 (declared episodic count bonus) confirmed (2026-12-07)
+Step 0(a): the data-diversity test passes (c6/el5 a9af13da6, tests/test_learn_pop_dp.py). On 4 host devices, each device
+has its own world permutation and assignment, its own rollout key and distinct trajectories, with no duplicated shard;
+keys advance across updates and replicas stay identical.
+Step 0(b) followed the plan committed before launch (c6/el5 1e38cd0dc, EL_M3_pilots.md section 10): F2 L0, the
+256-world pool (verified identical to the reference run's by seed and content hash), no-channel arm, seed 1, unchanged
+hyperparameters, 1,600 updates, 4 devices x 2 threads. Frozen statistic: training-world team chem per world-episode
+pooled over updates 1,201-1,600.
+* Lead's independent reading from curve.jsonl: 12.976 (197,587 / 15,227 world-episodes).
+* Single-device reference: 13.059 (199,156 / 15,251; curve sha256 5f1fbb76...).
+* 200-update bins: 4 devices 1.12, 1.12, 1.30, 6.85, 10.49, 10.41, 12.33, 13.63; reference 1.04, 1.06, 3.57, 4.23,
+  7.72, 11.15, 12.54, 13.58.
+Reading: >= 8.0, so the trainer is CLEARED. The D6-52 device change did not cause the non-learning; G4 stands as a valid
+FAIL of the learner. As D6-53 anticipated, the L0-256 learning was mostly specific to the training worlds (the
+validation gap in EL_M3_pilots.md 3.2), and learning stalls with the 1,024-world pools.
+Step 1 is confirmed by the lead, exactly as frozen in D6-53. Code c6/el5 b2b8fab71 and tests f62818a13 (5 tests:
+the bonus is absent from Y and from evaluation; message-field invariance; per-episode reset; observation-only input).
+Bonus scale on 128 training worlds, information only: random 2.25 bonus vs 0.0013 extrinsic per agent-episode; oracle
+extrinsic 73.2. The run plan (no-channel arm on L1i-r, 1,024-world pool a7038c0e..., seeds 0/1, 2,500 updates,
+4 devices x 2 threads on CPUs 24-31 / 32-39) is committed as EL_M3_pilots.md section 11 before launch. Pass condition
+unchanged: the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero, in both seeds, on
+the L1i-r 128-world validation pool. L3 remains DEFERRED.
