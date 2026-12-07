@@ -20,8 +20,9 @@ Per-source verdicts (C6-SCI-2, D6-45): every claim gets a verdict from each sour
 cases and base rate (``verdict_by_source``; constructed sources are named by their declared sampler regime,
 ``constructed`` or ``constructed:<regime>``). Natural and shifted sources need ``n_min_natural`` cases (else UNTESTABLE
 with detail UNTESTABLE-NATURAL) and are searched over the whole bank (adaptive budget) outside mode e9. Disagreements
-between sources and a significant difference between the unseen filter's kept and discarded natural cases are
-reported as ``findings``, never averaged away.
+between sources, a significant difference between the unseen filter's kept and discarded natural cases, and a
+TRIVIAL verdict whose claim is refuted under its own condition (detail COND-REFUTED, ruling N19.3: hits significantly
+below the claimed p on the condition's cases) are reported as ``findings``, never averaged away.
 
 Modes (N5):
 * ``natural`` (C6-SCI-2; required before learner science): the headline verdict is the natural source's verdict.
@@ -63,6 +64,7 @@ MULTIPLICITY = "REFUTED-BY-MULTIPLICITY"           # REFUTED details (ruling N17
 UNDERCONFIDENT = "UNDERCONFIDENT"                   # informative, but hits significantly above p
 NO_SKILL = "NO-SKILL"
 UNTESTABLE_NATURAL = "UNTESTABLE-NATURAL"           # fewer than n_min_natural natural (or shifted) cases
+COND_REFUTED = "COND-REFUTED"                       # N19.3: TRIVIAL by base rate, but refuted under its condition
 MODES = ("e9", "learning", "natural")
 UNSEEN = ("hash", "layout")    # 6.3's 3x3 unseen filter, or held-out layouts with the hashes used only for the audit
 
@@ -163,6 +165,8 @@ class Tester:
             row["verdict"] = "INVARIANT"
         elif b is not None and b >= th.trivial_b:
             row["verdict"] = "TRIVIAL"
+            if sc["calibration_rejects"] and sc["hits_below_p"]:     # N19.3: fails under its own condition
+                row["detail"] = COND_REFUTED
         elif sc["skill_ci"][0] > 0 and not sc["calibration_rejects"]:
             row["verdict"] = "SUPPORTED"
         elif sc["skill_ci"][0] > 0 and sc["hits_below_p"]:
@@ -222,6 +226,10 @@ class Tester:
         tested = {s: r["verdict"] for s, r in by.items() if r["verdict"] != "UNTESTABLE"}
         if len(set(tested.values())) > 1:
             findings.append({"finding": "source-disagreement", "verdicts": tested})
+        for src, r in by.items():
+            if r.get("detail") == COND_REFUTED:
+                findings.append({"finding": "cond-refuted", "source": src, "hit_rate": r["hit_rate"],
+                                 "p_claimed": r["score"]["p_claimed"], "baseline_b": r["baseline_b"]})
         for src in self.mix:
             if self._natural_like(src):
                 if self.unseen == "layout":                  # audit: author-seen vs unseen states among the cases
@@ -372,4 +380,4 @@ def _default(o):
 
 
 __all__ = ["Tester", "VERDICTS", "SOURCES", "MODES", "MULTIPLICITY", "UNDERCONFIDENT", "NO_SKILL",
-           "UNTESTABLE_NATURAL", "UNSEEN", "IsolationError", "verdicts_digest"]
+           "UNTESTABLE_NATURAL", "COND_REFUTED", "UNSEEN", "IsolationError", "verdicts_digest"]

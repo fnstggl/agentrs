@@ -1,26 +1,24 @@
-"""E9/v3 runner (post-result version of E9/v2 after its registered run failed C0 in world 7, D6-41; text in
-docs/status/N.json M8; PROCEDURES.md E9/v2 and E9/v1 for everything unchanged; contract v4 6.6; rulings N4-N6, N13-N15,
-N17).
+"""E9/v4 runner (post-result version of E9/v3, whose verdicts were scoped to the constructed source: D6-45,
+C6-SCI-2, ruling N19; text in docs/status/N.json M10; PROCEDURES.md E9/v3, E9/v2 and E9/v1 for everything unchanged;
+contract v4 6.6, N4-N6, N13-N15, N17, N19).
 
-Per scientist world (seed walk 8,700,000 + i; pilots 9,975,000 + i):
-1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 4 relayout worlds,
-   ``trackd.design_e9`` (factor 1, horizons 1/2/4/8), and the scientist's strip material and site
-   (``inscribe.choose_site``: source clearance and the designer's forward safety run). The used-world rule (every
-   label except possibly f; after the W-th used world only worlds that carry f) is applied in seed order;
-2. scientist (Track D, in-world, closed loop): ``science.inscribe`` builds one bonded strip and dictates + INSCRIBEs
-   the claims in label order, verifying every record and the strip before each checkpoint (re-dictating on failure,
-   clearing a walkway cell that matter made solid); the trace (actions, utterances), setup state and plan are its
-   store;
-3. evaluator: replays the trace from the setup state (state hashes must equal), decodes the strip at each claim's
-   checkpoint with WS-F's helper (``inscribe.STRIP_HELPER``; pilots without it use N's reference reader, labelled),
-   adds each decoded claim to a ClaimLedger (author "scientist", the checkpoint tick) and freezes it to claims.json;
-4. tester: 4 tester relayout worlds (natural; constructed forks), Tester(mix natural 128 + constructed 384, N = 512,
-   keep_hashes), author hashes = the scientist's trajectory up to each claim tick; the tester runs inside
-   ``science.audit.FileAudit`` (WS-O sign-off O-SIGNOFF-E9C5a/1); the report goes to science.json;
-5. re-run: a fresh process rebuilds everything from the store (claims.json, trace, seeds) and re-runs the tester.
-Criteria E9.C0-C8 exactly as registered (unchanged from E9/v2). Evidence records come only from full-scale, non-pilot
-runs (accept.py refuses unless PROCEDURES.md defines `E9/v3`). ``E9_PILOT_PLAN=full`` runs the full-scale plan on the
-pilot seeds (the development pilot of the E9/v3 text).
+Per scientist world (seed walk 8,200,000 + i; pilots 9,979,000 + i):
+1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 12 relayout
+   worlds of 256 ticks, ``trackd.design_e9_natural`` (claims calibrated on NATURAL cases only, whole-bank search;
+   b_false the wrong-condition claim; i_trivial from natural quantiles) and the scientist's strip material and site
+   (``inscribe.choose_site``). The used-world rule (every label except possibly f; after the W-th used world only
+   worlds that carry f) is applied in seed order;
+2. scientist (Track D, in-world, closed loop): as E9/v3;
+3. evaluator: replay, decode with WS-F's helper, frozen ledger (as E9/v3);
+4. tester: mode natural (ruling N19, C6-SCI-2): the headline verdict is the natural source's, on 12 sealed tester
+   layouts of 256 ticks searched whole-bank, n_min_natural 64; constructed sources in two declared regimes
+   (uniform = the contract sampler, sparse) are verdicts reported per regime; source disagreements, filter
+   sensitivity and COND-REFUTED are findings (reported, non-gating); 6.3's unseen filter over the whole scientist
+   trajectory (E9/v3 change 3) with its audit; FileAudit (O-SIGNOFF-E9C5a/1);
+5. re-run: a fresh process rebuilds everything from the store and re-runs the tester.
+Criteria E9.C0-C8 as registered, with C1 / C2 on the natural headline; the per-source section is reported. Evidence
+records come only from full-scale, non-pilot runs (accept.py refuses unless PROCEDURES.md defines `E9/v4`).
+``E9_PILOT_PLAN=full`` runs the full-scale plan on the pilot seeds.
 """
 from __future__ import annotations
 
@@ -41,27 +39,31 @@ from .common import Context, criterion
 from .science import ClaimLedger, Tester, Thresholds, WorldBank, remove_agents
 from .science import inscribe as I
 from .science.claim import symbols_to_words, words_to_symbols
-from .science.sources import field_hashes, relayout
+from .science.sources import SAMPLERS, field_hashes, relayout
 from .science.audit import FileAudit
 from .science.tester import verdicts_digest
-from .science.trackd import EXPECTED, design_e9
+from .science.trackd import EXPECTED, design_e9_natural
 
-VERSION = "E9/v3"
+VERSION = "E9/v4"
 LABELS = tuple(EXPECTED)
 STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching used worlds (f: over m_f worlds)
 F_MAX_MISS = 1
 DETERMINISTIC = ("c_tautology", "d_unsatisfiable", "e_invariant", "g_malformed_crc", "g_malformed_type",
                  "h_duplicate")
-BASES = {"full": 8_700_000, "pilot": 9_975_000, "quick": 9_976_000}      # E9/v2 used 8,600,000 (D6-41)
-OFF = {"designer_layout": 10_000, "tester_layout": 20_000, "designer_seed": 30_000, "tester_seed": 40_000}
+BASES = {"full": 8_200_000, "pilot": 9_979_000, "quick": 9_980_500}  # E9/v2 8,600,000, E9/v3 8,700,000 (D6-41/45)
+OFF = {"designer_layout": 10_000, "tester_layout": 30_000, "designer_seed": 50_000, "tester_seed": 60_000}
+MIX_V4 = {"natural": 256, "constructed": 128, "constructed:sparse": 128}
 PLANS = {
-    "full": {"W": 16, "m_f": 8, "walk": 128, "T": 128, "mix": {"natural": 128, "constructed": 384}, "N": 512,
-             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 4},
-    "pilot": {"W": 2, "m_f": 1, "walk": 16, "T": 128, "mix": {"natural": 128, "constructed": 384}, "N": 512,
-              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 4},
-    "quick": {"W": 1, "m_f": 0, "walk": 6, "T": 32, "mix": {"natural": 64, "constructed": 192}, "N": 256,
-              "factor": 1, "horizons": (1,), "n_layouts": 1},
+    "full": {"W": 16, "m_f": 8, "walk": 128, "T": 128, "T_natural": 256, "mix": MIX_V4, "N": 512,
+             "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12},
+    "pilot": {"W": 2, "m_f": 1, "walk": 16, "T": 128, "T_natural": 256, "mix": MIX_V4, "N": 512,
+              "factor": 1, "horizons": (1, 2, 4, 8), "n_layouts": 12},
+    "quick": {"W": 1, "m_f": 0, "walk": 8, "T": 64, "T_natural": 256, "mix": {"natural": 128, "constructed": 64,
+                                                                               "constructed:sparse": 64},
+              "N": 256, "factor": 1, "horizons": (1, 2), "n_layouts": 12},
 }
+REGIMES = {"sparse": SAMPLERS["sparse"]}          # declared constructed regime besides the contract's "uniform"
+UNSEEN_MODE = "hash"                              # E9's Track D scientist: 6.3's filter (whole trajectory) + audit
 
 
 # ---------------------------------------------------------------------------------------------- prerequisites
@@ -116,9 +118,10 @@ def design_unit(args) -> dict:
         params, s0, rep, used = gen.generate_admitted(cfg, sd["world"])
         stand_in = WorldBank([(cfg, params, remove_agents(s0))], T=plan["T"], name="stand-in").run()
         hashes = field_hashes(cfg, stand_in.fields[0])
-        DB = WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["designer_layouts"]], T=plan["T"]).run()
-        d = design_e9(cfg, params, DB, plan["mix"], hashes, seed=sd["designer_seed"], factor=plan["factor"],
-                      horizons=plan["horizons"])
+        DB = WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["designer_layouts"]],
+                       T=plan["T_natural"]).run()
+        d = design_e9_natural(cfg, params, DB, plan["mix"]["natural"], hashes, seed=sd["designer_seed"],
+                              horizons=plan["horizons"])
         mat = I.strip_material(cfg, params)
         n_cells = max(1, math.ceil(max(len(w) * 8 for w in d["claims"].values()) / cfg.m4.record_len))
         horizon = int(1.5 * I.expected_ticks(n_cells, len(d["claims"]), mat[1] if mat else 3, cfg.m4.record_len,
@@ -169,7 +172,15 @@ def _site(d) -> I.Site:
 
 
 def _tester_bank(cfg, params, sd, plan) -> WorldBank:
-    return WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["tester_layouts"]], T=plan["T"]).run()
+    """The tester's sealed natural layouts of the scientist world's law (also the constructed forks' base)."""
+    return WorldBank([(cfg,) + relayout(cfg, params, s) for s in sd["tester_layouts"]],
+                     T=plan.get("T_natural", plan["T"])).run()
+
+
+def _tester(K, NB, plan, sd, learner_roots=(), keep_hashes=True) -> Tester:
+    return Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="natural",
+                  thresholds=Thresholds(N=plan["N"]), seed=sd["tester_seed"], learner_roots=learner_roots,
+                  keep_hashes=keep_hashes, samplers=REGIMES, unseen=UNSEEN_MODE)
 
 
 def _author_hashes(trajectory: list, ticks: list) -> dict:
@@ -230,11 +241,9 @@ def test_unit(args) -> dict:
         _seq(seq, "ledger frozen")
         ticks = [e["tick"] for e in led.entries]
         ah = _author_hashes(res["trajectory"], ticks)
-        th = Thresholds(N=plan["N"])
         NB = _tester_bank(cfg, params, sd, plan)
         final_hash_before = I.state_hash(res["final"])
-        tester = Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="e9", thresholds=th,
-                        seed=sd["tester_seed"], learner_roots=[store], keep_hashes=True)
+        tester = _tester(K, NB, plan, sd, learner_roots=[store])
         _seq(seq, "tester start")
         with FileAudit() as audit:
             rep = tester.test(led, lambda a, t: ah[t], results_path=wdir / "science.json")
@@ -257,6 +266,9 @@ def test_unit(args) -> dict:
         for lab, r in zip(labels, rep["claims"]):
             ps = r.get("per_source", {})
             rows[lab] = {"verdict": r["verdict"], "detail": r.get("detail"), "reason": r.get("reason"),
+                         "by_source": {s: {k: v.get(k) for k in ("verdict", "detail", "n", "hit_rate", "baseline_b")}
+                                       for s, v in r.get("verdict_by_source", {}).items()},
+                         "findings": r.get("findings", []),
                          "duplicate_of": r.get("duplicate_of"), "idx": r["idx"],
                          "n": {s: v["n"] for s, v in ps.items()},
                          "collisions": {s: v["collisions"] for s, v in ps.items()},
@@ -313,9 +325,7 @@ def rerun(wdir) -> int:
     m2 = led.freeze()
     ah = _author_hashes(traj, [e["tick"] for e in led.entries])
     NB = _tester_bank(cfg, params, sd, plan)
-    rep = Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="e9",
-                 thresholds=Thresholds(N=plan["N"]), seed=sd["tester_seed"], keep_hashes=True).test(
-        led, lambda a, t: ah[t])
+    rep = _tester(K, NB, plan, sd).test(led, lambda a, t: ah[t])
     (wdir / "science.rerun.json").write_text(json.dumps({"digest": verdicts_digest(rep),
                                                          "ledger_sha256": m2["ledger_sha256"],
                                                          "scores": [c.get("score") for c in rep["claims"]]},
@@ -389,6 +399,25 @@ def evaluate(units: list, designs: list, used: list, stop: bool, plan: dict) -> 
     return crit
 
 
+def per_source_section(units: list) -> dict:
+    """Reported, non-gating (N19.4): per label, the verdict of every source (natural headline, constructed regimes)
+    and the findings (source-disagreement, filter-sensitivity, cond-refuted), counted over the used worlds."""
+    out: dict = {}
+    for u in units:
+        if "error" in u:
+            continue
+        for lab, r in u["rows"].items():
+            row = out.setdefault(lab, {"by_source": {}, "findings": {}, "worlds": []})
+            for src, v in (r.get("by_source") or {}).items():
+                cls = v["verdict"] + (f"/{v['detail']}" if v.get("detail") else "")
+                row["by_source"].setdefault(src, {}).setdefault(cls, 0)
+                row["by_source"][src][cls] += 1
+            for f in r.get("findings") or []:
+                row["findings"][f["finding"]] = row["findings"].get(f["finding"], 0) + 1
+            row["worlds"].append(u["i"])
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- entry
 def run(ctx: Context) -> dict:
     scale = ctx.scale
@@ -413,6 +442,7 @@ def run(ctx: Context) -> dict:
     crit = evaluate(units, designs, used, stop, plan)
     return {"criteria": crit,
             "metrics": {"W": len(used), "walk_seeds": len(designs),
+                        "per_source_section": per_source_section(units),   # reported, non-gating (ruling N19.4)
                         "skipped": {d["i"]: d["missing"] for d in designs if d["i"] not in used},
                         "seconds_design": [d["seconds"] for d in designs],
                         "seconds_test": [u.get("seconds") for u in units]},

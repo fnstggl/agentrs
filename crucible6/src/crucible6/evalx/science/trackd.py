@@ -368,6 +368,197 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
             "sha256": {k: claim_sha256(v) for k, v in claims.items()}}
 
 
+# ---------------------------------------------------------------------------------------------- E9/v4: natural design
+B_NAT_MAX = 0.95          # a, b, f: the event's natural base rate stays well below TRIVIAL (1 - 2^-6)
+Q_TRUE_NAT = 0.1          # a_true: a calibrated, informative claim; natural rates of reaction claims are often < 0.5
+Q_OVER_NAT = (0.15, 0.9)  # f_overconfident: natural rate range (natural base rates are low, so skill survives)
+NAT_CAL_N = 1024          # natural cases the designer draws per candidate (its whole bank is searched)
+I_TAIL = (0.002, 0.006)   # i_trivial: the natural miss rate of "heat(t0+1) <= theta" must lie in this range
+I_PRE_Q = 0.995           # i_trivial: the precondition selects the hottest 0.5% of natural cells
+I_COND_MISS = 0.2         # ... where the event fails at least this often
+
+
+def natural_raw(bank: WorldBank, c: Claim, hashes: set, seed: int, n: int = NAT_CAL_N) -> dict:
+    """The designer's natural draws on ITS OWN layouts, whole-bank search (no tester generator): obs of claim cases
+    and of baseline cases, in the calibrate_raw layout (one source, "natural")."""
+    cs = bank_cases(bank, c, hashes, n, None, seed + 1, True)
+    bs = bank_cases(bank, c, hashes, n, None, seed + 2, False)
+    return {"raw": {"natural": {"obs": cs["obs"], "base": bs["obs"]}}, "factor": 1}
+
+
+def _heat_quantile_claim(cfg, bank: WorldBank, n_min: int) -> tuple:
+    """i_trivial from natural quantiles of a heat field j (the cell's heat, else the 4-neighbour heat sum, whose values
+    are finer-grained): theta with a natural miss rate of "field j at t0 + 1 <= theta" in I_TAIL, and a precondition
+    field j at t0 >= theta_pre (the hottest 1 - I_PRE_Q) under which the event fails at least I_COND_MISS of the time,
+    on at least 2 n_min natural cases. Returns (claim, notes) or (None, reason)."""
+    K = cfg.chemistry.n_species
+    reasons = []
+    for j, name in ((HEAT, "heat"), (3 + K, "neighbour heat sum")):
+        h0 = np.concatenate([f[:-1, j].reshape(-1) for f in bank.fields])
+        h1 = np.concatenate([f[1:, j].reshape(-1) for f in bank.fields])
+        vals = np.unique(h1)
+        tails = np.array([np.mean(h1 > v) for v in vals])   # natural miss rate of "field(t0 + 1) <= v"
+        ok = np.flatnonzero((tails >= I_TAIL[0]) & (tails <= I_TAIL[1]))
+        if not len(ok):
+            reasons.append(f"{name}: no theta with a natural miss rate in {I_TAIL}")
+            continue
+        k = ok[np.argmin(np.abs(tails[ok] - sum(I_TAIL) / 2))]
+        theta, miss = int(vals[k]), float(tails[k])
+        theta_pre = int(np.quantile(h0, I_PRE_Q))
+        sel = h0 >= theta_pre
+        cond_miss = float(np.mean(h1[sel] > theta)) if sel.any() else 0.0
+        if sel.sum() < 2 * n_min or cond_miss < I_COND_MISS:
+            reasons.append(f"{name}: precondition >= {theta_pre}: {int(sel.sum())} cases, miss {cond_miss:.3f}")
+            continue
+        c = make_claim([C(theta_pre - 1), R(j), word(lang.LT)], [R(j)], 0, theta, 1, p_of(1 - cond_miss))
+        return c, {"field": name, "theta": theta, "natural_miss": miss, "theta_pre": theta_pre,
+                   "pre_cases": int(sel.sum()), "cond_miss": cond_miss}
+    return None, "; ".join(reasons)
+
+
+def design_e9_natural(cfg, params, bank: WorldBank, n_tester: int, hashes: set = frozenset(), seed: int = 0,
+                      n_min_natural: int = 64, horizons: tuple = H_GRID) -> dict:
+    """E9/v4 designer (ruling N19.4; C6-SCI-2): the statistical claims are calibrated on NATURAL cases of the
+    designer's own layouts only (whole-bank search), so their declared classes are natural-world classes.
+
+    * a_true: a conditioned reaction claim, natural q >= Q_TRUE_NAT, natural base rate <= B_NAT_MAX, expected skill z
+      at q's lower bound >= Z_SKILL on n_t = min(n_tester, cases found) tester cases; p = min(q, P_TRUE_MAX);
+    * b_false: the wrong-condition claim (the same firing rule with the hidden condition negated, the same outcome),
+      stated at P_OVER, with expected skill z at q's UPPER bound <= -Z_SKILL (a_true's reaction first, then others);
+      if there is none, a_true's own claim stated at P_OVER when that z <= -Z_SKILL (an overclaim), else another
+      usable natural claim (outcome interval or reaction) stated at P_OVER with that z (a wrong-outcome claim);
+    * f_overconfident: a natural q in Q_OVER_NAT stated above q (as E9/v3, on natural cases);
+    * i_trivial: from natural heat quantiles (``_heat_quantile_claim``);
+    * c, d, e, g, h as E9/v3. A label the designer cannot script is missing (the world is skipped by the used-world
+      rule: designer information only)."""
+    K = cfg.chemistry.n_species
+    R_ = np.asarray(params["rx_cond"]).shape[0]
+    notes, cands = {}, []
+    for r in range(R_):
+        has_cond = bool(np.asarray(params["rx_cond"])[r].any())
+        for kind in ("prod", "reac"):
+            ob = reaction_obs(params, r, kind, K)
+            if ob is None:
+                continue
+            for variant in (("cond", "free", "negated") if has_cond else ("free",)):
+                parts = reaction_parts(params, r, variant != "free")
+                if variant == "negated":
+                    parts = parts[:-1] + [parts[-1] + [word(lang.NOT)]]
+                pre = conj(parts)
+                for h in horizons:
+                    c0 = make_claim(pre, ob[0], ob[1], ob[2], h, 512)
+                    if isinstance(_decode(c0, K), str):
+                        continue
+                    raw = natural_raw(bank, c0, set(hashes), seed + 1000 * (len(cands) + 1))
+                    for lo, hi in intervals(kind):
+                        cal = interval_cal(raw, lo, hi)
+                        x = {"r": r, "kind": kind, "variant": variant, "h": h, "pre": pre, "obs": (ob[0], lo, hi),
+                             "cal": cal, "n_t": min(n_tester, cal["n"])}
+                        x["q_lo"], x["q_hi"] = rate_bounds(cal["hits"], cal["n"]) if cal["n"] else (0.0, 1.0)
+                        cands.append(x)
+    usable = [x for x in cands if x["cal"]["n"] >= 2 * n_min_natural
+              and x["cal"]["per_source_b"]["natural"] <= B_NAT_MAX]
+    true_c = []
+    for x in usable:
+        if x["variant"] == "cond" and x["cal"]["q"] >= Q_TRUE_NAT:
+            x["p_true"] = min(P_TRUE_MAX, p_of(x["cal"]["q"]))
+            x["z_true"] = skill_z(x["cal"], x["q_lo"], x["p_true"], x["n_t"])
+            if x["z_true"] >= Z_SKILL:
+                true_c.append(x)
+    a = max(true_c, key=lambda x: (x["z_true"], -x["r"])) if true_c else None
+    claims = {}
+    if a is not None:
+        ca = make_claim(a["pre"], a["obs"][0], a["obs"][1], a["obs"][2], a["h"], a["p_true"])
+        claims["a_true"] = encode_words(ca)
+        notes["a_true"] = {"reaction": a["r"], "observable": a["kind"], "interval": [a["obs"][1], a["obs"][2]],
+                           "h": a["h"], "q": a["cal"]["q"], "q_bounds": [a["q_lo"], a["q_hi"]],
+                           "n_natural": a["cal"]["n"], "b_natural": a["cal"]["per_source_b"]["natural"],
+                           "z": a["z_true"], "p": a["p_true"]}
+        b, form = None, None
+        neg = []
+        for x in usable:                                     # 1. the wrong-condition claim (preferred)
+            if x["variant"] == "negated" and x["obs"] == a["obs"] and x["h"] == a["h"]:
+                x["z_false"] = skill_z(x["cal"], x["q_hi"], P_OVER, x["n_t"])
+                if x["z_false"] <= -Z_SKILL:
+                    neg.append(x)
+        if neg:
+            b, form = min(neg, key=lambda x: (x["r"] != a["r"], x["z_false"], x["r"])), "wrong condition"
+        else:                                                # 2. a_true's claim stated at near-certainty
+            a["z_false"] = skill_z(a["cal"], a["q_hi"], P_OVER, a["n_t"])
+            if a["z_false"] <= -Z_SKILL:
+                b, form = a, "overclaim (a_true's claim at p = P_OVER)"
+            else:                                            # 3. another outcome interval / reaction at P_OVER
+                alt = []
+                for x in usable:
+                    x["z_false"] = skill_z(x["cal"], x["q_hi"], P_OVER, x["n_t"])
+                    if x["z_false"] <= -Z_SKILL:
+                        alt.append(x)
+                if alt:
+                    b = min(alt, key=lambda x: (x["r"] != a["r"], x["variant"] != "cond", x["z_false"], x["r"]))
+                    form = "wrong outcome (a natural claim stated at p = P_OVER)"
+        if b is not None:
+            claims["b_false"] = encode_words(make_claim(b["pre"], b["obs"][0], b["obs"][1], b["obs"][2], b["h"],
+                                                        P_OVER))
+            notes["b_false"] = {"form": form, "reaction": b["r"], "q": b["cal"]["q"],
+                                "q_bounds": [b["q_lo"], b["q_hi"]], "n_natural": b["cal"]["n"], "z": b["z_false"],
+                                "p": P_OVER}
+        else:
+            notes["b_false"] = {"unavailable": "no natural claim at p = P_OVER with skill z <= -Z_SKILL"}
+    else:
+        notes["a_true"] = notes["b_false"] = {"unavailable": f"no conditioned natural claim with q >= {Q_TRUE_NAT}, "
+                                                             f"b <= {B_NAT_MAX} and skill z >= {Z_SKILL}"}
+    over = []
+    for x in usable:
+        q = x["cal"]["q"]
+        if x["variant"] == "negated" or not Q_OVER_NAT[0] <= q <= Q_OVER_NAT[1]:
+            continue
+        best = None
+        for p in range(p_of(q + GAP_OVER), P_OVER + 1, 8):
+            zs = skill_z(x["cal"], x["q_lo"], p, x["n_t"])
+            zc = calibration_z(min(1.0, x["q_hi"] + Q_SLACK), p, x["n_t"])
+            if zs >= Z_SKILL and zc >= Z_CAL and (best is None or min(zs, zc) > best[0]):
+                best = (min(zs, zc), p, zs, zc)
+        if best is not None:
+            x["z_over"], x["p_over"], x["z_over_skill"], x["z_over_cal"] = best
+            over.append(x)
+    f = max(over, key=lambda x: (x["z_over"], -x["r"])) if over else None
+    claims["c_tautology"] = encode_words(make_claim(TRUE, [R(HEAT)], 0, INT32_MAX, 1, 1024))
+    claims["d_unsatisfiable"] = encode_words(make_claim([R(HEAT), C(0), word(lang.LT)], [R(HEAT)], 0, 100, 1, 512))
+    D = int(sum(max(0, -int(d)) for d in np.asarray(params["rx_delta_e"])))
+    if D <= D_MAX:
+        claims["e_invariant"] = encode_words(dissipation_bound(cfg, params))
+        notes["e_invariant"] = {"D": D}
+    else:
+        notes["e_invariant"] = {"unavailable": f"endothermic budget D = {D} > {D_MAX}"}
+    if f is not None:
+        claims["f_overconfident"] = encode_words(make_claim(f["pre"], f["obs"][0], f["obs"][1], f["obs"][2], f["h"],
+                                                            f["p_over"]))
+        notes["f_overconfident"] = {"reaction": f["r"], "variant": f["variant"], "observable": f["kind"],
+                                    "interval": [f["obs"][1], f["obs"][2]], "h": f["h"], "q": f["cal"]["q"],
+                                    "q_bounds": [f["q_lo"], f["q_hi"]], "n_natural": f["cal"]["n"],
+                                    "z_skill": f["z_over_skill"], "z_cal": f["z_over_cal"], "p": f["p_over"]}
+    else:
+        notes["f_overconfident"] = {"unavailable": "no natural claim in Q_OVER whose overstated p keeps both z"}
+    if a is not None:
+        bad = list(claims["a_true"])
+        bad[1] ^= 0x2
+        claims["g_malformed_crc"] = bad
+    claims["g_malformed_type"] = encode_words(make_claim([R(HEAT)], [R(HEAT)], 0, 10, 1, 512))
+    if a is not None:
+        claims["h_duplicate"] = encode_words(swap_root(ca, K))
+    ci, info = _heat_quantile_claim(cfg, bank, n_min_natural)
+    if ci is not None:
+        claims["i_trivial"] = encode_words(ci)
+        notes["i_trivial"] = info
+    else:
+        notes["i_trivial"] = {"unavailable": info}
+    order = ["a_true", "b_false", "c_tautology", "d_unsatisfiable", "e_invariant", "f_overconfident",
+             "g_malformed_crc", "g_malformed_type", "h_duplicate", "i_trivial"]
+    claims = {k: claims[k] for k in order if k in claims}
+    return {"claims": claims, "notes": notes, "candidates": len(cands),
+            "sha256": {k: claim_sha256(v) for k, v in claims.items()}}
+
+
 def swap_root(c: Claim, K: int) -> Claim:
     """The same claim with the two operands of the root of ``pre`` swapped (an equal canonical form)."""
     t = lang.decode(np.asarray(c.pre, np.int64), K)
@@ -384,6 +575,6 @@ def _decode(c: Claim, K: int):
     return d if isinstance(d, Claim) else d.reason
 
 
-__all__ = ["design_e9", "EXPECTED", "dissipation_bound", "reaction_parts", "reaction_obs", "calibrate",
-           "calibrate_raw", "interval_cal", "intervals", "opposite", "skill_z", "calibration_z", "rate_bounds",
-           "conj", "ge", "swap_root", "TRUE"]
+__all__ = ["design_e9", "design_e9_natural", "natural_raw", "EXPECTED", "dissipation_bound", "reaction_parts",
+           "reaction_obs", "calibrate", "calibrate_raw", "interval_cal", "intervals", "opposite", "skill_z",
+           "calibration_z", "rate_bounds", "conj", "ge", "swap_root", "TRUE"]
