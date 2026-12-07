@@ -1,0 +1,146 @@
+{
+ "sha256sums_ok": {
+  "t5cal.log": true,
+  "t5cal.npz": true,
+  "t5cal_choose.py": true,
+  "t5follow.done": true,
+  "t5follow.py": true,
+  "t5pow.json": true,
+  "t5pow.jsonl": true,
+  "t5report.py": true,
+  "t5report_output.txt": true,
+  "t5val.json": true,
+  "t5val.jsonl": true
+ },
+ "chooser_output_tail": [
+  "c 1.95: worst size 0.0200 at (12, 'ln0.5', 1, 1.0, 0.9); mean abstention 0.490; natural-bank-like (L 12/24) mean abstention 0.213",
+  "c 2.00: worst size 0.0200 at (12, 'ln0.5', 1, 1.0, 0.9); mean abstention 0.490; natural-bank-like (L 12/24) mean abstention 0.213",
+  "chosen c (largest with worst calibration-set size <= 0.012): 0.35"
+ ],
+ "chooser_selects": "chosen c (largest with worst calibration-set size <= 0.012): 0.35",
+ "chooser_selects_at_bar_0.015": "chosen c (largest with worst calibration-set size <= 0.015): 0.4",
+ "calibration_cells_checked": [
+  "(4, 'ln0.5', 1, 0.0, 0.1)",
+  "(4, 'ln0.5', 32, 1.0, 0.5)",
+  "(4, 'ln1', 32, 1.0, 0.5)",
+  "(4, 0.3, 32, 0.5, 0.9)",
+  "(6, 'ln0.5', 32, 1.0, 0.5)",
+  "(6, 0.3, 1, 0.0, 0.1)",
+  "(8, 'ln0.5', 1, 0.0, 0.5)",
+  "(8, 'ln1', 1, 1.0, 0.1)",
+  "(8, 0.3, 8, 0.0, 0.5)",
+  "(12, 'ln0.5', 8, 1.0, 0.9)",
+  "(12, 0.3, 8, 0.0, 0.5)",
+  "(24, 'ln1', 1, 1.0, 0.1)"
+ ],
+ "calibration_rows_reproduce_with_seed": {
+  "1001": "12/12 cells equal",
+  "2002": "0/12 cells equal",
+  "3003": "0/12 cells equal"
+ },
+ "calibration_reps_per_cell": 1000,
+ "t5val_json_equals_jsonl": true,
+ "validation_cells_checked": [
+  [
+   4,
+   "ln0.5",
+   1,
+   0.0,
+   0.1
+  ],
+  [
+   4,
+   "ln1",
+   32,
+   0.5,
+   0.1
+  ],
+  [
+   6,
+   "ln0.5",
+   8,
+   1.0,
+   0.9
+  ],
+  [
+   6,
+   0.3,
+   8,
+   1.0,
+   0.9
+  ],
+  [
+   8,
+   "ln1",
+   8,
+   1.0,
+   0.5
+  ],
+  [
+   12,
+   "ln1",
+   8,
+   1.0,
+   0.1
+  ]
+ ],
+ "validation_cells_reproduce_with_seed_c035": {
+  "2002": "6/6 cells equal",
+  "1001": "0/6 cells equal"
+ },
+ "t5pow_json_equals_jsonl": true,
+ "power_cells_checked": [
+  [
+   4,
+   "ln0.5",
+   1,
+   0.5,
+   "b",
+   0.01
+  ],
+  [
+   4,
+   0.3,
+   8,
+   1.0,
+   "b",
+   0.01
+  ],
+  [
+   6,
+   0.3,
+   1,
+   0.5,
+   "f0.1",
+   0.3
+  ],
+  [
+   8,
+   "ln1",
+   8,
+   0.5,
+   "b",
+   0.3
+  ],
+  [
+   12,
+   "ln1",
+   1,
+   0.5,
+   "b",
+   0.1
+  ],
+  [
+   24,
+   "ln0.5",
+   8,
+   1.0,
+   "f0.2",
+   0.5
+  ]
+ ],
+ "power_cells_reproduce_with_seed_c035": {
+  "3003": "6/6 cells equal",
+  "2002": "0/6 cells equal"
+ }
+}
