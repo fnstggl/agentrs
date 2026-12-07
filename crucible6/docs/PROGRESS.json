@@ -208,14 +208,14 @@
    "title": "Scientific and mathematical discovery",
    "status": "IMPLEMENTATION IN PROGRESS (contract v4 + rulings N1-N17)",
    "running": [
-    "ISO: C6-ISO-15 MEASURE-noise keying (c6/iso-mnoise)",
     "EL: L4 then L2 proposals (D6-69)"
    ],
    "merged": [
     "gen/ref v4 (CD) + schema4 patch",
     "jaxb v4 bit-equal (M)",
     "crucible6.formal kernel/F0/FG/registry (H)",
-    "evalx.science tester (N)"
+    "evalx.science tester (N)",
+    "C6-ISO-15 fix: MEASURE noise keyed by a run noise key (ISO, 43c79bffd, D6-70)"
    ],
    "acceptance": {
     "E8": "E8/v1 registered; formal review ACCEPT-SCOPED -> kernel fixes + E8/v2 before any run (H)",
@@ -275,7 +275,7 @@
   "E12": "PASSED (scoped; E12/v1 kernel runs + E12/v2 M3 PPO training-run crash resume, reviewed ACCEPT WITH SCOPE NOTES c6/r11, D6-67; one machine/CPU model and pinned versions; no power loss; defects C6-E12-1/2 open for any future version)",
   "L1": "PASSED-SCOPED (L1-C reviewed ACCEPT: intake control on level-0 worlds under a declared resource signal; not viability -> open item L1-V)",
   "others": "NOT_STARTED",
-  "E11": "PASSED (v7, reviewed ACCEPT); gating preconditions D6-34/D6-37/D6-46 (MEASURE noise off) still apply",
+  "E11": "PASSED (v7, reviewed ACCEPT); gating preconditions D6-34/D6-37 still apply; MEASURE noise keyed by a run noise key since D6-70 (C6-ISO-15 FIXED) - usable only via a key-plumbed path (C6-ISO-17), irreducible-noise claims need C6-ISO-16",
   "E7": "PASSED (E7/v3 reviewed ACCEPT; engineering, scripted controllers; E7/v2 FAILED)",
   "L1-V": "OPEN with a documented negative development result (D6-69): Phase A gate FAIL - priced_intake learner collapses to WAIT (300.2 / 300.0 ticks, net chem 0.7 / 0.0; gate >= 350 with chem >= 50 in both dev seeds), observation-only forager positive control 457 ticks; insufficient learner capability, not an environment defect. Nothing registered. A Phase B needs a new proposal with a mechanism hypothesis, CPU cap and frozen gate (below L4/L2)",
   "E8": "PASSED-SCOPED (E8/v2 rev 3; reviewed ACCEPT-SCOPED: empirical soundness on F0/FG/adversarial shapes; not availability, not formal proof)",
@@ -285,10 +285,9 @@
  "known_integration_issues": [],
  "next_priorities": [
   "C6-SCI-3 (D6-62, merged 23ccc7d87): natural-like sources DESCRIPTIVE; mode learning yields NO verdicts (constructed only scored, N5); registered e9 unchanged with caveat; estimand N19.6. Trigger (first registered learner experiment with natural claims): build the pre-agreed layout-unit CR test + real-bank empirical size validation + independent re-review",
-  "C6-ISO-15: MEASURE noise keyed by a run secret (WS-ISO running on c6/iso-mnoise; gate: noise stays off until merged)",
   "L4 proposal (transfer to novel configurations, WS-EL, capped dev pilots) then L2 proposal (design only); lead rules on each before any registration",
   "E10 multi-scale (M7 scope; E12 closed D6-67)",
   "L9 registration (after C6-FORM-3); M4 learning tests; then M5-M7 (M6 CAM adapter); L1-V Phase B only via a new proposal (D6-69)",
-  "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version"
+  "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version; C6-ISO-16 (widen the MEASURE-noise PRF) and C6-ISO-17 (noise-key plumbing, E11 C18' differential, stale texts) before any experiment enables MEASURE noise"
  ]
 }

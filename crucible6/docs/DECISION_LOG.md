@@ -1216,3 +1216,48 @@ learners would still be trained fresh (D6-68 (c)). Priority: below the L4 and L2
 any evidence run:
 1. L4 (transfer to novel configurations), building on the L1-C stack, with capped development pilots.
 2. L2 (prediction and intervention on discoverable hidden mechanisms): design only, plus smoke tests.
+
+## D6-70 C6-ISO-15 fixed: MEASURE noise keyed by a run noise key; contract amendments adopted (2026-12-07)
+
+Merged c6/iso-mnoise (WS-ISO: 9e31994ea code and tests, a2ea74fd0 status note docs/status/ISO_C6-ISO-15.md) into
+feat as 43c79bffd.
+
+**The fix.** With measure_noise = n > 0 the MEASURE draw is u = rng.uniform_int(noise_key, tick, STREAM_ENV,
+2^30 + slot, 2n + 1). Only the first argument changed (it was params["seed"], which generates the hidden laws).
+* noise_key is a uint32 derived orchestrator-side by ref.step4.derive_noise_key(secret, label): sha256 over a domain
+  tag, the length-prefixed run secret (>= 16 random bytes, held outside the repository like the evaluator salts) and
+  a public run-local label, never the seed.
+* It reaches the simulator only: ref.step(..., noise_key=k); the jaxb params-layout entry m4spec.NOISE_KEY;
+  kernel.store.resolve_step(backend, noise_key=k) for run, replay, verify and resume. It is in no cfg, params, state,
+  event, observation or run-store byte; env.public.WITHHELD gains RUN_SECRETS, so public_params strips it and observe
+  refuses it.
+* Fail closed: a noisy MEASURE without a key raises (ref at the draw, jaxb at trace). With n = 0 any key is ignored.
+
+**Lead verification.**
+* Code review of ref/step4.py, ref/step.py, jaxb (core_v2, layout, m4spec), kernel/store.py, env/public.py,
+  gen/identify.py and the 13 new tests.
+* Independent probe (scratchpad, not committed): on M4-thermal, M4-regulatory and M4-mixed at measure_noise 2, 25
+  ticks of all-agent MEASUREs, changing ONLY params["seed"] moves the readings on the pre-fix tree (c823ab25c) and
+  leaves them identical on the branch; another key moves them; no key raises ValueError.
+* Noise 0: reading and state digests over 30 ticks for the 3 families x 2 seeds are identical on the pre-fix tree and
+  the branch, and ref == jaxb on both. WS-ISO's broader comparison (trajectory, params, spec and layout hashes; v2, v3
+  and v4 configs; M4-thermal admission at noise 0 and 2 picks the same seed) agrees.
+* Secret-name and sealed-salt scans on the merge diff: 0 and 0.
+* Full suite on the merged tree (taskset 40-47): 1208 passed, 27 skipped, 8 xfailed (the 13 new tests on top of 1195).
+
+**Rulings.**
+1. C6-ISO-15 is FIXED.
+2. The proposed contract amendments are ADOPTED and written into the contracts: v4 3.4 (the keyed draw, fail
+   closed, the gate key) and v1.1 section 3 (step's keyword-only noise_key; the jaxb layout entry, which is not a
+   schema param and is never hashed, serialised or stored).
+3. The change beyond the brief is ACCEPTED: the evaluator-side identifiability gate (gen/identify.py) uses the fixed
+   key GATE_NOISE_KEY = 0. Its readings never leave the evaluator and it compares programs on the same ticks and slot,
+   so the noise is common-mode; the verdict equals the noise-free one (tested).
+4. The D6-46 gate "MEASURE noise stays off until keyed by a run secret" is REPLACED by: MEASURE noise may be
+   enabled in an experiment only through a key-plumbed path (C6-ISO-17: VecEnv, iso host and the Track D relay take
+   no key yet and fail closed), and an experiment whose claim depends on IRREDUCIBLE measurement noise needs C6-ISO-16
+   first (the 32-bit key is recoverable from about 32 / log2(2n + 1) readings; that reveals nothing hidden but lets
+   the noise be cancelled). Every family still has measure_noise = 0.
+5. New defects: C6-ISO-16 (low, latent) and C6-ISO-17 (minor; plumbing, the C18' differential in iso/e11.py, stale
+   texts in docs/status/M.json, CD.json and the reviewer's measure_diff_v6.py). Both are low priority until an
+   experiment wants noise.

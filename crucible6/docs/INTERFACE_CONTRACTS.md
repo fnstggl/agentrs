@@ -78,6 +78,9 @@ Pure function; `state0` is not mutated (reference returns copies). Dead agents' 
 ids must be valid (`0 <= a < n_actions`); the reference raises on an invalid id, the batched backend's behaviour on
 invalid ids is undefined, and callers (VecEnv, learners) guarantee validity. Equivalence is tested on valid ids.
 The agent-order seed is `params["seed"]`.
+*Amended by D6-70 (C6-ISO-15):* `step(cfg, params, state, actions[, utter], *, noise_key=None)`. `noise_key` is
+read only by v4 worlds with `measure_noise > 0` (contract v4 3.4) and ignored otherwise. The jaxb params layout may
+carry it as `noise_key` (not a schema param: never hashed, serialised or stored; `to_numpy` drops it).
 
 [v1.1] **Params layouts.** The canonical params (schema.param_fields, what `gen` returns, what `ref` consumes and
 what `kernel.canon.params_hash` hashes) have per-world lengths R (reactions) and S (sources). The batched backend

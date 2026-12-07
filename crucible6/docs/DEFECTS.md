@@ -337,10 +337,31 @@ evidence, fix commit and regression test when fixed.
 ### C6-ISO-14 (low-medium, FIXED in E11/v7 C19'(b); reviewed ACCEPT): C19(b) memory bound passes without measuring (R-E11v6-2)
 * the verifier reads /proc/self/status inside its chroot (no /proc): rss_kb = -1 everywhere, -1 - (-1) = 0 < 64 MiB. The
   property holds by the reviewer's external measurement (+2.5 MB). Fix: the orchestrator reads /proc/<pid>/status. Owner: WS-O.
-### C6-ISO-15 (low, latent, open): MEASURE noise is keyed by the hidden world seed (R-E11v6-3)
+### C6-ISO-15 (low, latent, FIXED D6-70, merge 43c79bffd): MEASURE noise is keyed by the hidden world seed (R-E11v6-3)
 * with measure_noise > 0, MEASURE on a ROCK cell returns raw noise drawn from params["seed"], leaking the hidden seed.
   noise is 0 in every family today. Fix: key the noise by a run secret (ref + jaxb, bit-equal). Gating precondition until
   fixed. Owner: WS-CD (ref) + WS-M (jaxb).
+* FIXED (WS-ISO, c6/iso-mnoise a2ea74fd0, D6-70): the draw is keyed by an orchestrator-held run noise key
+  (`ref.step4.derive_noise_key`), never params["seed"]; fail closed without a key; ref == jaxb; measure_noise 0
+  bit-identical. Lead probe: on 3 M4 families at noise 2, changing only params["seed"] moved readings before the fix
+  and leaves them identical after it. Residuals: C6-ISO-16, C6-ISO-17.
+
+### C6-ISO-16 (low, latent, open): the MEASURE-noise key is 32 bits and the draw is not a cryptographic PRF (D6-70)
+* A learner with offline compute could recover the run's noise key from about 32 / log2(2n + 1) readings of a known
+  quantity and then cancel the noise. It learns nothing about params, the world seed or the run secret (sha256 is
+  one-way), so this is not a hidden-state leak; it defeats only the irreducibility of the noise.
+* Below trace level 3, replay with a wrong key is caught only if a hash lands right after a noisy MEASURE.
+* Fix before any experiment whose claim depends on irreducible measurement noise: widen the keyed PRF (contract
+  change) and record a commitment sha256(tag || secret || label) in the run meta. Owner: WS-ISO.
+
+### C6-ISO-17 (minor, open): MEASURE-noise key plumbing and stale texts (D6-70, WS-ISO residuals)
+* env.VecEnv and iso/host.py take no key, and ref/trackd4.py (Track D relay) has none: noisy worlds fail closed there.
+  When plumbed, the key must not enter any learner-readable artifact (observations, learner-side checkpoints or
+  carry files).
+* The C18' MEASURE differential is not in iso/e11.py (test_iso_measure_noise.py has its step-level counterpart); add
+  it before the next E11 version.
+* docs/status/M.json, docs/status/CD.json and the reviewer's measure_diff_v6.py still describe the seed-keyed draw (the
+  script raises at noise 2 because it supplies no key). Owner: WS-ISO.
 
 
 ### C6-E12-1 (MAJOR for any future E12 version, open; owner WS-EL): proc_e12v2.kill_spec breaks the registered "mid_update ... k >= 4" (review R-E12v2 F1, D6-67)

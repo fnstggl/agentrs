@@ -212,6 +212,15 @@ The target is the front cell f (in bounds; ROCK allowed for heat). Quantities:
 
 It succeeds iff f is in bounds and the agent's profile has `instruments`. Then `agent_reading[i] = (q + 1,
 value)`. The action costs `measure_cost` and takes the agent's action slot (one tick).
+*Amended by D6-70 (C6-ISO-15):* with the [OPT] `measure_noise = n > 0` (N1), the reading is `value + u - n`,
+`u = rng.uniform_int(noise_key, tick, STREAM_ENV, 2^30 + slot, 2n + 1)`. `noise_key` is a uint32 run key derived by
+the orchestrator from a sealed run secret (`ref.step4.derive_noise_key(secret, label)`, label run-local and public,
+never the world seed) and supplied to the simulator only: `ref.step(..., noise_key=k)`, the jaxb params-layout entry
+`m4spec.NOISE_KEY`, `kernel.store.resolve_step(backend, noise_key=k)`. It is not in cfg, params, state, events,
+observations or the run store, and `env.public.WITHHELD` withholds it (`RUN_SECRETS`). A noisy MEASURE without a key
+is an error on both backends (no fallback to the seed); with `measure_noise = 0` any key is ignored. The evaluator-side
+identifiability gate (4.3) uses the fixed key `gen.identify.GATE_NOISE_KEY = 0` (its comparisons are common-mode).
+Residuals: C6-ISO-16 (32-bit, non-cryptographic key), C6-ISO-17 (plumbing).
 *Rationale: MS 7 "observe or measure", MS 12 "measurement through accessible sensors and instruments". The coarse
 observation (log-compressed matter and heat) suffices for control but not for quantitative science. Exact local
 reads of physical state reveal no params, only consequences (weighing pure samples measures species mass, which is
