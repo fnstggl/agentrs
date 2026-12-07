@@ -1261,3 +1261,114 @@ feat as 43c79bffd.
 5. New defects: C6-ISO-16 (low, latent) and C6-ISO-17 (minor; plumbing, the C18' differential in iso/e11.py, stale
    texts in docs/status/M.json, CD.json and the reviewer's measure_diff_v6.py). Both are low priority until an
    experiment wants noise.
+
+## D6-71 L4 development gate PASS accepted; L4-T approved for registration with conditions; build before registering (2026-12-07)
+
+Merged c6/el7 (WS-EL: 1a1cfc7ce proposal with the frozen development gate, 5a395816b pilots and draft procedure,
+eceb54b12 REPRODUCIBILITY row) into feat as 165409bf6. Proposal and results: docs/status/EL_L4_proposal.md.
+
+**Design (as proposed).** Source: the L1-C recipe (level 0, intake, recurrent PPO from random init, 50M agent-steps).
+Target: curriculum level 1 (the default generator configuration, deposit fraction 0.10 / max 12, no abundance
+guarantee), a declared non-mechanism shift held out by construction (configuration and seed range the source never
+saw); the observation and action interface is unchanged. Gating arms with an identical target side (intake,
+l1_common.PPO, fresh Adam, lr annealed, 5.24M agent-steps): PT-FT (source weights), SCRATCH (the source seed's own
+initialisation), PERM-FT (source weights with every tensor's entries permuted).
+
+**Outcome (development data only).** The gate (both seeds: PT-FT - SCRATCH >= +10 and PT-FT - PERM-FT >= +10, each
+with world-bootstrap CI95 lower bound > 0, level-1 pilot validation pool) PASSES:
+seed 0 +47.6 [25.9, 75.6] and +45.3 [24.6, 73.4]; seed 2 +46.7 [29.3, 65.4] and +44.4 [28.2, 62.5]. SCRATCH and
+PERM-FT stay near 0 net chem at 5.24M; PT-FT reaches about 47. Zero-shot PT is positive at levels 1-3 (7.9 / 21.5 at
+level 1). Caveats: intake, not viability (survival below WAIT-only); gains concentrated (about 22% of
+agent-episodes positive); 2 seeds.
+
+**Lead verification.**
+* The gate commit 1a1cfc7ce was PUSHED at 22:12:20Z (remote-tracking reflog); the first pilot activity (level-1 pool
+  generation) logs 22:13:25Z. The gate preceded every pilot.
+* Pre-release c6-l4-dev-evidence-20261207: API digest sha256:80c59e73...7cbad, 18,967,855 bytes, target 5a395816b,
+  as reported. Small copies: MANIFEST.sha256 verifies. gate.json matches the reported deltas and CIs.
+* SCRATCH is checked against the deterministic re-initialisation of the source seed (L1-C did not store its initial
+  parameters, so "equal to L1-C's initial params" means equal to that regeneration). PERM-FT permutes every leaf with
+  a seeded permutation; every arm shares the learner seed, so the arms are paired.
+* Secret-name and sealed-salt scans on the merge diff: 0 and 0. Full suite on the merged tree (taskset 40-47): 1208 passed, 27 skipped, 8 xfailed.
+* CPU: about 9.4 CPU-h (cap 15).
+
+**Rulings.**
+(a) The development gate PASS is accepted. L4-T-L0toL1-ppo_rnn-intake-v1 is APPROVED FOR REGISTRATION on the draft
+    procedure (proposal section 11) with the conditions below. Nothing is registered until the code exists, is
+    reviewed and merged, and the lead writes the EXPERIMENT_REGISTRY entry.
+(b) Zero-shot does not gate (accepted: it can reflect generic behaviour priors; the fine-tune comparison with
+    PERM-FT is the cleaner test). Zero-shot PT is reported with CIs and doubles as the memory-only adaptation control
+    (recurrent state, no weight updates) of MASTER_SPEC section 18.
+(c) SHUF-FT is ADDED as a REPORTED control at 5 seeds (MASTER_SPEC section 18 lists shuffled feedback among the
+    matched-compute controls). Its sources use the PT sources' seeds and initialisations (20-24), with the intake
+    reward of each rollout batch permuted across agents and time; the target side is identical. Pre-declared
+    reading: if SHUF-FT - SCRATCH also has a CI95 lower bound > 15, the scope note must say that the transferred
+    content is not shown to depend on feedback contingency.
+(d) An upper reference L1REF is ADDED, reported only: level-1 training from the source seed's initialisation with the
+    source budget (50M agent-steps), seeds 20 and 21. It gives contract v4 7.4's transfer ratio and a
+    total-compute comparison. Not a pass condition.
+(e) Margin, statistics and PASS rule as drafted: PT-FT - SCRATCH and PT-FT - PERM-FT each with hierarchical CI95
+    lower bound > 15 and Holm p < 0.05 over the 2 gating tests; >= 4 of 5 seeds positive vs SCRATCH; L1-C validity
+    checks. Negative transfer is reported as such.
+(f) Provenance: every evidence process records in its meta the exact code commit and a clean-tree flag, the config,
+    seeds, dependency versions, and the source and checkpoint sha256 (the pilot metas lack the commit; MASTER_SPEC
+    section 23). Source training also records the sha256 of the initial parameters, and SCRATCH asserts equality with
+    that recorded hash.
+(g) Cost: reconcile the source estimate (proposal: about 12 CPU-h per source on an 8-CPU lane) with L1-C's
+    registered budget (about 200 CPU-h for 5 sources at 16 CPUs) from the L1-C run logs, and put the measured figure
+    in the registration. Expected total with (c) and (d): roughly 175-300 CPU-h; accepted.
+(g2) Seeds 20-24 are re-checked as unused at registration.
+(h) Scope if it passes: L4 PASSED-SCOPED - transfer across one declared non-mechanism shift (resource density and
+    abundance, level 0 -> 1) under the intake resource signal, Track A; not chemistry-structure or mechanism transfer
+    (contract v4 7.4 NOVEL-SKELETON etc. need a mechanism-family source, tied to L2); not viability; not
+    observation-only learning.
+
+**Build before registration (WS-EL):** the target runner (train-only, atomic checkpoints, provenance per (f)); the
+shuffled-feedback source option; level-1 sealing (mint after all target runs, sealed under /root/.crucible6_sealed/l4/),
+scorer and protocol module with decide(), modelled on l1c_seal / l1c_score / l1c_protocol; tests; and a proposed
+registry entry (docs/status/EL_L4_entry.json). The lead reviews, merges and registers; the evidence run uses a dedicated
+worktree at the registration commit; an independent review follows. The L2 design note follows the build.
+
+## D6-72 L2 design rulings: both metrics gate; discriminating-query P; build split across CD, N and EL (2026-12-07)
+
+Design note: WS-EL, docs/status/EL_L2_design.md (c6/el7 b3276a7fc, merged as e13bef976; docs and smoke copies only,
+about 0.3 CPU-h). Nothing is proposed for a run or registered.
+
+**Design adopted as the basis for an L2 proposal.** Mechanism: an M4 family target reaction with its hidden
+condition program, M4-thermal first, then M4-regulatory, in an L2 family variant where the only exothermic opportunity
+near agents is the gated target (contract v4 7.2). P: the learner's PL.predict over its own coarse observation bins
+after h ticks of a planned sequence of its own actions, trained only by its self-supervised loss on its own
+observations; scored by a separate evaluator process after training on forks of sealed SAME and NOVEL-PARAM worlds
+near the gate, against ref.step ground truth. I: agent-credited net chemical energy from the gated target reactions.
+
+**Rulings on the four questions.**
+1. **Who builds what.** Evaluator code is not written by the learner's owner.
+   * WS-CD (new agent): the L2 family variant (M4-thermal-L2 first) with its recorded family-level design;
+     shuffled-mechanism support in the generator (target condition programs redrawn per episode among
+     skeleton-matched alternatives, contract 7.1); development pools only. Full pools are built at registration.
+   * WS-N (new agent, evaluator role): the query generator (forks near the gate, plan library, registered cells), the
+     discriminating filter, the batched scorer for P and I, the evaluator-side baseline predictors (marginal,
+     persistence, episodic k-NN over a supplied transition store), and E11-style tests that no query artefact or
+     filter result is learner-reachable.
+   * WS-EL, after the L4-T build: the v4 training runner for PopLearner(predictive=True) with R2 resume, the
+     action-blind flag, the transition store for k-NN, a measured v4 throughput, then the L2 proposal with a frozen
+     development gate.
+2. **P on discriminating queries is the primary P.** A query is discriminating when, on the same fork and plan, the
+   realised bins under the true program differ from those under at least one identifiability alternative
+   (gen.identify), computed evaluator-side. Unfiltered P is reported. This refines contract 7.2's P before any
+   registration (the smoke test shows persistence wins unfiltered queries: -0.023 vs uniform -1.386). Persistence
+   and marginal predictors are ADDED to the P gating controls, alongside frozen, model-free (probe) and
+   shuffled-mechanism.
+3. **Both I and P gate**, as contract 7.2 and the MASTER_SPEC L2 text ("prediction and intervention") require. The
+   scope labels differ: P is learning to predict from the learner's own observations under its own
+   self-supervised loss (no evaluator score reaches training); I is under the intake resource signal. If only one
+   passes, L2 is recorded as not passed, with the passing half reported.
+4. **No cross-interface transfer arm.** v1 learners cannot be loaded into v4 worlds (observation 7x7x17 / 33-vector /
+   22 actions vs 7x7x36 / 183 / 56). Given the L1 level-3 risk, the L2 proposal may declare ONE within-M4 curriculum
+   arm (for example an abundance-guaranteed variant first) next to the from-scratch arm, declared before any pilot.
+   Which arm is registered is decided by the frozen development gate, and the scope note says whether a curriculum
+   was used.
+* L2 runs with MEASURE noise off (C6-ISO-16/17 are not on its path).
+
+**CPU lanes from now:** lead 24-27 and 40-47; WS-EL 28-39 and 80-91; WS-CD 48-55 and 96-103; WS-N 104-111. They are
+reassigned for the L4-T evidence run.

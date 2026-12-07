@@ -208,7 +208,9 @@
    "title": "Scientific and mathematical discovery",
    "status": "IMPLEMENTATION IN PROGRESS (contract v4 + rulings N1-N17)",
    "running": [
-    "EL: L4 then L2 proposals (D6-69)"
+    "EL: L4-T build for registration (D6-71), then the L2 design note",
+    "CD: L2 family variant + shuffled-mechanism generator (D6-72)",
+    "N: L2 evaluator query generator, discriminating filter, scorer, baselines (D6-72)"
    ],
    "merged": [
     "gen/ref v4 (CD) + schema4 patch",
@@ -280,12 +282,13 @@
   "L1-V": "OPEN with a documented negative development result (D6-69): Phase A gate FAIL - priced_intake learner collapses to WAIT (300.2 / 300.0 ticks, net chem 0.7 / 0.0; gate >= 350 with chem >= 50 in both dev seeds), observation-only forager positive control 457 ticks; insufficient learner capability, not an environment defect. Nothing registered. A Phase B needs a new proposal with a mechanism hypothesis, CPU cap and frozen gate (below L4/L2)",
   "E8": "PASSED-SCOPED (E8/v2 rev 3; reviewed ACCEPT-SCOPED: empirical soundness on F0/FG/adversarial shapes; not availability, not formal proof)",
   "E9": "PASSED-SCOPED (E9/v3; pipeline + deterministic classes; statistical verdicts valid on constructed cases only - natural-condition validity NOT established, C6-SCI-2); E9/v4 not registered (D6-55); C6-SCI-3 HIGH - pooled natural test invalid under layout clustering; D6-58 T5c adoption WITHDRAWN by D6-61 after independent review REJECT; E9/v5 not pursued",
-  "L3": "DEFERRED with a documented negative feasibility result (D6-63): pilots D6-49/50/53/56 failed; positive control D6-51; trainer cleared D6-54; Step 1 gain = longer lives (D6-59); BC capacity diagnostic reads INFORMATION - with fuel identity the learner's network reaches 298.5 [228, 375] (59% of expert), observation-only 28.7 [15, 44]: L1i-r's fuel identity is not readily obtainable from observation (the Track D expert has it by design). Revisit only with: a level whose fuel identity an observation-only body can obtain; a positive control whose speaker obtains it by observation/assay; a BC check (i-a) >= half the expert"
+  "L3": "DEFERRED with a documented negative feasibility result (D6-63): pilots D6-49/50/53/56 failed; positive control D6-51; trainer cleared D6-54; Step 1 gain = longer lives (D6-59); BC capacity diagnostic reads INFORMATION - with fuel identity the learner's network reaches 298.5 [228, 375] (59% of expert), observation-only 28.7 [15, 44]: L1i-r's fuel identity is not readily obtainable from observation (the Track D expert has it by design). Revisit only with: a level whose fuel identity an observation-only body can obtain; a positive control whose speaker obtains it by observation/assay; a BC check (i-a) >= half the expert",
+  "L4": "APPROVED FOR REGISTRATION with conditions (D6-71): L4-T-L0toL1-ppo_rnn-intake-v1, level 0 -> level 1 transfer under intake; dev gate PASS (PT-FT - SCRATCH +47.6 / +46.7, PT-FT - PERM-FT +45.3 / +44.4, 2 seeds); not registered until the runner, SHUF source option, sealing/scorer/protocol are built, reviewed and merged"
  },
  "known_integration_issues": [],
  "next_priorities": [
   "C6-SCI-3 (D6-62, merged 23ccc7d87): natural-like sources DESCRIPTIVE; mode learning yields NO verdicts (constructed only scored, N5); registered e9 unchanged with caveat; estimand N19.6. Trigger (first registered learner experiment with natural claims): build the pre-agreed layout-unit CR test + real-bank empirical size validation + independent re-review",
-  "L4 proposal (transfer to novel configurations, WS-EL, capped dev pilots) then L2 proposal (design only); lead rules on each before any registration",
+  "L4-T build (WS-EL: target runner, SHUF-FT source option, level-1 sealing/scorer/protocol, tests, proposed registry entry) -> lead registration -> evidence run (dedicated worktree) -> independent review; then the L2 design note (D6-71); L2 build in parallel (D6-72): WS-CD family variant M4-thermal-L2 + shuffled-mechanism generator + dev pools; WS-N evaluator query generator, discriminating filter, scorer, baseline predictors; WS-EL v4 predictive runner after L4-T, then the L2 proposal",
   "E10 multi-scale (M7 scope; E12 closed D6-67)",
   "L9 registration (after C6-FORM-3); M4 learning tests; then M5-M7 (M6 CAM adapter); L1-V Phase B only via a new proposal (D6-69)",
   "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version; C6-ISO-16 (widen the MEASURE-noise PRF) and C6-ISO-17 (noise-key plumbing, E11 C18' differential, stale texts) before any experiment enables MEASURE noise"
