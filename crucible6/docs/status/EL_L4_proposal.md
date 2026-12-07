@@ -188,6 +188,8 @@ gate fails, there is no second pilot without a new proposal.
 * Evaluations at 0, 2.62M and 5.24M, 2 episodes, first episodes.
 * Raw outputs: `/workspace/crucible6-runs/l4-dev/`, with per-run SHA256SUMS written after the final log line; all
   verify. Small copies: `evidence/raw/L4-dev-20261207/`.
+* Archive: pre-release `c6-l4-dev-evidence-20261207` (target 5a395816b), asset `c6-l4-dev-raw-20261207.tar.zst`
+  (18,967,855 bytes, 61 entries, sha256 80c59e73…). The download was re-verified.
 
 **Every configuration** (net chemical energy per agent-episode on the level-1 pilot validation pool):
 
