@@ -847,3 +847,44 @@ Requirements for any successor, set now:
 4. fixes for F3-F9;
 5. an independent re-review.
 WS-N proposes the estimand and plan, with no large compute, and the lead rules before any build.
+
+## D6-62 C6-SCI-3: natural-mode verdicts stay disabled until a learner needs them; estimand adopted (N19.6); labelling fixes now (2026-12-07)
+WS-N's successor proposal is a proposal only; nothing was built. It includes a small real-bank measurement on
+development law 9,150,000 (about 2 CPU-minutes): a claim's case-level natural rate depends strongly on the bank's time
+window. Examples:
+* TRUE -> heat(t+1) <= 1: 0.313 at T 128, 0.146 at T 512;
+* an onset claim: 0.522 vs 0.149;
+* a tick-0 claim: 0.197 vs 0.374.
+So a natural p is meaningful only for a stated regime.
+Ruling:
+1. Estimand, ruling N19.6 (definition only): a claim's natural p is q_W = E_L[K_L] / E_L[N_L], the case-level rate over
+   a DECLARED natural regime W = (T, B).
+   * Every valid case counts once at every t0, including t0 = 0 and onset ticks; there are no episodes.
+   * W defaults to B = 0 and T = the learner's own episode horizon. A stationary-regime claim declares a burn-in B.
+   * A bank with a different W is a different estimand.
+   Contract 6.1 and N19's natural regime are amended. N17 / 6.5 are unchanged (no INCONCLUSIVE class yet).
+2. Natural-mode verdicts stay DISABLED, and science is constructed-only, until the trigger. The trigger is the first
+   registered learner experiment that produces natural claims. The reasons:
+   * there is no consumer: no learner code calls the science route, L2/L9 science is blocked (D6-45), and the M3
+     learners are still at feasibility;
+   * the estimand depends on the learner's own regime;
+   * valid layout-clustered tests have weak calibration power at 12-24 layouts.
+3. Build now (WS-N, branch c6/n11, lead review of the diff before merge):
+   * in modes natural and learning, natural and shifted sources emit DESCRIPTIVE (C6-SCI-3) with q, N, G_eff,
+     per-layout counts and W, in place of a verdict class;
+   * mode learning's headline uses constructed sources only;
+   * e9 mode stays as registered, so E9/v3 remains reproducible, with the C6-SCI-3 caveat and a headline_test field
+     (F6);
+   * a natural-only e9 mix is DESCRIPTIVE;
+   * reliability, ECE and Brier are scoped as descriptive and exclude non-decisive claims (F7);
+   * source-disagreement excludes DESCRIPTIVE and UNTESTABLE sources (F8);
+   * the E11 science-route re-run test (F3);
+   * tests written with mutants in mind (F5).
+4. The design pre-agreed for the trigger (not built): a layout-unit CR2 statistic with a sqrt(p(1-p)/G_eff) floor;
+   INCONCLUSIVE if N < 64, G_eff < 6 or the largest layout share is > 0.5; a delete-one-layout jackknife skill test;
+   and validation by empirical size on real banks. That validation uses a fresh block, a pre-registered claim set
+   that includes tick-0, onset, rare and wrong-condition claims, a <= 1.5% per-claim bar, power and abstention, with
+   constants fixed on the calibration half and W set to that learner's horizon. It is followed by an independent
+   re-review. Estimated cost: about 16 CPU-hours plus the build.
+E9 stays PASSED-SCOPED at v3. C6-SCI-3 stays HIGH and open until the trigger work is done; with natural verdicts
+disabled, it can no longer produce false evidence.
