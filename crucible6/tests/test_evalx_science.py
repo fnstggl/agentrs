@@ -74,19 +74,22 @@ def synth_bank(world, seed, flip=False, T=64, n_worlds=2, name="natural", agent_
     return b
 
 
+NL = 6                     # layouts per synthetic natural bank: T5c (N19.5) is INCONCLUSIVE below G_eff 3
+
+
 @pytest.fixture(scope="module")
 def nat(world):
-    return synth_bank(world, 1)
+    return synth_bank(world, 1, n_worlds=NL)
 
 
 @pytest.fixture(scope="module")
 def shifted_same(world):
-    return synth_bank(world, 2, name="shifted")
+    return synth_bank(world, 2, name="shifted", n_worlds=NL)
 
 
 @pytest.fixture(scope="module")
 def shifted_flip(world):
-    return synth_bank(world, 3, flip=True, name="shifted")
+    return synth_bank(world, 3, flip=True, name="shifted", n_worlds=NL)
 
 
 @pytest.fixture(scope="module")
@@ -276,12 +279,12 @@ def test_always_true_and_unfalsifiable_claims(nat):
 
 
 def test_invariant_and_trivial(nat):
-    t = Tester(K, {"natural": nat})
+    t = Tester(K, {"natural": nat}, mode="natural")     # whole-bank budget: n_min_natural cases of a 3% condition
     inv = one(t, make_claim(TRUE, [R(M3), read0(M3, K), W(L.SUB)], 0, 0, 5, 1024))
     assert inv["verdict"] == "INVARIANT" and inv["baseline_b"] == 1.0, inv
     assert inv["obs_range_sampler"][0] < 0 < inv["obs_range_sampler"][1]
     triv = one(t, make_claim([C(0), R(M1), W(L.LT)], [R(NSUM_HEAT)], 0, 500, 1, 600))
-    assert triv["verdict"] == "TRIVIAL" and 1 - 2 ** -6 <= triv["baseline_b"] < 1, triv
+    assert triv["verdict"] == "TRIVIAL" and 1 - 2 ** -6 <= triv["baseline_b"] <= 1, triv     # misses are ~0.3%
     assert triv["score"]["hits"] < triv["score"]["n"]
 
 
@@ -347,9 +350,11 @@ def test_agent_exclusion_radius(world):
 # ---------------------------------------------------------------------------------------------- N5 learning mode
 def test_learning_mode_needs_natural_and_shifted_support(nat, shifted_same, shifted_flip):
     mix = {"natural": 128, "shifted": 128}
-    ok = one(Tester(K, {"natural": nat, "shifted": shifted_same}, mix=mix, mode="learning", seed=1), hot_claim(819))
+    ok = one(Tester(K, {"natural": nat, "shifted": shifted_same}, mix=mix, mode="learning", seed=1,
+                    natural_layouts=NL), hot_claim(819))
     assert ok["verdict"] == "SUPPORTED" and set(ok["score_by_source"]) == {"natural", "shifted"}, ok
-    bad = one(Tester(K, {"natural": nat, "shifted": shifted_flip}, mix=mix, mode="learning", seed=1), hot_claim(819))
+    bad = one(Tester(K, {"natural": nat, "shifted": shifted_flip}, mix=mix, mode="learning", seed=1,
+                     natural_layouts=NL), hot_claim(819))
     assert bad["verdict"] == "REFUTED", bad
     assert bad["score_by_source"]["natural"]["skill_ci"][0] > 0 > bad["score_by_source"]["shifted"]["skill_ci"][0]
     e9 = [one(Tester(K, {"natural": nat}, mode="e9", seed=sd), hot_claim(819))["verdict"] for sd in range(5)]
@@ -359,14 +364,14 @@ def test_learning_mode_needs_natural_and_shifted_support(nat, shifted_same, shif
 def test_constructed_support_alone_never_suffices_for_learning(world, real):
     """pre = heat > 300 never holds in these natural worlds; only the constructed sampler reaches it."""
     p, _ = world
-    shf = WorldBank([(CFG,) + sources.relayout(CFG, p, 9_970_200)], T=48, name="shifted").run()
+    shf = WorldBank([(CFG,) + sources.relayout(CFG, p, 9_970_200 + i) for i in range(2)], T=48, name="shifted").run()
     c = make_claim([C(300), R(HEAT), W(L.LT)], [R(HEAT)], 100, IMAX, 1, 1000)
     e9 = one(Tester(K, {"natural": real}, constructed_bank=real, mix={"natural": 128, "constructed": 128},
                     seed=2), c)
     assert e9["per_source"]["natural"]["n"] == 0 and e9["per_source"]["constructed"]["n"] >= 32
     assert e9["verdict"] not in ("UNTESTABLE", "MALFORMED"), e9
     lm = one(Tester(K, {"natural": real, "shifted": shf}, constructed_bank=real, mode="learning",
-                    mix={"natural": 96, "constructed": 64, "shifted": 96}, seed=2), c)
+                    mix={"natural": 96, "constructed": 64, "shifted": 96}, seed=2, natural_layouts=2), c)
     assert lm["verdict"] == "UNTESTABLE" and lm["per_source"]["constructed"]["n"] >= 32
 
 

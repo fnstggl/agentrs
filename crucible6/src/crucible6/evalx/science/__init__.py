@@ -7,6 +7,7 @@ rulings N4-N6, N14). Evaluator role only: verdicts are never returned to agents.
                 the unseen-state filter, agent exclusion, the UNFALSIFIABLE range probe.
 * ``scoring`` - log-score skill over the precondition-free base rate, calibration, reliability / ECE / Brier, BH.
 * ``tester``  - verdict classes and the per-learner report; modes "e9" (constructed counts) and "learning" (N5).
+* ``t5c``     - the natural-mode test (N19.5): episodes clustered by layout, CR2-type SE, INCONCLUSIVE rules.
 """
 from .claim import Claim, Malformed, decode_symbols, decode_words, encode_words, make_claim, read0, words_to_symbols
 from .ledger import ClaimLedger, LedgerError

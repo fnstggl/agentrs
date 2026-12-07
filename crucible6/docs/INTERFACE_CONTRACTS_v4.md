@@ -81,6 +81,26 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   experiments:** claims are tested on sealed natural layouts minted after the ledger is frozen, which the author never
   visited (unseen="layout"); the trajectory-hash filter is kept as an audit (filter-sensitivity reported). A natural
   TRIVIAL verdict carries detail COND-REFUTED when the claim fails under its own condition.
+* **N19.5** (2026-12-07, D6-58; C6-SCI-3, D6-55): **the natural-mode test is T5c.** The case-level tests (exact binomial
+  calibration, case-bootstrap skill CI) treat natural cases as independent, but natural cases cluster by layout and
+  persist in time; in simulation they reject true claims up to 0.71 of the time at nominal 1%. For the natural and
+  shifted sources in modes natural and learning, and for the natural source in mode e9 (whose natural-only mixes take
+  that verdict as headline), the verdict after the base-rate classes (INVARIANT, TRIVIAL; COND-REFUTED from T5c's
+  calibration) is T5c's: every valid natural case of the whole bank is grouped into episodes (a maximal run of
+  consecutive t0 at one cell of one layout, counted once with its first case's outcome); INCONCLUSIVE (a new verdict
+  class, natural sources only; detail EPISODES, LAYOUTS or HETEROGENEITY) if there are fewer than 16 episodes, if
+  G_eff = (sum e_j)^2 / sum e_j^2 over the per-layout episode counts is below 3, or if the DerSimonian-Laird
+  between-layout SD of the logit episode rates (continuity 0.5) exceeds 0.35; otherwise calibration rejects when
+  |q - p| / SE > t_{G_eff - 1}(1 - 0.001) (nominal 0.002) with the CR2-type layout-cluster SE floored at the binomial SE
+  on episodes, and the skill test uses the per-episode log-score differences with the same SE (one-sided 95% t bound).
+  Constructed sources keep the case-level tests (independent by construction). Parameters are frozen as simulated
+  (evidence/raw/C6-SCI-3-T5-sim-20261207: worst size 1.0% over 1152 validation cells; abstention under the null about
+  24% in natural-bank-like cells). **Stated scope:** power against overstated probabilities is near zero at 12-24
+  layouts (f-type power 0-0.04 in natural-bank-like cells) and b_false-type power is 0.75-0.79 there; natural verdicts
+  carry "power near zero at 12-24 layouts; absence of OVERCONFIDENT is not evidence of calibration". Reports carry the
+  test name ("T5c (N19.5)"), and per natural verdict the episodes, G_eff, tau_hat and the INCONCLUSIVE reason. Learner
+  science (mode learning) uses a 24-layout natural (and shifted) bank; any other size must be declared. No evidence
+  uses T5c before its independent review.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*

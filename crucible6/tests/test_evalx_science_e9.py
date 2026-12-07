@@ -201,7 +201,8 @@ def test_learning_mode_with_a_declared_shift(world):
     sh = EnvShift(name="warm", initial_heat=60, sun_fraction=0.6)
     shf = WorldBank([(CFG,) + shifted_relayout(CFG, p, 7100 + j, sh) for j in range(2)], T=48,
                     name="shifted").run()
-    t = Tester(K, {"natural": nat, "shifted": shf}, mix={"natural": 128, "shifted": 128}, mode="learning", seed=3)
+    t = Tester(K, {"natural": nat, "shifted": shf}, mix={"natural": 128, "shifted": 128}, mode="learning", seed=3,
+               natural_layouts=2)
     led = ClaimLedger(K)
     led.add("a", 1, words=encode_words(make_claim(TRUE, [R(0)], 0, IMAX, 1, 1024)))
     led.add("a", 2, words=encode_words(make_claim(TRUE, [R(0), read0(0, K), L.word(L.SUB)], -200, 200, 1, 1000)))

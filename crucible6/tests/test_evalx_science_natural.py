@@ -70,7 +70,7 @@ HOT = make_claim([C(0), R(M0), W(L.LT)], [R(HEAT)], 200, 400, 1, 819)
 def test_natural_headline_and_per_source_disagreement(world, real):
     """Natural cases support the claim; in the constructed regime (random heat) the same claim has no skill: the
     headline is the natural verdict and the disagreement is a finding, not an average."""
-    nat = synth(world, 1)
+    nat = synth(world, 1, n_worlds=6)                 # T5c (N19.5) needs G_eff >= 3
     t = Tester(K, {"natural": nat}, constructed_bank=real, mix={"natural": 128, "constructed": 128}, mode="natural",
                seed=2)
     r = one(t, HOT)
@@ -109,7 +109,7 @@ def test_whole_bank_budget_finds_rare_natural_preconditions(world):
 def test_visited_counterexamples_are_a_filter_finding(world):
     """An author who visited the claim's counterexamples hides them from the test (the 3x3 unseen filter discards
     them); the audit of the discarded cases makes that a finding."""
-    nat = synth(world, 6, hot_if=0.6)
+    nat = synth(world, 6, hot_if=0.6, n_worlds=6)
     hidden = set()
     for f in nat.fields:
         for t in range(f.shape[0] - 1):
@@ -163,7 +163,7 @@ def test_natural_threshold_may_only_tighten(world):
 def test_layout_holdout_keeps_visited_counterexamples_in_the_test(world):
     """The mitigation: with unseen="layout" the natural source is a held-out layout and every case counts; the
     author's visits no longer remove counterexamples, and the seen/unseen audit still reports the difference."""
-    nat = synth(world, 6, hot_if=0.6)
+    nat = synth(world, 6, hot_if=0.6, n_worlds=6)
     hidden = set()
     for f in nat.fields:
         for t in range(f.shape[0] - 1):

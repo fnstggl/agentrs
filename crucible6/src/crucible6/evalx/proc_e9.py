@@ -17,11 +17,11 @@ Per scientist world (seed walk 8,200,000 + i, i < 512; pilots 9,600,000 + i):
    sensitivity and COND-REFUTED are findings (reported, non-gating); 6.3's unseen filter over the whole scientist
    trajectory (E9/v3 change 3) with its audit; FileAudit (O-SIGNOFF-E9C5a/1);
 5. re-run: a fresh process rebuilds everything from the store and re-runs the tester.
-C6-SCI-3 (D6-55, HIGH): the natural headline here uses the tester's pooled natural test, which is invalid for
-clustered, persistent natural cases; E9/v4 was not registered (D6-55) and no run of this module counts as evidence of
-natural validity. Criteria E9.C0-C8 as registered, with C1 / C2 on the natural headline; the per-source section is
-reported. Evidence
-records come only from full-scale, non-pilot runs (accept.py refuses unless PROCEDURES.md defines `E9/v4`).
+C6-SCI-3 (D6-55): E9/v4 was not registered and E9/v5 is not pursued (D6-58); its runs before N19.5 used the pooled
+natural test, invalid for clustered, persistent natural cases, and no run of this module counts as evidence of
+natural validity. Since N19.5 the tester's natural headline is T5c. Criteria E9.C0-C8 as registered, with C1 / C2 on
+the natural headline; the per-source section is reported. Evidence records come only from full-scale, non-pilot
+runs (accept.py refuses unless PROCEDURES.md defines `E9/v4`).
 ``E9_PILOT_PLAN=full`` runs the full-scale plan on the pilot seeds.
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ from .science import inscribe as I
 from .science.claim import symbols_to_words, words_to_symbols
 from .science.sources import SAMPLERS, field_hashes, relayout
 from .science.audit import FileAudit
-from .science.tester import verdicts_digest
+from .science.tester import NATURAL_TEST_STATUS, verdicts_digest
 from .science.trackd import EXPECTED, design_e9_natural
 
 VERSION = "E9/v4"
@@ -549,7 +549,7 @@ def run(ctx: Context) -> dict:
                        "disjoint_from_development": f"all derived seeds > {DEV_SEED_MAX}"}
                       if salt is not None else {"sealed": False, "base": BASES[scale], "offsets": OFF}),
             "designer_constants": designer_constants(),
-            "natural_test_status": "C6-SCI-3 (D6-55): natural headline computed with the invalid pooled natural test",
+            "natural_test_status": NATURAL_TEST_STATUS,
             "prerequisites": prerequisites_status(),
             "failures": [u for u in units if "error" in u]}
 

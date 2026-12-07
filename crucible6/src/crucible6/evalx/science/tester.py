@@ -11,8 +11,9 @@ Base rates are per source: each claim case is scored against its own source's b_
 the source composition of its cases), and the b of the TRIVIAL / INVARIANT rules is the case-weighted mean of b_s.
 
 Verdict classes (exactly one per claim, checked in this order): MALFORMED, DUPLICATE, UNTESTABLE, UNFALSIFIABLE,
-INVARIANT, TRIVIAL, SUPPORTED, OVERCONFIDENT, REFUTED. Multiplicity: a learner's SUPPORTED claims are re-tested with
-Benjamini-Hochberg (q) over the sign-flip p-values of their skill; those that do not survive become REFUTED with
+INVARIANT, TRIVIAL, INCONCLUSIVE (natural sources only, N19.5), SUPPORTED, OVERCONFIDENT, REFUTED. Multiplicity: a
+learner's SUPPORTED claims are re-tested with Benjamini-Hochberg (q) over the p-values of their skill (sign-flip; T5c's
+one-sided t p-value for natural verdicts); those that do not survive become REFUTED with
 ``detail = "REFUTED-BY-MULTIPLICITY"`` (6.5). Other REFUTED details (N17): UNDERCONFIDENT (informative, calibration
 rejects with hits above p) and NO-SKILL.
 
@@ -39,6 +40,17 @@ finding). Under the hash filter a learner can hide counterexamples by visiting t
   (BH then uses the larger of the two sign-flip p-values: both must hold). Constructed cases are scored and
   reported separately (``constructed_report``) and never suffice alone; they still count as misses for INVARIANT.
 
+Natural-mode test (ruling N19.5, D6-58; C6-SCI-3; module ``t5c``): the verdict of a natural or shifted source in modes
+natural and learning, and of the natural source in mode e9, uses T5c - episodes (persistent runs counted once) clustered
+by layout, CR2-type SE with t(G_eff - 1) at nominal 0.002, INCONCLUSIVE (class INCONCLUSIVE, detail = the reason)
+below 16 episodes or G_eff 3 or above tau_hat 0.35 - instead of the case-level tests, which treat clustered,
+persistent natural cases as independent. Base-rate classes (INVARIANT, TRIVIAL) are unchanged; COND-REFUTED uses
+T5c's calibration. Constructed sources keep the case-level tests (their cases are independent by construction).
+Natural verdicts carry ``natural_scope`` (power near zero at 12-24 layouts; absence of OVERCONFIDENT is not evidence
+of calibration). Mode learning uses a 24-layout natural (and shifted) bank unless another size is declared
+(``natural_layouts``). Mode e9 keeps the pooled E9/v1-v3 headline when the mix has a constructed source; a
+natural-only e9 mix takes the natural source's T5c verdict as its headline.
+
 Isolation (N14, E11/v4.1): verdicts and scores go only to the evaluator caller and to ``results_path``, which must not
 lie under any of ``learner_roots``; nothing is written into worlds, run stores or learner-readable places, and there
 is no agent-facing API (``report["returned_to_agents"]`` is always False).
@@ -54,18 +66,21 @@ import numpy as np
 
 from .claim import Claim
 from .ledger import ClaimLedger
-from .scoring import Thresholds, benjamini_hochberg, fisher_two_sided, reliability, score_claim
+from .scoring import Thresholds, benjamini_hochberg, clip_p, fisher_two_sided, reliability, score_claim
 from .sources import Sampler, WorldBank, bank_cases, constructed_cases, obs_range_over_sampler
+from . import t5c as T5
 
 VERDICTS = ("MALFORMED", "DUPLICATE", "UNTESTABLE", "UNFALSIFIABLE", "INVARIANT", "TRIVIAL", "SUPPORTED",
-            "OVERCONFIDENT", "REFUTED")
+            "OVERCONFIDENT", "REFUTED", "INCONCLUSIVE")              # INCONCLUSIVE: natural sources only (N19.5)
 SOURCES = ("natural", "constructed", "shifted")
 MULTIPLICITY = "REFUTED-BY-MULTIPLICITY"           # REFUTED details (ruling N17: exactly nine classes)
 UNDERCONFIDENT = "UNDERCONFIDENT"                   # informative, but hits significantly above p
 NO_SKILL = "NO-SKILL"
 UNTESTABLE_NATURAL = "UNTESTABLE-NATURAL"           # fewer than n_min_natural natural (or shifted) cases
 COND_REFUTED = "COND-REFUTED"                       # N19.3: TRIVIAL by base rate, but refuted under its condition
+INCONCLUSIVE = "INCONCLUSIVE"                       # N19.5: T5c abstains (detail EPISODES / LAYOUTS / HETEROGENEITY)
 MODES = ("e9", "learning", "natural")
+LEARNING_LAYOUTS = 24                               # N19.5: learner science uses a 24-layout natural bank
 UNSEEN = ("hash", "layout")    # 6.3's 3x3 unseen filter, or held-out layouts with the hashes used only for the audit
 
 
@@ -87,7 +102,7 @@ class Tester:
     def __init__(self, K: int, banks: dict, constructed_bank: WorldBank | None = None, mix: dict | None = None,
                  mode: str = "e9", thresholds: Thresholds = Thresholds(), seed: int = 0, learner_roots=(),
                  sampler: Sampler = Sampler(), keep_hashes: bool = False, samplers: dict | None = None,
-                 unseen: str = "hash"):
+                 unseen: str = "hash", natural_layouts: int | None = None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         if unseen not in UNSEEN:
@@ -116,6 +131,14 @@ class Tester:
                 raise ValueError(f"no world bank for source {s!r}")
             if bank.K() != int(K):
                 raise ValueError(f"source {s!r} has K = {bank.K()}, claims use K = {K}")
+        if mode == "learning":                               # N19.5: 24 natural layouts unless declared otherwise
+            want = LEARNING_LAYOUTS if natural_layouts is None else int(natural_layouts)
+            for s in ("natural", "shifted"):
+                got = len(banks[s].worlds)
+                if got != want:
+                    raise ValueError(f"mode learning: the {s} bank has {got} layouts; N19.5 uses {LEARNING_LAYOUTS} "
+                                     f"(declare natural_layouts={got} for another size)")
+        self.natural_layouts = natural_layouts
         self.K, self.banks, self.cbank, self.mode, self.th = int(K), dict(banks), constructed_bank, mode, thresholds
         self.seed, self.sampler, self.keep_hashes = int(seed), sampler, bool(keep_hashes)
         self.learner_roots = [Path(p).resolve() for p in learner_roots]
@@ -125,6 +148,18 @@ class Tester:
     # ------------------------------------------------------------------ one claim
     def _natural_like(self, src: str) -> bool:
         return src in ("natural", "shifted")
+
+    def _uses_t5c(self, src: str) -> bool:
+        """N19.5: natural and shifted sources in modes natural and learning, the natural source in mode e9."""
+        return src == "natural" or (self.mode != "e9" and src == "shifted")
+
+    def _t5c(self, c: Claim, src: str, hashes: set, bh) -> dict:
+        """T5c on the whole bank of a natural-like source (exhaustive episodes; the hash filter as the case draw)."""
+        ep = T5.episodes(self.banks[src], c, set() if self.unseen == "layout" else hashes)
+        b = _mean(bh)
+        out = T5.t5c(ep["e"], ep["k"], clip_p(c.p / 1024.0), clip_p(0.5 if b is None else b))
+        out["episodes_per_layout"], out["cases_per_layout"] = ep["e"], ep["cases"]
+        return out
 
     def _cases(self, c: Claim, src: str, n: int, hashes: set, key: str, use_pre: bool) -> dict:
         attempts = self.th.attempts_factor * n
@@ -145,13 +180,14 @@ class Tester:
         return score_claim(hits, c.p, 0.5 if b is None else b, self.th, _seed(self.seed, key, "score", tag), b_case)
 
     def _classify(self, c: Claim, hits, bh, key: str, tag: str, n_min: int, unfalsifiable: bool,
-                  untestable_detail: str | None) -> dict:
+                  untestable_detail: str | None, t5=None) -> dict:
         """The verdict of one source on its own cases and base rate (C6-SCI-2: never averaged with other sources).
 
         C6-SCI-3 (D6-55, HIGH): the calibration test (exact binomial) and the skill CI (case bootstrap) treat cases as
         independent. That is valid for the constructed sources (independent random neighbourhoods) but NOT for the
         natural (and shifted) sources, whose cases cluster by layout and persist in time (simulation: false rejection
-        up to 0.71 at nominal 1%). No natural-mode verdict computed here counts as evidence (NATURAL_TEST_STATUS)."""
+        up to 0.71 at nominal 1%). Ruling N19.5: for those sources ``t5`` (a callable returning the T5c result) replaces
+        both tests after the base-rate classes; the case-level score is still reported, for information only."""
         th = self.th
         n, k = len(hits), int(sum(hits))
         b = _mean(bh)
@@ -166,6 +202,8 @@ class Tester:
             return row
         sc = self._score(hits, bh, c, key, tag)
         row["score"] = sc
+        if t5 is not None:
+            return self._classify_t5c(row, k, n, b, t5())
         if b is not None and b >= th.invariant_b and k == n:
             row["verdict"] = "INVARIANT"
         elif b is not None and b >= th.trivial_b:
@@ -179,6 +217,28 @@ class Tester:
         else:
             row["verdict"] = "REFUTED"
             row["detail"] = NO_SKILL if sc["skill_ci"][0] <= 0 else UNDERCONFIDENT
+        return row
+
+    def _classify_t5c(self, row: dict, k: int, n: int, b, r: dict) -> dict:
+        """N19.5: the base-rate classes as before (COND-REFUTED from T5c's calibration), then T5c."""
+        th = self.th
+        row["t5c"], row["natural_scope"] = r, T5.SCOPE
+        ok = r["status"] == "OK"
+        if b is not None and b >= th.invariant_b and k == n:
+            row["verdict"] = "INVARIANT"
+        elif b is not None and b >= th.trivial_b:
+            row["verdict"] = "TRIVIAL"
+            if ok and r["calibration_rejects"] and r["hits_below_p"]:
+                row["detail"] = COND_REFUTED
+        elif not ok:
+            row["verdict"], row["detail"] = INCONCLUSIVE, r["reason"]
+        elif r["informative"] and not r["calibration_rejects"]:
+            row["verdict"] = "SUPPORTED"
+        elif r["informative"] and r["hits_below_p"]:
+            row["verdict"] = "OVERCONFIDENT"
+        else:
+            row["verdict"] = "REFUTED"
+            row["detail"] = NO_SKILL if not r["informative"] else UNDERCONFIDENT
         return row
 
     def _filter_audit(self, c: Claim, hits, collided_obs) -> dict | None:
@@ -224,8 +284,9 @@ class Tester:
         by = {}
         for src in self.mix:
             nat = self._natural_like(src)
+            t5 = (lambda s=src: self._t5c(c, s, hashes, bh[s])) if self._uses_t5c(src) else None
             by[src] = self._classify(c, hits[src], bh[src], key, src, th.n_min_natural if nat else th.n_min, unfals,
-                                     UNTESTABLE_NATURAL if nat else None)
+                                     UNTESTABLE_NATURAL if nat else None, t5)
         out["verdict_by_source"] = by
         findings = []
         tested = {s: r["verdict"] for s, r in by.items() if r["verdict"] != "UNTESTABLE"}
@@ -251,19 +312,18 @@ class Tester:
                     if fa["significant"]:
                         findings.append({"finding": "filter-sensitivity", "source": src, **fa})
         out["findings"] = findings
-        if self.mode == "natural":
-            r = by["natural"]
+        if self.mode == "natural" or (self.mode == "e9" and set(self.mix) == {"natural"}):
+            r = by["natural"]                                # N19.5: a natural-only e9 mix is a natural verdict too
             out.update(verdict=r["verdict"], baseline_b=r.get("baseline_b"), n_counted=r["n"])
-            if "detail" in r:
-                out["detail"] = r["detail"]
-            if "score" in r:
-                out["score"] = r["score"]
+            for f in ("detail", "score", "t5c", "natural_scope"):
+                if f in r:
+                    out[f] = r[f]
             if r["verdict"] == "SUPPORTED":
-                out["bh_p"] = r["score"]["skill_p_signflip"]
+                out["bh_p"] = r["t5c"]["skill_p"]
             return out
-        return self._legacy_headline(c, out, per, hits, bh, key, unfals)
+        return self._legacy_headline(c, out, per, hits, bh, key, unfals, by)
 
-    def _legacy_headline(self, c, out, per, hits, bh, key, unfals) -> dict:
+    def _legacy_headline(self, c, out, per, hits, bh, key, unfals, by=None) -> dict:
         """Modes e9 (E9/v1-v3: pooled over the mix) and learning (N5): the headline as before; verdict_by_source and
         findings are reported alongside (a pooled verdict never hides a disagreement: it is a finding)."""
         th = self.th
@@ -298,12 +358,28 @@ class Tester:
             return out
         if self.mode == "e9":
             tests = {"pooled": sc}
-        else:
-            tests = {s: self._score(hits[s], bh[s], c, key, s) for s in ("natural", "shifted")}
-            out["score_by_source"] = tests
+        else:                                                # N19.5: T5c on natural AND on shifted, separately
+            out["score_by_source"] = {s: self._score(hits[s], bh[s], c, key, s) for s in ("natural", "shifted")}
             if "constructed" in per and per["constructed"]["n"]:
                 out["constructed_report"] = self._score(hits["constructed"], bh["constructed"], c, key,
                                                         "constructed")
+            t5 = {s: by[s]["t5c"] for s in ("natural", "shifted")}
+            out["t5c_by_source"], out["natural_scope"] = t5, T5.SCOPE
+            inc = [f"{s}: {r['reason']}" for s, r in t5.items() if r["status"] != "OK"]
+            if inc:
+                out["verdict"], out["detail"] = INCONCLUSIVE, "; ".join(inc)
+                return out
+            informative = all(r["informative"] for r in t5.values())
+            rejects = [r for r in t5.values() if r["calibration_rejects"]]
+            if informative and not rejects:
+                out["verdict"] = "SUPPORTED"
+                out["bh_p"] = max(r["skill_p"] for r in t5.values())
+            elif informative and all(r["hits_below_p"] for r in rejects):
+                out["verdict"] = "OVERCONFIDENT"
+            else:
+                out["verdict"] = "REFUTED"
+                out["detail"] = NO_SKILL if not informative else UNDERCONFIDENT
+            return out
         informative = all(t["skill_ci"][0] > 0 for t in tests.values())
         rejects = [t for t in tests.values() if t["calibration_rejects"]]
         if informative and not rejects:
@@ -360,7 +436,7 @@ class Tester:
                               "findings": fnd}
         report = {"schema": "crucible6.science.report/1", "mode": self.mode, "ledger_sha256": ledger.frozen_sha256,
                   "natural_test_status": NATURAL_TEST_STATUS if any(s in self.mix for s in ("natural", "shifted"))
-                  else None,
+                  else None, "natural_layouts": self.natural_layouts,
                   "thresholds": dataclasses.asdict(self.th), "mix": self.mix, "seed": self.seed,
                   "regimes": {s: smp.declared() for s, smp in self.samplers.items() if s in self.mix},
                   "claims": results, "learners": per_learner, "returned_to_agents": False}
@@ -370,9 +446,7 @@ class Tester:
         return report
 
 
-NATURAL_TEST_STATUS = ("C6-SCI-3 (D6-55, HIGH): natural / shifted source verdicts computed with the pooled exact "
-                       "binomial calibration test and a case-bootstrap skill CI, which treat clustered, persistent "
-                       "natural cases as independent; not evidence")
+NATURAL_TEST_STATUS = T5.STATUS        # N19.5 (D6-58); before it, C6-SCI-3: the pooled case-level natural test
 
 
 def verdicts_digest(report: dict) -> str:

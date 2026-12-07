@@ -1,5 +1,5 @@
-"""C6-SCI-3 (D6-55, HIGH): the natural verdicts reported here are computed with the tester's pooled natural test, which
-treats clustered, persistent natural cases as independent; they are not evidence.
+"""C6-SCI-3 (D6-55): the natural verdicts this script reported before N19.5 (M9) used the tester's pooled natural test,
+which treats clustered, persistent natural cases as independent; they are not evidence. Since N19.5 it uses T5c.
 
 C6-SCI-2 diagnostic (not evidence): WS-R's natural-case check (docs/reviews/m4_e9_evidence/natural_check_e9.py)
 re-run against the fixed tester. For one world of a registered E9 run, the frozen ledger (claims.json), the
