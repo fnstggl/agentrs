@@ -625,3 +625,23 @@ If T5 is later adopted:
   from the measured v5 admission rate for P(stop) >= 0.9, and the 46dec86b1 margins unless changed before the first
   v5 block;
 * the pilot 6 criterion is unchanged. No v5 development block runs before the T5 ruling.
+
+## D6-56 Step 1 (declared episodic count bonus) FAILS on the frozen condition (2026-12-07)
+Step 1 followed the plan committed before launch (c6/el5 533d45a1f, EL_M3_pilots.md section 11). Launched 11:14:14 UTC;
+the launcher and evaluations ended 12:09 UTC. The lead read eval_final.json directly, with a world bootstrap of the
+per-world mean over 2 repeats (100k resamples x 5 RNG seeds). The evaluations used the recorded L1i-r validation pool
+(seeds 9be13a8e..., pool a18c62bc...) with C0 = silence (C6-COMM-2). C0 - random:
+* seed 0: +2.37 [0.47, 4.33] (t-interval [0.41, 4.32]; sign-flip p 0.018; worlds 23 +, 7 -);
+* seed 1: +2.01 [-0.19, 4.20] (t-interval [-0.22, 4.24]; sign-flip p 0.078; worlds 25 +, 10 -).
+The pass condition needs both seeds, so it FAILS. It is not changed. Context:
+* non-zero world-episodes 9.0% / 13.3% vs random 3.5%;
+* the training-world statistic over updates 2,101-2,500 is 1.20 / 1.36 (G4 0.815 / 1.155): no take-off on training
+  worlds;
+* bonus_mean is about 0.037 per agent-step at the end, against reward_mean of about 2.5e-4;
+* speaker silence is 0.61 / 0.998.
+Both seeds sit at about 2 team chem against the privileged oracle's 2,519 and the Track D novice-without-channel's 531.
+At that level no communication effect of G3's size could show. WS-EL is to test whether the validation gain is a
+behaviour shift (less talking, longer lives) rather than learned intake. L3 remains DEFERRED. The next step is decided
+after WS-EL's report: (A) defer L3 with a documented negative feasibility result, or (B) one better-targeted step, a
+capacity diagnostic (behaviour cloning of an observation-only Track D policy, diagnostic only, never an L-test arm or
+evidence of discovery) or a single stronger-learner change.
