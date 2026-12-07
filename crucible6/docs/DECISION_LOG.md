@@ -777,3 +777,22 @@ L3 remains DEFERRED. The choice between (ii), one learner change chosen by (i)'s
 documented negative feasibility result, is made on (i)'s frozen reading.
 Full suite on the merge plus the lead's flag-restore fix, with default XLA flags on CPUs 40-47 (pytest -n 7): 1,150 passed,
 27 skipped, 8 xfailed, 0 failed. This is the first fully clean full-suite run since C6-TEST-1 was filed.
+
+## D6-60 (B)(i) behaviour-cloning diagnostic launched under a pre-registered plan; pre-result amendment to the accuracy reading (2026-12-07)
+WS-EL committed the section 13 plan at c6/el5 fc1ab0e5c (13:36:29 UTC), and the run's processes started at 13:36:41
+UTC; the lead checked both times. The full suite passed before the push: 1,147 passed, 27 skipped, 8 xfailed.
+Isolation: m3_pilot refuses diagnostic checkpoints and the privileged flag in learner_from_meta, evaluate_run and
+train --resume. Clone headers carry "diagnostic_clone". tests/test_m3_bc_isolation.py has 9 tests.
+The teacher is the channel-cut Track D pair, driven through the same env and silence frames as the no-channel C0.
+The evaluator reproduces evaluate_run's C0 exactly on Step 1 seed 0's checkpoint. Training uses full first episodes,
+fixed before the run.
+WS-EL registered a caveat before the run: GRASP of the fuel species is 67-79% of the expert's actions, so in (i-b),
+where the fuel identity is given, overall teacher-forced accuracy is close to trivial.
+Amendment, made by the lead at 13:38 UTC during data collection, BEFORE any training output or result existed: in the
+REPRESENTATION and COVARIATE SHIFT sub-readings, the teacher-forced accuracy is the navigation-class (MOVE/TURN)
+accuracy of the assay body in (i-b) on the 32 held-out worlds. The thresholds are unchanged: < 0.6 means
+REPRESENTATION, >= 0.8 means COVARIATE SHIFT. If the navigation majority baseline is itself >= 0.6, that branch reads
+INCONCLUSIVE, with no threshold adjustment afterwards. Overall and per-class accuracies and majority baselines are
+reported for each clone and body. The rest of section 13 is unchanged.
+Correction (WS-EL): importing crucible6.jaxb enables x64, so every M3 run with the jax env ran in x64, consistently.
+No result is affected.
