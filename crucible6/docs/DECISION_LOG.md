@@ -580,3 +580,48 @@ extrinsic 73.2. The run plan (no-channel arm on L1i-r, 1,024-world pool a7038c0e
 4 devices x 2 threads on CPUs 24-31 / 32-39) is committed as EL_M3_pilots.md section 11 before launch. Pass condition
 unchanged: the no-channel arm's C0 (silence) beats random with a 95% world-level CI excluding zero, in both seeds, on
 the L1i-r 128-world validation pool. L3 remains DEFERRED.
+
+## D6-55 E9/v4 not registered; C6-SCI-3 confirmed (high); T5 not yet adopted pending a specified follow-up simulation (2026-12-07)
+WS-N's option C (c6/n9 b78659299, N.json M10) ran the full E9/v4 pipeline with rules frozen at 46dec86b1 on the fresh
+development block 9,300,000 + i (W 32, m_f 16, walk 512, development only).
+* Admission: 12 of 512 (2.3%, Jeffreys 95% CI 1.3-3.9%). The realized C0 fails (12 used worlds, m_f 6). C2 shows 0
+  mismatches.
+* C2 design probability out of sample:
+  * 1.00 / 0.999 (W 16 / 20) on C's 12 worlds;
+  * 0.66 / 0.51 pooled with the 7 pipeline-admitted worlds of the 9,400,000 block.
+  The pooled 19-world estimate is the relevant one; neither block alone is representative.
+* C0 supply at walk 512: P(stop) 0.16 (0.93 needs walk 1,536). a_true is the main bottleneck: it is missing in 488 of
+  512 walked worlds.
+Ruling:
+* Pilot 6's criterion (>= 0.90 at both W = 16 and 20) is not met. E9/v4 is not registered. The sealed-seed commitment
+  351244ab... stays on record as minted and unused.
+* E9 remains PASSED-SCOPED at v3 with its existing limitation (statistical verdicts valid on constructed cases only;
+  natural validity not established). This is the standing state (option D), not a new pass.
+C6-SCI-3 is raised to HIGH. In simulation (layout clustering, imbalance up to one layout at 60%, persistence runs up to
+128), the pooled-binomial natural test's false-rejection rate at nominal 1% reaches 0.71 in the worst cell (mean
+0.27-0.41 by effective layouts). Layout-cluster CR1/CR2 tests on cases reach 0.14. No natural-mode verdict computed
+with the pooled test is evidence. Affected places are annotated, not re-scored:
+* tester._classify / score_claim in modes natural, learning and e9;
+* proc_e9; scripts/e9_natural_diagnostic.py; scripts/e9_pilot.py;
+* iso/evaluator.py's science endpoint;
+* the per-source natural verdicts in E9/v1-v3 reports (headlines more than 99% constructed).
+There are no learner natural verdicts yet.
+WS-N's candidate T5 (episode-collapsed, CR2-type layout-cluster SE, t(G_eff - 1)) is NOT adopted. It fails the size
+bar the lead set before the report (<= 1.5% everywhere on the grid) at tau = 1: 0.048 at nominal 1%, 0.024 at nominal
+0.002. Its cost in f-type detection is large: the cluster tests detect about 0.14-0.22 vs the pooled test's 0.80-0.95,
+whose power is unusable at its size. The cost to b_false is nil.
+Follow-up simulation, specified before it runs (simulation only; no E9 world data informs any choice):
+* the complete procedure: T5 at nominal 0.002, INCONCLUSIVE when G_eff < 3 or episodes < 16, and a tau-diagnostic
+  INCONCLUSIVE rule;
+* the diagnostic's statistic and threshold are fixed on a calibration simulation set; size and power are measured on a
+  separate validation set with fresh simulation seeds;
+* size counts INCONCLUSIVE as non-rejection, and the bar is <= 1.5% in every cell, including tau = 1 and L' 24 / 48;
+* reported per cell: the abstention rate and T5's own power against b_false-type and f-type claims. Cells like the
+  natural bank (12 and 24 layouts) are marked; a procedure that mostly abstains there is not useful even at size.
+If T5 is later adopted:
+* it becomes an N19 amendment, replacing the tester's natural-mode test, with tests;
+* then E9/v5 follows, with its own seed derivation string, the natural bank size decided before any v5 data, rules
+  chosen on one fresh disjoint development block and the design probability estimated on another, walk length set
+  from the measured v5 admission rate for P(stop) >= 0.9, and the 46dec86b1 margins unless changed before the first
+  v5 block;
+* the pilot 6 criterion is unchanged. No v5 development block runs before the T5 ruling.

@@ -292,7 +292,7 @@ evidence, fix commit and regression test when fixed.
   claim with a much larger attempt budget, natural and constructed verdicts reported separately, disagreement treated as a
   finding. Owner: WS-N.
 
-### C6-SCI-3 (medium, open; owner WS-N, ruling by the lead): natural-case verdicts treat clustered cases as independent
+### C6-SCI-3 (HIGH since D6-55, open; owner WS-N, ruling by the lead): natural-case verdicts treat clustered cases as independent
 * area: science tester, natural headline (ruling N19). The tester pools natural cases over its 12 layouts and tests the
   pooled rate as if cases were independent binomial draws. Cases cluster by layout: in E9/v4 development world 78 (block
   9,400,000 + i) one tester layout with persistent states holds 473 of 797 cases at q 0.06, while the other 11 layouts run
