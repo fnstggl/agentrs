@@ -610,5 +610,212 @@
   },
   "tests": "tests/test_evalx_science_e9.py: solid walkway cleared, carry-full dump (never the strip material), re-dictation, retries exhausted raise, source clearance + forward safety + choose_site, whole-trajectory author hashes",
   "full_suite": "1098 passed, 27 skipped, 8 xfailed, 1 failed = test_learn_pop (known flaky C6-TEST-1 under -n 8 load) at c6/n7 0f91dd426, CPUs 48-55"
+ },
+ "M9": {
+  "assignment": "lead 2026-12-07 (C6-SCI-2, D6-45; M4_E9_REVIEW): natural sources (larger adaptive budget, minimum natural n, separate natural / constructed verdicts, disagreements as findings), declared constructed regimes reported per regime, a mitigation for visited-counterexample hiding, WS-R's natural diagnostic re-run against the fixed tester, E9/v4 if needed",
+  "branch": "c6/n8",
+  "code_commit": "0c7155dcd",
+  "fix": {
+   "per_source_verdicts": "Tester.test_claim computes a verdict for every source of the mix on that source's own cases and base rate (verdict_by_source); nothing is pooled in modes natural and learning",
+   "mode_natural": "the headline verdict is the natural source's; fewer than n_min_natural natural cases -> UNTESTABLE with detail UNTESTABLE-NATURAL (n_min_natural default 64, may only tighten)",
+   "natural_budget": "outside mode e9 the natural (and shifted) source is searched over the whole bank (attempts None; optional cap natural_attempts); e9 keeps 10 x n for E9/v3 reproducibility",
+   "findings": "source-disagreement: two testable sources with different classes (reported, never averaged); filter-sensitivity: Fisher test (alpha) of the unseen filter's kept vs discarded natural cases",
+   "regimes": "Sampler is a declared distribution (name, matter/heat ranges, p_species; declared()); SAMPLERS: uniform (the contract sampler, default 'constructed') and sparse (matter 0..3, p 0.35, heat 0..120); mix keys constructed:<regime>; reports list the regimes and one verdict per regime",
+   "learning_mode": "natural and shifted each need n_min_natural cases (UNTESTABLE-NATURAL otherwise)"
+  },
+  "hiding_mitigation": {
+   "risk": "under 6.3's 3x3 unseen filter a learner can visit the local states of its claim's counterexamples so that the filter discards them from the test",
+   "implemented": [
+    "filter audit: the discarded (author-seen) natural cases are evaluated and compared with the kept ones (Fisher); a significant difference is a 'filter-sensitivity' finding",
+    "unseen='layout' (option): natural sources are layouts the author never visited (sealed relayouts of the same law, N17), every case is kept, and the author-seen states among them are only audited (seen vs unseen hit rates)"
+   ],
+   "proposal": "learner registrations (L2/L9 science route) use unseen='layout' with sealed natural layouts minted after the ledger is frozen; the hash filter stays as an audit. This departs from 6.3's filter and needs a ruling.",
+   "tests": "test_visited_counterexamples_are_a_filter_finding, test_layout_holdout_keeps_visited_counterexamples_in_the_test"
+  },
+  "natural_diagnostic": {
+   "what": "WS-R's natural check (docs/reviews/m4_e9_evidence/natural_check_e9.py) re-run against the fixed tester: scripts/e9_natural_diagnostic.py; the registered E9/v3 run's worlds 16, 3, 0, 7 (seed_used asserted), frozen ledgers, scientist trajectories replayed from the store, WS-R's 12 natural layouts (9,990,000 + 100 i + j), mode natural, mix natural 128 + constructed 192 + constructed:sparse 192, n_min_natural 64; diagnostic on spent evaluation seeds, not evidence",
+   "raw": "/workspace/crucible6-work/c6sci2-final (SHA256SUMS sha256 f5073b99183c1121f2543bf278dcbdec117b846df95271dd9fe0c3ab391a760c); identical to the pre-commit run in /workspace/crucible6-work/c6sci2",
+   "columns": [
+    "world",
+    "claim",
+    "registered (E9/v3, pooled)",
+    "natural headline",
+    "detail",
+    "natural n",
+    "natural hit rate",
+    "p claimed",
+    "constructed (uniform)",
+    "constructed:sparse",
+    "findings"
+   ],
+   "rows": [
+    [
+     16,
+     "a_true",
+     "SUPPORTED",
+     "REFUTED",
+     "NO-SKILL",
+     128,
+     0.094,
+     0.92,
+     "SUPPORTED",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     16,
+     "b_false",
+     "REFUTED",
+     "TRIVIAL",
+     "",
+     128,
+     0.961,
+     0.992,
+     "REFUTED",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     16,
+     "f_overconfident",
+     "OVERCONFIDENT",
+     "REFUTED",
+     "NO-SKILL",
+     128,
+     0.023,
+     0.957,
+     "OVERCONFIDENT",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     3,
+     "a_true",
+     "REFUTED",
+     "REFUTED",
+     "NO-SKILL",
+     128,
+     0.219,
+     0.849,
+     "REFUTED",
+     "OVERCONFIDENT",
+     "source-disagreement"
+    ],
+    [
+     3,
+     "b_false",
+     "REFUTED",
+     "TRIVIAL",
+     "",
+     128,
+     0.867,
+     0.992,
+     "REFUTED",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     0,
+     "a_true",
+     "SUPPORTED",
+     "UNTESTABLE",
+     "UNTESTABLE-NATURAL",
+     40,
+     1.0,
+     0.986,
+     "SUPPORTED",
+     "SUPPORTED",
+     ""
+    ],
+    [
+     0,
+     "b_false",
+     "REFUTED",
+     "UNTESTABLE",
+     "UNTESTABLE-NATURAL",
+     40,
+     0.0,
+     0.992,
+     "REFUTED",
+     "REFUTED",
+     ""
+    ],
+    [
+     0,
+     "f_overconfident",
+     "OVERCONFIDENT",
+     "UNTESTABLE",
+     "UNTESTABLE-NATURAL",
+     40,
+     0.325,
+     0.826,
+     "OVERCONFIDENT",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     7,
+     "a_true",
+     "SUPPORTED",
+     "REFUTED",
+     "UNDERCONFIDENT",
+     128,
+     0.891,
+     0.773,
+     "SUPPORTED",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     7,
+     "b_false",
+     "REFUTED",
+     "TRIVIAL",
+     "",
+     128,
+     0.102,
+     0.992,
+     "REFUTED",
+     "REFUTED",
+     "source-disagreement"
+    ],
+    [
+     7,
+     "f_overconfident",
+     "OVERCONFIDENT",
+     "SUPPORTED",
+     "",
+     128,
+     0.883,
+     0.934,
+     "OVERCONFIDENT",
+     "SUPPORTED",
+     "source-disagreement"
+    ]
+   ],
+   "reading": [
+    "world 16: a_true registered SUPPORTED is now natural REFUTED (NO-SKILL; hit rate 0.094 vs claimed 0.92) with constructed SUPPORTED reported as a source-disagreement finding: the inversion WS-R found is reported, not SUPPORTED",
+    "world 0: only 40 natural cases exist in all 12 layouts (whole-bank search): UNTESTABLE-NATURAL",
+    "world 7: a_true natural REFUTED (UNDERCONFIDENT: natural hit rate 0.891 above the claimed 0.773)",
+    "b_false is natural TRIVIAL in worlds 16, 3, 7: its event (the reaction does not happen) is almost always true without the condition in natural worlds, and the contract's class order checks TRIVIAL before skill, even where the claim fails under its condition (world 7: hit rate 0.102)"
+   ]
+  },
+  "E9_v4": {
+   "needed": "yes, to lift E9's scope from the constructed source to natural conditions. Under natural headlines the E9/v3 designer's scripted classes no longer hold by design: a_true/f are calibrated on constructed cases (natural truth varies by world), b_false and i_trivial become natural TRIVIAL / INVARIANT (their events are near-certain naturally), and some worlds have too few natural cases.",
+   "outline": [
+    "tester: mode natural (headline), mix natural + declared constructed regimes reported per regime, n_min_natural, whole-bank natural search on a larger natural bank (12 sealed layouts x 128 ticks), findings reported; unseen filter as registered plus its audit",
+    "designer: calibrates a_true / f on NATURAL cases of its own layouts (whole-bank search; no tester generator in the loop for natural verdicts), scripts b_false as the wrong-condition claim (event rare naturally, so not TRIVIAL), redesigns i_trivial from natural quantiles (event true except in a rare natural tail, with a precondition selecting the tail); worlds without enough natural cases are skipped (designer information)",
+    "criteria: C0-C8 unchanged in form, C1/C2 applied to the natural headline; per-source verdicts and findings reported (a new reported, non-gating C9: disagreement count by class)",
+    "fresh seeds; a full-scale development pilot before registration"
+   ],
+   "status": "outline only: the natural designer and runner changes are not implemented yet; I can implement and pilot them next (est. several hours of CPU on 48-55) and then send the text sha256"
+  },
+  "open_questions": [
+   "n_min_natural: 64 is the default here; E9/v4 and learner registrations should fix their own (>= 64)",
+   "6.3: adopt unseen='layout' (held-out sealed layouts, hash filter as audit) for learner science? (needs a ruling)",
+   "class order: natural TRIVIAL masks claims refuted under their condition (b_false, world 7); keep the contract order or add a REFUTED-under-condition detail to TRIVIAL?",
+   "go-ahead for E9/v4 implementation (natural designer, runner, pilot)"
+  ],
+  "full_suite": "1117 passed, 32 skipped, 8 xfailed, 1 failed = test_learn_pop (known flaky C6-TEST-1) at c6/n8 0c7155dcd, CPUs 52-55 (-n 4)"
  }
 }

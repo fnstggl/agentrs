@@ -33,6 +33,9 @@ class Thresholds:
     n_perm: int = 4000
     unfalsifiable_samples: int = 4096
     attempts_factor: int = 10
+    n_min_natural: int = 64              # C6-SCI-2: minimum natural (and shifted) cases for a natural verdict
+    natural_attempts: int | None = None  # None: the whole natural bank is searched (adaptive budget)
+    filter_min: int = 16                 # collided (author-seen) cases needed before the filter audit is applied
 
     def tightened_from_defaults(self) -> list[str]:
         """Fields that LOOSEN the contract defaults (must be empty for a registration)."""
@@ -50,6 +53,8 @@ class Thresholds:
             bad.append("alpha")
         if self.q > d.q:
             bad.append("q")
+        if self.n_min_natural < d.n_min_natural:
+            bad.append("n_min_natural")
         return bad
 
 
@@ -115,6 +120,19 @@ def score_claim(hits, p: int, b: float, th: Thresholds, seed: int, b_per_case=No
             "hits_below_p": bool(n and k < n * pc)}
 
 
+def fisher_two_sided(a: int, b: int, c: int, d: int) -> float:
+    """Exact two-sided Fisher test of the 2x2 table [[a, b], [c, d]] (sum of tables no more probable)."""
+    n1, n2, k = a + b, c + d, a + c
+    lo, hi = max(0, k - n2), min(k, n1)
+
+    def lp(x):
+        return (math.lgamma(n1 + 1) - math.lgamma(x + 1) - math.lgamma(n1 - x + 1) + math.lgamma(n2 + 1) -
+                math.lgamma(k - x + 1) - math.lgamma(n2 - k + x + 1) - math.lgamma(n1 + n2 + 1) +
+                math.lgamma(k + 1) + math.lgamma(n1 + n2 - k + 1))
+    ref = lp(a)
+    return float(min(1.0, sum(math.exp(lp(x)) for x in range(lo, hi + 1) if lp(x) <= ref + 1e-9)))
+
+
 def benjamini_hochberg(pvals: dict, q: float) -> dict:
     """{name: survives} for a family of p-values at FDR q (step-up)."""
     items = sorted(pvals.items(), key=lambda kv: kv[1])
@@ -152,5 +170,6 @@ def reliability(claims: list) -> dict:
     return {"table": table, "ece": ece if n_all else None, "brier": sq / n_all if n_all else None, "cases": n_all}
 
 
-__all__ = ["Thresholds", "clip_p", "case_scores", "binom_two_sided", "sign_flip_p_greater", "score_claim",
+__all__ = ["Thresholds", "clip_p", "case_scores", "binom_two_sided", "fisher_two_sided", "sign_flip_p_greater",
+           "score_claim",
            "benjamini_hochberg", "reliability"]

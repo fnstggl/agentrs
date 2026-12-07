@@ -215,7 +215,7 @@ def bank_cases(bank: WorldBank, c: Claim, author_hashes: set, n: int, attempts: 
     nb = law.lang.n_base(K)
     pt, ot = pre_tree(c, K), obs_tree(c, K)
     out = {"source": bank.name, "attempts": 0, "rejected": 0, "collisions": 0, "excluded": 0, "obs": [], "where": [],
-           "hashes": []}
+           "hashes": [], "collided_obs": [], "space": 0}
     blocks, masks = [], []
     for w, f in enumerate(bank.fields):
         Tn = f.shape[0] - c.h
@@ -228,8 +228,9 @@ def bank_cases(bank: WorldBank, c: Claim, author_hashes: set, n: int, attempts: 
     if M == 0:
         return out
     offs = np.cumsum([0] + sizes)
+    out["space"] = M
     g = np.random.default_rng(seed)
-    for k in g.permutation(M)[:attempts]:
+    for k in g.permutation(M)[:(M if attempts is None else attempts)]:   # attempts None: the whole bank
         if len(out["obs"]) >= n:
             break
         out["attempts"] += 1
@@ -243,7 +244,9 @@ def bank_cases(bank: WorldBank, c: Claim, author_hashes: set, n: int, attempts: 
         f = bank.fields[w]
         hsh = local_hash(f[t0], y, x, nb)
         if hsh in author_hashes:
-            out["collisions"] += 1
+            out["collisions"] += 1                          # discarded; its outcome is kept for the filter audit
+            v = eval_obs(ot, f[t0 + c.h][:, y:y + 1, x:x + 1], f[t0][:, y:y + 1, x:x + 1])
+            out["collided_obs"].append(int(v.reshape(-1)[0]))
             continue
         if _excluded(bank, w, t0, c.h, y, x, c.rho):
             out["excluded"] += 1
@@ -258,10 +261,29 @@ def bank_cases(bank: WorldBank, c: Claim, author_hashes: set, n: int, attempts: 
 # ---------------------------------------------------------------------------------------------- constructed
 @dataclass(frozen=True)
 class Sampler:
-    """The bounded sampler of 6.3: matter 0..12 per species, heat 0..400, excitation in [-refractory, 1] when the
-    excitation layer is on, bonds 0..bond_max when the bond layer is on."""
+    """A declared constructed-case regime (6.3; C6-SCI-2): every cell of the probed radius-1 neighbourhood gets, per
+    species independently, 0 units with probability 1 - p_species and otherwise a uniform count in
+    [matter_min, matter_max]; heat uniform in [heat_min, heat_max]; excitation uniform in [-refractory, 1] when the
+    excitation layer is on; bonds uniform in [0, bond_max] when the bond layer is on (then repaired to the tick-boundary
+    structure). The default is the contract's sampler ("uniform": matter 0..12, heat 0..400, every species present);
+    verdicts are reported per regime, never as verdicts on the natural world."""
     matter_max: int = 12
     heat_max: int = 400
+    name: str = "uniform"
+    matter_min: int = 0
+    heat_min: int = 0
+    p_species: float = 1.0
+
+    def declared(self) -> dict:
+        return {"name": self.name, "matter": [self.matter_min, self.matter_max], "p_species": self.p_species,
+                "heat": [self.heat_min, self.heat_max], "excitation": "uniform [-refractory, 1] if the layer is on",
+                "bonds": "uniform [0, bond_max] if the layer is on, repaired", "neighbourhood": "radius 1 (3x3)"}
+
+    def matter(self, g, K: int):
+        m = g.integers(self.matter_min, self.matter_max + 1, K)
+        if self.p_species < 1.0:
+            m = np.where(g.random(K) < self.p_species, m, 0)
+        return m
 
     def layers(self, cfg, params):
         m2 = getattr(cfg, "m2", None)
@@ -304,8 +326,8 @@ def construct(cfg, params, state: dict, y: int, x: int, g: np.random.Generator, 
              if 0 <= y + dy < H and 0 <= x + dx < W and int(s["cell_terrain"][y + dy, x + dx]) != ROCK]
     e0, a0 = total_energy(params, s, cfg), total_atoms(params, s)
     for (yy, xx) in cells:
-        s["cell_matter"][yy, xx] = g.integers(0, sampler.matter_max + 1, K)
-        s["cell_heat"][yy, xx] = g.integers(0, sampler.heat_max + 1)
+        s["cell_matter"][yy, xx] = sampler.matter(g, K)
+        s["cell_heat"][yy, xx] = g.integers(sampler.heat_min, sampler.heat_max + 1)
         if ex and "cell_excite" in s:
             s["cell_excite"][yy, xx] = g.integers(-refr, 2)
     if bonds and "cell_bond" in s:
@@ -379,14 +401,18 @@ def obs_range_over_sampler(c: Claim, cfg, params, n: int, seed: int, sampler: Sa
     def field_block():
         nbse = 3 + K
         loc = np.zeros((5, nbse, n), np.int64)                 # centre + 4 neighbours
-        loc[:, 0] = g.integers(0, sampler.heat_max + 1, (5, n))
+        loc[:, 0] = g.integers(sampler.heat_min, sampler.heat_max + 1, (5, n))
         loc[:, 1] = g.integers(-refr, 2, (5, n)) if ex else 0
         loc[:, 2] = g.integers(0, 4 * bmax + 1, (5, n)) if bonds else 0
-        loc[:, 3:] = g.integers(0, sampler.matter_max + 1, (5, K, n))
+        loc[:, 3:] = g.integers(sampler.matter_min, sampler.matter_max + 1, (5, K, n))
         return np.concatenate([loc[0], loc[1:].sum(axis=0)], axis=0)    # [F, n]
     v = eval_obs(ot, field_block(), field_block())
     return int(v.min()), int(v.max())
 
 
-__all__ = ["WorldBank", "Sampler", "relayout", "EnvShift", "shifted_relayout", "law_params_equal", "bank_cases", "constructed_cases", "construct", "obs_range_over_sampler",
-           "trajectory_hashes", "field_hashes", "local_hash", "fields_of", "remove_agents", "wait_step"]
+SAMPLERS = {"uniform": Sampler(),
+            "sparse": Sampler(name="sparse", matter_max=3, heat_max=120, p_species=0.35)}
+
+__all__ = ["WorldBank", "Sampler", "SAMPLERS", "relayout", "EnvShift", "shifted_relayout", "law_params_equal",
+           "bank_cases", "constructed_cases", "construct", "obs_range_over_sampler", "trajectory_hashes",
+           "field_hashes", "local_hash", "fields_of", "remove_agents", "wait_step"]
