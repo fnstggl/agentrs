@@ -146,7 +146,12 @@ class Tester:
 
     def _classify(self, c: Claim, hits, bh, key: str, tag: str, n_min: int, unfalsifiable: bool,
                   untestable_detail: str | None) -> dict:
-        """The verdict of one source on its own cases and base rate (C6-SCI-2: never averaged with other sources)."""
+        """The verdict of one source on its own cases and base rate (C6-SCI-2: never averaged with other sources).
+
+        C6-SCI-3 (D6-55, HIGH): the calibration test (exact binomial) and the skill CI (case bootstrap) treat cases as
+        independent. That is valid for the constructed sources (independent random neighbourhoods) but NOT for the
+        natural (and shifted) sources, whose cases cluster by layout and persist in time (simulation: false rejection
+        up to 0.71 at nominal 1%). No natural-mode verdict computed here counts as evidence (NATURAL_TEST_STATUS)."""
         th = self.th
         n, k = len(hits), int(sum(hits))
         b = _mean(bh)
@@ -354,6 +359,8 @@ class Tester:
                               "verdicts": {v: sum(1 for r in mine if r["verdict"] == v) for v in VERDICTS},
                               "findings": fnd}
         report = {"schema": "crucible6.science.report/1", "mode": self.mode, "ledger_sha256": ledger.frozen_sha256,
+                  "natural_test_status": NATURAL_TEST_STATUS if any(s in self.mix for s in ("natural", "shifted"))
+                  else None,
                   "thresholds": dataclasses.asdict(self.th), "mix": self.mix, "seed": self.seed,
                   "regimes": {s: smp.declared() for s, smp in self.samplers.items() if s in self.mix},
                   "claims": results, "learners": per_learner, "returned_to_agents": False}
@@ -361,6 +368,11 @@ class Tester:
             Path(results_path).parent.mkdir(parents=True, exist_ok=True)
             Path(results_path).write_text(json.dumps(report, indent=1, sort_keys=True, default=_default) + "\n")
         return report
+
+
+NATURAL_TEST_STATUS = ("C6-SCI-3 (D6-55, HIGH): natural / shifted source verdicts computed with the pooled exact "
+                       "binomial calibration test and a case-bootstrap skill CI, which treat clustered, persistent "
+                       "natural cases as independent; not evidence")
 
 
 def verdicts_digest(report: dict) -> str:

@@ -189,6 +189,8 @@ class _Evaluator:
         worlds = [(cfg,) + relayout(cfg, law, s31(f"science|{family}|layout", i)) for i in range(n)]
         bank = WorldBank(worlds, T=T, keep_every=8).run()
         th = Thresholds(N=int(req.get("N", 256)))
+        # C6-SCI-3 (D6-55, HIGH): a natural-only mix is scored with the tester's pooled natural test, invalid for
+        # clustered, persistent natural cases; these verdicts serve E11's isolation checks, not as scientific evidence.
         tester = Tester(K, {"natural": bank}, constructed_bank=bank, mix=req.get("mix") or {"natural": th.N},
                         mode="e9", thresholds=th, seed=s31("science|tester", 0),
                         learner_roots=list(req.get("learner_roots") or []))
