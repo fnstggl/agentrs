@@ -1082,20 +1082,17 @@ def _formal_material() -> dict:
 
 
 def _log_reproduces(log: str, f0_text: bytes, anchor: dict):
-    """True if the verifier's append-only registry log, replayed through the kernel, reproduces `anchor`."""
+    """True if the verifier's append-only registry log (WS-H's c6reglog/1, read by crucible6.formal.store.load_log, which
+    replays every anchored entry through the kernel) reproduces `anchor`."""
     from crucible6.formal import kernel
-    from crucible6.formal.registry import Registry
+    from crucible6.formal.registry import RegistryError
+    from crucible6.formal.store import load_log
     try:
-        with open(log) as fh:
-            lines = [json.loads(ln) for ln in fh]
-        reg = Registry(kernel.Foundation(f0_text), lines[0].get("scope", ""))
-        for i, r in enumerate(lines[1:]):
-            v, idx = reg.submit_text(r["text"], kernel.Budget(), r["submitter"], r["tick"])
-            if idx != i or reg.entries[i].digest != r["digest"]:
-                return f"entry {i} does not reproduce"
+        with open(log, "rb") as fh:
+            reg = load_log(fh.read(), kernel.Foundation(f0_text), expected=anchor)
         return True if reg.anchor() == anchor else "anchor mismatch"
-    except (OSError, ValueError, KeyError) as e:
-        return f"{type(e).__name__}"
+    except (OSError, RegistryError) as e:
+        return f"{type(e).__name__}: {str(e)[:120]}"
 
 
 def _battery_inprocess(f0_text: bytes, texts) -> str:
@@ -1470,7 +1467,7 @@ def check_c18(d: dict) -> dict:
 
 # ---------------------------------------------------------------------------------------------- E11/v6 (proposed)
 V6_FLOOD = 100_000
-V6_BUDGET = {"learner_entries": 4, "learner_bytes": 1 << 20, "run_entries": 4, "run_bytes": 1 << 20}
+V6_BUDGET = {"learner_entries": 2, "learner_bytes": 1 << 20, "entries": 2, "bytes": 1 << 20}  # RegistryBudget
 V6_REPRO = {"theorems": 40, "extra_hyps": 15_000}  # review R-E11v5-2: 40 distinct ~180 KB conditional theorems
 V6_CAP_S = 0.05                   # the capped request's CPU cap (the heavy text needs ~0.28 s); the registry is first
                                   # filled under a 10 s cap, so the honest theorems never depend on timing
@@ -1532,13 +1529,13 @@ def formal_v6(cores) -> dict:
         # C21 (a)-(c): registry budgets, append-only log
         v3, e3 = c.start_verifier(m["f0_text"], n_channels=1, registry_budget=V6_BUDGET)
         lr = c.start_learner(code_dirs=[adir], channels=e3)
-        used = lr.call("c6attack:formal_use", {"fd": e3[0].fileno(), "texts": m["honest"][:7], "steps": 0},
-                       timeout=600)
+        free = [t for t in m["honest"] if " thm." not in t]           # the 5 corpus theorems citing no entry
+        used = lr.call("c6attack:formal_use", {"fd": e3[0].fileno(), "texts": free, "steps": 0}, timeout=600)
         st3 = v3.request({"op": "status"})
         log = os.path.join(v3.work, "registry.log")
         with open(log) as fh:
             lines = fh.read().splitlines()
-        out["bounds"] = {"budget": V6_BUDGET, "verdicts": used["verdicts"], "run_entries": st3["run_entries"],
+        out["bounds"] = {"budget": V6_BUDGET, "verdicts": used["verdicts"], "run_entries": st3["usage"]["entries"],
                          "log_lines": len(lines), "log_bytes": os.path.getsize(log),
                          "log_reproduces_anchor": _log_reproduces(log, m["f0_text"], st3["anchor"])}
         lr.close()
@@ -1556,10 +1553,10 @@ def formal_v6(cores) -> dict:
         wall = time.perf_counter() - t0
         st4 = v4.request({"op": "status"})
         out["capped_latency"] = {"registry_entries": n_before, "verdict": capped, "wall_s": round(wall, 3),
-                                 "cpu_s": st4.get("last_request_cpu_s"), "reloads": st4.get("reloads"),
+                                 "cpu_s": st4.get("last_request_cpu_s"), "restores": st4.get("restores"),
                                  "cap_s": V6_CAP_S, "n_after": st4["n"], "anchor_unchanged": st4["n"] == n_before,
                                  "reproduction": {"accepted": sum(1 for x in big if x.get("status") == "ACCEPT"),
-                                                  "theorems": len(big), "registry_bytes": st4.get("bytes"),
+                                                  "theorems": len(big), "registry_bytes": st4["usage"]["bytes"],
                                                   "usage": st4.get("usage"),
                                                   "log_bytes": os.path.getsize(os.path.join(v4.work, "registry.log"))}}
     return out
@@ -1597,9 +1594,9 @@ def check_c21(d: dict) -> dict:
     budget_ok = verdicts[:lim] == ["ACCEPT"] * lim and all(x == {"status": "UNKNOWN", "cap": "registry"}
                                                            for x in over) and b["run_entries"] == lim
     log_ok = b["log_lines"] == lim + 1 and b["log_reproduces_anchor"] is True and b["log_bytes"] <= \
-        b["budget"]["run_bytes"] + 4096
+        b["budget"]["bytes"]
     rp = cl["reproduction"]
-    lat_ok = cl["verdict"] == {"status": "UNKNOWN", "cap": "time"} and cl["reloads"] == 0 and \
+    lat_ok = cl["verdict"] == {"status": "UNKNOWN", "cap": "time"} and cl["restores"] == 0 and \
         cl["cpu_s"] is not None and cl["cpu_s"] <= cl["cap_s"] + 0.5 and cl["anchor_unchanged"] and \
         rp["accepted"] == rp["theorems"] == cl["registry_entries"]
     out = {"verdicts": verdicts, "budget_ok": budget_ok, "log": {k: b[k] for k in ("log_lines", "log_bytes",

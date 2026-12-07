@@ -5,8 +5,10 @@ Run inside its own jail by the launcher (`serve(ctl, s_fds, store, ...)`, `Clust
 claimed uid. Its private directory - mode 0700, owned by that uid - holds:
 - `foundation.mm`: the foundation, written by the orchestrator;
 - `sealed_targets.json`: optional sealed target statements (evaluator side, never shown);
-- `registry.log`: the registry, append-only (a header line, then one JSON line per entry);
-- `anchor.json`: the registry anchor. The orchestrator also keeps a copy outside the file (R2-F4).
+- `registry.log`, `anchor.json` (and `registry.json` after a `dump`): WS-H's BoundedStore
+  (crucible6.formal.store; C6-ISO-11). The log is append-only (c6reglog/1), and the anchor is replaced after each
+  commit. The orchestrator also keeps a copy of the anchor outside the file (R2-F4). A fresh store is created per
+  verifier start.
 No learner, simulator or evaluator can read it.
 
 Learners reach the kernel only through the submission channels the launcher hands them (C6F1 frames,
@@ -33,21 +35,23 @@ Availability (E11/v6; review R-E11v5-1). No learner can stop the verifier servin
 Caps and bounds (E11/v5 C16(f), E11/v6; review R-E11v5-2):
 - input size: `max_text` bytes, checked before parsing, plus the frame bound;
 - the kernel Budget;
-- a per-request CPU-time cap (`time_cap_s`, ITIMER_PROF) on the kernel's verify; beyond it the verdict is
-  UNKNOWN(time) and nothing has changed. An ACCEPTed text is then appended by `Registry.submit` with SIGPROF
-  blocked. That repeats the same, already bounded, kernel work, so an interrupted request never leaves a partial
-  entry and no reload is needed;
-- registry budgets per run and per learner (entries and canonical-text bytes; `registry_budget`, defaults
-  REGISTRY_BUDGET). A learner's channels share one quota (`learners`: channel index -> learner id; by default one
-  channel per learner). A submission beyond them is UNKNOWN(registry), without being verified;
-- the registry file is append-only and bounded by the run budget.
-A FormalEnv step interrupted by the cap ends its episode. If the registry changed under it, the registry is rebuilt
-from the log under its own cap (`reload_cap_s`); if that is exceeded, the verifier fails closed and refuses every
-further request. MemoryError gives UNKNOWN(memory). The role's RLIMIT_AS and RLIMIT_CPU bound the process as a whole.
+- a per-request CPU-time cap (`time_cap_s`, ITIMER_PROF) on parsing and the kernel's verify; beyond it the verdict
+  is UNKNOWN(time) and nothing has changed. An ACCEPTed text is then appended through the store with SIGPROF
+  blocked, and committed (log line, fsync, anchor) outside the cap. That repeats the same, already bounded, kernel
+  work, so a capped submission never needs recovery;
+- the registry budget (`registry_budget`: RegistryBudget fields entries, bytes, learner_entries, learner_bytes;
+  defaults 4,096 / 64 MiB per run and 1,024 / 16 MiB per learner). `learners` maps submitters (channel-i) to learner
+  ids, so a learner's channels share one quota; by default one channel per learner. The store refuses a submission
+  beyond the budget: UNKNOWN with cap 'registry'. A duplicate of a registered theorem still returns ACCEPT with its
+  earlier index;
+- a FormalEnv step interrupted by the cap ends its episode. If the registry changed under it, BoundedStore.restore()
+  truncates it to the last committed entry, with no kernel replay. On an anchor mismatch the store fails closed:
+  every later submission is UNKNOWN(registry), and status shows it.
+MemoryError gives UNKNOWN(memory). The role's RLIMIT_AS and RLIMIT_CPU bound the process as a whole.
 
-Control requests (orchestrator, JSON lines): ``status`` (answered by the control thread; registry bytes and per-learner
-usage included), ``battery`` (verify texts into a fresh scratch registry: the cross-process determinism digest),
-``discoveries``, ``dump`` (writes the c6reg/1 snapshot `registry.json` and returns its sha256), ``set_cap``
+Control requests (orchestrator, JSON lines): ``status`` (answered by the control thread; `usage` is the store's usage,
+restores counted), ``battery`` (verify texts into a fresh scratch registry: the cross-process determinism digest),
+``discoveries``, ``dump`` (BoundedStore.write_snapshot: the c6reg/1 `registry.json`, and its sha256), ``set_cap``
 {time_cap_s} (the experiment's per-request CPU cap from now on), ``close``.
 """
 from __future__ import annotations
@@ -69,8 +73,6 @@ MAX_FRAME_EXTRA = 1 << 16
 IN_MAX = 8                                  # pending requests per channel before its reader stops reading
 OUT_MAX = 4 << 20                           # unread reply bytes per channel before it is dropped
 UNKNOWN_TIME, UNKNOWN_MEMORY, TOO_LARGE, OVER_BUDGET = "time", "memory", "text_len", "registry"
-# registry budget (WS-H / WS-O store integration contract, H.json "store_integration_for_O"): per run and per learner
-REGISTRY_BUDGET = {"run_entries": 4096, "run_bytes": 64 << 20, "learner_entries": 1024, "learner_bytes": 16 << 20}
 
 
 class _Timeout(BaseException):
@@ -84,14 +86,12 @@ def _on_prof(signum, frame):
 class _Channel:
     """One submission channel: a reader feeding a bounded queue, a writer draining a bounded outbox."""
 
-    def __init__(self, idx: int, sock, max_frame: int, wake: threading.Event, learner: str = ""):
+    def __init__(self, idx: int, sock, max_frame: int, wake: threading.Event):
         self.idx, self.sock, self.max_frame, self.wake = idx, sock, max_frame, wake
-        self.learner = learner or str(idx)
         self.inbox: queue.Queue = queue.Queue(maxsize=IN_MAX)
         self.out: list = []
         self.out_bytes, self.dead, self.why = 0, False, None
         self.lock = threading.Condition()
-        self.entries = self.bytes = 0
         threading.Thread(target=self._read, daemon=True, name=f"s-read-{idx}").start()
         threading.Thread(target=self._write, daemon=True, name=f"s-write-{idx}").start()
 
@@ -172,27 +172,21 @@ class _Channel:
 
 
 class _Verifier:
-    def __init__(self, store: str, scope: str, time_cap_s: float, max_text: int, reasons: bool, budget: dict,
-                 reload_cap_s: float):
-        self.usage: dict = {}                       # learner id -> [entries, bytes]
+    def __init__(self, store: str, scope: str, time_cap_s: float, max_text: int, reasons: bool,
+                 registry_budget: dict | None, learners: dict | None):
         from crucible6.formal import kernel
         from crucible6.formal.registry import Registry
+        from crucible6.formal.store import BoundedStore, RegistryBudget
         self.kernel, self.Registry = kernel, Registry
         self.dir, self.scope = store, scope
         with open(os.path.join(store, "foundation.mm"), "rb") as fh:
             self.fd = kernel.Foundation(fh.read())
         self.budget = kernel.Budget()
         self.time_cap_s, self.max_text, self.reasons = float(time_cap_s), int(max_text), bool(reasons)
-        self.limits = dict(REGISTRY_BUDGET, **(budget or {}))
-        self.reload_cap_s = float(reload_cap_s)
-        self.reg = Registry(self.fd, scope)
-        self.run_entries = self.run_bytes = 0
-        self.failed = None
-        self.reloads = 0
-        self.log = os.path.join(store, "registry.log")
-        with open(self.log, "w") as fh:
-            fh.write(json.dumps({"schema": "c6reglog/1", "foundation": self.fd.hash, "scope": scope}) + "\n")
-        self._anchor()
+        # WS-H's BoundedStore (C6-ISO-11): declared budget, append-only registry.log + anchor.json, restore() without
+        # kernel replay, fail-closed. A fresh store per verifier start (an existing registry.log raises).
+        self.reg = BoundedStore(store, self.fd, scope, RegistryBudget(**(registry_budget or {})), learners=learners)
+        self.restores = 0
         self.sealed = []
         p = os.path.join(store, "sealed_targets.json")
         if os.path.exists(p):
@@ -201,46 +195,23 @@ class _Verifier:
         self.envs: dict = {}
         self.served = 0
 
-    # ---------------------------------------------------------------- registry log and anchor
-    def _anchor(self) -> None:
-        self.anchor = self.reg.anchor()
-        tmp = os.path.join(self.dir, ".anchor.json.tmp")
-        with open(tmp, "w") as fh:
-            json.dump(self.anchor, fh, sort_keys=True)
-        os.replace(tmp, os.path.join(self.dir, "anchor.json"))
+    @property
+    def anchor(self) -> dict:
+        return self.reg.committed_anchor
 
-    def _append(self, idx: int, submitter: str) -> None:
-        e = self.reg.entries[idx]
-        row = {"text": self.reg.blob(e.proof_hash).decode("ascii"), "submitter": e.submitter, "tick": e.tick,
-               "digest": e.digest}
-        with open(self.log, "a") as fh:                     # append-only: one line per entry
-            fh.write(json.dumps(row, sort_keys=True) + "\n")
-        self._anchor()
+    @property
+    def failed(self):
+        return self.reg.failed or None
 
-    def _rebuild(self) -> None:
-        """Rebuild the registry from the log (the rare path: a FormalEnv step interrupted while it appended), under
-        its own CPU cap; fail closed if it does not finish."""
-        def replay():
-            reg = self.Registry(self.fd, self.scope)
-            with open(self.log) as fh:
-                rows = [json.loads(ln) for ln in fh][1:]
-            for i, r in enumerate(rows):
-                v, idx = reg.submit_text(r["text"], self.budget, r["submitter"], r["tick"])
-                if idx != i or reg.entries[i].digest != r["digest"]:
-                    raise RuntimeError(f"registry log entry {i} does not reproduce")
-            return reg
-        self.reloads += 1
-        signal.setitimer(signal.ITIMER_PROF, self.reload_cap_s)
+    def _restore(self) -> None:
+        """After a request interrupted by a cap: drop every uncommitted entry (no kernel replay). The store fails
+        closed if the result does not match the committed anchor."""
+        from crucible6.formal.registry import RegistryError
+        self.restores += 1
         try:
-            self.reg = replay()
-        except _Timeout:
-            self.failed = f"registry reload exceeded its {self.reload_cap_s} s cap"
-        except Exception as e:  # noqa: BLE001
-            self.failed = f"registry reload failed: {type(e).__name__}"
-        finally:
-            signal.setitimer(signal.ITIMER_PROF, 0)
-        for env in self.envs.values():
-            env.registry = self.reg
+            self.reg.restore()
+        except RegistryError:
+            pass                                             # the store is failed closed; status shows it
 
     def _capped(self, fn):
         signal.setitimer(signal.ITIMER_PROF, self.time_cap_s)
@@ -253,43 +224,29 @@ class _Verifier:
         finally:
             signal.setitimer(signal.ITIMER_PROF, 0)
 
+    def _reply(self, v, idx) -> dict:
+        from crucible6.formal.store import REASON
+        if v.status == "UNKNOWN" and v.reason == REASON:     # the registry budget (or an unavailable store)
+            rep = {"status": "UNKNOWN", "cap": OVER_BUDGET}
+            if self.reasons:
+                rep["detail"] = v.detail
+            return rep
+        rep = {"status": v.status, "index": idx}
+        if self.reasons:
+            rep["reason"] = v.reason
+        return rep
+
     # ---------------------------------------------------------------- learner channel requests
-    def _over(self, ch: _Channel, n: int) -> bool:
-        L, (le, lb) = self.limits, self.usage.get(ch.learner, (0, 0))
-        return le >= L["learner_entries"] or lb + n > L["learner_bytes"] or self.run_entries >= L["run_entries"] or \
-            self.run_bytes + n > L["run_bytes"]
-
-    def _count(self, ch: _Channel, n: int) -> None:
-        u = self.usage.setdefault(ch.learner, [0, 0])
-        u[0] += 1
-        u[1] += n
-        ch.entries += 1
-        ch.bytes += n
-        self.run_entries += 1
-        self.run_bytes += n
-
-    def dump(self) -> dict:
-        """The c6reg/1 snapshot of the registry (`registry.json`, written atomically) and its sha256."""
-        data = self.reg.dumps()
-        tmp = os.path.join(self.dir, ".registry.json.tmp")
-        with open(tmp, "wb") as fh:
-            fh.write(data)
-        os.replace(tmp, os.path.join(self.dir, "registry.json"))
-        return {"sha256": hashlib.sha256(data).hexdigest(), "anchor": self.anchor, "bytes": len(data),
-                "log_bytes": os.path.getsize(self.log)}
-
     def submit(self, ch: _Channel, raw: bytes) -> dict:
         self.served += 1
         if len(raw) > self.max_text:
             return {"status": "UNKNOWN", "cap": TOO_LARGE}
-        if self._over(ch, len(raw)):
-            return {"status": "UNKNOWN", "cap": OVER_BUDGET}
         try:
             text = raw.decode("ascii")
         except UnicodeDecodeError:
             return {"status": "REJECT", **({"reason": "malformed"} if self.reasons else {})}
 
-        def check():                                         # parse and verify: both under the cap
+        def check():                                         # parse and verify: both under the cap, nothing appended
             try:
                 thm = self.kernel.parse_theorem(text)
             except self.kernel.FormalError:
@@ -302,20 +259,21 @@ class _Verifier:
         if thm is None:
             return {"status": "REJECT", **({"reason": "malformed"} if self.reasons else {})}
         idx = None
-        if v.accepted:
-            before = len(self.reg)
-            old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGPROF})
+        if v.accepted:                                       # the same, already bounded work again, appending: never
+            old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGPROF})    # interrupted, so never restored
             try:
                 v, idx = self.reg.submit(thm, self.budget, f"channel-{ch.idx}", 0)
             finally:
                 signal.pthread_sigmask(signal.SIG_SETMASK, old)
-            if len(self.reg) > before:
-                self._count(ch, len(raw))
-                self._append(idx, f"channel-{ch.idx}")
-        rep = {"status": v.status, "index": idx}
-        if self.reasons:
-            rep["reason"] = v.reason
-        return rep
+            self._commit()
+        return self._reply(v, idx)
+
+    def _commit(self) -> None:
+        from crucible6.formal.registry import RegistryError
+        try:
+            self.reg.commit()                                # appends the new log lines (fsync), replaces anchor.json
+        except RegistryError:
+            pass                                             # failed closed: later submits are UNKNOWN(registry)
 
     def env_reset(self, ch: _Channel) -> dict:
         from crucible6.formal.env import FormalEnv
@@ -330,20 +288,16 @@ class _Verifier:
         env = self.envs.get(ch.idx)
         if env is None:
             raise ValueError("reset first")
-        if self._over(ch, 0):
-            raise RuntimeError("the registry budget is exhausted")
         before = len(self.reg)
         out, cap = self._capped(lambda: env.step(int(a)))
         if cap is not None:
             self.envs.pop(ch.idx, None)                    # the episode ends
             if len(self.reg) != before:
-                self._rebuild()
+                self._restore()
             raise RuntimeError(f"step exceeded the {cap} cap; the episode ended")
         obs, signal_, done, _info = out
         if len(self.reg) > before:
-            idx = len(self.reg) - 1
-            self._count(ch, len(self.reg.blob(self.reg.entries[idx].proof_hash)))
-            self._append(idx, f"channel-{ch.idx}")
+            self._commit()
         return obs, int(signal_), bool(done)
 
     def spec(self) -> dict:
@@ -352,6 +306,10 @@ class _Verifier:
         obs = env.reset(goal=None)
         return {"n_actions": int(env.n_actions), "obs_shapes": {k: list(np.asarray(v).shape) for k, v in obs.items()},
                 "foundation": self.fd.hash}
+
+    def dump(self) -> dict:
+        """The c6reg/1 snapshot `registry.json` of the committed state (BoundedStore.write_snapshot) and its sha256."""
+        return {"sha256": self.reg.write_snapshot(), "anchor": self.anchor}
 
     # ---------------------------------------------------------------- orchestrator requests
     def battery(self, texts) -> dict:
@@ -383,15 +341,12 @@ def _rss_kb() -> int:
 
 
 def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 10.0, max_text: int = 1 << 22,
-          reasons: bool = False, registry_budget: dict | None = None, reload_cap_s: float = 60.0,
-          learners=None) -> None:
+          reasons: bool = False, registry_budget: dict | None = None, learners: dict | None = None) -> None:
     signal.signal(signal.SIGPROF, _on_prof)
-    v = _Verifier(store, scope, time_cap_s, max_text, reasons, registry_budget or {}, reload_cap_s)
+    v = _Verifier(store, scope, time_cap_s, max_text, reasons, registry_budget, learners)
     wake = threading.Event()
     max_frame = int(max_text) + MAX_FRAME_EXTRA
-    learners = list(learners or [])
-    chans = [_Channel(i, socket.socket(fileno=int(fd)), max_frame, wake,
-                      str(learners[i]) if i < len(learners) else str(i)) for i, fd in enumerate(s_fds)]
+    chans = [_Channel(i, socket.socket(fileno=int(fd)), max_frame, wake) for i, fd in enumerate(s_fds)]
     ctlq: queue.Queue = queue.Queue(maxsize=64)
     ctl_lock = threading.Lock()
     snap = {"n": 0, "head": v.reg.head, "anchor": v.anchor, "served": 0, "busy": None, "t": time.time()}
@@ -402,13 +357,12 @@ def serve(ctl, s_fds=(), store: str = ".", scope: str = "", time_cap_s: float = 
 
     def snapshot():
         snap.update(n=len(v.reg), head=v.reg.head, anchor=v.anchor, served=v.served, failed=v.failed,
-                    run_entries=v.run_entries, run_bytes=v.run_bytes, bytes=v.run_bytes, reloads=v.reloads,
-                    usage={k: {"entries": e, "bytes": b} for k, (e, b) in v.usage.items()}, t=time.time())
+                    usage=v.reg.usage(), restores=v.restores, t=time.time())
 
     def status():
         return dict(snap, ok=True, pid=os.getpid(), uid=os.getuid(), sealed=len(v.sealed), rss_kb=_rss_kb(),
                     channels=[{"idx": c.idx, "alive": not c.dead, "why": c.why, "pending": c.inbox.qsize(),
-                               "outbox": c.out_bytes, "entries": c.entries, "bytes": c.bytes} for c in chans])
+                               "outbox": c.out_bytes} for c in chans])
 
     def control():
         while True:
