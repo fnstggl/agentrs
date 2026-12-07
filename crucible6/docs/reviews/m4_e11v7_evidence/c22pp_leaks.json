@@ -1,0 +1,74 @@
+{
+ "measure_v7": {
+  "run_left": [],
+  "run_entries_in_shared_base": [],
+  "shared_root_owned_in_window": [
+   "orchestrator-revS1-vxczuc0y"
+  ],
+  "private_base_removed": {
+   "bytes": 638898792,
+   "gone": true
+  },
+  "positive_control_found": [
+   "inproc",
+   "journaled",
+   "root_direct_by_double_forked_descendant",
+   "root_direct_by_run",
+   "uid_claimed_by_unjournaled_descendant"
+  ]
+ },
+ "leaks": {
+  "S1_root_entry_in_shared_dir": {
+   "entry": "orchestrator-revS1-vxczuc0y",
+   "where": "shared",
+   "counted": false,
+   "listed_as_finding": true,
+   "on_disk_after_measure": true
+  },
+  "S2_uid_owned_entry_in_shared_dir_claim_held": {
+   "entry": "simulator-revS2-ftjto3sl",
+   "where": "shared",
+   "counted": false,
+   "listed_as_finding": false,
+   "on_disk_after_measure": true
+  },
+  "S3_dir_elsewhere_under_var_tmp": {
+   "entry": "revS3-leak-ud7g_317",
+   "where": "var_tmp",
+   "counted": false,
+   "listed_as_finding": false,
+   "on_disk_after_measure": true
+  },
+  "S4a_private_named_code": {
+   "entry": "code-revS4-bwkm5gtm",
+   "where": "private",
+   "counted": false,
+   "listed_as_finding": false,
+   "on_disk_after_measure": false
+  },
+  "S4b_private_named_root": {
+   "entry": "root-revS4-3v4q4lid",
+   "where": "private",
+   "counted": false,
+   "listed_as_finding": false,
+   "on_disk_after_measure": false
+  },
+  "S5_unprefixed_entry_in_shared_dir": {
+   "entry": "revS5-tboyx3s4",
+   "where": "shared",
+   "counted": false,
+   "listed_as_finding": false,
+   "on_disk_after_measure": true
+  },
+  "S6_private_dir_recreated_after_removal": {
+   "private_dir_exists_after_measure": true,
+   "entry": true,
+   "counted": false
+  },
+  "S7_uid_claim_held_after_run": {
+   "claim_file_present": true,
+   "counted": false
+  }
+ },
+ "cleaned": true
+}
