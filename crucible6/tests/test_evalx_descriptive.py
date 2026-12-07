@@ -185,17 +185,28 @@ def test_source_disagreement_ignores_descriptive_and_untestable_sources(world, r
 
 
 # ---------------------------------------------------------------------------------------------- (a) learning
-def test_learning_headline_is_constructed_only_and_descriptive_without_it(world, real):
+def test_learning_mode_yields_no_verdict_and_constructed_cases_are_only_scored(world, real):
+    """N5 / D6-62: constructed cases never suffice alone; until a validated natural test exists mode learning yields
+    no verdict. Constructed sources are scored in constructed_report (no verdict) and never reach BH, the verdict
+    counts, findings or reliability."""
     nat, shf = synth(world, 6), synth(world, 7, name="shifted", hot_if=0.05)
-    rep = run(Tester(K, {"natural": nat, "shifted": shf}, constructed_bank=real, mode="learning",
-                     mix={"natural": 96, "constructed": 64, "shifted": 96}, seed=7), [HOT])
-    r = rep["claims"][0]
-    assert r["counted_sources"] == ["constructed"] and r["headline_test"] == POOLED_CASE
-    assert r["n_counted"] == r["per_source"]["constructed"]["n"] and r["verdict"] != DESCRIPTIVE
-    assert set(r["descriptive"]) == {"natural", "shifted"} and "c6_sci_3" not in r
-    rep2 = run(Tester(K, {"natural": nat, "shifted": shf}, mode="learning", mix={"natural": 128, "shifted": 128},
-                      seed=7), [HOT])
-    assert rep2["claims"][0]["verdict"] == DESCRIPTIVE and rep2["learners"]["a"]["bh"]["family"] == 0
+    claims = [HOT, make_claim(HOT.pre, HOT.obs, 0, 2 ** 31 - 1, 1, 1000)]
+    for mix in ({"natural": 96, "constructed": 64, "shifted": 96}, {"natural": 128, "shifted": 128}):
+        rep = run(Tester(K, {"natural": nat, "shifted": shf}, constructed_bank=real, mode="learning", mix=mix,
+                         seed=7), claims)
+        for r in rep["claims"]:
+            assert r["verdict"] == DESCRIPTIVE and r["headline_test"] is None and "score" not in r, r
+            assert "bh_p" not in r and "counted_sources" not in r and "c6_sci_3" not in r
+            assert set(r["descriptive"]) == {"natural", "shifted"} and set(r["verdict_by_source"]) == {"natural",
+                                                                                                    "shifted"}
+            if "constructed" in mix:
+                cr = r["constructed_report"]["constructed"]
+                assert cr["n"] == r["per_source"]["constructed"]["n"] >= 32 and "verdict" not in cr
+            else:
+                assert "constructed_report" not in r
+        pl = rep["learners"]["a"]
+        assert pl["bh"]["family"] == 0 and sum(pl["verdicts"].values()) == 0 and pl["descriptive"] == len(claims)
+        assert pl["reliability"]["cases"] == 0 and pl["reliability"]["scope"] == RELIABILITY_SCOPE
 
 
 # ---------------------------------------------------------------------------------------------- (e) F3

@@ -36,17 +36,19 @@ finding). Under the hash filter a learner can hide counterexamples by visiting t
 * ``e9`` (engineering): every source of the mix counts, constructed included; one pooled score (each case scored
   against its own source's baseline).
 * ``learning`` (L2/L9 science route): needs natural and shifted sources in the mix (N5), which are DESCRIPTIVE
-  (D6-62); the headline uses the constructed sources only, pooled at case level (``headline_test`` "pooled-case"),
-  and is DESCRIPTIVE when the mix has no constructed source. (Before D6-62 the headline used natural AND shifted.)
+  (D6-62). Mode learning yields no verdicts until a validated natural test exists: the headline is always DESCRIPTIVE
+  (``headline_test`` None). Constructed cases never suffice alone (N5): constructed sources are scored and reported
+  only (``constructed_report``: scores, no verdict). (Before D6-62 the headline used natural AND shifted.)
 
 Natural sources are DESCRIPTIVE (C6-SCI-3; D6-55, D6-61, D6-62). No valid natural test exists yet: the case-level
 tests treat clustered, persistent natural cases as independent. So in modes natural and learning, and in e9 mixes
 without a constructed source, a natural or shifted source emits ``DESCRIPTIVE (C6-SCI-3)`` in place of a verdict
 class, with the case-level rate q over every valid case of its bank (N19.6's estimand on the bank's regime
 W = (T, B = 0)), N, G_eff and the per-layout n and k. The old case-level outcome is kept only under
-``pooled_test_invalid_C6_SCI_3``. Mode natural's headline is DESCRIPTIVE; mode learning's headline uses the
-constructed sources only (DESCRIPTIVE if there is none); mode e9 with a constructed source keeps its registered
-pooled headline and per-source verdicts (E9/v1-v3), each natural one with the caveat ``c6_sci_3``. Every headline
+``pooled_test_invalid_C6_SCI_3``. The headlines of modes natural and learning are DESCRIPTIVE (mode learning
+yields no verdicts; its constructed sources are only scored, in ``constructed_report``); mode e9 with a constructed
+source keeps its registered pooled headline and per-source verdicts (E9/v1-v3), each natural one with the caveat
+``c6_sci_3``. Every headline
 names its test (``headline_test``: "pooled-case"; "natural-cluster" is reserved for a future validated natural test).
 DESCRIPTIVE sources never enter BH, verdict counts, source-disagreement findings or the per-learner reliability; that
 reliability, ECE and Brier carry the scope "descriptive, not calibration evidence" whenever the mix has a natural
@@ -261,6 +263,8 @@ class Tester:
         # verdicts per source (C6-SCI-2), each on its own cases and base rate
         by = {}
         for src in self.mix:
+            if self.mode == "learning" and src in self.samplers:
+                continue                                     # N5 / D6-62: scored only, in constructed_report
             nat = self._natural_like(src)
             row = self._classify(c, hits[src], bh[src], key, src, th.n_min_natural if nat else th.n_min, unfals,
                                  UNTESTABLE_NATURAL if nat else None)
@@ -297,48 +301,19 @@ class Tester:
         desc = {s: {f: r[f] for f in ("q", "N", "g_eff", "W")} for s, r in by.items() if r["verdict"] == DESCRIPTIVE}
         if desc:
             out["descriptive"] = desc
-        if self.mode == "natural" or (self.mode == "e9" and self.descriptive_natural) or \
-                (self.mode == "learning" and not any(s in self.samplers for s in self.mix)):
+        if self.mode == "learning":
+            # N5 / D6-62: learner science never gets a verdict from constructed cases (they "never suffice alone":
+            # a learner optimising verdicts would be rewarded for claims true only in the sampler's regime); with no
+            # validated natural test the headline is DESCRIPTIVE. Constructed sources are scored and reported only.
+            if any(s in self.samplers for s in self.mix):
+                out["constructed_report"] = {s: self._score(hits[s], bh[s], c, key, s)
+                                             for s in self.mix if s in self.samplers}
+            out.update(verdict=DESCRIPTIVE, headline_test=None)
+            return out
+        if self.mode == "natural" or (self.mode == "e9" and self.descriptive_natural):
             out.update(verdict=DESCRIPTIVE, headline_test=None)       # D6-62: no natural test
             return out
-        if self.mode == "learning":
-            return self._constructed_headline(c, out, per, hits, bh, key, unfals)
         return self._legacy_headline(c, out, per, hits, bh, key, unfals)
-
-    def _constructed_headline(self, c, out, per, hits, bh, key, unfals) -> dict:
-        """D6-62: mode learning's headline on the constructed sources only (pooled, case level, each case against
-        its own source's base rate); the natural and shifted sources are DESCRIPTIVE and never count."""
-        th = self.th
-        counted = [s for s in self.mix if s in self.samplers]
-        all_h = [h for s in counted for h in hits[s]]
-        all_bh = [h for s in counted for h in bh[s]]
-        pooled = _mean(all_bh)
-        b_case = [(per[s]["baseline_b"] if per[s]["baseline_b"] is not None else (pooled if pooled is not None
-                   else 0.5)) for s in counted for _ in hits[s]]
-        b = _mean(b_case) if b_case else pooled
-        out.update(counted_sources=counted, n_counted=len(all_h), baseline_b=b, baseline_b_pooled=pooled,
-                   headline_test=POOLED_CASE)
-        if len(all_h) < th.n_min:
-            out["verdict"] = "UNTESTABLE"
-            return out
-        if unfals:
-            out["verdict"] = "UNFALSIFIABLE"
-            return out
-        sc = self._score(all_h, all_bh, c, key, "pooled-constructed", b_case)
-        out["score"] = sc
-        if b is not None and b >= th.invariant_b and sum(per[s]["n"] - per[s]["hits"] for s in counted) == 0:
-            out["verdict"] = "INVARIANT"
-        elif b is not None and b >= th.trivial_b:
-            out["verdict"] = "TRIVIAL"
-        elif sc["skill_ci"][0] > 0 and not sc["calibration_rejects"]:
-            out["verdict"] = "SUPPORTED"
-            out["bh_p"] = sc["skill_p_signflip"]
-        elif sc["skill_ci"][0] > 0 and sc["hits_below_p"]:
-            out["verdict"] = "OVERCONFIDENT"
-        else:
-            out["verdict"] = "REFUTED"
-            out["detail"] = NO_SKILL if sc["skill_ci"][0] <= 0 else UNDERCONFIDENT
-        return out
 
     def _legacy_headline(self, c, out, per, hits, bh, key, unfals) -> dict:
         """Mode e9 with a constructed source (E9/v1-v3: pooled over the mix): the headline as registered;

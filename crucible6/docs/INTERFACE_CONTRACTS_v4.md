@@ -98,7 +98,9 @@ docs/research/M4_FORMAL_SYSTEMS.md.
   the bank, N, G_eff = N^2 / sum N_L^2, the per-layout N_L and K_L, and the bank's W. They never count as SUPPORTED,
   REFUTED or calibrated, never enter BH, verdict counts or source-disagreement findings, and per-learner
   reliability, ECE and Brier wherever natural sources are involved are descriptive (decisive claims only, scope
-  stated). Mode learning's headline uses the constructed sources only. Registered e9 mixes with a constructed
+  stated). Mode learning yields no verdicts until the trigger: its headline is always DESCRIPTIVE, and its
+  constructed sources are only scored and reported (constructed_report, no verdict; constructed cases never suffice
+  alone, N5). Registered e9 mixes with a constructed
   source (E9/v1-v3) keep their pooled headline and per-source verdicts, labelled with the C6-SCI-3 caveat and
   ``headline_test``. N17 and 6.5 are not amended (no new verdict class). The plan for the trigger (a layout-unit
   CR test with a floor, abstention rules and a jackknife skill test, validated by empirical size on real banks) is

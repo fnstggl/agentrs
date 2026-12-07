@@ -372,9 +372,9 @@ def test_learning_mode_without_a_constructed_source_is_descriptive(nat, shifted_
     assert e9 == [DESCRIPTIVE] * 3                                   # a natural-only e9 mix is descriptive too
 
 
-def test_learning_headline_uses_the_constructed_sources_only(world, real):
-    """pre = heat > 300 never holds in these natural worlds; only the constructed sampler reaches it. D6-62: the
-    learning headline is the constructed sources' (pooled case level); natural and shifted are only described."""
+def test_constructed_support_alone_never_suffices_for_learning(world, real):
+    """pre = heat > 300 never holds in these natural worlds; only the constructed sampler reaches it. N5 / D6-62: in
+    mode learning constructed cases are only scored (constructed_report), never a verdict."""
     p, _ = world
     shf = WorldBank([(CFG,) + sources.relayout(CFG, p, 9_970_200)], T=48, name="shifted").run()
     c = make_claim([C(300), R(HEAT), W(L.LT)], [R(HEAT)], 100, IMAX, 1, 1000)
@@ -384,8 +384,8 @@ def test_learning_headline_uses_the_constructed_sources_only(world, real):
     assert e9["verdict"] not in ("UNTESTABLE", "MALFORMED"), e9
     lm = one(Tester(K, {"natural": real, "shifted": shf}, constructed_bank=real, mode="learning",
                     mix={"natural": 96, "constructed": 64, "shifted": 96}, seed=2), c)
-    assert lm["counted_sources"] == ["constructed"] and lm["headline_test"] == "pooled-case"
-    assert lm["verdict"] not in ("UNTESTABLE", DESCRIPTIVE) and lm["per_source"]["constructed"]["n"] >= 32, lm
+    assert lm["verdict"] == DESCRIPTIVE and lm["headline_test"] is None and lm["per_source"]["constructed"]["n"] >= 32
+    assert "verdict" not in lm["constructed_report"]["constructed"] and "constructed" not in lm["verdict_by_source"]
     assert lm["verdict_by_source"]["natural"]["verdict"] == DESCRIPTIVE and lm["descriptive"]["natural"]["N"] == 0
 
 
