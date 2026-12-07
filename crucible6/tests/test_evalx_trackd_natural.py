@@ -134,14 +134,22 @@ def test_select_heat_tail_takes_a_stable_threshold():
 
 def test_select_heat_tail_avoids_invariant():
     """All misses in a few hot layouts: a tester bank without such a layout sees no miss at all and calls the claim
-    INVARIANT (development pilot at 636bede05, world 14), so the LPC rejects the threshold."""
+    INVARIANT (development pilot at 636bede05, world 14; DEV-LPC world 44), so the threshold is rejected (presence
+    margin, else the LPC)."""
     pre = [1000, 1000] + [100] * 10
     miss = [0.004, 0.004] + [0.0] * 10
     pm = [800, 800] + [0] * 10
     st = [{"j": 0, "name": "heat", "theta_pre": 300, "pre_n": pre, "vals": [250], "miss": [miss], "pre_miss": [pm],
            "cond_miss": [sum(pm) / sum(pre)]}]
     it, why = T.select_heat_tail(st, 256, 64, 1, 4)
-    assert it is None and "LPC" in why
+    assert it is None and "presence margin" in why
+    pres = T.I_PRESENCE
+    try:                                                    # the LPC alone rejects it too
+        T.I_PRESENCE = 1.0
+        it, why = T.select_heat_tail(st, 256, 64, 1, 4)
+        assert it is None and "LPC" in why
+    finally:
+        T.I_PRESENCE = pres
     st[0]["pre_n"], st[0]["miss"], st[0]["pre_miss"] = [300] * 12, [[0.002] * 12], [[60] * 12]   # misses everywhere
     st[0]["cond_miss"] = [0.2]
     it, why = T.select_heat_tail(st, 256, 64, 1, 4)

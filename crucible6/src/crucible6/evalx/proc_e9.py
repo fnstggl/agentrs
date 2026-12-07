@@ -501,7 +501,8 @@ def admission(designs: list, used: list) -> dict:
 def designer_constants() -> dict:
     """The LPC thresholds and margins frozen at registration (E9/v4 condition 4)."""
     from .science import trackd as TD
-    return {"P_LABEL": dict(TD.P_LABEL), "N_FLOOR": TD.N_FLOOR, "F_STABLE": TD.F_STABLE, "LPC_R": TD.LPC_R,
+    return {"P_LABEL": dict(TD.P_LABEL), "N_FLOOR": TD.N_FLOOR, "F_STABLE": TD.F_STABLE, "I_PRESENCE": TD.I_PRESENCE,
+            "I_MISS_MULT": TD.I_MISS_MULT, "LPC_R": TD.LPC_R,
             "LPC_INFL": TD.LPC_INFL, "B_NAT_MAX": TD.B_NAT_MAX, "Q_TRUE_NAT": TD.Q_TRUE_NAT,
             "Q_OVER_NAT": list(TD.Q_OVER_NAT), "I_PRE_Q": TD.I_PRE_Q, "I_COND_MISS": TD.I_COND_MISS,
             "I_TAIL_MAX": TD.I_TAIL_MAX, "P_TRUE_MAX": TD.P_TRUE_MAX, "P_OVER": TD.P_OVER}

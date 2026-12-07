@@ -443,4 +443,4 @@ def test_admission_rate_and_frozen_constants():
     assert (a["walked"], a["admitted"], a["admitted_with_f"], a["used"]) == (4, 2, 1, 2) and a["rate"] == 0.5
     k = E.designer_constants()
     assert k["P_LABEL"] == {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.98, "i_trivial": 0.98}
-    assert k["N_FLOOR"] == 3 and k["F_STABLE"] == 0.8
+    assert k["N_FLOOR"] == 3 and k["F_STABLE"] == 0.9 and k["I_PRESENCE"] == 0.02 and k["I_MISS_MULT"] == 1.5

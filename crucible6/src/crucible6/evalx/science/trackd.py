@@ -396,12 +396,19 @@ P_STEP_OVER = 8                   # f_overconfident: p grid step from p_of(q + G
 LPC_R = 400
 LPC_INFL = 1.0
 P_LABEL = {"a_true": 0.95, "b_false": 0.95, "f_overconfident": 0.98, "i_trivial": 0.98}
-F_STABLE = 0.8            # f: q itself must be predictable: the LPC probability of SUPPORTED at p near q (as for
-                          # a_true) >= F_STABLE (development pilot at 0ddd85fec, world 47: designer q 0.70, tester 0.37)
+F_STABLE = 0.9            # f: q itself must be predictable: the LPC probability of SUPPORTED at p near q (as for
+                          # a_true) >= F_STABLE (development pilot at 0ddd85fec, world 47: designer q 0.70, tester 0.37;
+                          # DEV-LPC: at 0.8 one of 10 f choices had exact P 0.48 with this probability 0.87)
+I_PRESENCE = 0.02         # i_trivial: P(no tester layout has a miss under the condition), at the one-sided 95%
+                          # Clopper-Pearson lower bound of the designer's fraction of such layouts, must be <= this
+                          # (INVARIANT when the tester's layouts never reach theta: DEV-LPC world 44)
+I_MISS_MULT = 1.5         # i_trivial: P(TRIVIAL) must also reach P_LABEL with the base-rate miss rate x this
+                          # (dispersion margin: development pilot at 513724078, world 123: tester miss rate 0.0076 vs
+                          # the designer's 0.0043)
 N_FLOOR = 3               # a, b, f: designer cases scaled to the tester's layouts >= N_FLOOR x n_min_natural. The
-                          # count margin covers dispersion the designer's layouts understate and the upward selection of
-                          # designer counts (development pilots at ed97b021b and 0ddd85fec: worlds 41, 48 and 96 had 126,
-                          # 87 and 146 expected tester cases and the tester found 60, 55 and 43)
+                          # count margin covers dispersion the designer's layouts understate and the upward selection
+                          # of designer counts (development pilots at ed97b021b and 0ddd85fec: worlds 41, 48 and 96
+                          # had 126, 87 and 146 expected tester cases and the tester found 60, 55 and 43)
 
 
 def _binom_logpmf(n: int, q) -> np.ndarray:
@@ -589,20 +596,28 @@ def select_heat_tail(stats: list, n_tester: int, n_min: int, seed: int, max_miss
     (the tester's natural base rate misses <= max_misses of n_tester, precondition cases >= n_min, and not INVARIANT:
     some miss among the base-rate or the precondition cases), ties to the lower natural miss rate; at least
     P_LABEL["i_trivial"]. Returns (choice, None) or (None, reason)."""
-    best = None
+    best, absent = None, 0
     for st in stats:
         for v, miss_j, pm, cm in zip(st["vals"], st["miss"], st["pre_miss"], st["cond_miss"]):
             if cm < I_COND_MISS:
                 continue
+            k = int(sum(1 for x in pm if x > 0))                 # presence: layouts with a miss under the condition
+            if (1.0 - rate_bounds(k, len(pm))[0]) ** n_layouts > I_PRESENCE:
+                absent += 1
+                continue
             N, cms, ms = lpc_replicates(st["pre_n"], pm, miss_j, seed + st["j"], n_layouts=n_layouts)
             pr = float(verdict_prob("i_trivial", N, cms, ms, 0, n_tester, n_min, max_misses=max_misses).mean())
+            if I_MISS_MULT != 1:                                 # dispersion margin on the base-rate miss rate
+                pr = min(pr, float(verdict_prob("i_trivial", N, cms, np.clip(ms * I_MISS_MULT, 0, 1), 0, n_tester,
+                                                n_min, max_misses=max_misses).mean()))
             key = (pr, -float(np.mean(miss_j)))
             if best is None or key > best["key"]:
                 best = {"key": key, "lpc": pr, "j": st["j"], "field": st["name"], "theta": v,
                         "theta_pre": st["theta_pre"], "natural_miss": float(np.mean(miss_j)), "cond_miss": cm,
                         "pre_cases_per_layout": st["pre_n"]}
     if best is None:
-        return None, f"no threshold with a natural miss rate in (0, {I_TAIL_MAX}] and cond miss >= {I_COND_MISS}"
+        return None, (f"no threshold with a natural miss rate in (0, {I_TAIL_MAX}] and cond miss >= {I_COND_MISS}"
+                      + (f" ({absent} failed the presence margin)" if absent else ""))
     if best["lpc"] < P_LABEL["i_trivial"]:
         return None, f"best LPC P(TRIVIAL) {best['lpc']:.3f} < {P_LABEL['i_trivial']}"
     return best, None
