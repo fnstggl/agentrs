@@ -1,0 +1,182 @@
+# Crucible Superlearning Observatory (WS-OBS)
+
+Governing text: docs/DISCOVERY_DIRECTIVE.md Part IV section 26, Part II (world inspector), Part III section 23.
+Ownership: docs/WORKSTREAMS_D.md, row WS-OBS.
+
+## 1. Run records: the one telemetry schema (`crucible6.run_record`, versions 1 and 2)
+
+Lead decision (2026-12-08): there is one schema. Its base is WS-LI's harness record "crucible6.run_record" v1
+(INTERFACE_CONTRACTS_v5 sections 6-7; benchmarks/step_accounting and benchmarks/runner). `src/crucible6/telemetry/`
+holds the single definition:
+* `schema.py`: constants, the per-type field table, `validate_record`, `counters()`;
+* `writer.py`: `RunRecordWriter`, API-compatible with v1's;
+* `loader.py`: strict `read_run_record` with v1 semantics, and the Observatory's lenient read-only `load_run`.
+Version 2 is a strict superset of v1: every v1 record is a valid v2 record, and readers accept both versions.
+
+**One file per run**, named `run_record*.jsonl` (canonical `run_record.jsonl`), on the harness / evaluator side of
+the run directory, never in a path a learner reads. The Observatory finds the files by name under its roots and only
+ever opens them read-only.
+
+**Envelope (v1 = v2):** `schema`, `schema_version`, `run_id`, `seq` (0, 1, ...), `record_type`, `time_utc`, and
+`prev_sha256`. `prev_sha256` is the sha256 of the previous line's bytes, and 64 zeros on the first line. Each line is
+`json.dumps(record, sort_keys=True, allow_nan=False)` plus a newline, written with one O_APPEND write and fsynced.
+Editing, deleting, reordering or truncating an earlier line breaks the sequence or the chain, and both readers report
+it.
+
+**v1 record types and fields (mirrored exactly):**
+
+| record_type | v1 fields |
+|---|---|
+| run_start | path, architecture (learners.interface ARCHITECTURE_KEYS), learner, learner_seed, configuration, run_config (run_id, max_transitions, world_id, world_distribution, signal_mode, horizon, development, experiment_id, budgets, ...), environment, budget_targets, experience_prior, pretraining, not_measured (26.1 fields -> null), not_measured_status "NOT_MEASURED", source_commit, worktree_dirty, versions, hardware |
+| progress | training_metrics, experience, compute |
+| checkpoint | targets, agent_environment_transitions, lifetime_transitions, learner_updates, checkpoint_sha256, bytes, path, experience, compute |
+| evaluation | checkpoint_sha256, eval_set_id, evaluation_transitions, evaluation_environment_ticks, n_steps, n_episodes, metrics, frozen, at_agent_environment_transitions, targets, experience, compute |
+| schedule | measured_active_transitions_per_s, effective_max, censored_targets, reason, chunks_measured |
+| run_end | termination_reason, experience, compute, steady_active_transitions_per_s, first_chunk_wall_s, chunks, censored_targets, budget_targets, unreached_targets |
+| failure | error, experience, compute |
+| resume | note |
+
+`experience` is ExperienceLedger.snapshot(): {run, current_world, lifetime, prior_environmental, pretraining, worlds}
+with StepCounters fields. `compute` holds cpu_seconds, cpu_seconds_children, gpu_seconds, gpu_note,
+wall_clock_seconds, peak_rss_bytes, peak_rss_scope, cpu_affinity, and the training / inference / planning flops with
+flops_method. `telemetry.schema.counters(record)` derives the Part III section 11 counters (names verbatim). A
+quantity a record does not carry is null and shown as NOT MEASURED, never 0.
+
+**v2 additions (all optional, backward compatible):**
+* run_start: phase (development / confirmatory / diagnostic / feasibility_reference / historical / test). It defaults
+  from run_config.development; a confirmatory run must name its registry_entry. Also condition (arm), track, and
+  world_distribution (also read from run_config, as v1 has it).
+* evaluation:
+  * kind: competence / prediction / intervention / generalization / retention / transfer / exploration / skill /
+    calibration / other (default competence);
+  * capability_id, condition (zero_shot, adapted:<n>), checkpoint_id;
+  * per_world [{world_id, n_episodes, metrics}]: the unit of the seed x world bootstrap;
+  * baselines {name: metrics}, e.g. persistence and action-blind for G12;
+  * evaluation_distribution {family, split, n_worlds, seed_commitment}, evidence_paths, evaluator.
+* checkpoint: checkpoint_id, parameter_count.
+* failure: kind, fatal.
+* run_end: status, evidence_paths. Default status: "error" -> failed, "killed" -> killed, else completed.
+* progress: phase_id.
+* New record types:
+  * discovery_ref: discovery_id, store, level D0-D5, verification_status, mechanism_fingerprint, registry_path,
+    first_observed_transition, verification_interval, parent_discovery_ids. It points to the WS-DX registry record,
+    which stays in the WS-DX store.
+  * skill_stats: at_agent_environment_transitions, n_validated_skills, metrics, skills.
+* Non-finite floats (a NaN loss) are written as "nan" / "inf" / "-inf" instead of failing the write; v1 writers
+  still refuse them.
+
+**Rules enforced by validate_record:**
+* v1 required fields per type;
+* types of the v2 fields;
+* a `split: "sealed"` distribution carries only a seed commitment, never seeds;
+* a verified discovery_ref is never D0;
+* confirmatory needs a registry entry.
+Never record credential names, tokens or salts. Use `world_id` values that do not reveal sealed seeds.
+
+```python
+from crucible6.telemetry import RunRecordWriter, compute_block, experience_block, not_measured_block
+w = RunRecordWriter(run_dir / "run_record.jsonl", run_id)           # resume=True continues after a restart
+w.write("run_start", ..., not_measured=not_measured_block(), not_measured_status="NOT_MEASURED", phase="development")
+w.write("progress", training_metrics={...}, experience=ledger.snapshot(), compute=compute_block(t0))
+w.write("evaluation", ..., kind="competence", per_world=[...], experience=..., compute=...)
+w.write("run_end", termination_reason="budget", experience=..., compute=...)
+```
+
+## 2. Discovery registries (WS-DX) as the Observatory reads them
+
+The candidate and verified stores are JSON-lines files of Part III section 10 records, found by name
+(`*candidate*.jsonl`, `*verified*.jsonl`) under `--registry-root` or given with `--candidates` / `--verified`.
+A record counts as a verified discovery only with `verification_status == "verified"` and a level in D1-D5.
+Fields used: discovery_id, learner_id (= the telemetry run_id), discovery_level, mechanism_fingerprint (deduplication:
+a mechanism that progresses through levels counts once in aggregates), total_training_transitions (experience at the
+first verified checkpoint; else the upper end of verification_interval), parent_discovery_ids (dependency depth, G05),
+plus every other section 10 field for the timeline. Candidates are always shown apart from verified discoveries.
+WS-DX's `extension` block is honoured: verification_outcome records are not candidates, calibration references never
+count, `development` records are marked as such, and the {after_transitions, by_transitions} interval form is read.
+Stores under a directory named vcal* / calib* / *smoke* / fixture* / test* are calibration stores and are excluded
+from every count (listed as excluded). Point `--registry-root` at the production registry only.
+
+## 3. Reports (directive 26.6)
+
+```bash
+cd crucible6
+PYTHONPATH=src taskset -c 52-53,108-109 /workspace/venvs/crucible/bin/python scripts/observatory_report.py \
+  --out reports --telemetry-root /workspace/crucible6-runs --registry-root /workspace/crucible6-runs/dx/registry \
+  --replays /workspace/crucible6-runs/obs/replays [--snapshot] [--standalone /path/observatory.html] [--watch 300]
+```
+
+* `reports/latest/`: index.html (dashboard), summary.md, metrics.json, benchmark_curves.csv,
+  discovery_registry.jsonl, retention_matrix.csv, architecture_comparison.csv, figures/ (PNG + SVG for G01-G15;
+  skill_hierarchy.svg), replays/, MANIFEST.sha256.
+* `--snapshot`: immutable `reports/<experiment_id>/<stamp>/` per experiment, written once (temporary directory, then
+  rename) and only when the experiment's content digest changed.
+* `--standalone`: one offline HTML file (plotly.js and figure images inlined).
+* `--watch N`: regenerate whenever a telemetry or registry file changes (completed checkpoints, evaluations,
+  run ends), polling every N seconds.
+* plotly.js is not committed: report pages load `reports/assets/plotly.min.js`, which the generator writes there
+  (git-ignored) and the server also serves from the installed package. Without it every figure falls back to its
+  static SVG.
+* Determinism: the same records and `--generated-at` give byte-identical files (tested).
+
+Honesty rules (26.7), enforced by construction and tested:
+* a panel without measured data is drawn as an empty frame labelled NOT MEASURED, IN PROGRESS or ZERO VERIFIED
+  DISCOVERIES with its reason, never with placeholder values;
+* a run without run_end is IN PROGRESS; unmeasured counters are null and shown as NOT MEASURED;
+* zero verified discoveries is shown as 0;
+* every figure carries the 26.7 caption: conditions, architectures, seed counts, budgets, evaluation
+  distributions, interval method, censoring or missing data, and developmental versus confirmatory;
+* comparisons are faceted by experiment;
+* intervals come from the hierarchical seed x world bootstrap (evalx.l1a2 streams) when per-world records exist, else
+  from a seed bootstrap (stated);
+* G02 treats runs without a discovery as right-censored (Kaplan-Meier);
+* discovery timing is the experience at the verified checkpoint, never interpolated;
+* failure classifications come from recorded rulings, else "unknown".
+
+## 4. Dashboard and server
+
+Views (index.html):
+* Overview (26.3; Part III section 23 fields);
+* Architecture comparison (x-axis: experience, wall-clock or CPU-hours; filters: experiment, world family, learner
+  seed, architecture version, discovery level, metric; a warning when several experiments are overlaid);
+* Discovery timeline (verified vs candidates);
+* Continual learning (G03, G04, G06, G07);
+* Architecture introspection (recorded numeric learner outputs only; no generated reasoning);
+* Benchmark figures G01-G15;
+* Historical evidence;
+* Replays and world inspector;
+* Data integrity (hash-chain status of every telemetry file).
+
+`scripts/observatory_server.py` serves a reports root read-only on 127.0.0.1 (GET/HEAD only, confined paths, refuses
+non-loopback binds). Deployment files for the lead are in `deploy/observatory/` (WS-OBS does not install them):
+* `crucible_observatory.sh` / `.conf`: the server (default internal port 17311, root
+  `/workspace/crucible6-runs/obs/reports-live`);
+* `crucible_observatory_watch.sh` / `.conf`: the watcher that regenerates that root.
+Expose only behind the Caddy token edge: a `/etc/portal.yaml` entry named "Crucible Observatory" (the name the
+wrapper's exit_portal check uses) with internal_port 17311 and a free external port.
+
+## 5. Replay and world inspector
+
+`visualization/trajectory_replay.py`: `TrajectoryRecorder` runs evaluator-side and keeps two separate streams. The
+PRIVILEGED stream holds the full world state, events and hidden laws. The LEARNER-VISIBLE stream holds observation
+tensors, declared reward, actions, symbols and the learner's own outputs, built only from what the learner received or
+produced. `scripts/observatory_inspect.py` records representative trajectories on a public development world: the L1-C
+PPO checkpoint (read-only, sha256-checked) beside random and WAIT-only controls. The viewer (one offline HTML page)
+provides:
+* play / pause / step / speed / trajectory selection;
+* side-by-side comparison on the same world;
+* the selected agent's observation window and raw tensors with shapes;
+* actions, symbols, energy and resource changes, and learner outputs (policy, value) with the value prediction's error;
+* the world inspector: action ids and parameter ranges from the configuration, hidden laws, flows, artifacts,
+  communication events, verification results.
+There are 0 verified discoveries, so no discovery replay exists yet.
+
+## 6. Historical evidence
+
+`visualization/historical.py` imports, labelled HISTORICAL:
+* L1-C and L4-T (arm means recomputed from the committed per-(seed, world) arrays and checked against decision.json);
+* L1-A2;
+* the L2 development gate and L2 v2 stage 0;
+* L3 (deferred; BC diagnostic);
+* L1-V Phase A.
+Every file read is hashed and checked against its directory's SHA256SUMS / MANIFEST.sha256. None of these entries is a
+discovery under D0-D5.
