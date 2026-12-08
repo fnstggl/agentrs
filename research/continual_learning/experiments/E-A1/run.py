@@ -54,10 +54,18 @@ def run(kind, d, lam, kappa, seed):
         row = {"kind": kind, "d": d, "lam": lam, "kappa_target": kappa, "seed": seed, "n": c, "kappa_A": kap,
                "tol_f64": tol}
         for m, obj in methods.items():
-            W = np.asarray(obj.W, np.float64)
-            row[f"{m}_relW"] = float(np.linalg.norm(W - Wref) / np.linalg.norm(Wref))
-            row[f"{m}_relpred"] = float(np.max(np.abs(Zte @ W - pref)) / np.max(np.abs(pref)))
+            try:
+                W = np.asarray(obj.W, np.float64)
+                ok = bool(np.all(np.isfinite(W)))
+            except np.linalg.LinAlgError:          # e.g. float32 Cholesky of an ill-conditioned A: a recorded failure
+                W, ok = None, False
+            row[f"{m}_failed"] = not ok
+            row[f"{m}_relW"] = float(np.linalg.norm(W - Wref) / np.linalg.norm(Wref)) if ok else float("inf")
+            row[f"{m}_relpred"] = (float(np.max(np.abs(Zte @ W - pref)) / np.max(np.abs(pref)))
+                                   if ok else float("inf"))
         out.append(row)
+        with open("results/E-A1/rows.jsonl", "a") as f:
+            f.write(json.dumps(row) + "\n")
         print(json.dumps({k: (f"{v:.3g}" if isinstance(v, float) else v) for k, v in row.items()}), flush=True)
     for m in methods:
         out[-1][f"{m}_seconds"] = timing[m]
