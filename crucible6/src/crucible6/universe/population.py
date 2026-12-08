@@ -79,20 +79,33 @@ class Population:
         self.PL = None
         self.ls = None
         space, A = self.space, self.A
-        # compiled once per population: acting, values, update (the same per-class vmapped step / factorised PPO
-        # update as learn.pop.make_pop_train, traced into one program each, so a tick costs one dispatch per call)
-        self._jkeys = jax.jit(lambda s: jax.random.split(jax.random.PRNGKey(s)))
-        self._jrand = jax.jit(lambda k: tuple(space.sample(k, (A,))))
+        # compiled once per population: acting (keys, every PPO mind, every random mind in ONE program), values and
+        # the update (the same per-class vmapped step and factorised PPO update as learn.pop.make_pop_train)
+        act_fn = None
         if self.ppo_slots:
             sub = dataclasses.replace(cfg, n_agents=len(self.ppo_slots))
             self.PL = PopLearner(sub, PopulationSpec("independent"), self.seed, hp=self.hp)
             self.ls = self.PL.init(n_worlds=1)
             act_fn, val_fn = make_pop_act(self.PL, 1)
             PL = self.PL
-            self._jact = jax.jit(act_fn)
             self._jval = jax.jit(val_fn)
             self._jupd = jax.jit(lambda groups, batch: PL._update_groups(
                 groups, batch, lambda net, hp_, sym, pred: _update_fn(net, hp_, sym, pred)))
+        has_rand = bool(self.rand_slots)
+
+        def act_all(groups, hidden, grid, vec, first, seed):
+            k_ppo, k_rand = jax.random.split(jax.random.PRNGKey(seed))
+            out = {}
+            if act_fn is not None:
+                ap, up, lp, v, hidden = act_fn(groups, hidden, {"grid": grid, "vec": vec}, first, k_ppo)
+                out.update(ap=ap[0], up=up[0], lp=lp[0], v=v[0])
+            if has_rand:
+                smp = space.sample(k_rand, (A,))
+                out["ra"] = smp.physical_action_id
+                if smp.communication_symbols is not None:
+                    out["ru"] = smp.communication_symbols
+            return out, hidden
+        self._jact = jax.jit(act_all)
         self.rows: list[dict] = []
         self.h0 = None
         self._pending: dict | None = None
@@ -103,32 +116,33 @@ class Population:
         """Actions int32[A] and utterances int32[A, Bw] (Bw = 0: an empty [A, 0] array) for every slot."""
         self.layout.check_packed(obs)
         first = np.asarray(first, bool).reshape(self.A)
-        k_ppo, k_rand = self._jkeys(np.int32(int(acting_seed) & 0x7FFFFFFF))
         a = np.zeros(self.A, np.int32)
         u = np.zeros((self.A, self.Bw), np.int32)
-        if self.ppo_slots:
-            sl = self.ppo_slots
-            op = {"grid": np.asarray(obs["grid"], np.float32)[sl][None],
-                  "vec": np.asarray(obs["vec"], np.float32)[sl][None]}
-            fp = first[sl][None]
-            if not self.frozen and not self.rows:
-                self.h0 = list(self.ls["hidden"])               # recurrent state at the start of the rollout
-            ap, up, lp, v, hid = self._jact(self.ls["groups"], self.ls["hidden"], op, fp, k_ppo)
+        sl = self.ppo_slots
+        grid = np.asarray(obs["grid"], np.float32)[sl][None]
+        vec = np.asarray(obs["vec"], np.float32)[sl][None]
+        fp = first[sl][None]
+        if sl and not self.frozen and not self.rows:
+            self.h0 = list(self.ls["hidden"])                   # recurrent state at the start of the rollout
+        # acting reads only the parameters (not optimiser state): a smaller argument tree per call
+        groups = [{"params": g["params"]} for g in self.ls["groups"]] if sl else None
+        hidden = self.ls["hidden"] if sl else None
+        out, hid = self._jact(groups, hidden, grid, vec, fp, np.int32(int(acting_seed) & 0x7FFFFFFF))
+        out = jax.device_get(out)
+        if sl:
             self.ls = dict(self.ls, hidden=list(hid))
-            ap, up = np.asarray(ap)[0].astype(np.int32), np.asarray(up)[0].astype(np.int32)
+            ap, up = np.asarray(out["ap"], np.int32), np.asarray(out["up"], np.int32)
             a[sl] = ap
             if self.Bw:
                 u[sl] = up
             if not self.frozen:
-                self._pending = {"grid": op["grid"][0], "vec": op["vec"][0], "first": fp[0].copy(), "action": ap,
+                self._pending = {"grid": grid[0], "vec": vec[0], "first": fp[0].copy(), "action": ap,
                                  "utter": up.reshape(len(sl), self.PL.Bw),
-                                 "logp": np.asarray(lp)[0].astype(np.float32),
-                                 "value": np.asarray(v)[0].astype(np.float32)}
+                                 "logp": np.asarray(out["lp"], np.float32), "value": np.asarray(out["v"], np.float32)}
         if self.rand_slots:
-            ra, ru = self._jrand(k_rand)
-            a[self.rand_slots] = np.asarray(ra)[self.rand_slots]
+            a[self.rand_slots] = np.asarray(out["ra"])[self.rand_slots]
             if self.Bw:
-                u[self.rand_slots] = np.asarray(ru)[self.rand_slots]
+                u[self.rand_slots] = np.asarray(out["ru"])[self.rand_slots]
         return a, u
 
     # ------------------------------------------------------------------ learning

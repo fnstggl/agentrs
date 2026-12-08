@@ -231,8 +231,8 @@ the world exactly whatever the learners were.
   footprint given as cells or as an artifact id resolved through the checkpoint's tracker state.
 * `compare(sha, intervention, horizon, policy)` runs the factual (null) and the counterfactual branch and reports the
   first divergence tick per observable (the O1-O6 groups of `artifacts.probe`), outcome totals (reactions per law,
-  agent energy, births, deaths) and the probe sink. `probe(sha, artifact_id, ...)` runs
-  `artifacts.probe.probe_with_controls` (null and placebo controls, structured verdict).
+  agent energy, births, deaths) and the probe sink. `probe(sha, intervention, horizon=H, policy=...)` runs
+  `artifacts.probe.probe_with_controls` (null and placebo controls, structured verdict) in memory.
 * Guarantees (tested): branching never changes a byte of the main line's files; the main line continues and verifies
   after branching; a null `recorded` branch reproduces the main line; a null `frozen` branch reproduces the main line
   until the main line's next learner update.
@@ -267,8 +267,9 @@ Every `epoch_ticks` (default 1024) the evaluator writes one line to `<dir>/telem
 * **population**: alive per tick (mean), births, deaths, minds alive, mind ages and lifetime experience;
 * **learners**: updates, gradient updates, mean declared reward, PPO loss components;
 * **knowledge-transmission hooks**: pluggable evaluator callables `hook(ctx) -> dict` evaluated at each epoch end
-  (built-ins: cross-slot record reads, artifact use by an agent other than its builders, and, with `newcomer`, use of
-  structures built by minds that have since been retired).
+  (built-ins, attributed to minds through the slot -> mind map: reads of a record inscribed by another mind, reads of a
+  record whose author mind is retired, uses and modifications of an artifact by a mind that is not among its
+  builders, and uses of an artifact all of whose builder minds are retired).
 
 These are inputs for G15 (open-ended learning) and the supplementary "functional artifact survival and reuse" and
 "population-level knowledge transmission" graphs. Mode B runs are NOT marked `discovery_protocol`: they are not D0-D5
@@ -304,7 +305,37 @@ thousand ticks on CPUs 104-105 under `nice`, under `/workspace/crucible6-runs/pe
 sustains a long horizon with deaths, births, online updates, artifacts and records persisting, exact accounting,
 resumable checkpoints, replay and branching. It is labelled engineering evidence, never learning evidence.
 
-## 14. Open issues
+## 14. Implementation notes (as built)
+
+| module | side | content |
+|---|---|---|
+| `universe.spec` | harness | `UniverseSpec` (declared conditions, sha256 identity), `default_world_config`, `resolve_world` (gen / gen.disc) |
+| `universe.codec` | harness | `ActionCodec` (7.1), `make_step(cfg, "ref" or "jaxb")` (kernel StepFn) |
+| `universe.population` | LEARNER | `Population`: minds of every slot; one compiled acting program (keys, every PPO mind, every random mind), compiled values and factorised PPO update (`learn.pop`); `replace` (newcomer); save / load / knowledge bytes |
+| `universe.accounting` | harness | `Accounting`: exact counters per slot, per mind, per population; snapshot / delta / StepCounters view |
+| `universe.telemetry` | EVALUATOR | `EpochStats`: tracker, per-tick accumulators, epoch lines, transmission built-ins, hooks, bounded lineage |
+| `universe.runner` | harness | `Universe` (create / open / run / finish), `world_observation`, blob container, state file, retention |
+| `universe.branch` | EVALUATOR | `Evaluator` (branch / compare / probe / verify_branch), `FrozenPolicy` |
+| `scripts/universe_run.py` | CLI | create / run / status / verify / branch / summary (presets `demo`, `smoke`) |
+
+* **Numerics of the minds.** Importing the batched world backend (`jaxb`) switches JAX to 64-bit defaults process-wide,
+  which changes the minds' floating-point results in the last bits. Every JAX computation of `Population` therefore
+  runs under `jax.enable_x64(False)`, so the minds compute identically whatever the process imported (tested: crash
+  resume after another test imported `jaxb` is bit-identical).
+* **A mind without experience is not updated.** The vmapped update covers every PPO group; a group whose rollout holds
+  no valid row (dead for the whole rollout) gets its parameters, optimiser state and RNG restored, so Adam momentum
+  never moves a mind that had no experience. The accounting counts updates and gradient updates only for minds that
+  consumed rows.
+* **Hooks** (`Universe.create(..., hooks={name: fn})`, `Universe.open(..., hooks=...)`) are evaluator code, not state:
+  pass the same hooks on every open of a universe, or their epoch entries change at the reopen.
+* **Measured cost** (development, CPUs 104-105, one process, default configuration, 4 PPO minds with GRU 64 / conv 16,
+  2 random minds, rollout 64, `jaxb` world step): about 14 ms per tick in steady state (world step about 3 ms with
+  the device transfers, acting about 3 ms, observation about 2 ms, tracker and epoch statistics about 3 ms, update
+  amortised about 2 ms); about 45 s of compilation at start. With the reference step the world step costs about
+  6 ms. The `demo` preset therefore uses `jaxb` for the main line; replay verification of the same log with `ref` is
+  the cross-backend check.
+
+## 15. Open issues
 
 1. Mode B runs are single-world; a population of related worlds (directive 16) is several independent universes
    (one directory each) until a shared-population design is needed.

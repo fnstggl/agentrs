@@ -74,13 +74,16 @@ def make_step(cfg: WorldConfig, backend: str = "ref"):
         from .. import jaxb
         cache: dict = {}
 
+        import jax
+        from ..jaxb.layout import state_to_numpy_checked
+
         def step(cfg_, params, state, packed):
             a, u = codec.decode(packed)
             key = (id(params), cfg_)
             if cache.get("key") != key:
                 cache.update(key=key, jp=jaxb.params_to_jax(cfg_, params))
-            s, e = jaxb.step(cfg_, cache["jp"], jaxb.state_to_jax(cfg_, state), a, u)
-            e = {k: np.asarray(v) for k, v in e.items()}
+            # schema-checked numpy in, one jitted call, one device_get out (no per-field eager dispatch)
+            s, e = jax.device_get(jaxb.step(cfg_, cache["jp"], state_to_numpy_checked(cfg_, state), a, u))
             R = int(np.shape(params["rx_reactants"])[0])
             for k in ("rx_cell_count", "rx_agent_count"):        # padded reactions never fire: canonical R
                 if k in e and e[k].shape[-1] > R and not e[k][..., R:].any():
