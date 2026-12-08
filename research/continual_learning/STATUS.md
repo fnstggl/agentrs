@@ -22,7 +22,7 @@ Updated by the coordinator. Round structure follows DIRECTIVE Part 2 §3.
 | ARCH-H1 | high-dim fixed-size analytic memory (4k-65k features), storage wall, capacity | proposals/H1/ | running |
 | ARCH-H2 | sparse slot memory with protected slots + multi-timescale | proposals/H2/ | running |
 | ARCH-H3 | exact layer-wise null-space nets + controlled superposition | proposals/H3/ | running |
-| RET-G | retention invariants, 12-nines definition, verifier, determinism | theory/RETENTION_GUARANTEES.md, src/clr/verify.py | running |
+| RET-G | retention invariants, 12-nines definition, verifier, determinism | theory/RETENTION_GUARANTEES.md, src/clr/verify.py | DONE e75031933 (20 tests; coordinator rerun 20/20) |
 | IMPL-N | neural baselines (FT, replay, DER++, EWC, SI, A-GEM, GEM, OGD, GPM, PNN, experts, CBP, ReDo) | src/clr/neural*.py | running |
 | IMPL-W | causal-world benchmark (stages 5-6, 9) + online-world-model CRL reproduction | src/clr/worlds.py | running |
 
@@ -35,3 +35,15 @@ Coordinator: framework src/clr/{core,metrics,analytic,streams}.py, tests/test_an
 
 ## Compute ledger
 CPU lane 48-55,96-103 (16 logical CPUs, shared by all teams, ≤2 threads/process). No GPU used.
+
+## Findings accepted so far (with evidence)
+- RET-G Thm 3 [THM-ours, EMP-ours results/retention/examples.json]: exact joint-equivalence (analytic ridge) does NOT
+  imply per-task output retention when capacity is shared; consistent with the coordinator's smoke observation.
+- RET-G determinism [EMP-ours results/retention/DETERMINISM.md]: thread count changes LAPACK solves (≤6.1e-15) ⇒
+  frozen analytic modules must store W, not re-solve; environment must be pinned for bitwise retention.
+- 12 nines cannot be certified empirically (≈3·10^12 distinct queries per model state); only by construction under
+  conditions C1-C7 of theory/RETENTION_GUARANTEES.md.
+
+## Resource note (2026-12-08 ~10:35 UTC)
+Crucible 6's new phase (WORKSTREAMS_D.md) assigned 40-53/96-109 to its workstreams; CLR lane overlaps. Machine load
+~100. Asked the operator for a split. E-A1 rerun pinned to CPU 55, 1 thread.
