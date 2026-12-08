@@ -1,0 +1,7 @@
+[OA-LosseFTL[sparse,d=100,L=9,reg=0.005]] t=4 mean_seen=0.840 last=0.848 unseen=0.571 (129s)
+[OA-LosseFTL[sparse,d=100,L=9,reg=0.005]] t=9 mean_seen=0.889 last=0.589 unseen=0.816 (285s)
+[OA-LosseFTL[sparse,d=100,L=9,reg=0.005]] t=14 mean_seen=0.920 last=0.964 unseen=0.826 (491s)
+[OA-LosseFTL[sparse,d=100,L=9,reg=0.005]] t=19 mean_seen=0.886 last=0.949 unseen=0.770 (786s)
+/workspace/agentrs-wt-clr/research/continual_learning/results/worlds/../../src/clr/planning.py:817: RuntimeWarning: All-NaN slice encountered
+  best = np.nanmax(R, axis=0)
+{"agent": "OA-LosseFTL[sparse,d=100,L=9,reg=0.005]", "acc_final": 0.8861161018193487, "acc_final_min": 0.4540559376109012, "n_valid_tasks": 19, "n_tasks": 20, "acc_final_p10": 0.7803826689516026, "forgetting_mean": 0.03475742089954248, "forgetting_max": 0.20496667650646433, "unseen_final": 0.7698153158881859, "unseen_mean_over_rows": 0.7457400216800668, "train_return_mean": 0.8150503954807503, "just_trained_mean": 0.8376087831098492, "wall_s": 785.7739789485931, "resources_final": {"n_params_total": 5400, "n_params_active": 1200, "persistent_bytes": 6566400, "stored_samples": 0, "train_flops": 14480000000.000275, "notes": "A is D x D dense here (the paper exploits sparsity); P regenerated from seed"}}
