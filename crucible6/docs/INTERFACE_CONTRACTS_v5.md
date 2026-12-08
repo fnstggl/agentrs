@@ -203,9 +203,21 @@ Jitted learners receive transitions as the batch `learn.train.FusedTrainer` buil
 ### 4.3 Evaluator side
 
 `EvaluatorRecord(info, horizon_hit)`: VecEnv's `info` (`ep_done`, `ep_return`, `ep_len`, `ep_energy_*`,
-`ep_react_ok`, `ep_chem_net`, `world_done`, `chem_step`, `born`, `heard_count`, `sent`, `reach`;
-`EVALUATOR_INFO_KEYS`) and the episode clock. It feeds accounting, metrics and discovery detection; it is never
-passed to `act`, `observe` or `update`.
+`ep_react_ok`, `ep_chem_net`, `world_done`, `chem_step`, `born`, `heard_count`, `sent`, `reach`, `trial_done`,
+`trial_episode`; `EVALUATOR_INFO_KEYS`) and the episode clock. It feeds accounting, metrics and discovery detection;
+it is never passed to `act`, `observe` or `update`.
+
+### 4.4 Trials: k episodes in the same world (lead ruling, 2026-12-08)
+
+`VecEnv(..., trial_episodes=k)` (jax backend, v1 and v3 functional paths; `FunctionalEnv.trial_episodes`): a world
+slot whose world resets restarts the SAME pool world from its initial state until it has run k episodes there, then
+takes the next pool world. k = 1 (default) is the previous rule with the identical code path (tests: equal step by
+step, and 300-step streams bit-identical to the pre-change code, `test_v5_vecenv_golden.py`). With k > 1 the info adds
+`trial_done` [B] (the slot's next episode is in another world) and `trial_episode` [B]. Episode boundaries are
+unchanged (`done`, terminated / truncated). The harness tells the learner when a trial ends with
+`reset_trial_state(mask)` (with k = 1, at every new world); what is reset at an episode end versus a trial end is the
+learner's declared policy (e.g. recurrent state every episode, cross-episode memory at trial ends). Phase 2 uses
+k = 1; Phases 4-5 and CAM's cross-episode-memory variant use k > 1. The reference backend refuses k > 1.
 
 ## 5. Learner protocol (Part III section 4)
 
@@ -216,10 +228,13 @@ passed to `act`, `observe` or `update`.
 | `initialize(config, seed)` | fresh learner; observation layout and action space resolved from `config` |
 | `act(observation) -> Action` | one call for every actor (Observation or packed form, leading actor axes); uses the episode starts set by `reset_episode_state` |
 | `observe(transition)` | the batched Transition of the last act; only active slots are experience |
-| `update(budget) -> UpdateReport` | learns within `UpdateBudget(gradient_steps, training_flops, planning_flops, imagined_transitions, wall_seconds)` (None = the learner's own schedule; bounds are never exceeded); reports `performed`, `gradient_updates`, `consumed_transitions`, `replayed_transitions`, `imagined_transitions`, `training_flops`, `planning_flops`, metrics |
-| `save_checkpoint() -> bytes` | every persistent learner variable (weights, optimiser, recurrent state, RNG, memory); deterministic: save, load, save is byte-identical |
+| `update(budget) -> UpdateReport` | learns within `UpdateBudget(gradient_steps, training_flops, planning_flops, imagined_transitions, wall_seconds)` (None = the learner's own schedule; bounds are never exceeded); reports `performed`, `gradient_updates`, `consumed_transitions`, `replayed_transitions`, `imagined_transitions`, `training_flops`, `planning_flops`, metrics. An on-policy learner whose budget cannot cover one update discards that rollout and says so (`skipped_reason`, `discarded_transitions`) |
+| `save_checkpoint() -> bytes` | every persistent learner variable (weights, optimiser, recurrent state, RNG, memory); deterministic: save, load, save is byte-identical. An on-policy adapter saves only at update boundaries (no half rollout in a checkpoint) |
 | `load_checkpoint(bytes)` | validates the header (learner, version, layout, action count, hyperparameters) |
-| `reset_episode_state(mask=None)` | episode-specific state (recurrent state, episodic memory) of the masked actors; accumulated knowledge is kept |
+| `reset_episode_state(mask=None)` | the masked actors ended an episode: episode-specific state (recurrent state, episodic memory) is reset per the learner's declared policy; accumulated knowledge is kept |
+| `reset_trial_state(mask=None)` | the masked actors ended a trial (section 4.4); default: nothing beyond `reset_episode_state` |
+| `set_evaluation_mode(on)` / `evaluation_mode` | frozen evaluation (5.4): act / observe update episode state only |
+| `knowledge_state() -> bytes` | deterministic bytes of everything evaluation must not change (weights, optimiser, long-term memory, buffers; not episode state, not the action-sampling RNG). The default `save_checkpoint()` is only right for learners without episode state |
 | `describe_architecture() -> dict` | `ARCHITECTURE_KEYS`: `learner`, `contract_version`, `declared_priors`, `parameter_count`, `external_memory` {kind, bytes, ...}, `training_mechanisms`, `compute_counters` (`COMPUTE_COUNTER_KEYS`: gradient_updates, replayed_transitions, imagined_transitions, training_flops, planning_flops, inference_flops), `capabilities`, `trains` |
 
 ### 5.2 Optional capabilities
@@ -240,18 +255,62 @@ action)`, `plan(observation, budget)`, `propose_goal(observation)`, `discover_sk
 A learner whose acting and update are pure JAX functions returns a `FusedCore` from `fused_core()`: the functional
 API of `learn.base.LearnerBase` (`init`, `initial_hidden(n)`, `policy_params`, `policy_step(params, hidden, obs,
 first, key)`, `policy_value`, `update_ex(params, opt_state, extra, batch, rng)`, `init_extra`, `store_extra`,
-`save`, `load`, `trains`). The harness (`benchmarks.runner`, WS-LI deliverable B) compiles rollout and update into one jitted scan over
+`save`, `load`, `trains`). The harness (`benchmarks.runner.FusedRunner`) compiles rollout and update into one jitted scan over
 all actors of all worlds: for a training learner it runs `learn.train.FusedTrainer` itself (so the numerics are those
 of the existing path, bit for bit; tested), for a non-training learner a rollout-only scan built from
 `learn.train.make_rollout`. There is no per-action Python. Learners without a fused core run through the object path
-(one batched `act` / `observe` / `update` call per environment step for all actors).
+(`benchmarks.runner.ObjectRunner`: one batched `act` / `observe` / `update` call per environment step for all actors).
+Adapters of the existing learners: `learners.baselines.RandomLearner` (uniform over the valid ids; symbols too in v3
+parallel worlds, object path), `FrozenLearner` (learn.ppo_rnn.Frozen: RecurrentPPO's initial weights for the same seed,
+never updated), `ConstantLearner` (scripted Track D diagnostic, e.g. WAIT-only), `learners.ppo_adapter.RecurrentPPO`
+(learn.ppo_rnn.PPORNN). A v5 checkpoint (`crucible6.learner_checkpoint/v5`) wraps the core's own `save` bytes with
+the adapter header, action-sampling key, pending episode starts and accounting meta (lifetime experience).
+
+Checkpoints and evaluation (Part III 12). The harness checkpoints at the log-spaced cumulative real-transition budgets
+1e3, 3e3, ..., 1e8 (`step_accounting.LOG_BUDGETS`), cut to the run's maximum and, with a wall limit, to the
+throughput measured after warm-up (a `schedule` record lists the censored budgets): at the first chunk boundary whose
+cumulative count reaches a budget (the exact count is recorded; budgets reached in the same chunk share one
+checkpoint), plus the initial and final states. The granularity is one chunk (chunk x T x actors slot-steps); budgets
+below one chunk are served by the first chunk's checkpoint and recorded with its actual count.
+
+Measured throughput (development measurement, 2026-12-08, `python -m crucible6.benchmarks.runner throughput`):
+ladder level-0 worlds (`ladder.level_cfg(0)`, 64-world training pool, `ladder.train_seeds`, never sealed), 64 world
+slots x 4 agents = 256 actors, T = 64, chunk = 5, viability signal, horizon 512, 8 logical CPUs (taskset 28-31,84-87,
+4 physical cores), one XLA host device, XLA_FLAGS `--xla_cpu_multi_thread_eigen=true intra_op_parallelism_threads=8`,
+150 s wall limit per learner. Steady state = active transitions per second of chunk wall time after the first
+(compiling) chunk; checkpoints are excluded from it.
+
+| learner | steady active transitions / s | first chunk incl. compile (s) | active transitions in 150 s | process CPU s | peak RSS |
+|---|---|---|---|---|---|
+| RandomLearner | 19,183 | 8.2 | 2,779,329 | 428 | 0.47 GB |
+| FrozenLearner (L1-A network, conv 16, GRU 128) | 10,812 | 11.6 | 1,575,471 | 503 | 0.65 GB |
+| RecurrentPPO (L1-A hyperparameters, no lr annealing) | 3,155 | 39.4 | 459,613 | 569 | 1.32 GB |
+
+At these rates on this lane, 1e6 real transitions cost about 5.3 min (PPO), 1e7 about 53 min and 1e8 about 8.8 h per
+learner seed; the 1e8 budget is reachable for a few seeds only. Run records:
+/workspace/crucible6-runs/li/throughput/throughput-{random,frozen,ppo}-L0-*/run_record.jsonl.
 
 ### 5.4 Frozen evaluation
 
-Evaluation at a checkpoint uses a fresh learner loaded from the checkpoint bytes, acting through `FrozenView`
-(`observe`, `update`, `load_checkpoint`, `consolidate`, `discover_skill`, `initialize` and attribute writes raise
-`EvaluationViolation`) or, on the fused path, a jitted rollout given only the policy params. Evaluation can therefore
-neither change weights nor feed data into memory; its transitions are counted separately (section 6).
+Lead ruling (2026-12-08): the declared reward is the learner's own training signal, so a learner that takes the
+previous reward as an input (CAM does) receives it identically in training and in frozen evaluation.
+
+* `FrozenView(learner)` switches the learner to evaluation mode and forwards `act`, `observe`, `reset_episode_state`
+  and `reset_trial_state`; under it they update episode state only (recurrent state, per-episode memory,
+  previous-reward inputs): no weight or optimiser update, no replay / buffer insertion, no long-term memory write. It
+  blocks `update`, `load_checkpoint`, `consolidate`, `discover_skill`, `initialize`, `set_evaluation_mode` and
+  attribute writes (`EvaluationViolation`); `close()` leaves evaluation mode.
+* `benchmarks.runner.FrozenEvaluator(fe_eval, make_learner, path="auto"|"fused"|"object")`: every evaluation
+  rollout uses a FRESH learner loaded from the checkpoint bytes (nothing persists across evaluation rollouts or flows
+  back into training); `knowledge_state()` must be byte-identical after the rollout (`EvaluationViolation`
+  otherwise). Object path: FrozenView act / observe / episode and trial resets every step, exactly as in training;
+  fused path: a jitted rollout given only the policy params of the fused core (a fused core keeps all episode state in
+  its recurrent state). With trials the default rollout is k x horizon steps and the metrics cover each world slot's
+  first trial, overall and per episode index. Evaluation transitions are counted separately (section 6).
+* Tests (`test_v5_trials_eval.py`): weights and optimiser state bit-identical before and after an evaluation with
+  observe forwarded, no buffer insertion, recurrent state does move; a previous-reward learner chooses identical
+  actions in training and in evaluation while its persistent log grows only in training; a learner that learns
+  during evaluation is caught.
 
 ## 6. Experience and compute accounting definitions (Part III section 11)
 
@@ -273,16 +332,20 @@ neither change weights nor feed data into memory; its transitions are counted se
   experience** (inherited from a loaded checkpoint) and **pretraining** (data outside Crucible; none for Track A)
   kept separate.
 
-Implementation and the run-record schema: `benchmarks.step_accounting`, `benchmarks.compute_accounting` (WS-LI
-deliverable B; section 7).
+Implementation: `benchmarks.step_accounting` (StepCounters, ExperienceLedger, budgets, run record) and
+`benchmarks.compute_accounting` (ComputeMeter, XLA-cost-analysis FLOP estimates). On the fused path active counts are
+exact (FusedTrainer's float32 `valid_frac` x T x N is an exact integer for T x N < 2^22, checked; the rollout-only scan
+returns the integer); terminated / truncated are split on the object path only (null on the fused path).
 
 ## 7. Run records
 
 One append-only, versioned JSONL file per run (`schema: "crucible6.run_record"`, `schema_version`), records typed
 `run_start`, `progress`, `checkpoint`, `evaluation`, `run_end`, `failure`; fields of Part IV 26.1 that are not
-measured by a run are present as null with status `NOT_MEASURED`, never estimated. WS-OBS owns the telemetry
-schema (`telemetry/schema.py`); until it exists this record carries its own version and is aligned with WS-OBS
-through the lead.
+measured by a run are present as null with status `NOT_MEASURED`, never estimated. Every line carries `seq` and
+`prev_sha256` (sha256 of the previous line), so edits, removals and truncation are detected (`read_run_record`).
+Lead ruling (D6-88 follow-up): there is one telemetry schema, `crucible6.telemetry.schema` (WS-OBS), which adopts
+`crucible6.run_record` v1 field names and semantics as its base; the harness emits v1 until that module is pushed
+and then imports the record definition from it, keeping the hash chain and the NOT_MEASURED convention.
 
 ## 8. Tests (this contract)
 
@@ -291,6 +354,10 @@ through the lead.
 | test_v5_observation.py | partition of the packed layout by the seven fields on 8 configurations (v1-v4, ladder level 0, silent, hear-far + assay); config-resolved shapes; ABSENT rules; disjoint rules; bit-exact round trip (numpy, jax, jit); rejection of extra keys and absent fields; equality with VecEnv's observations and the world's agent values |
 | test_v5_actions.py | ids, names, bandwidth and costs from the configuration (v1-v4); known counts (22 / 36 / 43 / 56); validation of ids and symbols; uniform sampling over exactly the valid ids; the environment accepts validated actions |
 | test_v5_isolation.py | data-flow audit with positive controls (section 2.4); canary indistinguishability of hidden params and world seed; spy learner on the unchanged FusedTrainer; no world-side or evaluator import in `crucible6.learners` |
+| test_v5_harness.py | wrapped PPO bit-identical to FusedTrainer (params, optimiser, RNG, whole carry) with frozen evaluations interleaved; chunking does not change numerics; byte-identical save / restore / save for random, frozen, PPO and identical acting after restore; every PPO update changes parameters (fused and object paths), the frozen control never does; update budgets respected; frozen evaluation cannot change weights or memory (FrozenView, serialisation check, a cheating learner caught); evaluation transitions separate; log-spaced checkpoints at the first reaching boundary; lifetime experience carried by checkpoints across worlds; throughput cut records censored budgets |
+| test_v5_trials_eval.py | lead rulings of 2026-12-08: k = 1 trials equal the old rule step by step; k = 3 trials repeat the same world (hand-checked slot worlds, trial flags, restart observation); reset_trial_state at trial ends; FrozenView forwards observe with weights / optimiser bit-identical; previous reward identical in training and evaluation; FrozenEvaluator object and fused paths, fresh learner per rollout, cheating learner caught; first-trial metrics per episode index |
+| test_v5_vecenv_golden.py | 300-step VecEnv streams (v1 and v3, resets and pool cycling) bit-identical to the pre-change code (digests from 8004e13fb), with and without `trial_episodes=1`; k = 2 changes the stream |
+| test_v5_accounting.py | exact counts equal a hand count (52 active transitions, 8 inactive slot-steps, 20 ticks, 6 episodes, 5 terminated, 1 truncated) on both paths; PPO gradient-update, replay and FLOP arithmetic; CPU / wall / RSS / GPU counters; ledger lifetime vs current world vs prior; budget schedule; run record append-only, hash-chained, tamper-evident, resumable; capabilities ok / unavailable / failed; describe_architecture of every adapter; v3 parallel random symbols |
 
 ## 9. Open questions and known limitations
 
