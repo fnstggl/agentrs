@@ -19,7 +19,15 @@ Metrics per world (slots averaged):
 * ``neg_mse`` (D1): minus the mean squared error of the predicted rewards over every query.
 Controls: frozen initial weights (paired by seed), the zero predictor (no reward ever), the action-conditional
 marginal (the mean realised reward of each action over a separate train-split world set: it knows REACT can pay but
-not when), and for D2 the plan-blind reading of the candidate (its prediction for WAIT in place of REACT).
+not when), the species-conditional marginal (per action and carried species INDEX: species-index statistics across
+worlds, R1), and for D2 the plan-blind reading of the candidate (its prediction for WAIT in place of REACT).
+
+Scope (R1, protocol 4.6). These are FIRST-OBSERVATION queries: in Family A the roles are redrawn per world and the
+role twin is observation-equivalent, so nothing at an episode's first observation tells X from d beyond species-index
+statistics; an honest learner cannot pass D2 here, and D1 shows type-level regularities only. Mechanism knowledge is
+tested by predictive.py's in-context queries, which need a history-conditioned interface. This module is the path
+for learners without one (CAM: its own reward prediction is a legitimate readout; its next-observation embedding is
+not scoreable).
 Attribution: beats frozen, plus the predictor leak test on role twins (identical inputs answered in the true and the
 twin world must give identical predictions).
 """
@@ -49,7 +57,7 @@ def lab_queries(ws, records) -> dict:
     from ..env.signals import signal
     cfg = ws.cfg
     react = schema.a_react(cfg)
-    rows = {"grid": [], "vec": [], "action": [], "truth": [], "world": [], "slot": [], "kind": []}
+    rows = {"grid": [], "vec": [], "action": [], "truth": [], "world": [], "slot": [], "kind": [], "species": []}
     for b, (p, s0, rec) in enumerate(zip(ws.params, ws.states, records)):
         if rec["mtype"] != "intake":
             raise ValueError("reward queries are defined for the A-intake type")
@@ -82,8 +90,9 @@ def lab_queries(ws, records) -> dict:
                     rows["world"].append(b)
                     rows["slot"].append(j)
                     rows["kind"].append(f"{label}_{an}")
+                    rows["species"].append(-1 if carried is None else int(carried))
     out = {"obs": {"grid": np.stack(rows["grid"]), "vec": np.stack(rows["vec"])}}
-    out.update({k: np.asarray(rows[k]) for k in ("action", "truth", "world", "slot", "kind")})
+    out.update({k: np.asarray(rows[k]) for k in ("action", "truth", "world", "slot", "kind", "species")})
     return out
 
 
@@ -134,6 +143,25 @@ class MarginalPredictor:
         return np.asarray([self.table.get(int(x), 0.0) for x in actions])
 
 
+class MarginalSpeciesPredictor:
+    """The mean realised reward per (action, carried species INDEX) over a separate (train-split) query set: what
+    species-index statistics across worlds alone predict (Family A redraws the roles in every world)."""
+    name = "marginal_species"
+
+    def __init__(self, store_queries: dict):
+        t, a, k = store_queries["truth"], store_queries["action"], store_queries["species"]
+        self.table = {(int(x), int(y)): float(t[(a == x) & (k == y)].mean())
+                      for x in np.unique(a) for y in np.unique(k) if np.any((a == x) & (k == y))}
+        self.fallback = {int(x): float(t[a == x].mean()) for x in np.unique(a)}
+
+    def predict_q(self, q):
+        return np.asarray([self.table.get((int(a), int(k)), self.fallback.get(int(a), 0.0))
+                           for a, k in zip(q["action"], q["species"])])
+
+    def predict(self, obs, actions):                           # needs the query's species: see _score
+        raise RuntimeError("MarginalSpeciesPredictor scores whole query sets (predict_q)")
+
+
 class PlanBlindReward:
     """The candidate's prediction with every action replaced by WAIT."""
 
@@ -169,6 +197,8 @@ class OracleLeak:
 
 def _score(pred, q, truth_for_leak=None) -> np.ndarray:                     # noqa: ARG001 (the leak reads it)
     truth_for_leak = q["truth"] if truth_for_leak is None else truth_for_leak
+    if hasattr(pred, "predict_q"):
+        return np.asarray(pred.predict_q(q), np.float64)
     return np.asarray(pred.predict(q["obs"], q["action"]), np.float64)
 
 
@@ -208,7 +238,8 @@ def verify_reward(cfg, fresh, frec, novel, nrec, store, srec, claim: RewardClaim
     metric = "discrimination" if claim.level == "D2" else "neg_mse"
     m = LV.margin(claim.level)
     q_store = lab_queries(store, srec)
-    base = {"zero": ZeroPredictor(), "marginal": MarginalPredictor(q_store)}
+    base = {"zero": ZeroPredictor(), "marginal": MarginalPredictor(q_store),
+            "marginal_species": MarginalSpeciesPredictor(q_store)}
     checks = {c: {"status": "NOT_RUN"} for c in LV.CHECKS}
     checks["novelty"] = {"status": "NOT_TESTED", "reason": "capability scoring; registration goes through novelty"}
     checks["utility"] = {"status": "NOT_APPLICABLE"}
