@@ -1,0 +1,31 @@
+{
+ "workstream": "WS-EXP",
+ "round": "R1 (D6-92)",
+ "branch": "c6/exp-1",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "head": "see `git log -1 origin/c6/exp-1` (updated at every milestone push)",
+ "worktree": "/workspace/agentrs-wt-c6-exp",
+ "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
+ "experiment_id": "c6-phase2-dev-pilot-1",
+ "protocol": "crucible6/experiments/discovery/phase2/PROTOCOL.md (committed before any pilot training run)",
+ "done": [
+  "pools built and cached (train 200, heldout 80, novel 40, familiar 40 = train subset, D3 fresh/novel 32 x 5 types each, intake-store 32); all seeds pairwise disjoint; sha256s in results/pools.json",
+  "driver experiments/discovery/phase2/phase2_pilot.py (pools / train / eval / score / summarize / status)",
+  "tests/test_phase2_pilot.py: 11 passed (taskset 40-47,106-111, -n 5)",
+  "smoke runs (not results) under /workspace/crucible6-runs/exp/smoke/phase2: random 8k, ppo 43k, cam 10k transitions"
+ ],
+ "in_progress": [],
+ "next_exact_step": "launch pilot runs per PROTOCOL.md section 11 (L1: cam s0 then s1; L2: random s0-2, frozen s0-2, ppo s0-2, cam s2)",
+ "runs": {},
+ "paths": {
+  "root": "/workspace/crucible6-runs/exp/phase2",
+  "run_records": "/workspace/crucible6-runs/exp/phase2/runs/<arm>-s<seed>/run_record.jsonl",
+  "state_files": "/workspace/crucible6-runs/exp/phase2/runs/<arm>-s<seed>/state.json",
+  "registry": "/workspace/crucible6-runs/exp/phase2/registry/{candidates,verified}.jsonl",
+  "scores": "/workspace/crucible6-runs/exp/phase2/scores/",
+  "pools": "/workspace/crucible6-runs/exp/phase2/pools/ (evaluator records: /workspace/crucible6-runs/exp/phase2/evaluator/, 0700)"
+ },
+ "disk_used": "phase2 pools 0.1 GB; smoke 0.6 GB (deletable)",
+ "cpu_h": "about 0.5 (pools, smoke, tests)",
+ "proposed_entries_for_lead": []
+}
