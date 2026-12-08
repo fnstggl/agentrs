@@ -23,7 +23,7 @@ def run_start(experiment_id="FIXTURE-exp", condition="ppo", learner="ppo_rnn", s
          "pretraining": None, "not_measured": not_measured_block(), "not_measured_status": "NOT_MEASURED",
          "source_commit": FIXTURE_COMMIT, "worktree_dirty": False, "versions": {}, "hardware": {}}
     if version >= 2:
-        f.update(phase=phase, condition=condition, track="A")
+        f.update(phase=phase, condition=condition, track="A", discovery_protocol=True)
     return f
 
 

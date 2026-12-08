@@ -152,11 +152,16 @@ def load_registry(kind: str, paths) -> RegistryStore:
 
 
 def git_head(cwd=C6_DIR) -> str | None:
+    """HEAD of the generating checkout; '+dirty' when src/ or scripts/ have uncommitted changes."""
     try:
         r = subprocess.run(["git", "-C", str(cwd), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20)
+        st = subprocess.run(["git", "-C", str(cwd), "status", "--porcelain", "--", "src", "scripts"],
+                            capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return None
-    return r.stdout.strip() if r.returncode == 0 else None
+    if r.returncode != 0:
+        return None
+    return r.stdout.strip() + ("+dirty" if st.returncode == 0 and st.stdout.strip() else "")
 
 
 def load_replay_index(replay_dirs) -> list:
