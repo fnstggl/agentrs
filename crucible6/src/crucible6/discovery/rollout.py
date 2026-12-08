@@ -130,7 +130,10 @@ def _proj_fn(cfg):
 def episode_fn(cfg: WorldConfig, policy, T: int, detector=None):
     """jit(policy_params, world_params, world_states, key, aux) -> (rec dict, world dict, checks dict) for B worlds.
     ``detector`` (optional): det(world_params, s0, s1, events, aux) -> (agents bool [B, A], trigger [B], observed
-    [B]) adds rec["disc_agents"], world["disc_trigger"], world["disc_observed"] (e.g. disc_metric.attributed_detector)."""
+    [B]) adds rec["disc_agents"], world["disc_trigger"], world["disc_observed"] (e.g. disc_metric.attributed_detector).
+    ``aux["action_map"]`` (optional, int [n_actions]): an evaluator ACTUATOR intervention; the body executes
+    action_map[chosen] (e.g. the mechanism's trigger actions mapped to WAIT) and rec["actions"] records the executed
+    action. The policy's inputs are unchanged (it sees the executed action's consequences only)."""
     import jax
     import jax.numpy as jnp
     obs_of, tick = _world_fns(cfg, detector)
@@ -149,6 +152,8 @@ def episode_fn(cfg: WorldConfig, policy, T: int, detector=None):
             key, k = jax.random.split(key)
             hidden, action, _, _ = policy.policy_step(policy_params, hidden, fo, first, k)
             act = jnp.reshape(action, (B, A)).astype(jnp.int32)
+            if "action_map" in aux:                 # evaluator actuator intervention: executed = map[chosen]
+                act = jnp.asarray(aux["action_map"], jnp.int32)[act]
             s1, rec, world, chk = tick(world_params, state, act, aux)
             rec["obs_proj"] = proj(obs["grid"], obs["vec"])
             return (s1, hidden, key, jnp.zeros((N,), bool)), (rec, world, chk)
@@ -216,11 +221,15 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
         _OBJ[ck] = (jax.jit(obs_of), jax.jit(step), detector)
     obs_fn, step_fn = _OBJ[ck][0], _OBJ[ck][1]
     pp, ps = padded if padded is not None else ws.padded()
-    aux = aux if aux is not None else {}
+    aux = dict(aux) if aux is not None else {}
+    amap = aux.pop("action_map", None)
+    amap = None if amap is None else np.asarray(amap, np.int32)
     layout = ObservationLayout(cfg)
     B, A = len(ws), cfg.n_agents
     state = {k: jnp.asarray(v) for k, v in ps.items()}
     obs = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, state)).items()}
+    ks = getattr(learner, "knowledge_state", None)
+    ks0 = ks() if callable(ks) else None
     learner.reset_episode_state(None)          # every actor starts an episode (a fresh learner sizes its batch at act)
     recs, worlds, chks = [], [], []
     observe_ok = observe_episode_state
@@ -228,6 +237,10 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
         o5 = layout.split({k: v.reshape((B * A,) + v.shape[2:]) for k, v in obs.items()})
         action = learner.act(o5)
         act = np.asarray(getattr(action, "physical_action_id", action), np.int32).reshape(B, A)
+        if amap is not None:                         # evaluator actuator intervention: the body executes map[chosen]
+            act = amap[act]
+            if hasattr(action, "_replace"):
+                action = action._replace(physical_action_id=act.reshape(np.shape(action.physical_action_id)))
         s1, rec, world, chk, obs2, r = step_fn(pp, state, jnp.asarray(act), aux)
         rec, world, chk = jax.device_get((rec, world, chk))
         obs2 = {k: np.asarray(v) for k, v in jax.device_get(obs2).items()}
@@ -251,6 +264,9 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
     world = {k: np.stack([np.asarray(x[k]) for x in worlds]) for k in worlds[0]}
     checks = {k: int(sum(int(c[k]) for c in chks)) for k in chks[0]}
     checks["observe_forwarded"] = int(bool(observe_ok))
+    # v5 knowledge_state (weights, optimiser, long-term memory; never episode state) before and after: reported (a
+    # learner that keeps the contract's default, save_checkpoint, while holding episode state reports a change)
+    checks["knowledge_state_unchanged"] = (None if ks0 is None else int(ks() == ks0))
     return Episode(rec, world, checks, T, B, A)
 
 

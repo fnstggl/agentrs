@@ -100,6 +100,10 @@ def test_action_effect_relationship_needs_lift_and_repetition(worlds):
     labels = {x.fingerprint["law"]["rule"] + "->" + x.fingerprint["law"]["effect"][0] for x in c}
     assert "action:GRASP->agent_carry:+" in labels
     assert not any(lbl.startswith("action:WAIT->agent_carry") for lbl in labels)
+    g = next(x for x in c if x.fingerprint["law"]["rule"] == "action:GRASP")
+    # C6-SCI-3: the pooled actor-tick p is screening only; the world-level sign test is reported beside it
+    assert g.evidence["p_pooled_is"].startswith("screening") and g.evidence["worlds_tested"] == 3
+    assert g.evidence["worlds_positive"] == 3 and abs(g.evidence["p_world_sign"] - 0.125) < 1e-12
 
 
 def test_persistent_cache_structure(worlds):
