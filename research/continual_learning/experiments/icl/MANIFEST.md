@@ -1,0 +1,18 @@
+# ICL experiment manifest (registered 2026-12-08 before the evaluation runs; owner ICL-IMPL)
+
+Code: `src/clr/icl/` (paper.py, learners.py, relaxed.py, encoders.py, streams.py, linalg.py).
+Runner: `experiments/icl/run_icl.py <EXP> [--seeds 0 1 2]`, writes `results/icl/<EXP>.json` + `results/icl/<EXP>.md`.
+Environment: `/workspace/venvs/clr/bin/python`, `PYTHONPATH=src`, `taskset -c 48-55,96-103`, `OMP_NUM_THREADS=2`.
+Seeds 0, 1, 2 (evaluation). Seeds 100-105 were used ONLY to choose the drift constants (c_drift: span 8, null 32)
+— dev/eval separation. All CIs: two-sided 95% t-interval over seeds (`clr.metrics.mean_ci`).
+
+| id | question | setup | pre-registered prediction |
+|---|---|---|---|
+| E1 | Does the §3.1.2 CLR implementation (Prop. 5, Eqs. 7-8) equal cumulative joint optimisation over >= 1,000 tasks, float64 and float32? | `clr_tasks`, n=64, m=4, task rank 2, T=1000, r* in {16,32,64}, cond in {1,1e3}; variants null/span x {paper-literal threshold, drift-aware threshold}; Evron projection; OGD (Prop. 6) on first 100 tasks | drift-aware: exact rank, rel. error <= n u (D_t + kappa_joint); paper-literal threshold: occasional spurious constraints (seen in dev seeds); Evron: forgetting > 0; OGD -> ICL |
+| E2 | Does the §3.2.2 CMF implementation (and App. G dual) equal the joint subspace? Does Brand ISVD (App. F) lose orthogonality as the paper says? | `cmf_tasks`, n=128, T=1000, r* in {16,64}, f64/f32; literal (1 projection, 0-threshold) vs safe (2 projections, drift-aware); dual; Brand; Oja (fixed width); 10,000-update orthogonality run; noisy sigma in {1e-3,1e-2} with machine vs noise-calibrated threshold | safe: exact rank, sin(theta) ~ u D; literal single projection: orthogonality can collapse; Brand: orth. error grows with updates; machine threshold under noise: rank -> n; noise threshold: rank = r*, but subspace error stays at first-estimate level (no refinement) while joint PCA improves |
+| E3 | Learners through run_stream on a compatible stream: exact retention? equals joint? | `linear_subspaces` T=200 noise 0, identity features; ICL span/null (task), ICL span (batch, TASK_FREE), Analytic lam 1e-6/1, Evron projection, joint ridge | ICL: forgetting = 0 to ~1e-12, = joint min-norm; ridge lam=1 slightly below 1.0; Evron: forgetting |
+| E4 | Parameter growth vs #tasks vs intrinsic rank; long-horizon plasticity on compatible streams | `lowrank_stream` T=1000, n=64, r* in {8,16,32} + late-novelty r*=48 | ICL width saturates at r*, independent of T; task 1000 still learned (late novelty) |
+| E5 | Noisy compatible streams: ICL vs relaxed ICL (Def. 3) vs cumulative ridge vs joint | `linear_subspaces` T=100, noise in {0.05, 0.2}, sub_dim in {4, 8} | hard ICL saturates (K = {0}) and locks early noise: worse than ridge; relaxed ICL keeps per-task guarantee with storage ~ T; ridge = joint best on test |
+| E6 | Conflicting tasks: what does ICL do when the intersection is empty? | `mechanism_regression` T=100, 5 mechanisms, context none/onehot; identity vs ProductEncoder | ICL sticks to the first mechanism (Example 1), gap certificate fires; relaxed ICL inflates slack; product encoder restores compatibility -> exact |
+| E7 | Capacity / saturation / plasticity loss | `random_facts` T=100, 10 facts/task, identity (d=65) and relu-256 | ICL exact on the first ~d facts, then zero plasticity; ridge spreads forgetting |
+| E8 | Generalisation to unseen combinations with a fixed nonlinear encoder + ICL layer | `compositional_nonlinear` T=100 + 20 held-out combos; relu-512 on [x,c] vs ProductEncoder(c (x) relu-64(x)) | product encoder >> generic; ICL (hard) saturates on approximation error and generalises worse than ridge; energy-threshold relaxation partially recovers |
