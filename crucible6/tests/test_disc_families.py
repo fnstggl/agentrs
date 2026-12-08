@@ -285,3 +285,25 @@ def test_random_survival_reads_exactly_the_observed_energy():
     idx = lay.fields["internal_state"].vec_names.index("energy")
     e = np.rint(np.asarray(o5.internal_state.vec)[:, idx].astype(np.float64) * 1000).astype(int)
     assert np.array_equal(e, w.state0["agent_energy"])
+
+
+def test_family_pool_serves_vecenv_on_both_backends():
+    """A family pool is an ordinary env.pool.WorldPool: VecEnv serves it (Phase 2 harness path) with the v5
+    observation layout, and the two backends agree on a short random rollout."""
+    from crucible6.env.vecenv import VecEnv
+    pool, _ = disc.build_pool("A-mixed", 4, "train")
+    rng = np.random.default_rng(0)
+    acts = rng.integers(0, schema.n_actions(pool.cfg), size=(12, 4, pool.cfg.n_agents)).astype(np.int32)
+    out = {}
+    for be in ("jax", "ref"):
+        E = VecEnv(pool.cfg, backend=be, n_worlds=4, mode="intake", pool=pool, order="sequential", horizon=64)
+        import jax
+        obs = E.reset(jax.random.PRNGKey(0))
+        rs = []
+        for t in range(12):
+            obs, r, done, info = E.step(acts[t])
+            rs.append(np.asarray(r))
+        out[be] = (np.asarray(obs["grid"]), np.asarray(obs["vec"]), np.stack(rs))
+        assert np.asarray(obs["grid"]).shape[-3:] == tuple(schema.obs_shapes(pool.cfg)["grid"])
+    for a, b in zip(out["jax"], out["ref"]):
+        assert np.allclose(a, b)
