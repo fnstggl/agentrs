@@ -426,6 +426,8 @@ derive the rule from the configuration, so `sealed.mint` only passes `split`).
    * **Regression check.** Every one of the 80 admitted development worlds, re-admitted with the current code
      (`scripts/l2_cd_check.py --recheck-admission`), gives the identical world, target, shuffle programs and N13
      report (80/80).
+   * The check ran twice: after the D6-78 change, and after the D6-79 refactor at 803b0a738.
+     The copy is in `evidence/raw/L2-CD-recheck-20261208/`.
 4. **Tests:**
    * `test_shuffle_rule_per_split`;
    * `test_novel_param_training_world_candidates_avoid_only_the_held_out_region`: recorded parts equal a
