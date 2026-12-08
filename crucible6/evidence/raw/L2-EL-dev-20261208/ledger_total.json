@@ -1,0 +1,53 @@
+{
+ "cap_cpu_h": 60,
+ "rule": "CPU-h = wall x 8 per 8-CPU lane-process (proposal section 5)",
+ "training_runs": {
+  "A1": 6.86,
+  "A2": 6.33,
+  "A3-stage1": 2.45,
+  "A4-stage1": 2.21,
+  "A3": 7.05,
+  "A4": 7.05,
+  "A5": 3.55,
+  "A6": 6.3,
+  "A7": 5.1
+ },
+ "scoring_waves": {
+  "1a (40-47)": 1.24,
+  "1b (48-55)": 1.08,
+  "2a (40-47)": 1.09,
+  "2b (48-55)": 1.28
+ },
+ "scoring_waves_utc": {
+  "1a (40-47)": [
+   "06:39:43",
+   "06:49:02"
+  ],
+  "1b (48-55)": [
+   "06:48:29",
+   "06:56:36"
+  ],
+  "2a (40-47)": [
+   "06:49:12",
+   "06:57:21"
+  ],
+  "2b (48-55)": [
+   "06:56:46",
+   "07:06:20"
+  ]
+ },
+ "overhead": {
+  "scorer smoke 1 (batch 128 stalled; killed after 15 min, 96-103)": 2.0,
+  "scorer smoke 2 (8.5 min, 96-103)": 1.13,
+  "WS-N jailed tests (1 min, 96-103)": 0.13,
+  "jail probes: 2 sequential (1 min each) + 2 concurrent on 4 CPUs each (1.2 min), 96-103": 0.43,
+  "store export, manifest hashing": 0.05
+ },
+ "totals": {
+  "training": 46.9,
+  "scoring": 4.69,
+  "scoring development overhead": 3.74,
+  "total": 55.33
+ },
+ "skipped_runs": []
+}
