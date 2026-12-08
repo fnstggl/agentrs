@@ -16,33 +16,25 @@ separate counters and never real experience. `lifetime` = prior environmental ex
 from a checkpoint) + this run; `current_world` = since entering the current world distribution; pretraining (data
 outside Crucible) is declared separately and is None for Track A learners.
 
-Run record: every line is a JSON object with schema "crucible6.run_record", schema_version, run_id, seq (0, 1, ...),
-record_type, time_utc and prev_sha256 (sha256 of the previous line's bytes; 64 zeros for the first line), so
-truncation, reordering or in-place edits are detected by read_run_record. Files are opened in append mode only.
-Fields of Part IV 26.1 that a run does not measure are present with the value None and listed under
-"not_measured" (honestly empty, never estimated).
+Run record: defined ONCE in crucible6.telemetry (WS-OBS; schema "crucible6.run_record", v1 = this harness's original
+record, v2 = v1 + optional fields): every line carries schema, schema_version, run_id, seq, record_type, time_utc and
+prev_sha256 (hash chain), so truncation, reordering or edits are detected; files are append-only. RunRecordWriter /
+read_run_record are re-exported here from crucible6.telemetry. Fields of Part IV 26.1 a run does not measure are
+present as None and listed under "not_measured" (never estimated).
 """
 from __future__ import annotations
 
 import dataclasses
-import hashlib
-import json
-import os
-import time
 from dataclasses import dataclass
-from pathlib import Path
 
-SCHEMA = "crucible6.run_record"
-SCHEMA_VERSION = 1
-RECORD_TYPES = ("run_start", "progress", "checkpoint", "evaluation", "schedule", "run_end", "failure", "resume")
+# The run record has ONE definition: crucible6.telemetry (WS-OBS; lead decision 2026-12-08). v1 of that schema is
+# this harness's original record; the names below are re-exported for compatibility.
+from ..telemetry import (NOT_MEASURED_26_1, RECORD_TYPES, SCHEMA, SCHEMA_VERSION, RunRecordError,  # noqa: E402,F401
+                         RunRecordWriter, not_measured_block, read_run_record)
 
 # log-spaced cumulative real-transition budgets (Part III section 12)
 LOG_BUDGETS = (1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000, 3_000_000, 10_000_000, 30_000_000,
                100_000_000)
-
-# Part IV 26.1 fields this harness does not measure (other workstreams fill them in their own records)
-NOT_MEASURED_26_1 = ("verified_discoveries", "unverified_discoveries", "learned_skill_statistics",
-                     "causal_prediction_scores", "intervention_scores", "generalization", "retention")
 
 
 def budget_schedule(max_transitions: int, budgets=LOG_BUDGETS) -> list[int]:
@@ -63,13 +55,13 @@ class StepCounters:
     agent_environment_transitions: int = 0       # active only
     inactive_slot_steps: int = 0                 # dead / awaiting respawn / padding: never experience
     episodes_completed: int = 0
-    terminated: int | None = 0                   # None where the path cannot split done (fused PPO path)
+    terminated: int | None = 0                   # None only where a caller cannot split episode ends
     truncated: int | None = 0
     evaluation_transitions: int = 0
     evaluation_environment_ticks: int = 0
-    imagined_model_transitions: int = 0
-    replayed_transitions: int = 0
-    gradient_updates: int = 0
+    imagined_model_transitions: int | None = 0   # never experience (model-generated)
+    replayed_transitions: int | None = 0         # never experience (re-presented stored transitions)
+    gradient_updates: int | None = 0
     learner_updates: int = 0
 
     def add(self, other: "StepCounters") -> "StepCounters":
@@ -121,10 +113,13 @@ class ExperienceLedger:
                   terminated=None if terminated is None else int(terminated),
                   truncated=None if truncated is None else int(truncated))
 
-    def record_update(self, gradient_updates: int = 0, replayed: int = 0, imagined: int = 0,
+    def record_update(self, gradient_updates: int | None = 0, replayed: int | None = 0, imagined: int | None = 0,
                       learner_updates: int = 1) -> None:
-        self._add(gradient_updates=int(gradient_updates), replayed_transitions=int(replayed),
-                  imagined_model_transitions=int(imagined), learner_updates=int(learner_updates))
+        """None = not measurable for this learner: the counter becomes null (NOT MEASURED) from then on."""
+        def i(x):
+            return None if x is None else int(x)
+        self._add(gradient_updates=i(gradient_updates), replayed_transitions=i(replayed),
+                  imagined_model_transitions=i(imagined), learner_updates=int(learner_updates))
 
     def record_evaluation(self, transitions: int, env_ticks: int) -> None:
         self._add(evaluation_transitions=int(transitions), evaluation_environment_ticks=int(env_ticks))
@@ -141,94 +136,3 @@ class ExperienceLedger:
         """What a checkpoint carries so the next run can account lifetime experience."""
         return {"lifetime": self.lifetime().to_dict(), "worlds": self.prior_worlds + self.worlds,
                 "pretraining": self.pretraining}
-
-
-# ------------------------------------------------------------------------------------------------ run record
-def _utc() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-
-def _json_default(o):
-    import numpy as np
-    if isinstance(o, (np.integer,)):
-        return int(o)
-    if isinstance(o, (np.floating,)):
-        return float(o)
-    if isinstance(o, np.ndarray):
-        return o.tolist()
-    if isinstance(o, Path):
-        return str(o)
-    if dataclasses.is_dataclass(o):
-        return dataclasses.asdict(o)
-    raise TypeError(f"not JSON serialisable: {type(o).__name__}")
-
-
-class RunRecordError(ValueError):
-    pass
-
-
-class RunRecordWriter:
-    """Append-only JSONL writer of one run's record. Opening an existing file requires resume=True and the same
-    run_id; the writer then continues the sequence and hash chain with a `resume` record."""
-
-    def __init__(self, path, run_id: str, resume: bool = False):
-        self.path = Path(path)
-        self.run_id = str(run_id)
-        self.seq = 0
-        self.prev = "0" * 64
-        if self.path.exists() and self.path.stat().st_size > 0:
-            if not resume:
-                raise RunRecordError(f"{self.path} exists; pass resume=True to append to it")
-            lines = read_run_record(self.path)
-            if lines[0]["run_id"] != self.run_id:
-                raise RunRecordError(f"{self.path} belongs to run {lines[0]['run_id']!r}")
-            self.seq = lines[-1]["seq"] + 1
-            raw = self.path.read_bytes().rstrip(b"\n").split(b"\n")[-1]
-            self.prev = hashlib.sha256(raw).hexdigest()
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.write("resume", note="writer reopened; previous lines verified")
-        else:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-
-    def write(self, record_type: str, **fields) -> dict:
-        if record_type not in RECORD_TYPES:
-            raise RunRecordError(f"unknown record type {record_type!r}")
-        rec = {"schema": SCHEMA, "schema_version": SCHEMA_VERSION, "run_id": self.run_id, "seq": self.seq,
-               "record_type": record_type, "time_utc": _utc(), "prev_sha256": self.prev}
-        clash = set(rec) & set(fields)
-        if clash:
-            raise RunRecordError(f"reserved keys {sorted(clash)}")
-        rec.update(fields)
-        line = json.dumps(rec, sort_keys=True, default=_json_default, allow_nan=False).encode()
-        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
-        try:
-            os.write(fd, line + b"\n")
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-        self.prev = hashlib.sha256(line).hexdigest()
-        self.seq += 1
-        return rec
-
-
-def read_run_record(path) -> list[dict]:
-    """Parse and verify a run record: schema, contiguous seq from 0, one run_id, and the prev_sha256 chain."""
-    raw = Path(path).read_bytes()
-    if raw and not raw.endswith(b"\n"):
-        raise RunRecordError("truncated last line")
-    out, prev = [], "0" * 64
-    for i, line in enumerate(raw.split(b"\n")[:-1] if raw else []):
-        rec = json.loads(line)
-        if rec.get("schema") != SCHEMA or rec.get("seq") != i or rec.get("prev_sha256") != prev:
-            raise RunRecordError(f"line {i}: schema / sequence / hash chain broken")
-        if out and rec["run_id"] != out[0]["run_id"]:
-            raise RunRecordError(f"line {i}: run_id changed")
-        out.append(rec)
-        prev = hashlib.sha256(line).hexdigest()
-    if not out:
-        raise RunRecordError("empty run record")
-    return out
-
-
-def not_measured_block() -> dict:
-    return {k: None for k in NOT_MEASURED_26_1}

@@ -35,6 +35,7 @@ class FunctionalEnv(NamedTuple):
     utter_bandwidth: int = 0          # v3 parallel channel: step(env_state, actions, utter[B, A, Bw]) (contract v3 6)
     n_symbols: int = 0                # utterance symbols 1..n_symbols (0 = silent)
     trial_episodes: int = 1           # k-episode same-world trials (env.vecenv; info trial_done / trial_episode)
+    evaluator_events: bool = False    # info["ev"]: evaluator-side event stream (env.vecenv), never a learner input
 
 
 class ObjectEnv:
@@ -47,6 +48,7 @@ class ObjectEnv:
         self.n_worlds, self.n_agents, self.n_actions = fe.n_worlds, fe.n_agents, fe.n_actions
         self.obs_shapes, self.horizon = fe.obs_shapes, fe.horizon
         self.trial_episodes = int(getattr(fe, "trial_episodes", 1) or 1)
+        self.evaluator_events = bool(getattr(fe, "evaluator_events", False))
         self._reset = jax.jit(fe.reset)
         self._step = jax.jit(fe.step)
         self.env_state = None
