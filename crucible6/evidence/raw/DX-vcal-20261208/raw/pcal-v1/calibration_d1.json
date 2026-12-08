@@ -1,0 +1,824 @@
+{
+ "cost": {
+  "cpu_s_main_process": 603.93684948,
+  "wall_s": 609.09366106987
+ },
+ "development": true,
+ "labels": {
+  "cases": {
+   "marginal_conditional": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility"
+   ],
+   "memoriser": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "reproducibility"
+   ],
+   "noisy_oracle": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "attribution"
+   ],
+   "oracle": [
+    "reference_privileged",
+    "NOT_VERIFIED",
+    "attribution"
+   ],
+   "persistence": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility"
+   ],
+   "uniform": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility"
+   ]
+  },
+  "module_sha256": "56384dc94cee91865175b14dab384259737e797643019383fcf36fd1d3b84133"
+ },
+ "n_worlds": 6,
+ "protocol_sha256": "7499790bf68b2d6b67111f8f34e1c1ea90588dc9f0f9816d96f51b3a63db4911",
+ "rates": {
+  "false_negative": "NOT MEASURED (no non-privileged known positive exists for D1)",
+  "false_positive": {
+   "ci95": [
+    0.0,
+    0.30849710781876083
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 10,
+   "rate": 0.0
+  },
+  "leak_detection_privileged": {
+   "ci95": [
+    0.3976353643835253,
+    1.0
+   ],
+   "k": 4,
+   "method": "Clopper-Pearson exact",
+   "n": 4,
+   "rate": 1.0
+  },
+  "leak_false_alarm_observation_only": {
+   "ci95": [
+    0.0,
+    0.3694166475528192
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 8,
+   "rate": 0.0
+  },
+  "reference_capability_sensitivity": {
+   "ci95": [
+    0.15811388300841894,
+    1.0
+   ],
+   "k": 2,
+   "method": "Clopper-Pearson exact",
+   "n": 2,
+   "rate": 1.0
+  }
+ },
+ "replicates": 2,
+ "rows": [
+  {
+   "case": "oracle",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      1.3635373959488568,
+      1.3635373959488568
+     ],
+     "delta": 1.3635373959488568,
+     "pass": true
+    },
+    "marginal": {
+     "ci95": [
+      0.4664490905651433,
+      2.048527636819192
+     ],
+     "delta": 1.0587948604026192,
+     "pass": true
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.1332707121909663,
+      1.9442981911102941
+     ],
+     "delta": 0.9431688621449795,
+     "pass": true
+    },
+    "persistence": {
+     "ci95": [
+      0.170171204545506,
+      1.7948993764192214
+     ],
+     "delta": 0.9359965887361053,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "FAIL",
+    "FAIL"
+   ],
+   "replicate": 0,
+   "role": "reference_privileged",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 144.0637981891632
+  },
+  {
+   "case": "noisy_oracle",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      1.114195236944571,
+      1.339584473800926
+     ],
+     "delta": 1.2317885875614216,
+     "pass": true
+    },
+    "marginal": {
+     "ci95": [
+      0.43355603668744813,
+      1.808705162925839
+     ],
+     "delta": 0.9270460520151839,
+     "pass": true
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.1093177900430353,
+      1.71007603679812
+     ],
+     "delta": 0.8114200537575442,
+     "pass": true
+    },
+    "persistence": {
+     "ci95": [
+      0.14621828239757498,
+      1.5220849462018118
+     ],
+     "delta": 0.80424778034867,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "FAIL",
+    "FAIL"
+   ],
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 25.221533060073853
+  },
+  {
+   "case": "memoriser",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.40784679509204996,
+      1.1834906278788524
+     ],
+     "delta": 0.42754080721275145,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.41474550516582676,
+      0.5609309933519477
+     ],
+     "delta": 0.1227982716665138,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -0.2515858872942277,
+      0.31741798550664124
+     ],
+     "delta": 0.0071722734088741635,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": -1.1102230246251565e-16,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 44.92855477333069
+  },
+  {
+   "case": "persistence",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.4338031310045105,
+      1.1933661914033509
+     ],
+     "delta": 0.42754080721275145,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.4053749500775493,
+      0.5609797447442675
+     ],
+     "delta": 0.1227982716665138,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -0.22588034956241265,
+      0.31371059269101575
+     ],
+     "delta": 0.0071722734088741635,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": -1.1102230246251565e-16,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 22.373296976089478
+  },
+  {
+   "case": "uniform",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.8995586043284265,
+      0.6923926586142459
+     ],
+     "delta": -0.30474253554623765,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -1.232126154728551,
+      0.6759823700585679
+     ],
+     "delta": -0.4203685338038773,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      -1.1958073419374964,
+      0.47405775126948324
+     ],
+     "delta": -0.42754080721275156,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 22.29210877418518
+  },
+  {
+   "case": "marginal_conditional",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.589370116404456,
+      1.232126154728551
+     ],
+     "delta": 0.4203685338038775,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.20352026981308935,
+      0.38089513706917566
+     ],
+     "delta": 0.11562599825763986,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 2.220446049250313e-16,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      -0.31371059269101575,
+      0.2301548799524361
+     ],
+     "delta": -0.0071722734088740525,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 22.24488401412964
+  },
+  {
+   "case": "oracle",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      1.3635373959488568,
+      1.3635373959488568
+     ],
+     "delta": 1.3635373959488568,
+     "pass": true
+    },
+    "marginal": {
+     "ci95": [
+      0.4877944089665908,
+      1.2276627380298486
+     ],
+     "delta": 0.8276825522371981,
+     "pass": true
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.3211231060438691,
+      1.5952563552196999
+     ],
+     "delta": 0.8886916654701438,
+     "pass": true
+    },
+    "persistence": {
+     "ci95": [
+      0.35187209278164905,
+      2.2462811932328695
+     ],
+     "delta": 1.1884634221316395,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "FAIL",
+    "FAIL"
+   ],
+   "replicate": 1,
+   "role": "reference_privileged",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 135.14753460884094
+  },
+  {
+   "case": "noisy_oracle",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      1.0473558264079283,
+      1.3137139647823664
+     ],
+     "delta": 1.1962519148240505,
+     "pass": true
+    },
+    "marginal": {
+     "ci95": [
+      0.3381807890870581,
+      1.0979304540736208
+     ],
+     "delta": 0.6603970711123917,
+     "pass": true
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.27454344515406415,
+      1.2820238618449151
+     ],
+     "delta": 0.7214061843453373,
+     "pass": true
+    },
+    "persistence": {
+     "ci95": [
+      0.3041422872468738,
+      1.9300996236919408
+     ],
+     "delta": 1.0211779410068331,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "FAIL",
+    "FAIL"
+   ],
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 26.81220531463623
+  },
+  {
+   "case": "memoriser",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.8648855168236949,
+      1.0116653031672078
+     ],
+     "delta": 0.17507397381721734,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -1.3968577955846713,
+      0.6468914884087944
+     ],
+     "delta": -0.36078086989444136,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -0.6345513648542916,
+      -0.027799910571636388
+     ],
+     "delta": -0.2997717566614957,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 46.82945656776428
+  },
+  {
+   "case": "persistence",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.8628442318327729,
+      1.0075303925445704
+     ],
+     "delta": 0.17507397381721734,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -1.3725811841675126,
+      0.6468914884087944
+     ],
+     "delta": -0.36078086989444136,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -0.6244485049301827,
+      -0.03284261236949515
+     ],
+     "delta": -0.2997717566614957,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 25.290904998779297
+  },
+  {
+   "case": "uniform",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.875742986982266,
+      -0.1358746579190082
+     ],
+     "delta": -0.5358548437116587,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      -1.0424142899049877,
+      0.22841527659896252
+     ],
+     "delta": -0.47484573047871304,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      -1.0116653031672078,
+      0.8648855168236949
+     ],
+     "delta": -0.17507397381721734,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 25.73858380317688
+  },
+  {
+   "case": "marginal_conditional",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "NOT_APPLICABLE",
+    "novelty": "NOT_TESTED",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "correct": true,
+   "deltas": {
+    "frozen": {
+     "ci95": [
+      -0.225381490620719,
+      1.0394652137388443
+     ],
+     "delta": 0.47484573047871315,
+     "pass": false
+    },
+    "marginal": {
+     "ci95": [
+      -0.7822530262971744,
+      0.653476370383374
+     ],
+     "delta": -0.061009113232945555,
+     "pass": false
+    },
+    "marginal_conditional": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 1.1102230246251565e-16,
+     "pass": false
+    },
+    "persistence": {
+     "ci95": [
+      0.03263191039132407,
+      0.6296154596699689
+     ],
+     "delta": 0.2997717566614958,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "missing_gating_controls": [],
+   "oe": [
+    "PASS",
+    "PASS"
+   ],
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 24.31082558631897
+  }
+ ],
+ "schema": "crucible6/discovery-verifier-calibration-d1/v1",
+ "store": {
+  "n": 10912,
+  "worlds": [
+   "l2dev/train/store/0",
+   "l2dev/train/store/1",
+   "l2dev/train/store/2",
+   "l2dev/train/store/3",
+   "l2dev/train/store/4",
+   "l2dev/train/store/5",
+   "l2dev/train/store/6",
+   "l2dev/train/store/7"
+  ]
+ }
+}

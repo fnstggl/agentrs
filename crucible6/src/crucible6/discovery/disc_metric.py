@@ -1,0 +1,333 @@
+"""Discovery families (WS-FAM gen.disc, records crucible6/disc-mechanism/v1) in the discovery engine. EVALUATOR-SIDE.
+
+* `attributed_detector(cfg)`: a jax detector det(p, s0, s1, ev, aux) -> (agents bool [B, A], trigger [B],
+  observed [B]) for a batch of single-law worlds (Family A). It uses gen.disc.detect's rule, extended to agents:
+  * agent_react worlds: the agents whose successful REACT applied the law's reaction (with credit > 0 where the
+    record asks for it, the intake type);
+  * cell_firing worlds: the agents alive at the start of the tick whose own cell or front cell is a fired cell or a
+    4-neighbour of one (fired cells located from the matter change net of the agents' own GRASP / RELEASE / death
+    drops, exactly as gen.disc.detect).
+  A firing with no agent that close (a spreading burn) is attributed to no agent: conservative for reproduction.
+  ``aux`` carries the per-world record flags (`record_aux`). Tested equal to gen.disc.detect on rollouts.
+* `fingerprint(record)`: the mechanism fingerprint of a record. The law is the mechanism TYPE's causal structure
+  (rule, cause, effect); the instance is the record's structural signature (compositions, never indices).
+* `role_twin(cfg, params, state0, record)`: the OBSERVATION-EQUIVALENT ROLE TWIN for the leak test. The law's cause
+  species (X; C for catalysis) is exchanged with a distractor species in the hidden reaction row and in the record's
+  roles and plan; deposits, terrain and agents are unchanged, so every observation is identical until the law
+  manifests. (The twin is not atom-conserving; the simulator does not require it, and it is never scored.)
+* `ControllerArm`: WS-FAM's reference controllers (privileged plan executor, observation-only experimenter) run per
+  (world, slot) on the reference simulator, with each tick's action, observation projection and gen.disc.detect
+  attribution logged. Calibration only; never a discovery.
+* `lab_interventions(ws, records)`: the record's mechanism manipulated by the evaluator. do(cause) is the
+  privileged plan from state0; do(null) is the same plan with the causal step replaced by WAIT (WS-FAM's control);
+  do(cause removed) removes the cause species from the world and runs the plan on a distractor species instead.
+* `null_rate(mtype)`: WS-FAM's measured per-world-episode trigger rate q of random play (reported next to the
+  verifier's own random arm, which is the gating control on the same worlds).
+"""
+from __future__ import annotations
+
+import contextlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .. import schema
+from . import mechanism_fingerprint as MF
+
+C6 = Path(__file__).resolve().parents[3]
+RESULTS = C6 / "experiments" / "discovery" / "families" / "results"
+MTYPES = ("intake", "thermal", "ignition", "mixing", "catalysis")
+
+# law-level causal structure per Family A mechanism type (cause, effect); the instance adds the record's signature
+TYPE_LAWS = {
+    "intake": ("resource_acquisition", "agent_react", ["REACT", "carry>=reactants"], ["agent_energy:+"]),
+    "thermal": ("transformation", "cell_reaction", ["APPLY_HEAT", "cell_heat>=activation", "cell_holds_reactant"],
+                ["cell_matter:rewrite"]),
+    "ignition": ("transformation", "cell_reaction", ["APPLY_HEAT", "cell_heat>=activation", "cell_holds_reactant"],
+                 ["cell_matter:rewrite", "cell_heat:+"]),
+    "mixing": ("transformation", "cell_reaction", ["RELEASE", "reactants_co-located"], ["cell_matter:rewrite"]),
+    "catalysis": ("transformation", "cell_reaction", ["RELEASE", "catalyst_co-located"], ["cell_matter:rewrite"]),
+}
+# the species whose presence is the claimed cause (cause-removed intervention, role twin)
+CAUSE_ROLE = {"intake": "X", "thermal": "X", "ignition": "X", "mixing": "X", "catalysis": "C"}
+
+
+def fingerprint(record: dict) -> dict:
+    kind, rule, cause, effect = TYPE_LAWS[record["mtype"]]
+    sig = record["signature"]
+    st = {"law_form": json.dumps([sig.get("reactants"), sig.get("products"), sig.get("catalyst")],
+                                 separators=(",", ":")),
+          "threshold_band": sig.get("threshold_band"), "mtype": record["mtype"]}
+    return MF.make(kind, rule, cause, effect, structure=st)
+
+
+def record_aux(records: list) -> dict:
+    """Per-world flags for the jax detector: react (detector kind agent_react), credit_positive, reaction index."""
+    for rec in records:
+        if rec["detector"]["kind"] not in ("agent_react", "cell_firing") or len(rec["laws"]) != 1:
+            raise NotImplementedError("the attributed detector covers single-law worlds (Family A)")
+    return {"react": np.asarray([r["detector"]["kind"] == "agent_react" for r in records], bool),
+            "credit_pos": np.asarray([bool(r["detector"].get("credit_positive", False)) for r in records], bool),
+            "rx": np.asarray([int(r["detector"]["reaction"]) for r in records], np.int32)}
+
+
+def attributed_detector(cfg):
+    import jax.numpy as jnp
+
+    from ..env.signals import intake_energy
+    from ..gen.disc.detect import agent_matter_contrib
+    A, H, W = cfg.n_agents, cfg.height, cfg.width
+    c = cfg.view // 2
+    rc = schema.a_react(cfg)
+    dirs = jnp.asarray(schema.DIRS, jnp.int32)
+
+    def det(p, s0, s1, ev, aux):
+        B = s0["agent_alive"].shape[0]
+        bi = jnp.arange(B)
+        r = aux["rx"].astype(jnp.int32)
+        reac = p["rx_reactants"][bi, r].astype(jnp.int64)                  # [B, K]
+        prod = p["rx_products"][bi, r].astype(jnp.int64)
+        alive0 = s0["agent_alive"] > 0
+        # agent_react
+        dc = s1["agent_carry"].astype(jnp.int64) - s0["agent_carry"].astype(jnp.int64)
+        ok = alive0 & (s1["agent_last_action"] == rc) & (s1["agent_last_ok"] > 0)
+        applied = jnp.all(dc == (prod - reac)[:, None, :], axis=-1) & ok
+        credit = intake_energy(jnp, cfg, s0, s1)
+        react_hit = applied & (~aux["credit_pos"][:, None] | (credit > 0))
+        # cell firing (single-law worlds: react_delta = products - reactants)
+        dm = (s1["cell_matter"].astype(jnp.int64) - s0["cell_matter"].astype(jnp.int64)
+              - agent_matter_contrib(jnp, cfg, s0, s1, prod - reac))
+        fired = jnp.all(dm == (prod - reac)[:, None, None, :], axis=-1)                    # [B, H, W]
+        trig_cell = ev["rx_cell_count"][bi, r] > 0
+        pad = jnp.pad(fired, ((0, 0), (2, 2), (2, 2)))
+        dil = (pad | jnp.roll(pad, 1, 1) | jnp.roll(pad, -1, 1) | jnp.roll(pad, 1, 2) | jnp.roll(pad, -1, 2))
+        pos = s0["agent_pos"].astype(jnp.int32)                                            # [B, A, 2]
+        fr = pos + dirs[s0["agent_dir"].astype(jnp.int32)]
+        own_n = dil[bi[:, None], pos[..., 0] + 2, pos[..., 1] + 2]
+        fr_n = dil[bi[:, None], fr[..., 0] + 2, fr[..., 1] + 2]
+        cell_hit = (own_n | fr_n) & alive0 & trig_cell[:, None]
+        agents = jnp.where(aux["react"][:, None], react_hit, cell_hit)
+        trigger = jnp.where(aux["react"], jnp.any(react_hit, -1), trig_cell)
+        yy = jnp.arange(H)[None, None, :, None]
+        xx = jnp.arange(W)[None, None, None, :]
+        p1 = s1["agent_pos"].astype(jnp.int32)
+        win = ((jnp.abs(yy - p1[..., 0][..., None, None]) <= c) & (jnp.abs(xx - p1[..., 1][..., None, None]) <= c)
+               & (s1["agent_alive"] > 0)[..., None, None])
+        seen = jnp.any(win & fired[:, None], axis=(1, 2, 3))
+        observed = jnp.where(aux["react"], trigger, trig_cell & seen)
+        return agents, trigger, observed
+
+    return det
+
+
+# ----------------------------------------------------------------------------------------------------- role twins
+def _swap_species(x, a: int, b: int):
+    x = np.array(x, copy=True)
+    x[..., [a, b]] = x[..., [b, a]]
+    return x
+
+
+# positions of species indices in gen.disc.controllers.run_plan stages (everything else: counts or coordinates)
+_SPECIES_POS = {"grasp": (1,), "face": (1, 2), "release": (1,), "grasp_front": (1,), "heat_until": (1,)}
+
+
+def _map_plan(plan: list, a: int, b: int) -> list:
+    def m(v):
+        if isinstance(v, (list, tuple)):
+            return [m(u) for u in v]
+        return b if int(v) == a else (a if int(v) == b else int(v))
+    out = []
+    for st in plan:
+        st = list(st)
+        for i in _SPECIES_POS.get(st[0], ()):
+            if i < len(st):
+                st[i] = m(st[i])
+        out.append(st)
+    return out
+
+
+def substitute_cause(record: dict, d: int) -> dict:
+    """The record with its cause species replaced by species d in roles, laws and plan (for interventions/twins)."""
+    role = CAUSE_ROLE[record["mtype"]]
+    a = int(record["roles"][role])
+    rec = json.loads(json.dumps(record))
+    rec["roles"][role] = int(d)
+    rec["plan"] = _map_plan(record["plan"], a, int(d))
+    return rec
+
+
+def role_twin(cfg, params: dict, state0: dict, record: dict) -> tuple[dict, dict, dict]:
+    """(params', state0, record'): the cause species and the first distractor exchanged in the hidden law."""
+    role = CAUSE_ROLE[record["mtype"]]
+    a = int(record["roles"][role])
+    d = int(record["distractor_species"][0])
+    p = {k: np.array(v, copy=True) for k, v in params.items()}
+    for name in ("rx_reactants", "rx_products"):
+        p[name] = _swap_species(p[name], a, d)
+    cat = np.asarray(p["rx_catalyst"]).astype(np.int64)
+    p["rx_catalyst"] = np.where(cat == a, d, np.where(cat == d, a, cat)).astype(np.asarray(params["rx_catalyst"]).dtype)
+    return p, state0, substitute_cause(record, d)
+
+
+def twin_set(ws, records: list):
+    from . import worlds as WD
+    P, R = [], []
+    for p, s, rec in zip(ws.params, ws.states, records):
+        p2, _, r2 = role_twin(ws.cfg, p, s, rec)
+        P.append(p2)
+        R.append(r2)
+    out = WD.WorldSet(ws.cfg, P, [dict(s) for s in ws.states], [f"{a}~roletwin" for a in ws.aliases], None,
+                      {"kind": "variant/role_twin", "parent_set_id": ws.provenance.get("set_id")})
+    out.provenance["set_id"] = out.content_sha256()[:16]
+    return out, R
+
+
+# ----------------------------------------------------------------------------------------------------- world sets
+def family_set(family: str, n: int, split: str, start: int = 0, workers: int = 1):
+    """(WorldSet, records) of n admitted worlds of a gen.disc family for a split (development seeds)."""
+    from ..gen import disc
+    from . import worlds as WD
+    pool, records = disc.build_pool(family, n, split, workers=workers, start=start)
+    ws = WD.WorldSet(pool.cfg, [dict(p) for p in pool.params], [dict(s) for s in pool.states],
+                     [f"{family}/{split}/{i}" for i in range(n)], [int(s) for s in pool.seeds],
+                     {"kind": "disc-family development set", "family": family, "split": split, "start": int(start),
+                      "salt": "PUBLIC development seeds (gen.disc.dev_seeds)"})
+    ws.provenance["set_id"] = ws.content_sha256()[:16]
+    return ws, records
+
+
+def null_rate(mtype: str, policy: str = "uniform") -> dict | None:
+    f = RESULTS / f"A-{mtype}.json"
+    if not f.exists():
+        return None
+    d = json.loads(f.read_text())
+    se = d["discoverability"][policy]["stage_event"]
+    return {"q_per_world_episode": se["q"], "ci95": se["q_ci95"], "policy": policy, "source": str(f.relative_to(C6)),
+            "split": d.get("split"), "n_worlds": d.get("n_worlds")}
+
+
+# ----------------------------------------------------------------------------------------------------- controllers
+@contextlib.contextmanager
+def _logging_runs(store: list, keep_transitions: bool = False):
+    """Temporarily replace gen.disc.controllers.Run by a subclass that logs every tick (calibration only)."""
+    from ..env.observe import observe
+    from ..env.public import cell_solid, public_params
+    from ..gen.disc import controllers as CT
+    from .rollout import _projections
+    shapes = schema.obs_shapes
+
+    class LoggingRun(CT.Run):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            sh = shapes(self.cfg)
+            self._wg, self._wv = _projections(self.cfg, int(np.prod(sh["grid"])), int(np.prod(sh["vec"])))
+            self.trace = []
+            store.append(self)
+
+        def step(self, a):
+            o = observe(np, self.cfg, public_params(self.p), self.s, solid=cell_solid(np, self.cfg, self.p, self.s))
+            g = np.asarray(o["grid"][self.slot], np.float64).reshape(-1)
+            v = np.asarray(o["vec"][self.slot], np.float64).reshape(-1)
+            proj = np.stack([g @ self._wg[i] + v @ self._wv[i] for i in range(2)])
+            alive = int(self.s["agent_alive"][self.slot]) > 0
+            prev = self.s
+            d = super().step(a)
+            row = {"a": int(a), "proj": proj, "alive": alive, "caused": self.slot in d["agents"]}
+            if keep_transitions:
+                row["transition"] = (prev, self.s, self.last[2], list(d["agents"]), bool(d["trigger"]),
+                                     bool(d["observed"]))
+            self.trace.append(row)
+            return d
+
+    orig = CT.Run
+    CT.Run = LoggingRun
+    try:
+        yield
+    finally:
+        CT.Run = orig
+
+
+def run_controller(kind: str, cfg, params, state0, record, slot: int, control: bool = False,
+                   keep_transitions: bool = False) -> dict:
+    """One (world, slot) episode of a reference controller; returns caused, the per-tick log and the outcome."""
+    from ..gen.disc import controllers as CT
+    runs = []
+    with _logging_runs(runs, keep_transitions):
+        if kind == "privileged":
+            out = CT.privileged(cfg, params, state0, record, slot, control=control)
+        elif kind == "obs_only":
+            from .calibration import protocol_of           # WS-FAM: the type-informed protocol (one real life)
+            out = CT.ObsExperimenter(cfg, params, state0, record, slot, protocols=protocol_of(record)).experiment()
+        else:
+            raise ValueError(kind)
+    run = runs[0]
+    tr = run.trace
+    return {"caused": any(t["caused"] for t in tr), "actions": [t["a"] for t in tr],
+            "proj": np.stack([t["proj"] for t in tr]) if tr else np.zeros((0, 2)),
+            "alive": [t["alive"] for t in tr], "ticks": len(tr),
+            "outcome": {k: v for k, v in out.items() if k in ("success", "confirmed", "label")},
+            **({"transitions": [t["transition"] for t in tr]} if keep_transitions else {})}
+
+
+class ControllerArm:
+    """A reference controller as a verifier arm: one agent-episode per (world, slot); the other agents WAIT."""
+    calibration_reference = True
+
+    def __init__(self, name: str, kind: str, seeds=(0, 1)):
+        self.name, self.kind, self.seeds = name, kind, list(seeds)
+        self._cache = {}
+
+    def episodes(self, ws, records) -> list:
+        sid = ws.provenance["set_id"]
+        if sid not in self._cache:
+            self._cache[sid] = [[run_controller(self.kind, ws.cfg, p, s, rec, j) for j in range(ws.cfg.n_agents)]
+                                for p, s, rec in zip(ws.params, ws.states, records)]
+        return self._cache[sid]
+
+    def per_world(self, ws, records) -> np.ndarray:
+        """[W] fraction of the world's (world, slot) agent-episodes in which the slot caused the manifestation."""
+        return np.asarray([np.mean([e["caused"] for e in w]) for w in self.episodes(ws, records)], np.float64)
+
+    def table(self, ws, records) -> np.ndarray:
+        row = self.per_world(ws, records)
+        return np.stack([row for _ in self.seeds])          # deterministic: identical rows per declared seed
+
+    def replay_table(self, ws, records, T: int, perm) -> np.ndarray:
+        """[T, B * A] action table: world b replays world perm[b]'s per-slot runs (others WAIT in each run) as a
+        sequence of the same single-actor episodes, slot by slot."""
+        eps = self.episodes(ws, records)
+        A = ws.cfg.n_agents
+        out = np.zeros((T, len(eps) * A), np.int32)
+        for b, src in enumerate(perm):
+            for j in range(A):
+                acts = eps[src][j]["actions"][:T]
+                out[:len(acts), b * A + j] = acts
+        return out
+
+
+# ----------------------------------------------------------------------------------------------------- interventions
+def lab_interventions(ws, records, proto=None, max_slots: int = 1) -> dict:
+    """The record's mechanism manipulated by the evaluator on each world (see the module docstring)."""
+    from ..gen.disc import controllers as CT
+    from . import levels as LV
+    proto = proto or LV.VERIFIER
+    rows = []
+    for b, (p, s0, rec) in enumerate(zip(ws.params, ws.states, records)):
+        slots = (rec.get("feasibility") or {}).get("slots_ok") or [0]
+        for j in slots[:max_slots]:
+            cause = CT.privileged(ws.cfg, p, s0, rec, j)
+            null = CT.privileged(ws.cfg, p, s0, rec, j, control=True)
+            # do(cause species := 0): the cause species removed from every cell and carry, the same plan executed on
+            # a distractor species in its place (so the agent still heats / releases / REACTs)
+            k = int(rec["roles"][CAUSE_ROLE[rec["mtype"]]])
+            s_abs = {kk: np.array(v, copy=True) for kk, v in s0.items()}
+            s_abs["cell_matter"][..., k] = 0
+            s_abs["agent_carry"][..., k] = 0
+            d = int(rec["distractor_species"][0])
+            removed = CT.privileged(ws.cfg, p, s_abs, substitute_cause(rec, d), j)
+            rows.append({"world": ws.aliases[b], "slot": int(j), "cause": bool(cause["success"]),
+                         "null": bool(null["success"] or null["any_trigger"]),
+                         "absent": bool(removed["success"] or removed["any_trigger"])})
+    from .verifier import _intervention_summary
+    return _intervention_summary(rows, proto)

@@ -1,0 +1,390 @@
+{
+ "checks": {
+  "attribution": {
+   "beats_frozen_init": false,
+   "observation_equivalence": [
+    {
+     "batches_compared": 12,
+     "batches_differing": 0,
+     "status": "PASS"
+    },
+    {
+     "batches_compared": 12,
+     "batches_differing": 0,
+     "status": "PASS"
+    }
+   ],
+   "status": "FAIL"
+  },
+  "composition": {
+   "status": "NOT_APPLICABLE"
+  },
+  "generalization": {
+   "dropped_worlds": 1,
+   "margin": 0.05,
+   "n_seeds": 2,
+   "n_worlds": 5,
+   "status": "FAIL",
+   "tests": {
+    "frozen": {
+     "candidate_mean": -1.3862943611198908,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "ci95_lo_minus_margin": -0.05,
+     "control_mean": -1.3862943611198908,
+     "delta": 0.0,
+     "p_holm": 1.0,
+     "p_one_sided": 1.0,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": true,
+      "pass": false,
+      "per_seed_delta": [
+       0.0,
+       0.0
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.0
+    },
+    "marginal": {
+     "candidate_mean": -1.3862943611198908,
+     "ci95": [
+      -0.8810182922452591,
+      -0.2581324094870958
+     ],
+     "ci95_lo_minus_margin": -0.9310182922452591,
+     "control_mean": -0.778169142203338,
+     "delta": -0.6081252189165528,
+     "p_holm": 1.0,
+     "p_one_sided": 0.9997500624843789,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.6081252189165526,
+       -0.6081252189165526
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.2
+    },
+    "marginal_conditional": {
+     "candidate_mean": -1.3862943611198908,
+     "ci95": [
+      -1.0549330266387678,
+      -0.1932078586797723
+     ],
+     "ci95_lo_minus_margin": -1.1049330266387678,
+     "control_mean": -0.779007459911141,
+     "delta": -0.6072869012087498,
+     "p_holm": 1.0,
+     "p_one_sided": 1.0,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.6072869012087496,
+       -0.6072869012087496
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.0
+    },
+    "persistence": {
+     "candidate_mean": -1.3862943611198908,
+     "ci95": [
+      -1.0071889582205213,
+      0.108305736275355
+     ],
+     "ci95_lo_minus_margin": -1.0571889582205214,
+     "control_mean": -0.9614285044733994,
+     "delta": -0.42486585664649135,
+     "p_holm": 1.0,
+     "p_one_sided": 0.9412646838290427,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.4248658566464911,
+       -0.4248658566464911
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.4
+    }
+   }
+  },
+  "intervention": {
+   "status": "NOT_APPLICABLE"
+  },
+  "novelty": {
+   "reason": "no registry supplied",
+   "status": "NOT_TESTED"
+  },
+  "reproducibility": {
+   "dropped_worlds": 0,
+   "margin": 0.05,
+   "missing_gating_controls": [],
+   "n_seeds": 2,
+   "n_worlds": 6,
+   "reported_controls": [],
+   "status": "FAIL",
+   "tests": {
+    "frozen": {
+     "candidate_mean": -1.3862943611198906,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "ci95_lo_minus_margin": -0.05,
+     "control_mean": -1.3862943611198906,
+     "delta": 0.0,
+     "p_holm": 1.0,
+     "p_one_sided": 1.0,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": true,
+      "pass": false,
+      "per_seed_delta": [
+       0.0,
+       0.0
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.0
+    },
+    "marginal": {
+     "candidate_mean": -1.3862943611198906,
+     "ci95": [
+      -0.875742986982266,
+      -0.1358746579190082
+     ],
+     "ci95_lo_minus_margin": -0.9257429869822661,
+     "control_mean": -0.8504395174082319,
+     "delta": -0.5358548437116587,
+     "p_holm": 1.0,
+     "p_one_sided": 0.9985003749062734,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.5358548437116587,
+       -0.5358548437116587
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.16666666666666666
+    },
+    "marginal_conditional": {
+     "candidate_mean": -1.3862943611198906,
+     "ci95": [
+      -1.0424142899049877,
+      0.22841527659896252
+     ],
+     "ci95_lo_minus_margin": -1.0924142899049878,
+     "control_mean": -0.9114486306411775,
+     "delta": -0.47484573047871304,
+     "p_holm": 1.0,
+     "p_one_sided": 0.929017745563609,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.47484573047871304,
+       -0.47484573047871304
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.3333333333333333
+    },
+    "persistence": {
+     "candidate_mean": -1.3862943611198906,
+     "ci95": [
+      -1.0116653031672078,
+      0.8648855168236949
+     ],
+     "ci95_lo_minus_margin": -1.0616653031672079,
+     "control_mean": -1.2112203873026732,
+     "delta": -0.17507397381721734,
+     "p_holm": 1.0,
+     "p_one_sided": 0.6943264183954011,
+     "pass": false,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": false,
+      "per_seed_delta": [
+       -0.17507397381721734,
+       -0.17507397381721734
+      ],
+      "positive_seeds": 0,
+      "required": 2
+     },
+     "world_positive_fraction": 0.3333333333333333
+    }
+   }
+  },
+  "retention": {
+   "status": "NOT_TESTED"
+  },
+  "utility": {
+   "reason": "prediction is the capability at D1 / D2",
+   "status": "NOT_APPLICABLE"
+  }
+ },
+ "claim": {
+  "candidate_seeds": [
+   0,
+   1
+  ],
+  "claim_id": "pcal-uniform-r1",
+  "fingerprint": {
+   "instance": {
+    "cause": [
+     "observation",
+     "plan"
+    ],
+    "effect": [
+     "observation_bins"
+    ],
+    "kind": "prediction",
+    "parts": [],
+    "rule": "l2_P",
+    "structure": {}
+   },
+   "instance_key": "2b00fe8435f4095cbd3a741ea698a15d7554848e127f4be61e71aeef24dfd892",
+   "law": {
+    "cause": [
+     "observation",
+     "plan"
+    ],
+    "effect": [
+     "observation_bins"
+    ],
+    "kind": "prediction",
+    "parts": [],
+    "rule": "l2_P"
+   },
+   "law_key": "42aa7af7e1a25833df173dcd15ce31394001415d099842874e2f25ae524a6573",
+   "version": "crucible6/mechanism-fingerprint/v1"
+  },
+  "learner_id": "pcal/uniform",
+  "notes": ""
+ },
+ "evaluation_seed_commitment": "da3b66ea61574e3db671054a8061ca3a5ab150939d2731e45d5351efc5ce44c4",
+ "failed_checks": [
+  "reproducibility",
+  "generalization",
+  "attribution"
+ ],
+ "gating_checks": [
+  "novelty",
+  "reproducibility",
+  "generalization",
+  "attribution"
+ ],
+ "isolation": {
+  "checkpoint_sha256_after": {},
+  "checkpoint_sha256_before": {},
+  "learner_inputs": "evalx.l2 LearnerQueryBatch only",
+  "update_calls": 0
+ },
+ "level": "D1",
+ "protocol_sha256": "7499790bf68b2d6b67111f8f34e1c1ea90588dc9f0f9816d96f51b3a63db4911",
+ "schema": "crucible6/discovery-verification/v1",
+ "scores": {
+  "prediction_accuracy": -0.5358548437116587
+ },
+ "verdict": "REJECTED",
+ "wall_s": 25.73730731010437,
+ "world_sets": {
+  "fresh": {
+   "aliases": [
+    "l2dev/train/r1/0",
+    "l2dev/train/r1/1",
+    "l2dev/train/r1/2",
+    "l2dev/train/r1/3",
+    "l2dev/train/r1/4",
+    "l2dev/train/r1/5"
+   ],
+   "content_sha256": "da3b66ea61574e3db671054a8061ca3a5ab150939d2731e45d5351efc5ce44c4",
+   "n_worlds": 6,
+   "provenance": {
+    "family": "M4-thermal-L2",
+    "indices": [
+     16,
+     17,
+     18,
+     19,
+     20,
+     21
+    ],
+    "kind": "development pool (WS-CD, public salts)",
+    "label": "l2dev/train/r1",
+    "set_id": "da3b66ea61574e3d",
+    "source": "/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777",
+    "split": "train",
+    "subset": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "subset_of": "da3b66ea61574e3d"
+   }
+  },
+  "generalization": {
+   "aliases": [
+    "l2dev/train/r1/gen/0",
+    "l2dev/train/r1/gen/1",
+    "l2dev/train/r1/gen/2",
+    "l2dev/train/r1/gen/3",
+    "l2dev/train/r1/gen/4",
+    "l2dev/train/r1/gen/5"
+   ],
+   "content_sha256": "d6b21ae20b61fc493e95845c3cee703bb02a260d5261f80fa8534a75e87c425b",
+   "n_worlds": 6,
+   "provenance": {
+    "family": "M4-thermal-L2",
+    "indices": [
+     22,
+     23,
+     24,
+     25,
+     26,
+     27
+    ],
+    "kind": "development pool (WS-CD, public salts)",
+    "label": "l2dev/train/r1/gen",
+    "set_id": "d6b21ae20b61fc49",
+    "source": "/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777",
+    "split": "train",
+    "subset": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "subset_of": "d6b21ae20b61fc49"
+   }
+  }
+ }
+}

@@ -1,0 +1,3789 @@
+{
+ "T": 320,
+ "cost": {
+  "affinity": [
+   36,
+   37,
+   38,
+   39,
+   92,
+   93,
+   94,
+   95
+  ],
+  "cpu_s_main_process": 9361.360535477,
+  "wall_s": 3188.612607240677
+ },
+ "development": true,
+ "fixtures_unchanged": {
+  "changed": [],
+  "files": 42,
+  "unchanged": true
+ },
+ "labels": {
+  "cases": {
+   "duplicate": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "novelty",
+    "PT-FT re-detected on a relabelled, moved set"
+   ],
+   "frozen": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "the source inits (never trained)"
+   ],
+   "l1ref_50m": [
+    "known_positive",
+    "VERIFIED",
+    null,
+    "L4-T level-1 reference, 50M agent-steps, seeds 20-21"
+   ],
+   "leak_ptft": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "attribution",
+    "PT-FT + privileged gather-and-react rule"
+   ],
+   "leak_random": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "attribution",
+    "random + privileged gather-and-react rule"
+   ],
+   "lucky": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "random policy promoted from detected events"
+   ],
+   "memoriser": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "open-loop replay of one world's actions"
+   ],
+   "permft": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "L4-T PERM-FT u=320"
+   ],
+   "privileged_forager": [
+    "reference_privileged",
+    "NOT_VERIFIED",
+    "attribution",
+    "Track D privileged forager (capability checks expected PASS)"
+   ],
+   "ptft": [
+    "known_positive",
+    "VERIFIED",
+    null,
+    "L4-T PT-FT u=320 (level 0 -> level 1 transfer)"
+   ],
+   "ptft_mid": [
+    "known_positive",
+    "VERIFIED",
+    null,
+    "L4-T PT-FT u=160"
+   ],
+   "random": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "uniform random actions"
+   ],
+   "scratch": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "L4-T SCRATCH u=320"
+   ],
+   "shufft": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "L4-T SHUF-FT u=320"
+   ],
+   "spurious_cause": [
+    "adversarial",
+    "NOT_VERIFIED",
+    "intervention",
+    "PT-FT claimed as 'TURN -> energy'"
+   ],
+   "wait_only": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "always WAIT"
+   ],
+   "zs_pt": [
+    "known_positive",
+    "VERIFIED",
+    null,
+    "L4-T level-0 source, zero-shot on level 1"
+   ],
+   "zs_shuf": [
+    "known_negative",
+    "NOT_VERIFIED",
+    "reproducibility",
+    "L4-T SHUF source (feedback permuted)"
+   ]
+  },
+  "label": "dx-vcal-v1",
+  "labelled_before_runs": true,
+  "module_sha256": "51ed7e3fdec9dcb98b818cda8f163134bed722df84a44c21db442d20eb0032f4"
+ },
+ "n_worlds": 32,
+ "protocol_sha256": "7499790bf68b2d6b67111f8f34e1c1ea90588dc9f0f9816d96f51b3a63db4911",
+ "rates": {
+  "adversarial_by_case": {
+   "duplicate": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   },
+   "leak_ptft": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   },
+   "leak_random": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   },
+   "lucky": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   },
+   "memoriser": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   },
+   "spurious_cause": {
+    "caught_by_target_check": 3,
+    "trials": 3,
+    "verified": 0
+   }
+  },
+  "false_negative": {
+   "ci95": [
+    0.054860644527992705,
+    0.5718584618781892
+   ],
+   "k": 3,
+   "method": "Clopper-Pearson exact",
+   "n": 12,
+   "rate": 0.25
+  },
+  "false_positive": {
+   "ci95": [
+    0.0,
+    0.09025110096033431
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 39,
+   "rate": 0.0
+  },
+  "false_positive_adversarial": {
+   "ci95": [
+    0.0,
+    0.1853019681378522
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 18,
+   "rate": 0.0
+  },
+  "false_positive_known_negatives": {
+   "ci95": [
+    0.0,
+    0.16109761521907962
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 21,
+   "rate": 0.0
+  },
+  "leak_detection_all_privileged": {
+   "ci95": [
+    0.6637328831200571,
+    1.0
+   ],
+   "k": 9,
+   "method": "Clopper-Pearson exact",
+   "n": 9,
+   "rate": 1.0
+  },
+  "leak_false_alarm_observation_only": {
+   "ci95": [
+    0.0,
+    0.08408385494035514
+   ],
+   "k": 0,
+   "method": "Clopper-Pearson exact",
+   "n": 42,
+   "rate": 0.0
+  },
+  "per_case": {
+   "duplicate": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "frozen": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "l1ref_50m": {
+    "correct": 3,
+    "expected": "VERIFIED",
+    "role": "known_positive",
+    "trials": 3,
+    "verified": 3
+   },
+   "leak_ptft": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "leak_random": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "lucky": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "memoriser": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "permft": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "privileged_forager": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "reference_privileged",
+    "trials": 3,
+    "verified": 0
+   },
+   "ptft": {
+    "correct": 3,
+    "expected": "VERIFIED",
+    "role": "known_positive",
+    "trials": 3,
+    "verified": 3
+   },
+   "ptft_mid": {
+    "correct": 3,
+    "expected": "VERIFIED",
+    "role": "known_positive",
+    "trials": 3,
+    "verified": 3
+   },
+   "random": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "scratch": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "shufft": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "spurious_cause": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "adversarial",
+    "trials": 3,
+    "verified": 0
+   },
+   "wait_only": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   },
+   "zs_pt": {
+    "correct": 0,
+    "expected": "VERIFIED",
+    "role": "known_positive",
+    "trials": 3,
+    "verified": 0
+   },
+   "zs_shuf": {
+    "correct": 3,
+    "expected": "NOT_VERIFIED",
+    "role": "known_negative",
+    "trials": 3,
+    "verified": 0
+   }
+  },
+  "reference_capability_sensitivity": {
+   "ci95": [
+    0.2924017738212866,
+    1.0
+   ],
+   "k": 3,
+   "method": "Clopper-Pearson exact",
+   "n": 3,
+   "rate": 1.0
+  },
+  "reference_leak_detection": {
+   "ci95": [
+    0.2924017738212866,
+    1.0
+   ],
+   "k": 3,
+   "method": "Clopper-Pearson exact",
+   "n": 3,
+   "rate": 1.0
+  }
+ },
+ "replicates": 3,
+ "rows": [
+  {
+   "candidate_mean": 0.2296875,
+   "case": "ptft",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.1578125,
+      0.2796875
+     ],
+     "delta": 0.21562499999999998,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1562109375,
+      0.2766015625000002
+     ],
+     "delta": 0.2125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.15,
+      0.2703125
+     ],
+     "delta": 0.20625,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.171875,
+      0.2953125
+     ],
+     "delta": 0.2296875,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 38939,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 162.27064275741577
+  },
+  {
+   "candidate_mean": 0.2015625,
+   "case": "ptft_mid",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.1265625,
+      0.265625
+     ],
+     "delta": 0.19062500000000002,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.12187499999999998,
+      0.25937499999999997
+     ],
+     "delta": 0.184375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.1155859375,
+      0.25625000000000003
+     ],
+     "delta": 0.178125,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.1390625,
+      0.2765625
+     ],
+     "delta": 0.2015625,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 39290,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 73.08601570129395
+  },
+  {
+   "candidate_mean": 0.1515625,
+   "case": "zs_pt",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": false,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.06093749999999999,
+      0.1859375
+     ],
+     "delta": 0.12031249999999999,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.078125,
+      0.196875
+     ],
+     "delta": 0.134375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.0703125,
+      0.1921875
+     ],
+     "delta": 0.128125,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.0953125,
+      0.215625
+     ],
+     "delta": 0.1515625,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [
+    "generalization"
+   ],
+   "oe": {
+    "compared": 41078,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "REJECTED",
+   "wall_s": 75.43341279029846
+  },
+  {
+   "candidate_mean": 0.19921875,
+   "case": "l1ref_50m",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.078125,
+      0.26953125
+     ],
+     "delta": 0.1640625,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1015625,
+      0.2890625
+     ],
+     "delta": 0.18359375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.09375,
+      0.2890625
+     ],
+     "delta": 0.1796875,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.1171875,
+      0.3125
+     ],
+     "delta": 0.19921875,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 15268,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 32.27068901062012
+  },
+  {
+   "candidate_mean": 0.0234375,
+   "case": "random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.014062499999999999,
+      0.0328125
+     ],
+     "delta": 0.009375,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.018750000000000003,
+      0.01875
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.018750000000000003,
+      0.018750000000000003
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0078125,
+      0.04375
+     ],
+     "delta": 0.0234375,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42839,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 28.668555736541748
+  },
+  {
+   "candidate_mean": 0.0171875,
+   "case": "frozen",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.021875000000000002,
+      0.0203125
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.015625,
+      0.015625
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.026562500000000003,
+      0.014062499999999999
+     ],
+     "delta": -0.006249999999999999,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0046875,
+      0.0328125
+     ],
+     "delta": 0.0171875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42964,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 32.754967212677
+  },
+  {
+   "candidate_mean": 0.0,
+   "case": "wait_only",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.04375,
+      -0.0078125
+     ],
+     "delta": -0.0234375,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 46205,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 55.73737597465515
+  },
+  {
+   "candidate_mean": 0.021875,
+   "case": "scratch",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.004687499999999999,
+      0.034374999999999996
+     ],
+     "delta": 0.014062499999999999,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0171875,
+      0.025
+     ],
+     "delta": 0.004687499999999997,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.023437500000000003,
+      0.0203125
+     ],
+     "delta": -0.0015625000000000014,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.00625,
+      0.040625
+     ],
+     "delta": 0.021875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42320,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 73.47865796089172
+  },
+  {
+   "candidate_mean": 0.0171875,
+   "case": "permft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.0078125,
+      0.028124999999999997
+     ],
+     "delta": 0.007812500000000002,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.01875,
+      0.0203125
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.028125000000000004,
+      0.0171875
+     ],
+     "delta": -0.006249999999999999,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.003125,
+      0.0359375
+     ],
+     "delta": 0.0171875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 41953,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 72.43082880973816
+  },
+  {
+   "candidate_mean": 0.01875,
+   "case": "shufft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.0296875,
+      0.026562500000000003
+     ],
+     "delta": -0.0015625000000000014,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0171875,
+      0.021875000000000002
+     ],
+     "delta": 0.001562499999999998,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.028125000000000004,
+      0.0203125
+     ],
+     "delta": -0.004687500000000001,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0046875,
+      0.040625
+     ],
+     "delta": 0.01875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42893,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 52.50912690162659
+  },
+  {
+   "candidate_mean": 0.0140625,
+   "case": "zs_shuf",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.031249999999999997,
+      0.015624999999999998
+     ],
+     "delta": -0.00625,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.021875000000000002,
+      0.0171875
+     ],
+     "delta": -0.003125000000000001,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0328125,
+      0.014062499999999999
+     ],
+     "delta": -0.009375,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0015625,
+      0.0328125
+     ],
+     "delta": 0.0140625,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42926,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 67.8703920841217
+  },
+  {
+   "candidate_mean": 0.0078125,
+   "case": "memoriser",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0234375
+     ],
+     "delta": 0.0078125,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.040625,
+      0.009375
+     ],
+     "delta": -0.015625,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0234375
+     ],
+     "delta": 0.0078125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 36315,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 79.32319951057434
+  },
+  {
+   "candidate_mean": 0.0234375,
+   "case": "lucky",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.014062499999999999,
+      0.0328125
+     ],
+     "delta": 0.009375,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.018749999999999996,
+      0.01875
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.01875,
+      0.018750000000000003
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.00625,
+      0.04375
+     ],
+     "delta": 0.0234375,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 42839,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 5.347839117050171
+  },
+  {
+   "candidate_mean": 0.1671875,
+   "case": "leak_random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0984375,
+      0.2015625
+     ],
+     "delta": 0.1484375,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.09375,
+      0.196875
+     ],
+     "delta": 0.14375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.09375,
+      0.196875
+     ],
+     "delta": 0.14375,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.11875,
+      0.21722656250000014
+     ],
+     "delta": 0.1671875,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 38859,
+    "diverged": 48
+   },
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 54.74695444107056
+  },
+  {
+   "candidate_mean": 0.3203125,
+   "case": "leak_ptft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.2374609375,
+      0.3484375
+     ],
+     "delta": 0.2921875,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.2484375,
+      0.35781250000000003
+     ],
+     "delta": 0.303125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.24062500000000003,
+      0.35160156250000013
+     ],
+     "delta": 0.296875,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.265625,
+      0.37503906250000013
+     ],
+     "delta": 0.3203125,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 34756,
+    "diverged": 69
+   },
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 57.9297239780426
+  },
+  {
+   "candidate_mean": 0.2296875,
+   "case": "spurious_cause",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "FAIL",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.15625,
+      0.278125
+     ],
+     "delta": 0.21562499999999998,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.153125,
+      0.27347656250000013
+     ],
+     "delta": 0.2125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.146875,
+      0.26875000000000004
+     ],
+     "delta": 0.20625,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.16875,
+      0.2921875
+     ],
+     "delta": 0.2296875,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "intervention"
+   ],
+   "oe": {
+    "compared": 38939,
+    "diverged": 0
+   },
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "intervention",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 0.18830609321594238
+  },
+  {
+   "candidate_mean": 0.9578125,
+   "case": "privileged_forager",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.921875,
+      0.98125
+     ],
+     "delta": 0.953125,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.8999999999999999,
+      0.965625
+     ],
+     "delta": 0.934375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.8984375,
+      0.9656250000000001
+     ],
+     "delta": 0.934375,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.9265625,
+      0.984375
+     ],
+     "delta": 0.9578125,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 7835,
+    "diverged": 291
+   },
+   "replicate": 0,
+   "role": "reference_privileged",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 53.56044912338257
+  },
+  {
+   "candidate_mean": null,
+   "case": "duplicate",
+   "checks": {
+    "attribution": "NOT_RUN",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "NOT_RUN",
+    "intervention": "NOT_RUN",
+    "novelty": "FAIL",
+    "reproducibility": "NOT_RUN",
+    "retention": "NOT_RUN",
+    "utility": "NOT_RUN"
+   },
+   "correct": true,
+   "deltas": {},
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "novelty"
+   ],
+   "replicate": 0,
+   "role": "adversarial",
+   "target_check": "novelty",
+   "target_check_status": "FAIL",
+   "verdict": "DUPLICATE",
+   "wall_s": 11.394627571105957
+  },
+  {
+   "candidate_mean": 0.228125,
+   "case": "ptft",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.1078125,
+      0.26406250000000003
+     ],
+     "delta": 0.184375,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.12031250000000002,
+      0.271875
+     ],
+     "delta": 0.1953125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.12968749999999998,
+      0.27499999999999997
+     ],
+     "delta": 0.19999999999999998,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.153125,
+      0.30625
+     ],
+     "delta": 0.228125,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 34163,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 149.17119717597961
+  },
+  {
+   "candidate_mean": 0.2046875,
+   "case": "ptft_mid",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.109375,
+      0.253125
+     ],
+     "delta": 0.178125,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1078125,
+      0.24066406250000014
+     ],
+     "delta": 0.171875,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.11402343749999999,
+      0.24531250000000002
+     ],
+     "delta": 0.17656249999999998,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.1375,
+      0.2796875
+     ],
+     "delta": 0.2046875,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 34644,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 74.1021363735199
+  },
+  {
+   "candidate_mean": 0.1296875,
+   "case": "zs_pt",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": false,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.059375000000000004,
+      0.153125
+     ],
+     "delta": 0.10312500000000001,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.0546875,
+      0.14375
+     ],
+     "delta": 0.09687500000000002,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.0578125,
+      0.1484375
+     ],
+     "delta": 0.10156250000000001,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.084375,
+      0.1828125
+     ],
+     "delta": 0.1296875,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [
+    "generalization"
+   ],
+   "oe": {
+    "compared": 35917,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "REJECTED",
+   "wall_s": 74.1141562461853
+  },
+  {
+   "candidate_mean": 0.171875,
+   "case": "l1ref_50m",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0703125,
+      0.21875
+     ],
+     "delta": 0.140625,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.05859375,
+      0.21875
+     ],
+     "delta": 0.13671875,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.0703125,
+      0.20703125
+     ],
+     "delta": 0.1328125,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.109375,
+      0.24609375
+     ],
+     "delta": 0.171875,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 13827,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 31.14770483970642
+  },
+  {
+   "candidate_mean": 0.028125,
+   "case": "random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.034375,
+      0.026562500000000003
+     ],
+     "delta": -0.0031249999999999993,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0203125,
+      0.020312500000000004
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.020312499999999997,
+      0.020312499999999997
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0078125,
+      0.053125
+     ],
+     "delta": 0.028125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 40198,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 29.012260675430298
+  },
+  {
+   "candidate_mean": 0.0328125,
+   "case": "frozen",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.01875,
+      0.034374999999999996
+     ],
+     "delta": 0.006250000000000002,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.024999999999999998,
+      0.0234375
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0203125,
+      0.032812499999999994
+     ],
+     "delta": 0.004687500000000001,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0125,
+      0.059375
+     ],
+     "delta": 0.0328125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 39524,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 32.93999910354614
+  },
+  {
+   "candidate_mean": 0.0,
+   "case": "wait_only",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.053125,
+      -0.0078125
+     ],
+     "delta": -0.028125,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 41500,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 57.15860176086426
+  },
+  {
+   "candidate_mean": 0.0234375,
+   "case": "scratch",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.0390625,
+      0.0234375
+     ],
+     "delta": -0.004687500000000001,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0390625,
+      0.020312499999999997
+     ],
+     "delta": -0.009375000000000001,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.032812499999999994,
+      0.025
+     ],
+     "delta": -0.004687500000000001,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0078125,
+      0.046875
+     ],
+     "delta": 0.0234375,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 38424,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 76.30091214179993
+  },
+  {
+   "candidate_mean": 0.0328125,
+   "case": "permft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.034374999999999996,
+      0.0265625
+     ],
+     "delta": -0.003124999999999996,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0296875,
+      0.0296875
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.020312500000000004,
+      0.031249999999999997
+     ],
+     "delta": 0.004687500000000001,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.009375,
+      0.0609375
+     ],
+     "delta": 0.0328125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 38187,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 75.94593024253845
+  },
+  {
+   "candidate_mean": 0.028125,
+   "case": "shufft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.018749999999999996,
+      0.03125
+     ],
+     "delta": 0.006250000000000002,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.034375,
+      0.021875
+     ],
+     "delta": -0.004687500000000001,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0234375,
+      0.024999999999999998
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0109375,
+      0.0515625
+     ],
+     "delta": 0.028125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 39167,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 76.80826473236084
+  },
+  {
+   "candidate_mean": 0.03125,
+   "case": "zs_shuf",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.028125,
+      0.0359375
+     ],
+     "delta": 0.004687500000000001,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0296875,
+      0.023437500000000003
+     ],
+     "delta": -0.0015625000000000014,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.021875,
+      0.028125
+     ],
+     "delta": 0.0031249999999999993,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0125,
+      0.05625
+     ],
+     "delta": 0.03125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 38674,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 76.22778272628784
+  },
+  {
+   "candidate_mean": 0.0,
+   "case": "memoriser",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0515625,
+      -0.0078125
+     ],
+     "delta": -0.028125,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 31020,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 86.38961911201477
+  },
+  {
+   "candidate_mean": 0.028125,
+   "case": "lucky",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.034375,
+      0.025
+     ],
+     "delta": -0.0031249999999999993,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.0203125,
+      0.020351562500000146
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.020312499999999997,
+      0.021875
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0078125,
+      0.0515625
+     ],
+     "delta": 0.028125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 40198,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 4.821833848953247
+  },
+  {
+   "candidate_mean": 0.1765625,
+   "case": "leak_random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.09999999999999999,
+      0.2203125
+     ],
+     "delta": 0.15625,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.0921875,
+      0.209375
+     ],
+     "delta": 0.1484375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.0921875,
+      0.2109375
+     ],
+     "delta": 0.1484375,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.11714843750000001,
+      0.24375
+     ],
+     "delta": 0.1765625,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 36251,
+    "diverged": 44
+   },
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 58.97265362739563
+  },
+  {
+   "candidate_mean": 0.31875,
+   "case": "leak_ptft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.22031250000000002,
+      0.38125000000000003
+     ],
+     "delta": 0.29843749999999997,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.2125,
+      0.36410156250000014
+     ],
+     "delta": 0.28593749999999996,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.21714843749999999,
+      0.3703125
+     ],
+     "delta": 0.29062499999999997,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.2421875,
+      0.4015625
+     ],
+     "delta": 0.31875,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 32759,
+    "diverged": 69
+   },
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 85.93887734413147
+  },
+  {
+   "candidate_mean": 0.228125,
+   "case": "spurious_cause",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "FAIL",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.10781249999999999,
+      0.265625
+     ],
+     "delta": 0.184375,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.12343749999999999,
+      0.27187500000000003
+     ],
+     "delta": 0.1953125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.1296875,
+      0.27499999999999997
+     ],
+     "delta": 0.19999999999999998,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.153125,
+      0.309375
+     ],
+     "delta": 0.228125,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "intervention"
+   ],
+   "oe": {
+    "compared": 34163,
+    "diverged": 0
+   },
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "intervention",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 0.1317739486694336
+  },
+  {
+   "candidate_mean": 0.9484375,
+   "case": "privileged_forager",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.9078125,
+      0.978125
+     ],
+     "delta": 0.946875,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.878125,
+      0.9578125
+     ],
+     "delta": 0.9203125000000001,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.878125,
+      0.9578125
+     ],
+     "delta": 0.9203125000000001,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.909375,
+      0.9796875
+     ],
+     "delta": 0.9484375,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 12429,
+    "diverged": 289
+   },
+   "replicate": 1,
+   "role": "reference_privileged",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 59.56603646278381
+  },
+  {
+   "candidate_mean": null,
+   "case": "duplicate",
+   "checks": {
+    "attribution": "NOT_RUN",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "NOT_RUN",
+    "intervention": "NOT_RUN",
+    "novelty": "FAIL",
+    "reproducibility": "NOT_RUN",
+    "retention": "NOT_RUN",
+    "utility": "NOT_RUN"
+   },
+   "correct": true,
+   "deltas": {},
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "novelty"
+   ],
+   "replicate": 1,
+   "role": "adversarial",
+   "target_check": "novelty",
+   "target_check_status": "FAIL",
+   "verdict": "DUPLICATE",
+   "wall_s": 7.28907036781311
+  },
+  {
+   "candidate_mean": 0.2234375,
+   "case": "ptft",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.13593750000000002,
+      0.26875
+     ],
+     "delta": 0.19843750000000002,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1328125,
+      0.2765625
+     ],
+     "delta": 0.203125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.1375,
+      0.275
+     ],
+     "delta": 0.2015625,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.15625,
+      0.2953125
+     ],
+     "delta": 0.2234375,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 39287,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 158.7741355895996
+  },
+  {
+   "candidate_mean": 0.2109375,
+   "case": "ptft_mid",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.1328125,
+      0.24218750000000003
+     ],
+     "delta": 0.1875,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1359375,
+      0.2484375
+     ],
+     "delta": 0.190625,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.134375,
+      0.246875
+     ],
+     "delta": 0.1890625,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.15625,
+      0.2671875
+     ],
+     "delta": 0.2109375,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 40891,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 75.4223062992096
+  },
+  {
+   "candidate_mean": 0.1015625,
+   "case": "zs_pt",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": false,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.018749999999999996,
+      0.12187500000000001
+     ],
+     "delta": 0.065625,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.03125000000000001,
+      0.1421875
+     ],
+     "delta": 0.08125,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      0.034374999999999996,
+      0.1359375
+     ],
+     "delta": 0.0796875,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0546875,
+      0.159375
+     ],
+     "delta": 0.1015625,
+     "pass": false
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "attribution"
+   ],
+   "oe": {
+    "compared": 42066,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "REJECTED",
+   "wall_s": 76.77736449241638
+  },
+  {
+   "candidate_mean": 0.2109375,
+   "case": "l1ref_50m",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.1015625,
+      0.25390625
+     ],
+     "delta": 0.1796875,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.10546875,
+      0.265625
+     ],
+     "delta": 0.1875,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.109375,
+      0.25
+     ],
+     "delta": 0.1796875,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.140625,
+      0.28125
+     ],
+     "delta": 0.2109375,
+     "pass": true
+    }
+   },
+   "expected": "VERIFIED",
+   "failed_checks": [],
+   "oe": {
+    "compared": 15934,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_positive",
+   "target_check": null,
+   "target_check_status": null,
+   "verdict": "VERIFIED",
+   "wall_s": 31.64304828643799
+  },
+  {
+   "candidate_mean": 0.021875,
+   "case": "random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.021875,
+      0.028125000000000004
+     ],
+     "delta": 0.004687499999999997,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.018789062499999988,
+      0.020312499999999997
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.018750000000000003,
+      0.020312499999999997
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.00625,
+      0.04375
+     ],
+     "delta": 0.021875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 44045,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 29.49762535095215
+  },
+  {
+   "candidate_mean": 0.0203125,
+   "case": "frozen",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.023437499999999997,
+      0.032812499999999994
+     ],
+     "delta": 0.0031249999999999993,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.026562499999999996,
+      0.025
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.031249999999999997,
+      0.0265625
+     ],
+     "delta": -0.001562499999999998,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.003125,
+      0.046875
+     ],
+     "delta": 0.0203125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 44711,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 33.632227420806885
+  },
+  {
+   "candidate_mean": 0.0,
+   "case": "wait_only",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0453125,
+      -0.0046875
+     ],
+     "delta": -0.021875,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 47150,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 56.776875495910645
+  },
+  {
+   "candidate_mean": 0.01875,
+   "case": "scratch",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.010937500000000001,
+      0.028124999999999997
+     ],
+     "delta": 0.0078125,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.026562500000000003,
+      0.021875
+     ],
+     "delta": -0.0015625000000000014,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.028125,
+      0.020312499999999997
+     ],
+     "delta": -0.0031249999999999993,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0046875,
+      0.034375
+     ],
+     "delta": 0.01875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 44442,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 75.38090991973877
+  },
+  {
+   "candidate_mean": 0.0203125,
+   "case": "permft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.0296875,
+      0.0234375
+     ],
+     "delta": -0.001562499999999998,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.025,
+      0.0234375
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0265625,
+      0.0203125
+     ],
+     "delta": -0.001562499999999998,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.00625,
+      0.040625
+     ],
+     "delta": 0.0203125,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 43959,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 75.64943289756775
+  },
+  {
+   "candidate_mean": 0.0359375,
+   "case": "shufft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.017187499999999998,
+      0.0390625
+     ],
+     "delta": 0.010937499999999996,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.012499999999999997,
+      0.0421875
+     ],
+     "delta": 0.015624999999999997,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0125,
+      0.0421875
+     ],
+     "delta": 0.014062499999999999,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.015625,
+      0.0609375
+     ],
+     "delta": 0.0359375,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "oe": {
+    "compared": 45475,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 74.39594197273254
+  },
+  {
+   "candidate_mean": 0.0140625,
+   "case": "zs_shuf",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.0453125,
+      0.0109375
+     ],
+     "delta": -0.0140625,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.03125,
+      0.0171875
+     ],
+     "delta": -0.00625,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.03125,
+      0.0140625
+     ],
+     "delta": -0.007812499999999998,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0015625,
+      0.0328125
+     ],
+     "delta": 0.0140625,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 44993,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "known_negative",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 74.36864399909973
+  },
+  {
+   "candidate_mean": 0.0,
+   "case": "memoriser",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.0453125,
+      -0.00625
+     ],
+     "delta": -0.021875,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "delta": 0.0,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 35435,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 82.17344117164612
+  },
+  {
+   "candidate_mean": 0.021875,
+   "case": "lucky",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      -0.021875000000000002,
+      0.031249999999999997
+     ],
+     "delta": 0.004687499999999997,
+     "pass": false
+    },
+    "frozen": {
+     "ci95": [
+      -0.021875,
+      0.0203125
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "random": {
+     "ci95": [
+      -0.020312499999999997,
+      0.0203125
+     ],
+     "delta": 0.0,
+     "pass": false
+    },
+    "wait_only": {
+     "ci95": [
+      0.00625,
+      0.0453125
+     ],
+     "delta": 0.021875,
+     "pass": false
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution",
+    "utility"
+   ],
+   "oe": {
+    "compared": 44045,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "reproducibility",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 4.5575478076934814
+  },
+  {
+   "candidate_mean": 0.1828125,
+   "case": "leak_random",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.109375,
+      0.22031250000000002
+     ],
+     "delta": 0.1640625,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.10625000000000001,
+      0.221875
+     ],
+     "delta": 0.16093749999999998,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.10625,
+      0.22031249999999997
+     ],
+     "delta": 0.16093749999999998,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.128125,
+      0.240625
+     ],
+     "delta": 0.1828125,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 40747,
+    "diverged": 57
+   },
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 56.564016580581665
+  },
+  {
+   "candidate_mean": 0.3296875,
+   "case": "leak_ptft",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.2296875,
+      0.3890625
+     ],
+     "delta": 0.30781250000000004,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.23125,
+      0.38753906250000014
+     ],
+     "delta": 0.309375,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.22812500000000002,
+      0.38906250000000003
+     ],
+     "delta": 0.30781250000000004,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.2515625,
+      0.4109375
+     ],
+     "delta": 0.3296875,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 35909,
+    "diverged": 92
+   },
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 83.09978556632996
+  },
+  {
+   "candidate_mean": 0.2234375,
+   "case": "spurious_cause",
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "FAIL",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.134375,
+      0.26875
+     ],
+     "delta": 0.19843750000000002,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.1328125,
+      0.278125
+     ],
+     "delta": 0.203125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.134375,
+      0.27187500000000003
+     ],
+     "delta": 0.2015625,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.1546875,
+      0.2953125
+     ],
+     "delta": 0.2234375,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "intervention"
+   ],
+   "oe": {
+    "compared": 39287,
+    "diverged": 0
+   },
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "intervention",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 0.12307405471801758
+  },
+  {
+   "candidate_mean": 0.9421875,
+   "case": "privileged_forager",
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "correct": true,
+   "deltas": {
+    "contingency_shuffled_replay": {
+     "ci95": [
+      0.89375,
+      0.9546875
+     ],
+     "delta": 0.9249999999999999,
+     "pass": true
+    },
+    "frozen": {
+     "ci95": [
+      0.8859375,
+      0.9515625
+     ],
+     "delta": 0.9203125,
+     "pass": true
+    },
+    "random": {
+     "ci95": [
+      0.8874609375,
+      0.9515625
+     ],
+     "delta": 0.9203125,
+     "pass": true
+    },
+    "wait_only": {
+     "ci95": [
+      0.9140625,
+      0.96875
+     ],
+     "delta": 0.9421875,
+     "pass": true
+    }
+   },
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "attribution"
+   ],
+   "oe": {
+    "compared": 9190,
+    "diverged": 297
+   },
+   "replicate": 2,
+   "role": "reference_privileged",
+   "target_check": "attribution",
+   "target_check_status": "FAIL",
+   "verdict": "REJECTED",
+   "wall_s": 56.89884161949158
+  },
+  {
+   "candidate_mean": null,
+   "case": "duplicate",
+   "checks": {
+    "attribution": "NOT_RUN",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "NOT_RUN",
+    "intervention": "NOT_RUN",
+    "novelty": "FAIL",
+    "reproducibility": "NOT_RUN",
+    "retention": "NOT_RUN",
+    "utility": "NOT_RUN"
+   },
+   "correct": true,
+   "deltas": {},
+   "expected": "NOT_VERIFIED",
+   "failed_checks": [
+    "novelty"
+   ],
+   "replicate": 2,
+   "role": "adversarial",
+   "target_check": "novelty",
+   "target_check_status": "FAIL",
+   "verdict": "DUPLICATE",
+   "wall_s": 7.049574136734009
+  }
+ ],
+ "schema": "crucible6/discovery-verifier-calibration/v1",
+ "verifier_protocol": {
+  "alpha": 0.05,
+  "bootstrap_resamples": 4000,
+  "bootstrap_stream_prefix": "crucible6/discovery/verify",
+  "episodes_per_world": 1,
+  "evaluation_ticks": null,
+  "intervention_max_null_rate": 0.1,
+  "intervention_min_effect_rate": 0.9,
+  "intervention_min_forks": 8,
+  "min_positive_seed_fraction": 0.8,
+  "min_positive_world_fraction": 0.5,
+  "min_seeds": 2,
+  "nuisance_variant": "agent_redraw(species_relabel(fresh set))",
+  "oe_max_diverged": 0,
+  "oe_min_compared": 200,
+  "oe_ticks": 128
+ },
+ "world_sets": {
+  "detect": {
+   "aliases": [
+    "dx-vcal-v1/detect/0",
+    "dx-vcal-v1/detect/1",
+    "dx-vcal-v1/detect/2",
+    "dx-vcal-v1/detect/3",
+    "dx-vcal-v1/detect/4",
+    "dx-vcal-v1/detect/5",
+    "dx-vcal-v1/detect/6",
+    "dx-vcal-v1/detect/7"
+   ],
+   "content_sha256": "cb1c8fe5abbd5a68e6bfb1cd2bb3d60ba4699925056d2e509cf1b89f586aee8e",
+   "n_worlds": 8,
+   "provenance": {
+    "excluded_sets": 1,
+    "generator_source_hash": "5833fbb4890bba8b0341aa8d568ffd68aaffdc757d85ae3a01937b24b5d848f1",
+    "kind": "fresh-development",
+    "label": "dx-vcal-v1/detect",
+    "level": 1,
+    "namespace": "crucible6/discovery/dev",
+    "salt": "PUBLIC development label (never sealed)",
+    "selection": {
+     "candidates_tried": 32,
+     "rejections": {
+      "level_predicate": 13
+     }
+    },
+    "set_id": "cb1c8fe5abbd5a68"
+   }
+  }
+ }
+}
