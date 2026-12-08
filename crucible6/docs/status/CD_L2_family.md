@@ -25,6 +25,26 @@
   3. APPLY_HEAT until the hidden mechanism lets the target fire (the cell now holds fuel);
   4. GRASP the fuel;
   5. REACT a gated reaction.
+* **How this answers the lead's note (WS-N's finding that agent REACT ignores conditions).** It is the lead's
+  preferred option (1): a generator-level design, no simulator change, agent credit stays with the agent's own REACT.
+  * The target is reachable ungated by agent REACT on carried reactants. In L2 worlds that route makes fuel at an
+    energy loss: S1 proves that no combination of ungated processes has positive total credit.
+  * `tests/test_gen_l2.py::test_intake_needs_the_gate` (3 admitted worlds):
+    * an agent that heats the loaded lab cell gets positive credit from a gated reaction;
+    * the same script with WAIT makes no fuel and gets no credit;
+    * agent REACT of the target on carried matter, then REACT of the gated reaction, produces the fuel ungated and
+      nets <= 0;
+    * two kit-carrying agents playing random non-heating actions for a whole episode (2 seeds) get no positive total
+      credit.
+  * **On all 80 development worlds** (`scripts/l2_cd_check.py --no-gate-play`, 2 episodes per world, 512 ticks, no
+    APPLY_HEAT):
+    * no episode had positive total net credit (max 0, min -484);
+    * the ungated route was tried in 156 of 160 episodes;
+    * in 42 episodes the target nevertheless fired in some cell: reactants dropped where or when the ambient
+      state met the mechanism (D1b), or cells warmed by the agents' own action costs. Even then no episode had
+      positive total credit.
+    * "Never acts on the gate" is therefore shown as "never applies heat gets no positive net intake", not "the
+      target never fires".
 * **Thermodynamics.** Under S1 (section 2), the credited energy per target firing is at most |delta_e(target)| +
   react_cost. The target is endothermic, and its energy comes from cell heat: sunlight plus the agent's own
   APPLY_HEAT. I (credited chemistry) therefore does not net out the heating, which EL's note reports separately.
@@ -36,6 +56,15 @@
   * Alternative: total net intake. By S1, summed over a world's agents it cannot be positive without target cell
     firings. Per agent it can be, if another agent paid for the fuel.
   * `gen.l2.gated_reactions(cfg, params, state0)` returns G on the evaluator side.
+  * **Sign warning for WS-N's evaluator (c6/l2-n).** As described to CD, it counts the target's REACTs toward I and
+    the target's exact reverse REACTs against I. In 75 of the 80 development worlds the gated reaction IS the
+    target's exact reverse: the endothermic target turns precursor into fuel, and the exothermic reverse burns it.
+    Counting the reverse against I would invert I in this family.
+  * For M4-thermal-L2, use the simulator's signed credit summed over REACT events of G ∪ {target}, with no sign
+    flips:
+    * a cell-made fuel burnt by the agent gives +(delta_e - react_cost);
+    * agent REACT of the target gives a negative credit;
+    * a target-then-reverse cycle by agent REACT nets -2 react_cost.
 
 ## 2. The L2 property (family-level design)
 
@@ -251,6 +280,7 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
 | S1 | bounded integer enumeration (counts 0..3) of agent REACTs and non-target cell firings, non-free balance from a recomputed free set: no positive combination | 80/80 |
 | gated chain | the same enumeration with the target's cell firing allowed: a positive combination exists; target reactants near-free; G non-empty | 80/80 |
 | D1 | no-agent world on `ref.step`, the simulator's own `ref.conditions.snapshot` plus the 5.4 activation and heat tests every tick: the target never fires; open fraction <= 10% | 80/80 |
+| no-gate play | 2 kit-carrying agents, random actions without APPLY_HEAT, 512 ticks, 2 seeds (`--no-gate-play`): total net credit <= 0 | 160/160 episodes |
 | D2 | test-own policy (APPLY_HEAT every tick, privileged peeks at the lab cell, credit from `agent_last_denergy + basal + react_cost`) at the recorded site: credited > 0 by a reaction of G; the WAIT control never shows fuel at the lab cell | 80/80 |
 
 * The open fraction from the simulator's snapshot equals the selection code's (`fires_if_loaded`) in 80/80 worlds.
@@ -315,5 +345,6 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
   * development build: 3.05 CPU-h (10,985 CPU s of workers);
   * exploration before it (configuration grid, D1 diagnostics, witness variants; scratch scripts, not committed):
     about 1 CPU-h;
-  * independent check, shuffled pool, bit-identity runs and the L2 tests: about 0.3 CPU-h;
-  * the required full test suite: about 2 CPU-h (7 workers, about 18 min).
+  * independent check, no-gate play, shuffled pool, bit-identity runs and the L2 tests: about 0.4 CPU-h;
+  * the required full test suite, run twice (before and after the gate test): about 2 CPU-h each (7 workers,
+    17-18 min).

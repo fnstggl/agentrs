@@ -3,6 +3,8 @@
 * the L2 configuration keeps the base family's observation / action interface;
 * the exact cone check (S1) returns a feasible positive integer ray whenever a bounded integer enumeration finds a
   positive combination, and none when it does not;
+* intake needs the gate: an agent that heats the loaded cell gets credit from a gated reaction; agents that never
+  apply heat (control script, the ungated agent-REACT route, random non-heating play) get no positive net credit;
 * on admitted development worlds the L2 property holds when re-checked INDEPENDENTLY of the selection code
   (scripts/l2_cd_check.py: bounded integer enumeration, the simulator's own condition snapshot, a test-own heating
   policy), and the N13 identifiability gate passes;
@@ -216,6 +218,60 @@ def test_ref_equals_jaxb_on_l2_worlds_and_shuffled_variants(seed):
             gated_reacted += int(sum(np.asarray(we["rx_agent_count"])[q] for q in gated))
             want[b] = ws_
     assert target_fired > 0 and gated_reacted >= 3          # every heated witness fired the gate and reacted
+
+
+@pytest.mark.parametrize("seed", ADMITTED)
+def test_intake_needs_the_gate(seed):
+    """Agent REACT ignores conditions (v2.1 1.3), so the gate binds intake through matter (CD_L2_family.md 1).
+    An agent that acts on the gate (the independent checker's heated witness: load, APPLY_HEAT, GRASP the fuel the
+    target's CELL reaction made, REACT) is credited positive chemistry by a gated reaction. Agents that never apply
+    heat get no positive net credit: the same script with WAIT (no fuel appears), the ungated route (agent REACT of
+    the target on carried reactants, then REACT of the gated reaction), and two agents with kits playing random
+    non-heating actions for a whole episode."""
+    from crucible6 import ref
+    from crucible6.schema import A_WAIT
+    check = _script("l2_cd_check")
+    params, state0 = _world(seed)
+    r = identify.targets(CFG, params)[0]
+    gated = F.gated_reactions(CFG, params, state0, r)
+    assert gated
+    warm = identify.warm_state(CFG, params, state0)
+    w = F.witness(CFG, params, state0, warm, r, gated)
+    site = F.witness_sites(CFG, params, warm, F.near_cells(CFG, state0))[w["site"]]
+    trace = []
+    res = check.witness_check(CFG, params, state0, r, gated, site, w["preheat"], w["reaction"], trace=trace)
+    hot, cold = res["heated"], res["control"]
+    assert hot["credited"] > 0 and set(hot["applied"]) & set(gated)                 # acts on the gate: intake
+    assert not cold["fuel_at_lab"] and cold["credited"] <= 0                         # never heats: none
+    # the ungated route: REACT the target on carried matter (endothermic, no condition), then the gated reaction
+    q = w["reaction"]
+    reac, cat = np.asarray(params["rx_reactants"]), np.asarray(params["rx_catalyst"])
+    carry = reac[r].astype(int) * 2
+    if cat[r] >= 0:
+        carry[cat[r]] += 1
+    prod_r = np.asarray(params["rx_products"])[r]
+    for k in range(CFG.chemistry.n_species):
+        if reac[q, k] and not prod_r[k]:
+            carry[k] += 2 * reac[q, k]
+    if cat[q] >= 0 and not prod_r[cat[q]]:
+        carry[cat[q]] += 1
+    s = trace[0][0]
+    s["agent_carry"][0] = carry
+    A, Bw = CFG.n_agents, schema.utter_bandwidth(CFG)
+    credited, applied = 0, np.zeros(reac.shape[0], int)
+    for _ in range(8):
+        a = np.full(A, A_WAIT, np.int32)
+        a[0] = schema.a_react(CFG)
+        s, ev = ref.step(CFG, params, s, a, np.zeros((A, Bw), np.int32))
+        if int(s["agent_last_ok"][0]):
+            credited += int(s["agent_last_denergy"][0]) + CFG.basal_cost + CFG.react_cost
+        applied += np.asarray(ev["rx_agent_count"])
+    assert applied[r] > 0 and applied[q] > 0 and credited <= 0                       # fuel made ungated: a loss
+    # whole episodes of random non-heating play with kits (the ungated route is tried often)
+    for sd in (0, 1):
+        play = check.no_gate_play(CFG, params, state0, r, gated, sd)
+        assert play["heat_actions"] == 0 and play["agent_reacts"][r] > 0
+        assert play["credited_total"] <= 0, play
 
 
 def test_existing_families_are_bit_identical_to_origin_feat():

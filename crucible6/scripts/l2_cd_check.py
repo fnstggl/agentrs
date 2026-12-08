@@ -16,6 +16,9 @@ property is recomputed from params and state with other methods:
   computed from agent_last_denergy + basal_cost + react_cost and the applied reaction from the events. The same
   policy with WAIT instead of APPLY_HEAT makes no fuel at the lab cell.
 * Identifiability (optional): crucible6.gen.identify.identifiable on the world, as gen.admit runs it.
+* --no-gate-play: two agents with kits play random actions without APPLY_HEAT for a whole episode (2 seeds per
+  world): the world's total net credited chemistry must not be positive (agent REACT ignores conditions, so the
+  ungated route is agent REACT of the target on carried matter; S1 says it never pays).
 
     PYTHONPATH=src python scripts/l2_cd_check.py --run-dir DIR [--family M4-thermal-L2] [--identify]
 """
@@ -186,6 +189,53 @@ def witness_check(cfg, params, state0, r: int, gated: list, site, preheat: int, 
     return out
 
 
+def no_gate_play(cfg, params, state0, r: int, gated: list, seed: int, ticks: int | None = None,
+                 kits: int = 3, p_react: float = 0.25) -> dict:
+    """Agents that never act on the gate (no APPLY_HEAT), from state0, each given ``kits`` sets of the target's
+    reactants and catalyst and of every gated reaction's free co-reactants, play random non-heating actions with
+    frequent REACT (so the ungated agent REACT of the target on carried matter, followed by a gated REACT, is tried
+    often). Returns the target's cell firings, agent REACTs per reaction and the world's total net credited chemistry
+    (sum over agents of agent_last_denergy + basal_cost + react_cost on successful REACT ticks)."""
+    from crucible6 import ref, schema
+    from crucible6.schema import A_WAIT
+    ticks = int(cfg.horizon if ticks is None else ticks)
+    reac = np.asarray(params["rx_reactants"]).astype(int)
+    prod = np.asarray(params["rx_products"]).astype(int)
+    cat = np.asarray(params["rx_catalyst"]).astype(int)
+    K = cfg.chemistry.n_species
+    carry = reac[r].copy()
+    if cat[r] >= 0:
+        carry[cat[r]] += 1
+    for q in gated:
+        for k in range(K):
+            if reac[q, k] and not prod[r, k]:
+                carry[k] += reac[q, k]
+        if cat[q] >= 0 and not prod[r, cat[q]]:
+            carry[cat[q]] += 1
+    s = {k: np.array(v, copy=True) for k, v in state0.items()}
+    A = cfg.n_agents
+    for i in range(A):
+        s["agent_carry"][i] = np.minimum(carry * kits, cfg.carry_cap // max(1, int((carry > 0).sum())))
+    heat = schema.a_heat(cfg)
+    acts = [a for a in range(schema.n_actions(cfg)) if a != heat]
+    g = np.random.default_rng(seed)
+    B = schema.utter_bandwidth(cfg)
+    out = {"target_cell_firings": 0, "agent_reacts": [0] * reac.shape[0], "credited_total": 0, "heat_actions": 0}
+    for _ in range(ticks):
+        a = g.choice(acts, A).astype(np.int32)
+        a[g.random(A) < p_react] = schema.a_react(cfg)
+        prev = s
+        s, ev = ref.step(cfg, params, s, a, np.zeros((A, B), np.int32) if B else None)
+        out["target_cell_firings"] += int(ev["rx_cell_count"][r])
+        out["agent_reacts"] = [x + int(y) for x, y in zip(out["agent_reacts"], ev["rx_agent_count"])]
+        ok = (np.asarray(s["agent_last_action"]) == schema.a_react(cfg)) & (np.asarray(s["agent_last_ok"]) > 0) & \
+            (np.asarray(prev["agent_alive"]) > 0)
+        out["credited_total"] += int(np.sum(np.where(ok, np.asarray(s["agent_last_denergy"]) + cfg.basal_cost +
+                                                     cfg.react_cost, 0)))
+        out["heat_actions"] += int(np.sum(a == heat))
+    return out
+
+
 def check_world(cfg, params, state0, summary: dict, identifiability: bool = False) -> dict:
     """Every independent check for one admitted world; summary = its pool summary (target, witness site/preheat/
     reaction indices)."""
@@ -213,6 +263,17 @@ def check_world(cfg, params, state0, summary: dict, identifiability: bool = Fals
     return res
 
 
+def _play_job(args):
+    run_dir, name, family, i = args
+    from crucible6.gen.l2 import family_config_l2
+    from crucible6.gen.l2.pools import load
+    cfg = family_config_l2(family)
+    pool, rec = load(Path(run_dir), name, cfg)
+    p, s0, r = pool.params[i], pool.states[i], int(rec["targets"][i])
+    gated = chemistry_check(cfg, p, s0, r)["gated"]
+    return name, i, r, gated, [no_gate_play(cfg, p, s0, r, gated, sd) for sd in (0, 1)]
+
+
 def _job(args):
     run_dir, name, family, i, ident = args
     from crucible6.gen.l2 import family_config_l2
@@ -229,6 +290,7 @@ def main():
     ap.add_argument("--family", default="M4-thermal-L2")
     ap.add_argument("--identify", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--no-gate-play", action="store_true", help="only the non-heating random play (2 episodes/world)")
     a = ap.parse_args()
     d = Path(a.run_dir)
     jobs = []
@@ -237,6 +299,22 @@ def main():
         if (d / f"{name}.json").exists():
             n = len(json.loads((d / f"{name}.json").read_text())["seeds_requested"])
             jobs += [(str(d), name, a.family, i, a.identify) for i in range(n)]
+    if a.no_gate_play:
+        with mp.get_context("spawn").Pool(a.workers) as p:
+            rows = p.map(_play_job, [j[:4] for j in jobs], chunksize=1)
+        eps = [(r, g, x) for _, _, r, g, res in rows for x in res]
+        out = {"episodes": len(eps), "heat_actions": sum(x["heat_actions"] for _, _, x in eps),
+               "with_target_cell_firing": sum(x["target_cell_firings"] > 0 for _, _, x in eps),
+               "with_ungated_agent_react_of_target": sum(x["agent_reacts"][r] > 0 for r, _, x in eps),
+               "with_gated_react": sum(sum(x["agent_reacts"][q] for q in g) > 0 for _, g, x in eps),
+               "with_positive_total_credit": sum(x["credited_total"] > 0 for _, _, x in eps),
+               "credited_total_max": max(x["credited_total"] for _, _, x in eps),
+               "credited_total_min": min(x["credited_total"] for _, _, x in eps),
+               "worlds": [{"pool": nm, "index": i, "target": r, "gated": g, "episodes": res}
+                          for nm, i, r, g, res in rows]}
+        (d / f"{a.family}-no-gate-play.json").write_text(json.dumps(out, indent=1, default=int))
+        print(json.dumps({k: v for k, v in out.items() if k != "worlds"}))
+        return
     with mp.get_context("spawn").Pool(a.workers) as p:
         rows = p.map(_job, jobs, chunksize=1)
     from collections import Counter
