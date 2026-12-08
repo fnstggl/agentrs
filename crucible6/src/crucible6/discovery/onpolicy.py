@@ -181,7 +181,7 @@ def _compare(cfg, cand_runs, frozen_runs, ms, level, stream, proto):
     if level == "D2":
         ctrls["plan_blind"] = tab(cand_runs, "pred_wait")
     rep = compare(cand, ctrls, LV.margin(level), stream, paired=("frozen", "zero", "marginal_species", "plan_blind"),
-                  proto=proto)
+                  proto=proto, ties="exclude")
     rep["metric"] = metric
     rep["unit"] = {"independent_unit": "world (layout)", "n_worlds": int(W),
                    "within_unit": "the world's decision points (both actors, the whole episode)"}

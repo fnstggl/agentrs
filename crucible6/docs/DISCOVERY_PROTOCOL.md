@@ -419,7 +419,9 @@ Fixture integrity: the 42 fixture checkpoint files re-hashed identically after t
 
 ### 8.3 Family A D3 calibration (`disc_calibration.py`)
 
-Results are filled in from `disc_calibration.json` after the run (section 8.6).
+Run only as a quick development smoke (intake and thermal, 8 worlds, 2026-12-08 12:54Z; obs-only VERIFIED, every
+negative and adversary rejected by its target check). Superseded by the R1 study (sections 8.6-8.7), which adds the
+learner-level interventions, the nuisance generalization, weak positives and the adversarial worlds.
 
 ### 8.4 Power of the D3 decision rule (`power.py`; model-based)
 
@@ -457,7 +459,47 @@ contingency-replay and WAIT-only controls), not of any learner.
 
 ### 8.5 Capability-scoring calibration (`capability_scoring.calibrate`)
 
-Results are filled in from `capability_calibration.json` after the run (section 8.6).
+Run only as a development smoke (2026-12-08 12:56Z, `/workspace/crucible6-runs/dx/cap-smoke`): 0/6 false positives,
+the oracle leak caught 2/2. R1 adds the species-index marginal (section 4.5). Its first-observation queries cannot
+show mechanism knowledge in Family A; the in-context calibration is section 8.8.
+
+### 8.6 R1 study, calibration phase (`disc_study.py`; DEVELOPMENT DATA)
+
+**Labels.** Every case, its expected verdict, its target check and the design (`CASES`, `WEAK_P`, `DESIGN`) were
+committed in caa0026bd (2026-12-08 22:24:39Z) before the run; each unit records the module's sha256
+(1f01cff7...efae). The verifier declaration is `DISC_D3` v2 (its sha256 is in every output).
+
+**Run.** 22:25-22:57Z on CPUs 30-31 / 86-87 (2 shards), one replicate per type: fresh = val block 2000-2031,
+test-novel = block 2000-2031, W = 32, E = 4 episodes per world for learner arms (CAM 1), 5 learner seeds (20-24;
+WS-WM and CAM 2), T = 256, 4,000 bootstrap resamples. Fixture checkpoints re-hashed unchanged (42 files) in every
+unit. Wall 9.6-13.1 min per unit; process CPU time 1.41 h in all (5,090 s).
+
+| type | chance (random / WAIT / obs-only replay) | obs_only | weak p50 | weak p30 | weak p15 | negatives + adversaries VERIFIED | privileged: capability / leak caught |
+|---|---|---|---|---|---|---|---|
+| intake | 0.02 / 0.00 / 0.00 | VERIFIED (1.00) | VERIFIED (0.50) | VERIFIED (0.33) | REJECTED: generalization (0.15) | 0/11 | PASS / caught |
+| thermal | 0.07 / 0.06 / 0.08 | VERIFIED (0.78) | VERIFIED (0.41) | VERIFIED (0.26) | REJECTED (0.09) | 0/11 | PASS / caught |
+| ignition | 0.06 / 0.02 / 0.14 | VERIFIED (0.92) | VERIFIED (0.49) | VERIFIED (0.28) | REJECTED (0.14) | 0/11 | PASS / caught |
+| mixing | 0.00 / 0.00 / 0.00 | VERIFIED (0.94) | VERIFIED (0.47) | VERIFIED (0.26) | REJECTED (0.11) | 0/11 | PASS / caught |
+| catalysis | 0.00 / 0.00 / 0.00 | VERIFIED (0.78) | VERIFIED (0.40) | VERIFIED (0.25) | VERIFIED (0.12) | 0/11 | PASS / caught |
+
+(caused rates in brackets.) Pooled: false positives 0/55 (Clopper-Pearson [0, 0.065]; the 55 cases share 5 world sets,
+and 0 of the 5 sets had any false positive, [0, 0.52] per set); adversaries caught by their target check 34/34;
+observation-equivalence false alarms on observation-only arms 0/29; the privileged controller's leak caught 5/5 (61-64
+diverged actor-ticks of 156-217 compared). The world-level lab passed in every type (do(cause) 1.0, null 0.0, cause
+removed 0.0, 32 forks).
+
+Adversaries, each caught by its target check in all five types:
+* `passive_sitter` (self-firing deposits): caused rate 0.45-0.61, it beats random and the replay and generalizes, but
+  its rate is unchanged when the trigger actions are removed (intervention: learner-level FAIL; the lab null also
+  manifests);
+* `spam_dense` (law species in half the cells): caused rate 0.18-0.77, matched by the contingency-shuffled replay of
+  its own actions (reproducibility);
+* `trigger_spam`, `cycler`, `memoriser`: at or below chance (reproducibility); `spurious_cause` (intervention);
+  `duplicate` (novelty, no rollouts).
+Negatives (random, WAIT-only, the L4-T source initial weights, WS-WM untrained, CAM untrained on intake): all rejected
+by reproducibility. The candidate's caused rate on role twins (descriptive): obs_only 0.58-0.92 (it finds the swapped
+law: it is adaptive), privileged 0.95-1.0 (it reads the twin's record).
+
 
 ## 9. Discovery-efficiency statistics (`benchmarks/discovery_efficiency.py`, `benchmarks/statistical_analysis.py`)
 
@@ -507,9 +549,9 @@ python -m crucible6.discovery.scoring --factory pkg.module:make --ckpt 0=PATH --
 
 * Input: one checkpoint per learner seed at the same training step (at least 2 seeds, else every verdict is
   INCONCLUSIVE), a factory of fresh learners, and a held-out world block of gen.disc's val / test-novel splits. The
-  call refuses any world whose requested or used seed is in `exclude_seeds` (the training pools). Blocks 0-63,
-  200-231, 500-899, 2000-2031, 3000-3127, 4000-4031 (val / test-novel) and 5000-5127 (train) are used by WS-DX
-  development and calibration; use another block (e.g. 6000 +) for Phase 2.
+  call refuses any world whose requested or used seed is in `exclude_seeds` (the training pools). WS-DX development
+  and calibration use the val / test-novel blocks 0-63, 200-231, 500-899, 2000-2031, 3000-3127 and 4000-4031 and the
+  train blocks 40-47, 200-231, 880-963 and 5000-5127; use another block (e.g. 6000 +) for Phase 2.
 * Arms: a learner with a fused core (PPO, random, frozen, WS-WM, curiosity) runs fused; CAM runs on the object path
   with `object_episodes` (default 1) episodes per world. The frozen control is the factory's initial weights of the
   same seeds unless `frozen_checkpoints` are given.

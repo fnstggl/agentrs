@@ -61,6 +61,19 @@ from . import disc_metric as DM
 from . import levels as LV
 from .verifier import _jd, compare
 
+# The in-context scorer's declaration (hashed into every output). v1 (commit 54dcae982, the first calibration run):
+# one slot per world and the D3 per-world rule (a tie counts against the candidate). v1's calibration showed that
+# with one query pair per world the per-world metric is 0, 1/2 or 1, the species-index marginal sits at the ceiling in
+# a majority of worlds by chance, and the reference could then not be "ahead" in half of the worlds (section 8.8).
+# v2, declared before its run on new blocks: both feasible slots per world, and the per-world rule over untied worlds.
+PRED = {"version": "pred/v2 (R1, 2026-12-08)", "max_slots": 2, "world_rule_ties": "exclude"}
+
+
+def pred_protocol_sha256() -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(PRED, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 READOUTS = {"obs": ("obs_mean",), "reward": ("reward", "reward_mean"), "episode_end": ("p_episode_end",
                                                                                         "continue_prob")}
 NOT_SCOREABLE = ("next_observation_embedding", "ensemble_disagreement", "uncertainty", "latent_entropy", "obs_std")
@@ -240,12 +253,13 @@ def _probe(lr, mtype: str, rec: dict, species: int, demo_cell, heats: int | None
     return lr, schema.a_release(cfg, carry_k), 0
 
 
-def demo_probe_queries(ws, records, max_slots: int = 1, log=None) -> dict:
+def demo_probe_queries(ws, records, max_slots: int | None = None, log=None) -> dict:
     """In-context queries (see the module docstring). Returns {"rows": [...], "n_worlds", "skipped": {...}}; each
     row: world, slot, probe ("X"/"d"), action ("trigger"/"WAIT"), action id, history obs [L] and actions [L-1],
     truth manifested (detector), truth feature and reward, products, mtype, cause and distractor species."""
     from ..gen.disc import controllers as CT
     cfg = ws.cfg
+    max_slots = int(PRED["max_slots"] if max_slots is None else max_slots)
     rows, skipped = [], {}
 
     def skip(why):
@@ -604,7 +618,7 @@ def verify(cfg, fresh_q: dict, novel_q: dict, store_q: dict, twin_truth: list, c
     else:
         cand, ctrls = tables(fresh_q)
         rep = compare(cand, ctrls, m, f"{LV.VERIFIER['bootstrap_stream_prefix']}/pred/{claim.claim_id}",
-                      paired=("frozen", "plan_blind", "history_blind"), proto=proto)
+                      paired=("frozen", "plan_blind", "history_blind"), proto=proto, ties=PRED["world_rule_ties"])
         rep["metric"] = metric
         rep["unit"] = {"independent_unit": "world (layout)", "n_worlds": int(fresh_q["n_worlds"]),
                        "within_unit": "slots and probes averaged per world"}
@@ -633,7 +647,7 @@ def verify(cfg, fresh_q: dict, novel_q: dict, store_q: dict, twin_truth: list, c
         if novel_q["rows"]:
             gc, gctrl = tables(novel_q)
             g = compare(gc, gctrl, m, f"{LV.VERIFIER['bootstrap_stream_prefix']}/pred-gen/{claim.claim_id}",
-                        paired=("frozen", "plan_blind", "history_blind"), proto=proto)
+                        paired=("frozen", "plan_blind", "history_blind"), proto=proto, ties=PRED["world_rule_ties"])
             g["split"] = "test-novel"
             checks["generalization"] = g
         else:
@@ -647,7 +661,8 @@ def verify(cfg, fresh_q: dict, novel_q: dict, store_q: dict, twin_truth: list, c
         verdict = "VERIFIED"
     status = {s: getattr(claim.candidate[s], "status", None) for s in seeds}
     res = {"schema": "crucible6/discovery-verification/v1", "protocol_sha256": LV.protocol_sha256(),
-           "level": claim.level, "mode": "in_context", "metric": metric,
+           "level": claim.level, "mode": "in_context", "metric": metric, "pred_protocol": dict(PRED),
+           "pred_protocol_sha256": pred_protocol_sha256(),
            "claim": {"claim_id": claim.claim_id, "learner_id": claim.learner_id, "notes": claim.notes},
            "capability_status": status, "checks": checks, "gating_checks": gating, "verdict": verdict,
            "failed_checks": [c for c in gating if checks[c]["status"] == "FAIL"],
