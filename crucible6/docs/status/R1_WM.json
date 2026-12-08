@@ -1,0 +1,23 @@
+{
+  "workstream": "WS-WM",
+  "round": "R1",
+  "branch": "c6/wm-1",
+  "head": "(see git log; updated at each push)",
+  "lane": "taskset -c 36-37,92-93",
+  "done": [
+    "merged origin/c6/integ-d692 (fast-forward to 4ae05cd9c)",
+    "baseline: tests/test_wm_{adapters,dreamer,icm,predict}.py 26 passed before changes",
+    "diagnosis data: random-policy L0 intake dataset split by world (/workspace/crucible6-runs/wm/diag2)",
+    "diagnosis: intake reward of a REACT is not predictable from the current observation across worlds (R2 -0.09 train / -0.02 held-out by carry) but is consistent within an episode (451/454 repeats same sign): it needs the world's hidden chemistry, identifiable from the agent's own experience",
+    "diagnosis: the c0138fd20 Dreamer world model (3M-step sanity run) predicts ~0 reward at every REACT event on held-out worlds and tracks the agent's own energy and carry worse than persistence; its actor stayed near-uniform (entropy 2.9-3.09 of 3.09)"
+  ],
+  "in_progress": [
+    "offline world-model-only sweep (scripts/wm_diagnose.py fit) on diag2: A base, B head_input=next, then vec balance / latent size"
+  ],
+  "next_exact_step": "read /workspace/crucible6-runs/wm/diag2/fit_*.json; choose the world-model configuration; online pilots with crucible6.learn.wm.sanity",
+  "runs": [
+    {"path": "/workspace/crucible6-runs/wm/diag2", "state": "offline sweep running", "resume": "/workspace/crucible6-runs/wm/diag2/sweep.sh <cpus> <name> [hp k=v ...]"}
+  ],
+  "disk_used": "see du -sh /workspace/crucible6-runs/wm",
+  "cpu_h": "see report"
+}

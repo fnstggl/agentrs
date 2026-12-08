@@ -20,12 +20,13 @@ KINDS = ("icm", "rnd")
 class CuriosityLearner(CoreLearner):
     """`kind` "icm" (PPO + ICM) or "rnd" (PPO + RND); hp: learn.PPOHParams; icm / rnd: the bonus hyperparameters."""
 
-    def __init__(self, kind: str = "icm", hp=None, icm=None, rnd=None):
+    def __init__(self, kind: str = "icm", hp=None, icm=None, rnd=None, *, config=None, seed: int = 0):
         super().__init__()
         if kind not in KINDS:
             raise ValueError(f"kind must be one of {KINDS}")
         self.kind, self.hp, self.icm, self.rnd = kind, hp, icm, rnd
         self.name = f"ppo_{kind}"
+        self._maybe_initialize(config, seed)
 
     def make_core(self, config, seed: int):
         from ..learn.wm.curiosity import Accounted
