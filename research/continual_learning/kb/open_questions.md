@@ -66,3 +66,4 @@
 - [Q-X3-2] Can latent parents be inferred from version co-switching statistics, before version counts explode under partial observability (hidden stress test)?
 - [Q-X3-3] Which robust (tempered or "safe") likelihood makes spawn and merge tests calibrated when the model is misspecified? The prototype needed a hand-set noise prior to stop fragmentation.
 - [Q-X3-4] What are the in-degree and recurrence statistics of CAM's real effect data? These decide whether mechanism versioning applies.
+- [Q-IMPLN-3] CBP at its published replacement rate (1e-4) replaced only 3–11 units per layer in our 400–1,000-step sanity runs, so it was not really tested; what replacement rate / maturity is meaningful at 20 steps per task without destroying protected pathways?
