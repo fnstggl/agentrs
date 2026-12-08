@@ -1,0 +1,1000 @@
+{
+ "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1",
+ "role": "evaluator (never trains)",
+ "dry_run": false,
+ "toy": false,
+ "protocol_sha256": "4118f394113a6763e9f9adfae81002a395c8fd05f5bf3e6f22486ee87fd67fd0",
+ "registry_entry_sha256": "f92491f1b7991f894138c7b9f314c56f6bd4773f04fa6ebeb5d3d44331924185",
+ "code_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+ "code": {
+  "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+  "worktree_dirty": false,
+  "code_trees": {
+   "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+   "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+  }
+ },
+ "sealed": {
+  "sha256_commitment": "86b2b363afc938fa29c2a42952d4348b731ed4c4c25724870df101b22a83a0f2",
+  "pool_sha256": "6f5ae12215c720fb6956002c84bbf31a02b924cbb6924ae575ff1342fa5aec47",
+  "created_at": "2026-12-08T08:47:59+00:00",
+  "permissions": {
+   "dir_mode": "0o700",
+   "files": {
+    "salt": "0o600",
+    "pool.npz": "0o600",
+    "pool.json": "0o600",
+    "receipt.json": "0o600"
+   },
+   "owner_uid": 0,
+   "ok": true
+  },
+  "spot_checked_worlds": 8,
+  "skipped_checked": 8,
+  "n_worlds": 128,
+  "disjoint_from": {
+   "level1_train_candidates": {
+    "n_seeds": 20480,
+    "overlap": 0
+   },
+   "level1_validation_candidates": {
+    "n_seeds": 1280,
+    "overlap": 0
+   },
+   "level0_train_candidates": {
+    "n_seeds": 20480,
+    "overlap": 0
+   },
+   "level0_validation_candidates": {
+    "n_seeds": 1280,
+    "overlap": 0
+   },
+   "level2_validation_candidates": {
+    "n_seeds": 1280,
+    "overlap": 0
+   },
+   "l1_pilot_validation": {
+    "n_seeds": 128,
+    "overlap": 0
+   },
+   "sealed:l1a2": {
+    "n_seeds": 301,
+    "overlap": 0
+   },
+   "sealed:l1c": {
+    "n_seeds": 128,
+    "overlap": 0
+   }
+  }
+ },
+ "sources": {
+  "20": {
+   "run_dir": "/workspace/crucible6-runs/l4/src-A",
+   "run_id": "l4t-src-A",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": false,
+   "manifest_sha256": "3bd9f3320c93fb91bf96f89c8376a7b370423f44cc7de6a7923a976306caaa75",
+   "learner_sha256": "b720ee7e4575b6ebe3f006d12da1f4a1bb30b9bdc97b3f827b081c3c4a08722e",
+   "init_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+   "init_params_sha256_recorded": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "21": {
+   "run_dir": "/workspace/crucible6-runs/l4/src-A",
+   "run_id": "l4t-src-A",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": false,
+   "manifest_sha256": "3bd9f3320c93fb91bf96f89c8376a7b370423f44cc7de6a7923a976306caaa75",
+   "learner_sha256": "f05b1f5068a5aad95d7fd7da394ca9cc9c75fec5bc71330232a3abedfe766d84",
+   "init_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+   "init_params_sha256_recorded": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "22": {
+   "run_dir": "/workspace/crucible6-runs/l4/src-A",
+   "run_id": "l4t-src-A",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": false,
+   "manifest_sha256": "3bd9f3320c93fb91bf96f89c8376a7b370423f44cc7de6a7923a976306caaa75",
+   "learner_sha256": "628503193bb76947f051c1b12675a93e523e784b4c8e59c9fc2d62ba5e42a679",
+   "init_params_sha256": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+   "init_params_sha256_recorded": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "23": {
+   "run_dir": "/workspace/crucible6-runs/l4/src-B",
+   "run_id": "l4t-src-B",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": false,
+   "manifest_sha256": "f11e2216f51f26a4687dcb60628137f50f1603a81b0835909808c47d7b29471c",
+   "learner_sha256": "90df0eaa18f3ea3e6031b4cfb64365e96b5b26c2e2a65e6884cda24b5623ad59",
+   "init_params_sha256": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+   "init_params_sha256_recorded": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "24": {
+   "run_dir": "/workspace/crucible6-runs/l4/src-B",
+   "run_id": "l4t-src-B",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": false,
+   "manifest_sha256": "f11e2216f51f26a4687dcb60628137f50f1603a81b0835909808c47d7b29471c",
+   "learner_sha256": "8c5a5912f72486f789f11bd4ba84e2f2274e8790ecba922705ddf30492740085",
+   "init_params_sha256": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f",
+   "init_params_sha256_recorded": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  }
+ },
+ "shuf_sources": {
+  "20": {
+   "run_dir": "/workspace/crucible6-runs/l4/shuf-B",
+   "run_id": "l4t-shuf-B",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": true,
+   "manifest_sha256": "46739fd2aa103242a3ab49809f1223763e4bb3977a2958abe3f63a81e6a165d3",
+   "learner_sha256": "7ab55133af499bae6c23d18f118959e2e065bb83ae56bcb0bfad879fbd2d5086",
+   "init_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+   "init_params_sha256_recorded": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "21": {
+   "run_dir": "/workspace/crucible6-runs/l4/shuf-B",
+   "run_id": "l4t-shuf-B",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": true,
+   "manifest_sha256": "46739fd2aa103242a3ab49809f1223763e4bb3977a2958abe3f63a81e6a165d3",
+   "learner_sha256": "fa1e15b4911cd55880481378a54ba1eece9d564ce62587bec7f7ac163eb9ce9d",
+   "init_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+   "init_params_sha256_recorded": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "22": {
+   "run_dir": "/workspace/crucible6-runs/l4/shuf-A",
+   "run_id": "l4t-shuf-A",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": true,
+   "manifest_sha256": "df646d4dcf9aa232e156e4c9eea38d02dc7ec7113f93fc2d6c484f3c1445cd6e",
+   "learner_sha256": "67e7237625cffbe5685c5e9741eb2932dbed9536b5108373b4ce284505c3e99f",
+   "init_params_sha256": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+   "init_params_sha256_recorded": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "23": {
+   "run_dir": "/workspace/crucible6-runs/l4/shuf-A",
+   "run_id": "l4t-shuf-A",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": true,
+   "manifest_sha256": "df646d4dcf9aa232e156e4c9eea38d02dc7ec7113f93fc2d6c484f3c1445cd6e",
+   "learner_sha256": "277a604df1519c856a3996a5b31b574443ccb0284ed49a0037bf83aab7cad20e",
+   "init_params_sha256": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+   "init_params_sha256_recorded": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  },
+  "24": {
+   "run_dir": "/workspace/crucible6-runs/l4/shuf-C",
+   "run_id": "l4t-shuf-C",
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "worktree_dirty": false,
+   "shuffle_feedback": true,
+   "manifest_sha256": "998e1bf0c7bc8849b5183a1a69cfa1645b8fb93882938c6c83f4a5a180c62425",
+   "learner_sha256": "4b6ce904a5c20b5d5c4a4704cacf88c14da091a18f814c5ffe89832a2d1bc5a0",
+   "init_params_sha256": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f",
+   "init_params_sha256_recorded": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f",
+   "ppo": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 3060,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   }
+  }
+ },
+ "checkpoints": [
+  {
+   "arm": "l1ref",
+   "seed": 20,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-l1ref-20/seed20/learner_u00320.msgpack",
+   "sha256": "b7d9227103541508a69948c69de1b4da4dd3b044c54b2dbc5de63898acedd9f2",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377"
+  },
+  {
+   "arm": "l1ref",
+   "seed": 20,
+   "milestone": 3060,
+   "path": "/workspace/crucible6-runs/l4/t-l1ref-20/seed20/learner_u03060.msgpack",
+   "sha256": "eb7a5fe8bb8e940b4d3cb7fd22ecf21ba08b381479a648e04ed6af510765e0ad",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377"
+  },
+  {
+   "arm": "l1ref",
+   "seed": 21,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-l1ref-21/seed21/learner_u00320.msgpack",
+   "sha256": "9ebceb0c3905b3b934ffe0237064ef3f8fb367ff0f9d1c141409f3c6f6cd5b04",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+  },
+  {
+   "arm": "l1ref",
+   "seed": 21,
+   "milestone": 3060,
+   "path": "/workspace/crucible6-runs/l4/t-l1ref-21/seed21/learner_u03060.msgpack",
+   "sha256": "0d0e36597f9837c3f41f62e5e189c32f1ec75a1c771eeb5db0e4322710872d5d",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+  },
+  {
+   "arm": "permft",
+   "seed": 20,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed20/learner_u00160.msgpack",
+   "sha256": "6c7823cb6f043e3d86a13e65bfdbd02833c970cb860a140fa6a0081c464e01ba",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "ff5fb79705ac057f3d7c95af851185a9d0fe04ba6408bd65e9fea92a7d4e98a9"
+  },
+  {
+   "arm": "permft",
+   "seed": 20,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed20/learner_u00320.msgpack",
+   "sha256": "25d780cd875cdcf1741b412b2c7c65a8ce824420ea9410be47f6de1283d7ad36",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "ff5fb79705ac057f3d7c95af851185a9d0fe04ba6408bd65e9fea92a7d4e98a9"
+  },
+  {
+   "arm": "permft",
+   "seed": 21,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed21/learner_u00160.msgpack",
+   "sha256": "8a35862d6353fdd1466a7b4df447f4088b2c2379438ab646eede472c9d54462f",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "7f9d696654aaaf47ff6a6b7f5d70e9f8969ac86380a49cff1e0ae0b0faf74c9a"
+  },
+  {
+   "arm": "permft",
+   "seed": 21,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed21/learner_u00320.msgpack",
+   "sha256": "02166d38164801f9ca043aa27cde303ae55bd2d9f4ed3999b7a1abe8a7c51499",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "7f9d696654aaaf47ff6a6b7f5d70e9f8969ac86380a49cff1e0ae0b0faf74c9a"
+  },
+  {
+   "arm": "permft",
+   "seed": 22,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed22/learner_u00160.msgpack",
+   "sha256": "eb23195271a671158abfa2e0f6912673dff9ff19c3d5cfedf230b54a3cee35e3",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "4010b2d9e112a187dd93a8a331b4118a10e2c391d8f8cec3a990e335930c8181"
+  },
+  {
+   "arm": "permft",
+   "seed": 22,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed22/learner_u00320.msgpack",
+   "sha256": "1ee47cbe9e6d6d80d461a6963be6fe5106d8685bcc80f61cc5d564272fd667ed",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "4010b2d9e112a187dd93a8a331b4118a10e2c391d8f8cec3a990e335930c8181"
+  },
+  {
+   "arm": "permft",
+   "seed": 23,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed23/learner_u00160.msgpack",
+   "sha256": "4f8bcf77e0be3e0ea2240a359b02a4920324e35e0af975ef089501c41efbb0f9",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "be7c858e268fa4b703b98799bd3d2a1c34b88119c97181c3768eed7ba5fe3156"
+  },
+  {
+   "arm": "permft",
+   "seed": 23,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed23/learner_u00320.msgpack",
+   "sha256": "02df3730bee1fa9cea26610265fa41b72782ad09442310d800419b68d6726dad",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "be7c858e268fa4b703b98799bd3d2a1c34b88119c97181c3768eed7ba5fe3156"
+  },
+  {
+   "arm": "permft",
+   "seed": 24,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed24/learner_u00160.msgpack",
+   "sha256": "187034c67eb2934316f0d39a983e03b9ebf8c18290bae3f2811fc79f585d84b4",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "307246e753d998fbfc626989f1e63e5dff066c71afc5e8536f37f0c538a0d324"
+  },
+  {
+   "arm": "permft",
+   "seed": 24,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-permft/seed24/learner_u00320.msgpack",
+   "sha256": "b2bafb20642a633dfb61ecabc5066239870a3879a90c0f4ebcda42aae7906298",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "307246e753d998fbfc626989f1e63e5dff066c71afc5e8536f37f0c538a0d324"
+  },
+  {
+   "arm": "ptft",
+   "seed": 20,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed20/learner_u00160.msgpack",
+   "sha256": "818017b110b0b8ca99db0ac5a2378511e657f66b1d26db98ee7addc1f01fdb75",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "8df3ee63f6169b358da55ec1f3b96e518c83a5767459dc16bf356a8cd66f3768"
+  },
+  {
+   "arm": "ptft",
+   "seed": 20,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed20/learner_u00320.msgpack",
+   "sha256": "49f280b211f2abd31c4136a29e568c0377faf0515c0c36ce805742ebc319f372",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "8df3ee63f6169b358da55ec1f3b96e518c83a5767459dc16bf356a8cd66f3768"
+  },
+  {
+   "arm": "ptft",
+   "seed": 21,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed21/learner_u00160.msgpack",
+   "sha256": "0184ef13747bb6ba40cf53ac4641366caca614f04c7e3aeb52608b83978b105a",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "2ece5b098a34f0e1a7c8130103cbf9a57285b9088d62eb52803b476df2ee7e33"
+  },
+  {
+   "arm": "ptft",
+   "seed": 21,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed21/learner_u00320.msgpack",
+   "sha256": "219e4e14e700a29a0a377f983914ad996fa96713a6accc29332ef377340bb194",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "2ece5b098a34f0e1a7c8130103cbf9a57285b9088d62eb52803b476df2ee7e33"
+  },
+  {
+   "arm": "ptft",
+   "seed": 22,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed22/learner_u00160.msgpack",
+   "sha256": "01644972c3b947951981e5da08ab3094c1817fec602beeb397b3edcf923a5274",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "85809fd187658b0bdc5f6cd67a31449244bceccd2d78048be58c0214713048d6"
+  },
+  {
+   "arm": "ptft",
+   "seed": 22,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed22/learner_u00320.msgpack",
+   "sha256": "e12ba2b0320d682038d9ef3881f6c936d54858c678b9714cd9d8f38dd3687b19",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "85809fd187658b0bdc5f6cd67a31449244bceccd2d78048be58c0214713048d6"
+  },
+  {
+   "arm": "ptft",
+   "seed": 23,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed23/learner_u00160.msgpack",
+   "sha256": "d1c9a5f460fac243fb6cb5a365d96e6de4cc38313d330602bfddba545c9f9f77",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "4a576f7c6ddc82a3f1bd6a055f1214b3718861df8462065e27db34ebcefaddb4"
+  },
+  {
+   "arm": "ptft",
+   "seed": 23,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed23/learner_u00320.msgpack",
+   "sha256": "8bb4d4537d63b90bc7e3cd1871a90674367139668667925d104433d0dc02e8a2",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "4a576f7c6ddc82a3f1bd6a055f1214b3718861df8462065e27db34ebcefaddb4"
+  },
+  {
+   "arm": "ptft",
+   "seed": 24,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed24/learner_u00160.msgpack",
+   "sha256": "fc68277d7289f18bf1020d1deaf7d8fc86880293ecdf08a169932c7f4e95e345",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "1af0f282de40206364d973363e1c6253cb8be9e7cfca4ffa30ef408299bbcb14"
+  },
+  {
+   "arm": "ptft",
+   "seed": 24,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-ptft/seed24/learner_u00320.msgpack",
+   "sha256": "61410612bedaeb0ad0874b1ee790d60bfb5ff10d7475dc2f6db86c801958a277",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "1af0f282de40206364d973363e1c6253cb8be9e7cfca4ffa30ef408299bbcb14"
+  },
+  {
+   "arm": "scratch",
+   "seed": 20,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed20/learner_u00160.msgpack",
+   "sha256": "e0084e8abbb8425a3a7faed6bc104b66ccdc3fb9b509f860cf1a77dd1dbb3b97",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377"
+  },
+  {
+   "arm": "scratch",
+   "seed": 20,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed20/learner_u00320.msgpack",
+   "sha256": "0e62c637a70ebe3572a95a8f35c40bf58350a60bc365eb5bb6dcd0f8a192e933",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377"
+  },
+  {
+   "arm": "scratch",
+   "seed": 21,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed21/learner_u00160.msgpack",
+   "sha256": "e501f9c76e00a44b693f3d2eaa1d02e8c90aaf59a95302e4be30c8cda402df6b",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+  },
+  {
+   "arm": "scratch",
+   "seed": 21,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed21/learner_u00320.msgpack",
+   "sha256": "cac931f6272a202f83eee8626f240f408fa4552c99b1961519a3af49089c90c4",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+  },
+  {
+   "arm": "scratch",
+   "seed": 22,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed22/learner_u00160.msgpack",
+   "sha256": "23380dd3f530592fcc30c97698d4be44a93ac11a3ba6077780e461e8e0e1e62c",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18"
+  },
+  {
+   "arm": "scratch",
+   "seed": 22,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed22/learner_u00320.msgpack",
+   "sha256": "fefd165c21f6406b17d03d8ddc4c78f7c4fc11426758ba245b7d313e1a98c805",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18"
+  },
+  {
+   "arm": "scratch",
+   "seed": 23,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed23/learner_u00160.msgpack",
+   "sha256": "2663a609bd3d3e85f3265987cda005cbacc9dbecfc094514ac3967037cc317df",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781"
+  },
+  {
+   "arm": "scratch",
+   "seed": 23,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed23/learner_u00320.msgpack",
+   "sha256": "46f29814a949f402a23ac8c597707cdf06fc35795db52a84814c2bcad2e9257f",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781"
+  },
+  {
+   "arm": "scratch",
+   "seed": 24,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed24/learner_u00160.msgpack",
+   "sha256": "373541c3ffa70bdd596b6f445ed35802065519cdf1e0645046b1e9610b564531",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f"
+  },
+  {
+   "arm": "scratch",
+   "seed": 24,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-scratch/seed24/learner_u00320.msgpack",
+   "sha256": "8a589356e37ee0090f7999d4232f7b130878ae8fcd33891d9a2794460c7a73c2",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f"
+  },
+  {
+   "arm": "shufft",
+   "seed": 20,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed20/learner_u00160.msgpack",
+   "sha256": "4d70cbdeaccced23a2070c6ac405faf74bc30fa1a51cef1d7c8127516c36c59e",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "37f3c7c0894bba6e12eabcaf98be7f595855a2c12d1357dd66254f5ccdac5a43"
+  },
+  {
+   "arm": "shufft",
+   "seed": 20,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed20/learner_u00320.msgpack",
+   "sha256": "68de6d47da55b6f2757d2f5fa962ce0e564324b7b21b177974fb8139848ec0f9",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "37f3c7c0894bba6e12eabcaf98be7f595855a2c12d1357dd66254f5ccdac5a43"
+  },
+  {
+   "arm": "shufft",
+   "seed": 21,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed21/learner_u00160.msgpack",
+   "sha256": "67e0a2c8190c8d1b42c5abaf1022d5553b83b7717e0d513031d6980901695ca5",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "d323abf2d2f7f2ccb1271c1b654bffd63df9336682e482038ff8c4e7715ea7b4"
+  },
+  {
+   "arm": "shufft",
+   "seed": 21,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed21/learner_u00320.msgpack",
+   "sha256": "5ff31cd40016c2733453e993e3f6b1b0a68b29f9fdb4a1c8a33607630b79c57a",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "d323abf2d2f7f2ccb1271c1b654bffd63df9336682e482038ff8c4e7715ea7b4"
+  },
+  {
+   "arm": "shufft",
+   "seed": 22,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed22/learner_u00160.msgpack",
+   "sha256": "6c537346230b9995f0d29ef6696492099dea31d30d4af84c697b29820fdd035b",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "f48bea67452624795ca1b3708044beae6f6d3d737a32df25b8e031b7a089ad35"
+  },
+  {
+   "arm": "shufft",
+   "seed": 22,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed22/learner_u00320.msgpack",
+   "sha256": "29558a76fc537dc435225e7351cd45f94dc500c5675943430e7ab383cf3e3c60",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "f48bea67452624795ca1b3708044beae6f6d3d737a32df25b8e031b7a089ad35"
+  },
+  {
+   "arm": "shufft",
+   "seed": 23,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed23/learner_u00160.msgpack",
+   "sha256": "35b594416d7cebd43fb041b6ea889c228ab2f4cbd4ccbeb8833896264bcdca4b",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "e904323e8a3ddf3be1eecfaa520c4d6f8ccfd4e8b934ccb982415d557b360bcb"
+  },
+  {
+   "arm": "shufft",
+   "seed": 23,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed23/learner_u00320.msgpack",
+   "sha256": "24cf2fe79c1118be47b5bfc221c7a2f80383ea69458c2ef8afcb75241d12feaa",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "e904323e8a3ddf3be1eecfaa520c4d6f8ccfd4e8b934ccb982415d557b360bcb"
+  },
+  {
+   "arm": "shufft",
+   "seed": 24,
+   "milestone": 160,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed24/learner_u00160.msgpack",
+   "sha256": "872c8d15dedb49511aeac4feb35e355e05841af4fdbcbd0dc8dd6a04888c5e6d",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "6541f023b833a5cd2a8ebd2ce0a1c7189be9be92c3e7648d9d638f5024b2197f"
+  },
+  {
+   "arm": "shufft",
+   "seed": 24,
+   "milestone": 320,
+   "path": "/workspace/crucible6-runs/l4/t-shufft/seed24/learner_u00320.msgpack",
+   "sha256": "ab2a412ae3d4212758b527910627b5aa83457f9e34532cdb37810f4640868121",
+   "run_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "start_params_sha256": "6541f023b833a5cd2a8ebd2ce0a1c7189be9be92c3e7648d9d638f5024b2197f"
+  }
+ ],
+ "arm_seeds": {
+  "wait_only": [
+   0
+  ],
+  "ptft": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "scratch": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "permft": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "shufft": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "ptft_mid": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "scratch_mid": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "permft_mid": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "shufft_mid": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "zs_pt": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "zs_perm": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "zs_shuf": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "frozen": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "random": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "l1ref_5m": [
+   20,
+   21
+  ],
+  "l1ref_50m": [
+   20,
+   21
+  ]
+ },
+ "learner_seeds": [
+  20,
+  21,
+  22,
+  23,
+  24
+ ],
+ "l1ref_seeds": [
+  20,
+  21
+ ],
+ "versions": {
+  "python": "3.12.16",
+  "jax": "0.12.1",
+  "flax": "0.12.12",
+  "optax": "0.2.9",
+  "numpy": "2.5.4"
+ },
+ "hardware": {
+  "affinity": [
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39
+  ],
+  "host": "b4da2dd42aed"
+ },
+ "wall_s": {
+  "eval": 1275.2184159755707,
+  "total": 1299.24480509758
+ },
+ "finished": "2026-12-08T10:02:12+00:00"
+}
