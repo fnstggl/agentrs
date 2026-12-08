@@ -212,7 +212,7 @@ Fixture integrity: the 42 fixture checkpoint files re-hashed identically after t
 
 **Reading.**
 * Every negative and every adversary was rejected, each by its target check.
-* The false negatives are the weakest positive, the zero-shot level-0 source. Its reproduction rate was 0.13-0.15
+* The false negatives are the weakest positive, the zero-shot level-0 source. Its reproduction rate was 0.10-0.15
   against 0.02-0.03 for the chance controls. In r0 and r1 its generalization CI95 lower bound (0.04-0.05) fell just
   below the 0.05 margin; in r2 its reproducibility did too.
 * The verifier is therefore conservative for effects near twice the margin at 32 worlds per set. Its power for such
