@@ -1,0 +1,21 @@
+{
+ "ws": "WS-FAM",
+ "round": "R1 (D6-92)",
+ "branch": "c6/fam-2",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "head": "(see git log; updated at every push)",
+ "lane": "38-39,94-95",
+ "done": [
+  "family D generators: D-hearth (v1 profile: lit fuel bed placed with X reaches T_X above the two-agent direct-heating peak) and D-vessel (v2 profile: L15 condition 'bond degree >= k_b' selected from the law-expression language; immobile inert glue selected)",
+  "functional verification (gen/disc/functional.py): D6-21 placebo-distribution verdict with K=8 matched loose-matter placebos, null removal, exact invariants; 'placed' (species-selective excise of agent-placed units, exact accounting) and 'unbond' test removals",
+  "admission D1 (closed without agents), D2 (privileged build-and-use from state0; construction control; no-artifact controls), D3 (artifact functional at the post-construction checkpoint)",
+  "observation-only construction protocols: fuel test + fuel bed (hearth), glue + ATTACH (vessel)",
+  "calibration module gen/disc/calib_def.py + driver experiments/discovery/families/calibrate_def.py",
+  "tests/test_disc_families_def.py (18) + tests/test_disc_families.py (71): 89 passed"
+ ],
+ "in_progress": ["family D calibration run (32 worlds per type)"],
+ "next_exact_step": "launch: cd crucible6 && nohup setsid env CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=2 taskset -c 38-39,94-95 /workspace/venvs/crucible/bin/python experiments/discovery/families/calibrate_def.py --families D-hearth D-vessel --n-worlds 32 --transitions 2e7 --workers 3 --out /workspace/crucible6-runs/fam/calib-def/D-r1 &",
+ "runs": [],
+ "disk_used": "~3 MB under /workspace/crucible6-runs/fam",
+ "cpu_h": 0.3
+}

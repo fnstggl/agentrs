@@ -117,6 +117,7 @@ class Run:
         self.manifest = []             # [(tick, kind)]: primary detector triggers and the slot's agent_react
         self.mem = new_mem(cfg)        # per-episode detector memory (family C chain credit)
         self.stage_ticks = []          # ticks of the record's stage event (e.g. fuel made)
+        self.actions_log = []          # joint action vector of every tick (families D-F: open-loop probe replays)
 
     def alive(self) -> bool:
         return int(self.s["agent_alive"][self.slot]) > 0
@@ -136,6 +137,7 @@ class Run:
         acts = np.full(self.A, A_WAIT, np.int32)
         acts[self.slot] = int(a)
         prev = self.s
+        self.actions_log.append(acts)
         self.s, ev = ref.step(self.cfg, self.p, prev, acts)
         self.last = (prev, self.s, ev)
         self.t += 1
@@ -272,6 +274,34 @@ def run_plan(run: Run, plan: list, control: bool = False) -> dict:
                 run.step(A_WAIT if control else schema.a_heat(cfg))
         elif kind == "react":
             run.step(A_WAIT if control else schema.a_react(cfg))
+        elif kind == "ignite":
+            # ("ignite", r, n_max): APPLY_HEAT on the front cell until reaction r fires in it (privileged peek at the
+            # tick's events and the front cell's matter) or n_max actions; families D-F (a fuel bed is lit)
+            r, n_max = int(st[1]), int(st[2])
+            fy, fx = _front(run)
+            for _ in range(n_max):
+                if run.done():
+                    break
+                m0 = np.array(run.s["cell_matter"][fy, fx], copy=True)
+                run.step(A_WAIT if control else schema.a_heat(cfg))
+                ev = run.last[2]
+                if int(np.asarray(ev["rx_cell_count"])[r]) > 0 and not np.array_equal(m0, run.s["cell_matter"][fy, fx]):
+                    break
+        elif kind == "face_pose":
+            # ("face_pose", [y, x], d): stand at [y, x] - DIRS[d] with heading d (facing [y, x])
+            cell, d = tuple(int(v) for v in st[1]), int(st[2])
+            if not _go_pose(run, (cell[0] - DIRS[d][0], cell[1] - DIRS[d][1], d)):
+                return {"stage": "face_pose", "log": log}
+        elif kind == "attach":
+            # ("attach", rel, n): ATTACH(rel) n times (v2 worlds); stops at the first failure
+            rel, n = int(st[1]), int(st[2])
+            for _ in range(n):
+                if run.done():
+                    break
+                run.step(A_WAIT if control else schema.a_attach(cfg, rel))
+                if not control and int(run.s["agent_last_ok"][run.slot]) == 0:
+                    log.append(("attach_failed", run.t))
+                    return {"stage": "attach", "log": log}
         elif kind == "grasp_front":
             k, n = int(st[1]), int(st[2])
             waited = 0
@@ -289,6 +319,34 @@ def run_plan(run: Run, plan: list, control: bool = False) -> dict:
             raise ValueError(f"unknown stage {kind!r}")
         log.append((kind, run.t))
     return {"stage": "done", "log": log}
+
+
+def _front(run: Run) -> tuple:
+    y, x = (int(v) for v in run.s["agent_pos"][run.slot])
+    dy, dx = DIRS[int(run.s["agent_dir"][run.slot])]
+    return y + dy, x + dx
+
+
+def _go_pose(run: Run, pose: tuple) -> bool:
+    """Walk to an exact pose (y, x, heading) (privileged planning on the true map)."""
+    for _ in range(64):
+        if run.pose() == pose:
+            return True
+        ok = passable(run.cfg, run.p, run.s, run.others())
+        ok[run.pose()[0], run.pose()[1]] = True
+        if not (0 <= pose[0] < ok.shape[0] and 0 <= pose[1] < ok.shape[1]) or not ok[pose[0], pose[1]]:
+            return False
+        acts, _ = plan_to(run.cfg, ok, run.pose(), {pose})
+        if acts is None:
+            return False
+        for a in acts:
+            if run.done():
+                return False
+            before = run.pose()
+            run.step(a)
+            if run.pose() == before and a == A_MOVE:
+                break
+    return run.pose() == pose
 
 
 def privileged(cfg, params, state0, record, slot: int, control: bool = False, energy=None, horizon=None) -> dict:
@@ -360,6 +418,7 @@ class Actions:
         self.WAIT, self.MOVE = self.id[("WAIT", 0)], self.id[("MOVE", 0)]
         self.TURN_L, self.TURN_R = self.id[("TURN_L", 0)], self.id[("TURN_R", 0)]
         self.REACT, self.HEAT = self.id[("REACT", 0)], self.id[("APPLY_HEAT", 0)]
+        self.ATTACH = [self.id[("ATTACH", r)] for r in range(3)] if ("ATTACH", 0) in self.id else []
 
     def grasp(self, k):
         return self.id[("GRASP", int(k))]
@@ -478,6 +537,13 @@ class ObsExperimenter:
         self.mem = Memory(cfg, self.ax)
         self.mem_tick = -1
         self._view = None
+        self.K = cfg.chemistry.n_species
+        self.bed_units, self.watch_long, self.glue_units = 12, 24, 3
+        self.kits = []
+        self.ignite_heat = {}
+        self.bed_log = []
+        self.fuels = []                 # species that changed when two units of it were heated alone (fuel test)
+        self.no_glue = set()            # species whose glue load never bonded (ATTACH last_ok stayed 0)
 
     # ---------------------------------------------------------------- observation access (ONLY env.observe)
     def packed_obs(self) -> dict:
@@ -638,6 +704,217 @@ class ObsExperimenter:
             return True
         return self.heat_watch(m0, start, "mixheat", [k, j])
 
+    # ---------------------------------------------------------------- families D-F protocols (construction)
+    def gather(self, k, n) -> int:
+        """Collect up to n units of k from remembered cells holding k (one GRASP takes one unit)."""
+        for _ in range(8):
+            if self.view().carry[k] >= n or not self.budget_ok():
+                break
+            if not self.approach(lambda m: m[k] > 0):
+                break
+            while self.view().carry[k] < n and self.view().matter[self.view().front()][k] > 0 and self.budget_ok():
+                self.act(self.ax.grasp(k))
+                if not self.view().last_ok:
+                    break
+        return int(self.view().carry[k])
+
+    def empty_cell_ahead(self, max_heat: int = 8) -> bool:
+        """Face a remembered free cell holding no matter whose observed heat is at most ``max_heat`` (a cold cell: an
+        earlier experiment's warm cell would confound the next one)."""
+        hot = set()
+        for _ in range(12):
+            if not self.approach(lambda m: m.sum() == 0, exclude=hot):
+                return False
+            v = self.view()
+            if int(v.heat[v.front()]) <= max_heat:
+                return True
+            hot.add(tuple(int(c) for c in self.mem.front()))
+        return False
+
+    def try_fuel(self, k) -> bool:
+        """Ignition test on TWO carried units (a reaction consumes at most max_coeff = 2 units of a species; the
+        fuel-bed protocol's first step; not a claim): release them into an empty cell and heat it until its matter
+        changes or its heat stops rising. A change marks k as a fuel candidate."""
+        if self.gather(k, 2) < 1 or not self.empty_cell_ahead(max_heat=1 << 20):
+            return False
+        v0 = self.view()
+        m0 = v0.matter[v0.front()].copy()
+        while self.view().carry[k] > 0 and self.budget_ok():
+            self.act(self.ax.release(k))
+            if not self.view().last_ok:
+                return False
+            m0[k] += 1
+        hist = [int(self.view().heat[self.view().front()])]
+        for _ in range(self.heat_max):
+            if not self.budget_ok():
+                return False
+            self.act(self.ax.HEAT)
+            v = self.view()
+            hist.append(int(v.heat[v.front()]))
+            if not np.array_equal(v.matter[v.front()], m0):
+                self.fuels.append(int(k))
+                self.ignite_heat[int(k)] = hist[-2]        # the heat it had before the change (observed)
+                return True
+            if len(hist) >= 4 and hist[-1] - hist[-3] < 2:
+                return False
+        return False
+
+    def load_kit(self, k, n_k, others, n_other=2) -> dict:
+        """Carry n_k units of k and up to n_other units of each species in ``others`` (as available)."""
+        self.gather(k, n_k)
+        for j in others:
+            if j != k and self.budget_ok():
+                self.gather(j, n_other)
+        return {int(q): int(self.view().carry[q]) for q in range(self.K) if self.view().carry[q] > 0}
+
+    def release_all(self, first=None, last: bool = False) -> bool:
+        """RELEASE every carried unit into the front cell (species ``first`` first, or last when ``last``)."""
+        rest = [q for q in range(self.K) if q != first]
+        order = (rest + [first]) if (first is not None and last) else (([first] if first is not None else []) + rest)
+        for q in order:
+            while self.view().carry[q] > 0 and self.budget_ok():
+                self.act(self.ax.release(q))
+                if not self.view().last_ok:
+                    return False
+        return True
+
+    def try_bed(self, k) -> bool:
+        """Fuel bed (type-informed, observation-only): carry ``bed_units`` units of fuel candidate k and two units of
+        every other species seen, release them all into one empty cell, heat until the cell lights (the fuel is
+        consumed, or the cell's heat rises by more than one APPLY_HEAT gives) or its heat stops rising, then watch it
+        for ``watch_long`` ticks: a DECREASE of any other species there is the claimed consequence (the fuel's own
+        reaction consumes only k)."""
+        kit = self.load_kit(k, self.bed_units, [q for q in self.order() if q != k])
+        self.kits.append(kit)
+        # a cell clearly colder than the heat at which the fuel test changed (so the bed does not light while it is
+        # still being loaded); the experimenter's own walking warms the cells it crosses
+        cold = max(4, int(self.ignite_heat.get(int(k), 16)) // 2)
+        if kit.get(k, 0) < 1 or not self.empty_cell_ahead(max_heat=cold):
+            return False
+        start = self.run.t
+        if not self.release_all(first=k, last=True):          # the fuel last: the bed is complete before it can light
+            return False
+        v = self.view()
+        m0 = v.matter[v.front()].copy()
+        hist = [int(v.heat[v.front()])]
+        lit = False
+        self.bed_log.append({"kit": kit, "start_heat": hist[0], "peak": hist[0]})
+        for i in range(self.heat_max + self.watch_long):
+            if not self.budget_ok():
+                return False
+            v = self.view()
+            self.bed_log[-1]["peak"] = max(self.bed_log[-1]["peak"], int(v.heat[v.front()]))
+            dec = [q for q in range(self.K) if q != k and int(v.matter[v.front()][q]) < int(m0[q])]
+            if dec:
+                self.claim(start, "bed", [k] + dec, ticks=self.run.t - start, front_heat=int(v.heat[v.front()]))
+                return True
+            if not lit and i < self.heat_max:
+                self.act(self.ax.HEAT)
+                v = self.view()
+                hist.append(int(v.heat[v.front()]))
+                if int(v.matter[v.front()][k]) < int(m0[k]) or hist[-1] - hist[-2] > self.cfg.heat_units:
+                    lit = True
+                elif len(hist) >= 4 and hist[-1] - hist[-3] < 2:
+                    return False
+            else:
+                self.act(self.ax.WAIT)
+        return False
+
+    def _pose_for(self, f, g) -> tuple | None:
+        """An own-frame pose (y, x, d) facing f such that g is the left / ahead / right neighbour of f relative to
+        heading d (ATTACH(rel) target), with the pose cell a remembered free cell other than g."""
+        mem = self.mem
+        for d in range(4):
+            py, px = f[0] - DIRS[d][0], f[1] - DIRS[d][1]
+            if not (0 <= py < mem.n and 0 <= px < mem.n) or not (mem.known[py, px] and mem.free[py, px]):
+                continue
+            if (py, px) == tuple(g) or ((py, px) in mem.agents and (py, px) != mem.pose[:2]):
+                continue
+            for rel, off in enumerate((3, 0, 1)):
+                gd = (d + off) % 4
+                if (f[0] + DIRS[gd][0], f[1] + DIRS[gd][1]) == tuple(g):
+                    return (py, px, d), rel
+        return None
+
+    def try_bond(self, k) -> bool:
+        """Construction (type-informed, observation-only): carry 2 x glue_units of candidate glue k and two units of
+        every other species seen; put glue_units of k plus all the other units into an empty cell f and glue_units
+        of k into an empty neighbour g of f, then ATTACH(f, g) up to 3 times and watch f: a DECREASE of any species
+        other than k there is the claimed consequence. An ATTACH that never succeeds marks k as not gluing at this
+        load (proprioception: previous_action_success)."""
+        if not self.ax.ATTACH or k in self.no_glue:
+            return False
+        kit = self.load_kit(k, 2 * self.glue_units, [q for q in self.order() if q != k])
+        if kit.get(k, 0) < 2:
+            return False
+        mem = self.mem
+        site = None
+        for _ in range(3):
+            if not self.empty_cell_ahead():
+                return False
+            f = mem.front()
+            for dy, dx in DIRS:
+                g = (f[0] + dy, f[1] + dx)
+                if not (0 <= g[0] < mem.n and 0 <= g[1] < mem.n):
+                    continue
+                if mem.known[g] and mem.free[g] and int(mem.matter[g].sum()) == 0 and g not in mem.agents \
+                        and g != mem.pose[:2]:
+                    pr = self._pose_for(f, g)
+                    if pr is not None:
+                        site = (f, g, pr)
+                        break
+            if site is not None:
+                break
+            self.explore_step(self.view())
+        if site is None:
+            return False
+        f, g, (pose, rel) = site
+        start = self.run.t
+        half = max(1, int(self.view().carry[k]) // 2)
+        for target in (g, f):
+            for _ in range(40):
+                if self.mem.front() == target or not self.budget_ok():
+                    break
+                acts = self.mem.plan(self.mem.facing_goals([target]))
+                if not acts:
+                    return False
+                self.act(acts[0])
+            if self.mem.front() != target:
+                return False
+            if target == g:
+                for _ in range(half):
+                    self.act(self.ax.release(k))
+            elif not self.release_all(first=k):
+                return False
+        for _ in range(40):
+            if self.mem.pose == pose or not self.budget_ok():
+                break
+            acts = self.mem.plan({pose})
+            if not acts:
+                return False
+            self.act(acts[0])
+        if self.mem.pose != pose:
+            return False
+        v = self.view()
+        m0 = v.matter[v.front()].copy()
+        bonded = False
+        for i in range(3 + self.watch):
+            if not self.budget_ok():
+                return False
+            v = self.view()
+            dec = [q for q in range(self.K) if q != k and int(v.matter[v.front()][q]) < int(m0[q])]
+            if dec:
+                self.claim(start, "bond", [k] + dec, attaches=i, bonded=bonded)
+                return True
+            if i < 3:
+                self.act(self.ax.ATTACH[rel])
+                bonded = bonded or bool(self.view().last_ok)
+            else:
+                self.act(self.ax.WAIT)
+        if not bonded:
+            self.no_glue.add(int(k))
+        return False
+
     def try_mix(self, k, j) -> bool:
         if not self.approach(lambda m: m[k] > 0):
             return False
@@ -681,6 +958,17 @@ class ObsExperimenter:
                     for i in range(self.max_cells):
                         if (proto, k, i) not in self.tried:
                             return (proto, k, i)
+            elif proto == "bed":                 # fuel test, and a bed as soon as a fuel candidate is known
+                for k in [f for f in order if f in self.fuels]:
+                    if (proto, k) not in self.tried:
+                        return (proto, k)
+                for k in order:
+                    if ("fuel", k) not in self.tried:
+                        return ("fuel", k)
+            elif proto == "bond":
+                for k in order:
+                    if k not in self.no_glue and (proto, k) not in self.tried:
+                        return (proto, k)
             else:
                 for k in order:
                     if (proto, k) not in self.tried:
@@ -705,7 +993,8 @@ class ObsExperimenter:
             self.tried.add(todo)
             t0, e0 = self.run.t, self.view().energy
             fn = {"react": self.try_react, "heat": self.try_heat, "mix": self.try_mix, "mixheat": self.try_mixheat,
-                  "heatcells": self.try_heatcells}[todo[0]]
+                  "heatcells": self.try_heatcells, "fuel": self.try_fuel, "bed": self.try_bed,
+                  "bond": self.try_bond}[todo[0]]
             ok = fn(*todo[1:])
             self.log.append({"experiment": list(todo), "claimed": bool(ok), "ticks": [t0, self.run.t],
                              "energy": [e0, self.view().energy]})

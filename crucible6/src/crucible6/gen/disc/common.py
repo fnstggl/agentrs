@@ -37,6 +37,11 @@ PH_CHAIN = 43         # family C chain construction
 PH_B = 44             # family B extra variables
 PH_ALT = 45           # evaluator-side alternatives (identifiability)
 PH_PLAN = 46          # deposit plan (counts, amounts, distractors)
+PH_D = 48             # family D mechanism / artifact choice
+PH_D_LAYOUT = 49      # family D deposit layout
+PH_E = 50             # family E composite choice
+PH_F = 51             # family F chain choice
+PH_DEF_ALT = 52       # families D-F evaluator-side alternatives (identifiability)
 
 INERT_ACTIVATION = 1 << 20   # a reaction with this activation never fires in a cell (heat cannot reach it)
 
@@ -50,18 +55,31 @@ class GenerationReject(Exception):
 
 
 # ---------------------------------------------------------------- configuration
+PROFILES = ("v1", "v1r3", "v2")
+
+
 def disc_config(profile: str = "v1", **overrides) -> WorldConfig:
     """The world configuration of the discovery families.
 
     profile "v1": a v1 world (the L1 / L4 observation and action layout: view 7, K = 6 species, 4 symbols, 22 action
     ids) on a 12 x 12 map with 2 agents, no sunlight and no renewable sources (the ambient heat is what agents make),
     no generated deposits (the family plants them) and up to 2 reactions. These are generator knobs; the physics is
-    the unchanged v1 transition."""
-    if profile != "v1":
-        raise ValueError(f"unknown profile {profile!r} (built: 'v1')")
+    the unchanged v1 transition.
+
+    profile "v1r3" (families E, F): "v1" with up to 3 reactions (the chemistry budget is a generator knob; the
+    observation and action layout are identical to "v1").
+
+    profile "v2" (family D construction types): "v1" plus the contract v2 layers at their defaults
+    (``M2Config()``: bonds, PUSH, excitation, marks, contact conduction, L15 law conditions): the v2-default
+    observation and action layout (36 action ids; INTERFACE_CONTRACTS_v2, docs/ACTION_SPACES.md 2.2)."""
+    if profile not in PROFILES:
+        raise ValueError(f"unknown profile {profile!r} (built: {PROFILES})")
     base = dict(height=12, width=12, n_agents=2, view=7, n_symbols=4,
-                chemistry=ChemistryBudget(n_reactions=2), rock_fraction=0.12, deposit_fraction=0.0,
-                n_sources=0, sun_fraction=0.0, sun_max=0, horizon=256)
+                chemistry=ChemistryBudget(n_reactions=3 if profile == "v1r3" else 2), rock_fraction=0.12,
+                deposit_fraction=0.0, n_sources=0, sun_fraction=0.0, sun_max=0, horizon=256)
+    if profile == "v2":
+        from ...config import M2Config
+        base["m2"] = M2Config()
     base.update(overrides)
     return WorldConfig(**base)
 
@@ -137,19 +155,36 @@ def reaction_rows(chem: Chem, picks: list, activation: list, catalyst: list, cfg
     return out
 
 
-def assemble_params(cfg: WorldConfig, seed: int, chem: Chem, rx: dict) -> dict:
+def assemble_params(cfg: WorldConfig, seed: int, chem: Chem, rx: dict, v2: dict | None = None) -> dict:
     """World params in schema order: the seed's species, the selected reactions, the standard terrain
-    conductances, no sunlight, no sources (the v1 profile)."""
+    conductances, no sunlight, no sources (the v1 profile). ``v2``: the contract v2 hidden params of a v2-profile world
+    (``v2_params``); ignored for v1 worlds."""
     H, W = cfg.height, cfg.width
     vals = {"seed": np.uint32(int(seed) & 0xFFFFFFFF), "species_comp": chem.comp.astype(np.int32),
             "species_mu": chem.mu.astype(np.int32), "species_mass": chem.mass.astype(np.int32),
             "species_cond": chem.cond.astype(np.int32), "species_mobility": chem.mobility.astype(np.int32),
             **rx, "terrain_cond": np.array(TERRAIN_COND, np.int32), "sun": np.zeros((H, W), np.int32)}
+    if getattr(cfg, "m2", None) is not None:
+        if v2 is None:
+            raise ValueError("a v2-profile world needs its v2 params (common.v2_params)")
+        vals.update(v2)
     for k in ("src_species", "src_y", "src_x", "src_period", "src_phase"):
         vals[k] = np.zeros(0, np.int32)
     R = rx["rx_reactants"].shape[0]
     return {name: np.asarray(vals[name]).astype(dt).reshape(shape)
             for name, dt, shape in schema.param_fields(cfg, R, 0)}
+
+
+def v2_params(cfg: WorldConfig, seed: int, rx: dict, cond: np.ndarray | None = None) -> dict:
+    """Contract v2 hidden params of a v2-profile world: the EXISTING generator draws (``gen.m2gen.generate_m2``:
+    bond affinities, excitability, inhibition, contact conductance, per-reaction excitation drop, scalar laws) for the
+    seed and the selected reactions, with the L15 condition programs replaced by ``cond`` (int32 [R, L], selected by
+    the family from the law-expression language; None keeps the generated ones)."""
+    from ..m2gen import generate_m2
+    out = generate_m2(cfg, int(seed) & 0xFFFFFFFF, rx)
+    if cond is not None:
+        out["rx_cond"] = np.asarray(cond, np.int32).reshape(out["rx_cond"].shape)
+    return out
 
 
 # ---------------------------------------------------------------- layout

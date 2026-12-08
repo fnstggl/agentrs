@@ -51,9 +51,18 @@ def _registry() -> dict:
                       "generator": "crucible6.gen.disc.family_b"}
     except ImportError:
         pass
-    for letter in "DEF":
-        reg[f"{letter}-design"] = {"letter": letter, "status": "design only (docs/LEARNABILITY.md)", "profile": None,
-                                   "mtypes": [], "generator": None}
+    try:
+        from . import family_d
+        for f in family_d.FAMILIES_D:
+            t = f.split("-", 1)[1]
+            reg[f] = {"letter": "D", "status": "built", "profile": family_d.PROFILE[t], "mtypes": [t],
+                      "generator": "crucible6.gen.disc.family_d"}
+    except ImportError:
+        pass
+    for letter in "EF":
+        if not any(v["letter"] == letter for v in reg.values()):
+            reg[f"{letter}-design"] = {"letter": letter, "status": "design only (docs/LEARNABILITY.md)",
+                                       "profile": None, "mtypes": [], "generator": None}
     return reg
 
 
@@ -90,6 +99,9 @@ def generate(family: str, seed: int, split: str = "train", max_tries: int | None
     if letter == "B":
         from . import family_b
         return family_b.generate(cfg, family, seed, split, **kw)
+    if letter == "D":
+        from . import family_d
+        return family_d.generate(cfg, family, seed, split, **kw)
     raise ValueError(family)
 
 
