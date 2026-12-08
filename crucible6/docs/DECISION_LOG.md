@@ -2007,3 +2007,54 @@ Then the raw outputs go to a pre-release with a committed manifest, followed by 
 * Re-run alone three times: 10/10 passed each time. Added to C6-TEST-1 (owner WS-H: make the capped request
   reliably exceed the cap). The edit under test touched only EXPERIMENT_REGISTRY.json, DECISION_LOG.md and
   PROGRESS.json.
+
+## D6-87 L2 v2 stage 0: STOP. Neither configuration produces a single reward event (2026-12-08)
+
+**Result (development data only).** WS-EL ran stage 0 exactly as frozen (EL_L2v2_proposal section 5, gate text
+373ba7a41, go in D6-85):
+* fresh worktree at 771a1a438, clean tree (src d67cb38b2);
+* filtered training pool (59 of 64), development seed 0, 730 updates (5,980,160 agent-steps), sym_silence_bias 20;
+* C1 on 40-47; C2 (plus D6-53's count bonus) on 48-55.
+
+| config | S0-a: positive-intake rate, updates 631-730 (>= 0.03) | S0-b: rising | S0-c: mean length (> 145) | pass |
+|---|---|---|---|---|
+| C1 | 0.000 (0 of 5,576) | no (0 vs 0) | 143.4 | no |
+| C2 | 0.000 (0 of 5,680) | no (0 vs 0) | 142.2 | no |
+
+**Decision: STOP.** No P/I CPU was spent, and the C2 evaluator change (HEADER_KEYS) is not needed.
+* Over all 730 updates not one agent-episode ended with positive credited intake: C1 0 of 40,756, C2 0 of 41,881.
+* Mean credited intake per agent-episode over the last 100 updates: C1 -0.05, C2 -0.18.
+
+**Energy diagnostic** (59 filtered training worlds, one episode each, Q2 accounting):
+* The speech cost is gone: 0 utterance energy at init and at the end, against 1.57 per tick in v1.
+* Survival went from about 80 ticks (v1) to the random level: C1 139.9 and C2 141.9 against random's 144.4. That
+  falls short of S0-c's > 145.
+* C2's novelty bonus (0.042 per step at the end) moved behaviour toward cheap actions and almost no heating (heat
+  moved 0.008 per tick against C1's 0.164), away from the gate.
+* CPU: 7.0 of the 12 CPU-h stage-0 cap.
+
+**Lead verification:**
+* Re-running scripts/l2_stage0.py on both run directories reproduces stage0.json exactly: STOP.
+* Recounting stats/n_agent_ep_pos from both curve.jsonl files gives 0 of 40,756 and 0 of 41,881.
+* Both identities record a clean tree with src d67cb38b2 (= 771a1a438's tree) and 59 selected worlds.
+* The merge (c6/el14 1ea8a8b34) adds only the proposal's section 12 and evidence records; scans 0 / 0.
+
+**Reading.** The classification of D6-84 stands: insufficient learner capability.
+* With the speech drain removed and a declared novelty bonus added, the reward event still never occurs at 6M
+  agent-steps. The gated chain (about 37 specific actions, only terminal reward; reachable in 59 of 59 kept training
+  worlds) is out of reach of undirected exploration by this learner.
+* The count bonus actively steered away from heating.
+* This is the L1 level-3 / L3 pattern again: a sparse multi-step chain with no intermediate signal.
+
+**Rulings:**
+1. L2 stays IN_PROGRESS with no criteria registered. v2 is closed; no further v2 pilot.
+2. Any further attempt needs a new proposal (v3) that changes what the learner can experience. It must not add
+   reward from hidden state or evaluator scores. Candidates:
+   * a kit-and-energy curriculum world variant (agents start with the kit near a lab, which shortens the chain to
+     about 10 actions; generator work for WS-CD);
+   * a staged task;
+   * a stronger, declared exploration method.
+   v3 is deferred until the L4-T evidence run is scored and reviewed.
+3. Raw runs (2.3 GB) stay in /workspace/crucible6-runs/l2v2-stage0 with MANIFEST.sha256 committed. The result rests
+   on the committed curves and stage0.json. The checkpoints are not archived: they carry no claim, and the R2
+   runner regenerates them byte-identically from the recorded code and seed.
