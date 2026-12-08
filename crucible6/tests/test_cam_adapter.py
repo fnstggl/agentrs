@@ -377,27 +377,157 @@ def test_flop_counter_sees_the_inference_fast_path_and_the_training_path_alike()
     assert out["eval"] == out["train"] and out["eval"] >= 3 * 2 * layer
 
 
-def test_frozen_evaluation_from_checkpoint_bytes_acts_without_learning(pool):
-    """Contract v5 5.4: a fresh learner loaded from checkpoint bytes acts through FrozenView; observe / update /
-    load_checkpoint raise; acting keeps CAM's recurrent state and episodic memory moving (with previous reward 0,
-    CAM_ADAPTER 3.7) but never changes a weight."""
-    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=8)
+def _eval_rollout(L, env, obs, steps):
+    """A frozen-evaluation rollout on the object path: act / observe every step, episode resets from `done`."""
+    clock = EpisodeClock(env.n_worlds, env.horizon)
+    ended, checked = None, 0
+    for _ in range(steps):
+        a = L.act(obs)
+        if ended is not None:                                   # the actors whose episode ended start empty
+            checked += 1
+            assert (L.pending["pre"]["ptr"][ended] == 0).all() and (L.pending["pre"]["mg"][ended] <= -1e3).all()
+        nxt, r, done, info = env.step(np.asarray(a.physical_action_id))
+        tr, _ = split_step(obs, a, nxt, r, done, info, clock.step(info["world_done"]))
+        L.observe(tr)
+        d = np.asarray(done, bool).reshape(-1)
+        L.reset_episode_state(d)
+        ended = torch.as_tensor(np.flatnonzero(d)) if d.any() else None
+        assert not L.update(UpdateBudget()).performed
+        obs = nxt
+    return obs, checked
+
+
+def test_frozen_evaluation_leaves_knowledge_state_unchanged(pool):
+    """Lead ruling + contract v5 5.4: in evaluation mode CAM acts and observes (its previous reward is the declared
+    reward, exactly as in training), its episodic memory is reset at every episode start, and knowledge_state()
+    (weights, optimiser, experience buffers, learner statistics) is unchanged by the rollout; no experience is
+    collected and update() refuses."""
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=4)
     L = tiny(seed=7)
-    obs, _ = run(L, env, 5)
+    obs, _ = run(L, env, 6)                                     # one update done, partial chunks open
     E = tiny(seed=0)
     E.load_checkpoint(L.save_checkpoint())
-    w = params_of(E)
-    buf = (len(E.ready), [len(c.steps) for c in E.open])
-    F = FrozenView(E)
-    clock = EpisodeClock(env.n_worlds, env.horizon)
-    for _ in range(6):
-        a = F.act(obs)
-        obs, r, done, info = env.step(np.asarray(a.physical_action_id))
-        F.reset_episode_state(np.asarray(done, bool).reshape(-1))
-        with pytest.raises(EvaluationViolation):
-            F.observe(None)
-        with pytest.raises(EvaluationViolation):
-            F.update(UpdateBudget())
-    assert all(torch.equal(v, w[k]) for k, v in params_of(E).items())
-    assert E.describe_architecture()["other_counters"]["acts_without_observe"] == 5
-    assert (len(E.ready), [len(c.steps) for c in E.open]) == buf  # no experience collected in evaluation
+    E.set_evaluation_mode(True)
+    assert E.evaluation_mode
+    k0 = E.knowledge_state()
+    n_obs, n_ev = E.counters["observed_transitions"], E.counters["evaluation_transitions"]
+    _, checked = _eval_rollout(E, env, obs, 9)
+    assert checked >= 1
+    assert E.knowledge_state() == k0
+    assert E.counters["observed_transitions"] == n_obs and E.counters["evaluation_transitions"] > n_ev
+    E.act(obs)
+    with pytest.raises(RuntimeError, match="before the previous decision"):
+        E.act(obs)
+
+
+def test_evaluation_mode_observe_never_touches_weights_or_buffers_and_training_resumes_identically(pool):
+    """An evaluation interlude on the training learner itself changes nothing that training sees: afterwards the learner
+    is byte-identical (checkpoint) to a twin that never evaluated, and both act identically."""
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=4)
+    A, B = tiny(seed=3), tiny(seed=3)
+    obs_a, _ = run(A, env, 6)
+    env2 = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=4)
+    obs_b, _ = run(B, env2, 6)
+    np.testing.assert_array_equal(obs_a["grid"], obs_b["grid"])
+    w = params_of(A)
+    buf = (len(A.ready), [len(c.steps) for c in A.open], [[id(x) for x in c.steps] for c in A.open])
+    A.set_evaluation_mode(True)
+    shp = schema.obs_shapes(CFG)
+    big = {"grid": np.random.default_rng(1).random((5, 4) + shp["grid"], dtype=np.float32),
+           "vec": np.zeros((5, 4) + shp["vec"], np.float32)}       # a different actor count in evaluation
+    for t in range(3):
+        a = A.act(big)
+        A.observe(Transition(big, a, big, np.ones((5, 4), np.float32), np.zeros((5, 4), bool), np.zeros((5, 4), bool),
+                             np.ones((5, 4), bool)))
+        assert all(torch.equal(v, w[k]) for k, v in params_of(A).items())
+        assert (len(A.ready), [len(c.steps) for c in A.open], [[id(x) for x in c.steps] for c in A.open]) == buf
+    A.set_evaluation_mode(False)
+    c = dict(A.counters)
+    A.counters.update(B.counters)                               # accounting differs by design (evaluation counted)
+    assert A.save_checkpoint() == B.save_checkpoint()
+    A.counters.update(c)
+    np.testing.assert_array_equal(A.act(obs_a).physical_action_id, B.act(obs_b).physical_action_id)
+
+
+def test_trial_and_episode_resets():
+    """reset_trial_state clears belief and memory and cuts the trial objective at the last recorded step;
+    reset_episode_state starts an episode inside a trial (harness-driven trials) or a trial (one-episode trials)."""
+    shp = schema.obs_shapes(CFG)
+    obs = {"grid": np.random.default_rng(4).random((3,) + shp["grid"], dtype=np.float32),
+           "vec": np.zeros((3,) + shp["vec"], np.float32)}
+    z = np.zeros(3, bool)
+    for K in (None, 1):
+        L = tiny(trial_episodes=K)
+        for _ in range(2):
+            a = L.act(obs)
+            L.observe(Transition(obs, a, obs, np.zeros(3, np.float32), z, z, np.ones(3, bool)))
+        L.reset_episode_state(np.array([True, False, False]))
+        assert bool(L.pending_newep[0]) and bool(L.pending_reset[0]) == (K == 1)
+        assert L.open[0].steps[-1]["trial_end"] == (K == 1)
+        L.reset_trial_state(np.array([False, True, False]))
+        assert bool(L.pending_reset[1]) and L.open[1].steps[-1]["trial_end"]
+        assert not L.pending_reset[2] and not L.open[2].steps[-1]["trial_end"]
+        a = L.act(obs)
+        for i in (1,) + ((0,) if K == 1 else ()):
+            assert int(L.pending["pre"]["ptr"][i]) == 0 and bool((L.pending["pre"]["mg"][i] <= -1e3).all())
+        assert int(L.pending["pre"]["ptr"][2]) == 2
+
+
+def test_flop_accounting_modes_do_not_change_numerics_and_calibration_is_exact_for_discrete_actions(pool):
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=8)
+    out = {}
+    for mode in ("exact", "calibrated", "off"):
+        L = tiny(seed=11, flops=mode, flops_recalibrate={"act": 5, "update": 2})
+        run(L, env, 13)                                         # 3 updates, 13 acts
+        out[mode] = (L.save_checkpoint(), L.counters["training_flops"], L.counters["inference_flops"],
+                     params_of(L), L._fcal)
+    ex, ca, off = out["exact"], out["calibrated"], out["off"]
+    for k, v in ex[3].items():                                  # accounting never changes the numerics
+        assert torch.equal(v, ca[3][k]) and torch.equal(v, off[3][k])
+    assert ca[1] == pytest.approx(ex[1], rel=1e-9) and ca[2] == pytest.approx(ex[2], rel=1e-9)
+    assert ca[4]["update_exact"] < ca[4]["update_calls"] and ca[4]["act_exact"] < ca[4]["act_calls"]
+    assert off[1] is None and off[2] is None
+
+
+def test_goal_embedding_cache_is_bit_identical_to_recomputation():
+    L = tiny(seed=12)
+    for n in (3, 7):
+        ge = L._goal_embedding(n)
+        with torch.no_grad():
+            fresh = L.model.encode_goal(L.sl.featurize.collate([L.gfeat] * n, "cpu"))
+        assert torch.equal(ge, fresh) and L._goal_embedding(n) is ge
+    L._wver += 1
+    assert L._goal_embedding(7) is not ge
+
+
+def test_knowledge_state_excludes_episode_state_but_tracks_learning(pool):
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=8)
+    L = tiny(seed=13)
+    k0 = L.knowledge_state()
+    L.reset_episode_state()
+    assert L.knowledge_state() == k0                            # episode state is not knowledge
+    run(L, env, 1)
+    assert L.knowledge_state() != k0                            # experience buffers are
+
+
+def test_cam_runs_in_the_v5_object_harness_with_frozen_evaluation(pool, tmp_path):
+    """End to end through WS-LI's harness: ObjectRunner trains CAM (act / observe / episode and trial resets / update
+    every step, run record, log-spaced checkpoints) and FrozenEvaluator evaluates each checkpoint on the object path
+    with a fresh CAM loaded from the bytes; its knowledge_state check passes and the training learner is untouched."""
+    from crucible6.benchmarks.runner import FrozenEvaluator, ObjectRunner, RunConfig
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10)
+    fe_eval = VecEnv(CFG, "jax", n_worlds=3, mode="viability", pool=pool, horizon=10, order="sequential").functional()
+    L = tiny(seed=5)
+    p0 = params_of(L)
+    ev = FrozenEvaluator(fe_eval, lambda: tiny(seed=0), n_steps=12, path="object")
+    r = ObjectRunner(L, env, RunConfig(run_id="cam", out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
+                                       keep_checkpoints=False), evaluator=ev).run()
+    run_ = r["experience"]["run"]
+    assert run_["learner_updates"] >= 1 and run_["gradient_updates"] == L.counters["gradient_updates"] > 0
+    assert not all(torch.equal(v, p0[k]) for k, v in params_of(L).items())
+    assert r["evaluations"] and all(e["knowledge_state_unchanged"] and e["evaluation_path"] == "object"
+                                    for e in r["evaluations"])
+    assert all(e["evaluation_transitions"] > 0 for e in r["evaluations"])
+    blob = L.save_checkpoint()
+    ev(blob)                                                    # evaluating again leaves the training learner as is
+    assert L.save_checkpoint() == blob

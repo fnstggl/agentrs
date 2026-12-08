@@ -84,11 +84,12 @@ class ObsCodec:
                 "excluded_vec_fields_fed_as_previous_action_embedding": list(self.excluded_vec),
                 "goal": "empty Obs", "family_token": FAMILY}
 
-    def images(self, grid: np.ndarray) -> np.ndarray:
+    def images(self, grid: np.ndarray, count_clipped: bool = True) -> np.ndarray:
         """[N, V, V, C] float -> [N, G, G, CELL_F] uint8."""
         g = np.asarray(grid, np.float32)
         n = g.shape[0]
-        self.clipped += int(np.count_nonzero((g < 0.0) | (g > 1.0)))
+        if count_clipped:
+            self.clipped += int(np.count_nonzero((g < 0.0) | (g > 1.0)))
         q = np.rint(np.clip(g, 0.0, 1.0) * 255.0).astype(np.uint8)
         pad_c = self.pages * self.cell_f - self.C
         if pad_c:
@@ -99,10 +100,10 @@ class ObsCodec:
             q = np.concatenate([q, np.zeros((n, pad_i, self.cell_f), np.uint8)], 1)
         return q.reshape(n, self.G, self.G, self.cell_f)
 
-    def observations(self, grid: np.ndarray, vec: np.ndarray) -> list:
+    def observations(self, grid: np.ndarray, vec: np.ndarray, count_clipped: bool = True) -> list:
         """Packed [N, ...] arrays -> N `agentrs.sl.world.Obs` (numbers, image, overflow entities)."""
         Obs = self.sl.world.Obs
-        imgs = self.images(grid)
+        imgs = self.images(grid, count_clipped)
         v = np.asarray(vec, np.float32)
         nums = v[:, self.num_idx]
         out = []
@@ -112,10 +113,10 @@ class ObsCodec:
             out.append(Obs(numbers=numbers, image=imgs[i], entities=ents))
         return out
 
-    def features(self, grid: np.ndarray, vec: np.ndarray) -> list:
+    def features(self, grid: np.ndarray, vec: np.ndarray, count_clipped: bool = True) -> list:
         """sl's own featurize() of every actor's Obs (hashed ids and values; parameter-free)."""
         fz = self.sl.featurize.featurize
-        return [fz(FAMILY, o) for o in self.observations(grid, vec)]
+        return [fz(FAMILY, o) for o in self.observations(grid, vec, count_clipped)]
 
     def goal_features(self) -> dict:
         return self.sl.featurize.featurize(FAMILY, self.sl.world.Obs())

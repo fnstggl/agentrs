@@ -1,0 +1,201 @@
+"""The Observatory's input, assembled read-only: telemetry runs, WS-DX discovery registries, historical evidence and
+the replay index. Nothing here writes, locks or deletes anything it reads.
+
+Discovery registries (WS-DX, Part III section 10 records) are JSON-lines stores, the candidate store separate from the
+verified store. They are located by explicit paths or by file name under the registry roots:
+``*candidate*.jsonl`` and ``*verified*.jsonl``. A verified record counts as a verified discovery only when its
+verification_status is "verified" and its level is D1-D5 (D0 is never verified knowledge).
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..telemetry.loader import RunRecords, load_tree
+from .historical import C6_DIR, load_historical
+
+CANDIDATE_GLOB = "*candidate*.jsonl"
+VERIFIED_GLOB = "*verified*.jsonl"
+VERIFIED_LEVELS = ("D1", "D2", "D3", "D4", "D5")
+# A store under a directory whose name marks verifier calibration or smoke runs never counts toward discoveries
+# (WS-DX writes production registries elsewhere; calibration verifies KNOWN cases by design).
+CALIBRATION_DIR = re.compile(r"^(vcal|calib|calibration|smoke|fixture)", re.I)
+
+
+def calibration_store(path, root=None) -> bool:
+    """True when a directory between the registry root and the store file is named like a calibration or smoke
+    run (only the part below `root` is examined; explicit paths without a root are never flagged)."""
+    if root is None:
+        return False
+    try:
+        parts = Path(path).relative_to(Path(root)).parts[:-1]
+    except ValueError:
+        return False
+    return any(CALIBRATION_DIR.match(p) or "smoke" in p.lower() for p in parts)
+
+
+def record_type(rec: dict) -> str | None:
+    ext = rec.get("extension")
+    return ext.get("record_type") if isinstance(ext, dict) else None
+
+
+def excluded(rec: dict) -> str | None:
+    """Why a registry record never counts as a discovery or candidate, or None."""
+    ext = rec.get("extension") if isinstance(rec.get("extension"), dict) else {}
+    if rec.get("_calibration_store"):
+        return "calibration / smoke registry"
+    if ext.get("calibration_reference"):
+        return "calibration reference (privileged or scripted controller)"
+    return None
+
+
+@dataclass
+class RegistryStore:
+    kind: str                                    # candidate | verified
+    paths: list = field(default_factory=list)
+    records: list = field(default_factory=list)
+    invalid: list = field(default_factory=list)  # [(path, line, error)]
+
+    @property
+    def present(self) -> bool:
+        return bool(self.paths)
+
+
+@dataclass
+class ObservatoryData:
+    runs: list                                    # RunRecords (live telemetry)
+    historical: list                              # historical entries (historical.load_historical)
+    candidates: RegistryStore
+    verified: RegistryStore
+    replays: list                                 # replay index entries (dicts)
+    telemetry_roots: list
+    generated_at: str
+    source_commit: str | None
+
+    @property
+    def verified_discoveries(self) -> list:
+        """Verified-store records that count: status verified, level D1-D5, record type verified (or untyped), not
+        from a calibration store and not a calibration reference."""
+        return [r for r in self.verified.records
+                if r.get("verification_status") == "verified" and r.get("discovery_level") in VERIFIED_LEVELS
+                and record_type(r) in (None, "verified") and excluded(r) is None]
+
+    @property
+    def open_candidates(self) -> list:
+        """Candidate-store records that are candidates (not verification outcomes) and count."""
+        return [r for r in self.candidates.records if record_type(r) in (None, "candidate") and excluded(r) is None]
+
+    @property
+    def excluded_records(self) -> list:
+        return [r for r in self.candidates.records + self.verified.records if excluded(r) is not None]
+
+    def runs_for(self, experiment_id: str) -> list:
+        return [r for r in self.runs if r.experiment_id == experiment_id]
+
+    @property
+    def experiments(self) -> list:
+        seen = []
+        for r in self.runs:
+            if r.experiment_id and r.experiment_id not in seen:
+                seen.append(r.experiment_id)
+        return seen
+
+
+def _find(roots, pattern: str, max_depth: int = 6, with_root: bool = False) -> list:
+    out = []
+    for root in roots or []:
+        root = Path(root)
+        if root.is_file():
+            if fnmatch.fnmatch(root.name, pattern):
+                out.append((root, None) if with_root else root)
+            continue
+        if not root.is_dir():
+            continue
+        base = len(root.parts)
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            if len(Path(dirpath).parts) - base >= max_depth:
+                dirnames[:] = []
+            dirnames.sort()
+            out += [((Path(dirpath) / f, root) if with_root else Path(dirpath) / f) for f in sorted(filenames)
+                    if fnmatch.fnmatch(f, pattern)]
+    return sorted(set(out), key=lambda x: str(x[0] if with_root else x))
+
+
+def load_registry(kind: str, paths) -> RegistryStore:
+    """paths: [path] or [(path, registry_root or None)]."""
+    pairs = [(Path(x[0]), x[1]) if isinstance(x, tuple) else (Path(x), None) for x in paths]
+    st = RegistryStore(kind, [str(p) for p, _ in pairs])
+    for p, root in pairs:
+        with open(p, "rb") as f:
+            data = f.read()
+        for i, raw in enumerate(data.split(b"\n"), start=1):
+            if not raw.strip():
+                continue
+            try:
+                rec = json.loads(raw.decode("utf-8"))
+                if not isinstance(rec, dict) or "discovery_id" not in rec:
+                    raise ValueError("not a discovery record (no discovery_id)")
+            except (ValueError, UnicodeDecodeError) as e:
+                st.invalid.append((str(p), i, str(e)))
+                continue
+            rec = dict(rec)
+            rec["_store"] = kind
+            rec["_path"] = str(p)
+            rec["_calibration_store"] = calibration_store(p, root)
+            st.records.append(rec)
+    return st
+
+
+def git_head(cwd=C6_DIR) -> str | None:
+    """HEAD of the generating checkout; '+dirty' when src/ or scripts/ have uncommitted changes."""
+    try:
+        r = subprocess.run(["git", "-C", str(cwd), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20)
+        st = subprocess.run(["git", "-C", str(cwd), "status", "--porcelain", "--", "src", "scripts"],
+                            capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    return r.stdout.strip() + ("+dirty" if st.returncode == 0 and st.stdout.strip() else "")
+
+
+def load_replay_index(replay_dirs) -> list:
+    out = []
+    for d in replay_dirs or []:
+        p = Path(d) / "index.json"
+        if p.is_file():
+            try:
+                out += json.loads(p.read_text()).get("replays", [])
+            except ValueError:
+                continue
+    return out
+
+
+def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_paths=(), include_historical=True,
+            replay_dirs=(), generated_at: str = "", source_commit: str | None = None, c6_dir=C6_DIR,
+            runs: list | None = None) -> ObservatoryData:
+    if runs is None:
+        runs = load_tree(telemetry_roots) if telemetry_roots else []
+    def pairs(explicit, pattern):
+        seen, out = set(), []
+        for x in [(Path(p), None) for p in explicit] + _find(registry_roots, pattern, with_root=True):
+            if str(x[0]) not in seen:
+                seen.add(str(x[0]))
+                out.append(x)
+        return sorted(out, key=lambda x: str(x[0]))
+    cand = pairs(candidate_paths, CANDIDATE_GLOB)
+    ver = pairs(verified_paths, VERIFIED_GLOB)
+    return ObservatoryData(
+        runs=[r for r in runs if isinstance(r, RunRecords)],
+        historical=load_historical(c6_dir) if include_historical else [],
+        candidates=load_registry("candidate", cand),
+        verified=load_registry("verified", ver),
+        replays=load_replay_index(replay_dirs),
+        telemetry_roots=[str(r) for r in telemetry_roots],
+        generated_at=generated_at,
+        source_commit=source_commit if source_commit is not None else git_head(c6_dir))

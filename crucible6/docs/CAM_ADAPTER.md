@@ -144,14 +144,19 @@ In v1 / v2 worlds and v3 emit mode, `EMIT(s)` is a physical id and `communicatio
 parallel-channel worlds the symbols are extra grammar slots (3.2). Their label embeddings are part of the action
 embedding that enters the belief and the world model, as for any multi-slot sl action.
 
-### 3.4 Trials of one episode
+### 3.4 Trials of one episode (lead ruling: Phase 2 uses one-episode trials)
 
 * sl's base learner ran trials of 3 episodes of the same world, with memory kept across them (mode full).
 * A Crucible learner cannot know whether its next episode is the same world, so `trial_episodes = 1`: belief and
   memory are cleared at every episode start, as sl clears them at a trial start.
-* A harness that runs same-world trials can set `trial_episodes` and call `reset_episode_state` only at trial
-  boundaries.
+* **Harness-driven trials.** For WS-LI's k-episode same-world trials (Phase 4/5), set `trial_episodes: null`. Then:
+  * `reset_episode_state(mask)` starts an episode inside the trial (sl's `newep`: previous action and reward
+    cleared, belief and memory carried);
+  * `reset_trial_state(mask)` starts a trial (sl's trial start: belief, memory and skill cleared). It also marks the
+    last recorded step as the trial's end, which is sl's `trial_end` and cuts the bootstrap of the trial objective.
+* With `trial_episodes = 1`, `reset_episode_state` is `reset_trial_state`.
 * With trials of one episode, CAM-no-cross-episode-memory and CAM-trial-objective are identical to the baseline.
+  They are declared so and are not run in Phase 2 (lead ruling).
 
 ### 3.5 Segments of active transitions
 
@@ -182,9 +187,16 @@ shaping 0, violation 0, time cost 0, γ 0.99. The reward is the harness's declar
 * **RNG.** The model is built and sampled under an adapter-owned torch / numpy RNG stream (`util.OwnRNG`); sl itself
   seeded the global generators after building the model. This gives reproducibility and byte-identical checkpoints
   without touching other code's RNG.
-* **`act()` with no `observe()` in between**, which can happen under frozen evaluation. The step is committed with
-  reward 0 and is not recorded as experience (`acts_without_observe` counter). Under such an evaluation sl's
-  previous-reward input is 0. This is worth agreeing with WS-LI.
+* **Frozen evaluation (lead ruling).** `set_evaluation_mode(True)`; FrozenEvaluator runs act / observe every step.
+  * `observe()` updates only CAM's episode state: belief, per-trial episodic memory, skill, and the previous action
+    and reward. The reward is the declared reward, the same input CAM gets in training.
+  * Nothing becomes experience, `update()` refuses, and the learner's running statistics do not move.
+  * `knowledge_state()` (weights, optimiser, experience buffers, discount reference) is unchanged by the rollout
+    (tested).
+  * Memory is reset at every evaluation episode start, so nothing persists across evaluation episodes.
+  * Turning evaluation mode off restores the training actors' episode state, RNG and accounting calibration, so an
+    interlude on the training learner leaves it byte-identical to a twin that never evaluated (tested).
+  * `act()` twice without `observe()` raises.
 * **Threads.** `torch.set_num_threads(8)` in `initialize`, a process-global setting.
 * **CPU only.** `initialize` raises if CUDA is visible.
 
@@ -197,7 +209,12 @@ shaping 0, violation 0, time cost 0, γ 0.99. The reward is the harness's declar
 | `observe(transition)` | reads only `declared_reward`, `terminated`, `truncated` (both end the episode, as sl ends one on timeout), `active` and `observation_t_plus_1` (bootstrap input) |
 | `update(budget)` | sl's PPO on the complete chunks; honours `budget.gradient_steps` (skips rather than exceed it) |
 | `save_checkpoint` / `load_checkpoint` | section 6 |
-| `reset_episode_state(mask)` | marks those actors for a new trial at their next decision (sl's reset: belief, memory, skill, previous action and reward); keeps weights, optimiser and collected chunks |
+| `reset_episode_state(mask)` | a new episode at the next decision (sl `newep`); with `trial_episodes = 1` a new trial (section 3.4) |
+| `reset_trial_state(mask)` | a new trial: belief, memory, skill, previous action and reward cleared as sl clears them; the last recorded step ends the trial; weights, optimiser and chunks kept |
+| `set_evaluation_mode(on)` / `evaluation_mode` | section 3.7 |
+| `knowledge_state()` | bytes of weights, optimiser state, open and complete chunks, discount reference; no episode state, RNG or counters |
+| `buffered_steps()` | steps in complete chunks not yet learned (0 after every update). Partial chunks are saved exactly, so the harness may checkpoint with them |
+| `config`, `meta` | the configuration; `{"experience": <harness ledger meta, saved in checkpoints>, "counters": ...}` |
 | `describe_architecture()` | WS-LI's `ARCHITECTURE_KEYS`, plus source, variant and hypothesis, absent mechanisms, modifications, codecs and hyperparameters |
 | `capabilities()` | `{"predict_action_effect"}` |
 
@@ -236,12 +253,15 @@ section 9).
 * the adapter-owned torch / numpy RNG states;
 * every actor's belief, memory, skill, pending flags and episode counters;
 * the discount reference;
-* the counters;
+* the counters, the FLOP calibration and the harness's experience meta;
 * every open and complete chunk with its states;
-* a pending acted-but-unobserved step.
+* a pending acted-but-unobserved step;
+* whether the goal embedding was cached; it is restored without FLOPs, so accounting resumes identically;
+* any saved training episode state while in evaluation mode.
 
 Save → load → save is byte-identical, including from a learner with a different seed. Both learners then act
-identically (tested). Loading refuses a checkpoint whose variant, configuration, layout or vendored code differs.
+identically (tested). Loading refuses a checkpoint whose variant, configuration, layout or vendored code differs. The accounting-only
+keys `flops` and `flops_recalibrate` are excluded from that check.
 
 ## 7. Accounting
 
@@ -253,11 +273,21 @@ identically (tested). Loading refuses a checkpoint whose variant, configuration,
 | `replayed_transitions` | presentations beyond first use (contract v5 section 6). Rows x T are counted around every call of sl's `_replay` without changing it, minus the update's consumed transitions; for PPO that is the second epoch, unless target KL stops it |
 | `imagined_transitions` | 0 |
 | `planning_flops` | 0 |
-| `training_flops`, `inference_flops` | exact counts of matmul, attention and encoder-layer FLOPs (forward and backward), from a torch dispatch-mode counter. It covers torch's registry plus the CPU SDPA and `nn.TransformerEncoderLayer` fast-path kernels; the two code paths count identically (tested). Elementwise ops are not counted |
+| `training_flops`, `inference_flops` | matmul, attention and encoder-layer FLOPs (forward and backward) from a torch dispatch-mode counter. It covers torch's registry plus the CPU SDPA and `nn.TransformerEncoderLayer` fast-path kernels; the two code paths count identically (tested). Elementwise ops are not counted. Modes below |
+
+FLOP modes (`flops`, instrumentation only; numerics are identical in every mode, tested):
+
+* `exact`: every call is counted. Costs about 20-30 % of update time.
+* `calibrated` (default): the first act / update and every 64th act / 16th update are counted exactly. In between,
+  the measured cost per decision, or per replayed row-step, is scaled by the work done. The goal embedding and the
+  bootstrap forward are always counted exactly.
+  * FLOPs are exactly linear in those units for discrete action spaces, so the totals equal `exact`'s (tested).
+  * For slot grammars the slot count per row varies slightly, so the totals are approximate there.
+* `off`: the counters are null.
 
 Also reported:
 
-* `observed_transitions`, `decisions`, `inactive_rollbacks` and `acts_without_observe`;
+* `observed_transitions`, `evaluation_transitions`, `decisions` and `inactive_rollbacks`;
 * external memory in bytes: per-actor belief + episodic memory of about 200 KB, and the experience buffer.
 
 ## 8. Isolation
@@ -273,16 +303,69 @@ Also reported:
 * No live-CAM code, harness, network, browser, account, authorisation or credential is imported or referenced. The
   vendored files are pure torch. The adapter never builds a pretrained backbone.
 
-## 9. Compute and resources (development measurement, CAM_AUDIT section 6)
+## 9. Compute and throughput (development measurements, lane 32-35/88-91, 8 threads)
 
-Default v1 world, 64 actors, CPU lane 32-35/88-91, 8 threads:
+### 9.1 Throughput: numerics-preserving speedups (c6/cam-2)
+
+**Profile of the c6/cam-1 code** (64 actors, default v1 world):
+
+* The PPO update is about 85 % of wall time. Of one 2,048-transition update (22.6 s without FLOP counting):
+  * backward 15.7 s, forward 6.2 s;
+  * `aten::mm` / `addmm` 26 %, `copy_` 14 %, `fill_` 10 %. The copies and fills come mostly from fresh large
+    allocations: memory-ring clones, dense hash-table gradients.
+  * Python overhead under 3 %.
+* The exact FLOP counter (a Python dispatch mode on every op) added 21 % to the update.
+* Acting is dominated by the transformer fast path (1.5 of 2.6 s).
+
+**Changes.** None touches CAM's math, hyperparameters or the vendored files.
+
+1. **Allocator.** Run the process with `LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4`.
+   * This is the system's tcmalloc (Ubuntu `libtcmalloc-minimal4`, already installed; nothing was installed).
+   * The update falls from 22.6 s to 12.4 s, with a bit-identical result.
+   * It must be set when the process starts. `describe_architecture()["allocator"]` reports what the process uses.
+2. **FLOP accounting `calibrated`** (section 7). It replaces counting every op; the reported totals are equal for
+   discrete action spaces.
+3. **Goal-embedding cache.** The goal input is constant, so its embedding is recomputed only when the weights or the
+   actor count change. The cached tensor is bit-identical to a recomputation (tested).
+4. **Next-observation features** are built only for the actors whose chunk closes on that step.
+
+Tried and rejected:
+
+* **4 or 6 threads.** Slower (24.9 s / 26.5 s vs 22.6 s), and not bit-identical.
+* **Exact sparse gradients for the two hash tables.** They cost 2.4 s per update, but gradient-norm clipping would
+  then reduce in a different order, so the result would not be bit-identical.
+* **torch.compile and bf16.** Not bit-identical.
+* **glibc malloc tunables.** −5 to −13 %, superseded by tcmalloc.
+
+**Acceptance.** A fixed-seed run (default v1 world, seed 0, 65 steps, 2 updates) produced:
+
+* bit-identical actions at every step;
+* bit-identical parameters after each update;
+* sl's replay mismatch unchanged at 4.0e-8 / 4.2e-8 (64 actors) and 4.5e-8 / 4.9e-8 (256 actors).
+
+This held for the old code, the new code and the new code with tcmalloc. The sha256 values are in
+`/workspace/crucible6-runs/cam/ab_*.json`.
+
+**Throughput.** Transitions/s include the environment step; the first update is a FLOP-calibration update.
+
+| actors | before (c6/cam-1, glibc, exact FLOPs) | after (c6/cam-2, tcmalloc, calibrated FLOPs) | speedup |
+|---:|---:|---:|---:|
+| 64 | 58.3 / s (act 1.71 ms/decision, update 14.7 ms/learned transition) | 112.4 / s (act 1.17 ms, update 7.0 ms; steady state 6.05 ms) | 1.93x |
+| 256 | 57.8 / s (act 1.80 ms, update 15.4 ms) | 121.3 / s (act 1.00 ms, update 7.1 ms; steady state 6.2 ms) | 2.10x |
+
+* **Steady state.** After the calibration update, about 125-135 transitions/s per lane.
+* **What that buys.** 1e7 transitions per seed take about 21-23 h on one lane instead of about 47 h. 1e8 remains out
+  of reach per lane.
+* **What limits it.** CAM's own update is the remaining limit: about 1.17 GFLOP per learned transition (2 epochs of
+  recurrent replay through a 2-layer transformer over about 110 tokens), at about 190 GFLOP/s on 4 cores.
+
+### 9.2 Resources
 
 | quantity | value |
 |---|---|
-| inference | 0.19 GFLOP and 1.6 ms per decision |
-| update | 1.17 GFLOP and 14 ms per learned transition |
-| throughput | about 60 environment steps / s per lane |
-| peak RSS | 4.1 GB |
+| inference | 0.19 GFLOP per decision |
+| update | 1.17 GFLOP per learned transition |
+| peak RSS | 4.1 GB with glibc, 4.4-4.7 GB with tcmalloc |
 
 ## 10. Tests
 
@@ -295,7 +378,7 @@ All tests run on CPU.
 * modules load from the vendor directory;
 * tampered or foreign code is refused.
 
-`tests/test_cam_adapter.py` (18):
+`tests/test_cam_adapter.py` (24):
 
 * `describe_architecture` reports priors, parameter count (25,521,102 at the baseline configuration), memory, compute
   and capabilities;
@@ -306,28 +389,37 @@ All tests run on CPU.
 * the adapter imports no world or evaluator internals;
 * action validity for v1-discrete (22 ids), v2-sequential (36), v3-parallel-symbols (43 + 2 symbols) and v4 (56 + 2):
   every id round-trips and acted ids and symbols pass `action_space(cfg).validate`;
-* frozen evaluation from checkpoint bytes through `FrozenView`: it acts and resets; observe and update raise; no
-  weight changes and no experience is collected;
 * the observation codec is lossless up to 8-bit quantisation;
 * parameters change under update with exact replay, and a frozen control does not change them;
 * the gradient-step budget is respected;
 * an inactive actor is rolled back and is not experience;
 * checkpoints are byte-identical and resume exactly;
 * `predict_action_effect` has no side effects;
-* the FLOP counter sees both code paths.
+* the FLOP counter sees both code paths;
+* `knowledge_state` is unchanged by a frozen evaluation rollout. Memory is reset at every evaluation episode start.
+  Act twice without observe is refused;
+* evaluation-mode observe never touches weights or buffers. Training afterwards is byte-identical to a twin that
+  never evaluated;
+* trial and episode resets: harness-driven and one-episode trials, and trial-end marking;
+* FLOP modes exact / calibrated / off give identical parameters, and calibrated totals equal exact totals;
+* the goal-embedding cache is bit-identical to recomputation;
+* `knowledge_state` excludes episode state;
+* end to end through WS-LI's harness (c6/li-1 160cc1940). `ObjectRunner` trains CAM with log-spaced checkpoints, and
+  `FrozenEvaluator` (object path) evaluates each checkpoint with a fresh CAM. Its knowledge_state check passes and
+  the training learner is untouched.
 
 The learning tests use a small CAM configuration (d = 32) for speed. The parameter-count and FLOP tests build the
 full baseline configuration.
 
 ## 11. Open issues
 
-1. **WS-LI's harness runner** (`benchmarks.runner`, not yet pushed). CAM runs on the object path: it is torch, so it
-   has no `fused_core`.
-   * The frozen-evaluation rule, previous reward 0 when `observe` is blocked (section 3.7), should be agreed with
-     WS-LI.
-   * v3 parallel worlds: the contract (9.2) has no harness path yet for factorised action + symbol heads. CAM already
-     emits both.
-2. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.
+1. **WS-LI's object-path runner.** CAM runs on it: it is torch, so it has no `fused_core`.
+   * Tested end to end with FrozenEvaluator, including FrozenView's forwarded `observe` and trial resets.
+   * Request: launch scripts should set the tcmalloc `LD_PRELOAD` for CAM runs (9.1).
+2. **v3 parallel worlds.** The contract (9.2) has no harness path yet for factorised action + symbol heads. CAM already
+   emits both.
+3. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.
    Phase 2 must be registered in EXPERIMENT_REGISTRY.json first.
-3. **Throughput.** About 60 steps/s per lane limits CAM to about 1e6 steps per seed per 5 h. Matched-compute
-   comparisons will show this cost.
+4. **1e8-transition curves.** At about 130 transitions/s per lane these stay out of reach for CAM. Anything faster
+   changes the numerics, for example bf16, torch.compile or exact-but-reordered sparse table gradients, and would
+   need the lead's ruling and a re-baselining.
