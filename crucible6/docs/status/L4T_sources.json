@@ -1,0 +1,315 @@
+{
+ "id": "L4-T-L0toL1-ppo_rnn-intake-v1",
+ "what": "phase-1 source and SHUF-source runs, committed before phase 2 per the registered procedure (D6-73)",
+ "runs_root": "/workspace/crucible6-runs/l4",
+ "registered_commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+ "registered_code_trees": {
+  "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+  "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+ },
+ "run_log_note": "Each run's SHA256SUMS was written by l1_run.py before its final log line '[hh:mm:ss] done (train only): <dir>' was appended, so run.log no longer matches its SHA256SUMS line. Verified by the lead: every run.log matches its SHA256SUMS line once that one final line is removed; every other file matches. Phase-2 and scoring scripts verify only learner.msgpack and init_params.msgpack against SHA256SUMS. The final run.log sha256 is recorded below as run_log_final_sha256.",
+ "runs": {
+  "src-A": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "run_id": "l4t-src-A",
+   "shuffle_feedback": false,
+   "learner_seeds": [
+    20,
+    21,
+    22
+   ],
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "budget": {
+    "agent_steps_requested": 50000000,
+    "n_updates": 3060,
+    "steps_per_update": 16384,
+    "agent_steps_per_seed": 50135040
+   },
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407",
+   "started": "2026-12-08T00:37:05+0000",
+   "finished": "2026-12-08T05:16:51+0000",
+   "init_params_sha256": {
+    "20": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+    "21": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+    "22": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18"
+   },
+   "checkpoint_sha256": {
+    "20": "b720ee7e4575b6ebe3f006d12da1f4a1bb30b9bdc97b3f827b081c3c4a08722e",
+    "21": "f05b1f5068a5aad95d7fd7da394ca9cc9c75fec5bc71330232a3abedfe766d84",
+    "22": "628503193bb76947f051c1b12675a93e523e784b4c8e59c9fc2d62ba5e42a679"
+   },
+   "manifest_sha256": "3bd9f3320c93fb91bf96f89c8376a7b370423f44cc7de6a7923a976306caaa75",
+   "SHA256SUMS_sha256": "b89fae1d841d73f1530995c184d55576fda961efb8ce0e5c04cf14b42f2f9d15",
+   "run_log_final_sha256": "46256cda10731f2015652d4c017ef5606a94f00425846756938137ed11fdedb4",
+   "SHA256SUMS": [
+    "81258d76d76fe33b714a022d8686e2d7c34747f15557aebb5dd046431c8fb46e  control_curves.json",
+    "3bd9f3320c93fb91bf96f89c8376a7b370423f44cc7de6a7923a976306caaa75  manifest.json",
+    "9a4c2371d7bada75b7525442bd37e6a18667e2f7e74e3d51eee15d7b7fea384b  pools/train_pool.json",
+    "50fb3a932598693a35f71f11c5c2e4529a0310b0e6c6dcc76b19871b56243815  run.log",
+    "0a512bf0d3524d9148218df7e6d442189abb56bd4926c7c0a889aa237ddb4a13  seed20/ckpt/ckpt-00003050.msgpack",
+    "680289659629a0961d0d882130410dffd5fa198ae5cd7f7d2519d5f54e57fc19  seed20/ckpt/ckpt-00003050.msgpack.sha256",
+    "a2390f69bf3cad8cf5a065501ca70e8b7c4173cc44d3c4dba3ea1cad765cf1af  seed20/ckpt/ckpt-00003060.msgpack",
+    "c7d6fc26e87e819de376f026f7cdb0fd3b74c8b9458da03576bf52b247e81df6  seed20/ckpt/ckpt-00003060.msgpack.sha256",
+    "a57ab3ee61ecb8528abda878e73687d28e1e8b5b31e7f36eae7bff9a33dcfcff  seed20/curve.json",
+    "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377  seed20/init_params.msgpack",
+    "b720ee7e4575b6ebe3f006d12da1f4a1bb30b9bdc97b3f827b081c3c4a08722e  seed20/learner.msgpack",
+    "423fee36c2ad2b1b3809bd8a785dd8ba61e51da6d6c680c1a91a232b29fd648c  seed21/ckpt/ckpt-00003050.msgpack",
+    "0c8bf21206f5e787392cfec44ffa706522f56c607bd9ad24c66af6a1935b5a78  seed21/ckpt/ckpt-00003050.msgpack.sha256",
+    "e5b2fd253fa48981bd22cf341987d42f4d26340aad7ef0b0b2cb74b2b1e7fd63  seed21/ckpt/ckpt-00003060.msgpack",
+    "a5f29e98d88a5f00f8f1abba3ee86f8ffb5dc739202e94c2bc84fed74f41e2da  seed21/ckpt/ckpt-00003060.msgpack.sha256",
+    "5834b6947a90e452b0aaa9ed06f7acc6782eda1c2375c1e5a62e4b6276c58a95  seed21/curve.json",
+    "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09  seed21/init_params.msgpack",
+    "f05b1f5068a5aad95d7fd7da394ca9cc9c75fec5bc71330232a3abedfe766d84  seed21/learner.msgpack",
+    "caeb003703495cb76f65bc085d5f6be99abe2ebf3e9fe1bd056f3d414ab4696d  seed22/ckpt/ckpt-00003050.msgpack",
+    "eeded15bba2cc6e7ac66a9f5a541bdcdfd5f566386df851fabd5510a73f68d92  seed22/ckpt/ckpt-00003050.msgpack.sha256",
+    "6748bc8b5717d697f9a6b7468922fd3163c40e479e985d89e9afaacd838b0f8c  seed22/ckpt/ckpt-00003060.msgpack",
+    "f709f4e750a5ae87ddce2f95018b352fc38fd5766c5bb90439177854368bf08f  seed22/ckpt/ckpt-00003060.msgpack.sha256",
+    "0310bfe06f4df50cd5b0b136a90227da116a4fce7fe3984360b8d7eca1b179f8  seed22/curve.json",
+    "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18  seed22/init_params.msgpack",
+    "628503193bb76947f051c1b12675a93e523e784b4c8e59c9fc2d62ba5e42a679  seed22/learner.msgpack"
+   ]
+  },
+  "src-B": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "run_id": "l4t-src-B",
+   "shuffle_feedback": false,
+   "learner_seeds": [
+    23,
+    24
+   ],
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "budget": {
+    "agent_steps_requested": 50000000,
+    "n_updates": 3060,
+    "steps_per_update": 16384,
+    "agent_steps_per_seed": 50135040
+   },
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407",
+   "started": "2026-12-08T00:37:05+0000",
+   "finished": "2026-12-08T03:10:27+0000",
+   "init_params_sha256": {
+    "23": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+    "24": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f"
+   },
+   "checkpoint_sha256": {
+    "23": "90df0eaa18f3ea3e6031b4cfb64365e96b5b26c2e2a65e6884cda24b5623ad59",
+    "24": "8c5a5912f72486f789f11bd4ba84e2f2274e8790ecba922705ddf30492740085"
+   },
+   "manifest_sha256": "f11e2216f51f26a4687dcb60628137f50f1603a81b0835909808c47d7b29471c",
+   "SHA256SUMS_sha256": "97db32f3670054c677ad6fd7c5ae08d4862132b14d05848027a83f1e032f4109",
+   "run_log_final_sha256": "cc3654e2363e7100e6373561a5ffe0c987c1781c087869b8eee488b96f1aead8",
+   "SHA256SUMS": [
+    "9d551b54c217201960e96de88e77a0a6147e15590d7d5f22c4f14556c31d55ee  control_curves.json",
+    "f11e2216f51f26a4687dcb60628137f50f1603a81b0835909808c47d7b29471c  manifest.json",
+    "9a4c2371d7bada75b7525442bd37e6a18667e2f7e74e3d51eee15d7b7fea384b  pools/train_pool.json",
+    "fbb037b901abd6da2d8cc8c23e49f180874ace9bf2e84603d50a4e8895461381  run.log",
+    "7b8f44d7cdf3edd86fb878e3d199ff9e79e2b91c3e11466645e83bd4b2fbb8b7  seed23/ckpt/ckpt-00003050.msgpack",
+    "3893f44a77067a74180e861e772173d1dd605c47ce707c2db332c07f74267c84  seed23/ckpt/ckpt-00003050.msgpack.sha256",
+    "ee90e91d20f99494695cb52ce01287312c62aec0c547e756d34dc4b3c6aebbc5  seed23/ckpt/ckpt-00003060.msgpack",
+    "1f7f59579ff99e0cf331eaa140f429a2ebacbdf9c726faf92aa7a06bd0ae49bb  seed23/ckpt/ckpt-00003060.msgpack.sha256",
+    "ae78dc2cad932c1ea2ba3f46bee25d90211c49cee9c71bb434c60c2fa768a58e  seed23/curve.json",
+    "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781  seed23/init_params.msgpack",
+    "90df0eaa18f3ea3e6031b4cfb64365e96b5b26c2e2a65e6884cda24b5623ad59  seed23/learner.msgpack",
+    "23b8eaa94117f7b882221dd84d1a99528845cdaa40ed004a4e56bac66d227d52  seed24/ckpt/ckpt-00003050.msgpack",
+    "fa08d637e7fdaa3a95f0ed19468f10a59f10760825cc568be580c8d141a01426  seed24/ckpt/ckpt-00003050.msgpack.sha256",
+    "0322a38d54a8d0c711d7ff1e70ef0ab5d1a0f8b25e6a4a9e047bf9c5f95ed140  seed24/ckpt/ckpt-00003060.msgpack",
+    "373b3250184d5d9a993e7d38bb72059cffe0ef94d6fc2b1fc012a557ff494e99  seed24/ckpt/ckpt-00003060.msgpack.sha256",
+    "4bf8106954dec39db267b07dfac2a7f98ee70ac2b5f3fce9a439ed530f0f87f5  seed24/curve.json",
+    "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f  seed24/init_params.msgpack",
+    "8c5a5912f72486f789f11bd4ba84e2f2274e8790ecba922705ddf30492740085  seed24/learner.msgpack"
+   ]
+  },
+  "shuf-A": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "run_id": "l4t-shuf-A",
+   "shuffle_feedback": true,
+   "learner_seeds": [
+    22,
+    23
+   ],
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "budget": {
+    "agent_steps_requested": 50000000,
+    "n_updates": 3060,
+    "steps_per_update": 16384,
+    "agent_steps_per_seed": 50135040
+   },
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407",
+   "started": "2026-12-08T00:37:05+0000",
+   "finished": "2026-12-08T04:03:02+0000",
+   "init_params_sha256": {
+    "22": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+    "23": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781"
+   },
+   "checkpoint_sha256": {
+    "22": "67e7237625cffbe5685c5e9741eb2932dbed9536b5108373b4ce284505c3e99f",
+    "23": "277a604df1519c856a3996a5b31b574443ccb0284ed49a0037bf83aab7cad20e"
+   },
+   "manifest_sha256": "df646d4dcf9aa232e156e4c9eea38d02dc7ec7113f93fc2d6c484f3c1445cd6e",
+   "SHA256SUMS_sha256": "b0fe0edb2f0dca38df7e8c873f278eabc2416e8ba55b3150ef489694361efb89",
+   "run_log_final_sha256": "153cc309d97a1742e076cd1cc44b36a7582cae67b8f1e3860268864be94fb1bf",
+   "SHA256SUMS": [
+    "b3d2bff38c5b676d2e0eaa90f0e7ff86c904aeae403ea09b444b823afcd932ed  control_curves.json",
+    "df646d4dcf9aa232e156e4c9eea38d02dc7ec7113f93fc2d6c484f3c1445cd6e  manifest.json",
+    "9a4c2371d7bada75b7525442bd37e6a18667e2f7e74e3d51eee15d7b7fea384b  pools/train_pool.json",
+    "02b34894ff0a3e8ea3848d2fca9edceacb75f608ffef6f169541562eed81394d  run.log",
+    "eff83a98ff294a6242fb1381039a9993c1ab6fe4462970447580c70c803a9314  seed22/ckpt/ckpt-00003050.msgpack",
+    "163ff77384d98b4c298a129658245911d760a3e248d8e04d14070b9fa662d4a6  seed22/ckpt/ckpt-00003050.msgpack.sha256",
+    "adfd72962a002526f68316cf6957cbf81320aed742f8a837b0c75b746b76a4ab  seed22/ckpt/ckpt-00003060.msgpack",
+    "425512d2b13e5754d3bfd419d32aa746c0435a8fe4bb2a12501c74655071cd2f  seed22/ckpt/ckpt-00003060.msgpack.sha256",
+    "9d049a48be97972621fa9db1848541e9407ed6044c446e04198736ebda414d05  seed22/curve.json",
+    "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18  seed22/init_params.msgpack",
+    "67e7237625cffbe5685c5e9741eb2932dbed9536b5108373b4ce284505c3e99f  seed22/learner.msgpack",
+    "0e8e6d1e23ac40482d5a38969f4ff643f20015734490019980da92b16172d47c  seed23/ckpt/ckpt-00003050.msgpack",
+    "c312f2916d17e25f73054339a6ad17d75e63eeede47fa470982cadd09151f40e  seed23/ckpt/ckpt-00003050.msgpack.sha256",
+    "e94ac974302aa0198e1736e3d1f39d799ed6fdeb81c142dd2ff7b3b53586353e  seed23/ckpt/ckpt-00003060.msgpack",
+    "667f8cb6e0661166658aa01dfd590416e07beee1c3ed4615a40b4fa1c1f8db28  seed23/ckpt/ckpt-00003060.msgpack.sha256",
+    "3bdeb27ffdeecf05c8d113b4190428d070ca473cbb7d6e4b0bb95d136aa889a7  seed23/curve.json",
+    "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781  seed23/init_params.msgpack",
+    "277a604df1519c856a3996a5b31b574443ccb0284ed49a0037bf83aab7cad20e  seed23/learner.msgpack"
+   ]
+  },
+  "shuf-B": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "run_id": "l4t-shuf-B",
+   "shuffle_feedback": true,
+   "learner_seeds": [
+    20,
+    21
+   ],
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "budget": {
+    "agent_steps_requested": 50000000,
+    "n_updates": 3060,
+    "steps_per_update": 16384,
+    "agent_steps_per_seed": 50135040
+   },
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407",
+   "started": "2026-12-08T03:10:31+0000",
+   "finished": "2026-12-08T05:51:14+0000",
+   "init_params_sha256": {
+    "20": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+    "21": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+   },
+   "checkpoint_sha256": {
+    "20": "7ab55133af499bae6c23d18f118959e2e065bb83ae56bcb0bfad879fbd2d5086",
+    "21": "fa1e15b4911cd55880481378a54ba1eece9d564ce62587bec7f7ac163eb9ce9d"
+   },
+   "manifest_sha256": "46739fd2aa103242a3ab49809f1223763e4bb3977a2958abe3f63a81e6a165d3",
+   "SHA256SUMS_sha256": "384c3c4afe065270a3485aa96663bf477ad67fac45cc3c3bd88f3116ac11c328",
+   "run_log_final_sha256": "2ddbc461824620540ea6aa054858959263c8d9418552bd28b173ac70bf19e914",
+   "SHA256SUMS": [
+    "81258d76d76fe33b714a022d8686e2d7c34747f15557aebb5dd046431c8fb46e  control_curves.json",
+    "46739fd2aa103242a3ab49809f1223763e4bb3977a2958abe3f63a81e6a165d3  manifest.json",
+    "9a4c2371d7bada75b7525442bd37e6a18667e2f7e74e3d51eee15d7b7fea384b  pools/train_pool.json",
+    "980f576cfcf8d7b101d0732e1ddd93392f47db6e8f7120d39ca181c9bf69bff4  run.log",
+    "cc47f23c0911f88086bf9b77bb38011427fa40649fe103d27159a0ea96ba3ac5  seed20/ckpt/ckpt-00003050.msgpack",
+    "b3560204fb670d32a10c093bb86d30287d385b65ee7618a729ffb391ff4bb7fd  seed20/ckpt/ckpt-00003050.msgpack.sha256",
+    "b46910f536d331d26de581e7140019746c427681825a9666bab5bc0a1bd5aa76  seed20/ckpt/ckpt-00003060.msgpack",
+    "fc9cc0232528349e1645123bb222225d44c6815174166d01c7b78795a8be0fba  seed20/ckpt/ckpt-00003060.msgpack.sha256",
+    "14c784094050d1e9a1a1660837943fd267c4eb351a7c19346112f431b4639e33  seed20/curve.json",
+    "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377  seed20/init_params.msgpack",
+    "7ab55133af499bae6c23d18f118959e2e065bb83ae56bcb0bfad879fbd2d5086  seed20/learner.msgpack",
+    "3920e60f8be387a77ff1b67db4a875f262ba7678aaae4de2ef3d3a0f966b811f  seed21/ckpt/ckpt-00003050.msgpack",
+    "5c8ec3b29eaa09ef7ef39c2ea8d992d630c143ee4ec5b97c0e76890470457292  seed21/ckpt/ckpt-00003050.msgpack.sha256",
+    "30de26a5c019dda1a9d59fcd39cc353316005f9a469c1848d726d0a0c461a6b5  seed21/ckpt/ckpt-00003060.msgpack",
+    "c43bb5bada1be93a21b5a2eb0845448c9c649f19e39e52508aa20fccd6a2347e  seed21/ckpt/ckpt-00003060.msgpack.sha256",
+    "c5c97e88bd4928b933ff332ccfaace188d1a6968dfe0fa36f0024f88107f63a9  seed21/curve.json",
+    "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09  seed21/init_params.msgpack",
+    "fa1e15b4911cd55880481378a54ba1eece9d564ce62587bec7f7ac163eb9ce9d  seed21/learner.msgpack"
+   ]
+  },
+  "shuf-C": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "run_id": "l4t-shuf-C",
+   "shuffle_feedback": true,
+   "learner_seeds": [
+    24
+   ],
+   "commit": "0d4f05a95ca3384561812996b6e1381eac7fc159",
+   "worktree_dirty": false,
+   "code_trees": {
+    "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+    "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+   },
+   "budget": {
+    "agent_steps_requested": 50000000,
+    "n_updates": 3060,
+    "steps_per_update": 16384,
+    "agent_steps_per_seed": 50135040
+   },
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407",
+   "started": "2026-12-08T05:16:54+0000",
+   "finished": "2026-12-08T06:30:40+0000",
+   "init_params_sha256": {
+    "24": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f"
+   },
+   "checkpoint_sha256": {
+    "24": "4b6ce904a5c20b5d5c4a4704cacf88c14da091a18f814c5ffe89832a2d1bc5a0"
+   },
+   "manifest_sha256": "998e1bf0c7bc8849b5183a1a69cfa1645b8fb93882938c6c83f4a5a180c62425",
+   "SHA256SUMS_sha256": "6197893b525513c114f6dc367411d9485e97d113cc8e27896838976878cb2b0b",
+   "run_log_final_sha256": "bb30b0a840ccb683a7eea4004b5d9709bc37c341dcb114e7bcad255a61914abe",
+   "SHA256SUMS": [
+    "bae18da7ce242431381d95b77286c77f792d9be9a2c14212ff06049b0fec45d6  control_curves.json",
+    "998e1bf0c7bc8849b5183a1a69cfa1645b8fb93882938c6c83f4a5a180c62425  manifest.json",
+    "9a4c2371d7bada75b7525442bd37e6a18667e2f7e74e3d51eee15d7b7fea384b  pools/train_pool.json",
+    "50296636ca41681857aa88fd83e4904777cb504f3dcf7ba5209bda0297832a65  run.log",
+    "c60bf0cee088e1e92b1172ae6776b2d17fdfac7c0fac1ca7bc3291e69d090faf  seed24/ckpt/ckpt-00003050.msgpack",
+    "f8852db615988609b4e2182108e5a25dfbe563253350a2be10d7ba121a95b548  seed24/ckpt/ckpt-00003050.msgpack.sha256",
+    "e1f2854172a46a620b0df5b859e3230e8af5957302ce7ed4597edc332e6c24dc  seed24/ckpt/ckpt-00003060.msgpack",
+    "9a7558c91b4ae6674c0ea52dceea0f4512faee3b2537db1e1dd79b1da95b7543  seed24/ckpt/ckpt-00003060.msgpack.sha256",
+    "7a65f899b7cc204a2b8299d610f7c55b0dc8f5a0fe55dc62c93f02bb041086c2  seed24/curve.json",
+    "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f  seed24/init_params.msgpack",
+    "4b6ce904a5c20b5d5c4a4704cacf88c14da091a18f814c5ffe89832a2d1bc5a0  seed24/learner.msgpack"
+   ]
+  }
+ },
+ "init_match_src_vs_shuf": {
+  "20": {
+   "same": true,
+   "src-A": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377",
+   "shuf-B": "0b1343a5f7ddded0ee26247dc00b43afb3aecc66e24ebd5f2cbef34bcc84b377"
+  },
+  "21": {
+   "same": true,
+   "src-A": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09",
+   "shuf-B": "21cc28020fcb949eff22757fb06b2ea56e4d79f8cb725d4f6b985934d086fc09"
+  },
+  "22": {
+   "same": true,
+   "src-A": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18",
+   "shuf-A": "48acbe598a85ad8c811f9d322caa247478810b931b8b099f77b8393a52482a18"
+  },
+  "23": {
+   "same": true,
+   "src-B": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781",
+   "shuf-A": "7911c4d58cc2a074056dc787238ee63d3bc618fd953f723889fcf1c9f341a781"
+  },
+  "24": {
+   "same": true,
+   "src-B": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f",
+   "shuf-C": "34c5502c1b877c66ae766e6391675b41f1acfd4f1c5eb3ddd3c50ff8a3068f0f"
+  }
+ }
+}

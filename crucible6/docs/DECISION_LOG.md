@@ -1705,3 +1705,22 @@ constant to the stub) before any jailed training of an action-blind learner, wit
 Scans 0 / 0. Full suite on the merged tree: 1293 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95). WS-N's L2 evaluator work is complete for the first L2
 registration; it stands down until the mint at registration. Open for any non-Track-A L2 (D6-79 ruling 3): an
 evaluator role inside the jail, a jailed I and an E11 scan of the jailed predictor.
+
+## D6-82 L4-T phase 1 complete; source hashes committed before phase 2 (2026-12-08)
+
+**L4-T-L0toL1-ppo_rnn-intake-v1, phase 1 (registered procedure, D6-73).** All five phase-1 runs finished from the
+evidence worktree at the registration commit 0d4f05a95 (clean tree; code trees src 79457650 / scripts 87420884, as
+registered): src-A (seeds 20-22), src-B (23-24), shuf-A (22-23), shuf-B (20-21), shuf-C (24); 3,060 updates =
+50,135,040 agent-steps per seed, level 0, 1,024 training worlds (one shared pool, content sha256 d2e87943). Started
+00:37 UTC, last finished 06:30 UTC. The per-run manifests, SHA256SUMS, checkpoint and init hashes are committed in
+docs/status/L4T_sources.json. Lead checks: every learner.msgpack and init_params.msgpack matches its manifest and
+SHA256SUMS; each SHUF source starts from the same init_params as the matching source seed (5/5).
+
+**run.log line in SHA256SUMS (benign, recorded).** l1_run.py writes SHA256SUMS before it logs its final "done (train
+only)" line, so each run.log no longer matches its SHA256SUMS line; each matches exactly once that one line is removed.
+No other file differs. The phase-2 and scoring scripts verify only learner.msgpack and init_params.msgpack, and
+l4_target.py already writes SHA256SUMS after its final log line. The final run.log hashes are recorded beside the
+originals. No code change (the registered trees stay frozen).
+
+Not an outcome: training curves are diagnostics only, and nothing is scored until the sealed mint after phase 2. Next:
+phase 2 (`l4_launch.sh targets`) from the same worktree.
