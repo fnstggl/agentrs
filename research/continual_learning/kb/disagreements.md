@@ -127,3 +127,15 @@
   the capability's sealed labels (a learner that knew the label subset); an untrained single-head learner cannot
   reach it, so forward_transfer_vs_chance is negative by construction (−0.54 on CI-gauss). Alternative: 1/n_classes
   over the whole head. — open; evalx reports both vs-chance and vs-fresh.
+- [D-SYNVCEN-1] DIRECTIVE §23 ladder (V0 … V6 as cumulative additions) vs SYN-VCEN: insert a substrate rung V0+
+  (structured registry + evidence-optimal priors), because the predicted gains on E-B1/E-B3/E-B8 are substrate
+  effects that would otherwise be credited to versioning. Gate V2, V4, V5, V6 by pre-registered criteria; they are
+  predicted not to be worth their complexity on the current bench — open; decided by NW1-NW7 (DESIGN §5.13)
+- [D-SYNVCEN-2] R2-CAUSAL (C-R2CAUSAL-7: a σ × 3 noise jump spawns a duplicate version in X3, 3/3 seeds) vs SYN-VCEN
+  checks (0 duplicates in a simplified NIG operator with learned noise posterior, τ = 10, persistence 2, all arms,
+  3 seeds) — open; the failure is operator-specific; re-test X3's and VCEN's operators side by side on E-B6-style
+  streams
+- [D-SYNVCEN-3] DIRECTIVE §15 six-step protocol (always check reliability and drift before allocating) vs SYN-VCEN §9:
+  on synthetic streams the extra hypotheses added no measured benefit. An accumulating drift hypothesis contaminated
+  versions (C-SYNVCEN-6). The simplest rule surviving the controls should be the default, with reliability/drift as
+  ablations — open

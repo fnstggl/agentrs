@@ -705,3 +705,44 @@
   evalx computes C over rows only, reports differences next to ratios and treats n = 1 intervals as undefined. —
   [CODE src/clr/metrics.py:31-41,50,58-61,85-113@45a31158] [CODE src/clr/verify.py:149-168@45a31158]
   [CODE src/clr/planning.py:810-823@45a31158] [EMP-ours results/EVALX-VALIDATION/comparison.json]
+- [C-SYNVCEN-1] Byte break-even of exact evidence vs raw data: a dense per-version statistic over D features costs
+  ≈ 4D² bytes. It is cheaper than the raw rows it summarises only after n* ≈ D(D+1)/(2(d+k+2)) rows: 53 at D = 52,
+  1,492 at D = 278, 4,529 at D = 512. On E-B4 calib (2,560 samples, 492 KB raw):
+  - 18 schema-free per-channel versions at D = 278 cost 5.86 MB;
+  - 18 declared per-slot versions at D = 52 cost 246 KB.
+- [C-SYNVCEN-2] Any learner that admits feature families active on its past with exact (Case-2) backfill must retain
+  the past, so its persistent memory is linear in experiences. Bounded memory together with representational
+  expansion is possible only through families certified zero on the historical support (new-region knowledge) or
+  through explicitly labelled approximate backfill — [THM-ours, from X1 Prop 3 / C-REPRO1-10] DESIGN.md §3.2, G3.4
+- [C-SYNVCEN-3] Region guarantee for new nonlinear knowledge: a family certified zero on the historical envelope box,
+  attached as a gated residual to a frozen base, leaves outputs bitwise unchanged (up to the sign of exact zeros) on
+  every input in the box, not only on stored samples. In a fixed registry, new learning inside the historical support
+  and bitwise retention there are mutually exclusive unless separated by legitimate context. Three outcomes are
+  possible per expansion: joint re-solve (revision, no retention guarantee), copy-on-write (old version kept), or
+  gated residual (region guarantee, no learning inside the box) — [THM-ours, from RG Lemma Z + Thm 1, Thm 4(e),
+  THEORY-R2 C11] DESIGN.md G3.3/G3.4
+- [C-SYNVCEN-4] "Do not version what you cannot route": a version that no legitimate inference channel can select
+  (query cue separation or stream-history identification within a small fraction of a segment) cannot yield
+  end-to-end retention and only fragments evidence. Version admission should require routability — [THM-ours,
+  corollary of RI Cor R1.2/R1.3, Thm Q3] DESIGN.md §0, §1.3
+- [C-SYNVCEN-5] The NIG log marginal likelihood depends only on the sufficient statistics (S, B, Σy², n). Per-family
+  prior precisions (ridge λ) can therefore be re-selected exactly from the statistics at any time, without data. The
+  selection inherits the statistics' order invariance: bitwise in canonical/exact-accumulation mode, to tolerance in
+  float64 (last-bit grid ties can flip) — [THM-ours, standard conjugate algebra] DESIGN.md §1.4 V0+, G0+.2
+- [C-SYNVCEN-6] In a simplified batch-level assignment operator (NIG versions on 64 RFF + affine features, τ = 10,
+  persistence 2), a drift alternative that accumulates (discounted shadow, γ 0.98) set against a non-accumulating
+  per-batch prior-predictive "new" hypothesis absorbed genuine A/B regime switches in 2/3 seeds: one version instead
+  of two, with B's evidence written into A's version. A BOCPD-style "new" (candidates accumulating from each of the
+  last 8 batch starts) restored 2/2 versions in 3/3 seeds. With BOCPD-new and without the drift alternative, one seed
+  produced a duplicate (3 versions) and the drift stream a chain of up to 3 — [EMP-ours, 3 seeds, synthetic]
+  reviews/R3/SYN-VCEN/checks/check1{,b}.json
+- [C-SYNVCEN-7] In the same operator, NIG versions with a learned noise posterior made 0 spurious spawns in every arm
+  (3 seeds each) on:
+  - 2,000 random facts far beyond capacity (69 features);
+  - a ×3 noise-scale jump;
+  - Student-t(3) noise;
+  - a 9,600-sample stationary stream.
+- [C-SYNVCEN-8] [HYP] The calibration finding "RF ridge loses late low-energy directions on E-B1" (−0.324) is a
+  prior-choice artefact: a fixed λ ∈ {1e-3, 0.1, 10} on RF features without an affine family. It is predicted to
+  vanish with an affine family and evidence-optimal per-family priors (P1.1: ≥ 0.90), i.e. it is not a limit of exact
+  cumulative evidence — DESIGN.md §5.1 (pre-registered)

@@ -175,3 +175,14 @@
   resolution-aware tolerance? — [EMP-ours results/EVALX-VALIDATION/*/metrics.json E]
 - [Q-EVALX-3] E-B10 (continual RL, events without x/y) has no scoring path in the evaluator yet: it needs
   evaluator-side environment rollouts against the learner's policy/model through the same process boundary.
+- [Q-SYNVCEN-1] BENCH: can E-B5 (and E-B6 cued) declare `x_layout` as E-B3/4/8/9/10 do? Without it, history-level
+  regime inference can only be learned from raw columns, and no structured learner can use the history block
+  legitimately (DESIGN P5.4)
+- [Q-SYNVCEN-2] BENCH: a ≥ 1,000-shift stream with never-recurring regimes, and a recurring-regime stream with slow
+  drift. These are the only settings where consolidation (V5) or renewable capacity (V6) could earn their complexity,
+  and the current bench has neither (DESIGN NW3/NW4)
+- [Q-SYNVCEN-3] EVAL: add "B-RP-L", MLP + replay given the same declared schema as a structured learner (per-slot
+  sub-networks, multiplicative descriptor interaction). Without it, gains of structured designs cannot be attributed
+  to their learning operator rather than to the declared prior (DESIGN F2, P4.8, P12.3)
+- [Q-SYNVCEN-4] THEORY: a frequentist false-spawn bound for a BOCPD-new / robust Student-t assignment operator under
+  misspecified noise. THEORY-R2 C1's corrected X3 T4 covers only Bayesian well-specification
