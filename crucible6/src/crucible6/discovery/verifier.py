@@ -409,6 +409,11 @@ class Verifier:
         repro = compare(cand, ctrls, m, f"{stream}/repro", paired=("frozen", "contingency_shuffled_replay"),
                         proto=self.proto)
         repro["metric"] = mk
+        effects = claim.fingerprint["law"]["effect"]
+        if effects != LV.LEVELS[level].get("metric_effect", ["agent_energy:+"]):
+            repro = dict(repro, status="INCONCLUSIVE",
+                         reason=f"no behavioural reproduction metric is declared for the effect {effects} "
+                                f"(the declared metric measures {LV.LEVELS[level].get('metric_effect')})")
         checks["reproducibility"] = repro
         if stop():
             return self._finish(claim, checks, None, {}, sha_before, t_start)

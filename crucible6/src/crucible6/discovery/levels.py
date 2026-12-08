@@ -64,6 +64,7 @@ LEVELS = {
         "metric": "reproduction rate: per world, the fraction of agent-episodes whose net credited chemistry from "
                   "the agent's own REACTs is > 0 (v1 ladder worlds; signed, so cycling cannot raise it)",
         "metric_key": "net_positive",
+        "metric_effect": ["agent_energy:+"],
         "utility_metric_key": "net_chem",
         "margin": 0.05,
         "metric_history": "development smoke runs 2026-12-08 on the public set dx-vcal/r0 (never reused by the "
