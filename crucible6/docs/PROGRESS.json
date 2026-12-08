@@ -209,7 +209,6 @@
    "status": "IMPLEMENTATION IN PROGRESS (contract v4 + rulings N1-N17)",
    "running": [
     "lead: L4-T evidence run phase 1 (CPUs 28-35, 36-39+80-83, 84-91)",
-    "N: resumable L2 mint, extra_options from manifests, lab coverage of NOVEL-PARAM gates (104-111)",
     "EL: L2 development pilots A1-A7 under the frozen gate (c6/el10 75a2e8d47), 40-47"
    ],
    "merged": [
@@ -222,7 +221,8 @@
     "L2 family variant gen/l2 M4-thermal-L2 (CD, 701cba668, D6-76)",
     "L2 learner side: l2_train.py, action-blind, pred_stride, transition store (EL, 92e4d0a2d, D6-77)",
     "L2 evaluator follow-up: P_primary, sealed.py, stats, JailedPredictor, corrected I (N, af443184f, D6-79)",
-    "L2 split rule (held-out-only shuffle check, per-split readiness), builder refactor (CD, 6ac1b2dce, D6-80)"
+    "L2 split rule (held-out-only shuffle check, per-split readiness), builder refactor (CD, 6ac1b2dce, D6-80)",
+    "L2 resumable sealed mint with split=, header-built JailedPredictor, lab reach on L2 worlds (N, 5cf1c1657, D6-81)"
    ],
    "acceptance": {
     "E8": "E8/v1 registered; formal review ACCEPT-SCOPED -> kernel fixes + E8/v2 before any run (H)",
@@ -296,6 +296,6 @@
   "L4-T evidence run (registered D6-73): sources -> commit source hashes -> targets -> mint -> record the commitment -> score -> independent review; L2 build in parallel (D6-72): WS-CD variant + shuffled pools, WS-N evaluator, WS-EL v4 predictive runner",
   "E10 multi-scale (M7 scope; E12 closed D6-67)",
   "L9 registration (after C6-FORM-3); M4 learning tests; then M5-M7 (M6 CAM adapter); L1-V Phase B only via a new proposal (D6-69)",
-  "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version; C6-ISO-16 (widen the MEASURE-noise PRF) and C6-ISO-17 (noise-key plumbing, E11 C18' differential, stale texts) before any experiment enables MEASURE noise"
+  "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version; C6-ISO-16 (widen the MEASURE-noise PRF) and C6-ISO-17 (noise-key plumbing, E11 C18' differential, stale texts) before any experiment enables MEASURE noise; C6-ISO-18 (bundle schema stub lacks A_WAIT) before any jailed action-blind training"
  ]
 }

@@ -364,6 +364,15 @@ evidence, fix commit and regression test when fixed.
   script raises at noise 2 because it supplies no key). Owner: WS-ISO.
 
 
+
+### C6-ISO-18 (minor, open): the Track A bundle's schema stub lacks A_WAIT (D6-81)
+* iso/bundle.py STUBS["crucible6.schema"] does not provide A_WAIT, which PopLearner(action_blind=True) uses, so an
+  action-blind learner cannot be built in any jailed learner role.
+* Scoring is unaffected: WS-N's jailed-predictor server sets that public action id from the evaluator's schema.
+  Track A training runs in-process (procedural isolation), so nothing current is blocked.
+* Fix before any jailed training of an action-blind learner: add the public constant to the stub and re-run the E11
+  bundle tests. Owner: WS-O / WS-EL.
+
 ### C6-E12-1 (MAJOR for any future E12 version, open; owner WS-EL): proc_e12v2.kill_spec breaks the registered "mid_update ... k >= 4" (review R-E12v2 F1, D6-67)
 * kill_spec clamps k to the chunks that remain after the newest commit (evalx/proc_e12v2.py:213):
   * B: k = 3, 2, 1 after commits at u = 50, 60, 70;

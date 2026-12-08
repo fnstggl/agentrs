@@ -1669,3 +1669,39 @@ NOVEL-PARAM about 47-58 CPU-h (about 3.6 h wall on 16 lanes); with 1,024 trainin
    pass split= to the generator (WS-N, in progress; without it the mint would apply the D6-72 rule).
 2. WS-CD's L2 work is complete; it stands down. The regulatory witness and checker stay guarded (not on the first L2
    proposal's path).
+
+## D6-81 Resumable L2 mint with split=; jailed P from the snapshot header; lab reach sufficient on L2 worlds (2026-12-08)
+
+Merged c6/l2-n (WS-N: efbd16c4b resumable mint and header-built jailed predictor, 895780a80 declared fast-ramp
+option, 2eb087d0b split= passed by the mint, 2954df850 development outputs, and merges of feat; head 187464cc8) into
+feat as 5cf1c1657.
+* sealed.mint pre-checks every candidate seed before writing the salt; writes each candidate atomically (record last);
+  records exhausted walks and excluded seeds; resumes with the same salt and refuses any changed request (naming the
+  keys); never re-mints a completed set. load_verified also checks candidate records and 0600 / 0700 throughout.
+* The mint calls the named generator with split="SAME" / "NOVEL-PARAM" (refused before any write if a split config's
+  generator does not accept it); the split is recorded per candidate, per world, in the request and in the manifest.
+  With gen.l2: accepts_split is True and generator_hash = l2_source_hash; one NOVEL-PARAM L2 world minted and verified
+  by regeneration in a throwaway directory.
+* JailedPredictor rebuilds the learner from the snapshot header (population spec, hyperparameters, prediction head
+  incl. action_blind and window_stride) and cross-checks the run manifest; refuses unknown options, a missing head, a
+  different observation layout or a disagreeing manifest. A blind, stride-4 learner scores identically jailed and
+  in-process.
+
+**Lab reach on M4-thermal-L2 development worlds (public salts; DEVELOPMENT DATA ONLY).** The default lab source reaches
+near-gate primed states in every world: SAME configuration 15/15 worlds, 3,769 discriminating entries (per world min
+34, median 256), persistence P_primary -0.452; NOVEL-PARAM 16/16, 6,971 entries (min 233, median 430), persistence
+-0.547. An extended lab (preheats 40/80 and a heat-every-tick ramp) adds no entries. **Ruling: no lab extension**; the
+fast ramp stays a declared option outside the default source. These numbers indicate that both splits will meet the
+proposal's section 7a power precondition (D >= 1,000, W >= 0.5, persistence <= -0.10); the formal measurement (>= 16
+worlds per split) is made before registration. The earlier near-ceiling NOVEL-PARAM value (-0.023) came from plain
+M4-thermal worlds.
+
+**New defect C6-ISO-18 (minor, open).** The Track A bundle's schema stub (iso/bundle.py STUBS) lacks A_WAIT, which an
+action-blind PopLearner uses, so an action-blind learner cannot be built in any jailed learner role. For scoring, WS-N's
+server sets that public action id from the evaluator's schema (it is a declared action id, not hidden state). Track A
+training runs in-process (procedural isolation), so nothing current is blocked. Fix in iso.bundle (add the public
+constant to the stub) before any jailed training of an action-blind learner, with the E11 bundle tests re-run.
+
+Scans 0 / 0. Full suite on the merged tree: 1293 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95). WS-N's L2 evaluator work is complete for the first L2
+registration; it stands down until the mint at registration. Open for any non-Track-A L2 (D6-79 ruling 3): an
+evaluator role inside the jail, a jailed I and an E11 scan of the jailed predictor.
