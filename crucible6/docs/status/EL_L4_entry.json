@@ -1,0 +1,434 @@
+{
+ "id": "L4-T-L0toL1-ppo_rnn-intake-v1",
+ "acceptance": "L4",
+ "track": "A",
+ "status": "proposed (the lead registers; not run)",
+ "protocol_sha256": "4118f394113a6763e9f9adfae81002a395c8fd05f5bf3e6f22486ee87fd67fd0",
+ "training_code_trees": {
+  "src": "7945765080f47f0e989a95d1f5a48f5dff4020fc",
+  "scripts": "87420884930f80787eed82bb17524c8ebcbe3e84"
+ },
+ "proposal_commit": "5874913592c399ea82e5c39573eb0d3a025d36c8",
+ "approval": "D6-71 (a)-(h), 2026-12-07: approved for registration with conditions; built on c6/el8",
+ "declarations": {
+  "track": "A: random initialisation of the source; no pretrained parts beyond the declared source learner of this experiment, no demonstrations or language",
+  "source_curriculum_level": "ladder level 0 (deposit_fraction 0.35, deposit_max 24, single-species option, abundant near agents)",
+  "target_curriculum_level": "ladder level 1 = the default generator configuration (deposit_fraction 0.10, deposit_max 12), single-species option, no abundance guarantee",
+  "shift": "one declared non-mechanism shift (contract v4 7.4): resource density and abundance, level 0 -> 1; configuration and seed range never seen by the source; observation and action interfaces unchanged",
+  "signal": "intake (D6-22) in source and target: per-tick net chemical energy credited to the agent by its own successful REACT / 16 (crucible6.env.signals.intake_energy); a RESOURCE signal - NOT observation-only learning",
+  "intrinsic_rewards": null
+ },
+ "hypothesis": "A Track A recurrent PPO learner pretrained with the intake signal on level-0 worlds (the L1-C recipe, 50M agent-steps) and then fine-tuned on level-1 worlds for 5.24M agent-steps acquires more net chemical energy per agent-episode on SEALED level-1 worlds than the same level-1 budget starting from (i) the source's own initialisation (SCRATCH) and (ii) the source's parameters with every tensor permuted (PERM-FT), each by at least 15 energy units.",
+ "learner": {
+  "name": "ppo_rnn",
+  "declared_priors": {
+   "track": "A",
+   "pretrained_weights": null,
+   "pretrained_encoders": null,
+   "demonstrations": null,
+   "language": null,
+   "observation_interface": "crucible6.env.observe v1 (INTERFACE_CONTRACTS 5): egocentric window + internal vector",
+   "action_interface": "flat elementary action ids (crucible6.schema, v1)",
+   "rewards": "only the environment signal mode declared by the experiment; no intrinsic reward in M1",
+   "multi_agent": "one shared policy; every agent slot is an independent actor with its own recurrent state; no access to other agents' observations",
+   "learner": "ppo_rnn",
+   "updates_weights": true,
+   "architecture": {
+    "encoder_grid": "2 x Conv(3x3, 16, SAME, relu) -> Dense(128, relu)",
+    "encoder_vec": "Dense(64, relu)",
+    "merge": "Dense(128, relu)",
+    "core": "GRUCell(128), reset to zeros at episode start",
+    "heads": "actor Dense(128, relu) -> Dense(n_actions); critic Dense(128, relu) -> Dense(1)",
+    "init": "orthogonal: sqrt(2) hidden, 0.01 policy head, 1.0 value head; zero biases; PRNGKey(learner seed)",
+    "param_count": 266951
+   },
+   "algorithm": "PPO (clipped surrogate, clipped value loss, entropy bonus, GAE), Adam",
+   "hyperparameters": {
+    "lr": 0.0003,
+    "anneal_lr": true,
+    "anneal_updates": 320,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "ent_coef": 0.05,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "update_epochs": 4,
+    "n_minibatches": 4,
+    "n_steps": 64,
+    "hidden": 128,
+    "conv_channels": 16,
+    "vec_hidden": 64,
+    "head_gain": 0.01
+   },
+   "references": [
+    "purejaxrl ppo_rnn.py (Lu et al. 2022)",
+    "Craftax_Baselines ppo_rnn.py (Matthews et al. 2024)"
+   ]
+  }
+ },
+ "design": {
+  "source": {
+   "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source",
+   "shuf_experiment": "L4-T-L0toL1-ppo_rnn-intake-v1/source-shuf",
+   "recipe": "L1-C exactly: scripts/l1_run.py --train-only --level 0 --mode intake --level-train-worlds 1024 --agent-steps 50000000 --devices 4 (SHUF: + --shuffle-feedback)",
+   "level": 0,
+   "config": {
+    "agent_energy_cap": 2000,
+    "agent_energy_init": 300,
+    "basal_cost": 1,
+    "carry_cap": 24,
+    "chemistry": {
+     "activation_max": 64,
+     "atom_energy_max": 30,
+     "bond_energy_max": 40,
+     "max_atoms_per_species": 3,
+     "max_coeff": 2,
+     "n_atoms": 3,
+     "n_reactions": 8,
+     "n_species": 6,
+     "p_catalysed": 0.25
+    },
+    "chunk": 16,
+    "cond_shift": 7,
+    "deposit_fraction": 0.35,
+    "deposit_max": 24,
+    "emit_cost": 1,
+    "grasp_cost": 1,
+    "grasp_units": 1,
+    "heat_cost": 1,
+    "heat_units": 8,
+    "height": 32,
+    "horizon": 512,
+    "mobility_shift": 5,
+    "move_cost": 2,
+    "n_agents": 4,
+    "n_sources": 6,
+    "n_symbols": 4,
+    "rad_shift": 6,
+    "react_cost": 1,
+    "release_cost": 1,
+    "rock_fraction": 0.12,
+    "solid_mass": 400,
+    "source_period_range": [
+     4,
+     24
+    ],
+    "sun_fraction": 0.35,
+    "sun_max": 3,
+    "turn_cost": 1,
+    "view": 7,
+    "width": 32
+   },
+   "budget_agent_steps": 50000000,
+   "updates": 3060,
+   "train_pool_content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407"
+  },
+  "target": {
+   "level": 1,
+   "config": {
+    "agent_energy_cap": 2000,
+    "agent_energy_init": 300,
+    "basal_cost": 1,
+    "carry_cap": 24,
+    "chemistry": {
+     "activation_max": 64,
+     "atom_energy_max": 30,
+     "bond_energy_max": 40,
+     "max_atoms_per_species": 3,
+     "max_coeff": 2,
+     "n_atoms": 3,
+     "n_reactions": 8,
+     "n_species": 6,
+     "p_catalysed": 0.25
+    },
+    "chunk": 16,
+    "cond_shift": 7,
+    "deposit_fraction": 0.1,
+    "deposit_max": 12,
+    "emit_cost": 1,
+    "grasp_cost": 1,
+    "grasp_units": 1,
+    "heat_cost": 1,
+    "heat_units": 8,
+    "height": 32,
+    "horizon": 512,
+    "mobility_shift": 5,
+    "move_cost": 2,
+    "n_agents": 4,
+    "n_sources": 6,
+    "n_symbols": 4,
+    "rad_shift": 6,
+    "react_cost": 1,
+    "release_cost": 1,
+    "rock_fraction": 0.12,
+    "solid_mass": 400,
+    "source_period_range": [
+     4,
+     24
+    ],
+    "sun_fraction": 0.35,
+    "sun_max": 3,
+    "turn_cost": 1,
+    "view": 7,
+    "width": 32
+   },
+   "updates": 320,
+   "mid_updates": 160,
+   "agent_steps": 5242880,
+   "train_pool_content_sha256": "e43da3c67331a7f1abede8e58aab6899a3cbd5c0ec8cdb983ea38af015778ce4",
+   "n_train_worlds": 1024,
+   "train_seed_rule": "the first 1,024 of crucible6.env.ladder.train_seeds(1, 20480) whose worlds match level 1 and are admitted (WorldPool.build_selected)"
+  },
+  "target_keys": {
+   "env": "PRNGKey(10_000 + s)",
+   "rollout": "PRNGKey(20_000 + s)",
+   "learner": "PPORNN(level-1 config, s) (update RNG fold_in(PRNGKey(s), 1)); fresh Adam"
+  },
+  "milestones": {
+   "ptft": [
+    160,
+    320
+   ],
+   "scratch": [
+    160,
+    320
+   ],
+   "permft": [
+    160,
+    320
+   ],
+   "shufft": [
+    160,
+    320
+   ],
+   "l1ref": [
+    320,
+    3060
+   ]
+  },
+  "perm_rule": "np.random.default_rng(70_000 + 100 * seed + leaf_index).permutation over each leaf, leaves in jax.tree_util.tree_flatten order",
+  "shuffle_rule": "crucible6.learn.train.shuffle_valid: each rollout batch's rewards permuted among the valid (alive) entries across agents and time, key = fold_in(post-rollout key, 0x5F5F)"
+ },
+ "arms": {
+  "gating": {
+   "ptft": "candidate: the source's final parameters, fine-tuned on level 1 for 320 updates",
+   "scratch": "the source's recorded initialisation (sha256 asserted equal to the hash recorded at source training and to a regeneration), 320 updates",
+   "permft": "the source's final parameters with every leaf permuted (perm_rule), 320 updates"
+  },
+  "reported": {
+   "shufft": "SHUF source (same seeds and inits; intake reward permuted across agents and time per rollout batch) -> identical target side, 5 seeds (D6-71 (c))",
+   "l1ref": "level-1 training from the source's recorded initialisation at the source budget (3,060 updates = 50,135,040 agent-steps), seeds 20 and 21 (D6-71 (d)); snapshots at 320 and 3,060",
+   "zero_shot": "zs_pt, zs_perm, zs_shuf, frozen, random, WAIT-only on the sealed set (D6-71 (b): not gating; zs_pt doubles as the memory-only adaptation control)",
+   "mid_budget": "ptft / scratch / permft / shufft at 160 updates (AUC, few-shot)"
+  },
+  "evaluated": {
+   "ptft": "ptft at u = 320",
+   "scratch": "scratch at u = 320",
+   "permft": "permft at u = 320",
+   "shufft": "shufft at u = 320",
+   "ptft_mid": "ptft at u = 160",
+   "scratch_mid": "scratch at u = 160",
+   "permft_mid": "permft at u = 160",
+   "shufft_mid": "shufft at u = 160",
+   "zs_pt": "the source's final parameters (zero-shot)",
+   "zs_perm": "the permuted source parameters (zero-shot)",
+   "zs_shuf": "the SHUF source's final parameters (zero-shot)",
+   "frozen": "the recorded initial parameters of seed s (zero-shot; never updated)",
+   "random": "uniform random over the actions; action-sampling seed s (one run per learner seed)",
+   "wait_only": "every agent always WAITs (deterministic; one run)",
+   "l1ref_5m": "l1ref at u = 320 (seeds 20, 21)",
+   "l1ref_50m": "l1ref at u = 3,060 (seeds 20, 21)"
+  }
+ },
+ "metrics": {
+  "primary": {
+   "ep_net_chem": "as L1-C: signed sum over the agent's successful REACTs of the energy the world credited; single definition env.signals.intake_energy, cross-checked every tick against evalx.l1a2.react_attribution (any mismatch -> INVALID)"
+  },
+  "reported_not_gating": {
+   "ep_len": "survival of ptft vs every control (CI95)"
+  },
+  "diagnostics": [
+   "ep_energy_in (gross)",
+   "ep_energy_net",
+   "ep_react_ok",
+   "ep_rx_reversals",
+   "action histograms",
+   "training curves (every arm)"
+  ],
+  "unit": "an agent's first episode on a sealed world (death or horizon); per-(seed, world) score = mean over the world's agents and its eval episodes"
+ },
+ "seeds": {
+  "learner_seeds": [
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "l1ref_seeds": [
+   20,
+   21
+  ],
+  "learner_seed_recheck_g2": {
+   "at": "2026-12-08, at the build commit; to be repeated by the lead at registration",
+   "run_records": "410 manifest/meta JSON files under /workspace/crucible6-runs (checkpoint directories excluded): no learner/init seed key with a value in 20-24; no seed20..seed24 run directory",
+   "registry": "docs/EXPERIMENT_REGISTRY.json (3 entries): none",
+   "committed_records": "every committed docs/ and evidence/ JSON with seed fields: only evidence/E9.json and E9v2.json metrics.walk_seeds = 21, which is a count of random-walk seeds, not a learner seed",
+   "result": "unused"
+  },
+  "source_train_world_seeds": {
+   "rule": "the first 1,024 of ladder.train_seeds(0, 20480) matching level 0 and admitted (L1-C's pool)",
+   "count": 1024,
+   "first": 3000000,
+   "last": 3003240,
+   "content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407"
+  },
+  "target_train_world_seeds": {
+   "rule": "the first 1,024 of crucible6.env.ladder.train_seeds(1, 20480) whose worlds match level 1 and are admitted (WorldPool.build_selected)",
+   "count": 1024,
+   "first": 4000004,
+   "last": 4002011,
+   "content_sha256": "e43da3c67331a7f1abede8e58aab6899a3cbd5c0ec8cdb983ea38af015778ce4"
+  },
+  "validation_pools": "the level-1 pilot validation pool (64 worlds, content cdc516e9e392a0a5a8e983e113d1a4960be78f4d0446a0f3d09d55acea5c82b3) and the other ladder validation pools are development data and are not used by the registered runs",
+  "sealed_eval_world_seeds": {
+   "count": 128,
+   "rule": "candidates_i = sha256('crucible6/L4-T-L0toL1-ppo_rnn-intake-v1/sealed/<salt>/<i>')[:4] little-endian | 2**31, first 3,840 distinct; the sealed set = the first 128 candidates (in order) whose worlds match level 1 and are admitted; refused if any seed meets the level-0/level-1 training or validation candidate sets or another sealed set",
+   "minted": "by the evaluator procedure after every source and target run has ended",
+   "sha256_commitment": "to be recorded by the lead from the mint receipt before scoring"
+  },
+  "policy_keys": "L1-A2's (evalx.l1a2.policy_key_int)"
+ },
+ "statistics": {
+  "code": "crucible6.evalx.l1a2.decide / hierarchical_replicates (unchanged) via scripts/l4_protocol.decide",
+  "decision": {
+   "alpha": 0.05,
+   "ci": "two-sided 95% percentile interval of the hierarchical bootstrap distribution of (candidate - control)",
+   "bootstrap_resamples": 10000,
+   "bootstrap_stream": "crucible6/L4-T/bootstrap/v1",
+   "min_effect": {
+    "ep_net_chem": 15.0
+   },
+   "few_shot_threshold": 15.0,
+   "tests": [
+    [
+     "ep_net_chem",
+     "scratch"
+    ],
+    [
+     "ep_net_chem",
+     "permft"
+    ]
+   ],
+   "multiplicity": "Holm-Bonferroni over the 2 gating tests",
+   "per_seed": {
+    "metric": "ep_net_chem",
+    "control": "scratch",
+    "min_positive_seeds": 4,
+    "n_seeds": 5,
+    "rule": "learner seed s is positive iff the mean over the sealed worlds of ptft_s minus scratch_s (paired by seed: scratch_s starts from the init ptft_s's source started from) is > 0"
+   },
+   "reported": {
+    "shufft_vs_scratch": "delta and CI95; READING: CI95 lower bound > 15 -> the scope note says the transferred content is not shown to depend on feedback contingency",
+    "ptft_vs_shufft": "delta and CI95",
+    "zero_shot": "zs_pt vs frozen, random, wait_only and zs_perm (delta and CI95, margin 0); zero-shot does not gate (D6-71 (b)) and doubles as the memory-only adaptation control",
+    "auc": "mean over budgets 0 / 160 / 320 updates per arm (0 = the arm's zero-shot parameters); ptft - scratch AUC delta and CI95",
+    "few_shot": "per arm, the first evaluation point (0, 2,621,440 or 5,242,880 target agent-steps) at which the arm's mean ep_net_chem reaches the registered threshold 15 (null if never)",
+    "negative_transfer": "flagged iff the CI95 upper bound of ptft - scratch is < 0",
+    "l1ref": "contract v4 7.4 transfer ratio (ptft - scratch) / (l1ref_50m - scratch) on seeds 20, 21 (l1ref_50m: level-1 training from the same init at the source budget) and the total-compute comparison ptft (55.4M agent-steps in total) vs l1ref_50m (50.1M on the target) and l1ref_5m (5.24M)",
+    "survival": "ep_len of ptft vs every control (CI95)"
+   },
+   "verdict": "PASS iff both gating tests pass (Holm p < alpha AND CI95 lower bound - 15 > 0) AND >= 4 of 5 seeds are positive vs SCRATCH; INVALID if any validity check fails (unrecorded agent-episode, attribution or credit mismatch, survival bound violated, sealed set or checkpoint verification); otherwise FAIL"
+  },
+  "power": "MDE80 about 15 + 2.8 x SE, about 30, from the pilots' per-world SD (74-103) with 128 worlds x 5 seeds; the pilot effect was about 45-48"
+ },
+ "scope_if_pass": "L4 PASSED-SCOPED: transfer across one declared non-mechanism shift (resource density and abundance, level 0 -> 1) under the intake resource signal, Track A; not chemistry-structure or mechanism transfer (contract v4 7.4 NOVEL-SKELETON etc. need a mechanism-family source, tied to L2); not viability; not observation-only learning (D6-71 (h)). If SHUF-FT - SCRATCH also has CI95 lower bound > 15, add: the transferred content is not shown to depend on feedback contingency (D6-71 (c)).",
+ "does_not_establish": [
+  "transfer across chemistry structure or mechanisms (levels 2 and 3 are not evaluated)",
+  "transfer across interfaces or agent counts",
+  "viability",
+  "observation-only learning"
+ ],
+ "budget": {
+  "agent_steps": {
+   "source_per_seed": 50135040,
+   "shuf_source_per_seed": 50135040,
+   "target_per_arm_seed": 5242880,
+   "l1ref_per_seed": 50135040,
+   "total": 706478080
+  },
+  "rollout": "64 worlds x 4 agents x 64 steps per update (16,384 agent-steps)",
+  "measured_cost_g": {
+   "l1c_run_logs": "L1-C (identical source recipe, level 0, 50,135,040 agent-steps per seed, 4 devices x 4 threads on 16 CPUs): train walls 4,682.7 / 4,381.7 / 4,198.0 s (run-A, CPUs 24-39) and 3,905.2 / 3,617.0 s (run-B, CPUs 40-55) = 10.7k-13.9k agent-steps/s = 16.1-20.8 CPU-h per seed, 92.4 CPU-h for the 5 seeds (pools 19 s, control curves 24 s per run)",
+   "l1c_registered_estimate": "about 200 CPU-h for 5 seeds, which assumed 6-7k agent-steps/s; the measured throughput was 1.6-2x higher, so the registered figure overstated the cost about 2x",
+   "8_cpu_lane": "4 devices x 2 threads on 8 CPUs: the L1-V pilots measured 9.2k agent-steps/s (0.24 CPU-h per million agent-steps) -> about 12 CPU-h per 50M-step run; the L4 target pilot ran 320 updates in 399-566 s (mean about 480 s, compile included; about 11k agent-steps/s) = about 1.07 CPU-h per target run. 8-CPU processes use about 0.6-0.75x the CPU-h of the 16-CPU L1-C processes for the same steps",
+   "this_experiment": {
+    "sources (5)": "about 60 at 8 CPUs (92 measured for L1-C at 16 CPUs)",
+    "SHUF sources (5)": "about 60 (about 92 at 16 CPUs)",
+    "target fine-tunes (20 = 4 arms x 5 seeds)": "about 21",
+    "L1REF (2 x 50M on level 1)": "about 22-24 (about 35-40 at 16 CPUs)",
+    "sealing + scoring (70 evaluation runs on 128 worlds)": "about 8 (L1-C: 16 runs in 219 s on 32 CPUs)",
+    "total": "about 170 CPU-h at 8-CPU lanes (about 250 if run at 16 CPUs); D6-71 (g) accepted roughly 175-300"
+   }
+  },
+  "cpu_plan": "scripts/l4_launch.sh: three 8-CPU lanes in EL's CPUs (28-35, 36-39+80-83, 84-91), 4 XLA devices x 2 threads per process; phase 1 sources (about 6 h wall), phase 2 targets (about 2 h wall)",
+  "checkpoints": "resumable atomic checkpoints (sources every 5 chunks as L1-C; targets every 4 chunks) and atomic milestone snapshots; a crash is resumed, not restarted"
+ },
+ "provenance": {
+  "source_runs": "l1_run.py manifest: commit, worktree_dirty, code_trees, argv, config, seeds, versions, hardware, init_params_sha256 per seed (init_params.msgpack kept), checkpoint_sha256 per seed, train_pool_content_sha256, shuffle_feedback; SHA256SUMS",
+  "target_runs": "l4_target.py manifest: protocol_sha256, commit, worktree_dirty (refused if dirty), code_trees (a resume must match), argv, config, seeds, milestones, versions, hardware, keys, target pool content sha256, per seed the verified source record (run, manifest sha256, learner and init sha256, recorded and regenerated init sha256, start params sha256) and every snapshot's file and params sha256; SHA256SUMS last",
+  "scoring": "l4_score.py manifest: protocol and registry entry hashes, code state, sealed facts (commitment, pool hash, permissions, checks), every source and checkpoint record, versions, hardware; SHA256SUMS last"
+ },
+ "sealing": {
+  "procedure": "after every source and target run has ended: `python crucible6/scripts/l4_seal.py mint` (evaluator role, fresh salt, 128 level-1 worlds under /root/.crucible6_sealed/l4/, 0700/0600, never cached; refuses while l1_run.py / l4_target.py processes live or a salt-like variable is set; refuses on any overlap with the excluded sets); `l4_seal.py verify` regenerates spot checks",
+  "learner_side": "l4_target.py and the L4-T source runs refuse to start while /root/.crucible6_sealed/l4 exists or a salt-like variable is set; the learner-side code never imports the sealing module (tests/test_l4_pipeline.py)",
+  "isolation": "procedural: all processes run as root on this host (D6-13 not implemented)"
+ },
+ "procedure": "From a dedicated worktree at the registration commit, no salt-like environment variable: `bash crucible6/scripts/l4_launch.sh sources` (5 source + 5 SHUF source runs to /workspace/crucible6-runs/l4/{src-A,src-B,shuf-A,shuf-B,shuf-C}); commit the source SHA256SUMS and init hashes; `bash crucible6/scripts/l4_launch.sh targets` (t-ptft, t-scratch, t-permft, t-shufft, t-l1ref-20, t-l1ref-21); `python crucible6/scripts/l4_seal.py mint`; the lead records the commitment; `python crucible6/scripts/l4_score.py --sources <src-A> <src-B> --shuf-sources <shuf-A> <shuf-B> <shuf-C> --targets <t-*> --out <score dir>`; every command under taskset in EL's lanes; raw outputs archived to a pre-release with a committed manifest.",
+ "frozen_procedure_section": "**L4-T-L0toL1-ppo_rnn-intake-v1** (Track A; approved for registration with conditions in D6-71). Transfer of a\nlevel-0 intake learner to curriculum level 1: one declared non-mechanism shift (resource density and abundance).\n\n* **Sources.** Learner seeds 20-24 (re-checked unused at registration). The L1-C recipe exactly:\n  `scripts/l1_run.py --train-only --level 0 --mode intake --learner ppo_rnn --level-train-worlds 1024\n  --agent-steps 50000000 --devices 4 --ckpt-every 5 --experiment-id L4-T-L0toL1-ppo_rnn-intake-v1/source`\n  (3,060 updates = 50,135,040 agent-steps per seed, l1_common.PPO, lr annealed over 3,060 updates, 64 world slots,\n  level-0 training pool content d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407). Each run records\n  per seed the initial parameters (init_params.msgpack) and their sha256, the final checkpoint sha256 and the pool\n  content sha256.\n* **SHUF sources (reported control).** The same command with `--shuffle-feedback` and experiment id\n  `.../source-shuf`, same seeds and therefore the same initialisations: before every update the intake reward of the\n  rollout batch is permuted across agents and time among the valid entries (learn.train.shuffle_valid).\n* **Source digests.** After the source phase, the source SHA256SUMS and init hashes are committed (a manifest-only\n  commit) before any target run starts.\n* **Target side (identical for every arm).** Curriculum level 1 (ladder.level_cfg(1) = the default generator\n  configuration, deposit fraction 0.10, deposit max 12, no abundance guarantee; level-1 predicate). Training pool:\n  the first 1,024 level-1 worlds of ladder.train_seeds(1, 20480), content\n  e43da3c67331a7f1abede8e58aab6899a3cbd5c0ec8cdb983ea38af015778ce4 (checked by the runner). Signal intake;\n  l1_common.PPO; fresh Adam; lr 3e-4 annealed over the arm's last milestone; 64 world slots on 4 devices; env and\n  rollout keys PRNGKey(10,000 + s) and PRNGKey(20,000 + s); learner PPORNN(level-1 config, s).\n  `scripts/l4_target.py --arm <arm> --devices 4 --source <dirs> --seeds <s...> --out <dir>`, train-only: atomic\n  resumable checkpoints, atomic milestone snapshots learner_u00160 / learner_u00320 (l1ref: u00320 / u03060).\n* **Arms.**\n\n  | arm | role | start parameters | target budget |\n  |---|---|---|---|\n  | PT-FT | candidate | the source's final parameters | 320 updates = 5,242,880 agent-steps |\n  | SCRATCH | gating control | the source's recorded initialisation; sha256 must equal the hash recorded at source training AND a regeneration | 320 updates |\n  | PERM-FT | gating control | the source's final parameters, every leaf permuted with np.random.default_rng(70,000 + 100 x seed + leaf index) | 320 updates |\n  | SHUF-FT | reported | the SHUF source's final parameters | 320 updates |\n  | L1REF | reported (seeds 20, 21) | the source's recorded initialisation | 3,060 updates = 50,135,040 agent-steps (snapshot also at 320) |\n\n* **Sealed target set.** After every source and target run has ended: `scripts/l4_seal.py mint` (evaluator role)\n  mints a fresh 256-bit salt and 128 level-1 worlds (the first 128 salt-derived candidates, in order, that match\n  level 1 and are admitted), stored only under /root/.crucible6_sealed/l4/ (0700/0600, never cached). It refuses while\n  any l1_run.py / l4_target.py process lives or a salt-like variable is set, and refuses (writing nothing) if any\n  sealed seed meets the level-0/1 training or validation candidate sets, the level-2 validation candidates, the L1\n  pilot validation set or another sealed set. The target runner and the L4-T source runs refuse to start while that\n  directory exists. The lead records the minted commitment in the registry entry before scoring.\n* **Evaluation (`scripts/l4_score.py`, a separate process that never trains).** Verifies the registry entry\n  (protocol hash, status, sealed commitment, training code trees), the sealed set (permissions, salt -> candidates ->\n  selection -> commitment, content hashes, regenerated spot checks of selected and skipped candidates), every source\n  (manifest, clean tree, SHA256SUMS, recorded init hash; SHUF inits equal the source inits) and every target snapshot\n  (manifest, clean tree, SHA256SUMS, older than the seal, start parameters recomputed from the verified sources). Then\n  evaluates on the sealed set with the L1-A2/L1-C harness and policy-key rule: ptft, scratch, permft, shufft at\n  u = 320 and u = 160; zero-shot zs_pt, zs_perm, zs_shuf, frozen (recorded init), random (per seed), WAIT-only;\n  l1ref at u = 320 and u = 3,060.\n* **Metric.** Net chemical energy per agent-episode (ep_net_chem, L1-C's attribution and validity checks): each\n  agent's first episode on a sealed world, 2 policy-sampling episodes per world; per-(seed, world) score = mean over\n  the world's agents and episodes.\n* **Statistics.** evalx.l1a2.decide / hierarchical_replicates (unchanged) via l4_protocol.decide: hierarchical\n  bootstrap over learner seeds x sealed worlds (worlds paired across arms, seeds resampled per arm), 10,000\n  resamples, stream crucible6/L4-T/bootstrap/v1; Holm over the 2 gating tests.\n* **PASS iff all of:**\n  * PT-FT - SCRATCH > 15 and PT-FT - PERM-FT > 15 (ep_net_chem), each with CI95 lower bound > 15 and Holm-adjusted\n    one-sided p < 0.05;\n  * >= 4 of 5 learner seeds positive vs SCRATCH, paired by seed (mean over sealed worlds of ptft_s - scratch_s > 0);\n  * every validity check passes (else INVALID).\n* **FAIL** otherwise. Negative transfer (CI95 upper bound of PT-FT - SCRATCH < 0) is reported as such.\n* **Reported, not gating.** SHUF-FT - SCRATCH and PT-FT - SHUF-FT with CI95 (pre-declared reading: if SHUF-FT -\n  SCRATCH has CI95 lower bound > 15, the scope note says that the transferred content is not shown to depend on\n  feedback contingency); zero-shot PT vs frozen, random, WAIT-only and zero-shot PERM (CI95; the memory-only\n  adaptation control of MASTER_SPEC 18); AUC over 0 / 160 / 320 updates per arm and PT-FT - SCRATCH AUC (CI95);\n  few-shot steps to the threshold 15; contract v4 7.4 transfer ratio (PT-FT - SCRATCH) / (L1REF_50M - SCRATCH) on\n  seeds 20, 21 and the total-compute comparison (PT-FT 55.4M agent-steps in total vs L1REF 50.1M on the target);\n  survival (ep_len) of PT-FT vs every control with CI95.\n* **Scope if it passes (D6-71 (h)).** L4 PASSED-SCOPED: transfer across one declared non-mechanism shift (resource\n  density and abundance, level 0 -> 1) under the intake resource signal, Track A. Not chemistry-structure or\n  mechanism transfer (contract v4 7.4 NOVEL-SKELETON etc. need a mechanism-family source, tied to L2); not\n  viability; not observation-only learning; not transfer across interfaces or agent counts.\n* **Provenance (D6-71 (f)).** Every evidence process records the exact code commit, a clean-tree flag (src/,\n  scripts/), the config, seeds, dependency versions, and the source / checkpoint sha256; the target runner refuses a\n  dirty tree and a resume under different code; the scorer refuses runs whose code trees differ from the registered\n  ones.\n* **Raw outputs.** /workspace/crucible6-runs/l4/ (source, target, score directories with SHA256SUMS written last);\n  archived to a pre-release with a committed manifest; nothing stays only in /tmp.\n",
+ "pilot": {
+  "label": "development data only (EL_L4_proposal.md; gate frozen at 1a1cfc7ce before any pilot)",
+  "gate": "both dev seeds (L1-C sources 0 and 2): PT-FT - SCRATCH and PT-FT - PERM-FT >= +10 with world-bootstrap CI95 lower bound > 0 on the level-1 pilot validation pool: PASS",
+  "deltas": {
+   "seed0": {
+    "vs_scratch": [
+     47.6,
+     [
+      25.9,
+      75.6
+     ]
+    ],
+    "vs_permft": [
+     45.3,
+     [
+      24.6,
+      73.4
+     ]
+    ]
+   },
+   "seed2": {
+    "vs_scratch": [
+     46.7,
+     [
+      29.3,
+      65.4
+     ]
+    ],
+    "vs_permft": [
+     44.4,
+     [
+      28.2,
+      62.5
+     ]
+    ]
+   }
+  },
+  "zero_shot_pt_level1": [
+   7.9,
+   21.5
+  ],
+  "caveats": "intake, not viability (survival below WAIT-only); gains concentrated (about 22% of agent-episodes positive); 2 seeds",
+  "evidence": "pre-release c6-l4-dev-evidence-20261207 (sha256 80c59e73...), about 9.4 CPU-h"
+ }
+}
