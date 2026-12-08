@@ -67,9 +67,11 @@ class WorldSet:
 
     def subset(self, idx) -> "WorldSet":
         idx = [int(i) for i in idx]
-        return WorldSet(self.cfg, [self.params[i] for i in idx], [self.states[i] for i in idx],
-                        [self.aliases[i] for i in idx], None if self.seeds is None else [self.seeds[i] for i in idx],
-                        dict(self.provenance, subset_of=self.provenance.get("set_id"), subset=idx))
+        out = WorldSet(self.cfg, [self.params[i] for i in idx], [self.states[i] for i in idx],
+                       [self.aliases[i] for i in idx], None if self.seeds is None else [self.seeds[i] for i in idx],
+                       dict(self.provenance, subset_of=self.provenance.get("set_id"), subset=idx))
+        out.provenance["set_id"] = out.content_sha256()[:16]
+        return out
 
     def describe(self) -> dict:
         return {"n_worlds": len(self), "aliases": list(self.aliases), "provenance": self.provenance,

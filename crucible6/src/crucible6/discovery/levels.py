@@ -137,3 +137,17 @@ def protocol_sha256() -> str:
 
 def margin(level: str) -> float:
     return float(LEVELS[level]["margin"])
+
+
+# v5 contract capability names (docs/INTERFACE_CONTRACTS_v5.md 5.2, WS-LI): a level whose evidence needs a
+# capability the learner does not declare is UNAVAILABLE for that learner, which is distinct from failing it.
+LEVEL_CAPABILITIES = {"D1": ("predict_future", "predict_action_effect"), "D2": ("predict_action_effect",)}
+
+
+def applicability(level: str, declared_capabilities) -> str:
+    """APPLICABLE, or UNAVAILABLE (D1 needs predict_future or predict_action_effect; D2 needs
+    predict_action_effect); D0 and D3-D5 are behavioural and apply to every learner."""
+    need = LEVEL_CAPABILITIES.get(level)
+    if not need:
+        return "APPLICABLE"
+    return "APPLICABLE" if set(need) & set(declared_capabilities or ()) else "UNAVAILABLE"
