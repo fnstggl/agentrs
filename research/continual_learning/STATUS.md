@@ -34,6 +34,7 @@ CPU lane: 44-55, 96-111 (28 logical CPUs; Crucible 6 idle at launch; re-measure 
 | BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | running |
 | REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 104-107 | running |
 | REHAB-B | K (Part 6) | unified learning operator, evidence-aware updates, persistent analytic head, lineage retention | cam_rehab/ | 108-111 | running |
+| OBSERVATORY | L | Continual Learning Observatory: static report + dashboard from real artefacts only | observatory/ | 54 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.
