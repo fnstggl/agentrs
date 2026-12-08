@@ -1643,3 +1643,29 @@ per agent-episode with >= 3 of 16 worlds positive; from scratch preferred, then 
 (206c10e3f, docs only, before any pilot was scored; the frozen gate in sections 5-6 unchanged).
 
 Full suite on the merged tree: 1280 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95). Scans 0 / 0.
+
+## D6-80 L2 split rule implemented; pool costs accepted; WS-CD stands down (2026-12-08)
+
+Merged c6/l2-cd (WS-CD: 7065be243 held-out rule and optional readiness, 1bf7204a9 tests and measurements, 803b0a738
+D6-79 refactor, 6ee6cc160 recheck, 518c5e11c accounting; head 9a63986d0) into feat as 6ac1b2dce.
+* gen.l2: shuffle candidates are rejected only when they lie in the held-out NOVEL-PARAM region; each world records
+  every kept candidate's parts. generate_admitted_l2(..., split=): "train" / "SAME" require readiness against
+  held_out_region(cfg); "NOVEL-PARAM" does not. SHUFFLE_K = 4. Unsplit configs keep the D6-72 path: all 80 development
+  worlds re-admit identically (world, target, shuffle programs, N13 report), checked twice.
+* scripts/l2_pools.py builds only the training and shuffled pools; salts and layout come from evalx/l2/sealed.py
+  (salts / seal commands and the `same` design removed). sealed.generator_hash of the L2 generator equals
+  gen.l2.l2_source_hash (tested). M4-regulatory-L2 refuses to build without development=True.
+* generator_source_hash unchanged (5833fbb4...). Scans 0 / 0. Full suite on the merged tree: 1287 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95).
+
+**Re-measured cost (development, public salt ids, 16 workers).** NOVEL-PARAM train (= training and sealed SAME):
+15 admitted in 40,626 tries, 428-529 CPU-s per world (readiness passed 29 of 225, 13%). NOVEL-PARAM test (no
+readiness): 16 of 16, 1 in 477 tries, about 50 CPU-s per world. Sizing: 256 training worlds + 128 SAME + 128
+NOVEL-PARAM about 47-58 CPU-h (about 3.6 h wall on 16 lanes); with 1,024 training worlds about 139-171 CPU-h.
+
+**Rulings.**
+1. The cost is workable at the L2 proposal's training-pool size; the `same` design is not measured (D6-78 ruling 4).
+   The pools are built at registration time from the registration commit: training and shuffled pools by
+   scripts/l2_pools.py after sealed.init_splits; sealed SAME / NOVEL-PARAM by sealed.mint after training, which must
+   pass split= to the generator (WS-N, in progress; without it the mint would apply the D6-72 rule).
+2. WS-CD's L2 work is complete; it stands down. The regulatory witness and checker stay guarded (not on the first L2
+   proposal's path).
