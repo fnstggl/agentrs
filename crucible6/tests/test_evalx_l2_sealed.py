@@ -53,9 +53,10 @@ def test_mint_layout_permissions_and_public_receipt(minted):
     root, exp, cfg, split_receipt, receipt = minted
     d = SE.experiment_dir(exp, root)
     assert stat.S_IMODE(d.stat().st_mode) == 0o700
-    assert set(_modes(d)) == {"split_salts.json", "splits.json", "salt", "pool_SAME.npz", "pool_NOVEL-PARAM.npz",
-                              "pool.json", "receipt.json"}
-    assert set(_modes(d).values()) == {0o600}
+    assert set(_modes(d)) == {"split_salts.json", "splits.json", "salt", "request.json", "candidates",
+                              "pool_SAME.npz", "pool_NOVEL-PARAM.npz", "pool.json", "receipt.json"}
+    assert SE.permissions_report(exp, root)["ok"]
+    assert {m for f, m in _modes(d).items() if f != "candidates"} == {0o600}
     salt = (d / "salt").read_bytes()
     splits = json.loads((d / "split_salts.json").read_bytes())
     public = json.dumps(receipt).encode() + json.dumps(split_receipt).encode()
@@ -166,20 +167,125 @@ def test_a_training_store_serves_both_test_splits_of_its_family():
     assert ST.cfg_sha256(family_config("M4-regulatory")) != ST.cfg_sha256(cfg)
 
 
-def fast_generator(cfg, seed):
+SPLITS_SEEN: list = []
+
+
+def fast_generator(cfg, seed, split=None):
     """TEST ONLY 'admitted-world generator' (module:function form): the split-respecting seed walk, no admission."""
+    SPLITS_SEEN.append(split)
     p, s0, rep = SE._build_one((cfg.to_json(), seed, False, None))
     return p, s0, {"tries": rep["tries"]}, rep["seed_used"]
 
 
-def test_a_named_world_generator_is_used_recorded_and_reverified(tmp_path):
+def splitless_generator(cfg, seed):
+    """TEST ONLY: a generator that does not accept split= (refused for split configurations)."""
+    return fast_generator(cfg, seed)
+
+
+def test_a_named_world_generator_gets_the_split_and_is_recorded_and_reverified(tmp_path):
     cfg = family_config("M4-thermal")
     SE.init_splits("g1", tmp_path)
     gen_name = f"{__name__}:fast_generator"
+    SPLITS_SEEN.clear()
     rec = SE.mint("g1", cfg, {"SAME": 1, "NOVEL-PARAM": 1}, root=tmp_path, workers=1, admit=True,
                   allow_concurrent_training=True, generator=gen_name)
+    assert SPLITS_SEEN == ["SAME", "NOVEL-PARAM"]                      # split= per sealed split (D6-80)
     assert rec["generator"] == gen_name and rec["generator_package_hash"] == SE.generator_hash(gen_name)
+    d = SE.experiment_dir("g1", tmp_path)
+    man = json.loads((d / "pool.json").read_bytes())
+    assert man["generator_split"] == {"SAME": "SAME", "NOVEL-PARAM": "NOVEL-PARAM"}
+    for sp in ("SAME", "NOVEL-PARAM"):
+        r = json.loads((d / "candidates" / sp / "000000.json").read_bytes())
+        assert r["split"] == sp and r["summary"]["split"] == sp
+    SPLITS_SEEN.clear()
     pools, rep = SE.load_verified("g1", cfg, tmp_path, spot_check=-1)
     assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 1, "NOVEL-PARAM": 1}
+    assert SPLITS_SEEN == ["SAME", "NOVEL-PARAM"]                      # regenerated with the same split
     with pytest.raises(SE.SealError):
         SE._generator("no_colon")
+
+
+def test_a_generator_without_split_is_refused_for_split_configurations(tmp_path):
+    cfg = family_config("M4-thermal")
+    SE.init_splits("g2", tmp_path)
+    with pytest.raises(SE.SealError, match="split="):
+        SE.mint("g2", cfg, {"SAME": 1}, root=tmp_path, workers=1, admit=True, allow_concurrent_training=True,
+                generator=f"{__name__}:splitless_generator")
+    d = SE.experiment_dir("g2", tmp_path)
+    assert sorted(f.name for f in d.iterdir()) == ["split_salts.json", "splits.json"]        # nothing written
+    with pytest.raises(SE.SealError, match="passed by the mint"):
+        SE.split_kwargs(SE.split_configs(cfg, "g2")["SAME"], "SAME", f"{__name__}:fast_generator", {"split": "x"})
+    unsplit = family_config("M4-thermal")                                # an unsplit configuration: allowed
+    assert SE.split_kwargs(unsplit, "SAME", f"{__name__}:splitless_generator") == {}
+
+
+def test_the_L2_generator_takes_the_split():
+    l2 = pytest.importorskip("crucible6.gen.l2")
+    import inspect
+    if "split" not in inspect.signature(l2.generate_admitted_l2).parameters:
+        pytest.skip("gen.l2 without split= (D6-80 not merged yet)")
+    assert SE.accepts_split(SE.L2_GENERATOR)
+
+
+EXHAUST: set = set()
+FIXED_SALT = "ab" * 32                       # TEST ONLY throwaway salt (temporary directories)
+
+
+def exhausting_generator(cfg, seed, split=None):
+    """TEST ONLY: an exhausted walk (RuntimeError) for the seeds in EXHAUST, else fast_generator."""
+    if int(seed) in EXHAUST:
+        raise RuntimeError("no admitted world within max_tries (test)")
+    return fast_generator(cfg, seed, split)
+
+
+def _fixed_salt(monkeypatch):
+    monkeypatch.setattr(SE.secrets, "token_hex", lambda n=32: FIXED_SALT)
+
+
+def test_resume_after_an_interruption_keeps_the_salt_and_the_written_worlds(tmp_path, monkeypatch):
+    cfg = family_config("M4-thermal")
+    SE.init_splits("r1", tmp_path)
+    d = SE.experiment_dir("r1", tmp_path)
+    kw = dict(root=tmp_path, workers=1, admit=False, allow_concurrent_training=True, chunk=1)
+    with pytest.raises(SE.MintInterrupted):
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, stop_after=3, **kw)
+    assert not (d / "receipt.json").exists() and (d / "salt").exists() and (d / "request.json").exists()
+    salt = (d / "salt").read_bytes()
+    done = {f: f.read_bytes() for f in (d / "candidates").rglob("*") if f.is_file()}
+    assert sum(1 for f in done if f.suffix == ".json") == 3
+    assert SE.permissions_report("r1", tmp_path)["ok"]
+    with pytest.raises(SE.SealError, match="changed"):                # a resumed mint repeats its request
+        SE.mint("r1", cfg, {"SAME": 3, "NOVEL-PARAM": 2}, **kw)
+    with pytest.raises(SE.SealError, match="changed"):
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, exclude={"x": [5]}, **kw)
+    rec = SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, **kw)
+    assert rec["resumed"] and (d / "salt").read_bytes() == salt
+    assert all(f.read_bytes() == b for f, b in done.items())          # earlier records untouched
+    pools, rep = SE.load_verified("r1", cfg, tmp_path, registered_commitments=rec["sha256_commitment"],
+                                  spot_check=-1)
+    assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 2, "NOVEL-PARAM": 2}
+    with pytest.raises(SE.SealError, match="completed"):              # never re-minted
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, **kw)
+
+
+def test_exhausted_walks_are_recorded_and_skipped(tmp_path, monkeypatch):
+    _fixed_salt(monkeypatch)
+    cfg = family_config("M4-thermal")
+    SE.init_splits("x1", tmp_path)
+    cands = SE.derive_seeds(FIXED_SALT, 8, "x1", "SAME")
+    EXHAUST.clear()
+    EXHAUST.update({cands[0], cands[2]})
+    try:
+        rec = SE.mint("x1", cfg, {"SAME": 2}, root=tmp_path, workers=1, admit=True, allow_concurrent_training=True,
+                      generator=f"{__name__}:exhausting_generator", chunk=2)
+        assert rec["candidates"]["SAME"]["exhausted"] == 2 and rec["candidates"]["SAME"]["candidates_used"] == 4
+        d = SE.experiment_dir("x1", tmp_path)
+        man = json.loads((d / "pool.json").read_bytes())
+        assert man["selected_indices"]["SAME"] == [1, 3]
+        for i in (0, 2):
+            r = json.loads((d / "candidates" / "SAME" / f"{i:06d}.json").read_bytes())
+            assert r["status"] == "exhausted" and not (d / "candidates" / "SAME" / f"{i:06d}.npz").exists()
+        pools, rep = SE.load_verified("x1", cfg, tmp_path, spot_check=-1)
+        assert [int(x) for x in pools["SAME"].seeds] == [cands[1], cands[3]]
+    finally:
+        EXHAUST.clear()
