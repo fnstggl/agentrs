@@ -17,8 +17,8 @@ Observation (`ObsCodec`), from the packed v5 observation {"grid": [V, V, C], "ve
   entities of ENT_F = 16 features named `vec_block_<j>` (none in v1 / v2 layouts).
 * goal -> the empty Obs (no task description exists in Crucible); the world-family token is the constant FAMILY.
 
-Actions (`ActionCodec`), resolved from the configuration:
-* bandwidth 0 and n_physical <= MAX_CAND (24): an sl "discrete" space with one label per physical id (schema names).
+Actions (`ActionCodec`), resolved from the configuration through the v5 `env.capabilities.action_space(cfg)`:
+* bandwidth 0 and n_physical <= MAX_CAND (24): an sl "discrete" space with one label per physical id (v5 names).
 * otherwise an sl "sequential" grammar: action type, then its argument (types with more than one id), then one slot
   per communication-symbol position (symbols 0..S). Every completed prefix maps to exactly one valid v5 action.
 """
@@ -29,8 +29,8 @@ from typing import Sequence
 
 import numpy as np
 
-from ... import schema
-from ...config import WorldConfig
+from ...env.capabilities import action_space
+from ...env.observation import ObservationLayout
 from .sl_import import load
 
 FAMILY = "crucible6"
@@ -42,14 +42,9 @@ class UnsupportedLayout(ValueError):
 
 
 def layout_of(cfg) -> tuple[list[str], list[str], tuple, tuple]:
-    """(grid channel names, vec field names, grid shape, vec shape) from the public layout of `cfg`."""
-    if isinstance(cfg, WorldConfig):
-        shapes = schema.obs_shapes(cfg)
-        return (list(schema.obs_grid_channels(cfg)), list(schema.obs_vec_fields(cfg)), tuple(shapes["grid"]),
-                tuple(shapes["vec"]))
-    shapes = {k: tuple(v) for k, v in cfg.obs_shapes.items()}
-    return ([f"grid_{i}" for i in range(shapes["grid"][-1])], [f"vec_{i}" for i in range(shapes["vec"][-1])],
-            shapes["grid"], shapes["vec"])
+    """(grid channel names, vec field names, grid shape, vec shape) from the v5 layout of `cfg` (public only)."""
+    lay = ObservationLayout(cfg)
+    return list(lay.grid_names), list(lay.vec_names), tuple(lay.obs_shapes["grid"]), tuple(lay.obs_shapes["vec"])
 
 
 class ObsCodec:
@@ -127,23 +122,23 @@ class ObsCodec:
 
 
 class ActionCodec:
+    """Labels over the v5 action space `env.capabilities.action_space(cfg)` (ids, names, kinds, bandwidth)."""
+
     def __init__(self, cfg):
         sl = load()
         self.max_cand = sl.featurize.MAX_CAND
-        if isinstance(cfg, WorldConfig):
-            self.n = int(schema.n_actions(cfg))
-            self.kinds = [tuple(k) for k in schema.action_factors(cfg)]
-            self.bandwidth = int(schema.utter_bandwidth(cfg))
-            self.n_symbols = int(cfg.n_symbols)
-        else:
-            self.n = int(cfg.n_actions)
-            self.kinds = [(f"a{i}", 0) for i in range(self.n)]
-            self.bandwidth = int(getattr(cfg, "utter_bandwidth", 0) or 0)
-            self.n_symbols = int(getattr(cfg, "n_symbols", 0) or 0)
-        self.names = [self._name(k) for k in self.kinds]
+        self.v5 = action_space(cfg)
+        sp = self.v5
+        self.n = int(sp.n_physical)
+        self.kinds = [tuple(k) for k in sp.kinds] if sp.kinds else [(f"a{i}", 0) for i in range(self.n)]
+        self.names = list(sp.names)
+        self.bandwidth = int(sp.communication_bandwidth)
+        self.n_symbols = int(sp.n_symbols)
         self.types = list(dict.fromkeys(t for t, _ in self.kinds))
         self.args = {t: [a for (tt, a) in self.kinds if tt == t] for t in self.types}
         self.id_of = {k: i for i, k in enumerate(self.kinds)}
+        if len(set(self.names)) != self.n or len(self.id_of) != self.n:
+            raise UnsupportedLayout("action names / kinds are not unique")
         if self.bandwidth == 0 and self.n <= self.max_cand:
             self.kind = "discrete"
         else:
@@ -153,11 +148,6 @@ class ActionCodec:
             if self.bandwidth and self.n_symbols + 1 > self.max_cand:
                 raise UnsupportedLayout("more than 23 communication symbols per slot")
         self.max_len = 1 if self.kind == "discrete" else 2 + self.bandwidth
-
-    def _name(self, kind) -> str:
-        t, a = kind
-        same = [k for k in getattr(self, "kinds", []) if k[0] == t]
-        return t if len(same) <= 1 else f"{t}({a})"
 
     # ------------------------------------------------------------------ sl ActionSpace
     def space(self):

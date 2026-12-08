@@ -11,11 +11,14 @@ This document is how it is connected to Crucible's v5 learner protocol, and ever
 
 **Status: development.**
 
-* The adapter is written against WS-LI's v5 protocol as specified in Part III sections 3-4 and WORKSTREAMS_D
-  section 2. It also follows WS-LI's in-progress `learners/interface.py`, `env/experience.py` and
-  `env/capabilities.py`, which were not yet pushed when this was written.
-* It uses WS-LI's `Action`, `UpdateReport`, `ObservationLayout` and validator when they can be imported, and
-  equivalent plain structures otherwise. It must be re-checked against the final contract when WS-LI's branch lands.
+* `c6/cam-1` is rebased onto WS-LI's pushed v5 contract, `origin/c6/li-1` 2442e0a46
+  (`docs/INTERFACE_CONTRACTS_v5.md`).
+* `CamAdapter` subclasses `learners.interface.Learner`. It returns `env.capabilities.Action`, validated by the
+  configuration's `action_space`, and `interface.UpdateReport`.
+* It reads observations through `env.observation.ObservationLayout`, which takes the packed form or the seven named
+  fields.
+* The tests use `env.experience.split_step` / `EpisodeClock` as the object-path harness and
+  `validate_architecture_description`, `call_capability` and `FrozenView` from the contract.
 * No discovery or benchmark result exists yet.
 
 ## 1. How CAM's code gets in: a verbatim copy, pinned
@@ -105,6 +108,7 @@ layout (`schema.obs_grid_channels`, `obs_vec_fields`, `obs_shapes`).
   | v1 default (V = 7) | 17 | 2 | 10 | 100 |
   | v2 | 25 | 3 | 13 | 169 |
   | v3 parallel | 35 | 3 | 13 | 169 |
+  | v4 | 36 | 3 | 13 | 169 |
 
 * A layout needing G > 16, sl's `SLConfig.grid`, is refused with `UnsupportedLayout`. It is never truncated.
 
@@ -113,8 +117,8 @@ layout (`schema.obs_grid_channels`, `obs_vec_fields`, `obs_shapes`).
 * Each field name is hashed and its value gets symlog / Fourier features.
 * `last_action_*` and `own_utter_*` are not passed as numbers, because sl feeds the previous action to the belief
   itself, as the label embedding of the chosen action (`model.py:195` `prev_a`). That carries the same information.
-* sl reads at most 48 numbers. Further fields would go, in order, into 16-feature entities `vec_block_j`. No v1-v3
-  layout reaches that.
+* sl reads at most 48 numbers. Further fields go, in order, into 16-feature entities `vec_block_j`. Only v4
+  reaches that: 183 vec fields give 48 numbers + 5 entity blocks, after excluding `last_action_*` / `own_utter_*`.
 
 **Goal.** sl's goal input is a constant empty `Obs`, because Crucible gives no task description. The world-family
 token is the constant string `crucible6`. It is the same for every world and carries no information.
@@ -189,7 +193,7 @@ shaping 0, violation 0, time cost 0, γ 0.99. The reward is the harness's declar
 | v5 | CamAdapter |
 |---|---|
 | `initialize(config, seed)` | builds the codecs from the configuration's public layout, `SLCore`, `PPO` and the reward contract |
-| `act(observation)` | packed `{grid, vec}` (or a v5 `Observation`, merged through WS-LI's layout) → `Action(physical_action_id[...], communication_symbols[..., Bw] or None)` with the observation's leading axes |
+| `act(observation)` | packed `{grid, vec}` (checked by `ObservationLayout.check_packed`) or a v5 `Observation` (merged by the layout) → `env.capabilities.Action(physical_action_id[...], communication_symbols[..., Bw] or None)` with the observation's leading axes, validated by `action_space(cfg).validate` before it is returned |
 | `observe(transition)` | reads only `declared_reward`, `terminated`, `truncated` (both end the episode, as sl ends one on timeout), `active` and `observation_t_plus_1` (bootstrap input) |
 | `update(budget)` | sl's PPO on the complete chunks; honours `budget.gradient_steps` (skips rather than exceed it) |
 | `save_checkpoint` / `load_checkpoint` | section 6 |
@@ -246,7 +250,7 @@ identically (tested). Loading refuses a checkpoint whose variant, configuration,
 | counter | what it counts |
 |---|---|
 | `gradient_updates` | Adam steps |
-| `replayed_transitions` | rows x T for every minibatch replay, counted around sl's `_replay` without changing it |
+| `replayed_transitions` | presentations beyond first use (contract v5 section 6). Rows x T are counted around every call of sl's `_replay` without changing it, minus the update's consumed transitions; for PPO that is the second epoch, unless target KL stops it |
 | `imagined_transitions` | 0 |
 | `planning_flops` | 0 |
 | `training_flops`, `inference_flops` | exact counts of matmul, attention and encoder-layer FLOPs (forward and backward), from a torch dispatch-mode counter. It covers torch's registry plus the CPU SDPA and `nn.TransformerEncoderLayer` fast-path kernels; the two code paths count identically (tested). Elementwise ops are not counted |
@@ -291,7 +295,7 @@ All tests run on CPU.
 * modules load from the vendor directory;
 * tampered or foreign code is refused.
 
-`tests/test_cam_adapter.py` (16):
+`tests/test_cam_adapter.py` (18):
 
 * `describe_architecture` reports priors, parameter count (25,521,102 at the baseline configuration), memory, compute
   and capabilities;
@@ -300,8 +304,10 @@ All tests run on CPU.
 * hidden laws reach CAM only through observations;
 * `observe()` reads only the transition fields;
 * the adapter imports no world or evaluator internals;
-* action validity for v1-discrete, v2-sequential and v3-parallel-symbols: every id round-trips and acted ids and
-  symbols are valid;
+* action validity for v1-discrete (22 ids), v2-sequential (36), v3-parallel-symbols (43 + 2 symbols) and v4 (56 + 2):
+  every id round-trips and acted ids and symbols pass `action_space(cfg).validate`;
+* frozen evaluation from checkpoint bytes through `FrozenView`: it acts and resets; observe and update raise; no
+  weight changes and no experience is collected;
 * the observation codec is lossless up to 8-bit quantisation;
 * parameters change under update with exact replay, and a frozen control does not change them;
 * the gradient-step budget is respected;
@@ -315,9 +321,12 @@ full baseline configuration.
 
 ## 11. Open issues
 
-1. **Conform to WS-LI's pushed v5 interface.** That covers `Learner` base class, `UpdateReport` and `Action` types,
-   the harness runner, the fused path (not applicable: CAM is torch, so it runs on the object path) and the
-   frozen-evaluation reward rule (section 3.7).
+1. **WS-LI's harness runner** (`benchmarks.runner`, not yet pushed). CAM runs on the object path: it is torch, so it
+   has no `fused_core`.
+   * The frozen-evaluation rule, previous reward 0 when `observe` is blocked (section 3.7), should be agreed with
+     WS-LI.
+   * v3 parallel worlds: the contract (9.2) has no harness path yet for factorised action + symbol heads. CAM already
+     emits both.
 2. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.
    Phase 2 must be registered in EXPERIMENT_REGISTRY.json first.
 3. **Throughput.** About 60 steps/s per lane limits CAM to about 1e6 steps per seed per 5 h. Matched-compute

@@ -5,7 +5,6 @@ built for the parameter count)."""
 import ast
 import copy
 from pathlib import Path
-from typing import Any, NamedTuple
 
 import jax
 import numpy as np
@@ -13,31 +12,24 @@ import pytest
 import torch
 
 from crucible6 import schema
-from crucible6.config import M2Config, M3Config, WorldConfig
+from crucible6.config import M2Config, M3Config, M4Config, WorldConfig
 from crucible6.env import VecEnv, cell_solid, observe, public_params
+from crucible6.env.capabilities import action_space
+from crucible6.env.experience import EpisodeClock, Transition, split_step
+from crucible6.env.observation import ObservationLayout
 from crucible6.env.pool import WorldPool
 from crucible6.learners.cam.codec import ActionCodec, ObsCodec
 from crucible6.learners.cam_adapter import ABSENT_MECHANISMS, VARIANTS, CamAdapter
+from crucible6.learners.interface import (ARCHITECTURE_KEYS, COMPUTE_COUNTER_KEYS, EvaluationViolation, FrozenView,
+                                          Learner, UpdateBudget, UpdateReport, call_capability,
+                                          validate_architecture_description)
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "crucible6"
 CFG = WorldConfig(height=12, width=12, n_agents=3, n_sources=3, horizon=10)
 TINY = {"model": {"d": 32, "dh": 48, "layers": 1, "heads": 2, "dk": 16, "dv": 16, "mem_slots": 16, "skills": 4,
                   "ds": 8, "da": 16, "ens": 2}, "seg_len": 4, "threads": 2}
 BASE_PARAMS = 25_521_102          # SLCore(base.yaml model) at 190daabe6; docs/CAM_AUDIT.md section 4.1
-ARCH_KEYS = ("learner", "contract_version", "declared_priors", "parameter_count", "external_memory",
-             "training_mechanisms", "compute_counters", "capabilities", "trains")
-COMPUTE_KEYS = ("gradient_updates", "replayed_transitions", "imagined_transitions", "training_flops",
-                "planning_flops", "inference_flops")
-
-
-class Transition(NamedTuple):          # the v5 Transition fields (env.experience, contract v5 section 4)
-    observation_t: Any
-    action_t: Any
-    observation_t_plus_1: Any
-    declared_reward: Any
-    terminated: Any
-    truncated: Any
-    active: Any
+ARCH_KEYS, COMPUTE_KEYS = ARCHITECTURE_KEYS, COMPUTE_COUNTER_KEYS
 
 
 @pytest.fixture(scope="module")
@@ -51,23 +43,29 @@ def tiny(variant="CAM-baseline", seed=0, **extra):
     return L
 
 
-def run(L, env, steps, seed=0, horizon_hit=None):
+def step_env(L, env, clock, obs):
+    """One object-path harness step (contract v5 5.1 / 4.1): act, VecEnv.step, split_step, observe."""
+    a = L.act(obs)
+    nxt, r, done, info = env.step(np.asarray(a.physical_action_id))
+    hh = clock.step(info["world_done"])
+    tr, _ev = split_step(obs, a, nxt, r, done, info, hh)        # the evaluator record never reaches the learner
+    L.observe(tr)
+    return nxt
+
+
+def run(L, env, steps, seed=0):
     obs = env.reset(jax.random.PRNGKey(seed))
+    clock = EpisodeClock(env.n_worlds, env.horizon)
     reports = []
     for _ in range(steps):
-        a = L.act(obs)
-        nxt, r, done, info = env.step(np.asarray(a.physical_action_id))
-        active = np.asarray(info["valid"], bool)
-        tr = Transition(obs, a, nxt, np.where(active, r, 0.0).astype(np.float32), active & done,
-                        np.zeros_like(done), active)
-        L.observe(tr)
-        reports.append(L.update(None))
-        obs = nxt
+        obs = step_env(L, env, clock, obs)
+        reports.append(L.update(UpdateBudget()))
     return obs, reports
 
 
 def rep(r, k):
-    return r[k] if isinstance(r, dict) else getattr(r, k)
+    assert isinstance(r, UpdateReport)
+    return getattr(r, k)
 
 
 def params_of(L):
@@ -91,11 +89,8 @@ def test_describe_architecture_reports_priors_parameters_memory_compute():
     assert d["capabilities"] == ["predict_action_effect"]
     assert d["source"]["commit"].startswith("190daabe6") and len(d["source"]["vendored_sha256"]) == 6
     assert {m["part"] for m in d["modifications"]} >= {"observation encoder", "action head", "symbol head"}
-    assert "planning" in d["absent_mechanisms"]
-    try:                                                        # WS-LI's validator, once the v5 interface exists
-        from crucible6.learners.interface import validate_architecture_description
-    except ImportError:
-        return
+    assert "planning" in d["absent_mechanisms"] and d["flops_method"]
+    assert isinstance(L, Learner)
     validate_architecture_description(d)
 
 
@@ -128,6 +123,9 @@ def test_act_accepts_only_the_packed_observation():
         L.act([obs["grid"], obs["vec"]])
     with pytest.raises(ValueError):
         L.act({"grid": obs["grid"][..., :-1], "vec": obs["vec"]})
+    o5 = ObservationLayout(CFG).split(obs)                      # the named v5 form is accepted and equivalent
+    M1, M2 = tiny(seed=8), tiny(seed=8)
+    np.testing.assert_array_equal(M1.act(obs).physical_action_id, M2.act(o5).physical_action_id)
 
 
 def test_hidden_laws_reach_the_learner_only_through_observations(pool):
@@ -194,12 +192,14 @@ def test_adapter_code_imports_no_world_or_evaluator_internals():
 
 # ------------------------------------------------------------------------------------------------ actions
 @pytest.mark.parametrize("cfg", [WorldConfig(), WorldConfig(m2=M2Config()),
-                                 WorldConfig(m2=M2Config(), m3=M3Config(channel="parallel"))],
-                         ids=["v1-discrete", "v2-sequential", "v3-parallel-symbols"])
+                                 WorldConfig(m2=M2Config(), m3=M3Config(channel="parallel")),
+                                 WorldConfig(m2=M2Config(), m3=M3Config(), m4=M4Config())],
+                         ids=["v1-discrete", "v2-sequential", "v3-parallel-symbols", "v4-sequential-symbols"])
 def test_actions_are_valid_ids_of_the_configuration(cfg):
     codec = ActionCodec(cfg)
-    n, bw = schema.n_actions(cfg), schema.utter_bandwidth(cfg)
-    assert codec.n == n and codec.bandwidth == bw
+    space = action_space(cfg)
+    n, bw = space.n_physical, space.communication_bandwidth
+    assert codec.n == n == schema.n_actions(cfg) and codec.bandwidth == bw and codec.names == list(space.names)
     assert codec.kind == ("discrete" if (n <= 24 and bw == 0) else "sequential")
     for a in range(n):                                          # every id is reachable and round-trips
         sym = np.arange(bw, dtype=np.int32) % (cfg.n_symbols + 1) if bw else None
@@ -227,13 +227,9 @@ def test_actions_are_valid_ids_of_the_configuration(cfg):
             assert s.shape == (4, 3, bw) and ((s >= 0) & (s <= cfg.n_symbols)).all()
         else:
             assert act.communication_symbols is None
+        space.validate(act)
         L.observe(Transition(obs, act, obs, np.zeros((4, 3), np.float32), np.zeros((4, 3), bool),
                              np.zeros((4, 3), bool), np.ones((4, 3), bool)))
-    try:
-        from crucible6.env.capabilities import action_space
-    except ImportError:
-        return
-    action_space(cfg).validate(act)
 
 
 def test_obs_codec_is_lossless_up_to_8_bit_quantisation():
@@ -260,7 +256,9 @@ def test_parameters_change_under_update_with_exact_replay_and_a_frozen_control_d
     assert done, "no update ran"
     r0 = done[0]
     assert rep(r0, "gradient_updates") > 0 and rep(r0, "consumed_transitions") == 6 * 4
-    assert rep(r0, "replayed_transitions") >= 6 * 4 and rep(r0, "training_flops") > 0
+    # contract v5 6: replayed = presentations beyond first use (PPO: the second epoch, unless target KL stops it)
+    assert rep(r0, "replayed_transitions") in (0, 6 * 4) and rep(r0, "training_flops") > 0
+    assert rep(r0, "replayed_transitions") == 6 * 4 * (rep(r0, "gradient_updates") - 1)   # 1 minibatch / epoch
     assert rep(r0, "metrics")["mismatch"] < 1e-4               # CAM's learner replays the adapter's decisions exactly
     changed = [k for k, v in params_of(L).items() if not torch.equal(v, p0[k])]
     assert len(changed) >= 0.5 * len(p0)
@@ -280,15 +278,12 @@ def test_update_respects_the_gradient_step_budget(pool):
     env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=8)
     L = tiny(seed=2)
     obs = env.reset(jax.random.PRNGKey(0))
+    clock = EpisodeClock(env.n_worlds, env.horizon)
     for _ in range(4):
-        a = L.act(obs)
-        nxt, r, done, info = env.step(np.asarray(a.physical_action_id))
-        act = np.asarray(info["valid"], bool)
-        L.observe(Transition(obs, a, nxt, r, act & done, np.zeros_like(done), act))
-        obs = nxt
+        obs = step_env(L, env, clock, obs)
 
-    class Budget(NamedTuple):
-        gradient_steps: int
+    def Budget(k):
+        return UpdateBudget(gradient_steps=k)
 
     p0 = params_of(L)
     r = L.update(Budget(0))
@@ -357,10 +352,6 @@ def test_predict_action_effect_uses_the_world_model_without_side_effects():
     assert not np.allclose(other["next_observation_embedding"], out["next_observation_embedding"])
     assert all(torch.equal(v, st[k]) for k, v in L.state.items())
     assert all(torch.equal(v, w[k]) for k, v in params_of(L).items())
-    try:
-        from crucible6.learners.interface import call_capability
-    except ImportError:
-        return
     assert call_capability(L, "predict_action_effect", obs, np.zeros((2, 3), np.int32)).status == "ok"
     assert call_capability(L, "plan", obs).status == "unavailable"
 
@@ -384,3 +375,29 @@ def test_flop_counter_sees_the_inference_fast_path_and_the_training_path_alike()
     d, n_tok, dff = 192, 1 + 11 + 100, 384                     # family + 11 numbers + 10x10 image cells
     layer = 2 * n_tok * d * 3 * d + 4 * n_tok * n_tok * d + 2 * n_tok * d * d + 4 * n_tok * d * dff
     assert out["eval"] == out["train"] and out["eval"] >= 3 * 2 * layer
+
+
+def test_frozen_evaluation_from_checkpoint_bytes_acts_without_learning(pool):
+    """Contract v5 5.4: a fresh learner loaded from checkpoint bytes acts through FrozenView; observe / update /
+    load_checkpoint raise; acting keeps CAM's recurrent state and episodic memory moving (with previous reward 0,
+    CAM_ADAPTER 3.7) but never changes a weight."""
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=8)
+    L = tiny(seed=7)
+    obs, _ = run(L, env, 5)
+    E = tiny(seed=0)
+    E.load_checkpoint(L.save_checkpoint())
+    w = params_of(E)
+    buf = (len(E.ready), [len(c.steps) for c in E.open])
+    F = FrozenView(E)
+    clock = EpisodeClock(env.n_worlds, env.horizon)
+    for _ in range(6):
+        a = F.act(obs)
+        obs, r, done, info = env.step(np.asarray(a.physical_action_id))
+        F.reset_episode_state(np.asarray(done, bool).reshape(-1))
+        with pytest.raises(EvaluationViolation):
+            F.observe(None)
+        with pytest.raises(EvaluationViolation):
+            F.update(UpdateBudget())
+    assert all(torch.equal(v, w[k]) for k, v in params_of(E).items())
+    assert E.describe_architecture()["other_counters"]["acts_without_observe"] == 5
+    assert (len(E.ready), [len(c.steps) for c in E.open]) == buf  # no experience collected in evaluation

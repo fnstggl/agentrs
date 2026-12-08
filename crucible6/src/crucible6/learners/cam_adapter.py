@@ -4,7 +4,7 @@ docs/CAM_ADAPTER.md discloses every modification).
 
     L = CamAdapter("CAM-baseline")            # or another name in VARIANTS
     L.initialize(world_config, seed)
-    action = L.act(obs)                       # packed {"grid": [..., V, V, C], "vec": [..., D]} (or a v5 Observation)
+    action = L.act(obs)                       # packed {"grid": [..., V, V, C], "vec": [..., D]} or a v5 Observation
     L.observe(transition)                     # v5 Transition: only declared_reward, terminated, truncated, active
     report = L.update(budget)                 # sl's recurrent PPO + world-model loss on complete 32-step chunks
     blob = L.save_checkpoint(); L.load_checkpoint(blob)
@@ -28,17 +28,22 @@ import copy
 import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 import numpy as np
 import torch
 
+from ..env.capabilities import Action
+from ..env.observation import ObservationLayout
 from .cam.codec import FAMILY, ActionCodec, ObsCodec
 from .cam.sl_import import load as load_sl
 from .cam.util import OwnRNG, counting, pack, unpack
+from .interface import CONTRACT_VERSION, Learner, UpdateReport
 
-CONTRACT_VERSION = "crucible6.learner/v5"
 ADAPTER_VERSION = 1
+FLOPS_METHOD = ("exact count of matmul / attention / encoder-layer aten ops, forward and backward (torch "
+                "flop_registry + CPU SDPA and TransformerEncoderLayer fast-path formulas, learners/cam/util.py); "
+                "elementwise ops not counted")
 
 # configs/sl/base.yaml at 190daabe6 (the Phase-1 base learner every superlearner arm shared), plus the reward overrides
 # sl used for Melting Pot (native reward only: Crucible exposes no verifier progress or success to a learner)
@@ -125,19 +130,6 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
-class _Action(NamedTuple):
-    physical_action_id: Any
-    communication_symbols: Any = None
-
-
-def _action_type():
-    try:
-        from ..env.capabilities import Action      # WS-LI's v5 Action when present
-        return Action
-    except Exception:  # noqa: BLE001
-        return _Action
-
-
 @dataclass
 class _Chunk:
     start: dict | None = None
@@ -145,8 +137,8 @@ class _Chunk:
     boundary: dict | None = None
 
 
-class CamAdapter:
-    """CAM (pure-CAM superlearner) as a Crucible v5 learner. One shared core acts for every actor; every actor has its
+class CamAdapter(Learner):
+    """CAM (pure-CAM superlearner) as a Crucible v5 learner (learners.interface.Learner). One shared core acts for every actor; every actor has its
     own recurrent belief, episodic memory and skill."""
 
     name = "cam"
@@ -169,6 +161,7 @@ class CamAdapter:
         c, sl = self.cfg, self.sl
         torch.set_num_threads(int(c["threads"]))
         self.world_config, self.seed = config, int(seed)
+        self.layout = ObservationLayout(config)
         self.obs_codec, self.act_codec = ObsCodec(config), ActionCodec(config)
         self.space = self.act_codec.space()
         self.rng = OwnRNG(self.seed)
@@ -190,8 +183,10 @@ class CamAdapter:
         self.last_update: dict = {}
         orig_replay = self.ppo._replay
 
+        self._presented = 0
+
         def counted_replay(seg, rows, *a, **k):          # accounting only: sl's replay is called unchanged
-            self.counters["replayed_transitions"] += len(rows) * len(seg["steps"])
+            self._presented += len(rows) * len(seg["steps"])
             return orig_replay(seg, rows, *a, **k)
 
         self.ppo._replay = counted_replay
@@ -210,21 +205,18 @@ class CamAdapter:
 
     # ------------------------------------------------------------------ observation intake (isolation boundary)
     def _packed(self, observation) -> tuple[np.ndarray, np.ndarray, tuple]:
+        """The packed v5 observation {grid, vec} (a v5 Observation is merged by the contract's layout) as flat
+        [N, ...] arrays. Anything else, any extra key or a wrong shape is refused (LayoutError / TypeError)."""
         if isinstance(observation, dict):
-            if set(observation) != {"grid", "vec"}:
-                raise ValueError(f"the CAM adapter accepts only the packed v5 observation {{grid, vec}}; got keys "
-                                 f"{sorted(observation)}")
+            self.layout.check_packed(observation)
             packed = observation
         elif hasattr(observation, "_fields") and "sensory_grid" in observation._fields:
-            from ..env.observation import ObservationLayout          # WS-LI's v5 Observation -> packed
-            packed = ObservationLayout(self.world_config).merge(observation)
+            packed = self.layout.merge(observation)
         else:
             raise TypeError(f"unsupported observation type {type(observation).__name__}")
         g = np.asarray(packed["grid"], np.float32)
         v = np.asarray(packed["vec"], np.float32)
         gs, vs = self.obs_codec.grid_shape, self.obs_codec.vec_shape
-        if g.shape[g.ndim - 3:] != gs or v.shape[v.ndim - 1:] != vs:
-            raise ValueError(f"observation shapes {g.shape} / {v.shape} do not match the layout {gs} / {vs}")
         lead = g.shape[: g.ndim - 3]
         if v.shape[: v.ndim - 1] != lead:
             raise ValueError("grid and vec leading (actor) axes differ")
@@ -256,8 +248,9 @@ class CamAdapter:
             if bw:
                 syms[i] = s
         self.pending = dec
-        A = _action_type()
-        return A(phys.reshape(lead), None if syms is None else syms.reshape(lead + (bw,)))
+        action = Action(phys.reshape(lead), None if syms is None else syms.reshape(lead + (bw,)))
+        self.act_codec.v5.validate(action)            # InvalidAction if CAM's choice were not a valid v5 action
+        return action
 
     @torch.no_grad()
     def _decide(self, feats: list) -> dict:
@@ -470,19 +463,21 @@ class CamAdapter:
             return _as_report(rep)
         chunks, self.ready = self.ready, []
         steps_before = self._adam_steps()
-        replayed_before = self.counters["replayed_transitions"]
+        presented_before = self._presented
         with self.rng, counting(self.cfg["count_flops"]) as fc:
             seg = self._segment(chunks)
             self.model.train()
             stats = self.ppo.update(seg, "cpu", wm_coef=self.cfg["wm_coef"])
             self.model.eval()
         g = self._adam_steps() - steps_before
+        consumed = len(chunks) * self.T
+        replayed = max(0, self._presented - presented_before - consumed)     # contract v5 6: beyond first use
+        self.counters["replayed_transitions"] += replayed
         self.counters["gradient_updates"] += g
         self.counters["training_flops"] += fc.flops
         self.counters["updates"] += 1
         self.last_update = dict(stats, rows=len(chunks), transitions=len(chunks) * self.T)
-        rep.update(performed=True, gradient_updates=g, consumed_transitions=len(chunks) * self.T,
-                   replayed_transitions=self.counters["replayed_transitions"] - replayed_before,
+        rep.update(performed=True, gradient_updates=g, consumed_transitions=consumed, replayed_transitions=replayed,
                    training_flops=float(fc.flops), metrics=dict(self.last_update))
         return _as_report(rep)
 
@@ -677,6 +672,7 @@ class CamAdapter:
                                if k not in ("gradient_updates", "replayed_transitions", "imagined_transitions",
                                             "training_flops", "planning_flops", "inference_flops")},
             "grid_values_saturated": int(self.obs_codec.clipped),
+            "flops_method": FLOPS_METHOD,
             "device": "cpu",
         }
         return out
@@ -759,12 +755,8 @@ def _report() -> dict:
             "skipped_reason": None}
 
 
-def _as_report(d: dict):
-    try:
-        from .interface import UpdateReport               # WS-LI's v5 report when present
-        return UpdateReport(**d)
-    except ImportError:
-        return d
+def _as_report(d: dict) -> UpdateReport:
+    return UpdateReport(**d)
 
 
 MODIFICATIONS = [
