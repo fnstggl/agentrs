@@ -16,7 +16,9 @@ Split design (contract v4 4.2; ``--design``):
 * ``novel-param`` (default): MechSplit salts s1, s2 = "l2:s1", "l2:s2" (sealed). Training = the NOVEL-PARAM TRAIN
   configuration (shape part A under s1, exact part A under s2). Sealed SAME = that same configuration with sealed
   seeds (new seeds of the training family and parts). Sealed NOVEL-PARAM = the NOVEL-PARAM TEST configuration (shape
-  part A, exact part B: same skeletons and shapes, constants and thresholds redrawn).
+  part A, exact part B: same skeletons and shapes, constants and thresholds redrawn). Shuffle readiness (D6-78):
+  required for training and SAME, with candidates rejected only if they lie in the held-out NOVEL-PARAM test region
+  (the parts each kept candidate met are recorded per world); NOT required for sealed NOVEL-PARAM.
 * ``same``: training and sealed SAME = split_pair(cfg, "SAME") (skeleton part A under s1); no NOVEL-PARAM set.
 * ``none``: no MechSplit (development and tests only).
 ``--public-salts`` uses the published "public:" salt ids (development measurements only; no sealed root needed for
@@ -74,6 +76,20 @@ def split_configs(design: str = "novel-param", public: bool = False, family: str
     if design == "none":
         return {"train": base, "SAME": base, "NOVEL-PARAM": None}
     raise BuildError(f"design must be one of {DESIGNS}")
+
+
+def shuffle_policy(design: str, which: str, public: bool = False) -> dict:
+    """D6-78: the shuffle-readiness rule of a pool. Design "novel-param": training and sealed SAME require readiness
+    with candidates checked only against the held-out NOVEL-PARAM test region; sealed NOVEL-PARAM does not require
+    readiness (never served shuffled). Other designs: readiness required, candidates meet the configuration's split
+    (the D6-72 rule)."""
+    import dataclasses as _dc
+    if design == "novel-param":
+        held = [_dc.asdict(sp) for sp in split_configs(design, public)["NOVEL-PARAM"].m4.mech_split]
+        if which == "NOVEL-PARAM":
+            return {"held_out": None, "require_shuffle": False}
+        return {"held_out": held, "require_shuffle": True}
+    return {"held_out": None, "require_shuffle": True}
 
 
 def make_salts(sealed_root) -> list[str]:
@@ -151,10 +167,10 @@ MAX_TRIES = 65536       # registration builds: per requested seed (the family de
 
 
 def _job(args):
-    i, cfg_json, seed, development, files, max_tries = args
+    i, cfg_json, seed, development, files, max_tries, held_out, require_shuffle = args
     from crucible6.gen.l2.pools import _build_one
     try:
-        return (i,) + _build_one((cfg_json, seed, development, files, max_tries))
+        return (i,) + _build_one((cfg_json, seed, development, files, max_tries, held_out, require_shuffle))
     except RuntimeError as e:                         # walk exhausted: recorded, the build goes on
         return (i, None, None, {"seed_requested": int(seed), "max_tries": int(max_tries), "error": str(e)[:2000]},
                 None)
@@ -169,7 +185,7 @@ def header(cfg, seeds, design: str, kind: str) -> dict:
 
 
 def build_worlds(cfg, seeds, work: Path, workers: int, head: dict, files=(), development: bool = False,
-                 log=print, max_tries: int = MAX_TRIES) -> dict:
+                 log=print, max_tries: int = MAX_TRIES, policy: dict | None = None) -> dict:
     """Admit one L2 world per requested seed into work/worlds/, skipping complete worlds. A walk that exhausts
     max_tries is recorded as worlds/<index>.failed.json (counts of rejections) and the build goes on; it is retried
     on the next run. Returns counts."""
@@ -186,7 +202,9 @@ def build_worlds(cfg, seeds, work: Path, workers: int, head: dict, files=(), dev
         _atomic_bytes(hf, json.dumps(head, indent=1).encode())
     todo = [i for i in range(len(seeds)) if not _world_ok(wdir, i)]
     done0 = len(seeds) - len(todo)
-    jobs = [(i, cfg.to_json(), int(seeds[i]), development, tuple(files), int(max_tries)) for i in todo]
+    policy = policy or {"held_out": None, "require_shuffle": True}
+    jobs = [(i, cfg.to_json(), int(seeds[i]), development, tuple(files), int(max_tries), policy["held_out"],
+             policy["require_shuffle"]) for i in todo]
     failed = []
 
     def keep(k, res):
@@ -269,13 +287,15 @@ def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = 
     seeds = [int(s) for s in (seeds if override else dev_seeds_l2(FAMILY, n, tag))]
     if any(s >= 2 ** 31 for s in seeds):
         raise BuildError("training seeds must have the top bit clear (sealed seeds have it set)")
-    head = header(cfg, seeds, design, "train") | {"public_salts": public, "seeds_override": override}
-    counts = build_worlds(cfg, seeds, out / "train", workers, head, files, log=log, max_tries=max_tries)
+    pol = shuffle_policy(design, "train", public)
+    head = header(cfg, seeds, design, "train") | {"public_salts": public, "seeds_override": override,
+                                                   "shuffle_policy": pol}
+    counts = build_worlds(cfg, seeds, out / "train", workers, head, files, log=log, max_tries=max_tries, policy=pol)
     if counts["failed"]:
         raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
     pool, rec = assemble(cfg, seeds, out / "train")
     extra = {"design": design, "public_salts": public, "seed_tag": tag, "code_commit": _commit(),
-             "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
+             "shuffle_policy": pol, "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
     man = _save(out, "train", pool, rec, extra)
     shuf = shuffled_pool(pool, rec["targets"], rec["programs"])
     smeta = {"entries": len(shuf), "base_worlds": len(pool), "programs_per_world": len(shuf) // max(1, len(pool)),
@@ -332,8 +352,11 @@ def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = 
         overlap = {"training_seeds": sum(s in train_seeds for s in seeds), "other_sealed": sum(s in others for s in seeds)}
         if any(overlap.values()):
             raise BuildError(f"sealed seeds overlap (counts only): {overlap}")
-        head = header(cfg, seeds, design, f"sealed-{which}") | {"public_salts": public, "test_config": test}
-        counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries)
+        pol = shuffle_policy(design, which, public)
+        head = header(cfg, seeds, design, f"sealed-{which}") | {"public_salts": public, "test_config": test,
+                                                                  "shuffle_policy": pol}
+        counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries,
+                              policy=pol)
         if counts["failed"]:
             raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
         pool, rec = assemble(cfg, seeds, d / "build")
@@ -341,13 +364,14 @@ def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = 
         if used & (train_seeds | others):
             raise BuildError("a sealed world's seed_used meets the training or another sealed set")
         extra = {"design": design, "which": which, "public_salts": public, "code_commit": _commit(),
-                 "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
+                 "shuffle_policy": pol, "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
         man = _save(d, d.name, pool, rec, extra)
         receipt = {"family": FAMILY, "which": which, "design": design, "n_worlds": len(seeds), "test_config": test,
                    "public_salts": public, "sha256_commitment": S.seed_commitment(seeds),
                    "pool_sha256": _sha(d / f"{d.name}.npz"), "pool_manifest_sha256": _sha(d / f"{d.name}.json"),
                    "l2_source_hash": man["l2_source_hash"], "generator_source_hash": man["generator_source_hash"],
                    "admission": man["admission"], "disjoint_from": overlap, "code_commit": extra["code_commit"],
+                   "shuffle_policy": pol,
                    "created_at": extra["created_at"],
                    "salt": "fresh secrets.token_hex(32), stored only in this directory (0600)"}
         S._write_private(d / "receipt.json", json.dumps(receipt, indent=1).encode())
@@ -370,8 +394,9 @@ def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-par
     files = salt_files(sealed_root, design, public)
     d = Path(out) / f"{design}-{which}"
     seeds = dev_seeds_l2(FAMILY, n, f"l2-split-dev/v1/{design}/{which}")
-    head = header(cfg, seeds, design, f"dev-{which}") | {"public_salts": public}
-    counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries)
+    pol = shuffle_policy(design, which, public)
+    head = header(cfg, seeds, design, f"dev-{which}") | {"public_salts": public, "shuffle_policy": pol}
+    counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries, policy=pol)
     if counts["failed"]:
         raise BuildError(f"{len(counts['failed'])} walks exhausted (see build/worlds/*.failed.json)")
     pool, rec = assemble(cfg, seeds, d / "build")
@@ -389,7 +414,9 @@ def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-par
                    "mean": float(cpu.mean()), "median": float(np.median(cpu)), "max": float(cpu.max())},
                "rejections_by_first_reason": dict(sorted(rej.items(), key=lambda kv: -kv[1])),
                "nondegenerate_l2_reading": man["admission"]["nondegenerate_l2_reading"],
-               "mech_split": json.loads(cfg.to_json())["m4"]["mech_split"]}
+               "mech_split": json.loads(cfg.to_json())["m4"]["mech_split"], "shuffle_policy": pol,
+               "candidates_in_training_parts": [sum(bool(c["in_training_parts"]) for c in x["shuffle"].get(
+                   "candidates", [])) for x in sm]}
     (d / "summary.json").write_text(json.dumps(summary, indent=1))
     _sums(d)
     return counts | summary

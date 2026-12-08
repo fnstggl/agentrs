@@ -25,12 +25,15 @@ def dev_seeds_l2(name: str, n: int, tag: str = "l2-dev/v1") -> list[int]:
 
 def _build_one(args):
     """(params, state0, summary, programs) of the admitted L2 world for one requested seed. args = (cfg_json, seed)
-    or (cfg_json, seed, development, salt_files[, max_tries]): salt_files are evaluator salt stores
-    (mechsplit.load_salts) loaded in the worker, which is a fresh spawned process."""
+    or (cfg_json, seed, development, salt_files[, max_tries[, held_out, require_shuffle]]): salt_files are evaluator
+    salt stores (mechsplit.load_salts) loaded in the worker, which is a fresh spawned process; held_out is a list of
+    MechSplit field dicts (D6-78)."""
     from .family import MAX_TRIES
     cfg_json, seed = args[0], args[1]
     development = bool(args[2]) if len(args) > 2 else False
     max_tries = int(args[4]) if len(args) > 4 else MAX_TRIES
+    held_out = args[5] if len(args) > 5 else None
+    require_shuffle = bool(args[6]) if len(args) > 6 else True
     for f in (args[3] if len(args) > 3 else ()):
         from .. import mechsplit
         mechsplit.load_salts(f)
@@ -39,7 +42,8 @@ def _build_one(args):
     cfg = WorldConfig.from_json(cfg_json)
     t0 = time.process_time()
     w0 = time.time()
-    params, state0, rep, used = generate_admitted_l2(cfg, int(seed), max_tries=max_tries, development=development)
+    params, state0, rep, used = generate_admitted_l2(cfg, int(seed), max_tries=max_tries, development=development,
+                                                     held_out=held_out, require_shuffle=require_shuffle)
     programs = rep.pop("shuffle_programs")
     summary = {"seed_requested": int(seed), "seed_used": int(used), "tries": int(rep["tries"]),
                "rejection_counts": rep["rejection_counts"], "target": int(rep["l2"]["target"]),

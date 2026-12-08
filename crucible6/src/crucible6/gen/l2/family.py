@@ -512,14 +512,18 @@ def l2_property(cfg, params, state0, r: int | None = None) -> dict:
     return rep
 
 
-def admit_l2(cfg, params, state0, development: bool = False) -> dict:
+def admit_l2(cfg, params, state0, development: bool = False, held_out=None, require_shuffle: bool = True) -> dict:
     """L2 admission: the L2 property, shuffle readiness, then the base family admission (gen.admit, N13 gate on the
     same target) with one reading of check (c) "nondegenerate" (NONDEGENERATE_L2_READING): an L2 world is quiet
     without agents by design (D1: the target never fires; its fuel reaction cannot fire without fuel), so (c)'s
     "some reaction fires spontaneously" is also met by the target reaction shown live by D2 (it fires in a loaded,
     heated cell), as the CD reading already counts structure-gated live reactions; heat must still vary in space and
     time. When that reading is what admits a world, the N13 gate (which gen.admit skips after a failed check) is run
-    here, unchanged. {"admitted", "reasons", "l2", "shuffle", "base"}."""
+    here, unchanged. {"admitted", "reasons", "l2", "shuffle", "base"}.
+
+    D6-78 (design "novel-param"): ``held_out`` = the held-out region's MechSplits, passed to shuffle_candidates (the
+    candidate split rule); ``require_shuffle`` False skips shuffle readiness (sealed NOVEL-PARAM sets, which are never
+    served shuffled). The defaults are the D6-72 behaviour."""
     from .. import admission
     from .shuffle import shuffle_candidates
     require_validated(cfg, development)
@@ -531,11 +535,14 @@ def admit_l2(cfg, params, state0, development: bool = False) -> dict:
         return out
     r = prop["target"]
     gated = chemistry(cfg, params, state0, r)["gated"]
-    alts, srep = shuffle_candidates(cfg, params, state0, r, gated)
-    out["shuffle"] = srep
-    if len(alts) < SHUFFLE_K:
-        out["reasons"].append("l2_shuffle_unready")
-        return out
+    if require_shuffle:
+        alts, srep = shuffle_candidates(cfg, params, state0, r, gated, held_out=held_out)
+        out["shuffle"] = srep
+        if len(alts) < SHUFFLE_K:
+            out["reasons"].append("l2_shuffle_unready")
+            return out
+    else:
+        alts, out["shuffle"] = [], {"required": False}
     base = admission.admit(cfg, params, state0)
     checks = dict(base["checks"])
     reading = False
@@ -559,7 +566,8 @@ def admit_l2(cfg, params, state0, development: bool = False) -> dict:
     return out
 
 
-def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development: bool = False):
+def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development: bool = False, held_out=None,
+                         require_shuffle: bool = True):
     """Walk seeds (gen.seed_walk) until an L2 world is admitted. Returns (params, state0, report, seed_used); the
     report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted."""
     from .. import admission, world
@@ -573,7 +581,7 @@ def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development
         except ValueError:
             counts["generation_error"] = counts.get("generation_error", 0) + 1
             continue
-        rep = admit_l2(cfg, params, state0, development)
+        rep = admit_l2(cfg, params, state0, development, held_out, require_shuffle)
         if rep["admitted"]:
             rep["tries"] = i + 1
             rep["rejection_counts"] = counts
