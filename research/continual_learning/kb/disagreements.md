@@ -145,3 +145,14 @@
   (implicitly harmful) vs CAM-REHAB-B2: in the copy they are weakly beneficial per update but inefficient (68% of step
   length for about a quarter of the held-out improvement) and they drive the stable-rank decline — research-copy result;
   live scale untested
+- [D-SYNMECH-1] X3 (§2.4): spawn when a fresh version beats the *active version* by τ_new. Versus SYN-MECH:
+  reliability changes, drift and heavy tails all make the active version's sequential predictor lose log-loss, so
+  raising τ cannot fix the T4 failures. The nuisance alternatives must enter the null (C-SYNMECH-2). Open; evidence in
+  DESIGN.md §5.9.
+- [D-SYNMECH-2] Directive §15 "Applicable context model" read as a separate classifier. Versus SYN-MECH: it should be
+  an *emission* model per template (cue/code likelihood + input support), combined with the history filter by Bayes'
+  rule. A separately trained router re-creates the boundary-trained task classifier that R2-ROUTE found in H3. Open.
+- [D-SYNMECH-3] X3 / R2 usage: "causal mechanism" for evidence-selected parent sets. Versus SYN-MECH: for planning, the
+  relevant notion is interventional validity with respect to the agent's own actions (C-SYNMECH-4), which needs no
+  structural causal claims. Structural edges must carry identification labels (do-identified / invariance-supported
+  / predictive-only). Open.

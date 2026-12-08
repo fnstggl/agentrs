@@ -196,3 +196,15 @@
 - [Q-REHABB-4] How sensitive are the target classes and gating results to the reference feature basis of the
   information measure and to tau (only tau = 1e-3 and the initial-network basis were run)?
 - [Q-REHABB-5] Do the B2 effects hold at CAM scale (d_model 768, 6 layers, F = 128) and on REHAB-A's environment?
+- [Q-SYNMECH-1] Do templates shared across variables (role-aligned cross-variable merges) arise without labels? Does
+  zero-shot novel-slot transfer (E-B4 `novelslot`, E-B9 `novelslot`) follow, given an alignment anchor? Pre-registered
+  as P-B4-3 / P-B9-3.
+- [Q-SYNMECH-2] What does bounded influence cost in detection delay? The prototype detects an abrupt change in ≈ 7
+  steps where X3 takes 2 (contamination caps the evidence per observation). Is there a tempering / contamination
+  schedule that is robust under heavy tails and as fast as X3 on clean data?
+- [Q-SYNMECH-3] Does a history-conditioned MLP + replay (B-MLP-H) match explicit versioning on E-B6 and E-B10 L4-L5
+  at equal planning budgets? This is R2-ROUTE's refutation criterion, adopted as kill criterion 2 of DESIGN.md §8.
+- [Q-SYNMECH-4] Does per-template feature growth with exact backfill reduce misspecification-driven fragmentation and
+  false switches (P-CD-6, P-B8-1)? Or does the residual-bootstrap self-calibration of τ do all the work?
+- [Q-SYNMECH-5] Does CAM's effect data (typed fields) have sparse in-degree and recurring mechanism versions
+  (Q-X3-4)? This is the pre-registered gate for Stage C (DESIGN.md §7 C0).

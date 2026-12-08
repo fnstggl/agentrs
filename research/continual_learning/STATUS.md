@@ -41,7 +41,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | RES-F | F | Components D (routing on E-B5/E-B6), E (protected computations integrity), F (constrained nonlinear learner, grad/disp/both projection) | src/clr/routing/, src/clr/protect/, results/RES-F/ | 51 | running |
 | RES-E | E | label-free mechanism discovery, change detection, recurrence; E-B4/E-B6/E-B9/E-B10 levels 1-5 | src/clr/mech/, results/RES-E/ | 98-99 | running |
 | SYN-VCEN | H | Round 3: VCEN V0-V6 ladder made precise | reviews/R3/SYN-VCEN/ | 52 | DONE (DESIGN.md; predictions frozen sha256 99eeaa6b…; V4-V6 predicted not worth complexity) |
-| SYN-MECH | H | Round 3: mechanism-first world model, learned parents/versions, online regime inference | reviews/R3/SYN-MECH/ | 53 | running |
+| SYN-MECH | H | Round 3: mechanism-first world model, learned parents/versions, online regime inference | reviews/R3/SYN-MECH/ | 53 | DONE (VMWM design; change-detection check: fixes X3 noise-jump/drift/heavy-tail spawns 5/5 seeds, abrupt detection slower 6-8 steps, refuted P-CD-5) |
 | SYN-SIMPLE | H | Round 3: strongest minimal (replay-based) design at matched memory | reviews/R3/SYN-SIMPLE/ | 54 | running |
 | SYN-WILD | H | Round 3: fundamentally different operator/representation | reviews/R3/SYN-WILD/ | 49 | running |
 
