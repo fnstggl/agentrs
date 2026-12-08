@@ -431,14 +431,21 @@ def write_plotly_asset(reports_root) -> Path | None:
     return p
 
 
-def export_standalone(report_dir, out_path) -> Path:
-    """One offline HTML file: plotly.js inlined, every figure image embedded as a data URI, replay links dropped
-    (replays are separate self-contained files)."""
-    d = Path(report_dir)
+SNAPSHOT_NOTE = ("<div class='banner' id='snapshot-note'><b>Single-file snapshot</b> of reports/latest generated "
+                 "{gen}. Every number comes from the run records, registries and committed evidence it names; this "
+                 "file is a copy for convenient viewing, never the data store. {mode} Links to per-figure files, "
+                 "data files and replay pages work only on the Observatory server.</div>")
+
+
+def _standalone_page(d: Path, interactive: bool) -> str:
     page = (d / "index.html").read_text()
-    js = plotly_js()
-    inline = f"<script>{js}</script>" if js else ""
-    page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', lambda m: inline, page)
+    js = plotly_js() if interactive else None
+    if js:
+        page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', lambda m: f"<script>{js}</script>", page)
+    else:                                         # static mode: no plotly.js; figures fall back to their SVG images
+        page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', "", page)
+        page = re.sub(r'<div class="interactive" style="display:none">.*?</div><img class="static"',
+                      '<img class="static"', page, flags=re.S)
 
     def embed(m):
         rel = m.group(1)
@@ -448,7 +455,36 @@ def export_standalone(report_dir, out_path) -> Path:
         mime = "image/svg+xml" if rel.endswith(".svg") else "image/png"
         return f'src="data:{mime};base64,{base64.b64encode(p.read_bytes()).decode()}"'
     page = re.sub(r'src="(figures/[^"]+)"', embed, page)
+    gen = ""
+    try:
+        gen = json.loads((d / "metrics.json").read_text()).get("generated_at") or ""
+    except (OSError, ValueError):
+        pass
+    mode = ("Interactive charts use the inlined plotly.js." if js else
+            "Static figures only (plotly.js omitted to keep the file small; the interactive comparison views need "
+            "the Observatory server).")
+    note = SNAPSHOT_NOTE.format(gen=html_escape(gen), mode=mode)
+    return page.replace("<main>", "<main>" + note, 1)
+
+
+def html_escape(s: str) -> str:
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def export_standalone(report_dir, out_path, max_bytes: int | None = None) -> Path:
+    """One offline HTML file: plotly.js inlined, every figure image embedded as a data URI (replay pages are separate
+    self-contained files and are not embedded). With `max_bytes`, a page that would exceed it is written in static
+    mode (no plotly.js; SVG figures). Written atomically (temporary file + rename)."""
+    d = Path(report_dir)
+    page = _standalone_page(d, interactive=True)
+    if max_bytes is not None and len(page.encode()) > max_bytes:
+        page = _standalone_page(d, interactive=False)
+    if max_bytes is not None and len(page.encode()) > max_bytes:
+        raise ValueError(f"standalone export is {len(page.encode()):,} bytes even without plotly.js "
+                         f"(limit {max_bytes:,})")
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page)
+    tmp = out.with_name(f".{out.name}.tmp")
+    tmp.write_text(page)
+    os.replace(tmp, out)
     return out

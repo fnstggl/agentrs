@@ -1,0 +1,38 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "WS-OBS",
+ "round": "R1 (D6-92)",
+ "branch": "c6/obs-2",
+ "worktree": "/workspace/agentrs-wt-c6-obs2",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "head": "see git log (updated at every push)",
+ "updated": "2026-12-08T21:55Z",
+ "lane": "taskset -c 104-105",
+ "service": {
+  "name": "crucible_observatory",
+  "state": "not yet installed",
+  "bind": "127.0.0.1:17311",
+  "code_dir": "/workspace/agentrs-wt-c6-obs-deploy/crucible6 (detached checkout of a pushed c6/obs-2 commit)",
+  "restart": "supervisorctl restart crucible_observatory",
+  "status": "supervisorctl status crucible_observatory; state JSON: /workspace/crucible6-runs/obs/state/service.json (also GET /status with the token)",
+  "install": "docs/OBSERVATORY.md section 4.1"
+ },
+ "watcher": {
+  "telemetry_roots": ["/workspace/crucible6-runs/exp"],
+  "registry_roots": ["/workspace/crucible6-runs/exp", "/workspace/crucible6-runs/dx/registry"],
+  "triggers": "run_start, checkpoint, evaluation, discovery_ref, skill_stats, failure, run_end; registry store change",
+  "poll_s": 60,
+  "min_interval_s": 120
+ },
+ "snapshot": "/workspace/crucible6-runs/obs/snapshot/latest.html",
+ "done": [
+  "token-authenticated loopback server (Bearer / one-time ?token= -> HttpOnly cookie / cookie); /healthz only unauthenticated",
+  "observatory_service.py: server + milestone watcher thread + regeneration child process + atomic single-file snapshot + /status",
+  "deploy/observatory wrapper + conf for supervisor program crucible_observatory (no exit_portal, no Caddy, no portal.yaml)"
+ ],
+ "in_progress": [],
+ "next_exact_step": "install the supervisor program from the deploy worktree",
+ "runs": [],
+ "disk_used": "see du -sh /workspace/crucible6-runs/obs",
+ "cpu_h": 0.1
+}

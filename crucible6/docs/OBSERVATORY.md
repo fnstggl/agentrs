@@ -1,7 +1,7 @@
 # Crucible Superlearning Observatory (WS-OBS)
 
 Governing text: docs/DISCOVERY_DIRECTIVE.md Part IV section 26, Part II (world inspector), Part III section 23.
-Ownership: docs/WORKSTREAMS_D.md, row WS-OBS.
+Ownership: docs/WORKSTREAMS_D.md, row WS-OBS; R1 scope: docs/WORKSTREAMS_R.md (lane 104-105).
 
 ## 1. Run records: the one telemetry schema (`crucible6.run_record`, versions 1 and 2)
 
@@ -103,7 +103,7 @@ from every count (listed as excluded). Point `--registry-root` at the production
 
 ```bash
 cd crucible6
-PYTHONPATH=src taskset -c 108-111 /workspace/venvs/crucible/bin/python scripts/observatory_report.py \
+PYTHONPATH=src taskset -c 104-105 /workspace/venvs/crucible/bin/python scripts/observatory_report.py \
   --out reports --telemetry-root /workspace/crucible6-runs --registry-root /workspace/crucible6-runs/dx/registry \
   --replays /workspace/crucible6-runs/obs/replays [--snapshot] [--standalone /path/observatory.html] [--watch 60]
 ```
@@ -151,35 +151,73 @@ Views (index.html):
 `scripts/observatory_server.py` serves a reports root read-only on 127.0.0.1 (GET/HEAD only, confined paths, refuses
 non-loopback binds, plotly.js served from the installed package when reports/assets lacks it).
 
-**Deployment (the lead installs; WS-OBS does not touch /etc or supervisor).** Files in `deploy/observatory/`:
+`scripts/observatory_server.py` serves the reports read-only on loopback with token authentication (below);
+`scripts/observatory_service.py` is the deployed process: that server plus the milestone watcher.
 
-| file | role |
+### 4.1 Deployment (R1, WS-OBS): supervisor program `crucible_observatory`
+
+Every external port of the research instance is taken (22, 1111, 6006, 8080, 8384, 10100, 10200, 72299), so the
+Observatory is NOT behind the Caddy edge and NOT in /etc/portal.yaml; it listens on 127.0.0.1 only and is reached
+through an SSH local forward. No existing supervisor program, Caddy or portal entry is touched.
+
+| item | value |
 |---|---|
-| `crucible_observatory.sh` + `.conf` | the server: `OBS_REPORTS_ROOT` (default `/workspace/crucible6-runs/obs/reports-live`), internal port `OBS_PORT` (default 17311), `OBS_C6_DIR` (a checkout of feat), `OBS_CPUS` (default 108-111) |
-| `crucible_observatory_watch.sh` + `.conf` | the regeneration service (below); no web port |
+| supervisor program | `crucible_observatory` (one process: HTTP server + watcher thread; report generation in a child process) |
+| wrapper / conf (repo) | `deploy/observatory/crucible_observatory.sh`, `deploy/observatory/crucible_observatory.conf` |
+| installed as | `/opt/supervisor-scripts/crucible_observatory.sh`, `/etc/supervisor/conf.d/crucible_observatory.conf` |
+| bind | `127.0.0.1:17311` (`OBS_PORT`) |
+| CPUs | `taskset -c 104-105` inside the wrapper (`OBS_CPUS`); report generation at nice 10; no GPU |
+| code | `OBS_C6_DIR` (default `/workspace/agentrs-wt-c6-obs-deploy/crucible6`, a detached checkout of a pushed c6/obs-2 commit; after the lead merges, point it at a feat checkout) |
+| reads (read-only) | run records under `OBS_TELEMETRY_ROOTS` (default `/workspace/crucible6-runs/exp`); WS-DX stores under `OBS_REGISTRY_ROOTS` (default `/workspace/crucible6-runs/exp:/workspace/crucible6-runs/dx/registry`); the committed historical evidence |
+| writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache); `OBS_HOME` = `/workspace/crucible6-runs/obs` |
+| auth | token in `OBS_HOME/state/token` (0600, random, created on first start; never served, never committed) |
+| logs | supervisor stdout -> `/var/log/portal/crucible_observatory.log` |
 
-Steps:
-1. Copy the two `.sh` files to `/opt/supervisor-scripts/` (chmod +x) and the two `.conf` files to
-   `/etc/supervisor/conf.d/`.
-2. Add this entry to `/etc/portal.yaml`; the name must match the wrapper's exit_portal check, and the external port
-   must be a free normal port:
-   `"Crucible Observatory": {hostname: localhost, external_port: <free port>, internal_port: 17311, open_path: /reports/latest/index.html, name: Crucible Observatory}`.
-3. Run `supervisorctl reread && supervisorctl update && supervisorctl restart caddy`.
-The dashboard is then reachable only through the Caddy token edge; the process itself listens on loopback.
+Install / update (as root; touches only this program):
+```bash
+cd <c6/obs-2 or feat checkout>/crucible6
+install -m 0755 deploy/observatory/crucible_observatory.sh /opt/supervisor-scripts/crucible_observatory.sh
+install -m 0644 deploy/observatory/crucible_observatory.conf /etc/supervisor/conf.d/crucible_observatory.conf
+supervisorctl reread
+supervisorctl add crucible_observatory        # first install only; NEVER `supervisorctl update` (it can touch others)
+supervisorctl restart crucible_observatory    # after a code or wrapper change
+supervisorctl status crucible_observatory
+```
+To move the service to new code: `git -C /workspace/agentrs-wt-c6-obs-deploy checkout --detach <pushed sha>` and
+restart. After a recycle the two files must be installed again (they are in the repo for that reason).
 
-**Automatic regeneration (26.5).** The watcher service runs
-`scripts/observatory_report.py --watch 60 --snapshot ...`. Every 60 s, `visualization/watch.MilestoneWatcher` tails
-every `run_record*.jsonl` under the telemetry root, read-only, from the byte offset it reached before; only complete
-lines count. It regenerates `OBS_REPORTS_ROOT/latest` and the immutable per-experiment versions when it sees either:
-* a new run_start, evaluation, discovery_ref, skill_stats, failure or run_end record (a run started, a checkpoint was
-  evaluated, a run ended);
-* a change to a WS-DX registry store.
-Progress and checkpoint records alone do not trigger it. Cost: one report generation (about 1 CPU-minute) per batch of
-milestones, at most once per poll.
+Access (from your own machine; nothing is exposed publicly):
+```bash
+ssh -p <instance SSH port> -L 8090:127.0.0.1:17311 root@<instance host>
+# then open, once, http://localhost:8090/?token=<token>   (sets an HttpOnly cookie and drops the token from the URL)
+# the token: run `cat /workspace/crucible6-runs/obs/state/token` on the instance
+curl -H "Authorization: Bearer <token>" http://localhost:8090/reports/latest/metrics.json   # scripted access
+```
+Paths: `/reports/latest/index.html` (dashboard), `/reports/<experiment>/<stamp>/` (immutable versions),
+`/snapshot/latest.html` (single-file snapshot), `/status` (service state JSON), `/healthz` (no token; "ok" only).
 
-Post-run hook alternative: a script that finishes a run may call
-`PYTHONPATH=src taskset -c 108-111 python scripts/observatory_report.py --out <root> --telemetry-root ... --snapshot`
-once after writing run_end. The committed `reports/latest` is regenerated the same way by hand before a push.
+Isolation: the process binds loopback only; jailed learners have no network (E11.C9) and cannot read
+`/workspace/crucible6-runs` (Landlock), so nothing learner-side can reach the server or its files. The service
+refuses to start when a path it writes overlaps a root it reads, so it never writes into a run directory or a learner
+path. It passes the report generator a minimal environment (no inherited instance variables).
+
+### 4.2 Automatic regeneration (26.5)
+
+The watcher thread polls every `OBS_WATCH_SECONDS` (60). `visualization/watch.MilestoneWatcher` tails every
+`run_record*.jsonl` under the telemetry roots, read-only, from the byte offset it reached before; only complete lines
+count. The report is stale when it sees:
+* a new run_start, checkpoint, evaluation, discovery_ref, skill_stats, failure or run_end record (a run started, a
+  checkpoint was completed or evaluated, a run ended);
+* a change to a WS-DX registry store (`*candidate*.jsonl`, `*verified*.jsonl` under the registry roots).
+Progress records alone do not trigger it. A stale report is regenerated at most once per `OBS_MIN_INTERVAL` (120 s)
+by `scripts/observatory_report.py --snapshot --standalone <snapshot> --standalone-max-bytes 9500000` in a child
+process (timeout 30 min): `reports-live/latest` (atomic replace), the immutable per-experiment versions, and the
+single-file snapshot (atomic replace; written in static mode, without plotly.js, if the interactive file would exceed
+the limit). The outcome of every generation is in `/status` (`last_generation`, `generations_ok`,
+`generations_failed`, `pending`). A failed generation stays pending and is retried after the interval.
+
+The committed `reports/latest` is regenerated by hand before a push:
+`PYTHONPATH=src taskset -c 104-105 python scripts/observatory_report.py --out reports --telemetry-root ... --snapshot`.
 
 ## 5. Replay and world inspector
 
