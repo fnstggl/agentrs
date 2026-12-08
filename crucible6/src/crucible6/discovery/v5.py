@@ -1,8 +1,9 @@
 """v5 learners in the discovery engine (docs/INTERFACE_CONTRACTS_v5.md, WS-LI; protocol section 10). EVALUATOR-SIDE.
 
 * `arm_from_v5(name, learners)`: a verifier Arm from v5 learners (one per learner seed). Each learner is held only
-  through `learners.interface.FrozenView` (observe / update / load_checkpoint / consolidate raise
-  EvaluationViolation), its checkpoint bytes are taken with save_checkpoint() and re-hashed after verification, and
+  through `learners.interface.FrozenView` (update / load_checkpoint / consolidate raise EvaluationViolation; observe
+  is forwarded for episode state after the D6-90 ruling), its checkpoint bytes are taken with save_checkpoint() and
+  re-hashed after verification, and
   its acting runs through its `fused_core()` (the learn.base functional API) in the jitted engine with the frozen
   ``policy_params(learner.state)``. Object-path learners (no fused core) are refused for now (protocol O6).
 * `applicability(learner, level)`: D1 / D2 need the declared capabilities (levels.applicability over

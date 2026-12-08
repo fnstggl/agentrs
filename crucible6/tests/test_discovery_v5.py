@@ -91,7 +91,9 @@ def test_v5_learners_are_verified_through_a_frozen_view(tiny):
     assert res["verdict"] in ("REJECTED", "INCONCLUSIVE") and res["isolation"]["checkpoints_unchanged"]
     assert all(L.calls == {"observe": 0, "update": 0} for L in learners.values())
     fv = DV5._frozen(learners[0])
-    for blocked in ("observe", "update", "load_checkpoint", "consolidate"):
+    from crucible6.learners.interface import FrozenView
+    assert {"update", "load_checkpoint", "consolidate"} <= set(FrozenView._BLOCKED)   # observe: per D6-90 ruling
+    for blocked in sorted(FrozenView._BLOCKED & {"update", "load_checkpoint", "consolidate", "observe"}):
         with pytest.raises(EvaluationViolation):
             getattr(fv, blocked)(None)
     with pytest.raises(EvaluationViolation):

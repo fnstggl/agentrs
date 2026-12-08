@@ -131,6 +131,7 @@ def test_world_sets_are_never_learner_inputs(tiny):
     from crucible6.env.public import WITHHELD
     import inspect
     from crucible6.discovery import rollout
-    src = inspect.getsource(rollout.episode_fn)
+    src = inspect.getsource(rollout)
     assert "public_params(pp)" in src and "policy.policy_step(policy_params, hidden, fo, first, k)" in src
+    assert "layout.split" in inspect.getsource(rollout.run_object_episode)
     assert "rx_delta_e" in WITHHELD and "species_mu" in WITHHELD
