@@ -1,18 +1,23 @@
 # NEXT_SESSION — exact resume state (coordinator keeps this current)
 
-Last update: 2026-12-08 ~21:55 UTC, session 2, after launching wave 1.
+Last update: 2026-12-08 ~23:05 UTC, session 2.
 
-1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; check `git status` for
-   uncommitted agent output (agents write files, only the coordinator commits — commit what they left).
-2. Read `STATUS.md` (team table: which wave-1 teams were running) and each team's `PROGRESS.md`:
-   `proposals/H1/FINALIZATION.md` (+ marker `proposals/H1/FINAL`), `reviews/R2/*` (6 lens reviewers × 2 targets +
-   THEORY-R2), `experiments/E-A1b/`, `reviews/repro/REPRO-{1,2}_PROGRESS.md`, `kb/LIT_MATRIX_README.md`,
-   `lit/SYNTH_PROGRESS.md`, `src/clr/evalx/PROGRESS.md`, `src/clr/bench/PROGRESS.md`, `cam_rehab/{A,B}/PROGRESS.md`,
-   `observatory/PROGRESS.md`.
-3. A team whose deliverables are incomplete and that is not running: relaunch it with its original brief (the briefs are
-   reconstructible from STATUS.md + its PROGRESS.md) telling it to resume from its PROGRESS.md.
-4. Merge every team's `KB_ENTRIES.md` into `kb/claims.md`, `kb/open_questions.md`, `kb/disagreements.md` (append).
-5. Then wave 2 (RECOVERY.md §8 step 4): Round 3 synthesis → Round 4 adversarial review → V0–V3 on the hardened
-   evaluator → Observatory refresh.
+State: Round 1 complete (H1 finalised). Round 2 complete except R2-GEN (X1, H2 reviews drafted, finishing its
+queues). Digest: reviews/R2/SUMMARY.md. Literature consolidated (lit/CONSOLIDATED_REVIEW.md, kb/papers_dedup.jsonl,
+kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_TAXONOMY.md. Benchmarks E-B1…E-B12
+(src/clr/bench, registered designs). Observatory v1 (observatory/, rebuild `PYTHONPATH=src python -m observatory.build`).
+REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
+REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
+
+Resume steps:
+1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; `git status` — commit any
+   agent output left uncommitted (agents never commit). Check sizes (results npz < 1 MB each; observatory/site is ignored).
+2. For each team in STATUS.md marked running: read its PROGRESS.md. If not running and incomplete, relaunch with its
+   brief (STATUS row + kb/AGENT_PREAMBLE_S2.md + reviews/R3/BRIEF.md for SYN-*) and "resume from PROGRESS.md".
+3. Merge KB: `python3 kb/tools/merge_kb.py <team KB_ENTRIES.md>` (idempotent).
+4. Next: Round 4 adversarial review of reviews/R3/*/DESIGN.md (two non-author reviewers per design, counterexamples);
+   then Phase 5 prototypes (V0-V3 + simple alternatives) by a non-designing implementation team, evaluated through
+   src/clr/evalx by EVAL (not the implementers); CAM-REHAB continuation (Part 6 items 6, 9, 10); Observatory refresh.
 Tests: `cd research/continual_learning && PYTHONPATH=src taskset -c <lane> /workspace/venvs/clr/bin/python -m pytest -q -p no:cacheprovider tests`.
-CPU lane: 48-55, 96-103 only (Crucible 6 WORKSTREAMS_R.md reserves these for CLR; it owns 24-47, 80-95, 104-111). Never CPUs 0-23/56-79, never GPUs.
+CPU lane: 48-55, 96-103 only (Crucible 6 WORKSTREAMS_R.md reserves these for CLR; it owns 24-47, 80-95, 104-111).
+Never CPUs 0-23/56-79, never GPUs. Two sleeping session-1 shells (RECOVERY.md §9) are harmless; leave them.
