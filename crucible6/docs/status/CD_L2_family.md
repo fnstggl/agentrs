@@ -439,3 +439,8 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
     * at d7e1d6c5b: 1,218 passed, 27 skipped, 8 xfailed in 17 min;
     * on the final code: 1,221 passed, 27 skipped, 8 xfailed in 25 min.
     A start in between was stopped after about a minute when S1 was tightened.
+  * D6-76 follow-up (budget 3 CPU-h):
+    * split-configuration development runs: about 2.9 CPU-h (NOVEL-PARAM train, 12 workers for 11 min; NOVEL-PARAM
+      test, 4 workers for 10 min);
+    * builder smoke and tests: under 0.1 CPU-h;
+    * the full suite on the merged tree comes on top.
