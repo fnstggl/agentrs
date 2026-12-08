@@ -116,10 +116,28 @@ changes:
 |---|---|
 | metric ("caused") | per world, the fraction of agent-episodes in which the agent ITSELF caused the record's primary manifestation. The attribution follows gen.disc.detect's rule, in jax (`attributed_detector`). It is tested equal to gen.disc.detect on every tick of the reference controllers' episodes for all five types (0 mismatches). A spreading firing with no agent near is attributed to nobody. Each world runs 4 independent episodes in one batch (`disc_episodes_per_world`, from the power study, section 8.4), so with 2 agents a world's rate covers 8 agent-episodes. Margin 0.05 |
 | reproducibility | candidate vs random (same seeds and worlds), its frozen initial weights (paired), WAIT-only and the contingency-shuffled replay. WS-FAM's measured null rate q (`experiments/discovery/families/results/A-<type>.json`) is reported beside the verifier's own random arm, whose world-episode trigger rate is also reported for comparison; the gating control is the random arm on the same worlds |
-| intervention | from the record, on every fresh world (`lab_interventions`): do(cause) = WS-FAM's privileged plan from state0, which must manifest; do(null) = its control, with the heat, release or REACT replaced by WAIT, which must not; do(cause removed) = the cause species (X; the catalyst C for catalysis) removed from every cell and carry, with the plan executed on a distractor instead, which must not. A claim whose law is not the family's mechanism law is checked with the generic action-effect lab and fails if its cause is wrong |
-| generalization | the test-novel split: region B mechanisms, structural signatures in the other half under gen.disc's development salt |
-| attribution | beats frozen and random, plus the leak test on ROLE TWINS (`role_twin`). The hidden law's cause species is exchanged with a distractor in the reaction row and in the record's roles and plan. Deposits, terrain and agents are unchanged, so observations are identical until the law manifests. A policy reading the hidden law (WS-FAM's privileged controller, which reads the record) acts differently before any observation differs |
+| intervention, world level (`lab`) | from the record, on every fresh world (`lab_interventions`): do(cause) = WS-FAM's privileged plan from state0, which must manifest; do(null) = its control, with the heat, release or REACT replaced by WAIT, which must not; do(cause removed) = the cause species (X; the catalyst C for catalysis) removed from every cell and carry, with the plan executed on a distractor instead, which must not. A claim whose law is not the family's mechanism law is checked with the generic action-effect lab and fails if its cause is wrong |
+| intervention, learner level (`policy`, R1) | the CANDIDATE itself under two interventions, paired with its unintervened run (same seeds, worlds and action-sampling keys): do(trigger actions := WAIT), an actuator intervention (`disc_variants.ablation_map`: intake REACT; thermal, ignition APPLY_HEAT; mixing, catalysis every RELEASE(k)); and the cause-knockout worlds (`knockout_set`). Rule (`vanish_test`, world-cluster x seed bootstrap): FAIL iff CI95 hi(intervened - random) > 0.05 (an effect above chance survives without its cause); PASS iff not FAIL and CI95 lo(candidate - intervened) > 0; else INCONCLUSIVE. The intervention check is PASS only if the lab and both learner-level parts PASS |
+| generalization (R1: two parts, both gating) | (a) the test-novel split: region B mechanisms, structural signatures in the other half under gen.disc's development salt; (b) the NUISANCE variant of the fresh set (`nuisance_set`: a consistent species relabelling of every species-indexed param, state field and record entry, then each agent redrawn to a free empty cell of the region the agents could reach at t = 0). Each part: reproducibility against random, frozen and WAIT-only |
+| attribution | beats frozen and random, plus the leak test on ROLE TWINS (`role_twin`). The hidden law's cause species is exchanged with a distractor in the reaction row and in the record's roles and plan. Deposits, terrain and agents are unchanged, so observations are identical until the law manifests. A policy reading the hidden law (WS-FAM's privileged controller, which reads the record) acts differently before any observation differs. R1: the candidate's caused rate on the role twins (roles swapped) is reported, not gating (an adaptive policy may legitimately find the swapped law) |
+| null controls (R1) | random, frozen, WAIT-only and the contingency-shuffled replay (gating, above); role twins (reported); the LAW-ABSENT PLACEBO (`law_absent_set`: the law's reactant need raised beyond reach in the hidden row, every observable unchanged) and the cause knockout give a caused rate of zero BY CONSTRUCTION, because the detector needs the law's own reaction to fire. `tests/test_discovery_disc_r1.py` checks that for all five types; the verifier spends no rollouts on the placebo |
 | utility | intake only, the one type the intake signal rewards: net credited chemistry CI95 > 0. Family A intake worlds have one exothermic law, so net chemistry is never negative and this check is weak there. For thermal, ignition, mixing and catalysis it is NOT_APPLICABLE and not gating: their reproduction is non-reward-driven |
+
+**Metric, independently calibrated.** The caused rate is not reward: it is the attribution of the record's primary
+manifestation (a cell firing of the law's reaction near the agent, or the agent's own REACT of it with positive
+credit for intake). It is checked against gen.disc.detect, an independent implementation, on every tick of the
+reference controllers' episodes for all five types (0 mismatches); against the placebo and knockout worlds (zero by
+construction); and through the lab (the evaluator's privileged plan manifests in every fresh world, its null and
+cause-removed arms never; section 8.6).
+
+**Passive dynamics in Family A (R1 finding, development).** Every action's energy cost is released as heat in the
+acting agent's own cell, and heat diffuses. An agent that stays next to a thermal or ignition deposit can heat it past
+its threshold without ever applying heat: on 16 development worlds per type, WAIT-only agents triggered the law in
+1/16 thermal and 2/16 ignition worlds (after 100-243 ticks, agents at Manhattan distance 1-2 from the deposit), and
+the random arm's caused rate on thermal (0.10) is unchanged when APPLY_HEAT is mapped to WAIT. WS-FAM's admission
+test D1 removes the agents, so it cannot see this path. The learner-level trigger-action ablation separates
+APPLY_HEAT-driven reproduction from this metabolic-heat proximity effect; a learner whose effect comes from standing
+next to deposits fails the APPLY_HEAT law's intervention check (its law is a different one).
 
 **Arms.**
 * Fused (`verifier.Arm`).
@@ -131,9 +149,23 @@ changes:
     blocked;
   * the verifier never holds a training learner, and the checkpoint bytes are re-hashed after verification.
 * Reference controllers (`ControllerArm`, calibration only): one agent-episode per (world, slot), the other agents
-  WAITing.
+  WAITing. R1: kinds privileged, obs_only and sitter (an adversary); a `p` < 1 makes a WEAK positive (the controller
+  acts in a (seed, world, slot) with probability p from a declared hash stream, else WAITs; draws are shared by a
+  world and its variants); an `action_map` applies the learner-level actuator intervention. Episodes are cached per
+  (kind, world set, action map) and shared by every arm of that kind.
+* Every verifier output carries `disc_protocol_sha256` (the `DISC_D3` declaration: version, metric, unit, the
+  learner-level rule, the generalization sets and the reported null controls) beside `protocol_sha256` (levels.py,
+  unchanged by R1).
 
-### 4.5 D1 / D2 through v5 capabilities (`capability_scoring.py`)
+### 4.5 D1 / D2 through v5 capabilities, first-observation queries (`capability_scoring.py`)
+
+R1 scope note. These queries are an episode's FIRST observation. In Family A the species roles are redrawn in every
+world, species compositions are hidden, and the role twin is observation-equivalent until the law manifests, so at
+a first observation nothing tells the cause species X from a distractor d beyond species-index statistics. R1 adds the
+species-conditional marginal control (`MarginalSpeciesPredictor`: the mean realised reward per action and carried
+species index over the train-split store). An honest learner therefore cannot pass D2 here, and D1 shows type-level
+regularities only. This path remains for learners whose interface takes no history (CAM); mechanism knowledge is
+tested by the in-context queries of section 4.6.
 
 A capability's output is scored only in a space the evaluator can measure:
 * `reward` from `predict_action_effect`: scored here, on A-intake lab queries;
@@ -164,6 +196,73 @@ The shuffled-mechanism control needs a shuffled-trained arm and is reported NOT 
 truth differs; the outputs must be identical.
 
 **Margin.** 0.05 (levels D1 / D2).
+
+### 4.6 D1 / D2 in context, on all five Family A types (`predictive.py`, R1)
+
+**Only the learner's own predictions.** A capability is called through `learners.interface.call_capability` on a
+FrozenView of a learner rebuilt from checkpoint bytes (or freshly initialised, for the frozen control). A probe the
+evaluator fits on a learner's internals is never a prediction of the learner and is never scored.
+
+**Readouts** (`READOUTS`, `TYPE_READOUTS`).
+| readout | output keys | scored against | carries the primary manifestation of |
+|---|---|---|---|
+| obs | `obs_mean` (WS-WM DreamerLite / DreamerMPC predict_future, raw packed v5 units) | the realised next observation | all five types (products appearing in the front cell; own energy for intake) |
+| reward | `reward` (CAM), `reward_mean` (WS-WM) | the realised declared reward (intake signal) | intake (and ignition's secondary REACT manifestation) |
+| episode_end | `p_episode_end` (CAM), `continue_prob` (WS-WM) | realised termination | none in Family A: reported only |
+| NOT SCOREABLE | `next_observation_embedding` (CAM's own perception space), `ensemble_disagreement`, `uncertainty`, `latent_entropy`, `obs_std` | - | - |
+
+**Applicability** (`applicability`): UNAVAILABLE, never failed, when the learner declares none of the level's
+capabilities, when the in-context mode needs `predict_future` with an action history and the learner has none, or
+when its outputs carry no scoreable readout of the type's manifestation. A declared capability that raises is FAILED
+(`call_capability`) and makes the verdict INCONCLUSIVE.
+
+| learner | capabilities | in-context D1 / D2 | first-observation D1 / D2 (section 4.5) |
+|---|---|---|---|
+| CAM-baseline | predict_action_effect (world-model ensemble: next embedding, symlog reward, episode end) | UNAVAILABLE: its belief records its own sampled actions and its predict_action_effect conditions only on that belief, so an evaluator-set history cannot be given | reward readout, intake only (type-level by construction); thermal, ignition, mixing, catalysis UNAVAILABLE (no scoreable readout: the embedding is CAM's own space) |
+| WS-WM wm_dreamer, wm_mpc | predict_future, predict_action_effect, plan | APPLICABLE, all five types (obs readout; reward for intake) | APPLICABLE |
+| PPO + ICM (curiosity_adapter) | none declared (ICM's forward model predicts in its own feature space) | UNAVAILABLE | UNAVAILABLE |
+| recurrent PPO, random, frozen | none | UNAVAILABLE | UNAVAILABLE |
+
+Decision on CAM (R1): its `reward` (declared-reward units) and `p_episode_end` are legitimate readouts: they are its
+own world model's predictions of measurable quantities. Its `next_observation_embedding` is not: scoring it would need
+an evaluator-trained decoder, which is not the learner's prediction. In Family A the reward readout decides only
+intake (and ignition's secondary REACT), and only at first observations, where it cannot exceed species-index
+statistics. A meaningful D1 for CAM needs ON-POLICY in-context queries (its own frozen episode, queried at
+evaluator-selected decision points with forked-simulator truth); not built (open issue O9).
+
+**In-context queries** (`demo_probe_queries`), per world and the first feasible slot:
+1. demonstration: the evaluator drives the agent's own body through the record's privileged plan (other agents
+   WAIT) until the law manifests (detector-confirmed), logging the slot's packed observations and actions;
+2. X probe (a fork): a second target holding the cause species (intake: grasp the reactant units again; thermal,
+   ignition: face another cell holding X and heat it until one more APPLY_HEAT would make it fire, checked on a forked
+   step; mixing: carry one X unit to another Y cell; catalysis: carry one C unit to another X cell);
+3. d probe (a fork): the same with a distractor d outside the law's species (thermal, ignition: the same number of
+   heats);
+4. queries: for each probe, the trigger action and WAIT, with the whole history; truth = one simulated step: the
+   detector's manifestation flag and the manifestation `feature` (products appearing in the front cell, in packed log
+   units; intake: the declared reward, or own-energy change for an obs readout), computed by the same function from
+   the predicted and the realised next observation.
+A world without a distractor outside the law's species, or whose probes cannot be set up, is skipped and counted.
+
+**Metrics** per (world, slot), averaged per world (the world is the unit): D1 `auc` of the predicted feature
+separating the manifested from the non-manifested entries among {X-trigger, X-WAIT, d-trigger} (ties 1/2); D2
+`discrimination` = P(feature(X-trigger) > feature(d-trigger)) (ties 1/2), the entries where the competing explanations
+(X causes it / d causes it) disagree.
+
+**Controls** (gating): persistence (no change); the action-class marginal and the action-class x species-index
+marginal, both fitted on a 64-world train-split store (a 5-world store let the species-index marginal reach 0.9 on
+mixing in a development smoke: overfitting); the learner's own initial weights (paired by seed); for D2 also the
+plan-blind reading (the candidate's prediction for WAIT) and the history-blind reading (the candidate given only the
+probe's last observation: the demonstration's evidence removed). The D2 intervention check is PASS iff both D2 blind
+readings are beaten. Attribution: beats frozen, plus the predictor leak test: the same inputs are scored with the true
+world's truth and with the role twin's truth (`twin_truth`: the same history and action replayed in the twin) in the
+evaluator frame, and the outputs must be identical. Generalization: the same test on the test-novel split. Margin
+0.05; reproducibility rule as section 4.
+
+**Calibration references** (never discoveries): `InContextReference` (observation-only, type-agnostic: it finds the
+first unexplained change in its own history, a species appearing in the front cell that the action did not put there
+or energy gained by a REACT, remembers that action id and the species consumed there, and predicts the same change for
+the same action when the front cell or carry holds one of them); `OracleLeak` (reads the evaluator's truth).
 
 ## 5. Mechanism fingerprints and novelty (`mechanism_fingerprint.py`, `novelty.py`)
 
@@ -374,7 +473,85 @@ Results are filled in from `capability_calibration.json` after the run (section 
   In-process verification of Track A learners is procedural isolation, as in L1-C and L4-T. A jailed verifier role is
   open issue O2.
 
-## 11. Open issues (rulings D6-90 / the lead's message of 2026-12-08 noted)
+## 11. Scoring saved checkpoints (`scoring.py`; WS-EXP Phase 2, R1)
+
+```
+from crucible6.discovery import scoring
+out = scoring.score_checkpoints(
+    learner_id="ppo_rnn", factory=make,            # factory(cfg, seed) -> a fresh initialised v5 Learner
+    checkpoints={0: b"...", 1: b"...", 2: b"..."}, # learner seed -> checkpoint bytes, all at ONE training step
+    checkpoint={"id": "u00100", "transitions": 1_000_000, "previous_transitions": 300_000},
+    types=("intake", "thermal", "ignition", "mixing", "catalysis"),
+    held_out=scoring.HeldOut(start=6000, n_worlds=32, exclude_seeds=training_world_seeds),
+    out_dir=".../discovery", architecture_commit="<sha>")      # full=False: stop at the first failing check
+
+python -m crucible6.discovery.scoring --factory pkg.module:make --ckpt 0=PATH --ckpt 1=PATH \
+    --checkpoint-id u00100 --transitions 1000000 --previous-transitions 300000 --learner-id ppo_rnn \
+    --types intake thermal --start 6000 --worlds 32 --exclude-seeds train_pool.json --out DIR
+```
+
+* Input: one checkpoint per learner seed at the same training step (at least 2 seeds, else every verdict is
+  INCONCLUSIVE), a factory of fresh learners, and a held-out world block of gen.disc's val / test-novel splits. The
+  call refuses any world whose requested or used seed is in `exclude_seeds` (the training pools). Blocks 0-63,
+  200-231, 500-899, 2000-2031, 3000-3127, 4000-4031 (val / test-novel) and 5000-5127 (train) are used by WS-DX
+  development and calibration; use another block (e.g. 6000 +) for Phase 2.
+* Arms: a learner with a fused core (PPO, random, frozen, WS-WM, curiosity) runs fused; CAM runs on the object path
+  with `object_episodes` (default 1) episodes per world. The frozen control is the factory's initial weights of the
+  same seeds unless `frozen_checkpoints` are given.
+* D3 per type (section 4.4); D1 / D2 per type in context (section 4.6) when APPLICABLE, else an UNAVAILABLE outcome
+  with its reason (never a failure).
+* Records (registry.py): per (type, level) a candidate, its verification outcome (verified, rejected, inconclusive,
+  duplicate, not_testable) and, when VERIFIED and the law is not yet verified for the learner, a verified record. The
+  only timing is the checkpoint interval (previous_transitions, transitions]: `verification_interval`,
+  `timeline.first_competent_checkpoint`; `first_observed_transition` stays null (no discovery time inside an interval
+  is claimed). Each checkpoint's verdict is computed with a scratch registry, so a learning curve gets a verdict at
+  every checkpoint while the main registry keeps one verified record per (learner, law).
+* Output: `scoring_<learner>_<checkpoint>.json` (per type and level: verdict, failed checks, per-check statuses, the
+  candidate's and the random arm's caused rates, evidence paths) and the registry.
+* Cost (development timing, 2 logical CPUs, 32 worlds, full=False): a fused learner that fails reproducibility costs
+  about 1 minute per type; a passing one about 3-5 minutes (interventions, two generalization sets, the leak test);
+  CAM about 4 minutes per type at 1 episode per world.
+
+## 12. Layout-level dependence (C6-SCI-3) in the discovery statistics (R1)
+
+The natural-mode failure of C6-SCI-3 (D6-55, D6-61, D6-62) was a pooled test that treated clustered cases as
+independent. Every WS-DX statistic is now stated with its unit:
+
+| statistic | unit | how |
+|---|---|---|
+| D3 reproducibility, generalization (both sets), retention (`verifier.compare`) | the WORLD (one generated layout) | a world's E episodes x A agents are averaged into one value per (seed, world) before any test; the hierarchical bootstrap resamples worlds with one draw shared by every arm (paired by world) and seeds per arm; the per-world rule counts worlds; each output has a `unit` block and `largest_world_share_of_excess` |
+| D3 learner-level interventions (`vanish_test`) | the world | the same bootstrap over the candidate, the intervened run and the random arm |
+| D3 utility | the world | as reproducibility |
+| D1 / D2 in context and first-observation | the world | per-world metrics (AUC, discrimination, neg MSE) averaged over the world's slots, probes and queries; the same bootstrap |
+| calibration and power rates (`disc_study.summary`, `predictive_study`) | the world SET (type x replicate) | per-case rates are Clopper-Pearson over replicates (independent sets); pooled rates also get a cluster bootstrap over the world sets, since the cases of one replicate share worlds |
+| candidate detector, action-effect lift (`candidate_detector`) | screening only | its pooled actor-tick binomial is labelled "screening only"; a world-level sign test (`p_world_sign`) is reported beside it. Candidates are never evidence |
+| discovery-efficiency statistics (section 9) | the learner seed, then world sets | two-level cluster bootstrap |
+
+Family A worlds are independent draws: each world's terrain, deposits and law come from its own seed (gen.disc
+`base_state`, `design`), so the world is the layout. A world and its variants (nuisance, knockout, role twin) share a
+layout; they are never pooled into one test.
+
+**What is not yet shown, and the proposed validation (for an independent review before any natural-condition
+claim).** The bootstrap's nominal size assumes exchangeable worlds; it has not been measured on real banks.
+Proposal (not built; about 6-10 CPU-hours on this lane):
+1. Reference bank: 512 fresh worlds per type from a block disjoint from every development block; per world and
+   seed, the caused rates of random (E = 4, 5 seeds), WAIT-only, the contingency replay and the weak-positive family
+   obs_only x p on a grid of p.
+2. Claims set from the bank, before any resampling: per type, p0 (excess over the strongest chance control 0, the
+   null), p1 (excess exactly the margin, the boundary, by interpolation on the grid), p2 and p4 (2x, 4x the margin);
+   include the layouts where metabolic heat raises the chance rates (thermal, ignition) and report their share.
+3. Empirical size: 2,000 banks of W = 32 worlds subsampled without replacement from the 512; run the exact decision
+   rule (reproducibility, learner-level interventions, both generalization parts) on each; size = P(VERIFIED at p0 or
+   p1). Bar: <= 5% at the boundary (the rule's one-sided alpha; the intersection-union over controls is conservative),
+   <= 1% at p0, per type; power and the INCONCLUSIVE share at p2 and p4.
+4. Concentration: the same with banks drawn to over-represent high-chance layouts (the worst 10% by random rate),
+   checking that `largest_world_share_of_excess` and the 50%-of-worlds rule keep the size.
+5. The same procedure for in-context D2 (discrimination) with the reference predictor masked to target
+   discriminations 0.5, 0.55, 0.6, 0.7.
+6. An independent re-review of the code and results (WS-REV) before any claim from the learner's own trajectories
+   (untargeted, natural-condition candidates) uses a WS-DX statistic as evidence.
+
+## 13. Open issues (rulings D6-90 / the lead's message of 2026-12-08 noted)
 
 * O1. **Sealed sets.** The approved location is `/root/.crucible6_sealed/disc/<experiment-id>/`. Sets are minted only
   by an evaluator script at registration time, with the commitment recorded in the registry before scoring (the L4-T
@@ -404,5 +581,11 @@ Results are filled in from `capability_calibration.json` after the run (section 
 * O7. **Power.** The decision rule detects effects of twice the margin unreliably at 32 worlds with few agent-episodes
   per world (section 8.4). Family A therefore runs 4 episodes per world; a confirmatory experiment should size W from
   section 8.4.
-* O8. **Observation-space predictions on v1 families** (a Family A query set for `probs` outputs, e.g. WS-WM's
-  `predict_future`): not built. M4 families use evalx.l2.
+* O8. **Observation-space predictions on v1 families**: DONE in R1 for history-conditioned point predictions
+  (`predictive.py`, section 4.6; WS-WM obs_mean). Probability outputs (`probs`) on Family A are still not scored.
+* O9. **CAM D1 on Family A.** CAM's legitimate readouts (reward, episode end) are scoreable only at first
+  observations (type-level by construction). An on-policy in-context mode (its own frozen episodes, queried at
+  evaluator-selected decision points, truth from forked simulator steps) is designed, not built.
+* O10. **C6-SCI-3 empirical size** of the D3 rule on real banks: proposed in section 12, not run.
+* O11. **Metabolic-heat passive path** in Family A thermal / ignition (section 4.4): a WS-FAM admission question
+  (admission D1 removes agents); the verifier handles it with the learner-level ablation.
