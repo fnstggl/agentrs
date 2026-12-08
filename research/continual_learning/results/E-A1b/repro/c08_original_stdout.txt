@@ -1,0 +1,21 @@
+INFO  cond(A) = 1.39e+00
+INFO  float64 stats+chol: rel err vs exact joint ridge = 2.34e-15
+INFO  float64 naiveRLS: rel err vs exact joint ridge = 2.54e-15
+INFO  float64 chol-rank1: rel err vs exact joint ridge = 3.51e-15
+INFO  float64 QR-sqrt: rel err vs exact joint ridge = 4.49e-15
+CHECK T4.1 | incremental (stats / RLS / chol-update / QR) == exact joint ridge, float64, well-conditioned | see INFO | all rel err < 1e-12 | PASS
+CHECK T4.1b | result independent of presentation order (stats+chol, permuted stream) | 2.83e-15 | < 1e-12 | PASS
+INFO  kappa=1.0e+02: stats+chol/64=1.7e-15, stats+chol/32=7.5e-07, naiveRLS/64=1.7e-06, naiveRLS/32=2.4e-02, chol-rank1/64=4.4e-15, chol-rank1/32=1.6e-06, QR-sqrt/64=2.6e-15, QR-sqrt/32=1.2e-06
+INFO  kappa=9.1e+03: stats+chol/64=1.9e-15, stats+chol/32=3.2e-06, naiveRLS/64=1.4e-06, naiveRLS/32=4.4e-02, chol-rank1/64=8.1e-15, chol-rank1/32=5.8e-06, QR-sqrt/64=4.3e-15, QR-sqrt/32=1.4e-06
+INFO  kappa=1.0e+06: stats+chol/64=1.0e-14, stats+chol/32=1.1e-05, naiveRLS/64=2.7e-06, naiveRLS/32=1.2e+00, chol-rank1/64=8.8e-15, chol-rank1/32=1.2e-05, QR-sqrt/64=4.4e-15, QR-sqrt/32=7.3e-06
+INFO  kappa=9.7e+07: stats+chol/64=2.1e-13, stats+chol/32=2.7e-04, naiveRLS/64=7.7e-05, naiveRLS/32=9.9e+00, chol-rank1/64=6.9e-13, chol-rank1/32=3.2e-04, QR-sqrt/64=1.6e-13, QR-sqrt/32=1.7e-04
+INFO  kappa=1.2e+10: stats+chol/64=1.8e-12, stats+chol/32=2.6e-04, naiveRLS/64=5.5e-06, naiveRLS/32=2.3e+01, chol-rank1/64=1.9e-12, chol-rank1/32=3.9e-04, QR-sqrt/64=4.5e-13, QR-sqrt/32=3.6e-04
+CHECK P4.7 | backward-stable methods: rel err <= c*d*kappa*u (c=100), float64, kappa up to ~1e10 | see INFO | all | PASS
+CHECK P4.8 | float32: naive inverse RLS error vs QR/square-root error, worst ratio over sweep | 1.66e+05 | > 10 (naive RLS markedly less accurate) | PASS
+INFO  long-horizon loop 8.0s; (N, naive f32 rel err, Kahan f32 rel err): (1e+03,7.4e-07,5.4e-08), (1e+04,1.3e-06,4.3e-08), (1e+05,2.4e-05,3.3e-08), (1e+06,4.5e-04,1.9e-08)
+CHECK P4.9 | float32 naive accumulation error grows with N; Kahan stays ~u32 | naive 4.5e-04, Kahan 1.9e-08 at N=1e6 | naive > 10x Kahan and Kahan < 1e-6 | PASS
+CHECK P4.9b | float32 naive error bound gamma_N-style: rel err <= N*u32 | 0.0004533 | <= 0.06 | PASS
+CHECK P5.6-windup | discounted prior: curvature in unexcited directions = rho^T (-> 0, wind-up); undiscounted prior: stays lam | discounted=3.9e-15 (rho^T=4.8e-27), undiscounted=1.000 | discounted < 1e-10 (exact: rho^T; fp floor ~u*|A|), undiscounted ~ 1 | PASS
+SUMMARY 7/7 checks passed
+
+# exit 0, 12.7s

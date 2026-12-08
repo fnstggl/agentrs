@@ -1,0 +1,118 @@
+{
+ "exp_id": "E-A1b",
+ "version": 1,
+ "registered": "2026-12-08",
+ "team": "E-A1b (session 2)",
+ "question": "Does float32 inverse-form (P-form) RLS instability come from inverse-form learning itself, loss of symmetry, loss of positive definiteness, regularisation (lambda relative to per-sample information), or interactions? Resolves D-COORD-1 (THEORY c08 vs E-A1).",
+ "hypothesis": "[HYP] Dominant factor: lambda. The first update cancels two O(1/lambda) terms, leaving absolute error ~u/lambda, i.e. relative error ~u*rho with rho = E||z||^2/lambda; when u*rho >~ 1 the computed P loses positive definiteness along data directions (mediator), gains blow up and W is ruined. Symmetrisation and block size second-order. Predicted float32 threshold relW > 1e-2 for rho >~ 1e6.",
+ "refutation_criteria": {
+  "E1_inverse_form": {
+   "confirm": "favourable corner (lam in {1e-2,1}, sym on): f32 P-form >= 10x f32 information form in >= 50% of cells AND f32 Potter >= 10x information form in >= 50%",
+   "refute": "f32 P-form (sym on) within 10x of or better than f32 information form in >= 75% of favourable-corner cells"
+  },
+  "E2_symmetry": {
+   "confirm": "median e(sym off)-e(sym on) >= 1 decade OR sym SS share >= 20%",
+   "refute": "median |delta e_sym| < 0.3 decades AND sym SS share < 5%"
+  },
+  "E3_positive_definiteness": {
+   "confirm": "(a) >= 90% of catastrophic F32-P arm-checkpoints show a PD violation; (b) <= 10% of PD-violating arm-checkpoints have relW < 1e-3; (c) Potter relW <= 1e-2 in >= 90% of cells where SM+sym is catastrophic",
+   "refute": "> 25% of catastrophic arm-checkpoints show no PD violation OR Potter catastrophic in > 50% of those cells"
+  },
+  "E4_regularisation": {
+   "confirm": "(a) lambda has the largest main-effect SS share in F32-P; (b) median e monotone non-increasing in lambda; (c) well-conditioned regimes (cs12_k1e2, rot64_k1e2), n >= 1e3: median relW(1e-12)/relW(1e-2) >= 100",
+   "refute": "lambda SS share < 10% OR well-conditioned ratio < 10"
+  },
+  "E5_interactions": {
+   "confirm": "a two-way interaction with SS share >= 10% and >= the smaller of its main effects",
+   "refute": "no two-way interaction >= 5%"
+  },
+  "response": "e = log10(||W-W_ref||_F/||W_ref||_F), float64 QR reference; failures and relW >= 1e3 capped at e = 3; per-cell value = median over 3 seeds",
+  "verdict_rule": "E1 confirmed -> THEORY right as stated; E4 confirmed & E1 refuted -> both right in their regime, c08 failure caused by lambda=1e-12; E2 confirmed & E4 refuted -> symmetrisation decisive; otherwise mixed"
+ },
+ "git_commit": "457d4355ad01880539e9e2090d5e89550d75a055",
+ "architecture_config": {
+  "arms": {
+   "SM-sym": "per-sample Sherman-Morrison, c08 op sequence",
+   "SM+sym": "same + P<-(P+P^T)/2 each sample",
+   "W32-sym": "block Woodbury m=32, E-A1 op sequence, no sym",
+   "W32+sym": "= E-A1 RLSInverse",
+   "W256-sym": "block Woodbury m=256",
+   "W256+sym": "block Woodbury m=256 + sym",
+   "Potter": "square-root inverse form P=SS^T (positive control, PSD by construction)",
+   "Info": "information form: accumulate A,B in working dtype, Cholesky solve at checkpoints (= E-A1 RidgeStats)"
+  },
+  "lambdas": [
+   1e-12,
+   1e-06,
+   0.01,
+   1.0
+  ],
+  "dtypes": [
+   "float32",
+   "float64"
+  ],
+  "regimes": [
+   "cs12_k1e2",
+   "cs12_k1e4",
+   "cs12_k1e8",
+   "rot64_k1e2",
+   "rot64_k1e4",
+   "rot64_k1e8",
+   "feat64"
+  ],
+  "checkpoints": [
+   256,
+   1000,
+   10000,
+   100000,
+   200000
+  ],
+  "P0": "fl(I/lambda)",
+  "W0": 0,
+  "W_update": "innovation form (both prior experiments)"
+ },
+ "stages": {
+  "R1": "THEORY c08 exact reproduction (original script rerun + bit-identical data + 256-bit reference) and bridge (all arms x lambdas x dtypes on c08 data)",
+  "R2": "E-A1 exact reproduction of rlsinv/ridge columns (84 rows) + bridge arms on E-A1 d=64 data",
+  "F": "factorial, 21 cells = 7 regimes x 3 seeds, each 4 lambdas x 2 dtypes x 8 arms"
+ },
+ "environment": {
+  "cpus": "52-53",
+  "max_concurrent_processes": 2,
+  "blas_threads": 1,
+  "gpu": null,
+  "python": "/workspace/venvs/clr/bin/python"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "mpmath": "1.3.0"
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "c08_seed": 8,
+ "budget": {
+  "cpu_hours_max": 2.0,
+  "estimate_cpu_hours": 1.3
+ },
+ "train_command": "bash experiments/E-A1b/run_all.sh",
+ "eval_command": "PYTHONPATH=src taskset -c 52 /workspace/venvs/clr/bin/python experiments/E-A1b/analyze.py",
+ "expected_outputs": [
+  "results/E-A1b/raw/{R1,R2,F}/<cell>.json",
+  "results/E-A1b/repro/c08_original_stdout.txt",
+  "results/E-A1b/env.json",
+  "results/E-A1b/tables/*.csv",
+  "results/E-A1b/RESULTS.md",
+  "results/E-A1b/DONE.json"
+ ],
+ "status": "registered",
+ "deviations": [
+  "primary reference float64 QR (Cholesky also recorded)",
+  "lambda=1e-12 added (c08 value)",
+  "positive controls limited to Potter + information form; Joseph form not run"
+ ]
+}
