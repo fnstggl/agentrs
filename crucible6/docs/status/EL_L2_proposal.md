@@ -350,3 +350,119 @@ worlds.
 * Keep the scorer out of the learner's hands: the evaluator code is WS-N's. The pilots use it at a recorded commit.
 * Provenance: every run records its code trees, dirty digest, pool content hash and learner header (R2 identity).
   Every output directory gets SHA256SUMS last.
+
+## 10. Development pilots: result. Gate: **FAIL** (development data only)
+
+**Pilots run (all 7, none dropped by the cap rule).** CPUs 40-47; 48-55 added mid-run under D6-80.
+
+| id | arm | seed | agent-steps | CPU-h |
+|---|---|---|---|---|
+| A1 | predictive, + store | 0 | 10.0M | 6.9 |
+| A2 | predictive | 1 | 10.0M | 6.3 |
+| A3 | curriculum | 0 | 3.03M + 10.0M | 2.5 + 7.0 |
+| A4 | curriculum | 1 | 3.03M + 10.0M | 2.3 + 7.1 |
+| A5 | model-free | 0 | 10.0M | 3.5 |
+| A6 | shuffled-mechanism | 0 | 10.0M | 6.3 |
+| A7 | predictive, stride 1 | 0 | 3.28M (stop at 400 of 1,220) | 5.1 |
+
+Scoring used `crucible6.evalx.l2` at feat 6661ce1a0 (merged with c6/el10 in a local scoring worktree).
+* P of every learner snapshot came from a JailedPredictor, rebuilt from the snapshot header and the run's
+  identity.json. Baselines and I were in-process.
+* 16 development validation worlds; 7,232 queries, 2,309 discriminating, **4,218 mechanism-decided entries** (primary,
+  lab source). Random-source queries: 0 of 2,112 discriminating.
+* **CPU: 55.3 of the 60 CPU-h cap.**
+  * training 46.9;
+  * scoring 4.7;
+  * scoring development overhead 3.7 (a stalled smoke test, jail probes);
+  * itemised in `ledger_total.json`.
+
+**Gate (section 6), at the final checkpoints:**
+
+| arm | seed | P_e (arm) | best control C\* | delta P | worlds positive | G-P | I per agent-episode | worlds with I > 0 | G-I |
+|---|---|---|---|---|---|---|---|---|---|
+| from scratch | A1 | -1.392 | persistence -0.886 | -0.506 | 2 / 16 | fail | 0.000 | 0 | fail |
+| from scratch | A2 | -1.353 | persistence -0.886 | -0.467 | 3 / 16 | fail | 0.000 | 0 | fail |
+| curriculum | A3 | -1.471 | persistence -0.886 | -0.585 | 3 / 16 | fail | 0.000 | 0 | fail |
+| curriculum | A4 | -1.459 | persistence -0.886 | -0.572 | 3 / 16 | fail | 0.000 | 0 | fail |
+
+**Verdict: FAIL.**
+* Neither arm passes either half on either seed. No L2 registration on this design.
+* No second pilot without a new proposal.
+* The workers' query sets were checked identical.
+
+**Stride (D6-77 decision 1):** P_e(A1 at u = 400) = -1.385 and P_e(A7 at u = 400) = -1.393. **Stride 4 is kept.**
+
+**Reported, never gating:**
+* **I is exactly 0 in every agent-episode of every learner checkpoint:** A1-A4 final and at u = 400, A3 and A4 at
+  the end of stage 1, model-free A5, shuffled A6, frozen s0 and s1.
+  * Random: -0.20 (ungated target REACTs at a loss). WAIT-only: 0.
+* **Training never found intake.**
+  * Mean credited chemistry per agent-episode over the whole of each L2 run: -0.02 to -0.04. The mean reward was
+    positive in at most 2 of 1,220 updates.
+  * Stage 1 on plain M4-thermal (ungated REACTs) found little more: +0.05 per agent-episode, positive in 50-61 of 370
+    updates.
+  * Policy entropy stayed near its initial level (about 7.1 with the symbol heads).
+* **Survival.**
+  * Every learner checkpoint, and the frozen network, dies after about 80 ticks per agent-episode (training episodes
+    81-83 ticks). Random lasts 143, WAIT-only 300.
+  * The agents spend their energy (heat moved about 10 per agent-episode, about 1.2 REACT attempts) and never
+    experience the long load-heat-harvest chain.
+* **P beyond the primary measure** (all P values are log-likelihood per entry or query):
+
+  | predictor | primary per-entry | query-level discriminating | unfiltered |
+  |---|---|---|---|
+  | persistence | -0.886 | -0.217 | -0.144 |
+  | conditional marginal | -1.211 | -0.288 | -0.160 |
+  | marginal | -1.277 | -0.778 | -0.737 |
+  | k-NN (A1 store) | **-0.855** | -0.565 | -0.543 |
+  | uniform = frozen | -1.386 | -1.386 | -1.386 |
+  | learners A1-A4 | -1.35 to -1.47 | -0.62 to -0.69 | -0.62 to -0.65 |
+  | shuffled A6 | -1.494 | -0.659 | -0.667 |
+  | A3 / A4 at end of stage 1 | -1.037 / -1.044 | -0.584 / -0.666 | -0.576 / -0.636 |
+
+  * The heads learned generic dynamics: the training prediction loss fell from 1.37 to about 0.06. That beats
+    uniform at query level but not persistence.
+  * On the entries the mechanism decides, the heads are at or below uniform. The curriculum heads were better before
+    their L2 training than after it.
+* The k-NN over the training-episode store is the strongest predictor on the primary measure.
+* A6 (shuffled) cannot be distinguished from A1, which is expected when neither has seen the gate work.
+
+**What the FAIL means.**
+* At 10M agent-steps on M4-thermal-L2, a Track A learner trained only on intake and its own prediction loss never
+  produces a gated reaction in training.
+  * Its agents die after about 80 ticks.
+  * It never receives a positive intake signal.
+  * It never observes the gate respond to its own heating.
+* So neither half can be learned, and P on the entries the mechanism decides stays at the uniform level.
+* This is the L1 level-3 risk, met before any test of prediction. The stage-1 curriculum on plain M4-thermal did not
+  change it.
+* It does not show that L2 is unreachable. It shows that this design never gives the learner the experience either
+  half requires.
+* Directions that would need a new proposal:
+  * a world variant whose episodes start the agents with the kit and enough energy to run the chain (generator work;
+    WS-CD has stood down);
+  * a declared Track A exploration bonus (count bonus, as in the M3 pilots);
+  * a much longer budget, unlikely to help while no reward event ever occurs.
+
+**Deviations, all disclosed.**
+* For D6-80 the serial orchestrator was replaced by a two-lane one (`pilots2.py`) while A2 was running.
+  * A2 finished on its own. Its CPU-h comes from its R2 timing.jsonl.
+  * 96-103 was not used for training: those CPUs are the hyperthread siblings of 40-47.
+* The jailed predictor stalled on 128-query batches of 128-tick histories. Scoring used batch_size 32 (WS-N's jailed
+  test value). The stalled smoke test cost 2.0 CPU-h of the cap.
+* Scoring ran as 15 parallel workers, 2 CPUs each, on 40-55. Each worker regenerated the same deterministic query set
+  (select_seed 20261208), verified identical at the merge.
+* WAIT-only I used one episode per world (WAIT is deterministic).
+
+**Records.**
+* `evidence/raw/L2-EL-dev-20261208/` holds:
+  * the driver, the wave script and the orchestrators;
+  * the CPU ledgers;
+  * gate.json and the per-worker P / I summaries;
+  * worker logs;
+  * per-run identity, meta, timing, curve and log files;
+  * `MANIFEST.sha256` of the full raw directory.
+* The full raw directory is /workspace/crucible6-runs/l2-el-dev (13 GB: checkpoints, state files, A1's transitions
+  and store). Evaluator records with gate details stay in its private score directory.
+
+**Not drafted:** a frozen procedure section. The gate failed.

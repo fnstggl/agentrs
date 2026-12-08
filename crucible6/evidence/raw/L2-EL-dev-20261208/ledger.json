@@ -1,0 +1,42 @@
+{
+ "cap_train_cpu_h": 55.0,
+ "runs": {
+  "A1": {
+   "exit": 0,
+   "wall_s": 3088.7067074775696,
+   "cpu_h": 6.863792683283488,
+   "cmd": [
+    "taskset",
+    "-c",
+    "40-47",
+    "/workspace/venvs/crucible/bin/python",
+    "-u",
+    "scripts/l2_train.py",
+    "--family",
+    "M4-thermal-L2",
+    "--arm",
+    "predictive",
+    "--seed",
+    "0",
+    "--updates",
+    "1220",
+    "--pred-stride",
+    "4",
+    "--transition-store",
+    "16",
+    "--chunk",
+    "10",
+    "--ckpt-every",
+    "50",
+    "--devices",
+    "4",
+    "--workers",
+    "8",
+    "--out",
+    "/workspace/crucible6-runs/l2-el-dev/A1"
+   ],
+   "finished": "2026-12-08T03:54:54+0000"
+  }
+ },
+ "skipped": []
+}
