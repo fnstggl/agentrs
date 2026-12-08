@@ -1372,3 +1372,44 @@ near the gate, against ref.step ground truth. I: agent-credited net chemical ene
 
 **CPU lanes from now:** lead 24-27 and 40-47; WS-EL 28-39 and 80-91; WS-CD 48-55 and 96-103; WS-N 104-111. They are
 reassigned for the L4-T evidence run.
+
+## D6-73 L4-T registered; evidence run launched by the lead (2026-12-08)
+
+Merged c6/el8 (WS-EL: 587491359 build, c6f890c50 proposed entry) into feat as f9a057de4. Registered
+L4-T-L0toL1-ppo_rnn-intake-v1 in EXPERIMENT_REGISTRY at 2026-12-08T00:36:40+00:00, before any evidence run. L4 criteria set in the
+ACCEPTANCE_MANIFEST (criteria_history "registered").
+
+**What was built (D6-71 conditions).**
+* Sources: l1_run.py --shuffle-feedback (FusedTrainer(shuffle_feedback=True): each rollout batch's rewards permuted
+  among valid entries across agents and time; off by default), the init-params hash written per seed and re-checked on
+  restart, checkpoint and pool-content hashes, atomic learner.msgpack. Default L1-C behaviour unchanged.
+* scripts/l4_target.py: arms ptft, scratch, permft, shufft, l1ref; resumable; milestone snapshots; verifies each
+  source (manifest, SHA256SUMS, init hash) before writing; SCRATCH and L1REF assert the recorded init hash and a
+  regeneration; refuses on a dirty tree, a wrong target pool, a salt-like variable or an existing sealed directory.
+* scripts/l4_seal.py (mint after training, refuses while training processes live; exclusion sets), l4_score.py
+  (validity -> INVALID), l4_protocol.py (protocol hash; decide: L1-A2 statistics, 2 gating tests with margin 15 and
+  Holm, the paired 4-of-5 seed rule, every reported comparison), scripts/l4_launch.sh (two phases), 7 tests incl. a
+  toy end-to-end with kill/resume.
+* (g) Measured cost: L1-C's source runs took 16.1-20.8 CPU-h per seed at 16 CPUs (92.4 for 5); the registered
+  "about 200" overstated it about 2x. This experiment: about 170 CPU-h on 8-CPU lanes.
+
+**Lead review and checks.**
+* Reviewed shuffle_valid (permutes only valid entries; invalid keep 0; per device under pmap), the l1_run changes (no
+  behaviour change without the flag), l4_protocol.decide (gating via the reviewed L1-A2 decide; seed-paired 4-of-5;
+  SHUF reading; negative-transfer flag; l1ref transfer ratio) and l4_score's validity -> INVALID path.
+* Accepted as drafted: the gating CIs resample seeds independently per arm, as L1-C (conservative; only the 4-of-5
+  rule is paired). AUC uses each arm's zero-shot point as budget 0 (SCRATCH: the frozen init). The transfer ratio
+  uses l1ref_50m.
+* The launch script's XLA_FLAGS token `intra_op_parallelism_threads=2` has no leading `--`; the pilots ran with the
+  identical string (recorded in their meta) and L1-C used the same form, so it is kept unchanged (its effect, if any,
+  is the same as in the pilots).
+* protocol_sha256 recomputed on the merged tree: 4118f394...7fd0 = entry. training_code_trees = the merged tree's
+  src 79457650... and scripts 87420884....
+* Seeds 20-24 re-checked by the lead: 410 run manifest/meta files, no seed key in 20-24, no seed20-24 directory; not
+  in the registry.
+* Scans 0 and 0. Full suite on the merged tree (taskset 24-27,92-95): 1215 passed, 27 skipped, 8 xfailed.
+
+**Evidence run.** Launched by the lead from the dedicated worktree /workspace/agentrs-wt-c6-l4ev, detached at the
+registration commit, on CPUs 28-35, 36-39+80-83 and 84-91 (WS-EL moved to 40-47). Phase 1 = 5 sources + 5 SHUF
+sources (level 0, 50M each). Then, per the registered procedure: commit the source SHA256SUMS and init hashes (docs
+only); phase 2 targets; l4_seal.py mint; the lead records the commitment; l4_score.py; archive; independent review.
