@@ -91,7 +91,15 @@ Held-out one-step prediction (`learn.wm.evaluate.heldout_metrics`: the model fil
 predicts o_{t+1}, r_t and the continuation from (s_t, a_t) without seeing o_{t+1}; mean squared error in observation
 units; 241,881 scored rows on the 32 held-out worlds):
 
-__L0_TABLE__
+| model | grid: model / persistence | grid changed entries: model / persistence | vec: model / persistence | energy: model / persistence | carry_total: model / persistence | reward at events: mean prediction (pos / neg), MSE model / zero |
+|---|---|---|---|---|---|---|
+| c0138fd20 online run (3.03M agent-steps), checkpoint | 0.0139 / 0.00718 | 0.0518 / 0.212 | 0.00226 / 0.0729 | 0.000796 / 1.53e-05 | 0.00188 / 8.54e-05 | 0.0051 / 0.00216 (true 1.89 / -2), 5.99 / 6 |
+| offline fit, defaults (head on (s_t, a_t)) | 0.0134 / 0.00718 | 0.049 / 0.212 | 0.00206 / 0.0729 | 0.000479 / 1.53e-05 | 0.0018 / 8.54e-05 | 0.00866 / 0.00789 (true 1.89 / -2), 6 / 6 |
+| offline fit, head_input next | 0.0135 / 0.00718 | 0.0483 / 0.212 | 0.002 / 0.0729 | 0.00045 / 1.53e-05 | 0.00065 / 8.54e-05 | 0.0147 / 0.0148 (true 1.89 / -2), 6 / 6 |
+| offline fit, head_input both | 0.0135 / 0.00718 | 0.0487 / 0.212 | 0.00199 / 0.0729 | 0.000487 / 1.53e-05 | 0.000737 / 8.54e-05 | 0.0162 / 0.0174 (true 1.89 / -2), 6 / 6 |
+| offline fit, head_input both, vec_coef 25 | 0.0178 / 0.00718 | 0.0814 / 0.212 | 0.00146 / 0.0729 | 0.000213 / 1.53e-05 | 0.000111 / 8.54e-05 | 0.0139 / 0.014 (true 1.89 / -2), 6 / 6 |
+
+Offline fits (`scripts/wm_diagnose.py fit`): the world model alone (the learner's own `_wm_loss`), 1,500 Adam steps of 8 whole 512-step actor streams of the 224 training worlds (6.1M rows), then the same held-out scoring. They are capacity probes on fixed behaviour data, not training regimes.
 
 * The model beats persistence where the next observation is a direct function of the action (last_action, last_ok;
   vec MSE 0.0023 vs 0.073) and on the grid entries that change (0.052 vs 0.212), so it has learnt real dynamics.
