@@ -57,6 +57,7 @@ from ..families4 import family_config
 
 # ---------------------------------------------------------------- family-level design constants (part of the design)
 L2_FAMILIES = {"M4-thermal-L2": "M4-thermal", "M4-regulatory-L2": "M4-regulatory"}
+VALIDATED_FAMILIES = ("M4-thermal-L2",)     # D6-76: the others refuse to build without an explicit development flag
 # generator knobs only (the interface equals the base family's): half the deposit cells (base 0.10) and three
 # reactions (base 4) make a non-free fuel and an ungated-free chemistry more frequent (static rates in CD_L2_family.md)
 L2_OVERRIDES = {"deposit_fraction": 0.05, "n_reactions": 3}
@@ -73,11 +74,36 @@ MAX_TRIES = 8192            # seed walk of generate_admitted_l2
 NONDEGENERATE_L2_READING = True   # admission (c) reading for L2 worlds (see admit_l2); a lead ruling
 
 
-def family_config_l2(name: str, **overrides):
+class UnvalidatedFamily(NotImplementedError):
+    """An L2 family (or configuration) whose gate the D2 witness and the independent checker cannot yet act on."""
+
+
+def heat_only(cfg) -> bool:
+    """True if the configuration's condition programs read heat only (law family weights (w, 0, 0, 0)): the gates
+    the D2 witness (which only heats) and scripts/l2_cd_check.py are validated for (D6-76)."""
+    w = tuple(int(x) for x in cfg.m2.law.family_weights)
+    return w[0] > 0 and not any(w[1:])
+
+
+def require_validated(cfg, development: bool = False) -> None:
+    """Refuse configurations whose conditions read more than heat (e.g. M4-regulatory-L2: regulator species) unless
+    ``development`` is set explicitly: the witness and the checker do not load regulators, excite or bond yet."""
+    if not heat_only(cfg) and not development:
+        raise UnvalidatedFamily(
+            "this L2 configuration's conditions read more than heat; the D2 witness and the independent checker only "
+            "heat (no regulator loading), so it is not validated (D6-76). Pass development=True for development use "
+            "only")
+
+
+def family_config_l2(name: str, development: bool = False, **overrides):
     """The world configuration of an L2 family variant: its base M4 family with L2_OVERRIDES (generator knobs only;
-    the observation and action interface equals the base family's)."""
+    the observation and action interface equals the base family's). Only M4-thermal-L2 is validated;
+    "M4-regulatory-L2" raises UnvalidatedFamily unless ``development=True`` (D6-76)."""
     if name not in L2_FAMILIES:
         raise ValueError(f"unknown L2 family {name!r}; known: {tuple(L2_FAMILIES)}")
+    if name not in VALIDATED_FAMILIES and not development:
+        raise UnvalidatedFamily(f"{name} is not validated: the D2 witness and scripts/l2_cd_check.py do not load "
+                                "regulators yet (D6-76); pass development=True for development use only")
     kw = {k: v for k, v in L2_OVERRIDES.items() if k != "n_reactions"}
     kw["chemistry"] = ChemistryBudget(n_reactions=L2_OVERRIDES["n_reactions"])
     kw.update(overrides)
@@ -486,7 +512,7 @@ def l2_property(cfg, params, state0, r: int | None = None) -> dict:
     return rep
 
 
-def admit_l2(cfg, params, state0) -> dict:
+def admit_l2(cfg, params, state0, development: bool = False) -> dict:
     """L2 admission: the L2 property, shuffle readiness, then the base family admission (gen.admit, N13 gate on the
     same target) with one reading of check (c) "nondegenerate" (NONDEGENERATE_L2_READING): an L2 world is quiet
     without agents by design (D1: the target never fires; its fuel reaction cannot fire without fuel), so (c)'s
@@ -496,6 +522,7 @@ def admit_l2(cfg, params, state0) -> dict:
     here, unchanged. {"admitted", "reasons", "l2", "shuffle", "base"}."""
     from .. import admission
     from .shuffle import shuffle_candidates
+    require_validated(cfg, development)
     out = {"admitted": False, "reasons": []}
     prop = l2_property(cfg, params, state0)
     out["l2"] = prop
@@ -532,10 +559,11 @@ def admit_l2(cfg, params, state0) -> dict:
     return out
 
 
-def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES):
+def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development: bool = False):
     """Walk seeds (gen.seed_walk) until an L2 world is admitted. Returns (params, state0, report, seed_used); the
     report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted."""
     from .. import admission, world
+    require_validated(cfg, development)
     counts: dict = {}
     for i in range(int(max_tries)):
         s = admission.seed_walk(seed, i)
@@ -545,7 +573,7 @@ def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES):
         except ValueError:
             counts["generation_error"] = counts.get("generation_error", 0) + 1
             continue
-        rep = admit_l2(cfg, params, state0)
+        rep = admit_l2(cfg, params, state0, development)
         if rep["admitted"]:
             rep["tries"] = i + 1
             rep["rejection_counts"] = counts
