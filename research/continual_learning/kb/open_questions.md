@@ -75,3 +75,7 @@
 - [Q-H2-1] Can a learned address map, frozen as a NEW versioned bank, close the generalisation gap to analytic random
 - [Q-H2-2] What capacity does GLOBAL (multi-hop, compensating) null-space slot learning reach, and at what
 - [Q-H2-3] Can bitwise identity of a read path hold across CPU dispatch targets and GPUs, or must exact retention
+- [Q-X1-1] Can view discovery be made a function of additive statistics (moment-based sufficient dimension reduction: Σ y x xᵀ, sliced moments) so that representation growth in AEN is also order-invariant? (proposals/X1)
+- [Q-X1-2] What change test on commutative evidence revises changed mechanisms with a controlled false-revision rate over 10^4+ shifts, and what does it cost in retention of unchanged knowledge? (proposals/X1 Exp3 is a first probe)
+- [Q-X1-3] (for audit) Is CAM's encoder of (b, e_a) version-pinnable, i.e. stable enough that ledger views over it keep their meaning across updates? (proposals/X1 §7, F9)
+- [Q-X1-4] At CAM's input dimensionality and stream lengths, where is the crossover at which sparse second-order evidence nnz(A) becomes smaller than the raw experience log? (proposals/X1 F4)

@@ -243,3 +243,17 @@
 - [C-H2-7] Protection and generalisation conflict structurally in slot memories. With random addressing, PSM loses to
 - [C-H2-8] On recurring jittered facts, written and locked slots grow ×1.36–1.46 for 20× more experience.
 - [C-H2-9] Output-probe audits are weaker than state audits. A 1-ulp change of one locked value went undetected by
+- [C-X1-1] A learner with an additive state S=Σ w_i s(d_i) of dimension m reproduces the joint objective (mod constants) for all non-negatively weighted datasets iff the per-sample losses span a function space of dimension ≤ m; with integer multiplicities and no regularity a 1-D state can encode everything (Hamel-basis counterexample), so a weighting/regularity condition is necessary — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Thm 1
+- [C-X1-2] For squared loss (y free) a finite exact additive state exists iff h(x;θ)=<φ(x),g(θ)> (finite separation rank); then (A=Σφφᵀ, b=Σφy) suffice for ANY parametrisation g of the head (low-rank, factored, constrained) — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Cor 1
+- [C-X1-3] Already one trainable tanh hidden unit gives infinite separation rank, so learners with trainable hidden features have no finite exact additive state: exact representation learning requires stored data (or a growing state) — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Cor 2
+- [C-X1-4] Admitting a new feature without the raw history is exact for all histories iff it lies in the linear span of the existing features; for a given history iff its restriction does (e.g. it is silent on the history); zero-padding is exact only in that case — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Prop 2-3
+- [C-X1-5] For linear-in-parameter models, forgetting relative to joint ridge equals the error of replacing the RLS gain (A+λI)^{-1} by ηI; the idealised OGD/GPM projector is the λ→0 limit λ(A+λI)^{-1}→Π_null(A); OWM uses the RLS correlation-inverse (verified in the Zeng et al. 2019 full text) — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Prop 1; [PR] Zeng et al. 2019 Nat. Mach. Intell. 1(8)
+- [C-X1-6] Removing features from an analytic head and linearly re-mixing features (z=Tᵀφ) are exact operations on the evidence (sub-blocks / TᵀAT) — [THM-ours] proposals/X1/APPENDIX_PROOFS.md Prop 4
+- [C-X1-7] On identical features (dense RFF or sparse tiles), replacing sequential SGD/Adam with the exact evidence
+- [C-X1-8] AEN-0 predictions equal an independent batch joint-ridge solve (LSQR), a permuted-order run and a
+- [C-X1-9] An exact learner on an inadequate fixed basis still shows large forgetting by capacity competition (AEN with
+- [C-X1-10] Residual-AGOP view discovery with exact log backfill closed 90/98/96% of the random-view→oracle-view gap
+- [C-X1-11] Reservoir-estimated backfill of a new feature family is exact while the reservoir holds the whole history and
+- [C-X1-12] In d=4 the sparse tile evidence grew 2.37× from 100 to 1000 recurrent task shifts (experience ×10) but stayed
+- [C-X1-13] On a smooth well-specified target, piecewise-constant tiles lost to dense RFF ridge at matched memory (nMSE
+- [C-X1-14] Commutative evidence (and full replay) average contradictory regimes (changed-half MSE 0.85 / 0.51); global

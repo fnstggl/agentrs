@@ -1,0 +1,7 @@
+AEN0_L {'final_mse_mean': 0.03598, 'final_mse_worst': 0.07862, 'final_nmse_mean': 0.0648, 'just_learned_mse_mean': 0.04866, 'forgetting_mean': 0.00032, 'forgetting_max': 0.0052, 'bwt_mean': 0.01268, 'zero_shot_mse_mean': 0.12506, 'sec': 1177.60033, 'memory': {'n_features': 52172, 'A_nnz_upper': 1012439, 'evidence_floats': 1116783, 'registry_ints': 1429809, 'log_floats': 100000}}
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/proposals/X1/proto/exp1.py", line 83, in <module>
+    subprocess.run([sys.executable, os.path.join(HERE, "restart_check.py"), st, pr, rc], check=True,
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/venvs/clr/bin/python', '/workspace/agentrs-wt-clr/research/continual_learning/proposals/X1/proto/restart_check.py', '/workspace/agentrs-wt-clr/research/continual_learning/proposals/X1/proto/results/exp1_aen0L_state_seed1.npz', '/workspace/agentrs-wt-clr/research/continual_learning/proposals/X1/proto/results/exp1_aen0L_probe_seed1.npz', '/workspace/agentrs-wt-clr/research/continual_learning/proposals/X1/proto/results/exp1_aen0L_restart_seed1.json']' died with <Signals.SIGTERM: 15>.
