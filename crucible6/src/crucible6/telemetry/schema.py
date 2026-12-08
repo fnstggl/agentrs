@@ -28,7 +28,9 @@ null, i.e. NOT MEASURED, never 0. run_start carries `not_measured` (NOT_MEASURED
 Version 2 additions (all optional; a v2 writer may omit any):
 * run_start: phase (PHASES; default from run_config.development: development, else confirmatory), registry_entry
   (required when phase is confirmatory), condition (arm), track, world_distribution (also accepted inside
-  run_config, as v1 has it) with the sealed rule below;
+  run_config, as v1 has it) with the sealed rule below, discovery_protocol (true when the run is part of a D0-D5
+  discovery experiment; the discovery figures G01/G02/G05/G08/G15 use only such runs, or runs a WS-DX registry or a
+  discovery_ref record names);
 * evaluation: kind (EVAL_KINDS; default competence), capability_id, condition (zero_shot, adapted:<n>), per_world
   [{world_id, n_episodes, metrics}] (the unit of the seed x world bootstrap), baselines {name: metrics},
   evaluation_distribution {family, split, n_worlds, seed_commitment}, evidence_paths, evaluator;
@@ -140,6 +142,7 @@ V1_FIELDS = {
 # v2 optional fields: name -> (kind, choices)
 V2_FIELDS = {
     "run_start": {"phase": ("enum", PHASES), "registry_entry": ("str_or_null", ()), "condition": ("str", ()),
+                  "discovery_protocol": ("bool", ()),
                   "track": ("enum", TRACKS), "world_distribution": ("distribution", ()),
                   "experiment_id": ("str", ())},
     "progress": {"phase_id": ("str_or_null", ())},

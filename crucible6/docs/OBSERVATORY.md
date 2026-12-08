@@ -44,8 +44,11 @@ quantity a record does not carry is null and shown as NOT MEASURED, never 0.
 
 **v2 additions (all optional, backward compatible):**
 * run_start: phase (development / confirmatory / diagnostic / feasibility_reference / historical / test). It defaults
-  from run_config.development; a confirmatory run must name its registry_entry. Also condition (arm), track, and
-  world_distribution (also read from run_config, as v1 has it).
+  from run_config.development; a confirmatory run must name its registry_entry. Also condition (arm), track,
+  world_distribution (also read from run_config, as v1 has it), and discovery_protocol. A run enters the discovery
+  figures (G01, G02, G05, G08, G15) only when it sets discovery_protocol or a WS-DX registry or discovery_ref names
+  it. Other runs (throughput, smoke, competence) appear in the overview and comparison views, never as discovery
+  zeros. A run without an experiment_id is grouped as `UNSPECIFIED:<parent directory>`.
 * evaluation:
   * kind: competence / prediction / intervention / generalization / retention / transfer / exploration / skill /
     calibration / other (default competence);

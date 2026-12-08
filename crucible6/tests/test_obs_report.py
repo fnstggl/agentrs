@@ -269,3 +269,18 @@ def test_every_figure_renders_with_full_fixture(tmp_path):
         out = render_static(f)
         assert out["png"][:4] == b"\x89PNG" and b"<svg" in out["svg"]
         render_plotly(f, f"p-{f.gid}")
+
+
+def test_runs_outside_the_discovery_protocol_are_not_discovery_zeros(tmp_path):
+    """A v1 harness run (no discovery_protocol, no registry reference) is listed, but never drawn in G01/G02."""
+    write_fixture_run(tmp_path / "li" / "throughput" / "t1" / "run_record.jsonl", run_id="t1", version=1)
+    D = collect(telemetry_roots=[tmp_path / "li"], include_historical=False, generated_at=GEN, source_commit="0" * 40)
+    assert len(D.runs) == 1 and not G.in_discovery_protocol(D, D.runs[0])
+    figs = G.build_all(D)
+    assert _fig(figs, "G01").status == STATUS_ZERO and _fig(figs, "G01").panels[0].empty
+    assert _fig(figs, "G02").status == STATUS_NOT_MEASURED
+    out = tmp_path / "reports"
+    R.generate(out, D, plotly=False)
+    m = json.loads((out / "latest" / "metrics.json").read_text())
+    assert m["headline"]["runs_with_run_records"] == 1 and m["headline"]["discovery_protocol_runs"] == 0
+    assert "t1" in (out / "latest" / "index.html").read_text()

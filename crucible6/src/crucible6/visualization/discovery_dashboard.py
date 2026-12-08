@@ -16,7 +16,7 @@ import json
 
 from ..telemetry.schema import REFERENCE_FAMILIES
 from .figspec import CAPTION_KEYS, STATUS_COLOR, FigureSpec
-from .figures import dedup_events, depth_of, verified_for
+from .figures import dedup_events, depth_of, in_discovery_protocol, verified_for
 
 E = html.escape
 NM = "NOT MEASURED"
@@ -42,6 +42,7 @@ def overview_rows(D) -> list:
         if r.header is None:
             continue
         c = r.latest_counters()
+        dx = in_discovery_protocol(D, r)                    # discovery counts are measured only for such runs
         ver = verified_for(D, r)
         ev = dedup_events(ver)
         depth = max(depth_of(ver).values(), default=0) if ver else 0
@@ -60,8 +61,8 @@ def overview_rows(D) -> list:
             "phase": r.header["phase"], "condition": r.header["condition"],
             "seed": r.header.get("learner_seed"), "world_family": r.header["world_distribution"]["family"],
             "elapsed_h": _hours(c.get("wall_clock_seconds")), "transitions": T,
-            "verified": len(ev), "candidates": len(cands), "depth": depth,
-            "rate_per_1M": (len(ev) / (T / 1e6)) if T else None,
+            "verified": len(ev) if dx else None, "candidates": len(cands) if dx else None,
+            "depth": depth if dx else None, "rate_per_1M": (len(ev) / (T / 1e6)) if (T and dx) else None,
             "cpu_h": _hours(c.get("cpu_seconds")), "gpu_h": _hours(c.get("gpu_seconds")),
             "retained": (len({e.get('capability_id') for e in retention}) if retention else None),
             "pred_acc": (next((v for k, v in pred[-1]["metrics"].items() if isinstance(v, (int, float))), None)
@@ -283,7 +284,7 @@ def historical_cards(D) -> str:
 
 def _overview_html(D, rows) -> str:
     if not rows:
-        return _empty("No run under the D0-D5 discovery protocol has emitted telemetry yet. Every field of this view "
+        return _empty("No run has emitted a run record yet. Every field of this view "
                       "(architecture, commit, status, runtime, transitions, verified discoveries, deepest chain, "
                       "retained capabilities, compute) is therefore NOT MEASURED. Historical results are listed "
                       "under <a href='#historical'>Historical evidence</a>.")
@@ -300,9 +301,9 @@ def _overview_html(D, rows) -> str:
             f"<td><code>{E((r['commit'] or '')[:10])}</code>{' dirty' if r['dirty'] else ''}</td><td>{_badge(st)}"
             f"{'<div class=meta>last record ' + E(str(r['last_record'])) + '</div>' if st == 'IN PROGRESS' else ''}</td>"
             f"<td>{E(r['phase'])}</td><td>{E(r['world_family'])}</td><td class='num'>{_fmt(r['elapsed_h'], 2)}</td>"
-            f"<td class='num'>{_fmt(r['transitions'])}</td><td class='num'>{r['verified']}</td>"
-            f"<td class='num'>{r['candidates']}</td><td class='num'>{_fmt(r['rate_per_1M'], 3)}</td>"
-            f"<td class='num'>{r['depth']}</td><td class='num'>{_fmt(r['retained'])}</td>"
+            f"<td class='num'>{_fmt(r['transitions'])}</td><td class='num'>{_fmt(r['verified'])}</td>"
+            f"<td class='num'>{_fmt(r['candidates'])}</td><td class='num'>{_fmt(r['rate_per_1M'], 3)}</td>"
+            f"<td class='num'>{_fmt(r['depth'])}</td><td class='num'>{_fmt(r['retained'])}</td>"
             f"<td class='num'>{_fmt(r['pred_acc'], 3)}</td><td class='num'>{_fmt(r['transfer'])}</td>"
             f"<td class='num'>{_fmt(r['cpu_h'], 2)}</td><td class='num'>{_fmt(r['gpu_h'], 2)}</td>"
             f"<td>{E('; '.join(r['recent_failures'])) or 'none recorded'}</td>"
@@ -374,7 +375,8 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
               "and failed discovery attempts; none is a verified discovery.</div>")
     tiles = "".join(f"<div class='tile'><b>{v}</b><span>{E(k)}</span></div>" for k, v in (
         ("verified discoveries (D1-D5)", nver), ("unverified candidates", ncand),
-        ("discovery-protocol runs IN PROGRESS", running), ("discovery-protocol runs ended", done),
+        ("runs IN PROGRESS (all run records)", running), ("runs ended (all run records)", done),
+        ("runs under the discovery protocol", sum(1 for r in D.runs if in_discovery_protocol(D, r))),
         ("historical entries", hist_n)))
     sections = [
         ("overview", "Overview", banner + f"<div class='tiles'>{tiles}</div>" + _overview_html(D, rows)),
