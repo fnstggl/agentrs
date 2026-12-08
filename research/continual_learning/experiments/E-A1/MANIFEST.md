@@ -19,3 +19,8 @@ Justified tolerance (float64, u = 1.1e-16): error ≤ 10 · κ(A) · u · log2(n
 bound of accumulation + Cholesky, with a factor 10 margin). Prediction: RidgeStats-f64 and CholeskyRLS-f64 meet the
 tolerance at every checkpoint; RLSInverse-f32 drifts above 1e-3 for κ ≥ 1e6; RidgeStats-f32 limited to ~κ·6e-8.
 Refutation: RidgeStats-f64 exceeding the tolerance at any checkpoint.
+
+Deviation D1 (2026-12-08 ~11:20 UTC, before any result was analysed): CholeskyRLS (per-sample rank-1 update in Python,
+O(d²) interpreted ops per sample) is evaluated only up to n = 10,000; beyond that it is skipped for cost. Seeds run as
+separate processes. First run crashed on a float32 Cholesky failure (log_run1_crashed.txt); such failures are now
+recorded as results (`<method>_failed`).

@@ -40,6 +40,8 @@ def run(kind, d, lam, kappa, seed):
     timing = {m: 0.0 for m in methods}
     for c in CHECKS:
         for m, obj in methods.items():
+            if m == "cholrls_f64" and c > 10_000:
+                continue                        # deviation D1 (MANIFEST): O(d^2) python per sample; capped at 1e4
             t0 = time.time()
             for a in range(done, c, 32):
                 obj.update(Z[a:min(a + 32, c)], Y[a:min(a + 32, c)])
@@ -54,6 +56,8 @@ def run(kind, d, lam, kappa, seed):
         row = {"kind": kind, "d": d, "lam": lam, "kappa_target": kappa, "seed": seed, "n": c, "kappa_A": kap,
                "tol_f64": tol}
         for m, obj in methods.items():
+            if m == "cholrls_f64" and c > 10_000:
+                continue
             try:
                 W = np.asarray(obj.W, np.float64)
                 ok = bool(np.all(np.isfinite(W)))
@@ -75,10 +79,10 @@ def run(kind, d, lam, kappa, seed):
 
 if __name__ == "__main__":
     rows = []
-    for seed in (0, 1, 2):
+    for seed in [int(a) for a in sys.argv[1:]] or (0, 1, 2):
         for lam in (1e-2, 1.0):
             rows += run("feat", 64, lam, None, seed)
             rows += run("feat", 256, lam, None, seed)
         for kappa in (1e2, 1e6, 1e10):
             rows += run("synth", 64, 1e-2, kappa, seed)
-    json.dump(rows, open("results/E-A1/rows.json", "w"), indent=0)
+    json.dump(rows, open("results/E-A1/rows_" + ("_".join(sys.argv[1:]) or "all") + ".json", "w"), indent=0)
