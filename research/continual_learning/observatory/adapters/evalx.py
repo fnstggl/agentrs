@@ -176,7 +176,7 @@ def _cell_checks(e, run, reg) -> None:
                                             "separately (rows_bitwise)",
                                   passed=bi.get("rows_within_tol") == bi.get("rows"), claimed=declared))
         a = m.get("A")
-        if isinstance(a, dict) and a.get("declared"):
+        if isinstance(a, dict) and a.get("declared") and "verdict" in a:  # older evalx metrics lack A.verdict (coordinator fix)
             e.checks.append(Check(exp_id=e.id, category="bitwise", name="protected-computation integrity (metric A)",
                                   scope=scope, src=reg.src(mp), ptr=ptr("A", "verdict"),
                                   criterion="evaluator verdict", passed=None))
