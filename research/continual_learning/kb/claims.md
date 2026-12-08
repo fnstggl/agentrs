@@ -274,3 +274,54 @@
 - [C-H1-15] *Post hoc*: with low-dimensional keys (d = 8 instead of 64) dense exact memories still reach eps-capacity 0.9-1.0 D at lam <= 1e-3 but only 0-0.25 D at lam = 0.1 (d = 64: 0.5-0.9 D): storable facts per D depend on key geometry and on the regularisation one can afford — [EMP-ours] H1 E2-d8, P14
 - [C-H1-16] On this numpy 2.5.4 / scipy-openblas 0.3.34 build a single float64 matrix >= 2^31 bytes (D = 16,384) made BLAS `Z.T @ Z` and LAPACK `potrf` segfault; 4,096-blocked accumulation, Cholesky and triangular solves avoid it (the authors' D = 12,288 control and 2e-11 agreement with LAPACK are not recorded in results/ or logs/) — [EMP-ours] H1 F13, logs/queue.log; [CODE proposals/H1/proto/hdam.py:41@2399e4f61]
 - [C-H1-17] Retention vs D (H1.f): every exact RFF/kernel learner with D >= 1k has forgetting_max <= 0.03 on comp / Gaussian CI / digits (D = 256: 0.12 / 0.16 / 0.015), with no resolvable trend above 1k (E5 streams at ceiling; D >= 16k evaluated at checkpoints only); for exact learners this forgetting is the joint optimum moving, not interference — [EMP-ours] H1 E4/E5 + [THM-ours] T1
+- [C-R2PROT-1] PSM's `locked_digest()` does not cover the dependency closure of protected reads. Each of these
+  mutations changed protected outputs with the digest unchanged (out of 1,495 probes):
+  - unlocked values of sealed banks (read by probes protected in later banks): 10 changed;
+  - gate type (`sig`→`mask`): 54; (`sig`→`sigwm`): 934;
+  - signature-hash constants `_SIG_C` (generated at import from numpy's Generator, not stored): 1,193;
+  - `sigwm` gate with written bitmaps cleared: 541.
+- [C-R2PROT-2] A softmax-weighted PSM state loaded in a fresh process under numpy AVX2 dispatch
+  (`NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`) changed 51/797 protected probe outputs (≤ 64 ulp,
+  4.4e-16 abs). The load succeeded and the digest was unchanged. Uniform weights: 0/797. Thread count 1→2: 0/797.
+  `clr.verify` fresh-process verification reported FAIL and named `numpy_dispatch` — [EMP-ours]
+  reviews/R2/checks/R2-PROT_on_H2_env.json
+- [C-R2PROT-3] The H2 total of 895,063 bitwise probe re-evaluations comprises ≤ 419,697 distinct synthetic probe inputs
+  (≈ 2.1 evaluations each) in 72 runs, on one host, one numpy build and one SIMD dispatch target. No operating condition
+  was varied, so it is a regression test of the implementation, not a per-query reliability estimate (DIRECTIVE §11 H)
+  — [EMP-ours] reviews/R2/checks/R2-PROT_on_H2_count.out
+- [C-R2PROT-4] PSM Theorem 1 survived adversarial *authorized* operation sequences and arbitrary batch composition:
+  - authorized operations: contradictory, 1e300, NaN and inf targets on protected inputs; 40 consolidation rounds;
+  - batch composition: permuted order, chunks, singletons, NaN, huge and random rows in the batch;
+  - thread count 1 vs 2.
+- [C-R2PROT-5] PSM state files carry no checksum, and cfg and read-path code are unverified. Each of these loads
+  without error:
+  - an edited cfg (`gate: mask`): 54/1,495 probes changed;
+  - float32-cast values: 299/1,495;
+  - a reversed signature array: 417/1,495;
+  - a load override under `python -O`, because the config check is an `assert`: 54/1,495.
+- [C-R2PROT-6] Committed-displacement projection does not cover secondary write paths. With Adam + committed
+  projection on the live weights, a deployed EMA copy (β = 0.99) drifted 0.024–0.033 relative on protected probes
+  over 5 tasks, while the live weights stayed ≤ 3.4e-14. Projecting the EMA increment with a protector built from
+  the EMA copy's own activations: ≤ 2.1e-15 — [EMP-ours] reviews/R2/checks/R2-PROT_on_H3_breakers.json (B1)
+- [C-R2PROT-7] Dense null-space protection in float64 is not step-size or horizon independent.
+  - Protected drift grows linearly with lr for one SGD commit: 1e-7 at lr 1e6.
+  - It also grows linearly with the number of futile Adam commits on a new input just outside the protected span:
+    1.1e-9 relative after 5,000 commits, with zero learning progress. That exceeds H3's 1e-9 failure threshold.
+- [C-R2PROT-8] Argmax/top-1 routing on a projected router is retention-compatible in floating point only with a
+  margin certificate. Probes with relative router margin ≤ 1e-15 switched expert at the first projected Adam update
+  in 9–20 of 20 trials; margins ≥ 1e-14 did not switch in 200 steps — [EMP-ours] R2-PROT_on_H3_breakers.json (B3)
+- [C-R2PROT-9] H3 learner persistence does not cover the learning operator's closure:
+  - a saved state loads silently into `proj="grad"`, with 0.29 anchor drift after 2 tasks;
+  - binding keys are regenerated from the seed, neither stored nor hashed (seed + 1 ⇒ 1.11 drift on load);
+  - `RoutedNSPLearner` persists no protectors (0.28 drift after a restart and 2 tasks, vs 1.4e-15).
+- [C-R2PROT-10] With Adam, projecting gradient *and* committed displacement (`both`) is as exact as committed-only
+  projection (`disp`) — ≤ 1.3e-15 vs ≤ 2.6e-14 — and far more plastic:
+- [C-R2PROT-11] For every operator, including unconstrained Adam, the fraction of new-task gradient energy outside
+  the span of 10 anchors/task at hidden sites fell to 4–9% (task 10) and 1.6–2.5% (task 19) on cig, with 157 and 67
+  of 257 null dimensions still free: plasticity is bounded by residual energy, not nullity (independent confirmation
+  of H3 Thm A3 / C-H3-4's mechanism) — [EMP-ours] R2-PROT_on_H3_plasticity.json
+- [C-R2PROT-12] (supporting H3) `kns-ridge-m2` on 100-task class-incremental Gaussians, 3 seeds. Over all 200
+  anchors and 10 checkpoints:
+  - 0 anchors misrouted and 0 route changes;
+  - end-to-end anchor drift ≤ 3.7e-15, growing with tasks from ≈ 5e-16 to ≈ 3e-15;
+  - test routing 0.970–0.978, final accuracy 0.888–0.897, worst-task drop 0.12–0.14 — reproduces H3 C-H3-10.

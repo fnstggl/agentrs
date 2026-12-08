@@ -84,3 +84,13 @@
 - [Q-H1-3] Can bit-exact protection coexist with sharing: protected local cells plus a global block constrained to the null space of protected inputs (exact constrained ridge) -- exact but no longer bitwise? (H1 T7, E4)
 - [Q-H1-4] Do learned CAM keys have low numerical rank so that analytic capacity << D (H1 E2 with d = 8 keys as a proxy)?
 - [Q-H1-5] How to choose compositional (tensor-product) feature maps without being told which input coordinates are the task descriptor? (H1 E4, P13)
+- [Q-R2PROT-1] How to verify an append-only protected closure incrementally? The requirement: old locked rows and
+  sealed banks unchanged while new locks are added. `clr.verify` hashes whole state-dict leaves and would flag every
+  newest-bank write. A Merkle or prefix hash over (bank, slot, lock epoch) is a candidate.
+- [Q-R2PROT-2] Cross-host bitwise identity of softmax read weights: a correctly rounded `exp`, fixed-point weights, or
+  per-host-class scoping with an environment fingerprint and refuse/downgrade on mismatch?
+- [Q-R2PROT-3] Can dense projection be given a horizon-free floating-point guarantee? Candidates: periodic exact
+  re-imposition of protected outputs, compensated (Kahan) weight updates, or integer or fixed-point protected sites.
+  Or must long-horizon bitwise protection be axis-aligned (slot)?
+- [Q-R2PROT-4] What is the plasticity of `both` vs `disp` at H3's 100-task scale and in its capacity experiment (E6)?
+  Do H3's capacity numbers (≈ width+1, ≈ 0.35 × width at 512) change?

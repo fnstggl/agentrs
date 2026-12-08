@@ -43,3 +43,15 @@
 - [D-H2-2] "More latent or addressing patterns ⇒ more durable memory" vs the H2 Corollary: durable bit-protected
 - [D-X1-1] Directive's hybrid "analytic heads + modular expansion (with routing)" vs X1 "analytic head over an append-only ledger of content-addressed sparse feature families, no learned router": X1 argues a learned router is itself a forgettable function, content addressing needs no task identity, and exact expansion requires either features silent on the past or backfill from the raw log (Prop 3), so the experience log is not optional for exact growth — open (Round 2)
 - [D-H1-1] Directive Part 3 Q3/Q4 framing ("4k-65k-dim latent spaces without proportional growth of trainable parameters"; "sparse representations significantly increase representational capacity") vs H1 T3/E2: for fixed features + linear readout, durable capacity = rank <= D facts per output = trainable readout parameters / m (one stored real per parameter); sparse codes add addresses, not storable content, and k-of-D WTA sparsity *reduced* capacity at fixed D — status: proven for linear readouts over fixed features; open for learned / nonlinear readouts
+- [D-R2PROT-1] H2 §10: "silent memory or disk corruption is *detected* by the locked-state digest" vs R2-PROT: the
+  digest covers locked rows, address maps, signatures and sealed flags. It does not cover the unlocked sealed-bank
+  values, the gate config or the signature function that protected reads depend on. Detection holds only for the
+  hashed subset — status: open; fix proposed in §5.
+- [D-R2PROT-2] H3 (C-H3-4, §4.3): "without keys, exact protection lost plasticity within 0–4 tasks because of the
+  plasticity–retention duality" vs R2-PROT: at task 1 the new-task residual was still 0.49–0.67 at the hidden sites
+  (cig). Projecting gradients as well as commits (`both`) learned task 1 to 0.88–1.00 where `disp` reached 0.29–0.45,
+  with equal exactness. The early collapse is mostly caused by Adam's moments under commit-only projection. The
+  duality binds later (C-R2PROT-11) — status: open; resolve by rerunning H3 streams with `both`.
+- [D-R2PROT-3] H3 §7: "dense projection: measured drift ≤ 8e-13 … ≥ 3 orders of margin, an architectural property"
+  vs R2-PROT: drift grows with the number and size of commits, especially in the saturated duality regime (B2: 1e-9
+  after 5,000 futile commits on one site). The margin is empirical and horizon-dependent — status: open.

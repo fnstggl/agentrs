@@ -24,7 +24,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 49 | running |
 | R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 50 | running |
 | R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | running |
-| R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | running |
+| R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | DONE (H2 Thm 1 holds but digest misses closure elements; H3 A1 right, "both" projection far more plastic) |
 | R2-CAUSAL | B/C | Round 2: X2, X3 (mechanisms, change detection, causal identification) | reviews/R2/ | 50 | running |
 | THEORY-R2 | B | mathematical claims of all six; routing impossibility (Part 5 §16); forgetting taxonomy (§11) | reviews/R2/, theory/ | 51 | running |
 | E-A1b | A/G | float32 inverse-form RLS factorial (Part 5 §24) | experiments/E-A1b, results/E-A1b | 52-53 | running |

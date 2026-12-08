@@ -1,0 +1,48 @@
+{
+ "per_experiment": {
+  "E5-A": {
+   "evals": 30727,
+   "distinct_ub": 8563,
+   "runs": 3,
+   "checkpoints": 18
+  },
+  "E1": {
+   "evals": 417271,
+   "distinct_ub": 298610,
+   "runs": 9,
+   "checkpoints": 42
+  },
+  "E3": {
+   "evals": 47270,
+   "distinct_ub": 8540,
+   "runs": 12,
+   "checkpoints": 120
+  },
+  "E6": {
+   "evals": 278714,
+   "distinct_ub": 28655,
+   "runs": 6,
+   "checkpoints": 120
+  },
+  "E2": {
+   "evals": 60987,
+   "distinct_ub": 60987,
+   "runs": 36,
+   "checkpoints": 36
+  },
+  "E4": {
+   "evals": 60094,
+   "distinct_ub": 14342,
+   "runs": 6,
+   "checkpoints": 30
+  }
+ },
+ "total_evaluations": 895063,
+ "distinct_probe_inputs_checked_upper_bound": 419697,
+ "evaluations_per_distinct_probe": 2.1326409290511963,
+ "runs": 72,
+ "environments": "1 host (Xeon Gold 6330, AVX-512), numpy 2.5.4 dispatch X86_V4, float64, H2 read code at cdae4502c",
+ "naive_rule_of_three_bound_on_evaluations": 3.3469457013657333e-06,
+ "rule_of_three_bound_if_only_distinct_probes_counted": 7.137819860614236e-06,
+ "remark": "Deterministic program: repeated evaluation of one probe at one state is perfectly correlated; the count tests the implementation under one fixed OC1-OC5 configuration and carries no information about OC violations (the only failure mode left by Theorem 1)."
+}

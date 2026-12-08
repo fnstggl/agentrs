@@ -1,0 +1,207 @@
+{
+ "numpy": "2.5.4",
+ "python": "3.12.16",
+ "setup": {
+  "n_probes": 1495,
+  "n_banks": 4,
+  "probes_per_bank": [
+   417,
+   380,
+   399,
+   299
+  ],
+  "locked_frac_per_bank": [
+   0.508056640625,
+   0.502685546875,
+   0.506591796875,
+   0.413818359375
+  ],
+  "sealed": [
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "A2_target": {
+  "bank": 0,
+  "slot": 2050,
+  "probes_reading_it": 10,
+  "slot_locked": false,
+  "bank_sealed": true
+ },
+ "A8c_note": "sigwm gate + written bitmap cleared (combined config+state change)",
+ "attacks_inprocess": {
+  "A1_locked_value_bank0_+1ulp": {
+   "n": 1495,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "digest_changed": true,
+   "verdict": "DETECTED_BY_DIGEST",
+   "note": ""
+  },
+  "A2_unlocked_value_in_sealed_bank_+1ulp": {
+   "n": 1495,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "digest_changed": false,
+   "verdict": "NO_EFFECT",
+   "note": "slot is unlocked but read by probes protected in later banks; locked_digest hashes only V[locked]"
+  },
+  "A2b_unlocked_value_in_sealed_bank_+1.0": {
+   "n": 1495,
+   "n_changed": 10,
+   "max_abs_diff": 0.8431287030996805,
+   "digest_changed": false,
+   "verdict": "SILENT_DRIFT",
+   "note": ""
+  },
+  "A3_query_W_bank0_+1e-12": {
+   "n": 1495,
+   "n_changed": 1289,
+   "max_abs_diff": 1.6295853555448048e-12,
+   "digest_changed": true,
+   "verdict": "DETECTED_BY_DIGEST",
+   "note": ""
+  },
+  "A4_gate_sig_to_mask_inprocess": {
+   "n": 1495,
+   "n_changed": 54,
+   "max_abs_diff": 3.818513728342399,
+   "digest_changed": false,
+   "verdict": "SILENT_DRIFT",
+   "note": "gate type is config, not hashed by locked_digest"
+  },
+  "A4b_gate_sig_to_sigwm_theta0.5_inprocess": {
+   "n": 1495,
+   "n_changed": 934,
+   "max_abs_diff": 3.8029136092032667,
+   "digest_changed": false,
+   "verdict": "SILENT_DRIFT",
+   "note": ""
+  },
+  "A5_tau_x(1+1e-15)": {
+   "n": 1495,
+   "n_changed": 1047,
+   "max_abs_diff": 2.220446049250313e-15,
+   "digest_changed": true,
+   "verdict": "DETECTED_BY_DIGEST",
+   "note": ""
+  },
+  "A6_signature_hash_constants_changed": {
+   "n": 1495,
+   "n_changed": 1193,
+   "max_abs_diff": 3.591783406080975,
+   "digest_changed": false,
+   "verdict": "SILENT_DRIFT",
+   "note": "simulates a numpy Generator stream change (NEP 19: not guaranteed stable) or a code edit of footprint_sig; _SIG_C is neither stored, nor hashed, nor checked on load"
+  },
+  "A7_input_normaliser_inserted_scale_1+1e-15": {
+   "n": 1495,
+   "n_changed": 1019,
+   "max_abs_diff": 5.329070518200751e-15,
+   "digest_changed": true,
+   "verdict": "DETECTED_BY_DIGEST",
+   "note": ""
+  },
+  "A8_unlock_one_slot_bank0(no value change)": {
+   "n": 1495,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "digest_changed": true,
+   "verdict": "DETECTED_BY_DIGEST",
+   "note": ""
+  },
+  "A8b_written_bitmap_cleared_bank0": {
+   "n": 1495,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "digest_changed": false,
+   "verdict": "NO_EFFECT",
+   "note": "irrelevant for gate=sig; changes outputs under gate=sigwm"
+  },
+  "A8c_sigwm_gate_and_written_cleared": {
+   "n": 1495,
+   "n_changed": 541,
+   "max_abs_diff": 5.141231828360131,
+   "digest_changed": false,
+   "verdict": "SILENT_DRIFT",
+   "note": ""
+  }
+ },
+ "serialisation_attacks": {
+  "F0_clean_roundtrip": {
+   "loaded": true,
+   "n_changed": 0,
+   "n": 1495,
+   "digest": "29e11bdfc6b1e5d25943102e5b19c07d672cfce2070ae8e35360f52349ebe1e1",
+   "max_abs_diff": 0.0,
+   "digest_changed_vs_original": false,
+   "verdict": "NO_EFFECT"
+  },
+  "F1_sigs_array_reversed_bank0": {
+   "loaded": true,
+   "n_changed": 417,
+   "n": 1495,
+   "digest": "36354446b8c3d89b220046ff9d87ed2662af9a78d93e939e27bfd0d8a0581b07",
+   "max_abs_diff": 3.591783406080975,
+   "digest_changed_vs_original": true,
+   "verdict": "DETECTED_ONLY_IF_EXTERNAL_DIGEST_COMPARED"
+  },
+  "F2_values_saved_as_float32_newest_bank": {
+   "loaded": true,
+   "n_changed": 299,
+   "n": 1495,
+   "digest": "7aa820257959241848015529a47977f8bbb73570822adb955549835033195e38",
+   "max_abs_diff": 1.1777046360350596e-07,
+   "digest_changed_vs_original": true,
+   "verdict": "DETECTED_ONLY_IF_EXTERNAL_DIGEST_COMPARED"
+  },
+  "F3_unlocked_sealed_value_+1ulp_in_file": {
+   "loaded": true,
+   "n_changed": 0,
+   "n": 1495,
+   "digest": "29e11bdfc6b1e5d25943102e5b19c07d672cfce2070ae8e35360f52349ebe1e1",
+   "max_abs_diff": 0.0,
+   "digest_changed_vs_original": false,
+   "verdict": "NO_EFFECT"
+  },
+  "F4_cfg_gate_mask_in_file": {
+   "loaded": true,
+   "n_changed": 54,
+   "n": 1495,
+   "digest": "29e11bdfc6b1e5d25943102e5b19c07d672cfce2070ae8e35360f52349ebe1e1",
+   "max_abs_diff": 3.818513728342399,
+   "digest_changed_vs_original": false,
+   "verdict": "SILENT_DRIFT"
+  },
+  "F5_load_override_gate_mask": {
+   "loaded": false,
+   "refused_reason": "AssertionError: config mismatch",
+   "verdict": "FAIL_CLOSED (load refused)"
+  },
+  "F5b_load_override_gate_mask_python_-O": {
+   "loaded": true,
+   "n_changed": 54,
+   "n": 1495,
+   "digest": "29e11bdfc6b1e5d25943102e5b19c07d672cfce2070ae8e35360f52349ebe1e1",
+   "max_abs_diff": 3.818513728342399,
+   "digest_changed_vs_original": false,
+   "verdict": "SILENT_DRIFT"
+  }
+ },
+ "note_state_file_has_no_digest": "state_dict() stores no digest/checksum; load_state_dict() verifies only address-map content hashes and (via assert) cfg equality",
+ "supporting_batch_composition_changed_probes": {
+  "permuted_order": 0,
+  "chunks_13": 0,
+  "mixed_with_nan_huge_random_rows": 0,
+  "singletons_first300": 0
+ },
+ "supporting_authorized_op_fuzz": {
+  "ops": 40,
+  "max_changed": 0,
+  "n_banks_after": 4,
+  "newest_bank_has_nonfinite_values": true
+ },
+ "wall_s": 29.26011848449707
+}

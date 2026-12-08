@@ -1,0 +1,19 @@
+# R2-PROT progress (updated as I go)
+- [done] read preamble, README, RECOVERY, STATUS, SCHEMA, BRIEF, DIRECTIVE §5.2 §5.4 §10 §11 §17 §18
+- [done] skeletons R2-PROT_on_H2.md, R2-PROT_on_H3.md
+- [done] read H2 PROPOSAL + slotmem.py + tracker.py + exp_persist.py; RETENTION_GUARANTEES.md; verify.py; DETERMINISM.md
+- [done] read H3 PROPOSAL + nsp.py + learners.py + exp_restart.py
+- [done] scratch: np.exp differs across numpy dispatch targets (4.6% of values) — same as RET-G
+- [done] counted 895,063: <= 472,451 distinct probe inputs, 72 runs, 1 host / 1 numpy build / 1 dispatch target
+- [next] checks/R2-PROT_on_H2_integrity.py, _env.py, _count.py; then H3 checks (breakers, plasticity, end-to-end)
+- [done] checks: H2_integrity (29 s), H2_env (fresh processes), H2_count; H3_breakers (B1-B5, 25 s)
+- [running] H3_plasticity (cig 20 tasks, perm 12 tasks x 6 learners, CPU 49)
+- [next] write R2-PROT_on_H2.md fully, then R2-PROT_on_H3.md; KB file R2-PROT_KB_ENTRIES.md
+- [done] R2-PROT_on_H2.md written in full (verdict, items 1-5, 17 questions, KB entries)
+- [done] H3_plasticity cig s0-2 + perm s0 (5/6 learners; kns2 perm finishing)
+- [queued] H3_router.py seeds 0,1,2 (100-task cig kns-ridge-m2 end-to-end anchors) — launched after plasticity
+- [next] write R2-PROT_on_H3.md; R2-PROT_KB_ENTRIES.md
+- [done] H3_router seeds 0-2 (supports H3: 0/200 anchors misrouted, e2e drift <= 3.7e-15)
+- [done] R2-PROT_on_H3.md written in full; R2-PROT_KB_ENTRIES.md compiled
+- [next] final consistency read; hand-back
+- [done] final consistency pass; hand-back sent

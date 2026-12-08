@@ -1,0 +1,124 @@
+{
+ "numpy": "2.5.4",
+ "softmax": {
+  "n_probes_protected": 797,
+  "n_queries_extra": 2000,
+  "n_banks": 3,
+  "digest_parent": "58ea4c270c53e1c629a591c409084290084503c08769c7442544bac2d4842fa6",
+  "base": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "max_ulp": 0,
+   "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+   "digest_equal_parent": true
+  },
+  "no_avx512": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 227,
+   "max_abs_diff": 4.440892098500626e-16,
+   "max_ulp": 64,
+   "numpy_dispatch": "X86_V3",
+   "digest_equal_parent": true
+  },
+  "threads2": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "max_ulp": 0,
+   "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+   "digest_equal_parent": true
+  },
+  "no_avx512_split": {
+   "protected_changed": 51,
+   "queries_changed": 176
+  },
+  "clr_verify_fresh_process": {
+   "base": {
+    "status": "BITWISE",
+    "verdict": "RETAINED",
+    "n_bitwise_equal": 797,
+    "n": 797,
+    "max_ulp": 0,
+    "dep_changes": {}
+   },
+   "no_avx512": {
+    "status": "FAIL",
+    "verdict": "FAIL",
+    "n_bitwise_equal": 746,
+    "n": 797,
+    "max_ulp": 16,
+    "dep_changes": {
+     "env": [
+      "env:NPY_DISABLE_CPU_FEATURES:  -> X86_V4 AVX512_ICL AVX512_SPR",
+      "numpy_dispatch: X86_V3,X86_V4,AVX512_ICL -> X86_V3"
+     ]
+    }
+   }
+  }
+ },
+ "uniform": {
+  "n_probes_protected": 797,
+  "n_queries_extra": 2000,
+  "n_banks": 3,
+  "digest_parent": "4a3581a50dd452405835f5e766dc0211c4ffb7439a01a7668d4668f82a8043eb",
+  "base": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "max_ulp": 0,
+   "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+   "digest_equal_parent": true
+  },
+  "no_avx512": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "max_ulp": 0,
+   "numpy_dispatch": "X86_V3",
+   "digest_equal_parent": true
+  },
+  "threads2": {
+   "loaded": true,
+   "n": 2797,
+   "n_changed": 0,
+   "max_abs_diff": 0.0,
+   "max_ulp": 0,
+   "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+   "digest_equal_parent": true
+  },
+  "no_avx512_split": {
+   "protected_changed": 0,
+   "queries_changed": 0
+  },
+  "clr_verify_fresh_process": {
+   "base": {
+    "status": "BITWISE",
+    "verdict": "RETAINED",
+    "n_bitwise_equal": 797,
+    "n": 797,
+    "max_ulp": 0,
+    "dep_changes": {}
+   },
+   "no_avx512": {
+    "status": "BITWISE",
+    "verdict": "RETAINED_ON_PROBES_ONLY",
+    "n_bitwise_equal": 797,
+    "n": 797,
+    "max_ulp": 0,
+    "dep_changes": {
+     "env": [
+      "env:NPY_DISABLE_CPU_FEATURES:  -> X86_V4 AVX512_ICL AVX512_SPR",
+      "numpy_dispatch: X86_V3,X86_V4,AVX512_ICL -> X86_V3"
+     ]
+    }
+   }
+  }
+ },
+ "wall_s": 5.892378568649292
+}

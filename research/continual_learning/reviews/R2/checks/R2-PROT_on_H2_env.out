@@ -1,0 +1,12 @@
+softmax base {'loaded': True, 'n': 2797, 'n_changed': 0, 'max_abs_diff': 0.0, 'max_ulp': 0, 'numpy_dispatch': 'X86_V3,X86_V4,AVX512_ICL', 'digest_equal_parent': True}
+softmax no_avx512 {'loaded': True, 'n': 2797, 'n_changed': 227, 'max_abs_diff': 4.440892098500626e-16, 'max_ulp': 64, 'numpy_dispatch': 'X86_V3', 'digest_equal_parent': True}
+softmax threads2 {'loaded': True, 'n': 2797, 'n_changed': 0, 'max_abs_diff': 0.0, 'max_ulp': 0, 'numpy_dispatch': 'X86_V3,X86_V4,AVX512_ICL', 'digest_equal_parent': True}
+softmax split {'protected_changed': 51, 'queries_changed': 176}
+softmax clr.verify base {'status': 'BITWISE', 'verdict': 'RETAINED', 'n_bitwise_equal': 797, 'n': 797, 'max_ulp': 0, 'dep_changes': {}}
+softmax clr.verify no_avx512 {'status': 'FAIL', 'verdict': 'FAIL', 'n_bitwise_equal': 746, 'n': 797, 'max_ulp': 16, 'dep_changes': {'env': ['env:NPY_DISABLE_CPU_FEATURES:  -> X86_V4 AVX512_ICL AVX512_SPR', 'numpy_dispatch: X86_V3,X86_V4,AVX512_ICL -> X86_V3']}}
+uniform base {'loaded': True, 'n': 2797, 'n_changed': 0, 'max_abs_diff': 0.0, 'max_ulp': 0, 'numpy_dispatch': 'X86_V3,X86_V4,AVX512_ICL', 'digest_equal_parent': True}
+uniform no_avx512 {'loaded': True, 'n': 2797, 'n_changed': 0, 'max_abs_diff': 0.0, 'max_ulp': 0, 'numpy_dispatch': 'X86_V3', 'digest_equal_parent': True}
+uniform threads2 {'loaded': True, 'n': 2797, 'n_changed': 0, 'max_abs_diff': 0.0, 'max_ulp': 0, 'numpy_dispatch': 'X86_V3,X86_V4,AVX512_ICL', 'digest_equal_parent': True}
+uniform split {'protected_changed': 0, 'queries_changed': 0}
+uniform clr.verify base {'status': 'BITWISE', 'verdict': 'RETAINED', 'n_bitwise_equal': 797, 'n': 797, 'max_ulp': 0, 'dep_changes': {}}
+uniform clr.verify no_avx512 {'status': 'BITWISE', 'verdict': 'RETAINED_ON_PROBES_ONLY', 'n_bitwise_equal': 797, 'n': 797, 'max_ulp': 0, 'dep_changes': {'env': ['env:NPY_DISABLE_CPU_FEATURES:  -> X86_V4 AVX512_ICL AVX512_SPR', 'numpy_dispatch: X86_V3,X86_V4,AVX512_ICL -> X86_V3']}}
