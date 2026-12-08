@@ -3,7 +3,8 @@ with their observation histories, are dropped once every predictor has scored th
 
     res = evaluate_P(cfg, params_list, states_list, aliases, predictors, select_seed)
     res["summary"]     scoring.summarise over every world (P discriminating / unfiltered, counts, per world)
-    res["records"]     one record per query (evaluator-only: gate, kind, plan, verdict, every predictor's LL)
+    res["records"]     one record per query (evaluator-only: gate, kind, plan, verdict, every predictor's LL and
+                       LL_entries)
     res["timing"]      query generation and per-predictor seconds and queries per second
 
     ires = evaluate_I(cfg, params_list, states_list, actors, T)   # actors: {name: f(world_index) -> actor}
@@ -50,6 +51,8 @@ def evaluate_P(cfg, params_list, states_list, aliases, predictors: dict, select_
         for rec, (fi, p_) in zip(Q.query_records(wq), [(f, q) for f in range(len(wq.forks))
                                                         for q in range(len(wq.plans))]):
             rec["ll"] = {n: float(ll[n][fi, p_]) for n in predictors}
+            rec["ll_entries"] = {n: (float(ll[n + S.ENTRIES][fi, p_]) if np.isfinite(ll[n + S.ENTRIES][fi, p_])
+                                     else None) for n in predictors}
             records.append(rec)
         wq.obs = []                                   # drop the histories (memory); records and verdicts stay
         light.append(wq)

@@ -8,6 +8,11 @@ queried slot, a predictor's log-likelihood is
 and P = the mean of LL over queries: over DISCRIMINATING queries (primary, D6-72 ruling 2) and over all queries
 (unfiltered, reported). Breakdowns by fork kind (near_gate / random), source and h are reported with the counts.
 
+Reported diagnostic (not the registered P): LL_entries(f, p), the same mean restricted to the DISCRIMINATING ENTRIES of
+a query, the (c, ch) where some alternative's realised bin differs from the truth (NaN when there is none). In a
+discriminating query most registered entries are still the same under every program, so LL is dominated by them;
+LL_entries shows how a predictor does where the mechanism decides.
+
 Batching: queries of one world are grouped by h, ordered by history length, cut into chunks of `batch_size` (the last
 chunk is padded with repeats so every predictor call has the same batch shape) and left-padded in time to a multiple of
 `t_bucket` (isolation.make_batch; first = True at each history's start). A predictor sees only the LearnerQueryBatch.
@@ -22,6 +27,8 @@ from .isolation import check_probs, make_batch
 from .queries import WorldQueries
 from .spec import DEFAULT_SPEC, QuerySpec
 
+ENTRIES = "@entries"          # suffix of the per-entry diagnostic in score_world's output
+
 
 def _history(wq: WorldQueries, fi: int):
     fk = wq.forks[fi]
@@ -29,7 +36,7 @@ def _history(wq: WorldQueries, fi: int):
     return o["grid"][:fk.t + 1], o["vec"][:fk.t + 1]
 
 
-def _plan_array(cfg, wq: WorldQueries, fi: int, p: int, spec: QuerySpec):
+def _plan_array(cfg, wq: WorldQueries, fi: int, p: int, spec: QuerySpec | None = None):
     from ... import schema
     pl = wq.plans[p]
     a = np.full((cfg.n_agents, pl.h), schema.A_WAIT, np.int32)
@@ -37,17 +44,27 @@ def _plan_array(cfg, wq: WorldQueries, fi: int, p: int, spec: QuerySpec):
     return a
 
 
+def disc_entries(wq: WorldQueries) -> np.ndarray:
+    """bool [F, P, n_cells, n_ch]: entries where some alternative's realised bin differs from the truth."""
+    if wq.n_alt == 0:
+        return np.zeros(wq.truth.shape, bool)
+    return np.any(wq.alt != wq.truth[:, None], axis=1)
+
+
 def score_world(cfg, wq: WorldQueries, predictors: dict, spec: QuerySpec = DEFAULT_SPEC, batch_size: int = 128,
                 t_bucket: int = 32, timing: dict | None = None) -> dict:
-    """{name: float64 [F, P] log-likelihoods} for every predictor on every query of the world."""
+    """{name: float64 [F, P] LL} for every predictor on every query of the world, and {name + ENTRIES: [F, P]
+    LL_entries} (the reported diagnostic)."""
     F, P = len(wq.forks), len(wq.plans)
     out = {name: np.full((F, P), np.nan) for name in predictors}
+    out.update({name + ENTRIES: np.full((F, P), np.nan) for name in predictors})
     for name, pr in predictors.items():
         if not pr.covers(wq.cells):
             raise ValueError(f"predictor {name} does not cover the registered cells")
     ci = np.asarray([c[0] for c in wq.cells])
     cj = np.asarray([c[1] for c in wq.cells])
     ch = np.asarray(wq.channels)
+    dmask = disc_entries(wq)
     for h in sorted({pl.h for pl in wq.plans}):
         pairs = [(fi, p) for fi in range(F) for p, pl in enumerate(wq.plans) if pl.h == h]
         pairs.sort(key=lambda q: wq.forks[q[0]].t)
@@ -58,10 +75,11 @@ def score_world(cfg, wq: WorldQueries, predictors: dict, spec: QuerySpec = DEFAU
             hist = [_history(wq, fi) for fi, _ in chunk]
             T = max(g.shape[0] for g, _ in hist)
             T = int(np.ceil(T / t_bucket) * t_bucket)
-            plans = np.stack([_plan_array(cfg, wq, fi, p, spec) for fi, p in chunk])
+            plans = np.stack([_plan_array(cfg, wq, fi, p) for fi, p in chunk])
             batch = make_batch(cfg, hist, plans, h, T)
             slots = np.asarray([wq.forks[fi].slot for fi, _ in chunk])
             truth = np.stack([wq.truth[fi, p] for fi, p in chunk]).astype(np.int64)      # [B, n_c, n_ch]
+            dm = np.stack([dmask[fi, p] for fi, p in chunk])                              # [B, n_c, n_ch]
             for name, pr in predictors.items():
                 t0 = time.perf_counter()
                 probs = check_probs(cfg, batch, pr.predict(batch), spec.n_bins)
@@ -72,27 +90,34 @@ def score_world(cfg, wq: WorldQueries, predictors: dict, spec: QuerySpec = DEFAU
                 q = probs[np.arange(len(chunk))[:, None, None], slots[:, None, None], ci[None, :, None],
                           cj[None, :, None], ch[None, None, :]]                              # [B, n_c, n_ch, nb]
                 pt = np.take_along_axis(q, truth[..., None], -1)[..., 0]
-                ll = np.log(np.maximum(pt, spec.ll_floor)).mean(axis=(1, 2))
-                for (fi, p), v in zip(chunk[:n_real], ll[:n_real]):
+                lp = np.log(np.maximum(pt, spec.ll_floor))
+                ll = lp.mean(axis=(1, 2))
+                nd = dm.sum(axis=(1, 2))
+                lle = np.where(nd > 0, (lp * dm).sum(axis=(1, 2)) / np.maximum(nd, 1), np.nan)
+                for (fi, p), v, ve in zip(chunk[:n_real], ll[:n_real], lle[:n_real]):
                     out[name][fi, p] = v
+                    out[name + ENTRIES][fi, p] = ve
     return out
 
 
 def _mean(x) -> float | None:
     x = np.asarray(x, np.float64)
+    x = x[np.isfinite(x)]
     return float(x.mean()) if x.size else None
 
 
 def summarise(wqs: list, lls: list) -> dict:
-    """P per predictor over the worlds: discriminating (primary) and unfiltered, with breakdowns and counts.
-    wqs: WorldQueries list; lls: matching list of {name: [F, P]}."""
-    names = list(lls[0]) if lls else []
+    """P per predictor over the worlds: discriminating (primary) and unfiltered, the per-entry diagnostic on
+    discriminating queries, breakdowns and counts. wqs: WorldQueries list; lls: matching list of score_world outputs."""
+    names = [n for n in (lls[0] if lls else {}) if not n.endswith(ENTRIES)]
     rows = []
     for wi, (wq, ll) in enumerate(zip(wqs, lls)):
         for fi, fk in enumerate(wq.forks):
             for p, pl in enumerate(wq.plans):
                 rows.append((wi, fk.source, fk.kind, pl.h, bool(wq.discriminating[fi, p]),
-                             {n: float(ll[n][fi, p]) for n in names}))
+                             {n: float(ll[n][fi, p]) for n in names},
+                             {n: float(ll[n + ENTRIES][fi, p]) if n + ENTRIES in ll else float("nan")
+                              for n in names}))
     out = {"n_queries": len(rows), "n_discriminating": sum(r[4] for r in rows), "predictors": {}}
     groups = {"all": lambda r: True}
     for kind in ("near_gate", "random"):
@@ -109,7 +134,8 @@ def summarise(wqs: list, lls: list) -> dict:
         for g, f in groups.items():
             sel = [r for r in rows if f(r)]
             e[g] = {"P_discriminating": _mean([r[5][n] for r in sel if r[4]]),
-                    "P_unfiltered": _mean([r[5][n] for r in sel])}
+                    "P_unfiltered": _mean([r[5][n] for r in sel]),
+                    "entries_discriminating": _mean([r[6][n] for r in sel if r[4]])}
         out["predictors"][n] = e
     # per-world means (the unit of a later hierarchical bootstrap)
     out["per_world"] = {wq.world: {n: {"P_discriminating": _mean(lls[wi][n][wq.discriminating]),

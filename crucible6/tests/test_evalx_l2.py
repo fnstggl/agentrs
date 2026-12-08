@@ -30,7 +30,7 @@ FAST_QUOTA = Q.ForkQuota(random_near_gate=2, random_random=3, lab_near_gate=3, l
 @pytest.fixture(scope="module")
 def world():
     cfg = family_config("M4-thermal")
-    seed = dev_seeds("M4-thermal", 1, tag="l2-n-test/v1")[0]
+    seed = dev_seeds("M4-thermal", 2, tag="l2-n-test/v1")[1]          # a world whose lab has near-gate forks
     p = gen.generate(cfg, seed)
     s0 = gen.initial_state(cfg, p, seed)
     assert identify.targets(cfg, p)
@@ -144,7 +144,7 @@ def test_ground_truth_and_filter_are_direct_simulations(world, wq):
         gi = G.gate_info(cfg, p, wq.target, s, y, x)
         assert (gi["near"], gi["rel"]) == (fk.near, fk.rel) or (np.isinf(fk.rel) and not fk.near)
         if fk.kind == "near_gate":
-            assert fk.near and fk.primed
+            assert fk.near and fk.primed and gi["rel"] <= 0.25 and G.primed(cfg, p, wq.target, s, y, x)
         for pi in (0, 2, 7, 15):
             pl = wq.plans[pi]
             g = RO.learner_obs(cfg, p, _simulate(cfg, p, s, fk.slot, pl.actions))["grid"][fk.slot]
@@ -154,9 +154,10 @@ def test_ground_truth_and_filter_are_direct_simulations(world, wq):
                 g = RO.learner_obs(cfg, pa, _simulate(cfg, pa, s, fk.slot, pl.actions))["grid"][fk.slot]
                 assert np.array_equal(obs_bins_np(g[ci, cj][:, wq.channels], 4), wq.alt[fi, ai, pi])
     assert np.array_equal(wq.discriminating, np.any(wq.alt != wq.truth[:, None], axis=(1, 3, 4)))
-    # forks are drawn within their quotas, and a fork's state is unchanged by the simulations
+    # forks are drawn within their quotas; this world's lab has near-gate forks
     for (src, kind), n in {("random", "random"): 3, ("lab", "near_gate"): 3}.items():
         assert sum(1 for f in wq.forks if (f.source, f.kind) == (src, kind)) <= n
+    assert sum(1 for f in wq.forks if f.kind == "near_gate") == 3 and wq.discriminating.any()
 
 
 def test_fork_states_are_not_mutated_by_the_ground_truth(world):
@@ -198,7 +199,15 @@ def test_scoring_reads_the_queried_slot_cells_and_channels(world, wq):
             return out
     ll = S.score_world(cfg, wq, {"cheat": Cheat(), "uniform": PR.UniformPredictor()}, batch_size=16)
     assert np.allclose(ll["cheat"], 0.0) and np.allclose(ll["uniform"], np.log(0.25))
+    # the per-entry diagnostic is defined exactly where some alternative's bin differs from the truth
+    has = S.disc_entries(wq).any(axis=(2, 3))
+    assert np.array_equal(has, wq.discriminating)
+    e = ll["uniform" + S.ENTRIES]
+    assert np.array_equal(np.isfinite(e), has) and np.allclose(e[has], np.log(0.25))
+    assert np.allclose(ll["cheat" + S.ENTRIES][has], 0.0)
     summ = S.summarise([wq], [ll])
+    if has.any():
+        assert summ["predictors"]["uniform"]["all"]["entries_discriminating"] == pytest.approx(np.log(0.25))
     assert summ["n_queries"] == wq.n_queries and summ["n_discriminating"] == int(wq.discriminating.sum())
     assert summ["predictors"]["uniform"]["all"]["P_unfiltered"] == pytest.approx(np.log(0.25))
 
