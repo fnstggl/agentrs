@@ -406,8 +406,9 @@ class Universe:
         desc = self.pop.describe()
         arch = {"learner": "mode_b_population", "contract_version": "crucible6.learner/v5",
                 "declared_priors": desc, "parameter_count": (desc.get("ppo") or {}).get("parameter_count", 0),
-                "external_memory": None, "training_mechanisms": ["factorised recurrent PPO per independent mind "
-                                                                 "(learn.pop.PopLearner)"] if self.pop.ppo_slots else [],
+                "external_memory": None,
+                "training_mechanisms": (["factorised recurrent PPO per independent mind (learn.pop.PopLearner)"]
+                                        if self.pop.ppo_slots else []),
                 "compute_counters": {k: None for k in ("training_flops", "planning_flops", "inference_flops")},
                 "capabilities": [], "trains": bool(self.pop.ppo_slots)}
         kinds = {k: list(self.spec.slots).count(k) for k in sorted(set(self.spec.slots))}

@@ -210,9 +210,10 @@ class Evaluator:
                 meta = {"policy": policy, "intervention": intervention, "probe_sink": sink, "horizon": H,
                         "evaluator_side": True}
                 st = self._open_branch(name, sha, t0, s, meta, trace_level)
+                R = int(np.shape(self.params["rx_reactants"])[0])
                 runs.append({"name": name, "store": st, "state": s, "act": act, "frozen": fp, "F": F, "sink": sink,
                              "buf_a": [], "buf_e": [], "tick0": t0, "eval": 0,
-                             "totals": {"reactions_per_law": np.zeros(int(np.shape(self.params["rx_reactants"])[0]), I64),
+                             "totals": {"reactions_per_law": np.zeros(R, I64),
                                         "births": np.zeros(self.cfg.n_agents, I64),
                                         "deaths": np.zeros(self.cfg.n_agents, I64),
                                         "alive_ticks": np.zeros(self.cfg.n_agents, I64)},

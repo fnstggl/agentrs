@@ -1,4 +1,4 @@
-"""Mode B: the persistent open-ended Universe runner (docs/UNIVERSE_MODE_B.md; RECOVERY_DIRECTIVE sections 7, 8, 14, 16).
+"""Mode B: the persistent open-ended Universe runner (docs/UNIVERSE_MODE_B.md; RECOVERY_DIRECTIVE 7, 8, 14, 16).
 
     from crucible6.universe import Universe, UniverseSpec, default_world_config, generated_world
     spec = UniverseSpec(world=generated_world(default_world_config(), seed=7), slots=("ppo",) * 4 + ("random",) * 2)

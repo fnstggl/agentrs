@@ -8,12 +8,13 @@
  "head": "the commit that carries this file (git log -1 origin/c6/persist-1)",
  "lane": "taskset -c 104-105 (shared with the read-only Observatory service; nice 10, 2 threads), no GPU",
  "disk_cap": "2 GB under /workspace/crucible6-runs/persist/",
- "updated": "2026-12-08T23:55Z",
+ "updated": "2026-12-08T23:58Z",
  "done": [
   "design doc docs/UNIVERSE_MODE_B.md (committed d9b9962dc before any code) + implementation notes (section 14)",
   "package src/crucible6/universe: spec, codec (packed joint action code), population (learner side, compiled acting / update, x32 numerics), accounting, telemetry (EpochStats, tracker, transmission built-ins, hooks, bounded lineage), runner (Universe over kernel.runner / kernel.store, atomic state file, retention), branch (Evaluator: branch / compare / probe / verify_branch)",
   "scripts/universe_run.py CLI (create / run / status / verify / branch / summary; presets demo, smoke)",
-  "tests: test_universe_replay.py (10), test_universe_fork.py (6), test_universe_accounting.py (6), test_universe_persistence.py (7), test_universe_isolation.py (5): 34 passed"
+  "tests: test_universe_replay.py (10), test_universe_fork.py (6), test_universe_accounting.py (6), test_universe_persistence.py (7), test_universe_isolation.py (5): 34 passed",
+  "demo kill drill: SIGKILL at about tick 41000 (mid-segment, last checkpoint 32768), resumed with the recorded resume command; the 18 regenerated log files of ticks 32768-41984 are byte-identical to the abandoned ones (store/runs/main/abandoned/0001)"
  ],
  "in_progress": [
   "engineering demo run (below)"
@@ -27,7 +28,7 @@
    "universe": "persist-863011362f4c",
    "spec": "preset demo: default v4 world 20x20, 6 agents (4 PPO GRU64/conv16 independent + 2 random), seed 7, newborn inherit, signal viability, rollout 64, epoch 1024, checkpoint 16384, jaxb main-line step",
    "target_ticks": 524288,
-   "state": "RUNNING (launched 2026-12-08T23:5xZ, wall limit 10800 s, outer timeout 11400 s)",
+   "state": "RUNNING (launched 23:44Z; SIGKILL drill 23:52Z; resumed 23:53Z with the resume command; wall limit 10800 s per invocation)",
    "log": "/workspace/crucible6-runs/persist/demo-20261208.log",
    "state_file": "/workspace/crucible6-runs/persist/demo-20261208/universe_state.json",
    "telemetry": "/workspace/crucible6-runs/persist/demo-20261208/telemetry/run_record.jsonl (run_record v2), /workspace/crucible6-runs/persist/demo-20261208/telemetry/universe_epochs.jsonl",
