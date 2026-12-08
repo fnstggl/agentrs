@@ -1,0 +1,34 @@
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 152, in _job
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/src/crucible6/gen/l2/pools.py", line 40, in _build_one
+    t0 = time.process_time()
+                             
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/src/crucible6/gen/l2/family.py", line 586, in generate_admitted_l2
+    raise RuntimeError(f"no admitted L2 world in {max_tries} seeds from {seed}: {counts}")
+RuntimeError: no admitted L2 world in 8192 seeds from 1098848331: {'l2_ungated_opportunity': 6736, 'l2_gate_open_without_acting': 204, 'l2_no_gated_opportunity': 827, 'l2_shuffle_unready': 15, 'l2_shuffle_unready_kept0': 8, 'no_conditioned_reaction': 246, 'l2_gate_not_openable': 74, 'l2_spontaneous_fuel': 76, 'l2_control_succeeds': 13, 'l2_shuffle_unready_kept1': 5, 'l2_shuffle_unready_kept2': 2, 'identifiable': 1}
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 400, in <module>
+    ap.add_argument("action", choices=("salts", "train", "seal", "dev"))
+             ^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 395, in main
+    return counts | summary
+            ~~~~~~^~~~~~~~~~
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 351, in dev
+    "created_at": extra["created_at"],
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 183, in build_worlds
+    if diff:
+             
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/pool.py", line 873, in next
+    raise value
+RuntimeError: no admitted L2 world in 8192 seeds from 1098848331: {'l2_ungated_opportunity': 6736, 'l2_gate_open_without_acting': 204, 'l2_no_gated_opportunity': 827, 'l2_shuffle_unready': 15, 'l2_shuffle_unready_kept0': 8, 'no_conditioned_reaction': 246, 'l2_gate_not_openable': 74, 'l2_spontaneous_fuel': 76, 'l2_control_succeeds': 13, 'l2_shuffle_unready_kept1': 5, 'l2_shuffle_unready_kept2': 2, 'identifiable': 1}
+exit 1

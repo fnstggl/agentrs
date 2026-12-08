@@ -24,13 +24,26 @@ def dev_seeds_l2(name: str, n: int, tag: str = "l2-dev/v1") -> list[int]:
 
 
 def _build_one(args):
-    cfg_json, seed = args
+    """(params, state0, summary, programs) of the admitted L2 world for one requested seed. args = (cfg_json, seed)
+    or (cfg_json, seed, development, salt_files[, max_tries[, held_out, require_shuffle]]): salt_files are evaluator
+    salt stores (mechsplit.load_salts) loaded in the worker, which is a fresh spawned process; held_out is a list of
+    MechSplit field dicts (D6-78)."""
+    from .family import MAX_TRIES
+    cfg_json, seed = args[0], args[1]
+    development = bool(args[2]) if len(args) > 2 else False
+    max_tries = int(args[4]) if len(args) > 4 else MAX_TRIES
+    held_out = args[5] if len(args) > 5 else None
+    require_shuffle = bool(args[6]) if len(args) > 6 else True
+    for f in (args[3] if len(args) > 3 else ()):
+        from .. import mechsplit
+        mechsplit.load_salts(f)
     from ...config import WorldConfig
     from .family import generate_admitted_l2
     cfg = WorldConfig.from_json(cfg_json)
     t0 = time.process_time()
     w0 = time.time()
-    params, state0, rep, used = generate_admitted_l2(cfg, int(seed))
+    params, state0, rep, used = generate_admitted_l2(cfg, int(seed), max_tries=max_tries, development=development,
+                                                     held_out=held_out, require_shuffle=require_shuffle)
     programs = rep.pop("shuffle_programs")
     summary = {"seed_requested": int(seed), "seed_used": int(used), "tries": int(rep["tries"]),
                "rejection_counts": rep["rejection_counts"], "target": int(rep["l2"]["target"]),
@@ -41,14 +54,15 @@ def _build_one(args):
     return params, state0, summary, programs
 
 
-def build_pool(cfg, seeds, workers: int = 8, log=None):
+def build_pool(cfg, seeds, workers: int = 8, log=None, development: bool = False, salt_files=()):
     """(WorldPool, records) of admitted L2 worlds, one per requested seed (pool order). records = {"targets",
-    "programs" (per world: SHUFFLE_K int32[L] arrays), "summaries"}."""
+    "programs" (per world: SHUFFLE_K int32[L] arrays), "summaries"}. salt_files: evaluator salt stores the workers
+    load (sealed MechSplit salts). For a resumable registration-time build see scripts/l2_pools.py."""
     from ...env.pool import WorldPool
     seeds = [int(s) for s in seeds]
     if len(set(seeds)) != len(seeds):
         raise ValueError("world seeds in a pool must be distinct")
-    jobs = [(cfg.to_json(), s) for s in seeds]
+    jobs = [(cfg.to_json(), s, development, tuple(str(f) for f in salt_files)) for s in seeds]
     out = []
     if workers > 1 and len(jobs) > 1:
         with mp.get_context("spawn").Pool(min(workers, len(jobs))) as p:
@@ -117,8 +131,9 @@ def _main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--tag", default="l2-dev/v1")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--development", action="store_true", help="allow unvalidated L2 families (development only)")
     a = ap.parse_args()
-    cfg = family_config_l2(a.family)
+    cfg = family_config_l2(a.family, development=a.development)
     d = Path(a.out)
     d.mkdir(parents=True, exist_ok=True)
     seeds = dev_seeds_l2(a.family, a.n_train + a.n_val, a.tag)
@@ -127,7 +142,8 @@ def _main():
         if not ss:
             continue
         w0, c0 = time.time(), os.times()
-        pool, rec = build_pool(cfg, ss, a.workers, log=lambda m: print(f"[{split}] {m}", flush=True))
+        pool, rec = build_pool(cfg, ss, a.workers, log=lambda m: print(f"[{split}] {m}", flush=True),
+                               development=a.development)
         c1 = os.times()
         man = save(d, f"{a.family}-{split}", pool, rec)
         tries = sum(s["tries"] for s in man["summaries"])

@@ -1,0 +1,72 @@
+{
+ "note": "DEVELOPMENT DATA ONLY. Public MechSplit salt ids (public:l2:s1, public:l2:s2), design novel-param. Both runs ended early: each hit one seed walk that exhausted the family default of 8,192 tries, which (in the code of commit 5aa999257) aborted the run; walks still in progress were lost. Development compute was then at the 3 CPU-h budget.",
+ "configs": {
+  "novel-param-train": {
+   "config": "NOVEL-PARAM train = sealed SAME under design novel-param (shape A s1, exact A s2)",
+   "completed_walks": {
+    "worlds": 3,
+    "tries": 10161,
+    "cpu_seconds": 896.7,
+    "rejections_by_first_reason": {
+     "l2_ungated_opportunity": 8403,
+     "l2_no_gated_opportunity": 1044,
+     "no_conditioned_reaction": 286,
+     "l2_gate_open_without_acting": 177,
+     "l2_gate_not_openable": 97,
+     "l2_spontaneous_fuel": 72,
+     "l2_shuffle_unready": 50,
+     "l2_shuffle_unready_kept0": 31,
+     "l2_control_succeeds": 28,
+     "l2_shuffle_unready_kept1": 11,
+     "l2_shuffle_unready_kept2": 7,
+     "identifiable": 1,
+     "l2_shuffle_unready_kept3": 1
+    }
+   },
+   "exhausted_walk": {
+    "tries": 8192,
+    "rejections_by_first_reason": {
+     "l2_ungated_opportunity": 6746,
+     "no_conditioned_reaction": 227,
+     "l2_no_gated_opportunity": 864,
+     "l2_gate_not_openable": 70,
+     "l2_gate_open_without_acting": 169,
+     "identifiable": 1,
+     "l2_control_succeeds": 15,
+     "l2_spontaneous_fuel": 72,
+     "l2_shuffle_unready": 28,
+     "l2_shuffle_unready_kept0": 15,
+     "l2_shuffle_unready_kept1": 11,
+     "l2_shuffle_unready_kept3": 1,
+     "l2_shuffle_unready_kept2": 1
+    }
+   }
+  },
+  "novel-param-NOVEL-PARAM": {
+   "config": "NOVEL-PARAM test (shape A s1, exact B s2)",
+   "completed_walks": {
+    "worlds": 0,
+    "tries": 0,
+    "cpu_seconds": 0,
+    "rejections_by_first_reason": {}
+   },
+   "exhausted_walk": {
+    "tries": 8192,
+    "rejections_by_first_reason": {
+     "l2_ungated_opportunity": 6736,
+     "l2_gate_open_without_acting": 204,
+     "l2_no_gated_opportunity": 827,
+     "l2_shuffle_unready": 15,
+     "l2_shuffle_unready_kept0": 8,
+     "no_conditioned_reaction": 246,
+     "l2_gate_not_openable": 74,
+     "l2_spontaneous_fuel": 76,
+     "l2_control_succeeds": 13,
+     "l2_shuffle_unready_kept1": 5,
+     "l2_shuffle_unready_kept2": 2,
+     "identifiable": 1
+    }
+   }
+  }
+ }
+}
