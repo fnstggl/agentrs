@@ -17,23 +17,23 @@ CPU lane: 44-55, 96-111 (28 logical CPUs; Crucible 6 idle at launch; re-measure 
 
 | id | workstream (Part 5 §7) | brief | writes | CPUs | state |
 |---|---|---|---|---|---|
-| H1-FIN | A | assemble H1 PROPOSAL.md from the section drafts; merge-ready KB lines | proposals/H1/ | 44 | launching |
-| R2-NUM | B/C | Round 2: X1, H1 (numerical exactness, sufficient statistics, solvers) | reviews/R2/ | 45 | launching |
-| R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 46 | launching |
-| R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 47 | launching |
-| R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | launching |
-| R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | launching |
-| R2-CAUSAL | B/C | Round 2: X2, X3 (mechanisms, change detection, causal identification) | reviews/R2/ | 50 | launching |
-| THEORY-R2 | B | mathematical claims of all six; routing impossibility (Part 5 §16); forgetting taxonomy (§11) | reviews/R2/, theory/ | 51 | launching |
-| E-A1b | A/G | float32 inverse-form RLS factorial (Part 5 §24) | experiments/E-A1b, results/E-A1b | 52-53 | launching |
-| REPRO-1 | J | independent reproduction: ICL, layer-wise displacement projection, PSM integrity, X1 exactness, H1 claims | reviews/repro/ | 98-100 | launching |
-| REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 101-103 | launching |
-| LIT-MATRIX | D | dedupe kb/papers_*.jsonl, literature matrix | kb/ | 54 | launching |
-| LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | launching |
-| EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | launching |
-| BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | launching |
-| REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 104-107 | launching |
-| REHAB-B | K (Part 6) | unified learning operator, evidence-aware updates, persistent analytic head, lineage retention | cam_rehab/ | 108-111 | launching |
+| H1-FIN | A | assemble H1 PROPOSAL.md from the section drafts; merge-ready KB lines | proposals/H1/ | 44 | running |
+| R2-NUM | B/C | Round 2: X1, H1 (numerical exactness, sufficient statistics, solvers) | reviews/R2/ | 45 | running |
+| R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 46 | running |
+| R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 47 | running |
+| R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | running |
+| R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | running |
+| R2-CAUSAL | B/C | Round 2: X2, X3 (mechanisms, change detection, causal identification) | reviews/R2/ | 50 | running |
+| THEORY-R2 | B | mathematical claims of all six; routing impossibility (Part 5 §16); forgetting taxonomy (§11) | reviews/R2/, theory/ | 51 | running |
+| E-A1b | A/G | float32 inverse-form RLS factorial (Part 5 §24) | experiments/E-A1b, results/E-A1b | 52-53 | running |
+| REPRO-1 | J | independent reproduction: ICL, layer-wise displacement projection, PSM integrity, X1 exactness, H1 claims | reviews/repro/ | 98-100 | running |
+| REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 101-103 | running |
+| LIT-MATRIX | D | dedupe kb/papers_*.jsonl, literature matrix | kb/ | 54 | running |
+| LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | running |
+| EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | running |
+| BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | running |
+| REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 104-107 | running |
+| REHAB-B | K (Part 6) | unified learning operator, evidence-aware updates, persistent analytic head, lineage retention | cam_rehab/ | 108-111 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.
