@@ -40,13 +40,15 @@ def checks_table(fams):
                     f"{frac(c['observable_type_blind'])} | {frac(c['obs_false_positive'])} | "
                     f"{frac(c.get('identifiable_roles'))} | {('+-' + str(max(tr))) if tr else 'n/a'} | "
                     f"{c.get('reach_actions_median')} / {c.get('reach_energy_median')} |")
+    rows.append("")
+    rows.append("Energy is the net energy the controller spent up to the trigger (negative: it gained energy).")
     return "\n".join(rows)
 
 
 def disc_table(fams, key="trigger"):
     budgets = ["1e3", "1e4", "1e5", "1e6", "1e7"]
     idx = {"1e3": 0, "1e4": 2, "1e5": 4, "1e6": 6, "1e7": 8}
-    rows = ["| family / type | policy | world-episodes | q per episode [95% CI] | E[transitions to 1st] | " +
+    rows = ["| family / type | policy | world-episodes | q per episode [95% CI] | transitions per event | " +
             " | ".join(f"P(N={b})" for b in budgets) + " |", "|---|---|---|---|---|" + "---|" * len(budgets)]
     for f in fams:
         d = json.loads((RES / f"{f}.json").read_text())
@@ -56,8 +58,9 @@ def disc_table(fams, key="trigger"):
             s = v["summary"]
             qk = "q_trigger" if key == "trigger" else "q_observed"
             q, ci = s[qk], s[qk + "_ci95"]
-            et = s.get("expected_transitions_to_first_trigger")
-            ets = f"{et:.2g}" if et else f">{s.get('expected_transitions_to_first_trigger_lower_bound_95', 0):.2g}"
+            k = s["episodes_triggered"] if key == "trigger" else s["episodes_observed"]
+            et = (s["transitions"] / k) if k else None
+            ets = f"{et:.2g}" if et else f">{s['transitions'] / 3.0:.2g}"
             cells = []
             for b in budgets:
                 row = v[key][idx[b]]

@@ -50,12 +50,22 @@ def compact(cal: dict) -> dict:
     return out
 
 
+def compact_chain(cal: dict) -> dict:
+    out = {k: v for k, v in cal.items() if k != "checks"}
+    ch = dict(cal["checks"])
+    pw = ch.pop("per_world", [])
+    out["checks"] = ch
+    out["stage_observability_example"] = pw[0]["stage_observability"] if pw else None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--families", nargs="+", required=True)
     ap.add_argument("--n-worlds", type=int, default=32)
     ap.add_argument("--checks", type=int, default=None)
     ap.add_argument("--transitions", type=float, default=2e7)
+    ap.add_argument("--staged-transitions", type=float, default=2e6)
     ap.add_argument("--n-slots", type=int, default=1024)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--split", default="train")
@@ -78,22 +88,26 @@ def main():
         print(time.strftime("%H:%M:%S"), m, flush=True)
     for fam in a.families:
         c0, w0 = cpu_seconds(), time.time()
-        cal = CAL.calibrate_family(fam, a.n_worlds, a.split, a.checks, a.transitions, a.n_slots, a.seed, a.workers,
-                                   identify=not a.no_identify, log=log)
+        if fam.startswith("C-"):
+            cal = CAL.calibrate_chain(fam, a.n_worlds, a.split, a.transitions, a.staged_transitions, a.n_slots,
+                                      a.seed, a.workers, log=log)
+        else:
+            cal = CAL.calibrate_family(fam, a.n_worlds, a.split, a.checks, a.transitions, a.n_slots, a.seed,
+                                       a.workers, identify=not a.no_identify, log=log)
         cal["run"] = {"commit": commit, "src_dirty": dirty, "argv": sys.argv[1:],
                       "cpu_seconds_total": cpu_seconds() - c0, "wall_seconds_total": time.time() - w0,
                       "taskset": os.sched_getaffinity(0).__len__()}
         (out / f"{fam}.json").write_text(json.dumps(cal, indent=1, sort_keys=True, default=str))
         pool, recs = disc.build_pool(fam, a.n_worlds, a.split, workers=a.workers)
         disc.save_records(out / f"{fam}.records.json", recs)
-        comp = compact(cal)
+        comp = compact(cal) if not fam.startswith("C-") else compact_chain(cal)
         comp["full_record"] = {"path": str(out / f"{fam}.json"),
                                "sha256": hashlib.sha256((out / f"{fam}.json").read_bytes()).hexdigest()}
         (res / f"{fam}.json").write_text(json.dumps(comp, indent=1, sort_keys=True, default=str))
         ch = cal["checks"]
         log(f"{fam}: possible {ch['possible']['k']}/{ch['possible']['n']} reachable {ch['reachable']['k']} "
-            f"observable {ch['observable']['k']} one-life {ch['observable_one_life']['k']} "
-            f"cpu {cal['run']['cpu_seconds_total']:.0f}s")
+            + (f"observable {ch['observable']['k']} one-life {ch['observable_one_life']['k']} " if "observable" in ch
+               else "") + f"cpu {cal['run']['cpu_seconds_total']:.0f}s")
 
 
 if __name__ == "__main__":

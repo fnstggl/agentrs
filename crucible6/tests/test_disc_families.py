@@ -119,16 +119,16 @@ def test_privileged_controller_succeeds_and_control_does_not(fam):
         assert not any(r["success"] for r in ctrl), (fam, i)
 
 
-@pytest.mark.parametrize("fam", ["A-intake", "A-thermal", "A-mixing", "C-heat"])
+@pytest.mark.parametrize("fam", ["A-intake", "A-thermal", "A-mixing", "B-mixheat", "B-position", "C-heat"])
 def test_observation_only_experimenter_finds_the_mechanism(fam):
     w = _world(fam)
     from crucible6.discovery.calibration import protocol_of
-    proto = protocol_of(w.record) if fam.startswith("A") else ("react", "heat", "mix")
+    proto = protocol_of(w.record) if not fam.startswith("C") else ("react", "heat", "mix")
     res = [CT.ObsExperimenter(w.cfg, w.params, w.state0, w.record, j, protocols=proto,
                               energy=w.cfg.agent_energy_cap, horizon=4 * w.cfg.horizon,
-                              stop_on_first=fam.startswith("A")).experiment() for j in range(w.cfg.n_agents)]
+                              stop_on_first=not fam.startswith("C")).experiment() for j in range(w.cfg.n_agents)]
     assert all(r["label"] == CT.OBS_LABEL for r in res)
-    if fam.startswith("A"):
+    if not fam.startswith("C"):
         assert any(r["confirmed"] for r in res)
         assert not any(r["false_positive"] for r in res)
     else:

@@ -158,7 +158,9 @@ def world_checks(world, identify: bool = True, n_alt_species: int = 3) -> dict:
     relaxed = dict(energy=cfg.agent_energy_cap, horizon=4 * cfg.horizon)
     obs_inf = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto, **relaxed).experiment() for j in range(A)]
     obs_life = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto).experiment() for j in range(A)]
-    obs_blind = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=("react", "heat", "mix"), stop_on_first=False,
+    blind = ("react", "heat", "mix") if rec["family_letter"] == "A" else ("react", "heat", "mix", "mixheat",
+                                                                           "heatcells")
+    obs_blind = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=blind, stop_on_first=False,
                                     **relaxed).experiment() for j in range(A)]
     out["observable"] = any(o["confirmed"] for o in obs_inf)
     out["observable_one_life"] = any(o["confirmed"] for o in obs_life)
@@ -181,6 +183,10 @@ def protocol_of(rec) -> tuple:
         return ("heat",)
     if m in ("mixing", "catalysis"):
         return ("mix",)
+    if m in ("mixheat", "catheat"):
+        return ("mixheat",)
+    if m == "position":
+        return ("heatcells",)
     return ("react", "heat", "mix")
 
 

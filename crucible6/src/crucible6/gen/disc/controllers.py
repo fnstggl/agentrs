@@ -449,7 +449,8 @@ class ObsExperimenter:
     tuple of experiment kinds it may run: "react" (carry up to 2 units of a species, REACT, read the energy and carry
     change), "heat" (face a cell holding a species, APPLY_HEAT until the cell changes, the cell's heat stops rising,
     or heat_max actions), "mix" (carry one unit of species k to a cell holding species j != k, RELEASE it, watch the
-    cell for ``watch`` ticks). Species are tried in the order first seen, rotated by the slot index (two bodies
+    cell for ``watch`` ticks), "mixheat" (mix, then heat that cell), "heatcells" (heat, one after another, up to 4
+    different remembered cells holding the species). Species are tried in the order first seen, rotated by the slot index (two bodies
     cover different species first). It stops at the first perceived consequence (stop_on_first) or when its energy
     falls below a reserve / the horizon ends.
 
@@ -469,6 +470,8 @@ class ObsExperimenter:
         self.tried = set()
         self.walk = 0
         self.log = []
+        self.heated = set()
+        self.max_cells = 4
         from ...env.observation import ObservationLayout
         self.layout = ObservationLayout(cfg)
         self.ax = Actions(cfg)
@@ -533,16 +536,17 @@ class ObsExperimenter:
         self.walk += 1
         return False
 
-    def approach(self, pred, max_steps=60) -> bool:
+    def approach(self, pred, max_steps=60, exclude=()) -> bool:
         """Walk (replanning on its own map every tick) until facing a remembered cell satisfying pred(matter
-        vector); explore when no such cell is known."""
+        vector) and not in ``exclude`` (own-frame cells); explore when no such cell is known."""
         for _ in range(max_steps):
             if not self.budget_ok():
                 return False
             v = self.view()
             self.note_seen(v)
             mem = self.mem
-            cells = [(y, x) for y, x in zip(*np.nonzero(mem.known)) if pred(mem.matter[y, x])]
+            cells = [(y, x) for y, x in zip(*np.nonzero(mem.known)) if pred(mem.matter[y, x])
+                     and (int(y), int(x)) not in exclude]
             if mem.front() in cells:
                 return True
             goals = mem.facing_goals(cells)
@@ -579,26 +583,60 @@ class ObsExperimenter:
             return True
         return False
 
-    def try_heat(self, k) -> bool:
-        if not self.approach(lambda m: m[k] > 0):
-            return False
+    def heat_watch(self, m0, start, proto, species, heat_max=None) -> bool:
+        """APPLY_HEAT on the front cell until its matter differs from m0 (claim), its heat stops rising, or
+        heat_max actions."""
         v0 = self.view()
-        m0 = v0.matter[v0.front()].copy()
-        start = self.run.t
         hist = [int(v0.heat[v0.front()])]
-        for i in range(self.heat_max):
+        for i in range(self.heat_max if heat_max is None else int(heat_max)):
             if not self.budget_ok():
                 return False
             self.act(self.ax.HEAT)
             v = self.view()
-            m = v.matter[v.front()]
             hist.append(int(v.heat[v.front()]))
-            if not np.array_equal(m, m0):
-                self.claim(start, "heat", [k], heats=i + 1, front_heat=hist[-1])
+            if not np.array_equal(v.matter[v.front()], m0):
+                self.claim(start, proto, species, heats=i + 1, front_heat=hist[-1])
                 return True
             if len(hist) >= 4 and hist[-1] - hist[-3] < 2:
                 return False                      # the cell's heat stopped rising: give up on this cell
         return False
+
+    def try_heat(self, k) -> bool:
+        if not self.approach(lambda m: m[k] > 0):
+            return False
+        v0 = self.view()
+        return self.heat_watch(v0.matter[v0.front()].copy(), self.run.t, "heat", [k])
+
+    def try_heatcells(self, k, i) -> bool:
+        """Heat the next remembered cell holding k that this body has not heated yet (position-dependent laws)."""
+        if not self.approach(lambda m: m[k] > 0, exclude=self.heated):
+            return False
+        self.heated.add(tuple(int(c) for c in self.mem.front()))
+        v0 = self.view()
+        return self.heat_watch(v0.matter[v0.front()].copy(), self.run.t, "heatcells", [k],
+                               heat_max=3 * self.heat_max)
+
+    def try_mixheat(self, k, j) -> bool:
+        """Carry one unit of k to a cell holding j, RELEASE it, then heat that cell (composition x temperature)."""
+        if not self.approach(lambda m: m[k] > 0):
+            return False
+        if self.view().carry[k] == 0:
+            self.act(self.ax.grasp(k))
+            if self.view().carry[k] == 0:
+                return False
+        if not self.approach(lambda m: m[j] > 0 and m[k] == 0):
+            return False
+        v0 = self.view()
+        m0 = v0.matter[v0.front()].copy()
+        start = self.run.t
+        self.act(self.ax.release(k))
+        if not self.view().last_ok:
+            return False
+        m0[k] += 1
+        if not np.array_equal(self.view().matter[self.view().front()], m0):
+            self.claim(start, "mix", [k, j], after_ticks=0)
+            return True
+        return self.heat_watch(m0, start, "mixheat", [k, j])
 
     def try_mix(self, k, j) -> bool:
         if not self.approach(lambda m: m[k] > 0):
@@ -633,11 +671,16 @@ class ObsExperimenter:
     def next_experiment(self):
         order = self.order()
         for proto in self.protocols:
-            if proto == "mix":
+            if proto in ("mix", "mixheat"):
                 for k in order:
                     for j in order:
-                        if j != k and ("mix", k, j) not in self.tried:
-                            return ("mix", k, j)
+                        if j != k and (proto, k, j) not in self.tried:
+                            return (proto, k, j)
+            elif proto == "heatcells":
+                for k in order:
+                    for i in range(self.max_cells):
+                        if (proto, k, i) not in self.tried:
+                            return (proto, k, i)
             else:
                 for k in order:
                     if (proto, k) not in self.tried:
@@ -660,15 +703,12 @@ class ObsExperimenter:
                     break                                   # everything reachable seen and tried
                 continue
             self.tried.add(todo)
-            t0, e0 = self.run.t, int(self.run.s["agent_energy"][self.slot])
-            if todo[0] == "react":
-                ok = self.try_react(todo[1])
-            elif todo[0] == "heat":
-                ok = self.try_heat(todo[1])
-            else:
-                ok = self.try_mix(todo[1], todo[2])
+            t0, e0 = self.run.t, self.view().energy
+            fn = {"react": self.try_react, "heat": self.try_heat, "mix": self.try_mix, "mixheat": self.try_mixheat,
+                  "heatcells": self.try_heatcells}[todo[0]]
+            ok = fn(*todo[1:])
             self.log.append({"experiment": list(todo), "claimed": bool(ok), "ticks": [t0, self.run.t],
-                             "energy": [e0, int(self.run.s["agent_energy"][self.slot])]})
+                             "energy": [e0, self.view().energy]})
         return self.result()
 
     def result(self) -> dict:
