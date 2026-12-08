@@ -1,0 +1,92 @@
+{
+ "impls": [
+  "reference",
+  "fast"
+ ],
+ "variant": "CAM-baseline",
+ "worlds": 32,
+ "actors": 64,
+ "steps": 300,
+ "threads": 8,
+ "torch_threads": 8,
+ "affinity": [
+  32,
+  33,
+  34,
+  35,
+  88,
+  89,
+  90,
+  91
+ ],
+ "allocator": "tcmalloc",
+ "checkpoint_sha256": {
+  "reference": "6ecfbcb9c7fbc485577a85020175c7826d5942d3961491d3d77505a0d68a4f63",
+  "fast": "6ecfbcb9c7fbc485577a85020175c7826d5942d3961491d3d77505a0d68a4f63"
+ },
+ "bit_identical": true,
+ "update_param_sha256": [
+  "6693204711ad723182a569e8671b7cfae755006e952a6f496ab41cd1f5ef78c8",
+  "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+  "04e4ded68f0c458b17bff137a2a2b4fc5e74b24c5c9bffd1096427c09e3eac98",
+  "cf292fa766c57bfdd5823585820ad2b918fd8196c9e7f4862a85fbfc81b86921",
+  "0fcc97f33293b683942a4122d175f847920c93664edf6323e86a152d2689bfd5",
+  "391ae8b1b8a77073d404434312a5d7634659f9c9dbcccd8fc71e174a8958aac3",
+  "34a673b102a98e629d941bc436b3ca04dde4bcb4fbb497de52100f57ccc3304b",
+  "437ab71d9b984f4819411d5c55a7acb03697953d702d93b650972fe1f0eb00f6"
+ ],
+ "mismatch": [
+  3.841705620288849e-08,
+  3.958120942115784e-08,
+  5.145557224750519e-08,
+  5.471520125865936e-08,
+  0.08035603165626526,
+  0.10833290219306946,
+  0.08536311239004135,
+  0.07481825351715088
+ ],
+ "process_cpu_s": 2004.45495,
+ "process_peak_rss_bytes": 5316116480,
+ "per_impl": {
+  "reference": {
+   "seconds": {
+    "act": 23.491,
+    "env": 3.171,
+    "observe": 1.995,
+    "update": 105.172
+   },
+   "wall_s": 133.82973751425743,
+   "transitions": 18577,
+   "transitions_per_s": 138.8107033985695,
+   "updates": 8,
+   "steady": {
+    "updates": 7,
+    "transitions": 15770,
+    "wall_s": 111.75768676772714,
+    "transitions_per_s": 141.10886200405847,
+    "update_s_per_update": 12.734213578913893
+   }
+  },
+  "fast": {
+   "seconds": {
+    "act": 22.101,
+    "env": 2.624,
+    "observe": 1.888,
+    "update": 94.987
+   },
+   "wall_s": 121.59863015636802,
+   "transitions": 18577,
+   "transitions_per_s": 152.77310259261287,
+   "updates": 8,
+   "steady": {
+    "updates": 7,
+    "transitions": 15770,
+    "wall_s": 101.45720782503486,
+    "transitions_per_s": 155.43498917490126,
+    "update_s_per_update": 11.471882742430482
+   },
+   "speedup_total": 1.100585897572703,
+   "speedup_steady": 1.1015253540236953
+  }
+ }
+}

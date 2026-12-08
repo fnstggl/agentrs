@@ -359,6 +359,13 @@ This held for the old code, the new code and the new code with tcmalloc. The sha
 * **What limits it.** CAM's own update is the remaining limit: about 1.17 GFLOP per learned transition (2 epochs of
   recurrent replay through a 2-layer transformer over about 110 tokens), at about 190 GFLOP/s on 4 cores.
 
+### 9.1a Exact fast path (WS-PERF, c6/cam-3)
+
+`CamAdapter(..., impl="fast")`, the default since c6/cam-3, is bit-identical to the code path above (kept as
+`impl="reference"`): exact hash-table gradient accumulation and attention in-projection backward
+(`learners/cam/fastpath.py`) and act-time state sharing. About 1.13x end to end at 64 actors on Family A; equivalence
+evidence, profile, CPU scaling and sizing in `docs/CAM_PERF.md`.
+
 ### 9.2 Resources
 
 | quantity | value |

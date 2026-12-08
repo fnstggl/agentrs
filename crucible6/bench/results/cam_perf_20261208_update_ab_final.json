@@ -1,0 +1,138 @@
+{
+ "impls": [
+  "reference",
+  "fast"
+ ],
+ "snap": "/workspace/crucible6-runs/perf/snap_64a.msgpack",
+ "snap_sha256": "7c45b4c37797a6b6dc1ebdb227372f618197778b7f53fc993feba97685804025",
+ "threads": 8,
+ "torch_threads_override": 0,
+ "torch_threads": 8,
+ "affinity": [
+  32,
+  33,
+  34,
+  35,
+  88,
+  89,
+  90,
+  91
+ ],
+ "flops": "calibrated",
+ "allocator": "tcmalloc",
+ "runs": {
+  "reference": [
+   {
+    "wall_s": 14.420359380543232,
+    "cpu_s": 113.243834,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 13.171668615192175,
+    "cpu_s": 104.82829800000002,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 13.168392229825258,
+    "cpu_s": 104.38621,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 12.855571068823338,
+    "cpu_s": 102.28768499999995,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 13.167585011571646,
+    "cpu_s": 104.81762799999998,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   }
+  ],
+  "fast": [
+   {
+    "wall_s": 11.667344436049461,
+    "cpu_s": 92.83087199999999,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 11.777148649096489,
+    "cpu_s": 93.67688199999998,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 11.562485471367836,
+    "cpu_s": 91.961325,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 11.305174253880978,
+    "cpu_s": 89.93263900000004,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   },
+   {
+    "wall_s": 11.457396231591702,
+    "cpu_s": 91.07747499999999,
+    "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+    "adam_sha256": "c59d273a9aa2f5e125d9de9b60bd2122595dd89637825e78cf491aee05f28fc7",
+    "checkpoint_sha256": "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87",
+    "mismatch": 3.958120942115784e-08,
+    "kl": 0.0142668794142108,
+    "gradient_updates": 4
+   }
+  ]
+ },
+ "median_wall_s": {
+  "reference": 13.168392229825258,
+  "fast": 11.562485471367836
+ },
+ "peak_rss_bytes": 5796466688,
+ "identical_across_impls_and_repeats": true,
+ "checkpoint_sha256": [
+  "4b3d93cdcb18ede74677d70536df0f2d4fd642fb031374e02b6413b045bfbf87"
+ ]
+}
