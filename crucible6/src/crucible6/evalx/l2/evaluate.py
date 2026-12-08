@@ -66,11 +66,15 @@ def evaluate_P(cfg, params_list, states_list, aliases, predictors: dict, select_
     return {"summary": S.summarise(light, lls), "records": records, "timing": timing}
 
 
-def evaluate_I(cfg, params_list, states_list, actors: dict, T: int, targets=None) -> dict:
+def evaluate_I(cfg, params_list, states_list, actors: dict, T: int, targets=None, gated=None) -> dict:
+    """``gated``: None = G from gen.l2.gated_reactions per world (an L2 family); () for a family without the L2
+    variant (G empty); or a list per world."""
     out = {}
     for name, make in actors.items():
-        per = [IN.episode(cfg, p, s0, make(wi), T, targets) for wi, (p, s0) in enumerate(zip(params_list,
-                                                                                               states_list))]
+        per = []
+        for wi, (p, s0) in enumerate(zip(params_list, states_list)):
+            g = None if gated is None else (gated[wi] if gated and isinstance(gated[0], (list, tuple)) else gated)
+            per.append(IN.episode(cfg, p, s0, make(wi), T, targets, gated=g))
         out[name] = IN.summarise(per)
         out[name]["per_world_I"] = [float(np.mean(a["I"][a["alive0"] > 0])) if (a["alive0"] > 0).any() else None
                                     for a in per]

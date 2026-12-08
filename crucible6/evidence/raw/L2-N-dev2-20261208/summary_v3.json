@@ -1,0 +1,755 @@
+{
+ "note": "DEVELOPMENT DATA ONLY (WS-N L2 evaluator, D6-74 follow-up); placeholders are labelled",
+ "A_dev_eval": {
+  "primary": {
+   "name": "P_primary",
+   "definition": "mean log-likelihood (log max(q, ll_floor)) of the realised bins over the registered entries (cell x channel, at the query's h) of the discriminating queries of the primary query set where at least one identifiability alternative's realised bin differs from the true program's (D6-74 ruling 4); pooled over entries, per world for the statistics",
+   "sources": [
+    "lab"
+   ],
+   "n_entries": 3166,
+   "n_queries": 1670,
+   "n_worlds": 8,
+   "predictors": {
+    "uniform": {
+     "P_primary": -1.3862943611198908,
+     "world_mean": -1.3862943611198904
+    },
+    "persistence": {
+     "P_primary": -0.6934333889267422,
+     "world_mean": -0.7453530856298071
+    },
+    "marginal": {
+     "P_primary": -0.7135300128245342,
+     "world_mean": -0.7269374873588651
+    },
+    "marginal_conditional": {
+     "P_primary": -0.5881194996227505,
+     "world_mean": -0.6382304300995076
+    },
+    "knn": {
+     "P_primary": -1.0372702210295475,
+     "world_mean": -1.115304392860834
+    },
+    "learner_untrained_s0": {
+     "P_primary": -1.3863230226900876,
+     "world_mean": -1.3863109015045603
+    },
+    "learner_untrained_s1": {
+     "P_primary": -1.3862965853571148,
+     "world_mean": -1.3862841925181095
+    },
+    "learner_untrained_s2": {
+     "P_primary": -1.386287991919263,
+     "world_mean": -1.386272260777098
+    }
+   }
+  },
+  "counts": {
+   "all": {
+    "n": 3584,
+    "discriminating": 1670,
+    "discriminating_entries": 3166
+   },
+   "kind=near_gate": {
+    "n": 2048,
+    "discriminating": 1438,
+    "discriminating_entries": 2740
+   },
+   "kind=random": {
+    "n": 1536,
+    "discriminating": 232,
+    "discriminating_entries": 426
+   },
+   "lab/near_gate": {
+    "n": 2048,
+    "discriminating": 1438,
+    "discriminating_entries": 2740
+   },
+   "lab/random": {
+    "n": 512,
+    "discriminating": 232,
+    "discriminating_entries": 426
+   },
+   "random/near_gate": {
+    "n": 0,
+    "discriminating": 0,
+    "discriminating_entries": 0
+   },
+   "random/random": {
+    "n": 1024,
+    "discriminating": 0,
+    "discriminating_entries": 0
+   },
+   "h=1": {
+    "n": 672,
+    "discriminating": 270,
+    "discriminating_entries": 505
+   },
+   "h=2": {
+    "n": 1120,
+    "discriminating": 523,
+    "discriminating_entries": 971
+   },
+   "h=4": {
+    "n": 1792,
+    "discriminating": 877,
+    "discriminating_entries": 1690
+   }
+  },
+  "reported": {
+   "uniform": {
+    "all": {
+     "P_entries": -1.3862943611198908,
+     "P_discriminating": -1.3862943611198906,
+     "P_unfiltered": -1.3862943611198906
+    },
+    "lab/near_gate": {
+     "P_entries": -1.3862943611198906,
+     "P_discriminating": -1.3862943611198906,
+     "P_unfiltered": -1.3862943611198906
+    },
+    "lab/random": {
+     "P_entries": -1.3862943611198906,
+     "P_discriminating": -1.3862943611198904,
+     "P_unfiltered": -1.3862943611198906
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -1.3862943611198906
+    }
+   },
+   "persistence": {
+    "all": {
+     "P_entries": -0.6934333889267422,
+     "P_discriminating": -0.18962982528710814,
+     "P_unfiltered": -0.17728767435808926
+    },
+    "lab/near_gate": {
+     "P_entries": -0.7692679259595899,
+     "P_discriminating": -0.20977886069440174,
+     "P_unfiltered": -0.22898034808346118
+    },
+    "lab/random": {
+     "P_entries": -0.20567134322251096,
+     "P_discriminating": -0.0647405454781077,
+     "P_unfiltered": -0.06556053728098024
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -0.1297658954459
+    }
+   },
+   "marginal": {
+    "all": {
+     "P_entries": -0.7135300128245342,
+     "P_discriminating": -0.5646713870183264,
+     "P_unfiltered": -0.6337382463074961
+    },
+    "lab/near_gate": {
+     "P_entries": -0.7500119235661413,
+     "P_discriminating": -0.5962559839182484,
+     "P_unfiltered": -0.6333486950599898
+    },
+    "lab/random": {
+     "P_entries": -0.478881103359737,
+     "P_discriminating": -0.3689013424403615,
+     "P_unfiltered": -0.4585677130813976
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -0.7221026154155576
+    }
+   },
+   "marginal_conditional": {
+    "all": {
+     "P_entries": -0.5881194996227505,
+     "P_discriminating": -0.16120155568362396,
+     "P_unfiltered": -0.14545198934770956
+    },
+    "lab/near_gate": {
+     "P_entries": -0.653374673740079,
+     "P_discriminating": -0.1802722501677346,
+     "P_unfiltered": -0.1885851349153781
+    },
+    "lab/random": {
+     "P_entries": -0.1684031214972099,
+     "P_discriminating": -0.042996130389869276,
+     "P_unfiltered": -0.03585076178716142
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -0.1139863119926466
+    }
+   },
+   "knn": {
+    "all": {
+     "P_entries": -1.0372702210295475,
+     "P_discriminating": -0.5028071990411134,
+     "P_unfiltered": -0.5510374535390695
+    },
+    "lab/near_gate": {
+     "P_entries": -1.126306644087907,
+     "P_discriminating": -0.5336740162671731,
+     "P_unfiltered": -0.5471931866731093
+    },
+    "lab/random": {
+     "P_entries": -0.4645946361001912,
+     "P_discriminating": -0.31148615088993215,
+     "P_unfiltered": -0.41099704038148505
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -0.6287461938497821
+    }
+   },
+   "learner_untrained_s0": {
+    "all": {
+     "P_entries": -1.3863230226900876,
+     "P_discriminating": -1.3862871993909152,
+     "P_unfiltered": -1.3862842427175959
+    },
+    "lab/near_gate": {
+     "P_entries": -1.386322163205543,
+     "P_discriminating": -1.3862895341936177,
+     "P_unfiltered": -1.3862819613795494
+    },
+    "lab/random": {
+     "P_entries": -1.3863285508301157,
+     "P_discriminating": -1.3862727276396811,
+     "P_unfiltered": -1.3862743793987322
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -1.3862937370531208
+    }
+   },
+   "learner_untrained_s1": {
+    "all": {
+     "P_entries": -1.3862965853571148,
+     "P_discriminating": -1.3862797655451244,
+     "P_unfiltered": -1.3862813111812682
+    },
+    "lab/near_gate": {
+     "P_entries": -1.3862948980477476,
+     "P_discriminating": -1.3862804432603995,
+     "P_unfiltered": -1.3862769792145238
+    },
+    "lab/random": {
+     "P_entries": -1.3863074380042173,
+     "P_discriminating": -1.3862755648788958,
+     "P_unfiltered": -1.3862846525260633
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -1.3862883044423602
+    }
+   },
+   "learner_untrained_s2": {
+    "all": {
+     "P_entries": -1.386287991919263,
+     "P_discriminating": -1.3862801084582226,
+     "P_unfiltered": -1.3862899032202851
+    },
+    "lab/near_gate": {
+     "P_entries": -1.3862897621286272,
+     "P_discriminating": -1.3862814605292229,
+     "P_unfiltered": -1.3862847674744967
+    },
+    "lab/random": {
+     "P_entries": -1.3862766060656053,
+     "P_discriminating": -1.3862717279491765,
+     "P_unfiltered": -1.3862749047794023
+    },
+    "random/random": {
+     "P_entries": null,
+     "P_discriminating": null,
+     "P_unfiltered": -1.3863076739323033
+    }
+   }
+  },
+  "timing": {
+   "query_generation_s": 100.33393264189363,
+   "n_queries": 3584,
+   "predictors": {
+    "uniform": {
+     "seconds": 1.4785213731229305,
+     "queries": 3584,
+     "queries_per_s": 2424.043416044694
+    },
+    "persistence": {
+     "seconds": 1.631571102887392,
+     "queries": 3584,
+     "queries_per_s": 2196.655722608346
+    },
+    "marginal": {
+     "seconds": 0.9985065944492817,
+     "queries": 3584,
+     "queries_per_s": 3589.3603707011334
+    },
+    "marginal_conditional": {
+     "seconds": 1.0629926100373268,
+     "queries": 3584,
+     "queries_per_s": 3371.613279488508
+    },
+    "knn": {
+     "seconds": 8.851213295012712,
+     "queries": 3584,
+     "queries_per_s": 404.91623922557983
+    },
+    "learner_untrained_s0": {
+     "seconds": 122.88669626787305,
+     "queries": 3584,
+     "queries_per_s": 29.16507733422552
+    },
+    "learner_untrained_s1": {
+     "seconds": 114.95240257307887,
+     "queries": 3584,
+     "queries_per_s": 31.178121724959492
+    },
+    "learner_untrained_s2": {
+     "seconds": 113.67915284261107,
+     "queries": 3584,
+     "queries_per_s": 31.527328541602103
+    }
+   },
+   "generation_queries_per_s": 35.72071686646447
+  }
+ },
+ "B_sealed_pipeline": {
+  "mint_s": 77.71997427940369,
+  "verify_s": 58.751636028289795,
+  "n_worlds": {
+   "SAME": 4,
+   "NOVEL-PARAM": 4
+  },
+  "n_seed_walks": {
+   "SAME": 3,
+   "NOVEL-PARAM": 3
+  },
+  "disjoint_from": {
+   "dev_pools": 0,
+   "dev_train": 0
+  },
+  "spot_checked": {
+   "SAME": 2,
+   "NOVEL-PARAM": 2
+  },
+  "SAME": {
+   "primary": {
+    "name": "P_primary",
+    "definition": "mean log-likelihood (log max(q, ll_floor)) of the realised bins over the registered entries (cell x channel, at the query's h) of the discriminating queries of the primary query set where at least one identifiability alternative's realised bin differs from the true program's (D6-74 ruling 4); pooled over entries, per world for the statistics",
+    "sources": [
+     "lab"
+    ],
+    "n_entries": 918,
+    "n_queries": 487,
+    "n_worlds": 4,
+    "predictors": {
+     "uniform": {
+      "P_primary": -1.3862943611198906,
+      "world_mean": -1.3862943611198906
+     },
+     "persistence": {
+      "P_primary": -0.5426582080150608,
+      "world_mean": -1.447492975836508
+     },
+     "marginal": {
+      "P_primary": -1.2374690687422876,
+      "world_mean": -1.4122593920479696
+     },
+     "marginal_conditional": {
+      "P_primary": -0.510689667514693,
+      "world_mean": -1.3922208235316396
+     },
+     "knn": {
+      "P_primary": -2.0658392470064575,
+      "world_mean": -2.3609071411360674
+     },
+     "learner_untrained_s0": {
+      "P_primary": -1.3863021012680965,
+      "world_mean": -1.3863186441455368
+     },
+     "learner_untrained_s1": {
+      "P_primary": -1.3862252848616248,
+      "world_mean": -1.3862093167362424
+     },
+     "learner_untrained_s2": {
+      "P_primary": -1.3863613582466676,
+      "world_mean": -1.386347745160526
+     }
+    }
+   },
+   "counts": {
+    "all": {
+     "n": 1680,
+     "discriminating": 487,
+     "discriminating_entries": 918
+    },
+    "lab/near_gate": {
+     "n": 912,
+     "discriminating": 415,
+     "discriminating_entries": 774
+    },
+    "lab/random": {
+     "n": 256,
+     "discriminating": 72,
+     "discriminating_entries": 144
+    }
+   }
+  },
+  "NOVEL-PARAM": {
+   "primary": {
+    "name": "P_primary",
+    "definition": "mean log-likelihood (log max(q, ll_floor)) of the realised bins over the registered entries (cell x channel, at the query's h) of the discriminating queries of the primary query set where at least one identifiability alternative's realised bin differs from the true program's (D6-74 ruling 4); pooled over entries, per world for the statistics",
+    "sources": [
+     "lab"
+    ],
+    "n_entries": 200,
+    "n_queries": 170,
+    "n_worlds": 4,
+    "predictors": {
+     "uniform": {
+      "P_primary": -1.3862943611198906,
+      "world_mean": -1.3862943611198906
+     },
+     "persistence": {
+      "P_primary": -0.022756965171033726,
+      "world_mean": -0.022756965171033722
+     },
+     "marginal": {
+      "P_primary": -0.4840722290563592,
+      "world_mean": -0.7026358860220449
+     },
+     "marginal_conditional": {
+      "P_primary": -0.02817655464618797,
+      "world_mean": -0.039779321543173464
+     },
+     "knn": {
+      "P_primary": -0.5756541211131149,
+      "world_mean": -0.7623481788286584
+     },
+     "learner_untrained_s0": {
+      "P_primary": -1.3864526100703867,
+      "world_mean": -1.3863567900295752
+     },
+     "learner_untrained_s1": {
+      "P_primary": -1.3863478959366102,
+      "world_mean": -1.3863060988307427
+     },
+     "learner_untrained_s2": {
+      "P_primary": -1.3862429293186416,
+      "world_mean": -1.386212739558727
+     }
+    }
+   },
+   "counts": {
+    "all": {
+     "n": 1280,
+     "discriminating": 170,
+     "discriminating_entries": 200
+    },
+    "lab/near_gate": {
+     "n": 512,
+     "discriminating": 138,
+     "discriminating_entries": 152
+    },
+    "lab/random": {
+     "n": 256,
+     "discriminating": 32,
+     "discriminating_entries": 48
+    }
+   }
+  }
+ },
+ "C_stats_pipeline_check": {
+  "placeholder_margins": {
+   "P": 0.05,
+   "I": 1.0
+  },
+  "candidate": "UNTRAINED learner seeds 0-2 (pipeline check, not a result)",
+  "decision": {
+   "verdict": "NOT_PASSED",
+   "halves": {
+    "P": "FAIL",
+    "I": "FAIL"
+   },
+   "P": {
+    "metric": "P",
+    "margin": 0.05,
+    "missing_arms": [
+     "model_free_probe",
+     "shuffled_mechanism"
+    ],
+    "tests": {
+     "P:trained_vs_frozen": {
+      "candidate": "trained",
+      "control": "frozen",
+      "candidate_mean": -1.386289118266589,
+      "control_mean": -1.386289118266589,
+      "delta": 0.0,
+      "ci95": [
+       -3.964259063440889e-05,
+       3.905363464449807e-05
+      ],
+      "ci95_lo_minus_margin": -0.05003964259063441,
+      "p_one_sided": 1.0,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 3
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "paired_by_seed": true,
+       "positive_seeds": 0,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     },
+     "P:trained_vs_persistence": {
+      "candidate": "trained",
+      "control": "persistence",
+      "candidate_mean": -1.386289118266589,
+      "control_mean": -0.7453530856298071,
+      "delta": -0.640936032636782,
+      "ci95": [
+       -1.061082558419201,
+       -0.11693280165873395
+      ],
+      "ci95_lo_minus_margin": -1.111082558419201,
+      "p_one_sided": 0.9939006099390061,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 1
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        -0.6409578158747534,
+        -0.6409311068883025,
+        -0.640919175147291
+       ],
+       "paired_by_seed": false,
+       "positive_seeds": 0,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     },
+     "P:trained_vs_marginal": {
+      "candidate": "trained",
+      "control": "marginal",
+      "candidate_mean": -1.386289118266589,
+      "control_mean": -0.7269374873588651,
+      "delta": -0.659351630907724,
+      "ci95": [
+       -0.9001060068056645,
+       -0.42141566046013734
+      ],
+      "ci95_lo_minus_margin": -0.9501060068056646,
+      "p_one_sided": 1.0,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 1
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        -0.6593734141456954,
+        -0.6593467051592444,
+        -0.659334773418233
+       ],
+       "paired_by_seed": false,
+       "positive_seeds": 0,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     },
+     "P:trained_vs_marginal_conditional": {
+      "candidate": "trained",
+      "control": "marginal_conditional",
+      "candidate_mean": -1.386289118266589,
+      "control_mean": -0.6382304300995076,
+      "delta": -0.7480586881670814,
+      "ci95": [
+       -1.1093718888031516,
+       -0.293174345782494
+      ],
+      "ci95_lo_minus_margin": -1.1593718888031517,
+      "p_one_sided": 0.9998000199980002,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 1
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        -0.7480804714050528,
+        -0.7480537624186019,
+        -0.7480418306775904
+       ],
+       "paired_by_seed": false,
+       "positive_seeds": 0,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     }
+    },
+    "dropped_worlds": 0,
+    "n_worlds": 8,
+    "verdict": "FAIL"
+   },
+   "I": {
+    "metric": "I",
+    "margin": 1.0,
+    "missing_arms": [
+     "shuffled_mechanism"
+    ],
+    "tests": {
+     "I:trained_vs_random": {
+      "candidate": "trained",
+      "control": "random",
+      "candidate_mean": 0.0,
+      "control_mean": -1.0416666666666667,
+      "delta": 1.0416666666666667,
+      "ci95": [
+       0.0,
+       6.25
+      ],
+      "ci95_lo_minus_margin": -1.0,
+      "p_one_sided": 0.5355464453554645,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 3
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        1.0416666666666667,
+        1.0416666666666667,
+        1.0416666666666667
+       ],
+       "paired_by_seed": false,
+       "positive_seeds": 3,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     },
+     "I:trained_vs_frozen": {
+      "candidate": "trained",
+      "control": "frozen",
+      "candidate_mean": 0.0,
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "ci95_lo_minus_margin": -1.0,
+      "p_one_sided": 1.0,
+      "n_seeds": {
+       "candidate": 3,
+       "control": 3
+      },
+      "per_seed_rule": {
+       "per_seed_delta": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "paired_by_seed": true,
+       "positive_seeds": 0,
+       "required": 4,
+       "pass": false
+      },
+      "p_holm": 1.0,
+      "pass": false
+     }
+    },
+    "dropped_worlds": 0,
+    "n_worlds": 8,
+    "verdict": "FAIL"
+   },
+   "alpha": 0.05,
+   "bootstrap_resamples": 10000
+  },
+  "I_random": {
+   "r0": {
+    "n_agent_episodes": 16,
+    "I": 0.0,
+    "I_gross": 0.0,
+    "intake_all": 0.0,
+    "react_target": 0.0,
+    "react_ok": 0.0,
+    "react_tried": 2.4375,
+    "heat_moved": 14.375,
+    "ambiguous": 0.0,
+    "ticks_alive": 143.0
+   },
+   "r1": {
+    "n_agent_episodes": 16,
+    "I": 0.0,
+    "I_gross": 0.0,
+    "intake_all": 0.0,
+    "react_target": 0.0,
+    "react_ok": 0.0,
+    "react_tried": 2.0,
+    "heat_moved": 17.25,
+    "ambiguous": 0.0,
+    "ticks_alive": 141.75
+   },
+   "r2": {
+    "n_agent_episodes": 16,
+    "I": -3.125,
+    "I_gross": -3.125,
+    "intake_all": -3.125,
+    "react_target": 0.0625,
+    "react_ok": 0.0625,
+    "react_tried": 2.5625,
+    "heat_moved": 10.0,
+    "ambiguous": 0.0,
+    "ticks_alive": 143.75
+   }
+  }
+ },
+ "D_jailed": {
+  "start_s": 12.455236911773682,
+  "info": {
+   "ok": true,
+   "uid": 1577115497,
+   "n_bins": 4,
+   "reachable": {
+    "/root/.crucible6_sealed": false,
+    "/workspace/crucible6-runs/l2-n-dev/out-v3": false
+   }
+  },
+  "queries": 448,
+  "seconds": {
+   "jailed": 25.580514255911112,
+   "in_process": 14.501123420894146
+  },
+  "queries_per_s": {
+   "jailed": 17.5133304795261,
+   "in_process": 30.894158128086335
+  },
+  "max_abs_ll_diff": 0.0,
+  "served": 5
+ },
+ "wall_s": 1132.323443889618
+}
