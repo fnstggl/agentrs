@@ -167,34 +167,75 @@ def test_a_training_store_serves_both_test_splits_of_its_family():
     assert ST.cfg_sha256(family_config("M4-regulatory")) != ST.cfg_sha256(cfg)
 
 
-def fast_generator(cfg, seed):
+SPLITS_SEEN: list = []
+
+
+def fast_generator(cfg, seed, split=None):
     """TEST ONLY 'admitted-world generator' (module:function form): the split-respecting seed walk, no admission."""
+    SPLITS_SEEN.append(split)
     p, s0, rep = SE._build_one((cfg.to_json(), seed, False, None))
     return p, s0, {"tries": rep["tries"]}, rep["seed_used"]
 
 
-def test_a_named_world_generator_is_used_recorded_and_reverified(tmp_path):
+def splitless_generator(cfg, seed):
+    """TEST ONLY: a generator that does not accept split= (refused for split configurations)."""
+    return fast_generator(cfg, seed)
+
+
+def test_a_named_world_generator_gets_the_split_and_is_recorded_and_reverified(tmp_path):
     cfg = family_config("M4-thermal")
     SE.init_splits("g1", tmp_path)
     gen_name = f"{__name__}:fast_generator"
+    SPLITS_SEEN.clear()
     rec = SE.mint("g1", cfg, {"SAME": 1, "NOVEL-PARAM": 1}, root=tmp_path, workers=1, admit=True,
                   allow_concurrent_training=True, generator=gen_name)
+    assert SPLITS_SEEN == ["SAME", "NOVEL-PARAM"]                      # split= per sealed split (D6-80)
     assert rec["generator"] == gen_name and rec["generator_package_hash"] == SE.generator_hash(gen_name)
+    d = SE.experiment_dir("g1", tmp_path)
+    man = json.loads((d / "pool.json").read_bytes())
+    assert man["generator_split"] == {"SAME": "SAME", "NOVEL-PARAM": "NOVEL-PARAM"}
+    for sp in ("SAME", "NOVEL-PARAM"):
+        r = json.loads((d / "candidates" / sp / "000000.json").read_bytes())
+        assert r["split"] == sp and r["summary"]["split"] == sp
+    SPLITS_SEEN.clear()
     pools, rep = SE.load_verified("g1", cfg, tmp_path, spot_check=-1)
     assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 1, "NOVEL-PARAM": 1}
+    assert SPLITS_SEEN == ["SAME", "NOVEL-PARAM"]                      # regenerated with the same split
     with pytest.raises(SE.SealError):
         SE._generator("no_colon")
+
+
+def test_a_generator_without_split_is_refused_for_split_configurations(tmp_path):
+    cfg = family_config("M4-thermal")
+    SE.init_splits("g2", tmp_path)
+    with pytest.raises(SE.SealError, match="split="):
+        SE.mint("g2", cfg, {"SAME": 1}, root=tmp_path, workers=1, admit=True, allow_concurrent_training=True,
+                generator=f"{__name__}:splitless_generator")
+    d = SE.experiment_dir("g2", tmp_path)
+    assert sorted(f.name for f in d.iterdir()) == ["split_salts.json", "splits.json"]        # nothing written
+    with pytest.raises(SE.SealError, match="passed by the mint"):
+        SE.split_kwargs(SE.split_configs(cfg, "g2")["SAME"], "SAME", f"{__name__}:fast_generator", {"split": "x"})
+    unsplit = family_config("M4-thermal")                                # an unsplit configuration: allowed
+    assert SE.split_kwargs(unsplit, "SAME", f"{__name__}:splitless_generator") == {}
+
+
+def test_the_L2_generator_takes_the_split():
+    l2 = pytest.importorskip("crucible6.gen.l2")
+    import inspect
+    if "split" not in inspect.signature(l2.generate_admitted_l2).parameters:
+        pytest.skip("gen.l2 without split= (D6-80 not merged yet)")
+    assert SE.accepts_split(SE.L2_GENERATOR)
 
 
 EXHAUST: set = set()
 FIXED_SALT = "ab" * 32                       # TEST ONLY throwaway salt (temporary directories)
 
 
-def exhausting_generator(cfg, seed):
+def exhausting_generator(cfg, seed, split=None):
     """TEST ONLY: an exhausted walk (RuntimeError) for the seeds in EXHAUST, else fast_generator."""
     if int(seed) in EXHAUST:
         raise RuntimeError("no admitted world within max_tries (test)")
-    return fast_generator(cfg, seed)
+    return fast_generator(cfg, seed, split)
 
 
 def _fixed_salt(monkeypatch):
@@ -248,13 +289,3 @@ def test_exhausted_walks_are_recorded_and_skipped(tmp_path, monkeypatch):
         assert [int(x) for x in pools["SAME"].seeds] == [cands[1], cands[3]]
     finally:
         EXHAUST.clear()
-
-
-def test_the_L2_generator_policy_per_split():
-    cfg = family_config("M4-thermal")
-    pol = SE.l2_split_policy(cfg, "p1")
-    assert pol["NOVEL-PARAM"] == {"held_out": None, "require_shuffle": False}
-    held = pol["SAME"]["held_out"]
-    assert pol["SAME"]["require_shuffle"] and {(h["salt_id"], h["part"], h["level"]) for h in held} == \
-        {(m.salt_id, m.part, m.level) for m in SE.split_configs(cfg, "p1")["NOVEL-PARAM"].m4.mech_split}
-    json.dumps(pol)                                                   # JSON (recorded in the request and manifest)

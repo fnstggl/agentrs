@@ -26,8 +26,11 @@ other sealed set under the same root) or the other split; a candidate whose walk
 earlier sealed world is skipped and counted; every sealed world is checked against its split's constraints
 (gen.mechsplit.violations). Worlds are admitted with gen.generate_admitted (identifiability gate of the family on);
 ``generator`` names the admitted-world generator as "module:function" returning (params, state0, report, seed_used)
-(default gen.generate_admitted; the L2 variant: L2_GENERATOR with `l2_split_policy` as per-split keyword arguments);
-it, its kwargs and a hash of its package's sources are recorded and used again by `load_verified`. ``admit=False``
+(default gen.generate_admitted; the L2 variant: L2_GENERATOR = gen.l2.generate_admitted_l2). A named generator is
+called with ``split="SAME"`` / ``split="NOVEL-PARAM"`` (the sealed split it builds for; gen.l2 applies D6-78's
+shuffle-readiness rule per split) and is refused if it does not accept ``split`` while the configuration is split; the
+split is recorded in every world's admission record and in the manifest. The generator, its extra kwargs and a hash
+of its package's sources are recorded and used again by `load_verified`. ``admit=False``
 (tests only) uses gen.generate + gen.initial_state with the same seed walk on split violations only, and is
 recorded. `load_verified` re-checks
 permissions, salt -> seeds -> commitments (and registered commitments), content hashes, generator source, configs,
@@ -179,7 +182,7 @@ def _build_one(args):
         params, state0, rep, used = _generator(generator)(_cfg_from_json(cfg_json), int(seed), **gkw)
         return params, state0, {"seed_requested": int(seed), "seed_used": int(used),
                                 "tries": int(rep.get("tries", 1)) if isinstance(rep, dict) else 1,
-                                "n_reactions": int(params["rx_reactants"].shape[0])}
+                                "n_reactions": int(params["rx_reactants"].shape[0]), "split": gkw.get("split")}
     if admit:
         from ...env.pool import _build_one as b
         return b((cfg_json, seed))
@@ -225,14 +228,27 @@ def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True
     return WorldPool(cfg, seeds, [o[0] for o in out], [o[1] for o in out], [o[2] for o in out])
 
 
-def l2_split_policy(family_cfg, experiment: str) -> dict:
-    """D6-78's per-split admission policy for the L2 variant's generator (gen.l2.generate_admitted_l2 keyword
-    arguments, JSON): SAME (the training configuration) requires shuffle readiness with candidates checked only
-    against the held-out NOVEL-PARAM region; NOVEL-PARAM does not require it (never served shuffled)."""
-    import dataclasses as _dc
-    held = [_dc.asdict(m) for m in split_configs(family_cfg, experiment)["NOVEL-PARAM"].m4.mech_split]
-    return {"SAME": {"held_out": held, "require_shuffle": True},
-            "NOVEL-PARAM": {"held_out": None, "require_shuffle": False}}
+def accepts_split(spec: str) -> bool:
+    """Whether the named generator accepts a ``split`` keyword argument."""
+    import inspect
+    sig = inspect.signature(_generator(spec))
+    return "split" in sig.parameters or any(p.kind == p.VAR_KEYWORD for p in sig.parameters.values())
+
+
+def split_kwargs(cfg, sp: str, generator: str | None, extra: dict | None = None) -> dict:
+    """The keyword arguments a named generator receives for sealed split `sp`: ``extra`` plus ``split=sp``. Refuses a
+    generator without ``split`` for a split configuration (D6-80: gen.l2 needs the split for D6-78's rule) and a
+    caller-supplied ``split``."""
+    kw = dict(extra or {})
+    if generator is None:
+        return kw
+    if "split" in kw:
+        raise SealError("the split is passed by the mint itself; do not supply it in generator_kwargs")
+    if accepts_split(generator):
+        kw["split"] = sp
+    elif getattr(getattr(cfg, "m4", None), "mech_split", ()):
+        raise SealError(f"generator {generator} does not accept split= but the {sp} configuration is split")
+    return kw
 
 
 L2_GENERATOR = "crucible6.gen.l2:generate_admitted_l2"
@@ -352,7 +368,9 @@ def _request(cfgs, splits, n_per_split, admit, generator, generator_kwargs, excl
     from ...env.pool import generator_source_hash
     return {"splits": list(splits), "n_per_split": {sp: int(n_per_split[sp]) for sp in splits},
             "cfg": {sp: json.loads(cfgs[sp].to_json()) for sp in splits}, "admit": bool(admit),
-            "generator": generator, "generator_kwargs": {sp: (generator_kwargs or {}).get(sp) or {} for sp in splits},
+            "generator": generator,
+            "generator_kwargs": {sp: split_kwargs(cfgs[sp], sp, generator, (generator_kwargs or {}).get(sp))
+                                 for sp in splits},
             "generator_package_hash": generator_hash(generator), "generator_source_hash": generator_source_hash(),
             "exclude": _exclude_digest(excl), "max_candidates_factor": int(factor)}
 
@@ -375,9 +393,10 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
       sets under the root and the other split, and only then writes the seed salt and request.json (refusals write
       nothing).
     * Candidates are generated in index order, ``chunk`` at a time (default: workers), with ``generator`` /
-      ``generator_kwargs`` ({split: JSON keyword arguments}, e.g. l2_split_policy for L2_GENERATOR). Each finished
-      candidate is written atomically as candidates/<split>/<index>.npz (an admitted world) and <index>.json (its
-      record, written last: status admitted with the seeds and the npz sha256, or exhausted with the walk's reason).
+      ``generator_kwargs`` ({split: further JSON keyword arguments}; a named generator also gets split=<split>).
+      Each finished candidate is written atomically as candidates/<split>/<index>.npz (an admitted world) and
+      <index>.json (its record with the split, written last: status admitted with the seeds and the npz sha256, or
+      exhausted with the walk's reason).
     * A later call with the SAME request resumes with the same salt and skips every recorded candidate; any changed
       request (splits, n, configurations, admission, generator and its kwargs or package, generator source, the
       exclusion sets, the candidate factor) is refused. A completed mint (receipt.json) is never re-minted.
@@ -452,7 +471,7 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
             _private_dir(cd)
             recs = _records(d, sp)
             sel, idx, n_exh, n_exc = [], 0, 0, 0
-            jobs_kw = (generator_kwargs or {}).get(sp) or {}
+            jobs_kw = req["generator_kwargs"][sp]
             while len(sel) < n:
                 if idx >= N[sp]:
                     raise SealError(f"{sp}: {N[sp]} candidates tried, {len(sel)} of {n} worlds sealed (exhausted "
@@ -468,7 +487,7 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
                     else:
                         res = [_candidate(j) for j in jobs]
                     for i, (status, p_, s_, info) in zip(todo, res):
-                        rec = {"index": int(i), "seed_requested": int(cands[i]), "status": status}
+                        rec = {"index": int(i), "seed_requested": int(cands[i]), "status": status, "split": sp}
                         if status == "admitted":
                             wb = _world_bytes(p_, s_)
                             _atomic_private(cd / f"{i:06d}.npz", wb)
@@ -521,6 +540,7 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
         raise SealError(f"sealed worlds outside their split's parts (counts): {viol}; not completed")
     manifest = {"experiment": experiment, "splits": splits, "admit": bool(admit), "generator": generator,
                 "generator_kwargs": req["generator_kwargs"], "generator_package_hash": req["generator_package_hash"],
+                "generator_split": {sp: req["generator_kwargs"][sp].get("split") for sp in splits},
                 "cfg": req["cfg"], "selected_indices": selected,
                 "seeds_requested": {sp: [int(x) for x in pools[sp].seeds] for sp in splits},
                 "seeds_used": {sp: [int(x) for x in pools[sp].seeds_used] for sp in splits},
