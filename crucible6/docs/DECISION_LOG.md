@@ -1724,3 +1724,147 @@ originals. No code change (the registered trees stay frozen).
 
 Not an outcome: training curves are diagnostics only, and nothing is scored until the sealed mint after phase 2. Next:
 phase 2 (`l4_launch.sh targets`) from the same worktree.
+
+## D6-83 L2 development gate FAILS; c6/el10 merged; no L2 registration on this design (2026-12-08)
+
+**Result (development data only; never evidence for L2).** WS-EL ran all seven development pilots of the L2 proposal
+(docs/status/EL_L2_proposal.md, gate frozen at 75a2e8d47 before any pilot) on M4-thermal-L2. The pilots were scored
+only with crucible6.evalx.l2 at feat 6661ce1a0: 16 development validation worlds and 4,218 mechanism-decided entries
+from the lab source. **Verdict: FAIL.** Neither arm passes either half on either seed:
+
+| arm | run | P_e | best control (persistence) | delta P | worlds positive | I per agent-episode |
+|---|---|---|---|---|---|---|
+| from scratch | A1 | -1.392 | -0.886 | -0.506 | 2 / 16 | 0 |
+| from scratch | A2 | -1.353 | -0.886 | -0.467 | 3 / 16 | 0 |
+| curriculum | A3 | -1.471 | -0.886 | -0.585 | 3 / 16 | 0 |
+| curriculum | A4 | -1.459 | -0.886 | -0.572 | 3 / 16 | 0 |
+
+**What the runs show:**
+* I was exactly 0 in every agent-episode of every learner checkpoint, including model-free A5, shuffled A6, the
+  frozen networks, A1-A4 at u = 400 and the stage-1 ends.
+* Training never produced a positive intake event: mean credited chemistry stayed between -0.02 and -0.04 per
+  agent-episode, and the mean reward was positive in at most 2 of 1,220 updates.
+* Policy entropy stayed near its initial value.
+* Every learner checkpoint, and the untrained network, dies after about 80 ticks per agent-episode; random lasts
+  143 and WAIT-only 300.
+* The prediction heads learned generic dynamics: training loss fell from 1.37 to about 0.06, and query-level
+  log-likelihood was about -0.65 against uniform's -1.386. They do not beat persistence (-0.22). On the
+  mechanism-decided entries they are at or below uniform.
+* The k-NN over A1's store is the best predictor on the primary measure (-0.855).
+* Stride 4 is kept: at u = 400, A1 scores -1.385 and the stride-1 run A7 scores -1.393.
+* CPU: 55.3 of the 60 CPU-h cap.
+
+**Lead verification:**
+* **Gate timing.** The gate commit 75a2e8d47 (03:03:03Z) predates A1's identity.json (03:03:36Z). The section 7a
+  power precondition (206c10e3f, 03:04:59Z) came before any scoring and does not change the gate.
+* **Code.** All runs record src 79884e105 and scripts 26bd41746 with a clean tree. These are the trees of a7294fac9
+  through a04ccc632.
+* **Scores.** The committed score/gate.json reproduces every value in the table and the FAIL verdict.
+* **Margin.** No arm comes within 0.46 of the best control, so the verdict does not depend on the scoring details.
+* **Scans and suite.** Secret-name and sealed-salt scans on the merge diff: 0 and 0. Full suite on the merged tree
+  (taskset 44-55): 1295 passed, 27 skipped, 8 xfailed; merge pushed as ae5476f48.
+* **Code review.** The merged code is the L2 runner (M4-thermal-L2 pools, shuffled-mechanism arm, --init-from
+  curriculum start, head horizons 1/2/4) and the v1 store export. Store bookkeeping (pool index, tick) is added to the
+  rollout only when the store is on and reaches only the store sample. Tests check that training is unchanged with
+  the store on and that world identity never reaches the learner.
+
+**Disclosed deviations (EL_L2_proposal section 10), accepted:**
+* The orchestrator went from one lane to two mid-run under D6-80.
+* The jailed predictor was scored with batch size 32 after 128-query batches stalled.
+* Scoring ran as 15 parallel workers on one deterministic query set, verified identical at the merge.
+None of these changes the gate.
+
+**Rulings:**
+1. **No L2 registration on this design.** Any second pilot needs a new proposal with its own frozen gate.
+2. **Classification: see D6-84.** WS-CD's D2 witness gives its experimenter a ready-made kit, while learner
+   episodes start from state0 with no kit, and the untrained network outlives nobody (80 ticks vs random 143). So
+   the lead had WS-CD run a bounded development diagnostic before attributing the failure (branch c6/l2-diag).
+3. **Archive.** WS-EL archives the scored checkpoints (init, final, u = 400, stage-1 ends), the run records and A1's
+   exported store to pre-release c6-l2-el-dev-evidence-20261208, with a committed manifest. Excluded:
+   * A1's raw transitions (584 MB; their hashes are in MANIFEST.sha256);
+   * intermediate checkpoints and state files;
+   * the private score directory. Re-scoring the archived checkpoints with select_seed 20261208 regenerates it.
+4. **ACCEPTANCE_MANIFEST L2:** NOT_STARTED -> IN_PROGRESS, with a note that the development gate failed and no
+   criteria are registered.
+
+Next options, each needing a new proposal, ranked once the diagnostic reports:
+* a world variant whose episodes start with the kit and enough energy (generator work);
+* a declared Track A exploration bonus;
+* a longer budget, unlikely to help while no reward event occurs.
+
+## D6-84 L2 gate failure classified: insufficient learner capability (with a learner-configuration cost and a minor admission gap); L2 archive verified (2026-12-08)
+
+WS-CD's bounded development diagnostic (scripts/l2_diag.py, report docs/status/CD_L2_diagnosis.md, evidence
+evidence/raw/L2-CD-diag-20261208; branch c6/l2-diag bf4854073, merged; development pools, public salts, nothing in
+src changed, about 0.8 CPU-h on 40-43) answers D6-83's open questions. Worlds: the 16 development validation worlds
+EL scored and training-pool worlds 0-15.
+
+**Q1: is the gated chain reachable from the real episode start? Yes, in 31 of 32 worlds.**
+* The witness is a privileged scripted agent (map and program known) using the learner's action ids and costs.
+* It starts from state0 with its own position, empty carry and 300 energy, and emits no utterances; the other agent
+  WAITs.
+* It gathers the reactants, catalyst and co-reactants itself, walks to a lab cell, RELEASEs, heats, GRASPs the fuel
+  and REACTs. Credit is evalx.l2.intake.tick_credit "counted".
+* Earliest success per world (medians): first positive credit at tick 37 (range 20-116); about 37 specific actions
+  with about 7 APPLY_HEATs; 190 energy left (range 23-276).
+* Minimum energy the chain needs: median 123 (range 70-300). One training world needs exactly 300.
+* The one failure (val 6): the target consumes 2 units of a species and the gated reaction needs 1 more, but the
+  world has a single 1-unit deposit of it and no source.
+
+**Q2: why the untrained learner dies after about 80 ticks: speech.** Energy per agent-tick, exact accounting
+(residual < 0.01):
+
+| actor | ticks alive | basal | action costs | heat moved | utterances |
+|---|---|---|---|---|---|
+| untrained learner (= frozen_s0) | 80.4 | 1.00 | 0.95 | 0.20 | 1.57 |
+| evalx.l2 RandomActor | 144.7 | 1.00 | 0.98 | 0.09 | 0.00 |
+| the same learner, utterances silenced | 139.0 | 1.00 | 0.97 | 0.18 | 0.00 |
+
+* The learner's two symbol heads (5 values each) start near uniform (head_gain 0.01, sym_silence_bias 0). Each
+  speaks with probability 0.8 at utter_cost 1, about 1.6 energy per tick: 42% of its spending.
+* RandomActor always utters silence.
+* Action-type frequencies are near uniform for both actors (REACT about 2%, APPLY_HEAT about 3%).
+* Not an environment or accounting defect.
+
+**Lead verification.**
+* Q2 was re-run from the merged script on 42-43: q2_summary.json is identical to the committed one apart from
+  timing.
+* Q1 re-run on 40-41: q1_summary.json identical apart from timing (success 31 of 32).
+* The 1.57 per tick matches the analytic 2 x 0.8 x utter_cost.
+* Diff scans 0 / 0.
+
+**Classification (the directive's distinction): insufficient learner capability. The world is not the cause.**
+* The chain is reachable from the real start in 31 of 32 worlds with energy to spare. 27 of 32 stay within budget
+  even at the learner's speech cost.
+* The learner never found it:
+  * the reward comes only at the end of a roughly 37-action chain;
+  * partial REACT attempts are credited negatively;
+  * the policy is near uniform over 56 ways;
+  * agents die after about 80 ticks.
+* Two contributing findings, recorded as such:
+  1. **Learner configuration, not a defect.** The L2 proposal's learner ran near-uniform symbol heads in a
+     speech-costed world. That spent 42% of its energy and nearly halved its lifetime. The existing declared prior
+     sym_silence_bias, or no speech heads, is a lever for any new proposal. It is a declared architectural prior, not
+     hidden information.
+  2. **Environment, minor: new defect C6-GEN-1.** L2 admission checks species presence (S2) and grants the D2 witness
+     a kit, so it does not establish that the chain is reachable from state0. 1 of 32 worlds cannot supply enough
+     matter, and 1 is feasible only at exactly 300 energy. This does not explain the gate failure, which occurs in
+     every world.
+
+**Archive verified.** Pre-release c6-l2-el-dev-evidence-20261208 (id 473374038, target a04ccc632):
+* one asset, 224,552,506 bytes, API digest sha256:b0d8155e...bd28c7, matching WS-EL's report;
+* 105 files whose sha256s match MANIFEST.sha256;
+* the lead re-hashed every final.msgpack and A1-store.npz against ARCHIVE.json (c6/el11 6cc79ce25, merged).
+* The raw directory (13 GB) remains in /workspace/crucible6-runs/l2-el-dev. Re-running A1 regenerates A1's raw
+  transitions, whose hashes are committed.
+
+**Rulings.**
+1. L2 stays IN_PROGRESS with no criteria registered.
+2. Any next L2 attempt needs a new proposal with its own frozen development gate. Candidate levers, none chosen:
+   * silence prior or no speech heads;
+   * a declared Track A exploration bonus;
+   * a kit-and-energy curriculum world variant.
+   Raising energy alone does not supply discovery. The proposal must also either fix C6-GEN-1 (admit with a
+   from-state0 gather-and-heat witness like l2_diag's) or exclude worlds failing that check.
+3. WS-CD stands down. WS-EL drafts the next L2 proposal: documents only, no training or scoring, with its
+   development gate to be frozen before any pilot. The lead reviews it before any CPU is spent.

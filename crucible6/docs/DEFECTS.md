@@ -373,6 +373,19 @@ evidence, fix commit and regression test when fixed.
 * Fix before any jailed training of an action-blind learner: add the public constant to the stub and re-run the E11
   bundle tests. Owner: WS-O / WS-EL.
 
+### C6-GEN-1 (minor, open): L2 admission does not establish that the gated chain is reachable from the episode start (D6-84)
+* S2 checks that the target's reactants, its catalyst and the gated reaction's co-reactants are present (near-free),
+  not that there is enough of them.
+* The D2 witness is handed a kit, so it shows only that the gate can be opened, not that an agent starting from
+  state0 can gather, load, heat and harvest within its 300 energy.
+* WS-CD's diagnostic (scripts/l2_diag.py Q1) on 32 development worlds: 31 are reachable from the real start (median
+  123 energy needed). val 6 cannot supply the matter: its target consumes 2 units of a species, the gated reaction
+  needs 1 more, and the world has one 1-unit deposit and no source. One training world is feasible only at exactly
+  300 energy.
+* It did not cause the first L2 gate failure, which occurred in every world (D6-84).
+* Fix before any new L2 world pool: admit with a from-state0 gather-and-heat witness (as l2_diag Q1) with an energy
+  margin, or filter the pools with it and record the filter. Owner: WS-CD.
+
 ### C6-E12-1 (MAJOR for any future E12 version, open; owner WS-EL): proc_e12v2.kill_spec breaks the registered "mid_update ... k >= 4" (review R-E12v2 F1, D6-67)
 * kill_spec clamps k to the chunks that remain after the newest commit (evalx/proc_e12v2.py:213):
   * B: k = 3, 2, 1 after commits at u = 50, 60, 70;
