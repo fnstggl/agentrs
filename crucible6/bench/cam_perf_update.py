@@ -29,8 +29,7 @@ from cam_perf import pool_of, params_sha, sha  # noqa: E402
 
 def make(cfg, seed, impl, variant="CAM-baseline", threads=8, flops="calibrated"):
     from crucible6.learners.cam_adapter import CamAdapter
-    kw = {} if impl == "reference" else {"impl": impl}
-    L = CamAdapter(variant, overrides={"threads": threads, "flops": flops}, **kw)
+    L = CamAdapter(variant, overrides={"threads": threads, "flops": flops}, impl=impl)
     L.initialize(cfg, seed)
     return L
 

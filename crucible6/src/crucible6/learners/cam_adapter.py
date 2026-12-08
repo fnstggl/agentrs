@@ -67,8 +67,9 @@ ADAPTER_DEFAULTS = {"rows_per_update": None,   # complete chunks needed for one 
                     # in between (FLOPs are exactly linear in those units for discrete action spaces); "off" reports null
                     "flops": "calibrated", "flops_recalibrate": {"act": 64, "update": 16}}
 ACCOUNTING_KEYS = ("flops", "flops_recalibrate")
-# implementations (CamAdapter(impl=...)): "reference" is the c6/cam-2 code path; "fast" is bit-identical to it
-# (learners/cam/fastpath.py + the act-time items in CAM_PERF.md), proven by tests/test_cam_perf*.py
+# implementations (CamAdapter(impl=...)): "reference" is the c6/cam-2 code path, kept for audits and equivalence tests;
+# "fast" (default) is bit-identical to it (learners/cam/fastpath.py + the act-time items in docs/CAM_PERF.md 3), proven
+# by tests/test_cam_perf.py and the Family A runs of CAM_PERF.md 4. Not configuration: checkpoints are interchangeable
 IMPLS = ("reference", "fast")      # configuration that never affects numerics (not in compatibility)
 
 
@@ -154,7 +155,7 @@ class CamAdapter(Learner):
     name = "cam"
     contract_version = CONTRACT_VERSION
 
-    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None, impl: str = "reference"):
+    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None, impl: str = "fast"):
         if impl not in IMPLS:
             raise ValueError(f"unknown implementation {impl!r}; one of {IMPLS}")
         if variant not in VARIANTS:

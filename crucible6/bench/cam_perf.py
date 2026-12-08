@@ -117,8 +117,7 @@ def main(argv=None) -> dict:
     pool = pool_of(a.pool, a.workers)
     cfg = pool.cfg
     env = VecEnv(cfg, "jax", n_worlds=a.worlds, mode="intake", pool=pool, horizon=cfg.horizon, order="shuffle")
-    kw = {} if a.impl == "reference" else {"impl": a.impl}
-    L = CamAdapter(a.variant, overrides={"threads": a.threads}, **kw)
+    L = CamAdapter(a.variant, overrides={"threads": a.threads}, impl=a.impl)
     L.initialize(cfg, a.seed)
     setup_s = time.perf_counter() - t_setup
 
