@@ -21,10 +21,12 @@ transitions, FLOP estimates (benchmarks.compute_accounting), CPU / GPU / wall ti
 Checkpoints are taken at the log-spaced cumulative real-transition budgets 1e3, 3e3, ..., 1e8 (cut to max_transitions
 and, with a wall limit, to the throughput measured after warm-up): at the first chunk boundary whose cumulative count
 reaches a target (the exact count is recorded; one checkpoint serves every target reached in the same chunk), plus
-the initial state (0 transitions) and the final state. Each checkpoint is evaluated by the frozen evaluator, if given:
-a FRESH learner loaded from the checkpoint bytes acts through FrozenView (fused path: a jitted rollout given only the
-policy params), so evaluation can change neither weights nor memory; the evaluator verifies the learner still
-serialises to the identical bytes afterwards. Evaluation transitions are counted separately.
+the initial state (0 transitions) and the final state. Each checkpoint is evaluated by the frozen evaluator, if given
+(FrozenEvaluator): a FRESH learner per rollout, loaded from the checkpoint bytes and acting through FrozenView
+(evaluation mode: act / observe update episode state only; object path) or a jitted rollout given only the policy
+params (fused path); its knowledge_state() must be byte-identical afterwards, so evaluation can change neither weights,
+optimiser nor memory. Evaluation transitions are counted separately. k-episode same-world trials come from the
+environment (VecEnv trial_episodes); the object path calls learner.reset_trial_state at trial ends.
 
 Every run writes an append-only, hash-chained JSONL run record (step_accounting.RunRecordWriter).
 """
@@ -127,12 +129,15 @@ def _config_json(cfg):
 
 
 # ------------------------------------------------------------------------------------------------ frozen evaluation
+STAT_KEYS = ("ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok", "ep_chem_net")
+
+
 def make_eval_rollout(fe, core, n_steps: int):
-    """jit(params, env_key, key) -> first-episode means of every ep_* statistic, the number of first episodes, and the
-    exact counts of active transitions and environment ticks executed (learn.train.make_evaluator's first-episode
-    rule, plus the counts the accounting needs)."""
+    """jit(params, env_key, key) -> per-step evaluator arrays of one rollout of n_steps over every actor of every
+    eval world slot (ep_done, ep_* statistics, valid [T, B, A]; trial_done, trial_episode [T, B] with trials). Built
+    from learn.train.make_rollout; reduced on the host by first_trial_metrics."""
     from ..learn.train import make_rollout
-    N, B = fe.n_worlds * fe.n_agents, fe.n_worlds
+    N = fe.n_worlds * fe.n_agents
     rollout = make_rollout(fe, core, n_steps, keep_obs=False)
 
     def run(params, env_key, key):
@@ -140,57 +145,144 @@ def make_eval_rollout(fe, core, n_steps: int):
         carry = (env_state, obs, jnp.ones((N,), bool), core.initial_hidden(N), key)
         _, tr = rollout(params, carry)
         info = tr["info"]
-        ended = info["ep_done"]
-        seen = jnp.cumsum(ended.astype(jnp.int32), axis=0)
-        firsts = ended & (seen == 1)
-        cnt = jnp.sum(firsts.astype(F32))
-        out = {k: jnp.sum(jnp.where(firsts, v.astype(F32), 0.0)) / jnp.maximum(cnt, 1.0)
-               for k, v in info.items() if k.startswith("ep_") and k != "ep_done"}
-        out["first_episodes"] = jnp.sum(firsts.astype(jnp.int32))
-        out["n_active"] = jnp.sum(tr["valid"].astype(jnp.int32))
-        out["env_ticks"] = jnp.asarray(n_steps * B, jnp.int32)
+        out = {k: v for k, v in info.items() if k in STAT_KEYS + ("ep_done", "valid", "trial_done", "trial_episode")}
         return out
 
     return jax.jit(run)
 
 
+def first_trial_metrics(steps: dict, trial_episodes: int) -> dict:
+    """Host reduction of per-step evaluator arrays ([T, B, A], trial arrays [T, B]): means of every ep_* statistic
+    over the episodes of each world slot's FIRST trial (k = 1: each agent slot's first episode, the rule of
+    learn.train.make_evaluator), overall and per episode index within the trial; counts of executed active
+    transitions."""
+    ended = np.asarray(steps["ep_done"], bool)
+    K = int(trial_episodes)
+    if K > 1:
+        tdone = np.asarray(steps["trial_done"], bool)
+        tep = np.asarray(steps["trial_episode"])
+        before = np.cumsum(tdone, axis=0) - tdone                      # trials completed before this step
+        sel = [ended & ((before == 0) & (tep == j))[..., None] for j in range(K)]
+    else:
+        seen = np.cumsum(ended, axis=0)
+        sel = [ended & (seen == 1)]
+    allsel = np.any(np.stack(sel), axis=0)
+
+    def means(m):
+        c = int(m.sum())
+        return dict({k: (float(np.asarray(steps[k], np.float64)[m].mean()) if c else None) for k in STAT_KEYS
+                     if k in steps}, episodes=c)
+
+    out = means(allsel)
+    out["first_episodes"] = out.pop("episodes")
+    if K > 1:
+        out["by_trial_episode"] = [means(m) for m in sel]
+    out["n_active"] = int(np.asarray(steps["valid"], bool).sum())
+    return out
+
+
 class FrozenEvaluator:
-    """Frozen-checkpoint evaluation hook. `make_learner()` returns a fresh, initialised learner of the same kind; the
-    checkpoint is loaded into it and it acts through FrozenView. Returns metrics and the evaluation counts."""
+    """Frozen-checkpoint evaluation hook (Part III 12; lead ruling of 2026-12-08). For every evaluation rollout a
+    FRESH learner is built by `make_learner()`, loaded from the checkpoint bytes and wrapped in FrozenView
+    (evaluation mode). Its knowledge_state() must be byte-identical after the rollout (EvaluationViolation
+    otherwise), so evaluation can neither change weights, optimiser or memory nor insert into buffers, and nothing
+    persists across rollouts or flows back into training.
+
+    path: "fused" (a jitted rollout given only the policy params of the learner's fused core; all episode state is
+    the core's recurrent state), "object" (FrozenView act / observe / reset_episode_state / reset_trial_state per
+    step: the learner receives the declared reward and episode flags exactly as in training), or "auto" (fused when
+    the learner has a fused core). With k-episode trials (fe_eval.trial_episodes = k) the default rollout is
+    k x horizon steps and metrics cover each world slot's first trial. Object-path rollouts sample with the learner's
+    own RNG from the checkpoint, so n_episodes > 1 repeats are identical there (refused)."""
 
     def __init__(self, fe_eval, make_learner, n_steps: int | None = None, n_episodes: int = 1, env_seed: int = 0,
-                 key_seed: int = 12_345, eval_set_id: str = "unspecified"):
+                 key_seed: int = 12_345, eval_set_id: str = "unspecified", path: str = "auto"):
+        if path not in ("auto", "fused", "object"):
+            raise ValueError("path must be auto, fused or object")
         self.fe, self.make_learner = fe_eval, make_learner
-        self.n_steps = int(n_steps or fe_eval.horizon)
+        self.K = int(getattr(fe_eval, "trial_episodes", 1) or 1)
+        self.n_steps = int(n_steps or fe_eval.horizon * self.K)
         self.n_episodes, self.env_seed, self.key_seed = int(n_episodes), int(env_seed), int(key_seed)
-        self.eval_set_id = eval_set_id
+        self.eval_set_id, self.path = eval_set_id, path
         self._fn = {}
+        self._env = None
+
+    def _fresh(self, checkpoint: bytes):
+        learner = self.make_learner()
+        learner.load_checkpoint(checkpoint)
+        return learner, learner.knowledge_state()
+
+    def _check(self, learner, before: bytes, view) -> None:
+        after = learner.knowledge_state()
+        view.close()
+        if after != before:
+            raise EvaluationViolation("knowledge state (weights, optimiser, memory, buffers) changed during evaluation")
 
     def __call__(self, checkpoint: bytes) -> dict:
         sha = hashlib.sha256(checkpoint).hexdigest()
-        learner = self.make_learner()
-        learner.load_checkpoint(checkpoint)
-        view = FrozenView(learner)
-        core = view.fused_core()
-        if core is None:
-            raise NotImplementedError("frozen evaluation of object-path learners: use evaluate_object_path")
-        key = (type(core).__name__, json.dumps(core.hparams(), sort_keys=True))
-        if key not in self._fn:
-            self._fn[key] = make_eval_rollout(self.fe, core, self.n_steps)
-        fn = self._fn[key]
-        params = core.policy_params(learner.state)
-        rows = [jax.device_get(fn(params, jax.random.PRNGKey(self.env_seed), jax.random.PRNGKey(self.key_seed + e)))
-                for e in range(self.n_episodes)]
-        if hashlib.sha256(learner.save_checkpoint()).hexdigest() != sha:
-            raise EvaluationViolation("the evaluated learner no longer serialises to its checkpoint")
-        n_active = int(sum(int(r["n_active"]) for r in rows))
-        ticks = int(sum(int(r["env_ticks"]) for r in rows))
-        metrics = {k: float(np.mean([float(r[k]) for r in rows])) for k in rows[0]
-                   if k.startswith("ep_")}
-        metrics["first_episodes"] = int(sum(int(r["first_episodes"]) for r in rows))
+        rows, used = [], None
+        for e in range(self.n_episodes):
+            learner, before = self._fresh(checkpoint)
+            view = FrozenView(learner)
+            core = view.fused_core()
+            path = self.path if self.path != "auto" else ("fused" if core is not None else "object")
+            if path == "fused":
+                if core is None:
+                    raise ValueError(f"{learner.name} has no fused core")
+                key = (type(core).__name__, json.dumps(core.hparams(), sort_keys=True))
+                if key not in self._fn:
+                    self._fn[key] = make_eval_rollout(self.fe, core, self.n_steps)
+                steps = jax.device_get(self._fn[key](core.policy_params(learner.state),
+                                                     jax.random.PRNGKey(self.env_seed),
+                                                     jax.random.PRNGKey(self.key_seed + e)))
+            else:
+                if self.n_episodes > 1:
+                    raise ValueError("object-path evaluation repeats would be identical (learner-owned RNG); "
+                                     "use n_episodes = 1")
+                steps = self._object_rollout(view, learner)
+            self._check(learner, before, view)
+            rows.append(first_trial_metrics(steps, self.K))
+            used = path
+        n_active = int(sum(r.pop("n_active") for r in rows))
+        metrics = rows[0] if len(rows) == 1 else {
+            k: (float(np.mean([r[k] for r in rows if r[k] is not None])) if any(r[k] is not None for r in rows)
+                else None) for k in rows[0] if k.startswith("ep_")}
+        if len(rows) > 1:
+            metrics["first_episodes"] = int(sum(r["first_episodes"] for r in rows))
         return {"checkpoint_sha256": sha, "eval_set_id": self.eval_set_id, "evaluation_transitions": n_active,
-                "evaluation_environment_ticks": ticks, "n_steps": self.n_steps, "n_episodes": self.n_episodes,
-                "metrics": metrics, "frozen": True}
+                "evaluation_environment_ticks": self.n_steps * self.fe.n_worlds * self.n_episodes,
+                "n_steps": self.n_steps, "n_episodes": self.n_episodes, "metrics": metrics, "frozen": True,
+                "evaluation_path": used, "trial_episodes": self.K, "knowledge_state_unchanged": True}
+
+    def _object_rollout(self, view, learner) -> dict:
+        from ..env.functional import ObjectEnv
+        if self._env is None:
+            self._env = ObjectEnv(self.fe)
+        env = self._env
+        B, A = self.fe.n_worlds, self.fe.n_agents
+        layout = ObservationLayout(learner.config)
+        obs = env.reset(jax.random.PRNGKey(self.env_seed))
+        clock = EpisodeClock(B, self.fe.horizon)
+        view.reset_episode_state(np.ones((B * A,), bool))
+        keys = STAT_KEYS + ("ep_done", "valid", "trial_done", "trial_episode")
+        seq = {}
+        for _ in range(self.n_steps):
+            action = view.act(layout.split({k: np.asarray(v) for k, v in obs.items()}))
+            phys = np.asarray(action.physical_action_id).reshape(B, A)
+            sym = None if action.communication_symbols is None else \
+                np.asarray(action.communication_symbols).reshape(B, A, -1)
+            obs2, r, done, info = env.step(phys) if sym is None else env.step(phys, sym)
+            tr, _ = split_step(obs, action, obs2, r, done, info, clock.step(info["world_done"]))
+            view.observe(tr)
+            view.reset_episode_state(np.asarray(done, bool).reshape(-1))
+            tend = np.asarray(info.get("trial_done", info["world_done"]), bool)
+            if tend.any():
+                view.reset_trial_state(np.repeat(tend, A))
+            for k in keys:
+                if k in info:
+                    seq.setdefault(k, []).append(np.asarray(info[k]))
+            obs = obs2
+        return {k: np.stack(v) for k, v in seq.items()}
 
 
 # ------------------------------------------------------------------------------------------------ harness base
@@ -389,7 +481,8 @@ class FusedRunner(_Harness):
 
     def env_description(self) -> dict:
         return {"n_worlds": self.B, "n_agents": self.A, "n_actors": self.N, "rollout_steps": self.T,
-                "n_actions": self.fe.n_actions, "horizon": self.fe.horizon, "obs_shapes":
+                "n_actions": self.fe.n_actions, "horizon": self.fe.horizon,
+                "trial_episodes": int(getattr(self.fe, "trial_episodes", 1) or 1), "obs_shapes":
                 {k: list(v) for k, v in self.fe.obs_shapes.items()},
                 "flops": {"inference_per_actor_step": self.flops.inference_per_actor_step,
                           "forward_per_sample": self.flops.forward_per_sample,
@@ -454,7 +547,8 @@ class ObjectRunner(_Harness):
 
     def env_description(self) -> dict:
         return {"n_worlds": self.B, "n_agents": self.A, "n_actors": self.B * self.A, "horizon": self.env.horizon,
-                "n_actions": self.space.n_physical, "communication_bandwidth": self.space.communication_bandwidth}
+                "n_actions": self.space.n_physical, "communication_bandwidth": self.space.communication_bandwidth,
+                "trial_episodes": int(getattr(self.env, "trial_episodes", 1) or 1)}
 
     def _advance(self) -> None:
         if self.obs is None:
@@ -482,6 +576,9 @@ class ObjectRunner(_Harness):
                                        episodes=int(np.asarray(ev.info["ep_done"]).sum()),
                                        terminated=int(tr.terminated.sum()), truncated=int(tr.truncated.sum()))
             L.reset_episode_state(np.asarray(done, bool).reshape(-1))
+            tend = np.asarray(info.get("trial_done", info["world_done"]), bool)    # k = 1: a new world = new trial
+            if tend.any():
+                L.reset_trial_state(np.repeat(tend, A))
             rep = L.update(self.cfg.update_budget)
             if rep.performed:
                 self.ledger.record_update(rep.gradient_updates, rep.replayed_transitions, rep.imagined_transitions)

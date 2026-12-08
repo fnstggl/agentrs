@@ -59,7 +59,13 @@ SL_BASE = {
     "wm_coef": 0.5,
 }
 ADAPTER_DEFAULTS = {"rows_per_update": None,   # complete chunks needed for one update (None = number of actors)
-                    "threads": 8, "count_flops": True, "greedy": False, "learning": True}
+                    "threads": 8, "greedy": False, "learning": True,
+                    # FLOP accounting (instrumentation only; never changes numerics): "exact" counts every call with a
+                    # dispatch-mode counter (~20-30 % overhead); "calibrated" counts exactly on the first call and on
+                    # every k-th call and scales the measured per-decision / per-replayed-row-step cost by the work done
+                    # in between (FLOPs are exactly linear in those units for discrete action spaces); "off" reports null
+                    "flops": "calibrated", "flops_recalibrate": {"act": 64, "update": 16}}
+ACCOUNTING_KEYS = ("flops", "flops_recalibrate")      # configuration that never affects numerics (not in compatibility)
 
 
 class Variant(NamedTuple):
@@ -170,12 +176,21 @@ class CamAdapter(Learner):
         self.model.eval()
         self.ppo = sl.learner.PPO(self.model, dict(c["learner"]))
         self.rc = sl.world.RewardContract(sl.world.RewardSpec(**c["reward"]))
-        self.mode, self.K, self.T = c["mode"], int(c["trial_episodes"]), int(c["seg_len"])
+        self.mode, self.T = c["mode"], int(c["seg_len"])
+        self.K = None if c["trial_episodes"] is None else int(c["trial_episodes"])   # None: trials only by reset_trial_state
         self.gfeat = self.obs_codec.goal_features()
         self.counters = {"gradient_updates": 0, "replayed_transitions": 0, "imagined_transitions": 0,
                          "training_flops": 0, "planning_flops": 0, "inference_flops": 0, "decisions": 0,
                          "observed_transitions": 0, "inactive_rollbacks": 0, "updates": 0,
-                         "acts_without_observe": 0, "dropped_open_steps": 0, "capability_calls": 0}
+                         "evaluation_transitions": 0, "dropped_open_steps": 0, "capability_calls": 0}
+        self.meta = {"experience": None, "counters": self.counters}     # harness accounting meta (contract v5 6)
+        self._fcal = {"act_rate": None, "act_calls": 0, "act_exact": 0,
+                      "update_rate": None, "update_calls": 0, "update_exact": 0}
+        self._wver = 0                       # weight version: bumped whenever weights change (goal-embedding cache key)
+        self._ge_cache: tuple | None = None
+        self._goal_flops = 0
+        self._eval = False
+        self._eval_saved = None
         self.dt_ref: dict = {}
         self.n = 0
         self._new_actors(0)
@@ -192,6 +207,114 @@ class CamAdapter(Learner):
         self.ppo._replay = counted_replay
         self.initialized = True
 
+    @property
+    def config(self):
+        """The configuration this learner was initialised for (the harness resolves layout and actions from it)."""
+        return self.world_config
+
+    @property
+    def evaluation_mode(self) -> bool:
+        return self._eval
+
+    def set_evaluation_mode(self, on: bool) -> None:
+        """Frozen evaluation (lead ruling; contract v5 5.4). While on: act() / observe() update CAM's EPISODE state
+        only (recurrent belief, per-trial episodic memory, skill, previous action and reward, from the same declared
+        reward CAM receives in training); nothing becomes experience, update() refuses, and knowledge_state() cannot
+        change. Turning it off restores the training actors' episode state and RNG exactly as they were, so nothing
+        flows back into training."""
+        self._need_init()
+        on = bool(on)
+        if on == self._eval:
+            return
+        if on:
+            self._eval_saved = {"n": self.n, "state": {k: v.clone() for k, v in self.state.items()},
+                                "pending_reset": self.pending_reset.clone(), "pending_newep": self.pending_newep.clone(),
+                                "ep_steps": self.ep_steps.copy(), "ep_count": self.ep_count.copy(),
+                                "pending": self.pending, "last": list(self._last), "rng": self.rng.to_tree(),
+                                "fcal": dict(self._fcal), "goal_warm": self._goal_cache_n(),
+                                "clipped": int(self.obs_codec.clipped)}
+            self.pending = None
+            self._eval = True
+        else:
+            sv = self._eval_saved
+            self._eval = False
+            self.n, self.state = sv["n"], sv["state"]
+            self.pending_reset, self.pending_newep = sv["pending_reset"], sv["pending_newep"]
+            self.ep_steps, self.ep_count = sv["ep_steps"], sv["ep_count"]
+            self.pending, self._last = sv["pending"], sv["last"]
+            self.rng.from_tree(sv["rng"])
+            self._fcal = dict(sv["fcal"])                # instrumentation of training resumes as it was
+            self.obs_codec.clipped = int(sv["clipped"])
+            self._ge_cache = None
+            if sv["goal_warm"] is not None:
+                self._goal_embedding(int(sv["goal_warm"]), count=False)
+            self._eval_saved = None
+
+    def buffered_steps(self) -> int:
+        """Steps in complete chunks not yet learned from (0 right after an update). Partial per-actor chunks are not
+        counted: a checkpoint stores them exactly and resumes bit-identically (tests), so the harness's "checkpoint
+        at update boundaries" rule needs only the complete ones."""
+        return len(self.ready) * self.T
+
+    def knowledge_state(self) -> bytes:
+        """Accumulated knowledge only (contract v5, FrozenEvaluator check): weights, optimiser state, the experience
+        buffers (open and complete chunks) and the learner's running discount reference. Episode state (belief,
+        episodic memory, skill, pending flags), RNG and accounting counters are excluded."""
+        self._need_init()
+        opt = self.ppo.opt.state_dict()
+        return pack({"header": json.dumps(self._header(), sort_keys=True),
+                     "model": dict(self.model.state_dict()),
+                     "opt_state": {str(i): v for i, v in opt["state"].items()},
+                     "opt_groups": json.dumps(opt["param_groups"], sort_keys=True),
+                     "open": [self._chunk_tree(c) for c in self.open],
+                     "ready": [self._chunk_tree(c) for c in self.ready], "dt_ref": dict(self.dt_ref)})
+
+    # ------------------------------------------------------------------ FLOP accounting (instrumentation only)
+    def _exact_now(self, kind: str) -> bool:
+        mode = self.cfg["flops"]
+        if mode == "exact":
+            return True
+        if mode == "off":
+            return False
+        return self._fcal[kind + "_rate"] is None or self._fcal[kind + "_calls"] % int(
+            self.cfg["flops_recalibrate"][kind]) == 0
+
+    def _account(self, kind: str, counter: str, exact_flops: int, units: int, exact: bool, extra: int = 0):
+        """Add the FLOPs of one act (units = decisions) or update (units = replayed row-steps) to `counter`. `extra`:
+        FLOPs counted exactly outside the scaled part (goal embedding, bootstrap values)."""
+        cal = self._fcal
+        cal[kind + "_calls"] += 1
+        if self.cfg["flops"] == "off" or self.counters[counter] is None:
+            self.counters[counter] = None
+            return None
+        if exact:
+            core = exact_flops - extra
+            if units > 0:
+                cal[kind + "_rate"] = core / units
+                cal[kind + "_exact"] += 1
+            val = exact_flops
+        else:
+            val = cal[kind + "_rate"] * units + extra
+        self.counters[counter] += val
+        return val
+
+    def _goal_cache_n(self):
+        c = self._ge_cache
+        return None if c is None or c[0][1] != self._wver else int(c[0][0])
+
+    def _goal_embedding(self, n: int, count: bool = True):
+        """CAM's goal embedding for n actors. The goal input is constant, so the value only changes with the weights:
+        it is cached per (n, weight version) and reused bit for bit (same shapes, same weights, same kernels)."""
+        key = (n, self._wver)
+        if self._ge_cache is not None and self._ge_cache[0] == key:
+            return self._ge_cache[1]
+        sl = self.sl
+        with torch.no_grad(), counting(count and self.cfg["flops"] != "off") as fg:
+            ge = self.model.encode_goal(sl.featurize.collate([self.gfeat] * n, "cpu"))
+        self._goal_flops += fg.flops if count else 0
+        self._ge_cache = (key, ge)
+        return ge
+
     def _new_actors(self, n: int) -> None:
         self.n = int(n)
         self.state = self.model.init_state(self.n, "cpu")
@@ -199,8 +322,9 @@ class CamAdapter(Learner):
         self.pending_newep = torch.ones(self.n, dtype=torch.bool)
         self.ep_steps = np.zeros(self.n, np.int64)
         self.ep_count = np.zeros(self.n, np.int64)
-        self.open = [_Chunk() for _ in range(self.n)]
-        self.next_feat: list = [None] * self.n
+        if not getattr(self, "_eval", False):          # training buffers belong to the training actors
+            self.open = [_Chunk() for _ in range(self.n)]
+        self._last = [None] * self.n                    # (record, closed chunk or None) of the latest commit
         self.pending: dict | None = None
 
     # ------------------------------------------------------------------ observation intake (isolation boundary)
@@ -229,15 +353,18 @@ class CamAdapter(Learner):
         grid, vec, lead = self._packed(observation)
         n = grid.shape[0]
         if n != self.n:
-            self.counters["dropped_open_steps"] += sum(len(c.steps) for c in self.open)
+            if not self._eval:
+                self.counters["dropped_open_steps"] += sum(len(c.steps) for c in self.open)
             self._new_actors(n)
-        if self.pending is not None:          # act without observe (e.g. frozen evaluation): reward 0, no experience
-            self.counters["acts_without_observe"] += 1
-            self._commit(np.zeros(n, np.float32), np.zeros(n, bool), np.ones(n, bool), record=False, next_obs=None)
+        if self.pending is not None:
+            raise RuntimeError("act() called again before the previous decision's transition was delivered by "
+                               "observe()")
         feats = self.obs_codec.features(grid, vec)
-        with self.rng, counting(self.cfg["count_flops"]) as fc:
+        exact = self._exact_now("act")
+        self._goal_flops = 0
+        with self.rng, counting(exact) as fc:
             dec = self._decide(feats)
-        self.counters["inference_flops"] += fc.flops
+        self._account("act", "inference_flops", fc.flops, n, exact, extra=self._goal_flops)
         self.counters["decisions"] += n
         phys = np.zeros(n, np.int32)
         bw = self.act_codec.bandwidth
@@ -267,8 +394,7 @@ class CamAdapter(Learner):
         st = self.state
         apply_resets(m, st, self.mode, newtrial.to(dev), newep.to(dev))
         ob = m.encode(collate(feats, dev))
-        gfeats = [self.gfeat] * n
-        ge = m.encode_goal(collate(gfeats, dev))
+        ge = self._goal_embedding(n)
         flags = torch.stack([newep.float(), symlog(torch.tensor([float(x) for x in self.ep_steps]))], -1).to(dev)
         use_mem = torch.full((n,), uses_memory(m, self.mode), dtype=torch.bool, device=dev)
         pre = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in st.items()}
@@ -360,6 +486,9 @@ class CamAdapter(Learner):
 
     # ------------------------------------------------------------------ consequences (runner.py:278-342)
     def observe(self, transition) -> None:
+        """The consequence of the last act(): CAM's episode state is updated (memory write with the declared reward,
+        belief carried, episode bookkeeping). In training, active transitions also become experience; in evaluation
+        mode (set_evaluation_mode) nothing else happens."""
         self._need_init()
         if self.pending is None:
             raise RuntimeError("observe() without a preceding act()")
@@ -368,8 +497,9 @@ class CamAdapter(Learner):
         r = flat(transition.declared_reward, np.float32)
         done = flat(transition.terminated, bool) | flat(transition.truncated, bool)
         active = flat(transition.active, bool)
-        nxt = transition.observation_t_plus_1
-        self._commit(r, done, active, record=bool(self.cfg["learning"]), next_obs=nxt)
+        record = bool(self.cfg["learning"]) and not self._eval
+        nxt = transition.observation_t_plus_1 if record else None
+        self._commit(r, done, active, record=record, next_obs=nxt)
 
     @torch.no_grad()
     def _commit(self, r, done, active, record: bool, next_obs) -> None:
@@ -377,10 +507,11 @@ class CamAdapter(Learner):
         symlog, World = sl.model.symlog, sl.world
         n = self.n
         rewards, discs = np.zeros(n, np.float32), np.zeros(n, np.float32)
+        dt_ref = dict(self.dt_ref) if self._eval else self.dt_ref   # evaluation never moves learner statistics
         for i in range(n):
             if not active[i]:
                 continue
-            disc = sl.runner.learner_discount(self.rc.s.gamma, 1.0, self.dt_ref, FAMILY)
+            disc = sl.runner.learner_discount(self.rc.s.gamma, 1.0, dt_ref, FAMILY)
             cons = World.Consequence(reward=float(r[i]), dt=1.0, done=bool(done[i]))
             rewards[i] = self.rc(World.GoalStatus(), World.GoalStatus(), cons, disc)
             discs[i] = disc
@@ -407,15 +538,15 @@ class CamAdapter(Learner):
                 self.ep_count[i] += 1
                 self.ep_steps[i] = 0
                 new_newep[i] = True
-                if self.ep_count[i] >= self.K:
+                if self.K is not None and self.ep_count[i] >= self.K:
                     new_reset[i] = True
                     self.ep_count[i] = 0
         self.pending_reset, self.pending_newep = new_reset, new_newep
-        self.counters["observed_transitions"] += int(len(act_idx))
-        nf = None
+        self.counters["evaluation_transitions" if self._eval else "observed_transitions"] += int(len(act_idx))
+        self._last = [None] * n
+        g1 = v1 = None
         if next_obs is not None and record:
             g1, v1, _ = self._packed(next_obs)
-            nf = self.obs_codec.features(g1, v1)
         if record:
             for i in act_idx:
                 rec = {"feat": dec["feats"][i], "flags": dec["flags"][i].clone(), "newtrial": bool(dec["newtrial"][i]),
@@ -428,13 +559,17 @@ class CamAdapter(Learner):
                 if not ch.steps:
                     ch.start = {k: v[i].clone() for k, v in dec["pre"].items()}
                 ch.steps.append(rec)
+                closed = None
                 if len(ch.steps) == self.T:
-                    ch.boundary = {"state": {k: v[i].clone() for k, v in self.state.items()},
-                                   "feat": nf[i] if nf is not None else dec["feats"][i],
+                    nf = (self.obs_codec.features(g1[i:i + 1], v1[i:i + 1], count_clipped=False)[0] if g1 is not None
+                          else dec["feats"][i])       # only closing chunks need the next observation's features
+                    ch.boundary = {"state": {k: v[i].clone() for k, v in self.state.items()}, "feat": nf,
                                    "newtrial": bool(self.pending_reset[i]), "newep": bool(self.pending_newep[i]),
                                    "ep_steps": int(self.ep_steps[i])}
                     self.ready.append(ch)
                     self.open[i] = _Chunk()
+                    closed = ch
+                self._last[i] = (rec, closed)
         self.pending = None
 
     # ------------------------------------------------------------------ learning
@@ -453,6 +588,9 @@ class CamAdapter(Learner):
         if not self.cfg["learning"]:
             rep["skipped_reason"] = "learning disabled (frozen control)"
             return _as_report(rep)
+        if self._eval:
+            rep["skipped_reason"] = "evaluation mode"
+            return _as_report(rep)
         if len(self.ready) < self._rows_needed():
             rep["skipped_reason"] = f"{len(self.ready)} of {self._rows_needed()} complete {self.T}-step chunks"
             return _as_report(rep)
@@ -464,21 +602,26 @@ class CamAdapter(Learner):
         chunks, self.ready = self.ready, []
         steps_before = self._adam_steps()
         presented_before = self._presented
-        with self.rng, counting(self.cfg["count_flops"]) as fc:
-            seg = self._segment(chunks)
-            self.model.train()
-            stats = self.ppo.update(seg, "cpu", wm_coef=self.cfg["wm_coef"])
-            self.model.eval()
+        exact = self._exact_now("update")
+        with self.rng:
+            with counting(self.cfg["flops"] != "off") as fb:
+                seg = self._segment(chunks)                  # bootstrap values: a small forward, always counted
+            with counting(exact) as fc:
+                self.model.train()
+                stats = self.ppo.update(seg, "cpu", wm_coef=self.cfg["wm_coef"])
+                self.model.eval()
+        self._wver += 1
         g = self._adam_steps() - steps_before
         consumed = len(chunks) * self.T
-        replayed = max(0, self._presented - presented_before - consumed)     # contract v5 6: beyond first use
+        presented = self._presented - presented_before
+        replayed = max(0, presented - consumed)                  # contract v5 6: beyond first use
         self.counters["replayed_transitions"] += replayed
         self.counters["gradient_updates"] += g
-        self.counters["training_flops"] += fc.flops
+        tf = self._account("update", "training_flops", fc.flops + fb.flops, presented, exact, extra=fb.flops)
         self.counters["updates"] += 1
         self.last_update = dict(stats, rows=len(chunks), transitions=len(chunks) * self.T)
         rep.update(performed=True, gradient_updates=g, consumed_transitions=consumed, replayed_transitions=replayed,
-                   training_flops=float(fc.flops), metrics=dict(self.last_update))
+                   training_flops=None if tf is None else float(tf), metrics=dict(self.last_update))
         return _as_report(rep)
 
     def _adam_steps(self) -> int:
@@ -531,17 +674,52 @@ class CamAdapter(Learner):
         return {"steps": steps, "start": start, "boot": boot, "mode": self.mode}
 
     # ------------------------------------------------------------------ episodes
+    def _mask(self, mask):
+        if mask is None:
+            return np.ones(self.n, bool)
+        m = np.asarray(mask, bool).reshape(-1)
+        if m.size != self.n:                    # the harness resets a batch of actors CAM has not acted for yet
+            if not self._eval:
+                self.counters["dropped_open_steps"] += sum(len(c.steps) for c in self.open)
+            self._new_actors(m.size)                # fresh actors start a trial anyway
+        return m
+
+    def _mark_trial_end(self, i: int) -> None:
+        """A trial boundary signalled after observe(): the step just recorded ends the trial (sl's `trial_end`, which
+        cuts the bootstrap), and so does a chunk that closed on it."""
+        last = self._last[i] if i < len(self._last) else None
+        if self.pending is not None or last is None:
+            return
+        rec, closed = last
+        rec["trial_end"] = True
+        if closed is not None:
+            closed.boundary["newtrial"] = True
+            closed.boundary["newep"] = True
+
     def reset_episode_state(self, mask=None) -> None:
-        """The actors in `mask` start a new trial at their next decision: belief, episodic memory, skill and the
-        previous action / reward are cleared exactly as sl clears them (runner.apply_resets); weights, optimiser and
-        collected experience are kept."""
+        """The masked actors start a new episode at their next decision (sl: `newep`; the previous action and reward
+        are cleared, belief and memory carry over within a trial). With one-episode trials (trial_episodes = 1, the
+        default) every episode is a trial, so this is reset_trial_state."""
         self._need_init()
-        sel = np.ones(self.n, bool) if mask is None else np.asarray(mask, bool).reshape(self.n)
+        sel = self._mask(mask)
+        if self.K == 1:
+            self.reset_trial_state(sel)
+            return
         for i in np.flatnonzero(sel):
+            self.pending_newep[i] = True
+            self.ep_steps[i] = 0
+
+    def reset_trial_state(self, mask=None) -> None:
+        """The masked actors start a new trial at their next decision: belief, episodic memory, skill and previous
+        action / reward are cleared exactly as sl clears them at a trial start (runner.apply_resets), and the trial
+        objective's bootstrap is cut at the last recorded step; weights, optimiser and experience are kept."""
+        self._need_init()
+        for i in np.flatnonzero(self._mask(mask)):
             self.pending_reset[i] = True
             self.pending_newep[i] = True
             self.ep_steps[i] = 0
             self.ep_count[i] = 0
+            self._mark_trial_end(i)
 
     # ------------------------------------------------------------------ checkpoints
     def _tree(self) -> dict:
@@ -557,8 +735,18 @@ class CamAdapter(Learner):
             "dt_ref": dict(self.dt_ref), "counters": dict(self.counters),
             "open": [self._chunk_tree(c) for c in self.open], "ready": [self._chunk_tree(c) for c in self.ready],
             "pending": self._pending_tree(), "clipped": self.obs_codec.clipped,
+            "experience": json.dumps(self.meta.get("experience"), sort_keys=True), "flops_calibration": dict(self._fcal),
+            "eval_saved": self._eval_saved_tree(),
+            "goal_cache_warm": self._goal_cache_n(),       # restored uncounted, so accounting resumes identically
         }
         return tree
+
+    def _eval_saved_tree(self):
+        sv = self._eval_saved
+        if sv is None:
+            return None
+        return dict(sv, pending=None if sv["pending"] is None else {
+            k: (list(v) if k == "flags_before" else v) for k, v in sv["pending"].items()}, last=None)
 
     @staticmethod
     def _chunk_tree(c: _Chunk) -> dict:
@@ -585,7 +773,11 @@ class CamAdapter(Learner):
         mine, theirs = self._header(), json.loads(t["header"])
         for k in ("learner", "adapter_version", "variant", "vendored_commit", "vendored_sha256", "config", "obs",
                   "actions"):
-            if json.dumps(mine[k], sort_keys=True) != json.dumps(theirs[k], sort_keys=True):
+            a, b = mine[k], theirs[k]
+            if k == "config":                       # accounting-only keys never change numerics
+                a = {x: y for x, y in a.items() if x not in ACCOUNTING_KEYS}
+                b = {x: y for x, y in b.items() if x not in ACCOUNTING_KEYS}
+            if json.dumps(a, sort_keys=True) != json.dumps(b, sort_keys=True):
                 raise ValueError(f"checkpoint {k} does not match this learner")
         self.seed = theirs["seed"]
         self.model.load_state_dict(t["model"])
@@ -598,13 +790,24 @@ class CamAdapter(Learner):
         self.ep_steps, self.ep_count = t["ep_steps"], t["ep_count"]
         self.dt_ref = dict(t["dt_ref"])
         self.counters = dict(t["counters"])
+        self.meta = {"experience": json.loads(t["experience"]), "counters": self.counters}
+        self._fcal = dict(t["flops_calibration"])
+        self._wver += 1
+        self._ge_cache = None
+        sv = t["eval_saved"]
+        self._eval = sv is not None
+        self._eval_saved = None if sv is None else dict(sv, last=[None] * int(sv["n"]), pending=None if sv["pending"]
+                                                        is None else dict(sv["pending"], flags_before=tuple(
+                                                            sv["pending"]["flags_before"])))
         self.open = [_Chunk(**c) for c in t["open"]]
         self.ready = [_Chunk(**c) for c in t["ready"]]
         p = t["pending"]
         self.pending = None if p is None else dict(p, flags_before=tuple(p["flags_before"]))
         self.obs_codec.clipped = int(t["clipped"])
-        self.next_feat = [None] * self.n
+        self._last = [None] * self.n
         self.model.eval()
+        if t["goal_cache_warm"] is not None:              # the saved learner had it cached: no compute to account
+            self._goal_embedding(int(t["goal_cache_warm"]), count=False)
 
     # ------------------------------------------------------------------ description
     def parameter_count(self) -> int:
@@ -672,7 +875,13 @@ class CamAdapter(Learner):
                                if k not in ("gradient_updates", "replayed_transitions", "imagined_transitions",
                                             "training_flops", "planning_flops", "inference_flops")},
             "grid_values_saturated": int(self.obs_codec.clipped),
-            "flops_method": FLOPS_METHOD,
+            "flops_method": {"exact": FLOPS_METHOD, "off": "not counted (null)",
+                             "calibrated": FLOPS_METHOD + "; counted exactly on the first and every k-th act / update "
+                             "and scaled by decisions / replayed row-steps in between (exact for discrete action "
+                             "spaces, approximate for slot grammars)"}[self.cfg["flops"]],
+            "flops_calibration": dict(self._fcal),
+            "allocator": _allocator(),
+            "evaluation_mode": self._eval,
             "device": "cpu",
         }
         return out
@@ -720,12 +929,12 @@ class CamAdapter(Learner):
         syms = getattr(action, "communication_symbols", None)
         if self.act_codec.bandwidth:
             syms = np.asarray(syms).reshape(n, self.act_codec.bandwidth)
-        with counting(self.cfg["count_flops"]) as fc:
+        with counting(self.cfg["flops"] != "off") as fc:
             st = {k: v.clone() for k, v in self.state.items()}
             sl.runner.apply_resets(m, st, self.mode, self.pending_reset.clone(), self.pending_newep.clone())
             feats = self.obs_codec.features(grid, vec)
             ob = m.encode(sl.featurize.collate(feats, "cpu"))
-            ge = m.encode_goal(sl.featurize.collate([self.gfeat] * n, "cpu"))
+            ge = self._goal_embedding(n)
             flags = torch.stack([self.pending_newep.float(),
                                  sl.model.symlog(torch.tensor([float(x) for x in self.ep_steps]))], -1)
             use_mem = torch.full((n,), sl.runner.uses_memory(m, self.mode), dtype=torch.bool)
@@ -734,7 +943,8 @@ class CamAdapter(Learner):
             emb = torch.stack([m.labels(torch.as_tensor(np.stack([self._label_ids(x) for x in ls]))).sum(0)
                                for ls in labs])
             nxt, aux = m.wm(st["h"], st["read"], emb)
-        self.counters["inference_flops"] += fc.flops
+        if self.counters["inference_flops"] is not None and self.cfg["flops"] != "off":
+            self.counters["inference_flops"] += fc.flops
         self.counters["capability_calls"] += 1
         r_sym = aux[:, 0]
         return {"reward": (torch.sign(r_sym) * torch.expm1(r_sym.abs())).numpy().reshape(lead),
@@ -747,6 +957,19 @@ class CamAdapter(Learner):
     def _need_init(self) -> None:
         if not getattr(self, "initialized", False):
             raise RuntimeError("call initialize(config, seed) first")
+
+
+def _allocator() -> str:
+    """Which malloc the process uses (tcmalloc roughly halves CAM's update time without changing a bit:
+    CAM_ADAPTER.md 9.1). LD_PRELOAD must be set when the process starts; the adapter cannot change it."""
+    try:
+        maps = open("/proc/self/maps").read()
+    except OSError:
+        return "unknown"
+    for name in ("tcmalloc", "jemalloc", "mimalloc"):
+        if name in maps:
+            return name
+    return "glibc"
 
 
 def _report() -> dict:
@@ -782,6 +1005,9 @@ MODIFICATIONS = [
      "why": "environment-side rule"},
     {"part": "seeding / RNG", "change": "the model is built and sampled under an adapter-owned torch/numpy RNG stream",
      "why": "reproducibility and byte-identical checkpoints"},
-    {"part": "acting without observe()", "change": "the step is committed with reward 0, not counted as experience",
-     "why": "frozen evaluation may withhold rewards"},
+    {"part": "frozen evaluation", "change": "set_evaluation_mode(True): observe() updates only the episode state with "
+     "the declared reward exactly as in training; no experience, no update, knowledge_state() unchanged; turning it "
+     "off restores the training actors' episode state and RNG; act() twice without observe() raises",
+     "why": "lead ruling (D6-89 message): the declared reward is the learner's own input in training and evaluation; "
+     "no weights or optimiser state change; per-trial memory is reset at every episode start"},
 ]

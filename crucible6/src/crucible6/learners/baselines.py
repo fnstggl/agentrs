@@ -99,16 +99,18 @@ class CoreAdapter(Learner):
             first = jnp.ones((n,), bool)
         else:
             first = jnp.reshape(jnp.asarray(self._first, bool), (n,))
-        if self.trains:
+        record = self.trains and not self.evaluation_mode      # evaluation mode: no buffer insertion
+        if record:
             self._record_obs(packed, n, first)
         self._act_key, k = jax.random.split(self._act_key)
         a, self.state = self.core.act(self.state, packed, k, first=first)
         self._first = None
-        if self.trains:
+        if record:
             self._buf["action"].append(jnp.reshape(a, (n,)))
             self._buf["logp"].append(self.state["last_logp"])
             self._buf["value"].append(self.state["last_value"])
-        self._count_inference(n)
+        if not self.evaluation_mode:                             # evaluation compute is the harness's to account
+            self._count_inference(n)
         sym = None
         if self.space.communication_bandwidth:
             self._act_key, ks = jax.random.split(self._act_key)
@@ -143,7 +145,9 @@ class CoreAdapter(Learner):
         self._buf["first"].append(jnp.zeros((n,), bool) if first is None else first)
 
     def observe(self, transition) -> None:
-        if not self.trains:
+        """Training: buffer the transition for the next update. Evaluation mode: episode-state update only; a
+        learn.base core keeps no episode state besides its recurrent state (updated in act), so nothing happens."""
+        if not self.trains or self.evaluation_mode:
             return
         if self._buf is None or len(self._buf["reward"]) >= len(self._buf["grid"]):
             raise RuntimeError("observe() without a preceding act()")
@@ -219,6 +223,15 @@ class CoreAdapter(Learner):
         c = self.meta["counters"]
         for k, v in kw.items():
             c[k] = None if (v is None or c[k] is None) else c[k] + v
+
+    def knowledge_state(self) -> bytes:
+        """Weights, optimiser state, update RNG and update count (core STATE_KEYS without the recurrent state) and
+        the number of buffered steps; not the recurrent state, pending episode starts or action-sampling key."""
+        keep = {k: self.state[k] for k in (self.core.STATE_KEYS or tuple(self.state)) if k != "hidden"
+                and not k.startswith("last_")}
+        payload = {"core": self.core.name, "state": serialization.to_state_dict(jax.device_get(keep)),
+                   "buffered_steps": self.buffered_steps()}
+        return serialization.msgpack_serialize(payload)
 
     # ---------------------------------------------------------------- checkpoints
     def _header(self) -> dict:

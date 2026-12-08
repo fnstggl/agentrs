@@ -30,7 +30,8 @@ LEARNER_BATCH_KEYS = frozenset({"grid", "vec", "first", "action", "logp", "value
 # keys of the environment's info dict (crucible6.env.vecenv): evaluator side only. `valid` is the one info entry the
 # learner path receives, re-labelled as the `active` packing mask (it is the agent's own aliveness, not world state)
 EVALUATOR_INFO_KEYS = frozenset({"ep_done", "ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok",
-                                 "ep_chem_net", "world_done", "chem_step", "born", "heard_count", "sent", "reach"})
+                                 "ep_chem_net", "world_done", "chem_step", "born", "heard_count", "sent", "reach",
+                                 "trial_done", "trial_episode"})
 
 
 class Transition(NamedTuple):
