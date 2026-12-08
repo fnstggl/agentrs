@@ -6,17 +6,35 @@
  "worktree": "/workspace/agentrs-wt-c6-persist",
  "base": "origin/feat/crucible-6-universe 71701e7fa",
  "head": "the commit that carries this file (git log -1 origin/c6/persist-1)",
- "lane": "taskset -c 104-105 (shared with the read-only Observatory service; keep load modest, nice 10), no GPU",
+ "lane": "taskset -c 104-105 (shared with the read-only Observatory service; nice 10, 2 threads), no GPU",
  "disk_cap": "2 GB under /workspace/crucible6-runs/persist/",
- "updated": "2026-12-08",
+ "updated": "2026-12-08T23:55Z",
  "done": [
-  "design doc docs/UNIVERSE_MODE_B.md (committed before code)"
+  "design doc docs/UNIVERSE_MODE_B.md (committed d9b9962dc before any code) + implementation notes (section 14)",
+  "package src/crucible6/universe: spec, codec (packed joint action code), population (learner side, compiled acting / update, x32 numerics), accounting, telemetry (EpochStats, tracker, transmission built-ins, hooks, bounded lineage), runner (Universe over kernel.runner / kernel.store, atomic state file, retention), branch (Evaluator: branch / compare / probe / verify_branch)",
+  "scripts/universe_run.py CLI (create / run / status / verify / branch / summary; presets demo, smoke)",
+  "tests: test_universe_replay.py (10), test_universe_fork.py (6), test_universe_accounting.py (6), test_universe_persistence.py (7), test_universe_isolation.py (5): 34 passed"
  ],
  "in_progress": [
-  "package src/crucible6/universe (spec, codec, population, accounting, telemetry, runner, branch)"
+  "engineering demo run (below)"
  ],
- "next_exact_step": "implement crucible6.universe per docs/UNIVERSE_MODE_B.md, then tests/test_universe_*.py, then the engineering demo",
- "runs": [],
- "disk_used": "0",
- "cpu_h": 0.05
+ "next_exact_step": "when the demo run ends (status in universe_state.json): scripts/universe_run.py verify --dir D --from-checkpoint -2 --backend ref (cross-backend replay of the jaxb main line), branch --checkpoint -2 --artifact oldest --mode excise --horizon 1024 --policy frozen --name cf-oldest, summary; record results here; push",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/persist/demo-20261208",
+   "label": "ENGINEERING EVIDENCE (mechanics only; never learning evidence)",
+   "experiment_id": "PERSIST-DEMO-20261208",
+   "universe": "persist-863011362f4c",
+   "spec": "preset demo: default v4 world 20x20, 6 agents (4 PPO GRU64/conv16 independent + 2 random), seed 7, newborn inherit, signal viability, rollout 64, epoch 1024, checkpoint 16384, jaxb main-line step",
+   "target_ticks": 524288,
+   "state": "RUNNING (launched 2026-12-08T23:5xZ, wall limit 10800 s, outer timeout 11400 s)",
+   "log": "/workspace/crucible6-runs/persist/demo-20261208.log",
+   "state_file": "/workspace/crucible6-runs/persist/demo-20261208/universe_state.json",
+   "telemetry": "/workspace/crucible6-runs/persist/demo-20261208/telemetry/run_record.jsonl (run_record v2), /workspace/crucible6-runs/persist/demo-20261208/telemetry/universe_epochs.jsonl",
+   "resume_command": "cd /workspace/agentrs-wt-c6-persist/crucible6 && OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS=\"--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2\" CUDA_VISIBLE_DEVICES=\"\" JAX_PLATFORMS=cpu PYTHONPATH=src nohup setsid timeout 11400 taskset -c 104-105 nice -n 10 /workspace/venvs/crucible/bin/python scripts/universe_run.py run --dir /workspace/crucible6-runs/persist/demo-20261208 --until 524288 --wall-limit 10800 --disk-cap-gb 1.8 --min-free-gb 15 --finish >> /workspace/crucible6-runs/persist/demo-20261208.log 2>&1 &"
+  }
+ ],
+ "observatory": "the deployed Observatory watches /workspace/crucible6-runs/exp only; to show this run, add /workspace/crucible6-runs/persist as a telemetry root (WS-OBS / lead). The run record loads cleanly with telemetry.loader.load_run.",
+ "disk_used": "about 10 MB at launch",
+ "cpu_h": 0.9
 }
