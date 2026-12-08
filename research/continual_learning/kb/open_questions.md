@@ -20,3 +20,9 @@
 - [Q-THEORY-4] Kronecker-factored (K-FAC/Shampoo) preconditioners commute with input-side projectors iff RΠ_in=Π_inR (Thm 6.1) — can one construct a preconditioner that is both commuting and effective (e.g. restricted to the allowed subspace)? Not checked numerically.
 - [Q-THEORY-5] Horizon bound for planning with a cumulatively learned (possibly locally misspecified) world model in CAM-like environments — we did not derive or source a simulation-lemma bound.
 - [Q-THEORY-6] How to choose the reservoir ψ (Thm 7.5) so that later features of interest lie in span(ψ) while O(D²) memory stays affordable (D=4096 → 67 MB float64; 65 536 → 17 GB)? Structured/block-local reservoirs?
+- [Q-LITD-1] Do TTT-E2E/Titans memories retain anything useful across documents if the per-sequence reset is removed, and how fast does the forget gate erase it? No paper measures this (planned no-reset ablation on a recurring-task stream).
+- [Q-LITD-2] Slot-capacity curve of sparse memory finetuning: forgetting vs number of facts written relative to pool size and top-t beyond 1000 facts; behaviour of hub slots over 1e4-1e5 writes.
+- [Q-LITD-3] Can the address encoder of a sparse store keep learning without invalidating stored values (SDMLP failed when trained jointly)? Backward-compatible training vs versioned addresses vs re-keying from an archive.
+- [Q-LITD-4] Is there any HDC/VSA method that learns new nonlinear features (not only prototypes on fixed codes) without interference? None found.
+- [Q-LITD-5] AlphaEdit-style null-space projection: saturation rate of the protected subspace at CAM core scale, and policy at saturation (allocate capacity vs relax eigenvalue threshold)?
+- [Q-LITD-6] Does the official Nested Learning/Hope design persist the lowest-frequency CMS level across documents at deployment? Unspecified in the paper; no official code found.
