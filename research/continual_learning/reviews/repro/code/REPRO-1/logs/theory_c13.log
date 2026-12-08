@@ -1,0 +1,22 @@
+INFO  sgd           : old-output drift 7.55e-15, new loss 1.340
+INFO  sgd+final     : old-output drift 4.88e-15, new loss 1.340
+INFO  sgdm          : old-output drift 3.17e-02, new loss 1.342
+INFO  sgdm+final    : old-output drift 1.44e-15, new loss 1.341
+INFO  adam          : old-output drift 9.34e-01, new loss 1.296
+INFO  adam+final    : old-output drift 1.89e-15, new loss 1.343
+INFO  adam_l2       : old-output drift 8.10e-01, new loss 1.205
+INFO  adam_l2+final : old-output drift 1.17e-15, new loss 1.335
+INFO  adamw         : old-output drift 9.74e-01, new loss 1.189
+INFO  adamw+final   : old-output drift 1.55e-15, new loss 1.334
+CHECK T6.1-sgd | plain SGD + projected gradient: exact | 7.55e-15 | < 1e-12 | PASS
+CHECK T6.1-adam | Adam + projected gradient: leaks (diag preconditioner does not commute with P) | 0.9342 | > 1e-4 | PASS
+CHECK P6.3-l2 | Adam(weight_decay) + projected gradient: L2 term added inside optimizer leaks | 0.81 | > 1e-4 | PASS
+CHECK P6.3-w | AdamW + projected gradient: decoupled decay shrinks protected weights | 0.9741 | > 1e-4 | PASS
+CHECK P6.2 | SGD-momentum with task-1 buffer + projected gradient: leaks | 0.03167 | > 1e-4 | PASS
+CHECK T6.4 | all optimizers + final-displacement projection: exact | 1.887e-15 | < 1e-12 | PASS
+CHECK P6.2b | momentum leakage into protected space == -eta*mu/(1-mu) * buf_t0 U U^T | 2.038e-13 | < 1e-10 | PASS
+CHECK T6.1-comm | diag D: ||DP-PD|| for subspace projector vs coordinate mask | subspace 7.46e-01, mask 0.0e+00 | subspace > 1e-3, mask == 0 | PASS
+CHECK T6.4b | projected-preconditioned step -P D P g is a descent direction (g.PDPg >= 0) | 0.155 | >= 0 | PASS
+CHECK P6.5a | zeroed gradient + stale Adam moments: 'frozen' coordinates still move | 0.1103 | > 1e-4 | PASS
+CHECK P6.5b | grad=None (torch skips the parameter, incl. weight decay): bitwise frozen | True | True | PASS
+SUMMARY 11/11 checks passed

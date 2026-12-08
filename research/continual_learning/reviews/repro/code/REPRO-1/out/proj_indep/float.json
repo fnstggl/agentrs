@@ -1,0 +1,1481 @@
+{
+ "exp": "float",
+ "seeds": [
+  0,
+  1,
+  2,
+  100,
+  101
+ ],
+ "wall_s": 78.20478463172913,
+ "env": {
+  "python": "3.12.16",
+  "machine": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "numpy_blas": "scipy-openblas-0.3.34.106.0",
+  "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "cpu_flags_sha": "9e094a0e1e895690",
+  "cpu_flags": "sse4_2,avx,avx2,fma,avx512f,avx512dq,avx512bw,avx512vl,avx512_vnni,f16c",
+  "env:OMP_NUM_THREADS": "1",
+  "env:MKL_NUM_THREADS": "1",
+  "env:OPENBLAS_NUM_THREADS": "1",
+  "env:MKL_CBWR": "",
+  "env:MKL_ENABLE_INSTRUCTIONS": "",
+  "env:MKL_DEBUG_CPU_TYPE": "",
+  "env:OPENBLAS_CORETYPE": "",
+  "env:ATEN_CPU_CAPABILITY": "",
+  "env:KMP_DETERMINISTIC_REDUCTION": "",
+  "env:OMP_DYNAMIC": "",
+  "env:MKL_DYNAMIC": "",
+  "env:PYTHONHASHSEED": "",
+  "env:NPY_DISABLE_CPU_FEATURES": "",
+  "env:NPY_ENABLE_CPU_FEATURES": "",
+  "subnormals_preserved": "True",
+  "pool:openblas:libscipy_openblas64_-f48b354e.so": "v=0.3.34.106.0 arch=SkylakeX threads=1"
+ },
+ "result": [
+  {
+   "seed": 0,
+   "opt": "sgd",
+   "proj": "none",
+   "max_rel_dev_protected": 1.6843233222212592,
+   "max_rel_dev_initial_probes": 1.6843233222212592,
+   "max_rel_dev_later_tasks": 1.6698820731299462,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.628889786147886,
+   "protected_share_of_proposal_max": 0.9947619144169327,
+   "loss_ratio_last_over_first": 5.655214019683425e-10,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "sgd",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.3969940044295263e-13,
+   "max_rel_dev_initial_probes": 2.3969940044295263e-13,
+   "max_rel_dev_later_tasks": 1.6746368878465818e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.2136811887447625,
+   "protected_share_of_proposal_max": 1.4423719546826117e-14,
+   "loss_ratio_last_over_first": 0.03323942846622121,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "sgd",
+   "proj": "disp",
+   "max_rel_dev_protected": 2.9543068681147435e-13,
+   "max_rel_dev_initial_probes": 2.9543068681147435e-13,
+   "max_rel_dev_later_tasks": 1.3080252383381706e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.21368118874478756,
+   "protected_share_of_proposal_max": 0.9952118984681192,
+   "loss_ratio_last_over_first": 0.03323942846622154,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "sgd",
+   "proj": "both",
+   "max_rel_dev_protected": 7.603283794299021e-15,
+   "max_rel_dev_initial_probes": 7.603283794299021e-15,
+   "max_rel_dev_later_tasks": 4.3947653134095376e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.21368118874479503,
+   "protected_share_of_proposal_max": 1.5559582974597418e-14,
+   "loss_ratio_last_over_first": 0.03323942846622098,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "momentum",
+   "proj": "none",
+   "max_rel_dev_protected": 1.6875202671121183,
+   "max_rel_dev_initial_probes": 1.6875202671121183,
+   "max_rel_dev_later_tasks": 1.5109259026416197,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.6665088173186156,
+   "protected_share_of_proposal_max": 0.9933815960224863,
+   "loss_ratio_last_over_first": 0.02221255632729934,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "momentum",
+   "proj": "grad",
+   "max_rel_dev_protected": 0.4264887295085932,
+   "max_rel_dev_initial_probes": 6.898608316868628e-13,
+   "max_rel_dev_later_tasks": 0.4264887295085932,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.3131818978561753,
+   "protected_share_of_proposal_max": 0.926748123763659,
+   "loss_ratio_last_over_first": 0.03729019272975436,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "momentum",
+   "proj": "disp",
+   "max_rel_dev_protected": 9.766300457223573e-13,
+   "max_rel_dev_initial_probes": 9.766300457223573e-13,
+   "max_rel_dev_later_tasks": 3.84539198605639e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.33237297909262564,
+   "protected_share_of_proposal_max": 0.998286666384589,
+   "loss_ratio_last_over_first": 0.03685671463448979,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "momentum",
+   "proj": "both",
+   "max_rel_dev_protected": 1.2071192828062364e-14,
+   "max_rel_dev_initial_probes": 1.2071192828062364e-14,
+   "max_rel_dev_later_tasks": 5.3264865337942436e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.3323729790929432,
+   "protected_share_of_proposal_max": 0.9149448004092684,
+   "loss_ratio_last_over_first": 0.03685671463449048,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adam",
+   "proj": "none",
+   "max_rel_dev_protected": 1.8734848287215349,
+   "max_rel_dev_initial_probes": 1.8734848287215349,
+   "max_rel_dev_later_tasks": 1.7725410091786813,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.883205439729176,
+   "protected_share_of_proposal_max": 0.988604407684842,
+   "loss_ratio_last_over_first": 0.006120120376289406,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adam",
+   "proj": "grad",
+   "max_rel_dev_protected": 3.6211530405856927,
+   "max_rel_dev_initial_probes": 3.6211530405856927,
+   "max_rel_dev_later_tasks": 1.6243150610129298,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.547807571361952,
+   "protected_share_of_proposal_max": 0.6207076147347261,
+   "loss_ratio_last_over_first": 0.0101729715087564,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adam",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.6092082712216333e-13,
+   "max_rel_dev_initial_probes": 3.6092082712216333e-13,
+   "max_rel_dev_later_tasks": 1.5277396515314537e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.43866348496931795,
+   "protected_share_of_proposal_max": 0.9945027395509173,
+   "loss_ratio_last_over_first": 0.01921660167825599,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adam",
+   "proj": "both",
+   "max_rel_dev_protected": 2.2319949076563365e-14,
+   "max_rel_dev_initial_probes": 2.2319949076563365e-14,
+   "max_rel_dev_later_tasks": 6.278003610281134e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7088346572459329,
+   "protected_share_of_proposal_max": 0.6207076147347261,
+   "loss_ratio_last_over_first": 0.010182324109203188,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adamw",
+   "proj": "none",
+   "max_rel_dev_protected": 2.748317885585567,
+   "max_rel_dev_initial_probes": 2.748317885585567,
+   "max_rel_dev_later_tasks": 1.564190589187803,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.7077191026985323,
+   "protected_share_of_proposal_max": 0.9888253173116858,
+   "loss_ratio_last_over_first": 0.006110401936080534,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adamw",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.6256989800464248,
+   "max_rel_dev_initial_probes": 2.6256989800464248,
+   "max_rel_dev_later_tasks": 1.1482688268687227,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.4557340708632296,
+   "protected_share_of_proposal_max": 0.6207208536515356,
+   "loss_ratio_last_over_first": 0.010602289750792516,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adamw",
+   "proj": "disp",
+   "max_rel_dev_protected": 2.920601589438985e-13,
+   "max_rel_dev_initial_probes": 2.920601589438985e-13,
+   "max_rel_dev_later_tasks": 1.0674743475841588e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.45645924198331395,
+   "protected_share_of_proposal_max": 0.9956914783219106,
+   "loss_ratio_last_over_first": 0.019158439803885544,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 0,
+   "opt": "adamw",
+   "proj": "both",
+   "max_rel_dev_protected": 1.9596092253347993e-14,
+   "max_rel_dev_initial_probes": 1.9596092253347993e-14,
+   "max_rel_dev_later_tasks": 6.203409943547596e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7538827286563763,
+   "protected_share_of_proposal_max": 0.6207208536515356,
+   "loss_ratio_last_over_first": 0.009724725325313644,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "sgd",
+   "proj": "none",
+   "max_rel_dev_protected": 1.954868363861758,
+   "max_rel_dev_initial_probes": 1.954868363861758,
+   "max_rel_dev_later_tasks": 1.466137666997426,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.8581037791915505,
+   "protected_share_of_proposal_max": 0.9947198117333876,
+   "loss_ratio_last_over_first": 2.18447604181514e-09,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "sgd",
+   "proj": "grad",
+   "max_rel_dev_protected": 1.840922542294954e-13,
+   "max_rel_dev_initial_probes": 1.840922542294954e-13,
+   "max_rel_dev_later_tasks": 1.7813891118429408e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.30657134096474004,
+   "protected_share_of_proposal_max": 1.5500950469343385e-14,
+   "loss_ratio_last_over_first": 0.033099192247461946,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "sgd",
+   "proj": "disp",
+   "max_rel_dev_protected": 2.1017969930121285e-13,
+   "max_rel_dev_initial_probes": 2.1017969930121285e-13,
+   "max_rel_dev_later_tasks": 1.2190929160680412e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.30657134096484445,
+   "protected_share_of_proposal_max": 0.9941809595852729,
+   "loss_ratio_last_over_first": 0.033099192247462744,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "sgd",
+   "proj": "both",
+   "max_rel_dev_protected": 7.612142027005697e-15,
+   "max_rel_dev_initial_probes": 7.612142027005697e-15,
+   "max_rel_dev_later_tasks": 3.120696230374027e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.30657134096490424,
+   "protected_share_of_proposal_max": 1.3921676536275329e-14,
+   "loss_ratio_last_over_first": 0.033099192247462626,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "momentum",
+   "proj": "none",
+   "max_rel_dev_protected": 2.276106227503294,
+   "max_rel_dev_initial_probes": 2.276106227503294,
+   "max_rel_dev_later_tasks": 1.7719262964112923,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.2828835780863233,
+   "protected_share_of_proposal_max": 0.9932330979757196,
+   "loss_ratio_last_over_first": 0.025204200868438484,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "momentum",
+   "proj": "grad",
+   "max_rel_dev_protected": 0.6108977470168585,
+   "max_rel_dev_initial_probes": 5.700119963694613e-13,
+   "max_rel_dev_later_tasks": 0.6108977470168585,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.3951065243585812,
+   "protected_share_of_proposal_max": 0.9113600701290115,
+   "loss_ratio_last_over_first": 0.0378118252646684,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "momentum",
+   "proj": "disp",
+   "max_rel_dev_protected": 4.737501169862851e-13,
+   "max_rel_dev_initial_probes": 4.737501169862851e-13,
+   "max_rel_dev_later_tasks": 2.7415871588534337e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.43494049562196485,
+   "protected_share_of_proposal_max": 0.9981404730055445,
+   "loss_ratio_last_over_first": 0.03607144841989441,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "momentum",
+   "proj": "both",
+   "max_rel_dev_protected": 1.511855985919187e-14,
+   "max_rel_dev_initial_probes": 1.511855985919187e-14,
+   "max_rel_dev_later_tasks": 5.308853746912706e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.43494049562214265,
+   "protected_share_of_proposal_max": 0.9065872577431182,
+   "loss_ratio_last_over_first": 0.03607144841989422,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adam",
+   "proj": "none",
+   "max_rel_dev_protected": 2.212700087539371,
+   "max_rel_dev_initial_probes": 2.212700087539371,
+   "max_rel_dev_later_tasks": 1.5068296530544938,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.337581709293961,
+   "protected_share_of_proposal_max": 0.9949186584639609,
+   "loss_ratio_last_over_first": 0.009807580890455652,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adam",
+   "proj": "grad",
+   "max_rel_dev_protected": 3.836659677881733,
+   "max_rel_dev_initial_probes": 3.836659677881733,
+   "max_rel_dev_later_tasks": 1.3803701875438015,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.7419011568210916,
+   "protected_share_of_proposal_max": 0.570039984252794,
+   "loss_ratio_last_over_first": 0.009166435235115018,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adam",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.328197652918602e-13,
+   "max_rel_dev_initial_probes": 3.328197652918602e-13,
+   "max_rel_dev_later_tasks": 1.7463919784610385e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7450185525069619,
+   "protected_share_of_proposal_max": 0.9920653031964455,
+   "loss_ratio_last_over_first": 0.017448514543280794,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adam",
+   "proj": "both",
+   "max_rel_dev_protected": 4.5382110626280494e-14,
+   "max_rel_dev_initial_probes": 4.5382110626280494e-14,
+   "max_rel_dev_later_tasks": 6.346639234474242e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.6736695689682616,
+   "protected_share_of_proposal_max": 0.570039984252794,
+   "loss_ratio_last_over_first": 0.009166988165725505,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adamw",
+   "proj": "none",
+   "max_rel_dev_protected": 2.4937368401186975,
+   "max_rel_dev_initial_probes": 2.4937368401186975,
+   "max_rel_dev_later_tasks": 1.7456364837183644,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.2221434215658737,
+   "protected_share_of_proposal_max": 0.9922460758379178,
+   "loss_ratio_last_over_first": 0.008385589653581443,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adamw",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.9721800725695404,
+   "max_rel_dev_initial_probes": 2.9721800725695404,
+   "max_rel_dev_later_tasks": 1.1184624277060948,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.93407648849697,
+   "protected_share_of_proposal_max": 0.5699310444119676,
+   "loss_ratio_last_over_first": 0.011364172873624755,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adamw",
+   "proj": "disp",
+   "max_rel_dev_protected": 4.875999865076427e-13,
+   "max_rel_dev_initial_probes": 4.875999865076427e-13,
+   "max_rel_dev_later_tasks": 2.0035044666892712e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.6833283836956531,
+   "protected_share_of_proposal_max": 0.9920326004030269,
+   "loss_ratio_last_over_first": 0.01816120031770096,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 1,
+   "opt": "adamw",
+   "proj": "both",
+   "max_rel_dev_protected": 2.3166814189828102e-14,
+   "max_rel_dev_initial_probes": 2.3166814189828102e-14,
+   "max_rel_dev_later_tasks": 7.477671004578392e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.8440517352737258,
+   "protected_share_of_proposal_max": 0.5699310444119676,
+   "loss_ratio_last_over_first": 0.010022707573064461,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "sgd",
+   "proj": "none",
+   "max_rel_dev_protected": 3.0439426453746785,
+   "max_rel_dev_initial_probes": 3.0439426453746785,
+   "max_rel_dev_later_tasks": 1.7012125212611318,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.9228512382523073,
+   "protected_share_of_proposal_max": 0.9939944601545893,
+   "loss_ratio_last_over_first": 8.193780956857739e-10,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "sgd",
+   "proj": "grad",
+   "max_rel_dev_protected": 1.9787285213556567e-13,
+   "max_rel_dev_initial_probes": 1.9787285213556567e-13,
+   "max_rel_dev_later_tasks": 1.1812988567149664e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.17696573562910686,
+   "protected_share_of_proposal_max": 1.8206017602719244e-14,
+   "loss_ratio_last_over_first": 0.04670768798648362,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "sgd",
+   "proj": "disp",
+   "max_rel_dev_protected": 2.1044902757741794e-13,
+   "max_rel_dev_initial_probes": 2.1044902757741794e-13,
+   "max_rel_dev_later_tasks": 1.2840072830101683e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.1769657356291168,
+   "protected_share_of_proposal_max": 0.9966584360757704,
+   "loss_ratio_last_over_first": 0.046707687986482345,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "sgd",
+   "proj": "both",
+   "max_rel_dev_protected": 9.691731533170563e-15,
+   "max_rel_dev_initial_probes": 9.691731533170563e-15,
+   "max_rel_dev_later_tasks": 4.431777914503696e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.17696573562913934,
+   "protected_share_of_proposal_max": 1.859230085725396e-14,
+   "loss_ratio_last_over_first": 0.04670768798648283,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "momentum",
+   "proj": "none",
+   "max_rel_dev_protected": 2.0834834057256773,
+   "max_rel_dev_initial_probes": 2.0834834057256773,
+   "max_rel_dev_later_tasks": 2.037233841061013,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.966630360085296,
+   "protected_share_of_proposal_max": 0.9921383496086973,
+   "loss_ratio_last_over_first": 0.025607369471354738,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "momentum",
+   "proj": "grad",
+   "max_rel_dev_protected": 0.44913249141103406,
+   "max_rel_dev_initial_probes": 6.578262778139519e-13,
+   "max_rel_dev_later_tasks": 0.44913249141103406,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.311906531704483,
+   "protected_share_of_proposal_max": 0.922260763556367,
+   "loss_ratio_last_over_first": 0.039087028985757645,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "momentum",
+   "proj": "disp",
+   "max_rel_dev_protected": 5.70427627380896e-13,
+   "max_rel_dev_initial_probes": 5.70427627380896e-13,
+   "max_rel_dev_later_tasks": 2.5220180286571746e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.3101517876430547,
+   "protected_share_of_proposal_max": 0.9983131642877676,
+   "loss_ratio_last_over_first": 0.03854312822249077,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "momentum",
+   "proj": "both",
+   "max_rel_dev_protected": 1.4970263886058103e-14,
+   "max_rel_dev_initial_probes": 1.4970263886058103e-14,
+   "max_rel_dev_later_tasks": 4.59121809778425e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.31015178764288015,
+   "protected_share_of_proposal_max": 0.9178517084658062,
+   "loss_ratio_last_over_first": 0.03854312822249083,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adam",
+   "proj": "none",
+   "max_rel_dev_protected": 2.982504188794976,
+   "max_rel_dev_initial_probes": 2.982504188794976,
+   "max_rel_dev_later_tasks": 2.3961164218185473,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.9418074025184486,
+   "protected_share_of_proposal_max": 0.9822941901888481,
+   "loss_ratio_last_over_first": 0.007205891826918815,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adam",
+   "proj": "grad",
+   "max_rel_dev_protected": 3.959725901448779,
+   "max_rel_dev_initial_probes": 3.959725901448779,
+   "max_rel_dev_later_tasks": 1.3775392425859752,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.8847978746201095,
+   "protected_share_of_proposal_max": 0.5831394803447798,
+   "loss_ratio_last_over_first": 0.009945897893008968,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adam",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.6470908781371607e-13,
+   "max_rel_dev_initial_probes": 3.6470908781371607e-13,
+   "max_rel_dev_later_tasks": 1.6031676273425339e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.3572760176961603,
+   "protected_share_of_proposal_max": 0.990676218382925,
+   "loss_ratio_last_over_first": 0.019453471357170727,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adam",
+   "proj": "both",
+   "max_rel_dev_protected": 2.1921773705981035e-14,
+   "max_rel_dev_initial_probes": 2.1921773705981035e-14,
+   "max_rel_dev_later_tasks": 7.275852220355758e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.6252063125420563,
+   "protected_share_of_proposal_max": 0.5831394803447798,
+   "loss_ratio_last_over_first": 0.010800765304475175,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adamw",
+   "proj": "none",
+   "max_rel_dev_protected": 3.159868400223341,
+   "max_rel_dev_initial_probes": 3.159868400223341,
+   "max_rel_dev_later_tasks": 2.4386963498065732,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.9632319635521194,
+   "protected_share_of_proposal_max": 0.9880060603631033,
+   "loss_ratio_last_over_first": 0.006691348990943541,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adamw",
+   "proj": "grad",
+   "max_rel_dev_protected": 3.857397466820569,
+   "max_rel_dev_initial_probes": 3.857397466820569,
+   "max_rel_dev_later_tasks": 1.6510684940645612,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.3678299048294296,
+   "protected_share_of_proposal_max": 0.5833991005958414,
+   "loss_ratio_last_over_first": 0.011082542861985362,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adamw",
+   "proj": "disp",
+   "max_rel_dev_protected": 4.681452463790424e-13,
+   "max_rel_dev_initial_probes": 4.681452463790424e-13,
+   "max_rel_dev_later_tasks": 1.495752524707605e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.38577038537198727,
+   "protected_share_of_proposal_max": 0.9918476068763085,
+   "loss_ratio_last_over_first": 0.01978490697839603,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 2,
+   "opt": "adamw",
+   "proj": "both",
+   "max_rel_dev_protected": 2.3450528977582343e-14,
+   "max_rel_dev_initial_probes": 2.3450528977582343e-14,
+   "max_rel_dev_later_tasks": 7.235964447118503e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7120328141179634,
+   "protected_share_of_proposal_max": 0.5833991005958414,
+   "loss_ratio_last_over_first": 0.009591325594488099,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "sgd",
+   "proj": "none",
+   "max_rel_dev_protected": 2.3483700867243926,
+   "max_rel_dev_initial_probes": 2.3483700867243926,
+   "max_rel_dev_later_tasks": 1.5993651072711472,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.354338984097265,
+   "protected_share_of_proposal_max": 0.9940012050258171,
+   "loss_ratio_last_over_first": 1.6154543243845331e-09,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "sgd",
+   "proj": "grad",
+   "max_rel_dev_protected": 1.4490085250529115e-13,
+   "max_rel_dev_initial_probes": 1.4490085250529115e-13,
+   "max_rel_dev_later_tasks": 1.2106843455578421e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.18419113771770534,
+   "protected_share_of_proposal_max": 1.5384361663647264e-14,
+   "loss_ratio_last_over_first": 0.0462574767206772,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "sgd",
+   "proj": "disp",
+   "max_rel_dev_protected": 1.898876607149374e-13,
+   "max_rel_dev_initial_probes": 1.898876607149374e-13,
+   "max_rel_dev_later_tasks": 1.1351592198285589e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.18419113771772255,
+   "protected_share_of_proposal_max": 0.9944662336114779,
+   "loss_ratio_last_over_first": 0.046257476720676795,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "sgd",
+   "proj": "both",
+   "max_rel_dev_protected": 5.851683504134816e-15,
+   "max_rel_dev_initial_probes": 5.851683504134816e-15,
+   "max_rel_dev_later_tasks": 3.2002566130629993e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.18419113771773354,
+   "protected_share_of_proposal_max": 1.3297249983304673e-14,
+   "loss_ratio_last_over_first": 0.04625747672067637,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "momentum",
+   "proj": "none",
+   "max_rel_dev_protected": 2.0822422729027177,
+   "max_rel_dev_initial_probes": 2.0822422729027177,
+   "max_rel_dev_later_tasks": 1.6776562375548325,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.10666861489463,
+   "protected_share_of_proposal_max": 0.9933181040363124,
+   "loss_ratio_last_over_first": 0.02698685242310773,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "momentum",
+   "proj": "grad",
+   "max_rel_dev_protected": 0.5239065579917461,
+   "max_rel_dev_initial_probes": 6.184942720758682e-13,
+   "max_rel_dev_later_tasks": 0.5239065579917461,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.2955534097845367,
+   "protected_share_of_proposal_max": 0.926684211059394,
+   "loss_ratio_last_over_first": 0.038404036985190175,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "momentum",
+   "proj": "disp",
+   "max_rel_dev_protected": 4.828329198402637e-13,
+   "max_rel_dev_initial_probes": 4.828329198402637e-13,
+   "max_rel_dev_later_tasks": 2.7846890012438435e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.29108780720497257,
+   "protected_share_of_proposal_max": 0.9991055671126043,
+   "loss_ratio_last_over_first": 0.03903178165215137,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "momentum",
+   "proj": "both",
+   "max_rel_dev_protected": 9.409422113726764e-15,
+   "max_rel_dev_initial_probes": 9.409422113726764e-15,
+   "max_rel_dev_later_tasks": 5.069515754590744e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.2910878072047552,
+   "protected_share_of_proposal_max": 0.9235369598626482,
+   "loss_ratio_last_over_first": 0.03903178165215108,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adam",
+   "proj": "none",
+   "max_rel_dev_protected": 3.6408722173568098,
+   "max_rel_dev_initial_probes": 3.6408722173568098,
+   "max_rel_dev_later_tasks": 2.114761910912354,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.6219911857065394,
+   "protected_share_of_proposal_max": 0.9912050617548478,
+   "loss_ratio_last_over_first": 0.010566914702698282,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adam",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.647539799586636,
+   "max_rel_dev_initial_probes": 2.647539799586636,
+   "max_rel_dev_later_tasks": 1.6521207420871296,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.9965933716455946,
+   "protected_share_of_proposal_max": 0.5850757911287365,
+   "loss_ratio_last_over_first": 0.009883640951954447,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adam",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.443466169474905e-13,
+   "max_rel_dev_initial_probes": 3.443466169474905e-13,
+   "max_rel_dev_later_tasks": 1.8196753660867795e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.4178795991617642,
+   "protected_share_of_proposal_max": 0.9924738324618068,
+   "loss_ratio_last_over_first": 0.02020293124547397,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adam",
+   "proj": "both",
+   "max_rel_dev_protected": 2.1176509813511475e-14,
+   "max_rel_dev_initial_probes": 2.1176509813511475e-14,
+   "max_rel_dev_later_tasks": 9.152125445080005e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.8425914896848513,
+   "protected_share_of_proposal_max": 0.5850757911287365,
+   "loss_ratio_last_over_first": 0.009615696440546044,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adamw",
+   "proj": "none",
+   "max_rel_dev_protected": 2.917156582791905,
+   "max_rel_dev_initial_probes": 2.917156582791905,
+   "max_rel_dev_later_tasks": 2.6245034561067992,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.1273710267276145,
+   "protected_share_of_proposal_max": 0.9860965336968456,
+   "loss_ratio_last_over_first": 0.0060323854864345995,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adamw",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.4223992860010353,
+   "max_rel_dev_initial_probes": 2.4223992860010353,
+   "max_rel_dev_later_tasks": 1.4321840290409915,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.560195317768015,
+   "protected_share_of_proposal_max": 0.5853432149898312,
+   "loss_ratio_last_over_first": 0.012250544472422702,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adamw",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.838534456868399e-13,
+   "max_rel_dev_initial_probes": 3.838534456868399e-13,
+   "max_rel_dev_later_tasks": 1.9379151030714464e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.4237919846099693,
+   "protected_share_of_proposal_max": 0.9925355211334846,
+   "loss_ratio_last_over_first": 0.020630295139813955,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 100,
+   "opt": "adamw",
+   "proj": "both",
+   "max_rel_dev_protected": 2.2896968484418627e-14,
+   "max_rel_dev_initial_probes": 2.2896968484418627e-14,
+   "max_rel_dev_later_tasks": 8.460844568711118e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7558433871627773,
+   "protected_share_of_proposal_max": 0.5853432149898312,
+   "loss_ratio_last_over_first": 0.01026986822020114,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "sgd",
+   "proj": "none",
+   "max_rel_dev_protected": 1.914937812908302,
+   "max_rel_dev_initial_probes": 1.7159673796320016,
+   "max_rel_dev_later_tasks": 1.914937812908302,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.709633603209478,
+   "protected_share_of_proposal_max": 0.9954842249142021,
+   "loss_ratio_last_over_first": 1.1865716880710339e-09,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "sgd",
+   "proj": "grad",
+   "max_rel_dev_protected": 1.8617240318479584e-13,
+   "max_rel_dev_initial_probes": 1.8617240318479584e-13,
+   "max_rel_dev_later_tasks": 1.1235100769468583e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.15434549743160705,
+   "protected_share_of_proposal_max": 1.4536705154856943e-14,
+   "loss_ratio_last_over_first": 0.04600309784703723,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "sgd",
+   "proj": "disp",
+   "max_rel_dev_protected": 1.6449881677045482e-13,
+   "max_rel_dev_initial_probes": 1.6449881677045482e-13,
+   "max_rel_dev_later_tasks": 1.0361966483750622e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.15434549743159048,
+   "protected_share_of_proposal_max": 0.9957087051269665,
+   "loss_ratio_last_over_first": 0.046003097847036836,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "sgd",
+   "proj": "both",
+   "max_rel_dev_protected": 5.601343716920145e-15,
+   "max_rel_dev_initial_probes": 5.601343716920145e-15,
+   "max_rel_dev_later_tasks": 3.4073656149691078e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.1543454974316223,
+   "protected_share_of_proposal_max": 1.625066873296222e-14,
+   "loss_ratio_last_over_first": 0.04600309784703866,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "momentum",
+   "proj": "none",
+   "max_rel_dev_protected": 2.121068134978945,
+   "max_rel_dev_initial_probes": 1.5358893239799583,
+   "max_rel_dev_later_tasks": 2.121068134978945,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.523854831496986,
+   "protected_share_of_proposal_max": 0.9934844647832137,
+   "loss_ratio_last_over_first": 0.025558718871700335,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "momentum",
+   "proj": "grad",
+   "max_rel_dev_protected": 0.5948121250250807,
+   "max_rel_dev_initial_probes": 6.100315028993531e-13,
+   "max_rel_dev_later_tasks": 0.5948121250250807,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.27487885911731824,
+   "protected_share_of_proposal_max": 0.8994075920656782,
+   "loss_ratio_last_over_first": 0.039271388278942734,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "momentum",
+   "proj": "disp",
+   "max_rel_dev_protected": 6.640573664915829e-13,
+   "max_rel_dev_initial_probes": 6.640573664915829e-13,
+   "max_rel_dev_later_tasks": 3.761810525699488e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.25836532730207984,
+   "protected_share_of_proposal_max": 0.9989922092122354,
+   "loss_ratio_last_over_first": 0.039327412725428106,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "momentum",
+   "proj": "both",
+   "max_rel_dev_protected": 9.17897615546914e-15,
+   "max_rel_dev_initial_probes": 9.17897615546914e-15,
+   "max_rel_dev_later_tasks": 4.725186290686173e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.2583653273022216,
+   "protected_share_of_proposal_max": 0.9008450192938185,
+   "loss_ratio_last_over_first": 0.03932741272542972,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adam",
+   "proj": "none",
+   "max_rel_dev_protected": 1.9140087375263561,
+   "max_rel_dev_initial_probes": 1.851663143233809,
+   "max_rel_dev_later_tasks": 1.9140087375263561,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.8566919562058046,
+   "protected_share_of_proposal_max": 0.9861689755874852,
+   "loss_ratio_last_over_first": 0.006665037108330505,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adam",
+   "proj": "grad",
+   "max_rel_dev_protected": 3.425830272873089,
+   "max_rel_dev_initial_probes": 3.425830272873089,
+   "max_rel_dev_later_tasks": 1.5743327823193205,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 3.471744957364785,
+   "protected_share_of_proposal_max": 0.6280045742362258,
+   "loss_ratio_last_over_first": 0.009361090706005314,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adam",
+   "proj": "disp",
+   "max_rel_dev_protected": 2.3523836725994634e-13,
+   "max_rel_dev_initial_probes": 2.3523836725994634e-13,
+   "max_rel_dev_later_tasks": 1.3470131803633024e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.34787278905038516,
+   "protected_share_of_proposal_max": 0.9910952440543329,
+   "loss_ratio_last_over_first": 0.020320666223647473,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adam",
+   "proj": "both",
+   "max_rel_dev_protected": 1.9080706338927977e-14,
+   "max_rel_dev_initial_probes": 1.9080706338927977e-14,
+   "max_rel_dev_later_tasks": 7.967064157967225e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.6557507817184121,
+   "protected_share_of_proposal_max": 0.6280045742362258,
+   "loss_ratio_last_over_first": 0.009949844070225746,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adamw",
+   "proj": "none",
+   "max_rel_dev_protected": 1.5681605661518292,
+   "max_rel_dev_initial_probes": 1.5289126872791208,
+   "max_rel_dev_later_tasks": 1.5681605661518292,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 1.5735806950060922,
+   "protected_share_of_proposal_max": 0.988112425143431,
+   "loss_ratio_last_over_first": 0.006262013309548332,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adamw",
+   "proj": "grad",
+   "max_rel_dev_protected": 2.5400282315648544,
+   "max_rel_dev_initial_probes": 2.5400282315648544,
+   "max_rel_dev_later_tasks": 1.0257837830926662,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 2.4227482942558076,
+   "protected_share_of_proposal_max": 0.6709744109203181,
+   "loss_ratio_last_over_first": 0.01113980946102623,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adamw",
+   "proj": "disp",
+   "max_rel_dev_protected": 3.783075271005067e-13,
+   "max_rel_dev_initial_probes": 3.783075271005067e-13,
+   "max_rel_dev_later_tasks": 2.65281073890449e-13,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.4172537416848588,
+   "protected_share_of_proposal_max": 0.9912141858649106,
+   "loss_ratio_last_over_first": 0.020396251339659756,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  },
+  {
+   "seed": 101,
+   "opt": "adamw",
+   "proj": "both",
+   "max_rel_dev_protected": 2.240537486768058e-14,
+   "max_rel_dev_initial_probes": 2.240537486768058e-14,
+   "max_rel_dev_later_tasks": 9.473032527178096e-15,
+   "bitwise_rows": "5/130",
+   "offprobe_rel_dev": 0.7492264847970045,
+   "protected_share_of_proposal_max": 0.6280720766980058,
+   "loss_ratio_last_over_first": 0.010533750712618363,
+   "ranks": [
+    33,
+    130,
+    130,
+    130
+   ]
+  }
+ ]
+}

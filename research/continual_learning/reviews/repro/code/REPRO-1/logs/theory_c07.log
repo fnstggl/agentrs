@@ -1,0 +1,11 @@
+INFO  P=1666; layer-input ranks=[10, 10, 10]; GPM free dims=1006; OGD free dims=1646 (rank J=20)
+CHECK T3.4-cap | GPM feasible set is a strict subspace of OGD's: free dims GPM < OGD | 1006 < 1646 | strict | PASS
+INFO  drift on old inputs / new loss: GPM 2.01e-14/7.24e-31, OGD 1.11e+00/7.63e-32, none 2.26e+00/1.04e-32
+CHECK T3.4 | layer-wise (GPM, complete bases) projected SGD, 3000 steps lr .05: old outputs preserved exactly | 2.01e-14 | < 1e-11 (fp only) | PASS
+CHECK P2.4-ogd | OGD (complete Jacobian basis), same run: drift is nonzero (second order) | 1.113 | > 1e-6 | PASS
+CHECK T3.4-sub | GPM displacement lies in null(J_old) (GPM subset of OGD feasible set) | 5.957e-15 | < 1e-10 | PASS
+CHECK T3.4-trunc | GPM with truncated bases (energy 0.97): exactness lost | 0.9409 | > 1e-6 | PASS
+CHECK T3.4-span | inputs in the affine span of old inputs (not stored): NOT preserved beyond layer 1 | 0.6612 | > 1e-6 (preservation is only on stored inputs) | PASS
+CHECK T6.1-gpm | GPM + Adam with only the gradient projected: exactness lost | 1.787 | > 1e-6 | PASS
+CHECK T6.3-gpm | GPM + Adam with final displacement projected: exact again | drift=4.8e-15, new loss=2.1e-31 | drift < 1e-11 | PASS
+SUMMARY 8/8 checks passed
