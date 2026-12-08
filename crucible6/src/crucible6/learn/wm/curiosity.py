@@ -35,7 +35,8 @@ def _counts(hp, batch):
     real = jnp.sum(batch["valid"].astype(jnp.int32))
     return {"agent_environment_transitions": real, "consumed_transitions": real * hp.update_epochs,
             "replayed_transitions": real * (hp.update_epochs - 1),
-            "policy_steps": jnp.asarray(T * N, jnp.int32), "train_rows": jnp.asarray(T * N * hp.update_epochs, jnp.int32),
+            "policy_steps": jnp.asarray(T * N, jnp.int32),
+            "train_rows": jnp.asarray(T * N * hp.update_epochs, jnp.int32),
             "gradient_updates": jnp.asarray(hp.update_epochs * hp.n_minibatches, jnp.int32)}
 
 
@@ -95,8 +96,9 @@ class Accounted(LearnerBase):
         ext = _ext_mean(batch)
         if axis_name is not None:
             ext = jax.lax.pmean(ext, axis_name)
-        metrics = dict(metrics, reward_ext_mean=ext, n_agent_environment_transitions=inc[
-            "agent_environment_transitions"].astype(F32), n_replayed_transitions=inc["replayed_transitions"].astype(F32),
+        metrics = dict(metrics, reward_ext_mean=ext,
+                       n_agent_environment_transitions=inc["agent_environment_transitions"].astype(F32),
+                       n_replayed_transitions=inc["replayed_transitions"].astype(F32),
                        n_consumed_transitions=inc["consumed_transitions"].astype(F32),
                        n_gradient_updates=inc["gradient_updates"].astype(F32))
         return params, opt_state, {"inner": inner_extra, "acct": C.add_counters(extra["acct"], inc)}, rng, metrics
@@ -119,7 +121,8 @@ class Accounted(LearnerBase):
             "intrinsic_row"]
         return dict(counts, training_flops=int(training), planning_flops=0,
                     inference_flops=int(counts["policy_steps"] * u["policy_step"]),
-                    flops_method="XLA HLO cost analysis of single-sample graphs x exact counters; a gradient step = 3 x "
+                    flops_method="XLA HLO cost analysis of single-sample graphs x exact counters; a gradient step "
+                                 "= 3 x "
                                  "forward; replayed_transitions = on-policy batch x (update_epochs - 1)")
 
     def capabilities(self) -> dict:

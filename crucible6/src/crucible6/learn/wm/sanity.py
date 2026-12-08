@@ -177,10 +177,12 @@ def main(argv=None):
         if "resumed_from_update" in row:
             log(f"resumed from update {row['resumed_from_update']}")
             return
-        f = {k: (row.get(k) if row.get(k) is not None else float("nan")) for k in ("ep_return", "ep_chem_net", "ep_len")}
+        f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
+             for k in ("ep_return", "ep_chem_net", "ep_len")}
         extra = "".join(f" {k} {row[k]:.3f}" for k in ("wm_loss", "rew_loss", "actor_entropy", "imag_return",
                                                          "entropy", "reward_int_raw") if k in row)
-        log(f"update {row['update']} steps {row['agent_steps']:.3g} ret {f['ep_return']:.3f} chem {f['ep_chem_net']:.2f} "
+        log(f"update {row['update']} steps {row['agent_steps']:.3g} ret {f['ep_return']:.3f} "
+            f"chem {f['ep_chem_net']:.2f} "
             f"len {f['ep_len']:.1f} r_mean {row['reward_mean']:.5f}{extra} wall {row['wall_s']:.0f}s")
 
     t0 = time.time()

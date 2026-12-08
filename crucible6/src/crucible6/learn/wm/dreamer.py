@@ -49,6 +49,9 @@ F16 = jnp.float16
 
 @dataclass(frozen=True)
 class DreamerHParams:
+    """Defaults: DreamerV3 structure at CPU scale. Learning rates, entropy coefficient and train_steps were chosen
+    on development pilots (level-0 training pool, intake signal, 1.23M agent-steps, seed 0; pilots P1-P6 and the
+    selection rule recorded under /workspace/crucible6-runs/wm/pilots); norm_targets on, rew_event_weight 0."""
     # world model
     deter: int = 128                # GRU state size
     groups: int = 8                 # categorical latents
@@ -75,21 +78,21 @@ class DreamerHParams:
     n_steps: int = 64               # rollout length (trainer) = replay sequence length
     replay_rollouts: int = 8        # ring-buffer capacity in rollouts
     seq_batch: int = 32             # sequences per world-model step
-    train_steps: int = 4            # (model, actor, critic) steps per update
+    train_steps: int = 8            # (model, actor, critic) steps per update
     # imagination / actor-critic
     imag_starts: int = 1024
     horizon: int = 15
     gamma: float = 0.99
     lam: float = 0.95
-    ent_coef: float = 1e-3
+    ent_coef: float = 3e-3
     retnorm_decay: float = 0.99
     slow_tau: float = 0.02
     slow_reg: float = 1.0
     head_gain: float = 0.01
     # optimisation
-    wm_lr: float = 3e-4
-    actor_lr: float = 1e-4
-    critic_lr: float = 1e-4
+    wm_lr: float = 1e-3
+    actor_lr: float = 3e-4
+    critic_lr: float = 3e-4
     max_grad_norm: float = 100.0
     adam_eps: float = 1e-8
     # planner (wm_mpc only)
@@ -256,7 +259,8 @@ def _rms_update(rms, batch, axis_name=None):
         tot = c0 + n
         delta = bm - rms[pre + "_mean"]
         mean = rms[pre + "_mean"] + delta * n / jnp.maximum(tot, 1.0)
-        var = (rms[pre + "_var"] * c0 + bv * n + jnp.square(delta) * c0 * n / jnp.maximum(tot, 1.0)) / jnp.maximum(tot, 1.0)
+        m2 = rms[pre + "_var"] * c0 + bv * n + jnp.square(delta) * c0 * n / jnp.maximum(tot, 1.0)
+        var = m2 / jnp.maximum(tot, 1.0)
         out[pre + "_mean"] = jnp.where(n > 0, mean, rms[pre + "_mean"])
         out[pre + "_var"] = jnp.where(n > 0, var, rms[pre + "_var"])
     out["count"] = rms["count"] + n
@@ -346,7 +350,8 @@ def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale):
     cl = core.critic.apply(pc, f)
     critic_l = jnp.sum(w * (C.twohot_loss(cl, R, core.bins())
                             + hp.slow_reg * C.twohot_loss(cl, v[:-1], core.bins()))) / wsum
-    return actor_l + critic_l, {"actor_loss": actor_l, "critic_loss": critic_l, "actor_entropy": jnp.sum(w * ent) / wsum,
+    return actor_l + critic_l, {"actor_loss": actor_l, "critic_loss": critic_l,
+                                "actor_entropy": jnp.sum(w * ent) / wsum,
                                 "imag_return": jnp.sum(w * R) / wsum}
 
 
@@ -866,8 +871,8 @@ class DreamerLite(LearnerBase):
 
     def param_counts(self) -> dict:
         p = self.init_params()
-        return {k: tree_param_count(p[k]) for k in ("wm", "actor", "critic")} | {"total_trained": self.param_count(),
-                                                                                "slow_critic_copy": tree_param_count(p["critic"])}
+        out = {k: tree_param_count(p[k]) for k in ("wm", "actor", "critic")}
+        return dict(out, total_trained=self.param_count(), slow_critic_copy=tree_param_count(p["critic"]))
 
     def hparams(self) -> dict:
         return self.hp.to_dict()
@@ -908,7 +913,8 @@ class DreamerLite(LearnerBase):
                                            f"{hp.norm_floor})" if hp.norm_targets else
                                            "reconstruction targets: grid, symlog(vector) (DreamerV3)"),
                                           "two-hot symlog regression of reward and value",
-                                          f"reward-loss weight 1 + {hp.rew_event_weight} on transitions with a non-zero "
+                                          f"reward-loss weight 1 + {hp.rew_event_weight} on transitions with a "
+                                          "non-zero "
                                           "environment signal (sparse-event emphasis; 0 = DreamerV3)",
                                           "categorical latent state with 1% uniform mix", "reward and continuation "
                                           "conditioned on the action (s_t, a_t)", "episode-start reset of the "

@@ -33,7 +33,8 @@ import numpy as np
 
 F32 = jnp.float32
 
-COUNTERS = ("agent_environment_transitions", "consumed_transitions", "replayed_transitions", "imagined_model_transitions",
+COUNTERS = ("agent_environment_transitions", "consumed_transitions", "replayed_transitions",
+            "imagined_model_transitions",
             "planning_model_steps", "planning_value_evals", "policy_steps", "train_rows", "gradient_updates")
 _WORD = 1 << 30
 
@@ -108,7 +109,8 @@ def twohot(y, b):
     hi = jnp.clip(jnp.searchsorted(b, x, side="right"), 1, n - 1)
     lo = hi - 1
     w_hi = (x - b[lo]) / (b[hi] - b[lo])
-    return jax.nn.one_hot(lo, n, dtype=F32) * (1.0 - w_hi)[..., None] + jax.nn.one_hot(hi, n, dtype=F32) * w_hi[..., None]
+    return (jax.nn.one_hot(lo, n, dtype=F32) * (1.0 - w_hi)[..., None]
+            + jax.nn.one_hot(hi, n, dtype=F32) * w_hi[..., None])
 
 
 def twohot_mean(logits, b):

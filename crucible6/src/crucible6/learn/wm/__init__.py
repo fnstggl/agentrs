@@ -7,3 +7,7 @@ model-predictive (CEM) variant, PPO + ICM curiosity, and an accounting wrapper o
     L.predict_future(ls, obs_history, action_history, candidate_actions)   # declared optional capability
 """
 from .dreamer import DreamerHParams, DreamerLite, DreamerMPC, wm_dreamer, wm_mpc  # noqa: F401
+from .icm import ICMHParams, PPOICM, ppo_icm  # noqa: F401,E402
+from .curiosity import Accounted, accounted_ppo, curiosity_icm, curiosity_rnd  # noqa: F401,E402
+
+LEARNERS = {"wm_dreamer": DreamerLite, "wm_mpc": DreamerMPC, "ppo_icm": PPOICM}
