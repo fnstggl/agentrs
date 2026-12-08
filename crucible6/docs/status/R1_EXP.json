@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/exp-1",
  "base": "origin/c6/integ-d692 4ae05cd9c",
- "head": "9f621c477",
+ "head": "35afed6db",
  "worktree": "/workspace/agentrs-wt-c6-exp",
  "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
  "experiment_id": "c6-phase2-dev-pilot-1",
@@ -15,15 +15,17 @@
   "smoke runs (not results) under /workspace/crucible6-runs/exp/smoke/phase2: random 8k, ppo 43k, cam 10k transitions",
   "random s0-s2 and frozen s0-s2 completed to 1e6 (2026-12-08 22:16-22:29Z)",
   "tests/test_phase2_pilot.py: 14 passed (taskset 44-47,109-111, -n 3)",
-  "smoke runs deleted after use (sha256 of their run records kept in the WS-EXP report); they carried the pilot's experiment id"
+  "smoke runs deleted after use (sha256 of their run records kept in the WS-EXP report); they carried the pilot's experiment id",
+  "ppo-s0 completed to 1e7 (23:29Z)",
+  "D3 (integrated verifier) random@1e6 and frozen@1e6, 3 seeds, all five types: 10/10 REJECTED (known negatives; scores/d3-{random,frozen}-1000000.json)",
+  "C6-CAM-1 caveat implemented (35afed6db): CAM adapter label 'v5.0 (stale chunks after deaths)', version, implementation and module sha256 in every CAM run record (run_start learner_version for runs started after 35afed6db; runs/<run>/annotations.json for all, cam-s0's written post hoc); run groups by --tag; summarize/score refuse mixed adapter versions; PROTOCOL.md addendum A"
  ],
  "in_progress": [
-  "L1: cam-s0 (then cam-s1)",
-  "L2: ppo-s0 (then ppo-s1, ppo-s2, cam-s2)",
-  "D3 scoring random,frozen @1e6 (log logs/score-random-frozen-1e6.log)",
-  "score queue (109-111): ppo@1e5, ppo@1e6, ppo@1e7, cam@1e5, cam@1e6, each waiting for its checkpoints (logs/score-queue.log)"
+  "L1: cam-s0 (v5.0; ~1e5 at 23:42Z; expected done ~02:40Z), then cam-s1 (v5.0; ~06:35Z)",
+  "L2: ppo-s1 (expected ~00:30Z), ppo-s2 (~01:30Z), then cam-s2 (v5.0; ~05:25Z)",
+  "score queue (109-111): ppo@1e5, ppo@1e6, ppo@1e7, cam@1e5, cam@1e6 (each waits for its checkpoints)"
  ],
- "next_exact_step": "when all runs and the score queue are done: `phase2_pilot.py summarize`, copy compact scores to results/, write docs/PHASE2_PILOT.md",
+ "next_exact_step": "when runs and the score queue finish: `phase2_pilot.py summarize`, copy compact scores to results/, write docs/PHASE2_PILOT.md; CAM rerun per cam_rerun_plan when c6/cam-4 lands",
  "runs": {
   "lane L1 (40-43,106-108)": {
    "jobs": [
@@ -66,5 +68,19 @@
  },
  "disk_used": "phase2 pools 0.1 GB; smoke 0.6 GB (deletable)",
  "cpu_h": "about 0.5 (pools, smoke, tests)",
- "proposed_entries_for_lead": []
+ "proposed_entries_for_lead": [
+  "DEFECTS: C6-CAM-1 affects Phase 2 pilot CAM runs cam-s0..s2 (adapter v5.0); results labelled, not pooled",
+  "observation (development): on Family A thermal/ignition worlds a WAIT-only agent 'causes' the cell-firing manifestation in about 9-13% of agent-episodes (its basal heat warms adjacent deposits and the attribution rule counts own/front/4-neighbour cells); the D3 WAIT-only control absorbs it, but per-type 'caused' rates for those types are not pure deliberate-action rates"
+ ],
+ "cam_rerun_plan": {
+  "why": "lead 2026-12-08: CAM v5.0 has defect C6-CAM-1 (stale chunks after deaths); a rerun of the CAM arm on the fixed adapter (c6/cam-4) is expected; v5.0 and fixed-adapter results are never pooled",
+  "group": "camv51 (train --tag v51; run ids camv51-s<seed>; same PROTOCOL: pools, intake signal, targets 1e3..1e6, evaluation, D3/D1/D2 scoring)",
+  "throughput_basis": "WS-PERF: about 150 transitions/s per 8-thread run; 4 single-core runs per 8-CPU lane give 182/s in aggregate (1.27x). Measured here for v5.0: 104/s alone, about 86/s with in-process evaluation and the other sub-lane busy; frozen evaluation about 5.5 min per checkpoint at 8 threads",
+  "plan_packed": "5 seeds (0-4) as single-core runs (torch threads 1, 2 logical CPUs = 1 physical core each) on 10 of the lane's 14 logical CPUs: about 45 transitions/s each -> 1e6 in about 6.2 h + about 2 h single-thread evaluation (8 checkpoints) = about 8-8.5 h wall, about 85 logical-CPU-h; 5 seeds is the directive's confirmatory minimum, so the rerun also gives the variance needed for preregistration",
+  "plan_8thread": "3 seeds at 8 threads on the two 7-CPU sub-lanes: about 2.6 h per seed (1.85 h training + 0.7 h evaluation) -> about 5.2 h wall, about 36 CPU-h",
+  "recommendation": "packed, 5 seeds, as soon as c6/cam-4 is on feat and merged here; if it lands before cam-s2 v5.0 starts on L2 (~01:30Z), dropping cam-s2 v5.0 (2 v5.0 seeds remain, the D3 minimum) frees L2 about 4 h earlier",
+  "needed_code": "a --cam-threads (or the fixed adapter's own packing config) option in phase2_pilot.py train/score/eval, recorded in run_start and refused when mixed within a group; KEEP_TARGETS for camv51 = 1e5, 1e6 + latest",
+  "disk": "v5.0 keeps about 1.4 GB per seed (0, 1e5, 3e5, 1e6 + latest); 5 rerun seeds at about 1 GB each need v5.0 pruned to its 1e5 / 1e6 checkpoints (hashes recorded) after its scoring, to stay under 8 GB",
+  "commands": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh ... (per seed: train --arm cam --tag v51 --seed <s>), then score_queue.sh ... camv51:100000 camv51:1000000"
+ }
 }
