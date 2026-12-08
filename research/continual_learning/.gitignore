@@ -15,3 +15,6 @@ results/**/*.pkl
 observatory/site/
 reviews/repro/code/REPRO-2/x3/libs/
 results/cam_rehab/B/CAM-REHAB-B5/*/state.npz
+# per-query raw predictions of dev-seed evaluator runs stay local (re-derivable by rerunning the registered cell);
+# R.npz, metrics, curves, resources, env and events are committed. Sealed/final runs: coordinator force-adds items.npz.
+results/**/items.npz

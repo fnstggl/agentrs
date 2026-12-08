@@ -1,0 +1,7 @@
+{
+ "attempt": 1,
+ "error": "IndexError: boolean index did not match indexed array along axis 0; size of axis is 4000 but size of corresponding boolean axis is 2000",
+ "partial_progress": "events.jsonl in this directory; no DONE.json => never reported as complete",
+ "time": 1796771797.3386278,
+ "traceback": "Traceback (most recent call last):\n  File \"/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/runner.py\", line 223, in run_manifest\n    run_cell(m, c, d, sha)\n  File \"/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/runner.py\", line 145, in run_cell\n    learner_log=os.path.join(out_dir, \"learner.log\")).run()\n                                                      ^^^^^\n  File \"/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/evaluator.py\", line 223, in run\n    return self._run()\n           ^^^^^^^^^^^\n  File \"/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/evaluator.py\", line 466, in _run\n    routing = self._routing(h, X_all[sealed_idx], cap_of[sealed_idx], learned_at)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/evaluator.py\", line 711, in _routing\n    r, cap = np.unique(r[m], return_inverse=True)[1], cap[m]\n                       ~^^^\nIndexError: boolean index did not match indexed array along axis 0; size of axis is 4000 but size of corresponding boolean axis is 2000\n"
+}

@@ -243,3 +243,6 @@
 - [Q-REHABA-3] Why does a kNN episodic retrieval baseline match the parametric CAM learner at 120 episodes (A2)? Is
   there any budget or task family on which CAM's parametric learning beats retrieval (generalisation to unseen
   regions / families)? — open
+- [Q-RESG-1] Case-1 certificates protect only history covered by the certificate AT ADMISSION TIME (E-B7 overlap: a family admitted at event 20-60 is shared by later phase-1 tasks and phase 2, and certzero forgot 1.0-1.3). Can certificates be made incremental (re-gate / split a family when new data would make it active on certified history) while staying exact and cheap?
+- [Q-RESG-2] Admission-time old-capability gates cannot see interference that later evidence produces on shared features (zero-fill and dense backfill passed the gate at admission and lost phase 1 afterwards). What continuous retention monitor (over which probes, at what cost) closes this gap without storing the archive?
+- [Q-RESG-3] Exact integer accumulation costs O(d^2) interpreter operations per row; a vectorised superaccumulator (int64 limbs per exponent bin) would make the bitwise tier usable at d ≥ 1,024 — not attempted.

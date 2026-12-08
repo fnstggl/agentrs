@@ -1,0 +1,414 @@
+{
+ "tuning_seed": 100,
+ "budget": 262144,
+ "grids": {
+  "routed": [
+   {
+    "lam": 0.1,
+    "b": 8
+   },
+   {
+    "lam": 0.1,
+    "b": 16
+   },
+   {
+    "lam": 0.1,
+    "b": 32
+   },
+   {
+    "lam": 0.001,
+    "b": 16
+   }
+  ],
+  "hashmap": [
+   {
+    "sig_bits": 8
+   },
+   {
+    "sig_bits": 12
+   },
+   {
+    "sig_bits": 16
+   },
+   {
+    "sig_bits": 20
+   }
+  ],
+  "knn": [
+   {
+    "k": 1
+   },
+   {
+    "k": 5
+   }
+  ],
+  "rfridge": [
+   {
+    "lam": 0.001
+   },
+   {
+    "lam": 0.1
+   },
+   {
+    "lam": 10.0
+   }
+  ],
+  "replay": [
+   {
+    "lr": 0.001
+   },
+   {
+    "lr": 0.003
+   }
+  ]
+ },
+ "rows": [
+  {
+   "base": "EB2",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 8
+   },
+   "dev_anchor_final_mean": 0.5995000000000001,
+   "persistent_bytes": 206648,
+   "wall_s": 0.5704562664031982
+  },
+  {
+   "base": "EB2",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 16
+   },
+   "dev_anchor_final_mean": 0.649,
+   "persistent_bytes": 240248,
+   "wall_s": 0.48245716094970703
+  },
+  {
+   "base": "EB2",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 32
+   },
+   "dev_anchor_final_mean": 0.52,
+   "persistent_bytes": 159224,
+   "wall_s": 0.3612864017486572
+  },
+  {
+   "base": "EB2",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.001,
+    "b": 16
+   },
+   "dev_anchor_final_mean": 0.6495,
+   "persistent_bytes": 240248,
+   "wall_s": 0.5085299015045166
+  },
+  {
+   "base": "EB2",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 8
+   },
+   "dev_anchor_final_mean": 0.191,
+   "persistent_bytes": 4661,
+   "wall_s": 0.3040812015533447
+  },
+  {
+   "base": "EB2",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 12
+   },
+   "dev_anchor_final_mean": 0.5255,
+   "persistent_bytes": 15603,
+   "wall_s": 0.3938930034637451
+  },
+  {
+   "base": "EB2",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 16
+   },
+   "dev_anchor_final_mean": 0.6,
+   "persistent_bytes": 21415,
+   "wall_s": 0.4949455261230469
+  },
+  {
+   "base": "EB2",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 20
+   },
+   "dev_anchor_final_mean": 0.5895,
+   "persistent_bytes": 23357,
+   "wall_s": 0.6259708404541016
+  },
+  {
+   "base": "EB2",
+   "memory": "knn",
+   "kwargs": {
+    "k": 1
+   },
+   "dev_anchor_final_mean": 0.7715,
+   "persistent_bytes": 262126,
+   "wall_s": 0.405564546585083
+  },
+  {
+   "base": "EB2",
+   "memory": "knn",
+   "kwargs": {
+    "k": 5
+   },
+   "dev_anchor_final_mean": 0.3235,
+   "persistent_bytes": 262126,
+   "wall_s": 0.3965127468109131
+  },
+  {
+   "base": "EB2",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 0.001
+   },
+   "dev_anchor_final_mean": 0.355,
+   "persistent_bytes": 255832,
+   "wall_s": 0.18690037727355957
+  },
+  {
+   "base": "EB2",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 0.1
+   },
+   "dev_anchor_final_mean": 0.355,
+   "persistent_bytes": 255832,
+   "wall_s": 0.18991756439208984
+  },
+  {
+   "base": "EB2",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 10.0
+   },
+   "dev_anchor_final_mean": 0.3605,
+   "persistent_bytes": 255832,
+   "wall_s": 0.1850569248199463
+  },
+  {
+   "base": "EB2",
+   "memory": "replay",
+   "kwargs": {
+    "lr": 0.001
+   },
+   "dev_anchor_final_mean": 0.3075,
+   "persistent_bytes": 213984,
+   "wall_s": 7.549524307250977
+  },
+  {
+   "base": "EB2",
+   "memory": "replay",
+   "kwargs": {
+    "lr": 0.003
+   },
+   "dev_anchor_final_mean": 0.366,
+   "persistent_bytes": 213984,
+   "wall_s": 0.8602678775787354
+  },
+  {
+   "base": "EB4",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 8
+   },
+   "dev_anchor_final_mean": -0.29222196740767636,
+   "persistent_bytes": 167264,
+   "wall_s": 0.4000074863433838
+  },
+  {
+   "base": "EB4",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 16
+   },
+   "dev_anchor_final_mean": -0.24903858904428705,
+   "persistent_bytes": 234328,
+   "wall_s": 0.33104634284973145
+  },
+  {
+   "base": "EB4",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.1,
+    "b": 32
+   },
+   "dev_anchor_final_mean": 0.005780400434036303,
+   "persistent_bytes": 191384,
+   "wall_s": 0.27811551094055176
+  },
+  {
+   "base": "EB4",
+   "memory": "routed",
+   "kwargs": {
+    "lam": 0.001,
+    "b": 16
+   },
+   "dev_anchor_final_mean": -0.9089958182035704,
+   "persistent_bytes": 234328,
+   "wall_s": 0.3324291706085205
+  },
+  {
+   "base": "EB4",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 8
+   },
+   "dev_anchor_final_mean": -0.8880445908323324,
+   "persistent_bytes": 9272,
+   "wall_s": 0.16662240028381348
+  },
+  {
+   "base": "EB4",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 12
+   },
+   "dev_anchor_final_mean": -0.61467681674375,
+   "persistent_bytes": 39352,
+   "wall_s": 0.23020243644714355
+  },
+  {
+   "base": "EB4",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 16
+   },
+   "dev_anchor_final_mean": -0.2442040712085319,
+   "persistent_bytes": 68408,
+   "wall_s": 0.2836146354675293
+  },
+  {
+   "base": "EB4",
+   "memory": "hashmap",
+   "kwargs": {
+    "sig_bits": 20
+   },
+   "dev_anchor_final_mean": -0.06107556520165182,
+   "persistent_bytes": 81784,
+   "wall_s": 0.33603453636169434
+  },
+  {
+   "base": "EB4",
+   "memory": "knn",
+   "kwargs": {
+    "k": 1
+   },
+   "dev_anchor_final_mean": 0.3187865828711109,
+   "persistent_bytes": 246016,
+   "wall_s": 0.2698974609375
+  },
+  {
+   "base": "EB4",
+   "memory": "knn",
+   "kwargs": {
+    "k": 5
+   },
+   "dev_anchor_final_mean": 0.571673522041019,
+   "persistent_bytes": 246016,
+   "wall_s": 0.2729465961456299
+  },
+  {
+   "base": "EB4",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 0.001
+   },
+   "dev_anchor_final_mean": 0.4218132130457475,
+   "persistent_bytes": 262056,
+   "wall_s": 0.21799254417419434
+  },
+  {
+   "base": "EB4",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 0.1
+   },
+   "dev_anchor_final_mean": 0.4261274084363671,
+   "persistent_bytes": 262056,
+   "wall_s": 0.21775531768798828
+  },
+  {
+   "base": "EB4",
+   "memory": "rfridge",
+   "kwargs": {
+    "lam": 10.0
+   },
+   "dev_anchor_final_mean": 0.4406261808649079,
+   "persistent_bytes": 262056,
+   "wall_s": 0.21232318878173828
+  },
+  {
+   "base": "EB4",
+   "memory": "replay",
+   "kwargs": {
+    "lr": 0.001
+   },
+   "dev_anchor_final_mean": 0.4511668045338714,
+   "persistent_bytes": 249828,
+   "wall_s": 0.7600104808807373
+  },
+  {
+   "base": "EB4",
+   "memory": "replay",
+   "kwargs": {
+    "lr": 0.003
+   },
+   "dev_anchor_final_mean": 0.6494474339643718,
+   "persistent_bytes": 249828,
+   "wall_s": 0.7440347671508789
+  }
+ ],
+ "selected": {
+  "EB2": {
+   "routed": {
+    "lam": 0.001,
+    "b": 16
+   },
+   "hashmap": {
+    "sig_bits": 16
+   },
+   "knn": {
+    "k": 1
+   },
+   "rfridge": {
+    "lam": 10.0
+   },
+   "replay": {
+    "lr": 0.003
+   }
+  },
+  "EB4": {
+   "routed": {
+    "lam": 0.1,
+    "b": 32
+   },
+   "hashmap": {
+    "sig_bits": 20
+   },
+   "knn": {
+    "k": 5
+   },
+   "rfridge": {
+    "lam": 10.0
+   },
+   "replay": {
+    "lr": 0.003
+   }
+  }
+ },
+ "wall_s": 18.57124924659729
+}

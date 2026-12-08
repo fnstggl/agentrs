@@ -1,0 +1,63 @@
+{
+ "code_digest": "87cc2a22822a7e0da5cfb6671f02cfc502527d06d35cdda4fd9c356abb224802",
+ "config": "zero-certzero",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "history_mode": "zero"
+   },
+   "family": "E-B7"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 4,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "c0ca698146fa4b3616c86b8a56bd2aab383eddc9d838b023e526429dde69eb6a",
+ "exp_id": "RES-G-EB7",
+ "git": [
+  "ca9802fdc3e60d8c4156d74854ffc7874d2d31fe",
+  true
+ ],
+ "label": "zero-certzero__s1",
+ "learner": {
+  "factory": "clr.components.learners:build",
+  "kwargs": {
+   "cand_width": 64,
+   "min_dev_gain": 0.1,
+   "seed": 1,
+   "variant": "certzero"
+  }
+ },
+ "manifest_sha256": "1fe97ccf229ce652321695d5d82e6e624afbfea260c66d8560c04192f6a1b2ff",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "public hash of (exp_id, cell) \u2014 no $CLR_SEALED_DIR",
+  "kind": "dev",
+  "seed": 1
+ }
+}

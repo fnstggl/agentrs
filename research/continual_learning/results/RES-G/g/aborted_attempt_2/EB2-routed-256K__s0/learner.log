@@ -1,0 +1,15 @@
+<frozen runpy>:128: RuntimeWarning: 'clr.evalx.learner_proc' found in sys.modules after import of package 'clr.evalx', but prior to execution of 'clr.evalx.learner_proc'; this may result in unpredictable behaviour
+<frozen runpy>:128: RuntimeWarning: 'clr.evalx.learner_proc' found in sys.modules after import of package 'clr.evalx', but prior to execution of 'clr.evalx.learner_proc'; this may result in unpredictable behaviour
+<frozen runpy>:128: RuntimeWarning: 'clr.evalx.learner_proc' found in sys.modules after import of package 'clr.evalx', but prior to execution of 'clr.evalx.learner_proc'; this may result in unpredictable behaviour
+<frozen runpy>:128: RuntimeWarning: 'clr.evalx.learner_proc' found in sys.modules after import of package 'clr.evalx', but prior to execution of 'clr.evalx.learner_proc'; this may result in unpredictable behaviour
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/learner_proc.py", line 303, in <module>
+    sys.exit(child_main())
+             ^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/learner_proc.py", line 172, in child_main
+    write_msg(proto_out, rep)
+  File "/workspace/agentrs-wt-clr/research/continual_learning/src/clr/evalx/codec.py", line 122, in write_msg
+    f.write(struct.pack("<Q", len(data)))
+BrokenPipeError: [Errno 32] Broken pipe

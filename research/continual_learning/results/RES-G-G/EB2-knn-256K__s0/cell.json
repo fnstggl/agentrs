@@ -1,0 +1,63 @@
+{
+ "code_digest": "3dd12361c812ea49fed4486cb7b200b4f5f842f67241e594f68f222d1119452c",
+ "config": "EB2-knn-256K",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "base": "E-B2"
+   },
+   "family": "E-B12"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 2,
+  "eval_batch": 128,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "0ae50230f329e53b848f5fb68a15b5bc501e74a50d051d748624b91af8b95759",
+ "exp_id": "RES-G-G",
+ "git": [
+  "2c741a9da4243506f85b0bc15e5a8eee4394a5d7",
+  true
+ ],
+ "label": "EB2-knn-256K__s0",
+ "learner": {
+  "factory": "clr.components.learners:build",
+  "kwargs": {
+   "budget_bytes": 262144,
+   "k": 1,
+   "memory": "knn",
+   "seed": 0,
+   "variant": "memory"
+  }
+ },
+ "manifest_sha256": "5779a325c1b49ca5b024186e3884fb7f7468074ae26f43121525de7a31a28fe1",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "public hash of (exp_id, cell) \u2014 no $CLR_SEALED_DIR",
+  "kind": "dev",
+  "seed": 0
+ }
+}

@@ -180,3 +180,4 @@
   target" vs CAM-REHAB-A1: the decline is as large with informative targets (0.35 vs 0.31 of initial) and REHAB-B
   finds it tracks the number of AdamW steps — the near-constant target is not necessary; dormant units, however, appear
   only with near-zero targets — open (research scale only)
+- [D-RESG-1] X1 §0 / G1 present exact backfill as the route to "no forgetting beyond joint training" vs RES-G E-B7: exact backfill = joint training exactly, and joint training on dense shared features is what forgets (0.46-1.74); the retention came from support locality (certified gated features), not from exactness — status: open; both statements are consistent (X1 F8 already says exactness is relative to the ledger), the disagreement is about which property the architecture should optimise.
