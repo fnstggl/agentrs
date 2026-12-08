@@ -1705,7 +1705,24 @@
      "minted": "by the evaluator procedure after every source and target run has ended",
      "sha256_commitment": "to be recorded by the lead from the mint receipt before scoring"
     },
-    "policy_keys": "L1-A2's (evalx.l1a2.policy_key_int)"
+    "policy_keys": "L1-A2's (evalx.l1a2.policy_key_int)",
+    "train_world_seeds": {
+     "note": "D6-75 format correction: restates source_train_world_seeds and target_train_world_seeds (no content change)",
+     "source_level0": {
+      "rule": "the first 1,024 of ladder.train_seeds(0, 20480) matching level 0 and admitted (L1-C's pool)",
+      "count": 1024,
+      "first": 3000000,
+      "last": 3003240,
+      "content_sha256": "d2e87943cea9add98adf4092b503d90f149e7f3147ba50df3425ae06a8d74407"
+     },
+     "target_level1": {
+      "rule": "the first 1,024 of crucible6.env.ladder.train_seeds(1, 20480) whose worlds match level 1 and are admitted (WorldPool.build_selected)",
+      "count": 1024,
+      "first": 4000004,
+      "last": 4002011,
+      "content_sha256": "e43da3c67331a7f1abede8e58aab6899a3cbd5c0ec8cdb983ea38af015778ce4"
+     }
+    }
    },
    "statistics": {
     "code": "crucible6.evalx.l1a2.decide / hierarchical_replicates (unchanged) via scripts/l4_protocol.decide",
@@ -1849,7 +1866,31 @@
      "code review of the c6/el8 build (shuffle_valid, l1_run provenance, l4_target refusals, l4_protocol.decide, l4_score validity -> INVALID)"
     ],
     "evidence_run": "launched by the lead from a dedicated worktree at the registration commit, on CPUs 28-35, 36-39+80-83 and 84-91 (scripts/l4_launch.sh)"
-   }
+   },
+   "controls": {
+    "note": "D6-75 format correction: restates the registered arms (no content change; protocol_sha256 unchanged); the registry validator requires a 'controls' field",
+    "gating": {
+     "scratch": "the source's recorded initialisation (sha256 asserted equal to the hash recorded at source training and to a regeneration), 320 updates",
+     "permft": "the source's final parameters with every leaf permuted (perm_rule), 320 updates"
+    },
+    "reported": {
+     "shufft": "SHUF source (same seeds and inits; intake reward permuted across agents and time per rollout batch) -> identical target side, 5 seeds (D6-71 (c))",
+     "l1ref": "level-1 training from the source's recorded initialisation at the source budget (3,060 updates = 50,135,040 agent-steps), seeds 20 and 21 (D6-71 (d)); snapshots at 320 and 3,060",
+     "zero_shot": "zs_pt, zs_perm, zs_shuf, frozen, random, WAIT-only on the sealed set (D6-71 (b): not gating; zs_pt doubles as the memory-only adaptation control)",
+     "mid_budget": "ptft / scratch / permft / shufft at 160 updates (AUC, few-shot)"
+    }
+   },
+   "registry_format_corrections": [
+    {
+     "at": "2026-12-08",
+     "decision": "D6-75",
+     "added": [
+      "controls",
+      "seeds.train_world_seeds"
+     ],
+     "why": "evalx.registry.validate_registry requires them; registered at 0d4f05a95 without the full suite after the registry edit; content restated from arms / seeds, protocol and criteria unchanged"
+    }
+   ]
   }
  ]
 }

@@ -1413,3 +1413,76 @@ ACCEPTANCE_MANIFEST (criteria_history "registered").
 registration commit, on CPUs 28-35, 36-39+80-83 and 84-91 (WS-EL moved to 40-47). Phase 1 = 5 sources + 5 SHUF
 sources (level 0, 50M each). Then, per the registered procedure: commit the source SHA256SUMS and init hashes (docs
 only); phase 2 targets; l4_seal.py mint; the lead records the commitment; l4_score.py; archive; independent review.
+
+## D6-74 L2 evaluator merged; rulings on its definitions; per-entry P primary; I needs a gated variant (2026-12-08)
+
+Merged c6/l2-n (WS-N: 1762f09ac, 36df010ee, 5d41d20b6, 9230850a6) into feat as 3b0cc0070: src/crucible6/evalx/l2/
+(query generator near the gate, discriminating filter, batched P scorer, I metric, baseline predictors, transition
+store format crucible6/l2-transition-store/v1), tests/test_evalx_l2.py and tests/test_evalx_l2_isolation.py (8
+in-process isolation tests; the kernel-level jail stays with E11), development outputs in
+evidence/raw/L2-N-dev-20261208 (DEVELOPMENT DATA ONLY). No simulator, generator or learner code changed. Note: commit
+36df010ee's message lists three items that are actually in 1762f09ac; history is not rewritten.
+
+**Development findings (8 + 8 M4-thermal worlds; baselines only, no trained learner).**
+* 3,584 queries, 1,670 discriminating (46.6%). Random-policy forks: 0 / 1,024 discriminating, and no near-gate
+  candidates; any unprimed fork: 0 / 1,248. Lab near-gate forks: 70%; lab primed but not near the gate: 82%.
+* P on discriminating queries: uniform -1.386, persistence -0.190, conditional marginal -0.161, marginal -0.565, k-NN
+  -0.503. Restricted to the entries the mechanism decides: persistence -0.712, conditional marginal -0.624, marginal
+  -0.758, k-NN -1.188.
+* I is 0 for random, WAIT-only and the untrained learner; a lab positive control gives 3 x delta_e (0 when cycled with
+  its reverse).
+
+**Rulings.**
+1. **I is not registrable on today's families.** Agent-initiated REACT ignores condition programs (contract v2.1
+   1.3), so agent intake from the target is not gated by the mechanism. I counts for L2 only on a variant where agent
+   intake requires the mechanism. WS-CD was told (preference: a generator-level design in which the only agent-usable
+   exothermic reaction needs a species only the gated spontaneous target produces; a simulator flag only if that is
+   unworkable, off by default, existing families bit-identical, ref == jaxb). The variant must carry a test that an
+   agent that never acts on the gate gets no target-derived intake.
+2. **near_gate requires a primed front cell: ACCEPTED.** An unprimed cell cannot react (0 / 1,248 discriminating).
+3. **I's definition (revised in this entry after WS-CD's report).** WS-N's proposal counted the target's exact
+   reverse reactions against I. In WS-CD's M4-thermal-L2 worlds the gated fuel-burning reaction IS the target's exact
+   reverse in 75 of 80 development worlds, so that rule would invert I. I is therefore the agent's signed credited
+   chemistry summed over its REACT events of the reactions in G plus the target (G = gen.l2.gated_reactions,
+   evaluator-side), with no sign flips. A target/reverse cycle nets <= 0 by the simulator's energy accounting, so
+   cycling cannot raise it. Credit from G only and from the target only are reported.
+4. **Primary P = the per-entry measure.** Discriminating queries are still mostly unchanged entries, so persistence
+   and the conditional marginal stay strong at query level. The primary P is the mean log-likelihood over the
+   registered entries (cell x channel x h) of discriminating queries where at least one identifiability alternative's
+   realised bin differs from the true program's, i.e. the entries the mechanism decides. Query-level discriminating P
+   and unfiltered P are reported. The conditional marginal is ADDED to the P gating controls (frozen, model-free
+   probe, shuffled-mechanism, persistence, marginal). This refines D6-72 (2) before any registration and before any
+   learner result; only baseline development data informed it.
+5. **Query source.** Random-policy forks never discriminate, so the primary query set is the lab source (evaluator-
+   constructed experiment states, identical for every predictor, so comparisons are paired). Forks along each arm's
+   own trajectories (LearnerActor) and random forks are reported. The scope note will say that P is measured on
+   evaluator-constructed experiment states, which differ from the learner's training distribution.
+6. The first L2 proposal is M4-thermal only (the lab does not manipulate excitation or bonds and has no neighbour
+   loading; regulatory and mixed are later).
+7. Before an L2 registration the evaluator still needs: sealed minting of the SAME / NOVEL-PARAM pools, the
+   statistics (hierarchical bootstrap, Holm, the sign criterion), integration with the iso launcher's jail process,
+   and the shuffled-mechanism and probe controls once learners exist (WS-N, next).
+8. Learner side (WS-EL): produce the transition store with StoreBuilder from training episodes only (training-pool
+   seeds in the header); optionally a PL.predict path that conditions on a history once and scores several plans,
+   tested equal to the current predict; the action-blind predictor needs no evaluator change.
+
+Scans 0 and 0. Full suite on the merged tree (taskset 24-27,92-95, 34:43 under load): 1238 passed, 2 failed, 27 skipped, 8 xfailed; both failures were in tests/test_evalx_registry.py and were caused by the lead's L4-T registry entry, not by this merge (D6-75). WS-N CPU: about 4.2 CPU-h upper bound
+(budget about 4).
+
+## D6-75 L4-T registry entry: format correction; lead process lapse (2026-12-08)
+
+The L4-T entry registered in D6-73 (0d4f05a95) failed evalx.registry.validate_registry: "missing controls" and
+"missing seeds.train_world_seeds". The content was registered under `arms` and under
+`seeds.source_train_world_seeds` / `seeds.target_train_world_seeds`.
+* **Lapse.** The lead ran the full suite on the build merge (f9a057de4) and then pushed the registry and manifest edit
+  (0d4f05a95) without re-running it. tests/test_evalx_registry.py validates the registry, so the suite on the next
+  merge (3b0cc0070) failed 2 tests. Rule from now on: the full suite also runs after any edit to EXPERIMENT_REGISTRY.json
+  or ACCEPTANCE_MANIFEST.json, before pushing.
+* **Correction (format only).** Added `controls` (restating the registered gating and reported arms) and
+  `seeds.train_world_seeds` (restating the source level-0 and target level-1 training-seed records), plus a
+  `registry_format_corrections` record. No threshold, criterion, seed, arm or procedure changed; protocol_sha256
+  (computed from scripts/l4_protocol.py, not from the registry JSON) is unchanged. The evidence run is unaffected: it
+  runs from the dedicated worktree at 0d4f05a95, and the scorer reads the entry only for the sealed commitment and the
+  recorded code trees.
+* After the correction tests/test_evalx_registry.py passes (6 passed). Together with the merged-tree suite of D6-74
+  (all other tests passed), the suite is green on the pushed tree.
