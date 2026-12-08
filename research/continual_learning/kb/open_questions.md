@@ -219,3 +219,12 @@
   archive would hand unused capacity back to the readout.
 - [Q-SYNSIMPLE-4] Is CAM's 86 M-parameter experiential stack unnecessary for the parametric learning CAM actually
   does? Pre-registered comparison in DESIGN.md §7.2 (REX-CAM vs existing learned CAM on camrehab.envs).
+- [Q-R2GEN-1] Can AEN discover *decompositions* (which hidden directions share a family), not only subspaces, from
+  order-invariant statistics — e.g. block structure of the AGOP / gradient covariance, additive-index models, ANOVA
+  search admitted by X1's transaction? The oracle additive ledger is near-perfect on novel combinations (C-R2GEN-2).
+- [Q-R2GEN-2] For any local / slot / tile substrate (X1, H2, H1-routed), what is the measured retention on fresh,
+  tail, held-out-region and held-out-combination inputs at matched persistent memory against MLP + reservoir replay
+  with an equal tuning budget? (E-GEN-X1 / E-GEN-H2 in the reviews; DIRECTIVE §25 E-B3/E-B9/E-B12.)
+- [Q-R2GEN-3] Does a parametric slot memory beat a hash map (or kNN exception store) as the exception layer beside an
+  analytic learner on δ-neighbourhood recall at matched bytes? If not, PSM's bit-exact discipline should be kept and
+  its substrate dropped (R2-GEN_on_H2 §4).

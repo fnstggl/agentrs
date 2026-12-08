@@ -1,0 +1,46 @@
+dev RF ls selection (diag nMSE): {0.5: 0.0006888500347884375, 1.0: 0.009528985951520715, 2.0: 0.17684239488170184} -> 0.5
+0 AEN_joint2D_oracle {'diag': 0.0185, 'offdiag': 1.388, 'sec': 1.5188}
+0 AEN_joint2D_hat {'diag': 0.0081, 'offdiag': 1.4042, 'sec': 0.7143}
+0 AEN_add1D_oracle {'diag': 0.0003, 'offdiag': 0.0009, 'sec': 0.4689}
+0 AEN1_agop2D {'diag': 0.004, 'offdiag': 1.1004, 'sec': 0.5805}
+0 AEN1_agop_add1D {'diag': 0.0027, 'offdiag': 0.2831, 'sec': 0.3766}
+0 AEN0_ident4D {'diag': 0.1559, 'offdiag': 1.3318, 'sec': 37.436}
+0 RFridge {'diag': 0.0008, 'offdiag': 0.2889, 'sec': 5.3993}
+0 MLP_replayAll {'diag': 0.0023, 'offdiag': 0.3792, 'sec': 70.3073}
+0 kNN20_log {'diag': 0.0219, 'offdiag': 2.5655, 'sec': 32.8465}
+1 AEN_joint2D_oracle {'diag': 0.0108, 'offdiag': 1.1462, 'sec': 2.0593}
+1 AEN_joint2D_hat {'diag': 0.006, 'offdiag': 1.1454, 'sec': 1.111}
+1 AEN_add1D_oracle {'diag': 0.0002, 'offdiag': 0.0014, 'sec': 0.6978}
+1 AEN1_agop2D {'diag': 0.0016, 'offdiag': 0.9068, 'sec': 0.8523}
+1 AEN1_agop_add1D {'diag': 0.0007, 'offdiag': 0.3566, 'sec': 0.535}
+1 AEN0_ident4D {'diag': 0.097, 'offdiag': 1.1404, 'sec': 51.2998}
+1 RFridge {'diag': 0.0002, 'offdiag': 0.4566, 'sec': 7.7953}
+1 MLP_replayAll {'diag': 0.0006, 'offdiag': 0.5057, 'sec': 73.1154}
+1 kNN20_log {'diag': 0.009, 'offdiag': 0.605, 'sec': 36.3945}
+2 AEN_joint2D_oracle {'diag': 0.0212, 'offdiag': 0.7458, 'sec': 1.9351}
+2 AEN_joint2D_hat {'diag': 0.0103, 'offdiag': 0.7432, 'sec': 1.0284}
+2 AEN_add1D_oracle {'diag': 0.0005, 'offdiag': 0.0037, 'sec': 0.6688}
+2 AEN1_agop2D {'diag': 0.0025, 'offdiag': 0.5997, 'sec': 0.8321}
+2 AEN1_agop_add1D {'diag': 0.0007, 'offdiag': 0.4826, 'sec': 0.568}
+2 AEN0_ident4D {'diag': 0.168, 'offdiag': 0.749, 'sec': 55.5609}
+2 RFridge {'diag': 0.0011, 'offdiag': 0.4784, 'sec': 8.0276}
+2 MLP_replayAll {'diag': 0.0015, 'offdiag': 0.205, 'sec': 79.3723}
+2 kNN20_log {'diag': 0.004, 'offdiag': 0.7076, 'sec': 35.2491}
+
+marginal coverage of test points (both s1 and s2 inside the trained range): {'0': {'diag': 1.0, 'offdiag': 1.0}, '1': {'diag': 1.0, 'offdiag': 0.99975}, '2': {'diag': 1.0, 'offdiag': 0.9995}}
+AGOP view min principal cosine to true U: {'0': 0.9999, '1': 0.9999, '2': 0.9989}
+
+method                       diag (in-dist)     offdiag (novel combos)
+AEN_joint2D_oracle         0.0168 (0.0054)           1.0933 (0.3243)
+AEN_joint2D_hat            0.0081 (0.0022)           1.0976 (0.3331)
+AEN_add1D_oracle           0.0003 (0.0002)           0.0020 (0.0015)
+AEN1_agop2D                0.0027 (0.0012)           0.8690 (0.2525)
+AEN1_agop_add1D            0.0014 (0.0012)           0.3741 (0.1009)
+AEN0_ident4D               0.1403 (0.0380)           1.0737 (0.2971)
+RFridge                    0.0007 (0.0005)           0.4080 (0.1037)
+MLP_replayAll              0.0015 (0.0009)           0.3633 (0.1509)
+kNN20_log                  0.0117 (0.0092)           1.2927 (1.1035)
+
+real	9m11.481s
+user	3m10.694s
+sys	1m25.756s

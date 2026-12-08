@@ -166,3 +166,11 @@
   |P| of D dimensions and no encoder plasticity, with the same finite-sample scope — open (prediction P3e).
 - [D-SYNSIMPLE-3] DER++-style stored-logit distillation as a default ingredient vs evidence in this lab (DER++ ≤ ER
   on both sanity streams, untuned). Position SYN-SIMPLE: ablation only (prediction PX2) — open.
+- [D-R2GEN-1] X1 ("exactness buys uniform retention: lowest worst-task error and forgetting") vs R2-GEN ("uniform
+  retention of the memorised support; off-support and on novel combinations X1's own untuned MLP + replay retains
+  capability better, C-R2GEN-1/2") — open; decisive test E-GEN-X1 (R2-GEN_on_X1 §4).
+- [D-R2GEN-2] H2 ("generalisation in a slot memory is slot sharing, protection is freezing shared slots: a structural
+  conflict; learned frozen addressing is the route forward") vs R2-GEN ("the binding constraint on these streams is the
+  local lookup function class, not protection: even unprotected, exactly solved PSM features reach 0.43 vs 0.79, and an
+  oracle-learned frozen map still loses to the representation it came from", C-R2GEN-6/7) — open; partial agreement
+  that protection and sharing conflict (C-R2GEN-7 local-write arm).
