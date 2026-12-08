@@ -124,13 +124,14 @@ def main(argv=None) -> dict:
 
     T = Timers()
     sl = L.sl
-    act_hashes, upd = [], []
+    act_hashes, upd, marks = [], [], []
     orig_act = T.wrap(L, "act", "act")
     act_w = L.act
 
     def act_rec(obs):
         out = act_w(obs)
-        act_hashes.append(sha(np.asarray(out.physical_action_id, np.int32).tobytes()))
+        with T.block("bench.hash"):
+            act_hashes.append(sha(np.asarray(out.physical_action_id, np.int32).tobytes()))
         return out
     L.act = act_rec
     T.wrap(L, "observe", "observe")
@@ -146,9 +147,12 @@ def main(argv=None) -> dict:
     def update_rec(budget=None):
         r = upd_timed(budget)
         if r.performed:
-            upd.append({"params_sha256": params_sha(L.model), "mismatch": r.metrics.get("mismatch"),
-                        "kl": r.metrics.get("kl"), "rows": r.metrics.get("rows"),
-                        "gradient_updates": r.gradient_updates, "update_index": L.counters["updates"]})
+            with T.block("bench.hash"):
+                upd.append({"params_sha256": params_sha(L.model), "mismatch": r.metrics.get("mismatch"),
+                            "kl": r.metrics.get("kl"), "rows": r.metrics.get("rows"),
+                            "gradient_updates": r.gradient_updates, "update_index": L.counters["updates"]})
+            marks.append((time.perf_counter() - T.t["bench.hash"], L.counters["observed_transitions"],
+                          T.t["update"], T.t["act"]))
         return r
     L.update = update_rec
     T.wrap(L, "_segment", "update.segment")
@@ -217,7 +221,8 @@ def main(argv=None) -> dict:
                                                                      ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "XLA_FLAGS",
                                                                       "LD_PRELOAD")},
         "setup_s": setup_s, "wall_s": wall, "cpu_s": (r1.ru_utime - r0.ru_utime) + (r1.ru_stime - r0.ru_stime),
-        "peak_rss_bytes": r1.ru_maxrss * 1024, "transitions": n, "transitions_per_s": n / wall,
+        "bench_hash_s": T.t["bench.hash"], "peak_rss_bytes": r1.ru_maxrss * 1024, "transitions": n,
+        "transitions_per_s": n / (wall - T.t["bench.hash"]), "transitions_per_s_incl_hashing": n / wall,
         "steps": len(act_hashes), "updates": len(upd), "components_s": comps, "component_calls": dict(T.n),
         "update_s_each": None, "act_hashes_sha256": sha("".join(act_hashes).encode()),
         "act_hashes": act_hashes, "updates_detail": upd,
@@ -225,12 +230,20 @@ def main(argv=None) -> dict:
                         for c in res["checkpoints"]],
         "final_checkpoint_sha256": sha(final), "final_checkpoint_bytes": len(final),
         "counters": dict(L.counters), "harness_steady_rate": res["steady_active_transitions_per_s"],
+        # steady state: from the end of the first (FLOP-calibration) update to the end of the last one
+        "steady": None if len(marks) < 3 else {
+            "updates": len(marks) - 1, "transitions": marks[-1][1] - marks[0][1],
+            "wall_s": marks[-1][0] - marks[0][0],
+            "transitions_per_s": (marks[-1][1] - marks[0][1]) / (marks[-1][0] - marks[0][0]),
+            "update_s_per_update": (marks[-1][2] - marks[0][2]) / (len(marks) - 1),
+            "act_s_per_update_cycle": (marks[-1][3] - marks[0][3]) / (len(marks) - 1)},
         "termination": res["termination_reason"], "profile": a.profile, "fine_timers": a.fine,
         "python": sys.version.split()[0], "torch": torch.__version__, "jax": jax.__version__,
     }
     Path(a.out).write_text(json.dumps(out, indent=1))
     print(json.dumps({k: out[k] for k in ("impl", "actors", "wall_s", "cpu_s", "peak_rss_bytes", "transitions",
-                                          "transitions_per_s", "updates", "components_s", "final_checkpoint_sha256")},
+                                          "transitions_per_s", "steady", "updates", "components_s",
+                                          "final_checkpoint_sha256")},
                      indent=1), flush=True)
     return out
 

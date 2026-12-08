@@ -81,6 +81,8 @@ def time_update(a):
     cfg = disc.family_config("A-mixed")
     impls = a.impl.split(",")
     learners = {i: make(cfg, 0, i, threads=a.threads, flops=a.flops) for i in impls}
+    if a.torch_threads:            # measurement only: a different intra-op thread count changes CAM's numerics
+        torch.set_num_threads(a.torch_threads)
     res = {i: [] for i in impls}
     for rep_i in range(a.repeat):
         for impl in impls:
@@ -115,6 +117,7 @@ def time_update(a):
                               "kl": rep.metrics.get("kl"), "gradient_updates": rep.gradient_updates})
     ck_all = {r["checkpoint_sha256"] for i in impls for r in res[i]}
     out = {"impls": impls, "snap": a.snap, "snap_sha256": sha(blob), "threads": a.threads,
+           "torch_threads_override": a.torch_threads,
            "torch_threads": torch.get_num_threads(), "affinity": sorted(os.sched_getaffinity(0)), "flops": a.flops,
            "allocator": learners[impls[0]].describe_architecture()["allocator"], "runs": res,
            "median_wall_s": {i: float(np.median([r["wall_s"] for r in res[i]])) for i in impls},
@@ -135,6 +138,8 @@ def main(argv=None):
     ap.add_argument("--pool", type=int, default=64)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--torch-threads", type=int, default=0, help="override torch threads after loading (scaling "
+                    "measurements only; numerics then differ from the snapshot's thread count)")
     ap.add_argument("--skip-updates", type=int, default=1, help="updates run before the snapshot (calibration)")
     ap.add_argument("--snap")
     ap.add_argument("--impl", default="reference")
