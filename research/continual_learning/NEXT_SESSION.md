@@ -14,7 +14,8 @@ Resume steps:
    agent output left uncommitted (agents never commit). Check sizes (results npz < 1 MB each; observatory/site is ignored).
 2. For each team in STATUS.md marked running: read its PROGRESS.md. If not running and incomplete, relaunch with its
    brief (STATUS row + kb/AGENT_PREAMBLE_S2.md + reviews/R3/BRIEF.md for SYN-*) and "resume from PROGRESS.md".
-3. Merge KB: `python3 kb/tools/merge_kb.py <team KB_ENTRIES.md>` (idempotent).
+3. Registry: append only via `clr.evalx.registry.append_event` (hash-chained; 35 early lines were appended by hand and are
+   reported by `verify_chain` as unchained — known, not tampering). Merge KB: `python3 kb/tools/merge_kb.py <team KB_ENTRIES.md>` (idempotent).
 4. Next: Round 4 adversarial review of reviews/R3/*/DESIGN.md (two non-author reviewers per design, counterexamples);
    then Phase 5 prototypes (V0-V3 + simple alternatives) by a non-designing implementation team, evaluated through
    src/clr/evalx by EVAL (not the implementers); CAM-REHAB continuation (Part 6 items 6, 9, 10); Observatory refresh.
