@@ -1,6 +1,6 @@
 # Crucible Superlearning Observatory: summary
 
-Generated 2026-12-08T11:44:54+00:00 from records only (source commit `253421af8c55`).
+Generated 2026-12-08T12:05:48+00:00 from records only (source commit `4ec99ec7ee66`).
 
 * **Verified discoveries (D1-D5): 0**
 * Unverified candidates: 0
@@ -39,7 +39,7 @@ Generated 2026-12-08T11:44:54+00:00 from records only (source commit `253421af8c
 ## Historical evidence (HISTORICAL)
 
 * **L1-C** (confirmatory (registered in EXPERIMENT_REGISTRY)): L1-C: elementary intake control on level-0 worlds. Verdict PASS. Not a discovery under D0-D5: a registered intake-competence test with a declared reward. DECISION_LOG D6-29, D6-33.
-* **L4-T** (confirmatory (registered in EXPERIMENT_REGISTRY)): L4-T: transfer of intake control from level-0 to level-1 worlds. Verdict PASS. Not a discovery under D0-D5: a registered transfer test of intake competence with a declared reward. DECISION_LOG D6-73, D6-86, D6-88.
+* **L4-T** (confirmatory (registered in EXPERIMENT_REGISTRY)): L4-T: transfer of intake control from level-0 to level-1 worlds. Verdict PASS. Not a discovery under D0-D5: a registered transfer test of intake competence with a declared reward. DECISION_LOG D6-73, D6-86, D6-88, D6-89.
 * **L1-A2** (confirmatory (registered)): L1-A2: viability-signal PPO does not acquire net chemical energy. Verdict FAIL. A failed competence test; no discovery claim. DECISION_LOG D6-29.
 * **L2-dev** (development (never evidence for L2)): L2 development gate: prediction and intervention on hidden mechanisms. Verdict FAIL. A failed attempt at measured causal prediction and intervention (D1/D2-like); no discovery. DECISION_LOG D6-83, D6-84.
 * **L2v2-stage0** (development): L2 v2 stage 0: no reward event in 6M agent-steps. Verdict STOP. A failed learnability screen; no discovery. DECISION_LOG D6-85, D6-87.

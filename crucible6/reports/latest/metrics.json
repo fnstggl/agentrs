@@ -1,5 +1,5 @@
 {
- "content_digest": "24720223aa1a5ea9637638595d971001f745823b4b21c008d621c008712de645",
+ "content_digest": "324780b41509281590c8b32b4232e35de13e251cd91c59f6b75f6ce59dfdfd03",
  "figures": [
   {
    "caption": {
@@ -778,7 +778,7 @@
    "title": "Open-ended learning progress"
   }
  ],
- "generated_at": "2026-12-08T11:44:54+00:00",
+ "generated_at": "2026-12-08T12:05:48+00:00",
  "headline": {
   "candidate_registry": "absent",
   "discovery_protocol_runs": 0,
@@ -793,6 +793,11 @@
  },
  "historical": [
   {
+   "acceptance": {
+    "requirement": "L1",
+    "scope_note": "L1 PASSED-SCOPED (L1-C-L0-ppo_rnn-intake-v1, independent review M1_L1C_REVIEW): a Track A recurrent PPO learner from random initialisation, trained only on the declared intake resource signal (net chemical energy from its own successful REACTs) on level-0 curriculum worlds, acquires net chemical energy on 128 sealed level-0 worlds far beyond random, frozen and WAIT-only (86.0 vs 1.6 / 1.7 / 0.0 per agent-episode; CI lower bounds >= 63 vs a margin of 25; 5/5 seeds). Scope: control of resource intake under a reward equal to the metric; level-0 curriculum worlds only (no learning at the default level in the pilots); not observation-only learning; NOT viability (trained agents die sooner than WAIT-only, 168 vs 300 ticks, though they outlive random and frozen by +38); gains are concentrated (the median agent-episode acquires 0). The WAIT-only survival gate of the L1-A2 criteria was removed at L1-C registration, before any L1-C data but after the pilots predicted it would fail. Survival competence remains an open requirement (L1-V) and is not claimed.",
+    "status": "PASSED-SCOPED"
+   },
    "arms": {
     "frozen": {
      "decision_mean": 1.69765625,
@@ -988,6 +993,11 @@
    "verdict": "PASS"
   },
   {
+   "acceptance": {
+    "requirement": "L4",
+    "scope_note": null,
+    "status": "PASSED-SCOPED"
+   },
    "arms": {
     "frozen": {
      "decision_mean": 0.0583984375,
@@ -1343,7 +1353,8 @@
    "decision_log": [
     "D6-73",
     "D6-86",
-    "D6-88"
+    "D6-88",
+    "D6-89"
    ],
    "evidence": {
     "evidence/raw/L4-T-20261208/score/decision.json": {
@@ -1713,11 +1724,16 @@
    "not_a_discovery": "Not a discovery under D0-D5: a registered transfer test of intake competence with a declared reward.",
    "original_phase": "confirmatory (registered in EXPERIMENT_REGISTRY)",
    "recomputed_matches_decision": true,
-   "registry_status": "registered 2026-12-08T00:36:40+00:00 (D6-73); evidence run: sources and targets complete, sealed set minted 2026-12-08T08:47:59+00:00 (D6-86); not scored | scored PASS 2026-12-08 (D6-88); independent review pending",
+   "registry_status": "registered 2026-12-08T00:36:40+00:00 (D6-73); evidence run complete; scored PASS 2026-12-08T10:02:12+00:00; independent review ACCEPT-SCOPED (D6-89) | scored PASS 2026-12-08 (D6-88)",
    "title": "L4-T: transfer of intake control from level-0 to level-1 worlds",
    "verdict": "PASS"
   },
   {
+   "acceptance": {
+    "requirement": "L1",
+    "scope_note": "L1 PASSED-SCOPED (L1-C-L0-ppo_rnn-intake-v1, independent review M1_L1C_REVIEW): a Track A recurrent PPO learner from random initialisation, trained only on the declared intake resource signal (net chemical energy from its own successful REACTs) on level-0 curriculum worlds, acquires net chemical energy on 128 sealed level-0 worlds far beyond random, frozen and WAIT-only (86.0 vs 1.6 / 1.7 / 0.0 per agent-episode; CI lower bounds >= 63 vs a margin of 25; 5/5 seeds). Scope: control of resource intake under a reward equal to the metric; level-0 curriculum worlds only (no learning at the default level in the pilots); not observation-only learning; NOT viability (trained agents die sooner than WAIT-only, 168 vs 300 ticks, though they outlive random and frozen by +38); gains are concentrated (the median agent-episode acquires 0). The WAIT-only survival gate of the L1-A2 criteria was removed at L1-C registration, before any L1-C data but after the pilots predicted it would fail. Survival competence remains an open requirement (L1-V) and is not claimed.",
+    "status": "PASSED-SCOPED"
+   },
    "arms": {},
    "category": "failed_attempt",
    "classification": "learner FAIL under its registered rule (registry results)",
@@ -1742,6 +1758,11 @@
    "verdict": "FAIL"
   },
   {
+   "acceptance": {
+    "requirement": "L2",
+    "scope_note": null,
+    "status": "IN_PROGRESS"
+   },
    "arms": {},
    "category": "failed_attempt",
    "classification": "insufficient learner capability, with a learner-configuration cost and a minor admission gap (D6-84)",
@@ -1767,6 +1788,11 @@
    "verdict": "FAIL"
   },
   {
+   "acceptance": {
+    "requirement": "L2",
+    "scope_note": null,
+    "status": "IN_PROGRESS"
+   },
    "arms": {},
    "category": "failed_attempt",
    "classification": "insufficient learner capability (D6-84 classification stands, D6-87): a sparse multi-step chain with no intermediate signal",
@@ -1792,6 +1818,11 @@
    "verdict": "STOP"
   },
   {
+   "acceptance": {
+    "requirement": "L3",
+    "scope_note": "See docs/status/EL_M3_pilots.md and EL_L3_entry.json (status DEFERRED). Next: F2 L1i information-bearing level with Track D channel admission, 1,024 training worlds, 50M agent-steps per run, readiness criteria in D6-39.",
+    "status": "DEFERRED (M3 pilots: no listening, no channel benefit, CIC not above no-channel networks on validation worlds; D6-39)"
+   },
    "arms": {},
    "category": "failed_attempt",
    "classification": "INFORMATION (D6-63): the fuel identity the expert uses is not readily obtainable from the observation",
@@ -1820,6 +1851,11 @@
    "verdict": "DEFERRED"
   },
   {
+   "acceptance": {
+    "requirement": "L1",
+    "scope_note": "L1 PASSED-SCOPED (L1-C-L0-ppo_rnn-intake-v1, independent review M1_L1C_REVIEW): a Track A recurrent PPO learner from random initialisation, trained only on the declared intake resource signal (net chemical energy from its own successful REACTs) on level-0 curriculum worlds, acquires net chemical energy on 128 sealed level-0 worlds far beyond random, frozen and WAIT-only (86.0 vs 1.6 / 1.7 / 0.0 per agent-episode; CI lower bounds >= 63 vs a margin of 25; 5/5 seeds). Scope: control of resource intake under a reward equal to the metric; level-0 curriculum worlds only (no learning at the default level in the pilots); not observation-only learning; NOT viability (trained agents die sooner than WAIT-only, 168 vs 300 ticks, though they outlive random and frozen by +38); gains are concentrated (the median agent-episode acquires 0). The WAIT-only survival gate of the L1-A2 criteria was removed at L1-C registration, before any L1-C data but after the pilots predicted it would fail. Survival competence remains an open requirement (L1-V) and is not claimed.",
+    "status": "PASSED-SCOPED"
+   },
    "arms": {},
    "category": "failed_attempt",
    "classification": "insufficient learner capability (optimisation under a cost-priced signal at these budgets), not an environment defect and not missing information (D6-69)",
@@ -2034,7 +2070,7 @@
   }
  ],
  "schema": "crucible6.observatory.metrics/1",
- "source_commit": "253421af8c550fa8cc112e67dfc652331a2030a9",
+ "source_commit": "4ec99ec7ee6617cb5db04fed708876e87b3d90b4",
  "telemetry_roots": [
   "/workspace/crucible6-runs"
  ]
