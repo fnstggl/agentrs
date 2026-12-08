@@ -1,0 +1,2193 @@
+{
+ "summary": {
+  "filter": "v2-feasibility/1 (EL_L2v2_proposal.md section 2)",
+  "rule": "kept iff the l2_diag Q1 witness obtains positive counted credit in >= 1 of its 60 variants with 300 starting energy AND its minimum energy needed (2,000-energy re-runs, energy spent up to the first credit) <= 250",
+  "witness_code": {
+   "val and train 0-15": "scripts/l2_diag.py at 6712cdcaa (c6/l2-diag; merged in feat 5008e859b)",
+   "train 16-63": "scripts/l2_diag.py at f6ef6608cd9e41fdc3680aba649b229df18b0e9b (c6/l2-filter: world-range options only; witness logic unchanged)"
+  },
+  "pools": "/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777 (WS-CD development pools, train 64, val 16)",
+  "kept": {
+   "val": 14,
+   "train": 59
+  },
+  "dropped": [
+   {
+    "split": "val",
+    "index": 6,
+    "reason": "no_positive_credit_with_300 (stage: gathering:species_unavailable); no_positive_credit_with_2000"
+   },
+   {
+    "split": "val",
+    "index": 10,
+    "reason": "min_energy_needed 258 > 250"
+   },
+   {
+    "split": "train",
+    "index": 15,
+    "reason": "min_energy_needed 300 > 250"
+   },
+   {
+    "split": "train",
+    "index": 20,
+    "reason": "min_energy_needed 256 > 250"
+   },
+   {
+    "split": "train",
+    "index": 36,
+    "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 306 > 250"
+   },
+   {
+    "split": "train",
+    "index": 37,
+    "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 342 > 250"
+   },
+   {
+    "split": "train",
+    "index": 46,
+    "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 471 > 250"
+   }
+  ],
+  "development_data_only": true
+ },
+ "worlds": [
+  {
+   "split": "val",
+   "index": 0,
+   "seed_used": 1295425679,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 83,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 28,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     0,
+     3
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 15,
+    "energy_after": 232
+   },
+   "stage_counts": {
+    "success": 10,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 1,
+   "seed_used": 931337497,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 164,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     9
+    ],
+    "wait_until": 0,
+    "heat_actions": 9,
+    "credited": 22,
+    "energy_after": 158
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 52
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 2,
+   "seed_used": 2123645388,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 110,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 37,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     5
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 9,
+    "energy_after": 199
+   },
+   "stage_counts": {
+    "success": 10,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 3,
+   "seed_used": 1620566391,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 90,
+   "reason": "kept",
+   "variants_succeeding": "49/60",
+   "earliest_credit_tick": 30,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     5,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 14,
+    "credited": 44,
+    "energy_after": 164
+   },
+   "stage_counts": {
+    "heating_short:death": 11,
+    "success": 49
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 4,
+   "seed_used": 20295444,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 138,
+   "reason": "kept",
+   "variants_succeeding": "1/60",
+   "earliest_credit_tick": 20,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 12,
+    "credited": 3,
+    "energy_after": 165
+   },
+   "stage_counts": {
+    "success": 1,
+    "heating_short:death": 4,
+    "travel": 25,
+    "gathering:unreachable": 30
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 5,
+   "seed_used": 3134145366,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 176,
+   "reason": "kept",
+   "variants_succeeding": "6/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     8,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 9,
+    "credited": 66,
+    "energy_after": 190
+   },
+   "stage_counts": {
+    "success": 6,
+    "heating_short:death": 54
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 6,
+   "seed_used": 2857373614,
+   "kept": false,
+   "success": false,
+   "min_energy_needed": null,
+   "reason": "no_positive_credit_with_300 (stage: gathering:species_unavailable); no_positive_credit_with_2000",
+   "variants_succeeding": "0/60",
+   "earliest_credit_tick": null,
+   "best_variant": null,
+   "stage_counts": {
+    "gathering:species_unavailable": 60
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 7,
+   "seed_used": 603480395,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 83,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 27,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     10,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 11,
+    "energy_after": 228
+   },
+   "stage_counts": {
+    "success": 10,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 8,
+   "seed_used": 2944037732,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 191,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     2,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 11,
+    "credited": 30,
+    "energy_after": 139
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 52
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 9,
+   "seed_used": 1037457724,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 169,
+   "reason": "kept",
+   "variants_succeeding": "5/60",
+   "earliest_credit_tick": 43,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     9,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 8,
+    "credited": 33,
+    "energy_after": 164
+   },
+   "stage_counts": {
+    "success": 5,
+    "heating_short:death": 55
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 10,
+   "seed_used": 875310213,
+   "kept": false,
+   "success": true,
+   "min_energy_needed": 258,
+   "reason": "min_energy_needed 258 > 250",
+   "variants_succeeding": "14/60",
+   "earliest_credit_tick": 107,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     5,
+     0
+    ],
+    "wait_until": 96,
+    "heat_actions": 9,
+    "credited": 60,
+    "energy_after": 102
+   },
+   "stage_counts": {
+    "heating_short:death": 45,
+    "success": 14,
+    "harvest:death": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 11,
+   "seed_used": 3320918972,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 112,
+   "reason": "kept",
+   "variants_succeeding": "14/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     8,
+     3
+    ],
+    "wait_until": 0,
+    "heat_actions": 5,
+    "credited": 34,
+    "energy_after": 217
+   },
+   "stage_counts": {
+    "success": 14,
+    "heating_short:death": 46
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 12,
+   "seed_used": 282276292,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 77,
+   "reason": "kept",
+   "variants_succeeding": "29/60",
+   "earliest_credit_tick": 30,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 10,
+    "energy_after": 233
+   },
+   "stage_counts": {
+    "success": 29,
+    "heating_short:death": 31
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 13,
+   "seed_used": 3670042854,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 114,
+   "reason": "kept",
+   "variants_succeeding": "9/60",
+   "earliest_credit_tick": 36,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     2,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 3,
+    "credited": 29,
+    "energy_after": 215
+   },
+   "stage_counts": {
+    "success": 9,
+    "harvest:death": 1,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 14,
+   "seed_used": 921549427,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 137,
+   "reason": "kept",
+   "variants_succeeding": "44/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 14,
+    "credited": 13,
+    "energy_after": 112
+   },
+   "stage_counts": {
+    "heating_short:death": 14,
+    "success": 44,
+    "harvest:death": 2
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "val",
+   "index": 15,
+   "seed_used": 3529911624,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 169,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 39,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     1,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 9,
+    "credited": 46,
+    "energy_after": 174
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 52
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 0,
+   "seed_used": 568433727,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 193,
+   "reason": "kept",
+   "variants_succeeding": "6/60",
+   "earliest_credit_tick": 41,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     7,
+     9
+    ],
+    "wait_until": 0,
+    "heat_actions": 12,
+    "credited": 21,
+    "energy_after": 128
+   },
+   "stage_counts": {
+    "success": 6,
+    "heating_short:death": 54
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 1,
+   "seed_used": 2850826745,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 123,
+   "reason": "kept",
+   "variants_succeeding": "50/60",
+   "earliest_credit_tick": 37,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     10,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 7,
+    "credited": 51,
+    "energy_after": 203
+   },
+   "stage_counts": {
+    "success": 50,
+    "heating_short:death": 10
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 2,
+   "seed_used": 1669063953,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 122,
+   "reason": "kept",
+   "variants_succeeding": "9/60",
+   "earliest_credit_tick": 37,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     9,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 8,
+    "credited": 36,
+    "energy_after": 180
+   },
+   "stage_counts": {
+    "success": 9,
+    "heating_short:death": 51
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 3,
+   "seed_used": 881554616,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 70,
+   "reason": "kept",
+   "variants_succeeding": "45/60",
+   "earliest_credit_tick": 24,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     6,
+     5
+    ],
+    "wait_until": 0,
+    "heat_actions": 3,
+    "credited": 58,
+    "energy_after": 276
+   },
+   "stage_counts": {
+    "success": 45,
+    "heating_short:death": 15
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 4,
+   "seed_used": 257152773,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 188,
+   "reason": "kept",
+   "variants_succeeding": "7/60",
+   "earliest_credit_tick": 58,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     5,
+     3
+    ],
+    "wait_until": 0,
+    "heat_actions": 5,
+    "credited": 14,
+    "energy_after": 126
+   },
+   "stage_counts": {
+    "success": 7,
+    "heating_short:death": 52,
+    "react": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 5,
+   "seed_used": 369112066,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 121,
+   "reason": "kept",
+   "variants_succeeding": "45/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     2,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 24,
+    "credited": 128,
+    "energy_after": 142
+   },
+   "stage_counts": {
+    "heating_short:death": 10,
+    "success": 45,
+    "travel": 5
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 6,
+   "seed_used": 2530927318,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 91,
+   "reason": "kept",
+   "variants_succeeding": "15/60",
+   "earliest_credit_tick": 33,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     7,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 1,
+    "credited": 24,
+    "energy_after": 233
+   },
+   "stage_counts": {
+    "success": 15,
+    "heating_short:death": 45
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 7,
+   "seed_used": 2029890479,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 186,
+   "reason": "kept",
+   "variants_succeeding": "34/60",
+   "earliest_credit_tick": 50,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     1,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 19,
+    "credited": 41,
+    "energy_after": 72
+   },
+   "stage_counts": {
+    "heating_short:death": 25,
+    "success": 34,
+    "react": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 8,
+   "seed_used": 2939314240,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 213,
+   "reason": "kept",
+   "variants_succeeding": "26/60",
+   "earliest_credit_tick": 105,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     2,
+     0
+    ],
+    "wait_until": 96,
+    "heat_actions": 7,
+    "credited": 19,
+    "energy_after": 87
+   },
+   "stage_counts": {
+    "heating_short:death": 33,
+    "success": 26,
+    "harvest:death": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 9,
+   "seed_used": 2870669112,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 122,
+   "reason": "kept",
+   "variants_succeeding": "49/60",
+   "earliest_credit_tick": 40,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     3,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 5,
+    "credited": 118,
+    "energy_after": 276
+   },
+   "stage_counts": {
+    "heating_short:death": 11,
+    "success": 49
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 10,
+   "seed_used": 900979506,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 148,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     1,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 9,
+    "credited": 116,
+    "energy_after": 259
+   },
+   "stage_counts": {
+    "heating_short:death": 52,
+    "success": 8
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 11,
+   "seed_used": 1301762581,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 90,
+   "reason": "kept",
+   "variants_succeeding": "14/60",
+   "earliest_credit_tick": 36,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     11,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 5,
+    "energy_after": 215
+   },
+   "stage_counts": {
+    "success": 14,
+    "heating_short:death": 46
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 12,
+   "seed_used": 1314933454,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 85,
+   "reason": "kept",
+   "variants_succeeding": "1/60",
+   "earliest_credit_tick": 27,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     5,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 18,
+    "energy_after": 233
+   },
+   "stage_counts": {
+    "heating_short:death": 59,
+    "success": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 13,
+   "seed_used": 3567073237,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 137,
+   "reason": "kept",
+   "variants_succeeding": "3/60",
+   "earliest_credit_tick": 33,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 7,
+    "credited": 106,
+    "energy_after": 269
+   },
+   "stage_counts": {
+    "success": 3,
+    "heating_short:death": 57
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 14,
+   "seed_used": 3281523470,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 75,
+   "reason": "kept",
+   "variants_succeeding": "32/60",
+   "earliest_credit_tick": 29,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     2
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 45,
+    "energy_after": 270
+   },
+   "stage_counts": {
+    "success": 32,
+    "heating_short:death": 28
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 15,
+   "seed_used": 1753453497,
+   "kept": false,
+   "success": true,
+   "min_energy_needed": 300,
+   "reason": "min_energy_needed 300 > 250",
+   "variants_succeeding": "1/60",
+   "earliest_credit_tick": 116,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     7,
+     8
+    ],
+    "wait_until": 96,
+    "heat_actions": 17,
+    "credited": 23,
+    "energy_after": 23
+   },
+   "stage_counts": {
+    "heating_short:death": 59,
+    "success": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T073311Z-6712cdcaa"
+  },
+  {
+   "split": "train",
+   "index": 16,
+   "seed_used": 3833652870,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 109,
+   "reason": "kept",
+   "variants_succeeding": "40/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 33,
+    "energy_after": 224
+   },
+   "stage_counts": {
+    "success": 40,
+    "heating_short:death": 20
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 17,
+   "seed_used": 3788637173,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 82,
+   "reason": "kept",
+   "variants_succeeding": "16/60",
+   "earliest_credit_tick": 29,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 1,
+    "credited": 24,
+    "energy_after": 242
+   },
+   "stage_counts": {
+    "success": 16,
+    "heating_short:death": 44
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 18,
+   "seed_used": 1199662589,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 69,
+   "reason": "kept",
+   "variants_succeeding": "20/60",
+   "earliest_credit_tick": 19,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     9,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 3,
+    "credited": 16,
+    "energy_after": 247
+   },
+   "stage_counts": {
+    "success": 20,
+    "heating_short:death": 40
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 19,
+   "seed_used": 861973396,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 53,
+   "reason": "kept",
+   "variants_succeeding": "17/60",
+   "earliest_credit_tick": 21,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     0,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 55,
+    "energy_after": 302
+   },
+   "stage_counts": {
+    "success": 17,
+    "heating_short:death": 43
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 20,
+   "seed_used": 2639060055,
+   "kept": false,
+   "success": true,
+   "min_energy_needed": 256,
+   "reason": "min_energy_needed 256 > 250",
+   "variants_succeeding": "13/60",
+   "earliest_credit_tick": 110,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     8,
+     0
+    ],
+    "wait_until": 96,
+    "heat_actions": 12,
+    "credited": 39,
+    "energy_after": 83
+   },
+   "stage_counts": {
+    "heating_short:death": 47,
+    "success": 13
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 21,
+   "seed_used": 442997600,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 188,
+   "reason": "kept",
+   "variants_succeeding": "36/60",
+   "earliest_credit_tick": 105,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     0
+    ],
+    "wait_until": 96,
+    "heat_actions": 6,
+    "credited": 150,
+    "energy_after": 259
+   },
+   "stage_counts": {
+    "heating_short:death": 24,
+    "success": 36
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 22,
+   "seed_used": 2627393235,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 104,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 32,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     6,
+     5
+    ],
+    "wait_until": 0,
+    "heat_actions": 10,
+    "credited": 54,
+    "energy_after": 196
+   },
+   "stage_counts": {
+    "success": 8,
+    "react": 1,
+    "heating_short:death": 51
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 23,
+   "seed_used": 3306814395,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 94,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 20,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 6,
+    "credited": 72,
+    "energy_after": 278
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 52
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 24,
+   "seed_used": 750917560,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 237,
+   "reason": "kept",
+   "variants_succeeding": "6/60",
+   "earliest_credit_tick": 78,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     0,
+     9
+    ],
+    "wait_until": 0,
+    "heat_actions": 15,
+    "credited": 7,
+    "energy_after": 39
+   },
+   "stage_counts": {
+    "success": 6,
+    "heating_short:death": 54
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 25,
+   "seed_used": 94158836,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 158,
+   "reason": "kept",
+   "variants_succeeding": "37/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     2,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 23,
+    "credited": 37,
+    "energy_after": 59
+   },
+   "stage_counts": {
+    "heating_short:death": 21,
+    "success": 37,
+    "react": 1,
+    "harvest:death": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 26,
+   "seed_used": 2435229881,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 109,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 1,
+    "credited": 53,
+    "energy_after": 244
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 52
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 27,
+   "seed_used": 1912444381,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 77,
+   "reason": "kept",
+   "variants_succeeding": "56/60",
+   "earliest_credit_tick": 28,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     10,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 75,
+    "energy_after": 291
+   },
+   "stage_counts": {
+    "success": 56,
+    "heating_short:death": 4
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 28,
+   "seed_used": 867408235,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 68,
+   "reason": "kept",
+   "variants_succeeding": "24/60",
+   "earliest_credit_tick": 24,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     2,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 1,
+    "credited": 14,
+    "energy_after": 246
+   },
+   "stage_counts": {
+    "success": 24,
+    "heating_short:death": 36
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 29,
+   "seed_used": 3923636680,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 108,
+   "reason": "kept",
+   "variants_succeeding": "36/60",
+   "earliest_credit_tick": 42,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     5,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 34,
+    "energy_after": 226
+   },
+   "stage_counts": {
+    "success": 36,
+    "harvest:death": 2,
+    "heating_short:death": 22
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 30,
+   "seed_used": 1642253157,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 207,
+   "reason": "kept",
+   "variants_succeeding": "4/60",
+   "earliest_credit_tick": 52,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     3,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 10,
+    "credited": 16,
+    "energy_after": 109
+   },
+   "stage_counts": {
+    "success": 4,
+    "heating_short:death": 56
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 31,
+   "seed_used": 1815758181,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 146,
+   "reason": "kept",
+   "variants_succeeding": "43/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     1,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 17,
+    "credited": 67,
+    "energy_after": 152
+   },
+   "stage_counts": {
+    "heating_short:death": 17,
+    "success": 43
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 32,
+   "seed_used": 1961949381,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 112,
+   "reason": "kept",
+   "variants_succeeding": "46/60",
+   "earliest_credit_tick": 37,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     10,
+     2
+    ],
+    "wait_until": 0,
+    "heat_actions": 13,
+    "credited": 60,
+    "energy_after": 169
+   },
+   "stage_counts": {
+    "success": 46,
+    "heating_short:death": 14
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 33,
+   "seed_used": 3852400047,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 78,
+   "reason": "kept",
+   "variants_succeeding": "32/60",
+   "earliest_credit_tick": 33,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     2,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 4,
+    "credited": 90,
+    "energy_after": 298
+   },
+   "stage_counts": {
+    "success": 32,
+    "heating_short:death": 28
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 34,
+   "seed_used": 542501653,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 156,
+   "reason": "kept",
+   "variants_succeeding": "12/60",
+   "earliest_credit_tick": 122,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     1,
+     5
+    ],
+    "wait_until": 160,
+    "heat_actions": 0,
+    "credited": 43,
+    "energy_after": 187
+   },
+   "stage_counts": {
+    "heating_short:death": 48,
+    "success": 12
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 35,
+   "seed_used": 721064894,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 80,
+   "reason": "kept",
+   "variants_succeeding": "42/60",
+   "earliest_credit_tick": 45,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     10,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 22,
+    "credited": 26,
+    "energy_after": 63
+   },
+   "stage_counts": {
+    "heating_short:death": 18,
+    "success": 42
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 36,
+   "seed_used": 148818364,
+   "kept": false,
+   "success": false,
+   "min_energy_needed": 306,
+   "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 306 > 250",
+   "variants_succeeding": "0/60",
+   "earliest_credit_tick": null,
+   "best_variant": null,
+   "stage_counts": {
+    "heating_short:death": 60
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 37,
+   "seed_used": 3260624548,
+   "kept": false,
+   "success": false,
+   "min_energy_needed": 342,
+   "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 342 > 250",
+   "variants_succeeding": "0/60",
+   "earliest_credit_tick": null,
+   "best_variant": null,
+   "stage_counts": {
+    "heating_short:death": 60
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 38,
+   "seed_used": 2119442046,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 57,
+   "reason": "kept",
+   "variants_succeeding": "46/60",
+   "earliest_credit_tick": 23,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     1,
+     9
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 50,
+    "energy_after": 278
+   },
+   "stage_counts": {
+    "success": 46,
+    "heating_short:death": 14
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 39,
+   "seed_used": 3753687338,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 181,
+   "reason": "kept",
+   "variants_succeeding": "3/60",
+   "earliest_credit_tick": 28,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     9,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 15,
+    "credited": 95,
+    "energy_after": 214
+   },
+   "stage_counts": {
+    "heating_short:death": 57,
+    "success": 3
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 40,
+   "seed_used": 2594144750,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 156,
+   "reason": "kept",
+   "variants_succeeding": "7/60",
+   "earliest_credit_tick": 37,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     6,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 8,
+    "credited": 74,
+    "energy_after": 218
+   },
+   "stage_counts": {
+    "success": 7,
+    "heating_short:death": 53
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 41,
+   "seed_used": 401833310,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 152,
+   "reason": "kept",
+   "variants_succeeding": "7/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     6,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 8,
+    "credited": 14,
+    "energy_after": 162
+   },
+   "stage_counts": {
+    "success": 7,
+    "heating_short:death": 53
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 42,
+   "seed_used": 1952067592,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 116,
+   "reason": "kept",
+   "variants_succeeding": "16/60",
+   "earliest_credit_tick": 43,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     11,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 62,
+    "energy_after": 246
+   },
+   "stage_counts": {
+    "success": 16,
+    "harvest:death": 2,
+    "heating_short:death": 42
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 43,
+   "seed_used": 4134151171,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 113,
+   "reason": "kept",
+   "variants_succeeding": "12/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     3,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 3,
+    "credited": 9,
+    "energy_after": 196
+   },
+   "stage_counts": {
+    "success": 12,
+    "heating_short:death": 48
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 44,
+   "seed_used": 2867971603,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 91,
+   "reason": "kept",
+   "variants_succeeding": "54/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     8,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 3,
+    "credited": 16,
+    "energy_after": 208
+   },
+   "stage_counts": {
+    "success": 54,
+    "heating_short:death": 6
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 45,
+   "seed_used": 2110733248,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 70,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 21,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     4
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 66,
+    "energy_after": 296
+   },
+   "stage_counts": {
+    "success": 10,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 46,
+   "seed_used": 4227846918,
+   "kept": false,
+   "success": false,
+   "min_energy_needed": 471,
+   "reason": "no_positive_credit_with_300 (stage: heating_short:death); min_energy_needed 471 > 250",
+   "variants_succeeding": "0/60",
+   "earliest_credit_tick": null,
+   "best_variant": null,
+   "stage_counts": {
+    "heating_short:death": 60
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 47,
+   "seed_used": 239339979,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 73,
+   "reason": "kept",
+   "variants_succeeding": "17/60",
+   "earliest_credit_tick": 19,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     3
+    ],
+    "wait_until": 0,
+    "heat_actions": 4,
+    "credited": 67,
+    "energy_after": 289
+   },
+   "stage_counts": {
+    "success": 17,
+    "heating_short:death": 43
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 48,
+   "seed_used": 914587624,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 82,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 25,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     6,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 6,
+    "energy_after": 224
+   },
+   "stage_counts": {
+    "success": 10,
+    "heating_short:death": 50
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 49,
+   "seed_used": 1006970625,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 108,
+   "reason": "kept",
+   "variants_succeeding": "40/60",
+   "earliest_credit_tick": 40,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     10,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 1,
+    "credited": 8,
+    "energy_after": 195
+   },
+   "stage_counts": {
+    "heating_short:death": 20,
+    "success": 40
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 50,
+   "seed_used": 3300915977,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 101,
+   "reason": "kept",
+   "variants_succeeding": "10/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 10,
+    "credited": 121,
+    "energy_after": 258
+   },
+   "stage_counts": {
+    "heating_short:death": 50,
+    "success": 10
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 51,
+   "seed_used": 1182079682,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 115,
+   "reason": "kept",
+   "variants_succeeding": "53/60",
+   "earliest_credit_tick": 35,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     9,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 14,
+    "credited": 128,
+    "energy_after": 234
+   },
+   "stage_counts": {
+    "success": 53,
+    "harvest:death": 2,
+    "heating_short:death": 5
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 52,
+   "seed_used": 2915447663,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 200,
+   "reason": "kept",
+   "variants_succeeding": "27/60",
+   "earliest_credit_tick": 112,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     7
+    ],
+    "wait_until": 96,
+    "heat_actions": 13,
+    "credited": 48,
+    "energy_after": 87
+   },
+   "stage_counts": {
+    "heating_short:death": 31,
+    "harvest:death": 2,
+    "success": 27
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 53,
+   "seed_used": 1572611417,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 117,
+   "reason": "kept",
+   "variants_succeeding": "13/60",
+   "earliest_credit_tick": 28,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     11,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 6,
+    "credited": 86,
+    "energy_after": 269
+   },
+   "stage_counts": {
+    "success": 13,
+    "harvest:death": 4,
+    "heating_short:death": 43
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 54,
+   "seed_used": 539504066,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 166,
+   "reason": "kept",
+   "variants_succeeding": "6/60",
+   "earliest_credit_tick": 38,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     10,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 9,
+    "credited": 108,
+    "energy_after": 242
+   },
+   "stage_counts": {
+    "heating_short:death": 53,
+    "success": 6,
+    "harvest:death": 1
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 55,
+   "seed_used": 2209578059,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 219,
+   "reason": "kept",
+   "variants_succeeding": "18/60",
+   "earliest_credit_tick": 53,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     4,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 18,
+    "credited": 46,
+    "energy_after": 76
+   },
+   "stage_counts": {
+    "success": 18,
+    "harvest:death": 1,
+    "heating_short:death": 41
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 56,
+   "seed_used": 3667510442,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 222,
+   "reason": "kept",
+   "variants_succeeding": "6/60",
+   "earliest_credit_tick": 49,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     7
+    ],
+    "wait_until": 0,
+    "heat_actions": 13,
+    "credited": 58,
+    "energy_after": 136
+   },
+   "stage_counts": {
+    "success": 6,
+    "heating_short:death": 54
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 57,
+   "seed_used": 2772122501,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 59,
+   "reason": "kept",
+   "variants_succeeding": "53/60",
+   "earliest_credit_tick": 23,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     4,
+     6
+    ],
+    "wait_until": 0,
+    "heat_actions": 2,
+    "credited": 67,
+    "energy_after": 300
+   },
+   "stage_counts": {
+    "success": 53,
+    "heating_short:death": 7
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 58,
+   "seed_used": 3192394417,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 118,
+   "reason": "kept",
+   "variants_succeeding": "56/60",
+   "earliest_credit_tick": 34,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     0,
+     5
+    ],
+    "wait_until": 0,
+    "heat_actions": 12,
+    "credited": 126,
+    "energy_after": 249
+   },
+   "stage_counts": {
+    "success": 56,
+    "heating_short:death": 4
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 59,
+   "seed_used": 870496758,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 190,
+   "reason": "kept",
+   "variants_succeeding": "14/60",
+   "earliest_credit_tick": 40,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     8,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 12,
+    "credited": 16,
+    "energy_after": 126
+   },
+   "stage_counts": {
+    "success": 14,
+    "heating_short:death": 44,
+    "harvest:death": 2
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 60,
+   "seed_used": 3818709873,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 74,
+   "reason": "kept",
+   "variants_succeeding": "56/60",
+   "earliest_credit_tick": 31,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     10,
+     1
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 65,
+    "energy_after": 285
+   },
+   "stage_counts": {
+    "success": 56,
+    "heating_short:death": 4
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 61,
+   "seed_used": 608113984,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 114,
+   "reason": "kept",
+   "variants_succeeding": "7/60",
+   "earliest_credit_tick": 43,
+   "best_variant": {
+    "slot": 0,
+    "lab": [
+     8,
+     0
+    ],
+    "wait_until": 0,
+    "heat_actions": 0,
+    "credited": 22,
+    "energy_after": 208
+   },
+   "stage_counts": {
+    "travel": 5,
+    "heating_short:death": 48,
+    "success": 7
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 62,
+   "seed_used": 1154237495,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 162,
+   "reason": "kept",
+   "variants_succeeding": "8/60",
+   "earliest_credit_tick": 44,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     8,
+     10
+    ],
+    "wait_until": 0,
+    "heat_actions": 6,
+    "credited": 41,
+    "energy_after": 179
+   },
+   "stage_counts": {
+    "success": 8,
+    "heating_short:death": 50,
+    "harvest:death": 2
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  },
+  {
+   "split": "train",
+   "index": 63,
+   "seed_used": 968395597,
+   "kept": true,
+   "success": true,
+   "min_energy_needed": 57,
+   "reason": "kept",
+   "variants_succeeding": "34/60",
+   "earliest_credit_tick": 15,
+   "best_variant": {
+    "slot": 1,
+    "lab": [
+     4,
+     11
+    ],
+    "wait_until": 0,
+    "heat_actions": 4,
+    "credited": 35,
+    "energy_after": 269
+   },
+   "stage_counts": {
+    "success": 34,
+    "heating_short:death": 26
+   },
+   "source_run": "/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c"
+  }
+ ]
+}

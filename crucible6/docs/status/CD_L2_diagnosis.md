@@ -139,3 +139,35 @@ accounting is exact:
 * The tests the script touches: `test_gen_l2`, `test_evalx_l2` and `test_l2_learner`, 49 passed. 350 s on 4
   workers, about 0.4 CPU-h.
 * **Total about 0.8 CPU-h** (cap 4, stop at 3.5).
+
+## C6-GEN-1 filter run (v2-feasibility/1; EL_L2v2_proposal.md section 2)
+
+* **What ran.** The same Q1 witness (`scripts/l2_diag.py`; only world-range options `--val` / `--train` added) on
+  training worlds 16-63, which were not yet covered.
+  * Raw: `/workspace/crucible6-runs/l2-diag/20261208T075916Z-filter-f6ef6608c/` (SHA256SUMS last).
+  * Val and training 0-15 come from the diagnosis run above.
+* **Rule.** A world is kept iff (a) the witness obtains positive counted credit with 300 starting energy, and (b) its
+  minimum energy needed (the 2,000-energy re-runs) is at most 250.
+* **Record.** One entry per world for all 16 val and all 64 training worlds, in
+  `evidence/raw/L2-CD-filter-20261208/filter_record.json`. Each entry gives split, index, world seed, kept,
+  success, minimum energy, reason, best variant, earliest credit tick, stage counts and the source run.
+* **Training 16-63:** 45 of 48 succeed with 300 energy, and all 48 succeed with 2,000.
+
+**Kept: val 14 of 16, training 59 of 64.**
+
+| world | reason |
+|---|---|
+| val 6 | no credit with 300 (gathering: species unavailable) and none with 2,000 |
+| val 10 | needs 258 > 250 |
+| train 15 | needs 300 |
+| train 20 | needs 256 |
+| train 36 | no credit with 300; needs 306 |
+| train 37 | no credit with 300; needs 342 |
+| train 46 | no credit with 300; needs 471 |
+
+* The proposal expected only val 6 and train 15 to drop. Val 10 also fails (b) under the stated rule: its first
+  credit needs a wait until tick 96.
+* **CPU** (lanes 96-103): about 1.4 CPU-h at most, against a cap of 1.5.
+  * Q1 on 48 worlds: 2,072 CPU s on 8 workers (279 s wall).
+  * The touched tests (`test_gen_l2`, `test_evalx_l2`, `test_l2_learner`): 49 passed in 365 s on 8 workers, at most
+    0.8 CPU-h.
