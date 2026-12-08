@@ -422,3 +422,27 @@ def test_supplied_actors_are_fork_sources_and_I_actors(world):
     assert len(wq.forks) == 3 and {f.source for f in wq.forks} == {"learner"} and wq.n_queries == 3 * 16
     acc = IN.episode(cfg, p, s0, RO.LearnerActor(PL, PL.init(), 4), 4)
     assert acc["ticks_alive"].sum() == 4 * int((np.asarray(s0["agent_alive"]) > 0).sum())
+
+
+def test_lab_loads_the_regulators_the_candidates_read(world):
+    from crucible6 import law
+    cfg_t, p_t, _ = world
+    assert RO.lab_regulators(cfg_t, p_t, identify.targets(cfg_t, p_t)[0]) == []          # thermal: heat reads only
+    cfg = family_config("M4-regulatory")
+    K = cfg.chemistry.n_species
+    seen = 0
+    for seed in dev_seeds("M4-regulatory", 2, tag="l2-n-test/v1"):
+        p = gen.generate(cfg, seed)
+        s0 = gen.initial_state(cfg, p, seed)
+        r = identify.targets(cfg, p)[0]
+        progs = [np.asarray(p["rx_cond"])[r]] + identify.alternatives(cfg, p, r, cfg.m4.ident_k)
+        regs = RO.lab_regulators(cfg, p, r)
+        assert regs == sorted({k for prog in progs for k, _ in law.reads(prog, K)})
+        trs = RO.lab_trajectories(cfg, p, s0, r, 12, preheats=(0,), ramps=("none",))
+        labels = [t.label for t in trs]
+        for k in regs:
+            mine = [t for t in trs if t.label.endswith(f"/reg{k}")]
+            assert mine and all(int(t.states[0]["agent_carry"][0, k]) >= RO.REGULATOR_UNITS for t in mine)
+            seen += 1
+        assert sum(1 for lb in labels if "/reg" not in lb) == len(labels) // (1 + len(regs))
+    assert seen > 0

@@ -6,9 +6,11 @@ Declared evaluator policies (`sources`):
   and utters silence; T_random ticks (numpy Generator seeded by the evaluator's selection seed).
 * ``lab``: the identifiability lab (gen.identify, contract 4.3): the world after identify.WARMUP_TICKS no-agent ticks,
   one experimenter in slot 0 at each lab site (hot, cold, open) facing the empty lab cell, carrying the target's
-  reactant sets and catalyst (the N13 kit; every other slot removed). Script: APPLY_HEAT x preheat (0, 8 or 20), RELEASE
-  the kit into the lab cell, then either APPLY_HEAT and WAIT alternately (ramp "alt") or WAIT only (ramp "none": the
-  cell relaxes toward ambient), T_lab ticks in all. Open loop: the script never reads the world.
+  reactant sets and catalyst (the N13 kit; every other slot removed), plus, in one trajectory per regulator, 2 units
+  of a matter species that the target's condition or one of its identifiability alternatives reads (the N13
+  regulator trials; none in a purely thermal family). Script: APPLY_HEAT x preheat (0, 8 or 20), RELEASE the kit into
+  the lab cell, then either APPLY_HEAT and WAIT alternately (ramp "alt") or WAIT only (ramp "none": the cell relaxes
+  toward ambient), T_lab ticks in all. Open loop: the script never reads the world.
 * ``actor``: any object with ``act(t, obs, first) -> (actions int32[A], utter int32[A, Bw] or None)``; e.g. a
   learner's own policy (`LearnerActor`), which receives only its observations.
 
@@ -126,47 +128,67 @@ LAB_PREHEATS = (0, 8, 20)
 LAB_RAMPS = ("alt", "none")
 
 
-def lab_kit(cfg, params, r: int) -> tuple[dict, list]:
+REGULATOR_UNITS = 2
+
+
+def lab_kit(cfg, params, r: int, regulator: int | None = None) -> tuple[dict, list]:
     """(kit, release actions): the N13 kit of target r (as many reactant sets as fit, up to identify.MAX_SETS, plus
-    its catalyst) and the RELEASE actions that put it into the lab cell."""
+    its catalyst and, if given, REGULATOR_UNITS of a regulator species) and the RELEASE actions that put it into the
+    lab cell."""
     from ...gen import identify
     reac = np.asarray(params["rx_reactants"])[r]
     cat = int(np.asarray(params["rx_catalyst"])[r])
-    extra = 1 if cat != -1 else 0
+    extra = (1 if cat != -1 else 0) + (REGULATOR_UNITS if regulator is not None else 0)
     sets = max(1, min(identify.MAX_SETS, (cfg.carry_cap - extra) // max(1, int(reac.sum()))))
     kit, acts = {}, []
+
+    def load(k, n):
+        kit[k] = kit.get(k, 0) + n
+        acts.extend([schema.a_release(cfg, k)] * n)
     for k in range(cfg.chemistry.n_species):
         if reac[k]:
-            kit[k] = kit.get(k, 0) + int(reac[k]) * sets
-            acts += [schema.a_release(cfg, k)] * (int(reac[k]) * sets)
+            load(k, int(reac[k]) * sets)
     if cat != -1:
-        kit[cat] = kit.get(cat, 0) + 1
-        acts.append(schema.a_release(cfg, cat))
+        load(cat, 1)
+    if regulator is not None:
+        load(int(regulator), REGULATOR_UNITS)
     return kit, acts
 
 
+def lab_regulators(cfg, params, r: int) -> list[int]:
+    """Matter species read by target r's condition or by one of its identifiability alternatives (as the N13
+    regulator trials choose them)."""
+    from ... import law
+    from ...gen import identify
+    K = cfg.chemistry.n_species
+    k = int(cfg.m4.ident_k) if getattr(cfg, "m4", None) is not None else 0
+    progs = [np.asarray(params["rx_cond"])[r]] + (identify.alternatives(cfg, params, r, k) if k else [])
+    return sorted({int(sp) for prog in progs for sp, _ in law.reads(prog, K)})
+
+
 def lab_trajectories(cfg, params, state0, r: int, T_lab: int = 64, preheats=LAB_PREHEATS, ramps=LAB_RAMPS,
-                     noise_key=None) -> list:
-    """The ``lab`` source: one trajectory per (lab site, preheat, ramp)."""
+                     regulators: bool = True, noise_key=None) -> list:
+    """The ``lab`` source: one trajectory per (regulator or none, lab site, preheat, ramp)."""
     from ...gen import identify
     warm = identify.warm_state(cfg, params, state0)
     sites = identify.lab_sites(cfg, params, warm)
-    kit, rel = lab_kit(cfg, params, r)
-    if sum(kit.values()) > cfg.carry_cap:
-        return []
     heat = schema.a_heat(cfg)
     out = []
-    for si, site in enumerate(sites):
-        s0 = identify.lab_state(cfg, params, warm, site, kit)
-        for ph in preheats:
-            for ramp in ramps:
-                acts = [heat] * int(ph) + list(rel)
-                while len(acts) < T_lab:
-                    alt = (len(acts) - int(ph) - len(rel)) % 2 == 0
-                    acts.append(heat if (ramp == "alt" and alt) else schema.A_WAIT)
-                tr = run(cfg, params, s0, ScriptActor(cfg, 0, acts[:T_lab]), T_lab, "lab",
-                         f"lab/site{si}/pre{ph}/{ramp}", query_slots=(0,), noise_key=noise_key)
-                out.append(tr)
+    for reg in [None] + (lab_regulators(cfg, params, r) if regulators else []):
+        kit, rel = lab_kit(cfg, params, r, reg)
+        if sum(kit.values()) > cfg.carry_cap:
+            continue
+        for si, site in enumerate(sites):
+            s0 = identify.lab_state(cfg, params, warm, site, kit)
+            for ph in preheats:
+                for ramp in ramps:
+                    acts = [heat] * int(ph) + list(rel)
+                    while len(acts) < T_lab:
+                        alt = (len(acts) - int(ph) - len(rel)) % 2 == 0
+                        acts.append(heat if (ramp == "alt" and alt) else schema.A_WAIT)
+                    label = f"lab/site{si}/pre{ph}/{ramp}" + ("" if reg is None else f"/reg{reg}")
+                    out.append(run(cfg, params, s0, ScriptActor(cfg, 0, acts[:T_lab]), T_lab, "lab", label,
+                                   query_slots=(0,), noise_key=noise_key))
     return out
 
 

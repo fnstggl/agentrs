@@ -69,6 +69,7 @@ class Sources:
     T_lab: int = 64
     lab_preheats: tuple = RO.LAB_PREHEATS
     lab_ramps: tuple = RO.LAB_RAMPS
+    lab_regulators: bool = True
 
 
 @dataclasses.dataclass
@@ -157,7 +158,7 @@ def world_queries(cfg, params, state0, world: str, select_seed: int, spec: Query
                                           noise_key=noise_key))
     if sources.lab:
         trajs += RO.lab_trajectories(cfg, params, state0, r, sources.T_lab, sources.lab_preheats, sources.lab_ramps,
-                                     noise_key=noise_key)
+                                     sources.lab_regulators, noise_key=noise_key)
     trajs += list(extra_trajectories)
     # fork candidates
     cands: dict = {}
