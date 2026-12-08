@@ -121,3 +121,39 @@ def test_environment_accepts_validated_sampled_actions():
         seen |= set(np.asarray(a.physical_action_id).ravel().tolist())
         assert np.isfinite(np.asarray(r)).all()
     assert len(seen) > 5
+
+
+def _doc_configs():
+    from crucible6.evalx import worlds as EW
+    from crucible6.gen import m3levels
+    from crucible6.gen.families import family_config
+    from crucible6.gen.families4 import family_config as fam4
+    return {"v1-default": WorldConfig(), "v1-ladder-L0": ladder.level_cfg(0), "v1-ood-chem": EW.CONFIGS["ood_chem"],
+            "v2-default": WorldConfig(m2=M2Config()), "v3-emit-v1base": WorldConfig(m3=M3Config.emit_control()),
+            "v3-E7": WorldConfig(n_symbols=4, n_agents=6, m2=M2Config(), m3=M3Config()),
+            "v3-F1": family_config("F1_scout_forager"), "v3-F2": family_config("F2_assay_novice"),
+            "v3-F3": family_config("F3_joint_production"), "v3-F4": family_config("F4_complementary"),
+            "v3-L1i": m3levels.l1i_cfg(), "v4-thermal": fam4("M4-thermal"), "v4-regulatory": fam4("M4-regulatory"),
+            "v4-mixed": fam4("M4-mixed")}
+
+
+def test_action_spaces_doc_matches_the_schema():
+    """docs/ACTION_SPACES.md section 2: every configuration row (schema version, K, S, id count, channel, Bw,
+    observation shapes) equals what the schema computes, so the report cannot drift from the code."""
+    from pathlib import Path
+    doc = (Path(__file__).resolve().parents[1] / "docs" / "ACTION_SPACES.md").read_text()
+    rows = {}
+    for line in doc.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 10 and cells[0] in ("key",) + tuple(_doc_configs()):
+            rows[cells[0]] = cells
+    cfgs = _doc_configs()
+    assert set(rows) - {"key"} == set(cfgs)
+    for key, cfg in cfgs.items():
+        _, _, ver, K, S, n, ch, bw, _, shapes = rows[key]
+        sp = action_space(cfg)
+        sh = schema.obs_shapes(cfg)
+        assert (ver, int(K), int(S), int(n), ch, int(bw)) == (f"v{cfg.schema_version}", cfg.chemistry.n_species,
+                                                             cfg.n_symbols, sp.n_physical, sp.channel,
+                                                             sp.communication_bandwidth), key
+        assert shapes == f"{list(sh['grid'])}, {list(sh['vec'])}", key
