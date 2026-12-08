@@ -99,7 +99,8 @@ Measured per-CPU utilisation over 3 s: < 12% on every CPU in 24-55 and 80-111 ex
 average 12. RAM 503 GB total, 294 GB available. Disk: 35 GB free on `/` (91% used) — more than the 13 GB of session 1.
 
 Session-2 CLR lane (subject to re-measurement before every heavy batch; yield to Crucible 6 if it resumes):
-**CPUs 44-55 and 96-111 (28 logical CPUs)**, 1 BLAS/torch thread per process by default, each agent pinned to the
+**CPUs 44-55 and 96-111 (28 logical CPUs)** at launch; cut back at ~22:15 UTC to **48-55, 96-103** after Crucible 6's
+recovery round (its WORKSTREAMS_R.md, D6-92) reserved exactly those for CLR. 1 BLAS/torch thread per process, each agent pinned to the
 sub-lane listed in STATUS.md.
 
 ## 7. Remaining research questions (carried into session 2)
@@ -126,3 +127,10 @@ exact backfill (X1, X2) at realistic scale; whether any mechanism learns reusabl
 4. Wave 2: Round 3 synthesis (several competing designs, VCEN one of them), Round 4 adversarial review by non-authors,
    V0–V3 prototypes + simple alternatives on the hardened evaluator, Observatory.
 5. NEXT_SESSION.md kept current after every integration commit.
+
+## 9. Addendum (~22:15 UTC)
+
+- Two session-1 shells (X2 team, started ~11:00 UTC, children of the still-running session-1 CLI process) are sleeping
+  in `until ! pgrep -f "exp_c.py" …; do sleep …` loops. `pgrep -f` matches the shell's own command line, so they never
+  exit; they use no CPU and write nothing until they exit. Left untouched (they belong to another session's process).
+- Lane cut-back to 48-55/96-103 (see §6).
