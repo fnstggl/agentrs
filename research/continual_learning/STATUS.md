@@ -29,7 +29,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | THEORY-R2 | B | mathematical claims of all six; routing impossibility (Part 5 §16); forgetting taxonomy (§11) | reviews/R2/, theory/ | 51 | DONE (79 theorem rows: 46 correct, 17 overbroad, 8 wrong, 6 gaps, 4 non-theorems; ROUTING_IMPOSSIBILITY.md, FORGETTING_TAXONOMY.md) |
 | E-A1b | A/G | float32 inverse-form RLS factorial (Part 5 §24) | experiments/E-A1b, results/E-A1b | 52-53 | running |
 | REPRO-1 | J | independent reproduction: ICL, layer-wise displacement projection, PSM integrity, X1 exactness, H1 claims | reviews/repro/ | 98-99 | DONE (items 1,2,3,4,9 reproduced with builder-code reruns + independent implementations; scopes narrowed) |
-| REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 100-101 | running |
+| REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 100-101 | DONE (items 5-8 reproduced under narrower conditions; privileged-information audit per item) |
 | LIT-MATRIX | D | dedupe kb/papers_*.jsonl, literature matrix | kb/ | 54 | DONE (467 deduped papers, 28 repos, lit_matrix.csv) |
 | LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | DONE (lit/CONSOLIDATED_REVIEW.md; 39 new verified papers; D-A-1/D-ICLMATH-3 settled) |
 | EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | running |
