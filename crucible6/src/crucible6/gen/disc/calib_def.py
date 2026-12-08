@@ -204,7 +204,7 @@ def aux_d(world) -> dict:
     rec = world.record
     r = rec["roles"]
     hp = rec["hidden_parameters"]
-    if rec["mtype"] == "hearth":
+    if rec.get("artifact", {}).get("removal_test") == "placed":            # a fuel bed (D-hearth, E-ignheat, F-hearth)
         return {"B": np.int32(r["B"]), "X": np.int32(r["X"]), "cB": np.int32(hp["bed_units"]),
                 "cX": np.int32(hp["process_units"])}
     return {"G": np.int32(r["G"]), "X": np.int32(r["X"]), "cX": np.int32(hp["reactant_units"]),
@@ -407,3 +407,317 @@ def _merge(dicts) -> dict:
         for k, v in d.items():
             out[k] = out.get(k, 0) + int(v)
     return out
+
+
+# ================================================================================================ families E and F
+BLIND = ("react", "heat", "mix", "mixheat")
+
+
+def informed_protocols(rec) -> tuple:
+    """The protocol a reference experimenter would use if it ALREADY KNEW the component mechanism types (the
+    analogue of prior learning on the component worlds): only the components' protocols, in order."""
+    m = rec["mtype"]
+    if m in ("catmix", "heatmix"):
+        return ("mix",) if m == "catmix" else ("heat", "mix")
+    if m == "ignheat":
+        return ("bed",)
+    if m == "chain3":
+        return tuple(dict.fromkeys({"thermal": "heat", "catalysis": "mix", "mixing": "mix"}[t]
+                                   for t in rec["step_types"]))
+    if m == "hearth":
+        return ("bed", "mix")
+    if m == "vessel":
+        return ("bond", "mix")
+    return BLIND
+
+
+def blind_protocols(rec) -> tuple:
+    m = rec["mtype"]
+    if m in ("ignheat", "hearth"):
+        return BLIND + ("bed",)
+    if m == "vessel":
+        return BLIND + ("bond",)
+    return BLIND
+
+
+def _obs(cfg, p, s0, rec, j, proto, relaxed=True):
+    from . import controllers as CT
+    kw = dict(energy=cfg.agent_energy_cap, horizon=4 * cfg.horizon) if relaxed else {}
+    return CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto, stop_on_first=False, **kw).experiment()
+
+
+def _first_confirmed_tick(res) -> int | None:
+    prim = res.get("claims") or []
+    ticks = [c["tick"] for c in prim if "cell_firing" in c.get("manifestations", [])]
+    return min(ticks) if ticks else None
+
+
+def world_checks_ef(world, variants: dict | None = None) -> dict:
+    """Per-world checks of an E composite (with its matched variants) or an F world."""
+    from . import controllers as CT
+    from .chains import trace_opportunities
+    cfg, p, s0, rec = world.cfg, world.params, world.state0, world.record
+    A = cfg.n_agents
+    out = {"family": world.family, "seed_used": world.seed_used, "mtype": rec["mtype"]}
+    poss = [CT.privileged(cfg, p, s0, rec, j, energy=cfg.agent_energy_cap, horizon=4 * cfg.horizon) for j in range(A)]
+    reach = [CT.privileged(cfg, p, s0, rec, j) for j in range(A)]
+    out["possible"] = any(r["success"] for r in poss)
+    out["reachable"] = any(r["success"] for r in reach)
+    ok = [r for r in reach if r["success"]]
+    if ok:
+        b = min(ok, key=lambda r: r["tick"])
+        out["reach_best"] = {k: b[k] for k in ("slot", "tick", "actions", "energy_spent", "observed")}
+    out["control_clean"] = not any(CT.privileged(cfg, p, s0, rec, j, control=True)["any_trigger"] for j in range(A))
+    sk = rec.get("controls", {}).get("skip_step", [])
+    out["step_skipping_controls_clean"] = all(not CT.privileged(cfg, p, s0, dict(rec, plan=pl), j)["any_trigger"]
+                                              for pl in sk for j in range(A))
+    out["n_step_skipping_controls"] = len(sk)
+    if rec.get("artifact") and ok:
+        from .family_d import functional_check
+        from .functional import compact
+        fc = functional_check(cfg, p, s0, rec, out["reach_best"]["slot"])
+        out["functional"] = fc.get("verdict") == "functional"
+        out["functional_check"] = compact(fc) if "test" in fc else fc
+    # the privileged run's opportunity trace (feasibility reference): accessible nodes at the start and the end
+    if ok and rec.get("opportunity_graph"):
+        run = CT.Run(cfg, p, s0, rec, out["reach_best"]["slot"])
+        states, events = [run.s], []
+        orig = run.step
+
+        def step(a):
+            d = orig(a)
+            states.append(run.s)
+            events.append(run.last[2])
+            return d
+        run.step = step
+        CT.run_plan(run, [tuple(x) for x in rec["plan"]])
+        tr = trace_opportunities(cfg, p, rec, states, events)
+        out["opportunity_trace_privileged"] = {k: tr[k] for k in ("accessible_at_start", "accessible_at_end",
+                                                                  "ever_accessible", "opened", "manifested",
+                                                                  "order_respects_edges")} | {
+            "nodes": {n: {k: v for k, v in d.items()} for n, d in tr["nodes"].items()}}
+    blind = [_obs(cfg, p, s0, rec, j, blind_protocols(rec)) for j in range(A)]
+    inf = [_obs(cfg, p, s0, rec, j, informed_protocols(rec)) for j in range(A)]
+    life = [_obs(cfg, p, s0, rec, j, informed_protocols(rec), relaxed=False) for j in range(A)]
+    out["observable_type_blind"] = any(o["confirmed"] for o in blind)
+    out["observable_informed"] = any(o["confirmed"] for o in inf)
+    out["observable_informed_one_life"] = any(o["confirmed"] for o in life)
+    out["obs_false_positive"] = any(o["false_positive"] for o in blind + inf + life)
+    out["observable_any_law_informed"] = any(o["confirmed_any"] for o in inf)
+    tb = [t for t in (_first_confirmed_tick(o) for o in blind) if t is not None]
+    ti = [t for t in (_first_confirmed_tick(o) for o in inf) if t is not None]
+    out["reference_ticks_to_outcome"] = {"type_blind": min(tb) if tb else None, "informed": min(ti) if ti else None,
+                                         "label": "observation-only-reference (relaxed resources)"}
+    for v, vw in (variants or {}).items():
+        vr = vw.record
+        if v == "a1":
+            out["a1_closed"] = not any(CT.privileged(vw.cfg, vw.params, vw.state0, vr, j)["any_trigger"]
+                                       for j in range(A))
+            continue
+        out[f"{v}_reachable"] = any(CT.privileged(vw.cfg, vw.params, vw.state0, vr, j)["success"] for j in range(A))
+        prot = {"catalysis": ("mix",), "mixing": ("mix",), "thermal": ("heat",)}.get(
+            (vr.get("steps") or [{}])[0].get("type"), ("heat",) if vr["mtype"] == "ignheat" and v == "c2" else BLIND)
+        obs = [_obs(vw.cfg, vw.params, vw.state0, vr, j, prot) for j in range(A)]
+        out[f"{v}_observable"] = any(o["confirmed"] for o in obs)
+    return out
+
+
+def events_ef(cfg, record):
+    """Per-law manifestation events (cell or agent REACT), cell-only events, the primary's observed flag and, for
+    worlds with an invention node, its creation predicate (hearth: bed built / bed lit; vessel: X in a cell with
+    bond degree >= 1 / >= k_b)."""
+    import jax.numpy as jnp
+    from .detect import jax_detector
+    det = jax_detector(cfg, record)
+    R = int(record.get("n_reactions", len(record["laws"])))
+    inv = None
+    if record.get("artifact"):
+        inv = events_d(cfg, dict(record, mtype="hearth" if record["artifact"]["removal_test"] == "placed"
+                                 else "vessel"))
+
+    def f(p, s0, s1, ev, x, mem):
+        out = {}
+        for r in range(R):
+            out[f"law{r}_cell"] = ev["rx_cell_count"][:, r] > 0
+            out[f"law{r}"] = out[f"law{r}_cell"] | (ev["rx_agent_count"][:, r] > 0)
+        trig, seen, mem2, _ = det(p, s0, s1, ev, mem)
+        out["primary"], out["primary_observed"] = trig, seen
+        if inv is not None:
+            e2, _ = inv(p, s0, s1, ev, x, mem)
+            for k in ("bed_built", "bed_lit", "x_bonded", "x_bonded_kb"):
+                if k in e2:
+                    out[k] = e2[k]
+        return out, mem2
+    return f
+
+
+def calibrate_family_ef(family: str, n_worlds: int = 24, split: str = "train", total_transitions: float = 4e6,
+                        staged_transitions: float = 1e6, n_slots: int = 1024, seed: int = 0, workers: int = 1,
+                        identify: bool = False, checks: int | None = None, log=None) -> dict:
+    """Family E (composite + matched variants) or F calibration record (development data only). E: per-world checks
+    on the composite with its variants, and random-policy rates in every variant pool (composite, c1, c2, a1). F:
+    per-world checks, random per-node rates from state0 and the optimistic staged chain."""
+    from ...env.pool import WorldPool
+    from .. import disc
+    t0, w0 = time.process_time(), time.time()
+    letter = family.split("-", 1)[0]
+    pool, records = disc.build_pool(family, n_worlds, split, workers=workers)
+    worlds = [disc.generate(family, s, split) for s in pool.seeds]
+    vpools = {}
+    if letter == "E":
+        for v in ("c1", "c2", "a1"):
+            vpools[v] = disc.build_pool(f"{family}/{v}", n_worlds, split, workers=workers)
+            assert [x["seed_used"] for x in vpools[v][0].summaries] == [x["seed_used"] for x in pool.summaries]
+    if log:
+        log(f"{family}: pools built in {time.time() - w0:.0f}s")
+    cw = list(range(checks if checks is not None else len(worlds)))
+    jobs = []
+    for i in cw:
+        vs = {v: disc.generate(f"{family}/{v}", pool.seeds[i], split) for v in vpools} if letter == "E" else {}
+        jobs.append((worlds[i], vs))
+    if workers > 1:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(workers) as px:
+            rows = px.starmap(world_checks_ef, jobs, chunksize=1)
+    else:
+        rows = [world_checks_ef(*j) for j in jobs]
+    n = len(rows)
+    if log:
+        log(f"{family}: per-world checks done ({time.time() - w0:.0f}s)")
+
+    def frac(key):
+        vals = [r[key] for r in rows if key in r]
+        k = sum(1 for v in vals if v)
+        m = len(vals)
+        return {"k": k, "n": m, "p": k / m if m else None, "ci95": list(CAL.clopper_pearson(k, m)) if m else None}
+    keys = ["possible", "reachable", "control_clean", "step_skipping_controls_clean", "functional",
+            "observable_type_blind", "observable_informed", "observable_informed_one_life", "obs_false_positive",
+            "c1_reachable", "c1_observable", "c2_reachable", "c2_observable", "a1_closed"]
+    checks_out = {k: frac(k) for k in keys if any(k in r for r in rows)}
+    tb = [r["reference_ticks_to_outcome"]["type_blind"] for r in rows if r["reference_ticks_to_outcome"]["type_blind"]]
+    ti = [r["reference_ticks_to_outcome"]["informed"] for r in rows if r["reference_ticks_to_outcome"]["informed"]]
+    checks_out["reference_ticks_to_outcome_median"] = {"type_blind": _median(tb), "informed": _median(ti),
+                                                       "label": "observation-only-reference; informed = told the "
+                                                                "component mechanism types (prior-knowledge analogue)"}
+    acc = [r["opportunity_trace_privileged"] for r in rows if "opportunity_trace_privileged" in r]
+    if acc:
+        checks_out["opportunity_expansion_privileged"] = {
+            "accessible_at_start_median": _median([a["accessible_at_start"] for a in acc]),
+            "accessible_at_end_median": _median([a["accessible_at_end"] for a in acc]),
+            "ever_accessible_median": _median([a["ever_accessible"] for a in acc]),
+            "opened_median": _median([a["opened"] for a in acc]),
+            "order_respects_edges": sum(1 for a in acc if a["order_respects_edges"]), "n": len(acc)}
+    checks_out["per_world"] = rows
+    cfg = pool.cfg
+    rec0 = records[0]
+    aux = CAL.stack_aux([aux_d(w) for w in worlds]) if rec0.get("artifact") else None
+    names = None
+    direct = {}
+    pools_all = {"composite": (pool, records, aux)}
+    for v, (vp, vr) in vpools.items():
+        pools_all[v] = (vp, vr, None)
+    for vname, (vp, vr, vaux) in pools_all.items():
+        direct[vname] = {}
+        for i, pol in enumerate(("uniform", "random_survival")):
+            ro = CAL.event_rollouts(vp.cfg, vp, events_ef(vp.cfg, vr[0]), pol, total_transitions, n_slots,
+                                    seed + i, aux=vaux)
+            names = sorted(ro["first"])
+            dd = summarise(ro, names)
+            dd["wall_seconds"] = ro["wall_seconds"]
+            dd["discoverability"] = CAL.discoverability_table(ro["L"], ro["first"]["primary"], seed=seed + i)
+            direct[vname][pol] = dd
+            if log:
+                log(f"{family} [{vname}] {pol}: " + ", ".join(f"{k} {dd[k]['q']:.2e}" for k in names))
+    # optimistic staged chain on the composite / F world: P(law0 | start) x P(primary | after each earlier law)
+    good, stages = [], []
+    for w in worlds:
+        sn, ok = _staged_ef(w)
+        if ok:
+            good.append((w, sn))
+    if good:
+        stages = [k for k in good[0][1] if k != "start" and all(k in sn for _, sn in good)]
+    conditional = {}
+    for st in stages:
+        sub = WorldPool(cfg, [w.seed_requested for (w, _) in good], [w.params for (w, _) in good],
+                        [sn[st] for (_, sn) in good], [{} for _ in good])
+        ax = CAL.stack_aux([aux_d(w) for (w, _) in good]) if rec0.get("artifact") else None
+        conditional[st] = {}
+        for i, pol in enumerate(("uniform", "random_survival")):
+            ro = CAL.event_rollouts(cfg, sub, events_ef(cfg, rec0), pol, staged_transitions, n_slots, seed + 10 + i,
+                                    aux=ax)
+            conditional[st][pol] = summarise(ro, sorted(ro["first"]))
+        if log:
+            log(f"{family} from {st}: primary {conditional[st]['uniform']['primary']['q']:.3f}")
+    chain = {}
+    if stages:
+        factors = [(_first_event(stages[0], rec0), "start")] + [(_next_event(stages, i, rec0), st)
+                                                                for i, st in enumerate(stages)]
+        for pol in ("uniform", "random_survival"):
+            ce = CAL.chain_estimate({pol: direct["composite"][pol]}, conditional, pol, factors)
+            Lbar = direct["composite"][pol]["mean_transitions_per_episode"]
+            pq = ce["p_success_per_episode"]
+            ce["label"] = "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate"
+            ce["expected_transitions_to_first_success"] = (Lbar / pq) if pq > 0 else None
+            obs = direct["composite"][pol]["primary"]
+            ce["best_estimate"] = ({"source": "observed (direct)", "q": obs["q"],
+                                    "transitions_to_first": (Lbar / obs["q"]) if obs["q"] > 0 else None}
+                                   if obs["episodes"] > 0 else
+                                   {"source": "chained (optimistic: an UPPER estimate of q)", "q": pq,
+                                    "transitions_to_first": ce["expected_transitions_to_first_success"],
+                                    "observed_q_upper_95": obs["ci95"][1]})
+            chain[pol] = ce
+    return {"schema": DEF_SCHEMA, "note": CAL.LABEL_NOTE, "data": "DEVELOPMENT DATA ONLY", "family": family,
+            "mtype": rec0["mtype"], "split": split, "n_worlds": len(pool),
+            "seeds_sha256": hashlib.sha256(json.dumps(pool.seeds).encode()).hexdigest(),
+            "records_sha256": hashlib.sha256(json.dumps([r["params_sha256"] for r in records]).encode()).hexdigest(),
+            "variant_records_sha256": {v: hashlib.sha256(json.dumps([r["params_sha256"] for r in vr]).encode()
+                                                         ).hexdigest() for v, (_, vr) in vpools.items()},
+            "generation": {"tries_median": float(np.median([w.summary["tries"] for w in worlds])),
+                           "rejections": _merge([w.summary["rejections"] for w in worlds])},
+            "checks": checks_out, "direct": direct, "conditional": conditional, "chain": chain,
+            "staged_worlds": len(good), "cpu_seconds_main": time.process_time() - t0,
+            "wall_seconds": time.time() - w0, "_records": records}
+
+
+def _first_event(stage: str, rec) -> str:
+    """The event that leads into a stage (the first factor of the chain)."""
+    if stage == "built":
+        return "bed_built" if rec.get("artifact", {}).get("removal_test") == "placed" else "x_bonded_kb"
+    return {"after_law0": "law0", "after_law1": "law1"}.get(stage, "law0")
+
+
+def _next_event(stages, i, rec) -> str:
+    return _first_event(stages[i + 1], rec) if i + 1 < len(stages) else "primary"
+
+
+def _staged_ef(world) -> tuple:
+    """States of the privileged plan after each earlier law first manifested (after_law0, after_law1, ...; for
+    invention worlds: built = the artifact constructed, lit / bonded = its function started)."""
+    from . import controllers as CT
+    cfg, p, s0, rec = world.cfg, world.params, world.state0, world.record
+    slot = int(rec["feasibility"]["best"]["slot"])
+    run = CT.Run(cfg, p, s0, rec, slot)
+    snaps = {"start": {k: np.array(v, copy=True) for k, v in s0.items()}}
+    R = int(rec.get("n_reactions", len(rec["laws"])))
+    final = int(rec["detector"]["reaction"])
+    orig = run.step
+    cs = rec.get("artifact", {}).get("checkpoint_stage")
+    seen = set()
+
+    def step(a):
+        d = orig(a)
+        ev = run.last[2]
+        for r in range(R):
+            if r != final and r not in seen and (int(np.asarray(ev["rx_cell_count"])[r]) > 0):
+                seen.add(r)
+                if not rec.get("artifact") or r != 0:
+                    snaps[f"after_law{r}"] = {k: np.array(v, copy=True) for k, v in run.s.items()}
+        return d
+    run.step = step
+    plan = [tuple(x) for x in rec["plan"]]
+    for i, st in enumerate(plan):
+        CT.run_plan(run, [st])
+        if cs is not None and i == int(cs):
+            snaps["built"] = {k: np.array(v, copy=True) for k, v in run.s.items()}
+    order = ["start"] + (["built"] if "built" in snaps else []) + sorted(k for k in snaps if k.startswith("after_law"))
+    return {k: snaps[k] for k in order}, run.first is not None

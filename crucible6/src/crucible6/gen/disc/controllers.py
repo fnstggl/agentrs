@@ -155,6 +155,10 @@ class Run:
                               "energy_spent": self.e0 - int(self.s["agent_energy"][self.slot])}
         if d["trigger"]:
             self.manifest.append((self.t, self.rec["detector"]["kind"]))
+        if self.rec.get("family_letter") in ("D", "E", "F"):    # multi-law worlds: every law's cell firing counts
+            for r, n in enumerate(np.asarray(ev["rx_cell_count"])):     # as a manifestation (claims confirmed by
+                if int(n) > 0:                                            # any hidden law are not false positives)
+                    self.manifest.append((self.t, f"law{r}"))
         if self.slot in d["react_agents"]:
             self.react_agent = True
             if not (d["trigger"] and self.rec["detector"]["kind"] == "agent_react"):
@@ -287,6 +291,14 @@ def run_plan(run: Run, plan: list, control: bool = False) -> dict:
                 ev = run.last[2]
                 if int(np.asarray(ev["rx_cell_count"])[r]) > 0 and not np.array_equal(m0, run.s["cell_matter"][fy, fx]):
                     break
+        elif kind == "wait_until":
+            # ("wait_until", [k...], n): WAIT until the front cell holds every listed species or n ticks (chains)
+            want, n_max = [int(k) for k in st[1]], int(st[2])
+            fy, fx = _front(run)
+            for _ in range(n_max):
+                if run.done() or all(int(run.s["cell_matter"][fy, fx, k]) > 0 for k in want):
+                    break
+                run.step(A_WAIT)
         elif kind == "face_pose":
             # ("face_pose", [y, x], d): stand at [y, x] - DIRS[d] with heading d (facing [y, x])
             cell, d = tuple(int(v) for v in st[1]), int(st[2])

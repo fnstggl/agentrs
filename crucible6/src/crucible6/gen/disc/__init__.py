@@ -59,6 +59,22 @@ def _registry() -> dict:
                       "generator": "crucible6.gen.disc.family_d"}
     except ImportError:
         pass
+    try:
+        from . import family_e
+        for f in family_e.FAMILIES_E_ALL:
+            t, v = family_e.parse(f)
+            reg[f] = {"letter": "E", "status": "built", "profile": "v1", "mtypes": [t],
+                      "variant": v or "composite", "generator": "crucible6.gen.disc.family_e"}
+    except ImportError:
+        pass
+    try:
+        from . import family_f
+        for f in family_f.FAMILIES_F:
+            t = f.split("-", 1)[1]
+            reg[f] = {"letter": "F", "status": "built", "profile": family_f.PROFILE[t], "mtypes": [t],
+                      "generator": "crucible6.gen.disc.family_f"}
+    except ImportError:
+        pass
     for letter in "EF":
         if not any(v["letter"] == letter for v in reg.values()):
             reg[f"{letter}-design"] = {"letter": letter, "status": "design only (docs/LEARNABILITY.md)",
@@ -102,6 +118,12 @@ def generate(family: str, seed: int, split: str = "train", max_tries: int | None
     if letter == "D":
         from . import family_d
         return family_d.generate(cfg, family, seed, split, **kw)
+    if letter == "E":
+        from . import family_e
+        return family_e.generate(cfg, family, seed, split, **kw)
+    if letter == "F":
+        from . import family_f
+        return family_f.generate(cfg, family, seed, split, **kw)
     raise ValueError(family)
 
 

@@ -88,9 +88,12 @@ def disc_config(profile: str = "v1", **overrides) -> WorldConfig:
 def dev_seeds(family: str, n: int, split: str = "train", tag: str = "dev/v1", start: int = 0) -> list[int]:
     """Development world seeds of a family and split (never sealed): sha256('crucible6/disc/<tag>/<family>/<split>/
     <i>')[:4] little-endian with the top bit clear. Different splits draw from different hash inputs, so their seed
-    sets are disjoint with overwhelming probability (callers still check with env.pool.assert_disjoint)."""
+    sets are disjoint with overwhelming probability (callers still check with env.pool.assert_disjoint).
+    A variant family ``<family>/<variant>`` (family E's matched worlds) uses its base family's seeds, so the
+    variants of one requested seed are matched worlds."""
     if split not in SPLITS:
         raise ValueError(f"unknown split {split!r}; known {SPLITS}")
+    family = family.split("/", 1)[0]
     out, seen, i = [], set(), 0
     while len(out) < n + start:
         s = int.from_bytes(hashlib.sha256(f"crucible6/disc/{tag}/{family}/{split}/{i}".encode()).digest()[:4],

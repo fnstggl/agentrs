@@ -303,11 +303,41 @@ def hearth_bed_peak(cfg, params, state, m, bed_cell, slot) -> tuple:
     return best, placed
 
 
-def build_hearth(cfg, seed, split="train"):
+def mixing_on_product(chem, products, exclude, d: Draws):
+    """Family F extension: a mixing law I + Y -> P2 (delta_e >= 0, activation 0) on one of ``products`` (I), with a
+    co-reactant Y outside ``exclude`` whose products avoid ``exclude``; None if the seed has none."""
+    out = []
+    for ci in range(len(chem.cands)):
+        reac, prod, de = chem.reac[ci], chem.prod[ci], int(chem.delta_e[ci])
+        nz = [int(k) for k in np.flatnonzero(reac)]
+        if len(nz) != 2 or int(reac.sum()) != 2 or de < 0:
+            continue
+        for I in products:
+            if I in nz:
+                Y = [k for k in nz if k != I][0]
+                P2 = [int(k) for k in np.flatnonzero(prod)]
+                if Y in exclude or I == Y or any(k in exclude for k in P2):
+                    continue
+                out.append({"ci": int(ci), "I": int(I), "Y": int(Y), "P2": P2, "de": de})
+    return out[d.below(len(out))] if out else None
+
+
+def build_hearth(cfg, seed, split="train", extend: bool = False):
+    """``extend`` (family F-hearth): a third law, I + Y -> P2 on the process product I (``mixing_on_product``), with
+    deposits of Y; the plan then hands Y to the processed cell and the primary manifestation is that law."""
     from .controllers import privileged
     chem, m = design_hearth(cfg, seed, C.REGION_OF_SPLIT[split])
+    ext = None
+    if extend:
+        ext = mixing_on_product(chem, m["P"], {m["B"], m["X"], *m["Q"]}, Draws(seed, rng.STREAM_GEN, C.PH_F))
+        if ext is None:
+            raise C.GenerationReject("static: no law on the process product")
+        m["distractors"] = [k for k in m["distractors"] if k not in (ext["Y"], ext["I"], *ext["P2"])]
     # law rows: 0 bed (activation T_B), 1 process (activation set after the probes; inert meanwhile)
-    rx = C.reaction_rows(chem, [m["cb"], m["cx"]], [m["T_B"], C.INERT_ACTIVATION], [-1, -1], cfg)
+    picks, acts = [m["cb"], m["cx"]], [m["T_B"], C.INERT_ACTIVATION]
+    if ext:
+        picks, acts = picks + [ext["ci"]], acts + [0]
+    rx = C.reaction_rows(chem, picks, acts, [-1] * len(picks), cfg)
     params = C.assemble_params(cfg, seed, chem, rx)
     state = C.base_state(cfg, params, seed)
     reach = _reach(cfg, state)
@@ -315,6 +345,9 @@ def build_hearth(cfg, seed, split="train"):
     nX = d.between(2, 3)
     groups = [(m["B"], 3, max(4, m["c_B"]), 8, (), 0),
               (m["X"], nX, FIRINGS_MIN * m["c_X"], 8, (m["B"],), SEP_HEARTH)]
+    if ext:
+        groups.append((ext["Y"], 2, 2, 8, (), 0))
+        nX += 2
     groups += filler_groups(m["distractors"], 3 + nX, d, extra=(m["X"], FIRINGS_MIN * m["c_X"], (m["B"],),
                                                                   SEP_HEARTH))
     deposits = plant_groups(cfg, state, seed, groups, reach, params["species_mass"])
@@ -340,12 +373,21 @@ def build_hearth(cfg, seed, split="train"):
     T_X = Draws(seed, rng.STREAM_GEN, C.PH_D + 16).between(lo, hi)
     params["rx_activation"][1] = T_X
     plan = hearth_plan(m, bed_cell)
+    i_built = 2                                         # plan stage index of the last construction stage
+    if ext:
+        plan = [("grasp", ext["Y"], 1)] + plan[:-1] + [("wait_until", [ext["I"]], WAIT_USE), ("release", ext["Y"], 1),
+                                                       ("wait", 8)]
+        i_built = 3
     B, X = m["B"], m["X"]
     laws = [{"reaction": 0, "reactants": C.species_dict(chem.reac[m["cb"]]), "products": C.species_dict(chem.prod[m["cb"]]),
              "catalyst": -1, "activation": int(m["T_B"]), "delta_e": int(m["de_B"]), "role": "bed_fuel"},
             {"reaction": 1, "reactants": C.species_dict(chem.reac[m["cx"]]), "products": C.species_dict(chem.prod[m["cx"]]),
              "catalyst": -1, "activation": int(T_X), "delta_e": int(m["de_X"]), "role": "high_temperature_process"}]
-    rec = {"family_letter": "D", "mtype": "hearth", "n_reactions": 2, "laws": laws,
+    if ext:
+        laws.append({"reaction": 2, "reactants": C.species_dict(chem.reac[ext["ci"]]),
+                     "products": C.species_dict(chem.prod[ext["ci"]]), "catalyst": -1, "activation": 0,
+                     "delta_e": int(ext["de"]), "role": "law_on_the_process_product", "mechanism_type": "mixing"})
+    rec = {"family_letter": "D", "mtype": "hearth", "n_reactions": len(laws), "laws": laws,
            "roles": {"B": B, "X": X, "P": m["P"], "Q": m["Q"]},
            "distractor_species": [int(k) for k in m["distractors"]],
            "hidden_parameters": {"bed_threshold": int(m["T_B"]), "process_threshold": int(T_X),
@@ -355,7 +397,8 @@ def build_hearth(cfg, seed, split="train"):
                         "function": "process heat: a lit bed of B fuel placed in a cell holding X raises that cell "
                                     "above T_X; heating X where it lies does not reach T_X",
                         "construction": "carry B units into a cell holding X; light the bed (heat to T_B)",
-                        "removal_test": "placed", "outcome": {"kind": "target_reactions", "reaction": 1}},
+                        "removal_test": "placed", "outcome": {"kind": "target_reactions", "reaction": 1},
+                        "checkpoint_stage": i_built},
            "probes": {"label": "privileged-feasibility-reference",
                       "direct_peak_two_agents_state0_energy": int(p_direct), "direct_peaks_per_x_cell": direct,
                       "bed_peak": int(p_bed), "window": [int(lo), int(hi)], "bed_units": BED_UNITS},
@@ -366,30 +409,36 @@ def build_hearth(cfg, seed, split="train"):
                 "condition": {"cell_holds": C.species_dict(chem.reac[m["cb"]]), "heat_at_least": int(m["T_B"])}},
                {"kind": "agent_react", "reaction": 0, "credit": int(m["de_B"])},
                {"kind": "agent_react", "reaction": 1, "credit": int(m["de_X"])}],
-           "detector": {"kind": "cell_firing", "reaction": 1},
-           "stages": ["bed_built", "bed_lit", "processed"],
+           "detector": {"kind": "cell_firing", "reaction": 2 if ext else 1},
+           "stages": ["bed_built", "bed_lit", "processed"] + (["product_used"] if ext else []),
            "observables": [f"grid.matter_{k}" for k in sorted({B, X, *m["P"], *m["Q"]})] + ["grid.heat"],
            "plan": [list(x) for x in plan],
            "deposits": _deposit_record(deposits), "bed_cell": list(map(int, bed_cell)),
            "signature": m["signature"], "region": m["region"]}
+    if ext:
+        rec["roles"].update({"I": ext["I"], "Y": ext["Y"], "P2": ext["P2"]})
+        rec["manifestations"].append({"kind": "cell_firing", "reaction": 2, "primary": True, "stage": "product_used",
+                                      "condition": {"cell_holds": C.species_dict(chem.reac[ext["ci"]])}})
+        rec["manifestations"][0]["primary"] = False
     if not closed_without_agents(cfg, params, state, rec, cfg.horizon):
         raise C.GenerationReject("D1: manifests without agents")
     runs = [privileged(cfg, params, state, rec, j) for j in range(cfg.n_agents)]
     ok = [r for r in runs if r["success"]]
     if not ok:
         raise C.GenerationReject("D2: privileged plan fails from state0")
+    rec_fn = dict(rec, detector={"kind": "cell_firing", "reaction": 1})     # controls test the hearth's function
     controls = {"construction_replaced_by_wait": [list(x) for x in plan],
                 "no_bed": [["grasp", B, BED_UNITS], ["face_cell", list(bed_cell)], ["ignite", 0, 12],
                            ["wait", WAIT_USE]],
                 "bed_fuel_lit_in_place": [[["face_cell", [y, x]], ["ignite", 0, 12], ["wait", WAIT_USE]]
                                           for (y, x, _) in deposits[B]]}
     for j in range(cfg.n_agents):
-        if privileged(cfg, params, state, rec, j, control=True)["any_trigger"]:
+        if privileged(cfg, params, state, rec_fn, j, control=True)["any_trigger"]:
             raise C.GenerationReject("D2: control manifests")
-        if privileged(cfg, params, state, dict(rec, plan=controls["no_bed"]), j)["any_trigger"]:
+        if privileged(cfg, params, state, dict(rec_fn, plan=controls["no_bed"]), j)["any_trigger"]:
             raise C.GenerationReject("D2: no-bed control manifests")
         for cp in controls["bed_fuel_lit_in_place"]:
-            if privileged(cfg, params, state, dict(rec, plan=cp), j)["any_trigger"]:
+            if privileged(cfg, params, state, dict(rec_fn, plan=cp), j)["any_trigger"]:
                 raise C.GenerationReject("D2: lighting bed fuel in place manifests")
     rec["controls"] = controls
     best = min(ok, key=lambda r: r["tick"])
@@ -485,9 +534,25 @@ def vessel_plan(m, f, d, rel, g, wait=WAIT_USE, attach=None) -> list:
             ("release", G, u), ("attach", rel, m["k_b"] if attach is None else attach), ("wait", wait)]
 
 
-def build_vessel(cfg, seed, split="train"):
+def build_vessel(cfg, seed, split="train", extend: bool = False):
+    """``extend`` (family F-vessel): a second law I + Y -> P2 on the vessel product I (``mixing_on_product``), with
+    deposits of Y; the plan hands Y to the vessel and the primary manifestation is that law."""
     from .controllers import privileged
     chem, m = design_vessel(cfg, seed, C.REGION_OF_SPLIT[split])
+    ext = None
+    if extend:
+        ext = mixing_on_product(chem, m["P"], {m["X"], m["G"]}, Draws(seed, rng.STREAM_GEN, C.PH_F))
+        if ext is None:
+            raise C.GenerationReject("static: no law on the vessel product")
+        m["distractors"] = [k for k in m["distractors"] if k not in (ext["Y"], ext["I"], *ext["P2"])]
+        rx = C.reaction_rows(chem, [m["ci"], ext["ci"]], [0, 0], [-1, -1], cfg)
+        from ...law import empty
+        cond = np.concatenate([vessel_condition(cfg, m["k_b"])[None, :],
+                               empty(1, int(cfg.m2.law.size_max))], axis=0)
+        m["rx"], m["v2"] = rx, C.v2_params(cfg, seed, rx, cond)
+        if int(m["v2"]["bond_threshold"]) != m["thr"] or \
+                int(np.asarray(m["v2"]["species_bond_aff"])[m["G"]]) != m["aff_G"]:
+            raise C.GenerationReject("static: v2 draws changed with the second law")
     params = C.assemble_params(cfg, seed, chem, m["rx"], m["v2"])
     state = C.base_state(cfg, params, seed)
     reach = _reach(cfg, state)
@@ -495,8 +560,10 @@ def build_vessel(cfg, seed, split="train"):
     nX = 2 + d.below(2)
     groups = [(m["X"], nX, FIRINGS_MIN * m["c_X"], 8, (), 0),
               (m["G"], 2, 2 * m["u"], 8, (m["X"],), SEP_VESSEL)]
-    groups += filler_groups(m["distractors"], 2 + nX, d, extra=(m["X"], FIRINGS_MIN * m["c_X"], (m["G"],),
-                                                                  SEP_VESSEL))
+    if ext:
+        groups.append((ext["Y"], 2, 2, 8, (), 0))
+    groups += filler_groups(m["distractors"], 2 + nX + (2 if ext else 0), d,
+                            extra=(m["X"], FIRINGS_MIN * m["c_X"], (m["G"],), SEP_VESSEL))
     deposits = plant_groups(cfg, state, seed, groups, reach, params["species_mass"])
     state = C.ordered_state(cfg, C.strip_private(state))
     X, G = m["X"], m["G"]
@@ -509,6 +576,11 @@ def build_vessel(cfg, seed, split="train"):
         raise C.GenerationReject("L: no construction site at an X deposit")
     f, (dd, rel, g) = sites[0]
     plan = vessel_plan(m, f, dd, rel, g)
+    i_built = 5
+    if ext:
+        plan = [("grasp", ext["Y"], 1)] + plan[:-1] + [("wait_until", [ext["I"]], WAIT_USE),
+                                                       ("release", ext["Y"], 1), ("wait", 8)]
+        i_built = 6
     law = {"reaction": 0, "reactants": C.species_dict(chem.reac[m["ci"]]), "products": C.species_dict(chem.prod[m["ci"]]),
            "catalyst": -1, "activation": 0, "delta_e": int(m["de"]), "condition": f"bond degree of the cell >= {m['k_b']}",
            "role": "construction_gated"}
@@ -522,7 +594,8 @@ def build_vessel(cfg, seed, split="train"):
                         "function": "construction-gated reaction: X converts only in a cell whose bond degree is >= "
                                     "k_b; the structure keeps converting X brought into it",
                         "construction": "glue (G) carried into a cell holding X and into a neighbour; ATTACH k_b times",
-                        "removal_test": "unbond", "outcome": {"kind": "target_reactions", "reaction": 0}},
+                        "removal_test": "unbond", "outcome": {"kind": "target_reactions", "reaction": 0},
+                        "checkpoint_stage": i_built},
            "manifestations": [
                {"kind": "cell_firing", "reaction": 0, "primary": True, "stage": "processed",
                 "condition": {"cell_holds": C.species_dict(chem.reac[m["ci"]]), "bond_degree_at_least": int(m["k_b"])}},
@@ -534,21 +607,34 @@ def build_vessel(cfg, seed, split="train"):
            "plan": [list(x) for x in plan], "site": {"x_cell": list(f), "heading": int(dd), "rel": int(rel),
                                                     "neighbour": list(g)},
            "deposits": _deposit_record(deposits), "signature": m["signature"], "region": m["region"]}
+    if ext:
+        rec["n_reactions"] = 2
+        rec["laws"].append({"reaction": 1, "reactants": C.species_dict(chem.reac[ext["ci"]]),
+                            "products": C.species_dict(chem.prod[ext["ci"]]), "catalyst": -1, "activation": 0,
+                            "delta_e": int(ext["de"]), "role": "law_on_the_vessel_product",
+                            "mechanism_type": "mixing"})
+        rec["roles"].update({"I": ext["I"], "Y": ext["Y"], "P2": ext["P2"]})
+        rec["detector"] = {"kind": "cell_firing", "reaction": 1}
+        rec["manifestations"][0]["primary"] = False
+        rec["manifestations"].append({"kind": "cell_firing", "reaction": 1, "primary": True, "stage": "product_used",
+                                      "condition": {"cell_holds": C.species_dict(chem.reac[ext["ci"]])}})
     if not closed_without_agents(cfg, params, state, rec, cfg.horizon):
         raise C.GenerationReject("D1: manifests without agents")
     runs = [privileged(cfg, params, state, rec, j) for j in range(cfg.n_agents)]
     ok = [r for r in runs if r["success"]]
     if not ok:
         raise C.GenerationReject("D2: privileged plan fails from state0")
+    rec_fn = dict(rec, detector={"kind": "cell_firing", "reaction": 0})     # controls test the vessel's function
+    pre = [list(x) for x in plan[: i_built]]
     controls = {"construction_replaced_by_wait": [list(x) for x in plan],
-                "glue_without_bond": [list(x) for x in plan[:5]] + [["wait", WAIT_USE]]}
+                "glue_without_bond": pre + [["wait", WAIT_USE]]}
     if m["k_b"] > 1:
-        controls["under_built"] = [list(x) for x in vessel_plan(m, f, dd, rel, g, attach=m["k_b"] - 1)]
+        controls["under_built"] = pre + [["attach", int(rel), m["k_b"] - 1], ["wait", WAIT_USE]]
     for j in range(cfg.n_agents):
-        if privileged(cfg, params, state, rec, j, control=True)["any_trigger"]:
+        if privileged(cfg, params, state, rec_fn, j, control=True)["any_trigger"]:
             raise C.GenerationReject("D2: control manifests")
         for name in ("glue_without_bond", "under_built"):
-            if name in controls and privileged(cfg, params, state, dict(rec, plan=controls[name]), j)["any_trigger"]:
+            if name in controls and privileged(cfg, params, state, dict(rec_fn, plan=controls[name]), j)["any_trigger"]:
                 raise C.GenerationReject(f"D2: {name} control manifests")
     rec["controls"] = controls
     best = min(ok, key=lambda r: r["tick"])
@@ -570,8 +656,11 @@ def construction_checkpoint(cfg, params, state0, record, slot, energy=None, hori
     None if construction failed. The artifact's footprint and placed units come from the record's plan:
     hearth: the bed cell and the bed fuel released into it; vessel: the bonded pair (x cell, neighbour) and the glue
     released into them."""
-    run, _, ok = _run_until_release(cfg, params, state0, record, slot, [tuple(x) for x in record["plan"]],
-                                    energy=energy, horizon=horizon)
+    plan = [tuple(x) for x in record["plan"]]
+    cs = record.get("artifact", {}).get("checkpoint_stage")
+    if cs is not None:
+        plan = plan[: int(cs) + 1]
+    run, _, ok = _run_until_release(cfg, params, state0, record, slot, plan, energy=energy, horizon=horizon)
     if not ok:
         return None
     H, W = cfg.height, cfg.width
@@ -601,14 +690,15 @@ def functional_check(cfg, params, state0, record, slot, horizon: int | None = No
     if cp is None:
         return {"verdict": "unavailable", "reason": "construction failed", "functional": None}
     plan = [tuple(x) for x in record["plan"]]
-    i_rel = max(i for i, st in enumerate(plan) if st[0] in ("release", "attach"))
+    cs = record.get("artifact", {}).get("checkpoint_stage")
+    i_rel = int(cs) if cs is not None else max(i for i, st in enumerate(plan) if st[0] in ("release", "attach"))
     run = Run(cfg, params, cp["state"], record, slot)
     run_plan(run, plan[i_rel + 1:])
     acts = [np.asarray(a, np.int32) for a in run.actions_log[:N]]
     while len(acts) < N:
         acts.append(np.full(cfg.n_agents, A_WAIT, np.int32))
     mode = record["artifact"]["removal_test"]
-    react = int(record["detector"]["reaction"])
+    react = int(record["artifact"]["outcome"]["reaction"])
     out = FN.verify(cfg, params, cp["state"], np.stack(acts), cp["footprint"], react, mode=mode,
                     placed=cp["placed"], horizon=N, **({} if K is None else {"K": K}))
     if mode == "unbond":                                  # also report removal of the placed glue (D6-19 F-1 excise)
