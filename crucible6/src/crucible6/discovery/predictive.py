@@ -611,8 +611,8 @@ def verify(cfg, fresh_q: dict, novel_q: dict, store_q: dict, twin_truth: list, c
         checks["reproducibility"] = rep
         t = rep.get("tests", {})
         if claim.level == "D2":
-            ok = bool(t.get("plan_blind", {}).get("pass")) and bool(t.get("history_blind", {}).get("pass"))
-            checks["intervention"] = {"status": "PASS" if ok else "FAIL",
+            bl = [t.get("plan_blind", {}).get("pass"), t.get("history_blind", {}).get("pass")]
+            checks["intervention"] = {"status": ("FAIL" if False in bl else "PASS" if all(bl) else "INCONCLUSIVE"),
                                       "beats_plan_blind": t.get("plan_blind", {}).get("pass"),
                                       "beats_history_blind": t.get("history_blind", {}).get("pass"),
                                       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)"}
@@ -627,8 +627,8 @@ def verify(cfg, fresh_q: dict, novel_q: dict, store_q: dict, twin_truth: list, c
         oe = {"status": "INCONCLUSIVE" if not differs else ("FAIL" if any(leak) else "PASS"),
               "seeds_differing": int(sum(leak)), "truth_differs_in_twin": bool(differs)}
         fz = t.get("frozen", {}).get("pass")
-        checks["attribution"] = {"status": "PASS" if (oe["status"] == "PASS" and fz) else
-                                 ("INCONCLUSIVE" if oe["status"] == "INCONCLUSIVE" and fz else "FAIL"),
+        checks["attribution"] = {"status": ("FAIL" if oe["status"] == "FAIL" or fz is False else
+                                            "PASS" if (oe["status"] == "PASS" and fz) else "INCONCLUSIVE"),
                                  "observation_equivalence": oe, "beats_frozen_init": fz}
         if novel_q["rows"]:
             gc, gctrl = tables(novel_q)

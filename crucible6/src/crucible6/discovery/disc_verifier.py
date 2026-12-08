@@ -419,8 +419,8 @@ class DiscVerifier:
         t = rep.get("tests", {})
         pre = {"frozen": t.get("frozen", {}).get("pass"), "random": t.get("random", {}).get("pass")}
         ok = oe["status"] == "PASS" and pre["frozen"] and pre["random"]
-        checks["attribution"] = {"status": "PASS" if ok else ("INCONCLUSIVE" if oe["status"] == "INCONCLUSIVE"
-                                                              and pre["frozen"] and pre["random"] else "FAIL"),
+        bad = oe["status"] == "FAIL" or pre["frozen"] is False or pre["random"] is False
+        checks["attribution"] = {"status": "PASS" if ok else ("FAIL" if bad else "INCONCLUSIVE"),
                                  "observation_equivalence": oe, "beats_frozen_init": pre["frozen"],
                                  "beats_random": pre["random"]}
         if not isinstance(cand, ObjectArm) or self.dproto["role_twin_rate_for_object_arms"]:

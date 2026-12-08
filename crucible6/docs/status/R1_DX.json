@@ -2,9 +2,9 @@
  "workstream": "WS-DX",
  "round": "R1 (D6-92)",
  "branch": "c6/dx-2",
- "head": "caa0026bd (+ this status commit)",
+ "head": "0f14239ff (+ later status commits)",
  "lane": "taskset -c 30-31,86-87",
- "updated": "2026-12-08T22:35Z",
+ "updated": "2026-12-08T22:38Z",
  "done": [
   "merged origin/c6/integ-d692 into c6/dx-2 (8f936bb71); WIP 2c83b3dd8 kept (ObjectArm episodes, knowledge_state report)",
   "Family A D3 for all five types: learner-level interventions (trigger-action ablation, cause knockout; rule relative to the random arm), nuisance generalization (species relabel + reachable agent redraw), placebo/knockout structural zeros (tests), role-twin rate reported, DISC_D3 declaration hashed into outputs",
@@ -15,15 +15,30 @@
   "labels of the R1 study (disc_study.py) and the predictive calibration (predictive_study.py) committed in caa0026bd at 22:24:39Z before their runs",
   "finding: metabolic-heat passive path in Family A thermal/ignition (WAIT-only agents next to a deposit trigger the law)"
  ],
- "in_progress": ["D3 calibration phase (disc_study, 5 units, 2 shards)"],
- "next_exact_step": "when /workspace/crucible6-runs/dx/r1/study/rows has 5 calibration_*.json: launch the power phase (2 shards) and the predictive calibration; then summary, protocol sections 8.6-8.8, push",
+ "in_progress": [
+  "D3 calibration phase (disc_study, 5 units, 2 shards; started 22:25Z)",
+  "chain.sh (/workspace/crucible6-runs/dx/r1/chain.sh): launches the predictive calibration when calibration shard 1 ends and the power phase (2 shards) when both calibration shards end"
+ ],
+ "next_exact_step": "when /workspace/crucible6-runs/dx/r1/study/rows holds 5 calibration_*.json and 20 power_*.json and /workspace/crucible6-runs/dx/r1/pcal/predictive_calibration.json exists: python -m crucible6.discovery.disc_study summary --out /workspace/crucible6-runs/dx/r1/study; python -m crucible6.discovery.disc_report --out /workspace/crucible6-runs/dx/r1/study --phase power (and calibration); fill DISCOVERY_PROTOCOL 8.6-8.8; copy summaries to crucible6/evidence/raw/DX-r1-20261208 with SHA256SUMS; push. If a run died, rerun its resume command: finished units are skipped",
  "runs": [
-  {"path": "/workspace/crucible6-runs/dx/r1/study", "what": "disc_study calibration phase (blocks 2000-2031 val/test-novel)", "state": "running",
-   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30,86 cal-s0 -m crucible6.discovery.disc_study run --phase calibration --out /workspace/crucible6-runs/dx/r1/study --shard 0/2 && ./launch.sh 31,87 cal-s1 -m crucible6.discovery.disc_study run --phase calibration --out /workspace/crucible6-runs/dx/r1/study --shard 1/2"},
-  {"path": "/workspace/crucible6-runs/dx/r1/study", "what": "disc_study power phase (blocks 3000-3127, 4 replicates)", "state": "not started",
-   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30,86 pow-s0 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 0/2 && ./launch.sh 31,87 pow-s1 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 1/2"},
-  {"path": "/workspace/crucible6-runs/dx/r1/pcal", "what": "predictive_study (in-context D1/D2 calibration)", "state": "not started",
-   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30-31,86-87 pcal -m crucible6.discovery.predictive_study --out /workspace/crucible6-runs/dx/r1/pcal"}
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/study",
+   "what": "disc_study calibration phase (blocks 2000-2031 val/test-novel)",
+   "state": "running",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30,86 cal-s0 -m crucible6.discovery.disc_study run --phase calibration --out /workspace/crucible6-runs/dx/r1/study --shard 0/2 && ./launch.sh 31,87 cal-s1 -m crucible6.discovery.disc_study run --phase calibration --out /workspace/crucible6-runs/dx/r1/study --shard 1/2"
+  },
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/study",
+   "what": "disc_study power phase (blocks 3000-3127, 4 replicates)",
+   "state": "not started",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30,86 pow-s0 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 0/2 && ./launch.sh 31,87 pow-s1 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 1/2"
+  },
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/pcal",
+   "what": "predictive_study (in-context D1/D2 calibration)",
+   "state": "not started",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30-31,86-87 pcal -m crucible6.discovery.predictive_study --out /workspace/crucible6-runs/dx/r1/pcal"
+  }
  ],
  "disk_used": "about 4 MB under /workspace/crucible6-runs/dx (cap 2 GB)",
  "cpu_h": "about 1.2 CPU-h so far (development smokes and tests)"

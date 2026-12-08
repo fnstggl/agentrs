@@ -205,3 +205,32 @@ def test_cluster_ci_treats_world_sets_as_units():
     out = S._cluster_ci(rows, lambda x: x["v"], "t/c", n_boot=500)
     assert out["clusters"] == 6 and abs(out["rate"] - 1 / 6) < 1e-12
     assert out["ci95"][1] - out["ci95"][0] > 0.2           # 6 clusters, not 60 independent trials
+
+
+def test_summary_and_report_from_unit_files(tmp_path):
+    import json
+
+    from crucible6.discovery import disc_report as R
+    from crucible6.discovery import disc_study as S
+
+    def row(case, r, verdict, failed, target_status=None, rates=None):
+        role, expected, target, _ = S.CASES[case]
+        return {"phase": "power", "type": "thermal", "replicate": r, "case": case, "role": role, "expected": expected,
+                "target_check": target, "verdict": verdict, "failed_checks": failed,
+                "target_check_status": target_status, "checks": {"attribution": "PASS"},
+                "rates": rates or {"random": {"candidate": 0.5, "control": 0.1, "ci95": [0.3, 0.5], "pass": True,
+                                              "world_positive_fraction": 0.9, "positive_seeds": 5}}}
+    (tmp_path / "rows").mkdir()
+    for r in range(3):
+        rows = [row("obs_only", r, "VERIFIED", []), row("weak_p15", r, "REJECTED" if r else "VERIFIED", []),
+                row("random", r, "REJECTED", ["reproducibility"], "FAIL"),
+                row("passive_sitter", r, "REJECTED", ["intervention"], "FAIL")]
+        (tmp_path / "rows" / f"power_thermal_r{r}.json").write_text(json.dumps(
+            {"rows": rows, "labels": {"module_sha256": "x"}}))
+    s = S.summary(tmp_path, with_mde=False)
+    t = s["phases"]["power"]["per_type"]["thermal"]
+    assert t["sensitivity_reference"]["k"] == 3 and t["false_positive"]["k"] == 0 and t["false_positive"]["n"] == 6
+    assert t["sensitivity_weak"]["weak_p15"]["k"] == 1
+    assert s["phases"]["power"]["pooled"]["adversaries_caught_by_target"]["k"] == 3
+    md = R.markdown(s, "power")
+    assert "| thermal |" in md and "thermal/passive_sitter" in md
