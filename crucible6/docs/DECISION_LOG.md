@@ -2362,3 +2362,51 @@ check at load average about 68: every crucible-venv Python is pinned to its R1 l
 It builds the Mode B persistent Universe runner (directive sections 7 and 16) over the existing kernel store,
 backends, respawn and artifact machinery. The design doc comes before the code. Its bounded demo is engineering
 evidence only.
+
+## D6-94 WS-DX merged: D3 for all Family A types, calibration phase; tie convention and DISC_D3 declaration (2026-12-08)
+
+**WS-DX (c6/dx-2 4807578cc, merged).** All of the following is DEVELOPMENT data.
+
+D3 now covers intake, thermal, ignition, mixing and catalysis:
+* The metric is the "caused" rate, not reward. It matches gen.disc.detect with 0 mismatches.
+* Two intervention levels gate the verdict:
+  * the world-level privileged-plan lab;
+  * learner-level interventions on the candidate itself: trigger actions mapped to WAIT, and the cause species
+    knocked out.
+* Generalisation is two-part: the test-novel split and the nuisance variant.
+* Null controls: random, frozen, WAIT-only and contingency replay.
+
+**Calibration phase.** Labels were committed in caa0026bd at 22:24:39Z. The lead checked that the first study rows
+are from 22:57, after that commit.
+* Every positive was VERIFIED in all five types: obs_only, weak p50 and weak p30.
+* Weak p15 was VERIFIED in catalysis only.
+* False positives: 0/55, Clopper-Pearson [0, 0.065]; per world set 0/5, [0, 0.52].
+* All 34 adversaries were caught by their target check.
+
+**Pending:** the power phase (sensitivity, FPR, FNR and MDE on independent blocks 3000-3127) and the predictive
+calibrations pcal v1 and pcal2 v2. v2 was declared in 2bc6e0ed3 before it ran. v1 is reported with its failures.
+
+**Finding.** Family A thermal and ignition worlds have a passive heat path: action costs heat the agent's own cell.
+* WAIT-only agents triggered the law in 1/16 thermal and 2/16 ignition worlds.
+* It is caught by the learner-level WAIT ablation.
+* It is forwarded to WS-FAM as a known chance pathway. Family A generators and pools are NOT changed while Phase 2
+  runs on them.
+
+**Rulings:**
+1. **DISC_D3 declaration.** `discovery/disc_verifier.DISC_D3` is the registered D3 rule set for Family A. Its sha256
+   `4d9d1e05...21a92c8` (`disc_protocol_sha256()`) is written into every verifier output. A change to DISC_D3 needs
+   a new DECISION_LOG entry before use. LV.VERIFIER and the earlier protocol_sha256 are unchanged.
+2. **Tie convention.** `verifier.compare(ties=...)` has two settings:
+   * "not_ahead" is the D3 default: a tied world counts against the candidate.
+   * "exclude" is the sign-test convention: the fraction is taken over worlds that are not tied. It is allowed ONLY
+     for bounded per-world predictive metrics (D1/D2) whose controls can sit at the ceiling. It was declared
+     (pred/v2, 2bc6e0ed3) before its first use.
+   D3 behavioural verdicts never use "exclude".
+3. **CAM D1/D2 scope.** In-context D1/D2 is UNAVAILABLE for CAM, because its belief records its own sampled actions.
+   The on-policy mode on its own episodes (reward and p_episode_end readouts, A-intake) is the only legitimate CAM
+   predictive readout. It has no calibrated positive yet, so no CAM D1 claim is possible until one exists.
+4. **C6-SCI-3.** Every D3 and D1 statistic now uses the world as the unit (a world-cluster x seed bootstrap). The
+   empirical size validation on real banks (protocol section 12) is REQUIRED, together with an independent review,
+   before any natural-condition claim. It is not yet run.
+
+**Suite on the merged tree (24-27,80-83, -n 7, 34 min): 1654 passed, 27 skipped, 8 xfailed, 0 failed.**
