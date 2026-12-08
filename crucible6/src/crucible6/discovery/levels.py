@@ -115,6 +115,10 @@ VERIFIER = {
     "intervention_max_null_rate": 0.1,
     "nuisance_variant": "agent_redraw(species_relabel(fresh set))",
     "episodes_per_world": 1,
+    # discovery families (2 agents per world): 4 independent episodes per world in one batch, from the power study
+    # (protocol 8.4: at 32 worlds and 2 agent-episodes per world a 2x-margin effect is detected in 2-22% of runs,
+    # with 4 episodes per world in 28-98%)
+    "disc_episodes_per_world": 4,
 }
 
 CHECKS = ("novelty", "reproducibility", "intervention", "generalization", "attribution", "utility", "retention",

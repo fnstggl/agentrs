@@ -221,7 +221,7 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
     B, A = len(ws), cfg.n_agents
     state = {k: jnp.asarray(v) for k, v in ps.items()}
     obs = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, state)).items()}
-    learner.reset_episode_state(np.ones((B * A,), bool))
+    learner.reset_episode_state(None)          # every actor starts an episode (a fresh learner sizes its batch at act)
     recs, worlds, chks = [], [], []
     observe_ok = observe_episode_state
     for t in range(T):

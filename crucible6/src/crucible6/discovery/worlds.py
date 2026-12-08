@@ -73,6 +73,17 @@ class WorldSet:
         out.provenance["set_id"] = out.content_sha256()[:16]
         return out
 
+    def tile(self, n: int) -> "WorldSet":
+        """n copies of the set in one batch (copy-major: world b of copy e is index e * len + b), for n independent
+        episodes per world in one rollout."""
+        n = int(n)
+        out = WorldSet(self.cfg, self.params * n, self.states * n,
+                       [f"{a}#e{e}" for e in range(n) for a in self.aliases],
+                       None if self.seeds is None else self.seeds * n,
+                       dict(self.provenance, tiled_from=self.provenance.get("set_id"), tiles=n))
+        out.provenance["set_id"] = f"{self.provenance.get('set_id') or self.content_sha256()[:16]}x{n}"
+        return out
+
     def describe(self) -> dict:
         return {"n_worlds": len(self), "aliases": list(self.aliases), "provenance": self.provenance,
                 "content_sha256": self.content_sha256()}

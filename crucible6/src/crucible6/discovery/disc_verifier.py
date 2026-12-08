@@ -96,6 +96,11 @@ class DiscVerifier:
             from ..evalx.l2.isolation import private_dir
             self.out_dir = private_dir(out_dir, self.learner_roots)
         self.twin, self.twin_records = DM.twin_set(fresh, fresh_records)
+        self.E = int(self.proto.get("disc_episodes_per_world", 1))
+        self._tiled = {}
+        for w, r in ((fresh, fresh_records), (novel, novel_records)):
+            t = w.tile(self.E)
+            self._tiled[w.provenance["set_id"]] = (t, r * self.E)
         self.det = DM.attributed_detector(cfg)
         self._aux = {}
         self._pad = {}
@@ -109,6 +114,9 @@ class DiscVerifier:
         for w, r in ((self.fresh, self.fresh_records), (self.novel, self.novel_records),
                      (self.twin, self.twin_records)):
             if w.provenance["set_id"] == sid:
+                return r
+        for t, r in self._tiled.values():
+            if t.provenance["set_id"] == sid:
                 return r
         raise KeyError(sid)
 
@@ -143,11 +151,16 @@ class DiscVerifier:
         return self._ep[ck]
 
     def table(self, arm, ws, metric: str = "caused") -> np.ndarray:
+        """[S, W]: per seed and world, the rate over the world's agent-episodes in E independent episodes (the world
+        set tiled E times in one batch; controllers are deterministic and run once per (world, slot))."""
         if isinstance(arm, DM.ControllerArm):
             if metric != "caused":
                 raise ValueError("controller arms report the caused rate only")
             return arm.table(ws, self._records(ws))
-        return np.stack([self.episode(arm, s, ws).per_world(metric) for s in arm.seeds])
+        t, _ = self._tiled[ws.provenance["set_id"]]
+        W = len(ws)
+        return np.stack([np.nanmean(self.episode(arm, s, t).per_world(metric).reshape(self.E, W), axis=0)
+                         for s in arm.seeds])
 
     def replay_arm(self, cand, ws) -> Arm:
         from .reference_policies import Replay, derangement, replay_table
@@ -155,10 +168,13 @@ class DiscVerifier:
         perm = derangement(len(ws), int.from_bytes(hashlib.sha256(f"{sid}/derangement".encode()).digest()[:4],
                                                    "little"))
         if isinstance(cand, DM.ControllerArm):
-            tab = cand.replay_table(ws, self._records(ws), self.T, perm)
+            tab = np.tile(cand.replay_table(ws, self._records(ws), self.T, perm), (1, self.E))
             params = {s: {"table": tab} for s in cand.seeds}
         else:
-            params = {s: {"table": replay_table(self.episode(cand, s, ws).rec["actions"], perm)} for s in cand.seeds}
+            t, _ = self._tiled[sid]
+            W = len(ws)
+            tperm = np.concatenate([e * W + perm for e in range(self.E)])
+            params = {s: {"table": replay_table(self.episode(cand, s, t).rec["actions"], tperm)} for s in cand.seeds}
         return Arm("contingency_shuffled_replay", Replay(self.cfg, 0), params, tag=f"replay/{cand.name}")
 
     def oe_test(self, arm) -> dict:
@@ -300,9 +316,10 @@ class DiscVerifier:
         """The verifier's random arm: fraction of world-episodes with any trigger (comparable with WS-FAM's q)."""
         from ..learn import RandomPolicy
         rows = []
+        t, _ = self._tiled[self.fresh.provenance["set_id"]]
         for s in seeds:
             ep = self.episode(Arm("random", self._rnd if hasattr(self, "_rnd") else RandomPolicy(self.cfg, 0),
-                                  {s: {}}, tag="random"), s, self.fresh)
+                                  {s: {}}, tag="random"), s, t)
             rows.append(np.any(ep.world["disc_trigger"], axis=0).mean())
         return float(np.mean(rows))
 
