@@ -35,6 +35,8 @@ def _build_one(args):
     summary = {"seed_requested": int(seed), "seed_used": int(used), "tries": int(rep["tries"]),
                "rejection_counts": rep["rejection_counts"], "target": int(rep["l2"]["target"]),
                "l2": rep["l2"], "shuffle": rep["shuffle"], "identifiability": rep["base"]["identifiability"],
+               "gen_admit_reasons": rep["base"]["gen_admit_reasons"],
+               "nondegenerate_l2_reading": rep["base"]["nondegenerate_l2_reading"],
                "cpu_seconds": time.process_time() - t0, "wall_seconds": time.time() - w0}
     return params, state0, summary, programs
 
