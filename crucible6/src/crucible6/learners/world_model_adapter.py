@@ -72,7 +72,6 @@ class CoreLearner(Learner):
         self.key = jax.random.fold_in(jax.random.PRNGKey(self.seed), 0xAC7)
         self._first = None                    # [N] episode-start flags for the next act
         self._pending = []                    # rollout steps since the last update
-        self._h0 = None                       # recurrent state at the start of the pending rollout
         self._last = None                     # (packed obs [N, ...] of the last act, logp, value)
         self._next_obs = None
 
@@ -88,14 +87,13 @@ class CoreLearner(Learner):
         if self._first is None or self._first.shape[0] != n:
             self._first = jnp.ones((n,), bool)
             self.state = dict(self.state, hidden=self.core.initial_hidden(n))
-            self._pending, self._h0 = [], None
-        if not self._pending:
-            self._h0 = self.state["hidden"]
+            self._pending = []
+        h_before = self.state["hidden"]
         self.key, k = jax.random.split(self.key)
         hidden, a, logp, value = self.core.policy_step(self.core.policy_params(self.state), self.state["hidden"],
                                                        {"grid": g, "vec": v}, self._first, k)
         self.state = dict(self.state, hidden=hidden)
-        self._last = ({"grid": g, "vec": v}, self._first, a, logp, value)
+        self._last = ({"grid": g, "vec": v}, self._first, a, logp, value, h_before)
         a = jnp.reshape(a, lead).astype(jnp.int32)
         sym = None
         if self.space.communication_bandwidth:
@@ -105,7 +103,7 @@ class CoreLearner(Learner):
     def observe(self, transition) -> None:
         if self._last is None:
             raise RuntimeError("observe() before act()")
-        obs, first, a, logp, value = self._last
+        obs, first, a, logp, value, h_before = self._last
         n = obs["grid"].shape[0]
         active = jnp.reshape(jnp.asarray(transition.active, bool), (n,))
         done = jnp.reshape(jnp.asarray(transition.terminated, bool) | jnp.asarray(transition.truncated, bool), (n,))
@@ -114,11 +112,13 @@ class CoreLearner(Learner):
                                        if isinstance(transition.action_t, Action) else transition.action_t,
                                        jnp.int32), (n,))
         self._pending.append({"grid": obs["grid"], "vec": obs["vec"], "first": first, "action": acts, "logp": logp,
-                              "value": value, "reward": r, "done": done, "valid": active})
+                              "value": value, "reward": r, "done": done, "valid": active, "_h": h_before})
         nxt = _packed(self.layout, transition.observation_t_plus_1)
         self._next_obs = {"grid": _flat(nxt["grid"], self.layout.obs_shapes["grid"])[0],
                           "vec": _flat(nxt["vec"], self.layout.obs_shapes["vec"])[0]}
-        self._first = done
+        # the next act starts a fresh episode for actors whose episode ended and for inactive slots (a dead slot's
+        # next active step follows a world reset; FusedTrainer's raw `done` marks those slots the same way)
+        self._first = done | ~active
         self._last = None
 
     def reset_episode_state(self, mask=None) -> None:
@@ -149,17 +149,17 @@ class CoreLearner(Learner):
                 return UpdateReport(performed=False, skipped_reason=f"one update needs {key}={spend.get(key)} > "
                                                                     f"budget {bound}")
         steps, self._pending = self._pending[:T], self._pending[T:]
-        batch = {k: jnp.stack([s[k] for s in steps]) for k in steps[0]}
-        fo = self._next_obs if not self._pending else {"grid": self._pending[0]["grid"], "vec": self._pending[0]["vec"]}
-        first_next = self._first if not self._pending else self._pending[0]["first"]
-        hidden_end = self.state["hidden"]
-        batch["init_hidden"] = self._h0
+        batch = {k: jnp.stack([s[k] for s in steps]) for k in steps[0] if k != "_h"}
+        nxt = self._pending[0] if self._pending else None
+        fo = self._next_obs if nxt is None else {"grid": nxt["grid"], "vec": nxt["vec"]}
+        first_next = self._first if nxt is None else nxt["first"]
+        hidden_end = self.state["hidden"] if nxt is None else nxt["_h"]
+        batch["init_hidden"] = steps[0]["_h"]            # the recurrent state the rollout started from
         batch["last_value"] = self.core.policy_value(self.core.policy_params(self.state), hidden_end, fo, first_next)
         batch["last_grid"], batch["last_vec"] = fo["grid"], fo["vec"]
         before = self.core.accounting(self.state)
         self.state, metrics = self.core.update(self.state, batch)
         after = self.core.accounting(self.state)
-        self._h0 = self.state["hidden"] if self._pending else None
         d = {k: after[k] - before[k] for k in after if isinstance(after[k], int)}
         return UpdateReport(performed=True, gradient_updates=d["gradient_updates"],
                             consumed_transitions=d["consumed_transitions"],
@@ -173,8 +173,6 @@ class CoreLearner(Learner):
         st = {"key": np.asarray(self.key), "n_pending": np.asarray(len(self._pending), np.int32)}
         if self._first is not None:
             st["first"] = np.asarray(self._first)
-        if self._h0 is not None:
-            st["h0"] = np.asarray(self._h0)
         if self._next_obs is not None:
             st["next_obs"] = {k: np.asarray(v) for k, v in self._next_obs.items()}
         for i, s in enumerate(self._pending):
@@ -204,7 +202,6 @@ class CoreLearner(Learner):
         st = payload["adapter"]
         self.key = jnp.asarray(st["key"], jnp.uint32)
         self._first = jnp.asarray(st["first"], bool) if "first" in st else None
-        self._h0 = jnp.asarray(st["h0"], jnp.float32) if "h0" in st else None
         self._next_obs = ({k: jnp.asarray(v, jnp.float32) for k, v in st["next_obs"].items()}
                           if "next_obs" in st else None)
         self._pending = []
