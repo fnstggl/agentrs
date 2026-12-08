@@ -91,6 +91,8 @@ class DreamerHParams:
     retnorm_decay: float = 0.99
     slow_tau: float = 0.02
     slow_reg: float = 1.0
+    repval_coef: float = 0.0        # critic also regressed on lambda-returns of the REPLAYED REAL sequences (posterior
+    #                                 states, real rewards, slow-critic bootstrap; DreamerV3's replay value loss)
     head_gain: float = 0.01
     # optimisation
     wm_lr: float = 1e-3
@@ -113,7 +115,7 @@ class DreamerHParams:
 _HEAD_INPUT = {"current": "(s_t, a_t)",
                "next": "(the model's own predicted next state h_{t+1}, z_{t+1} ~ prior, and a_t)",
                "both": "(s_t, a_t and the model's own predicted next state h_{t+1}, z_{t+1} ~ prior)"}
-LEGACY_HPARAMS = {"head_input": "current"}     # hyperparameters added later: their value in older checkpoints
+LEGACY_HPARAMS = {"head_input": "current", "repval_coef": 0.0}     # hyperparameters added later: their value in older checkpoints
 
 
 def legacy_hparams(hp: dict) -> dict:
@@ -387,7 +389,7 @@ def _wm_loss(core: _Core, pwm, seq, carry0, key, rms):
     return total, (aux, jax.lax.stop_gradient(hs), jax.lax.stop_gradient(zs))
 
 
-def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale):
+def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale, rep=None):
     hp = core.hp
     f = feats[:-1]
     logits = core.actor.apply(pa, f)
@@ -399,9 +401,36 @@ def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale):
     cl = core.critic.apply(pc, f)
     critic_l = jnp.sum(w * (C.twohot_loss(cl, R, core.bins())
                             + hp.slow_reg * C.twohot_loss(cl, v[:-1], core.bins()))) / wsum
-    return actor_l + critic_l, {"actor_loss": actor_l, "critic_loss": critic_l,
-                                "actor_entropy": jnp.sum(w * ent) / wsum,
-                                "imag_return": jnp.sum(w * R) / wsum}
+    aux = {"actor_loss": actor_l, "critic_loss": critic_l, "actor_entropy": jnp.sum(w * ent) / wsum,
+           "imag_return": jnp.sum(w * R) / wsum}
+    if rep is not None:                       # replay value loss on real sequences (repval_coef > 0)
+        rf, rR, rw = rep
+        rl = core.critic.apply(pc, rf)
+        rsum = jnp.maximum(jnp.sum(rw), 1e-8)
+        rep_l = jnp.sum(rw * C.twohot_loss(rl, rR, core.bins())) / rsum
+        critic_l = critic_l + hp.repval_coef * rep_l
+        aux.update(repval_loss=rep_l, repval_return=jnp.sum(rw * rR) / rsum)
+    return actor_l + critic_l, aux
+
+
+def _replay_returns(core: _Core, slow, hs, zs, seq):
+    """lambda-returns of the replayed REAL sequences [T, B] (real rewards and episode ends; slow-critic values of the
+    model's posterior states as bootstrap) -> (features [T-1, B, F], returns [T-1, B], weights [T-1, B]). The last row
+    has no successor state in the sequence and gets no weight; rows that are not real transitions get none either."""
+    hp = core.hp
+    feat = jax.lax.stop_gradient(jnp.concatenate([hs, zs], -1))
+    v = C.twohot_mean(core.critic.apply(slow, feat), core.bins())                    # [T, B]
+    r = seq["reward"].astype(F32)
+    cont = 1.0 - seq["done"].astype(F32)
+
+    def step(nxt, x):
+        rk, ck, vk1 = x
+        Rk = rk + hp.gamma * ck * ((1.0 - hp.lam) * vk1 + hp.lam * nxt)
+        return Rk, Rk
+
+    _, R = jax.lax.scan(step, v[-1], (r[:-1], cont[:-1], v[1:]), reverse=True)
+    w = seq["valid"][:-1].astype(F32)
+    return feat[:-1], jax.lax.stop_gradient(R), w
 
 
 # ---------------------------------------------------------------------------------------------- replay
@@ -487,8 +516,9 @@ def _update_ex(core: _Core, params, opt_state, extra, batch, rng, axis_name=None
         span = pm(span)
         retnorm = hp.retnorm_decay * retnorm + (1.0 - hp.retnorm_decay) * span
         scale = jnp.maximum(1.0, retnorm)
+        rep = _replay_returns(core, slow, hs, zs, seq) if hp.repval_coef > 0 else None
         (_, aaux), (ga, gc) = jax.value_and_grad(_ac_loss, argnums=(1, 2), has_aux=True)(
-            core, params["actor"], params["critic"], feats, acts, R, v, w, scale)
+            core, params["actor"], params["critic"], feats, acts, R, v, w, scale, rep)
         ua, oa = txa.update(pm(ga), opt_state["actor"], params["actor"])
         uc, oc = txc.update(pm(gc), opt_state["critic"], params["critic"])
         params = {"wm": pwm, "actor": optax.apply_updates(params["actor"], ua),
@@ -726,6 +756,7 @@ def flop_units(core: _Core, seed: int = 0) -> dict:
     }
     u["wm_train_row"] = 3 * u["wm_row_forward"]
     u["ac_train_row"] = 3 * u["ac_row_forward"]
+    u["repval_row"] = u["value"] + 3 * u["value"]     # slow-critic bootstrap + critic regression (fwd + bwd)
     return u
 
 
@@ -734,7 +765,8 @@ def compute_from_counters(core: _Core, counts: dict, units: dict) -> dict:
     starts = counts["imagined_model_transitions"] // max(hp.horizon, 1)
     training = (counts["train_rows"] * units["wm_train_row"]
                 + counts["imagined_model_transitions"] * (units["imag_step"] + units["ac_train_row"])
-                + starts * (hp.horizon + 1) * units["value"])
+                + starts * (hp.horizon + 1) * units["value"]
+                + (counts["train_rows"] * units["repval_row"] if hp.repval_coef > 0 else 0))
     return {"training_flops": int(training),
             "planning_flops": int(counts["planning_model_steps"] * units["plan_model_step"]
                                   + counts["planning_value_evals"] * units["value"]),
@@ -956,7 +988,10 @@ class DreamerLite(LearnerBase):
                     rewards="only the environment signal declared by the experiment; no intrinsic reward",
                     algorithm=("Dreamer-style: RSSM-lite world model on replayed real sequences; actor-critic on "
                                f"imagined rollouts (horizon {hp.horizon}, lambda-returns, REINFORCE + entropy "
-                               f"{hp.ent_coef}, return normalisation, slow critic); Adam per component"),
+                               f"{hp.ent_coef}, return normalisation, slow critic"
+                               + (f"; critic also regressed on lambda-returns of the replayed real sequences, "
+                                  f"weight {hp.repval_coef}" if hp.repval_coef > 0 else "")
+                               + "); the actor learns only in imagination; Adam per component"),
                     architectural_priors=["symlog transform of the internal vector (inputs)",
                                           ("reconstruction targets standardised per grid channel / vector dimension by "
                                            "running statistics of the learner's own observations (std floor "
