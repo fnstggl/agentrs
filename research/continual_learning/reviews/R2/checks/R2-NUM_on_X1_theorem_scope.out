@@ -1,0 +1,258 @@
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+  return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+  return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+  return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_linesearch.py:97: RuntimeWarning: overflow encountered in dot
+  return np.dot(gval[0], pk)
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+  return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+/workspace/venvs/clr/lib/python3.12/site-packages/numpy/polynomial/polynomial.py:758: RuntimeWarning: overflow encountered in multiply
+  c0 = c[-i] + c0 * x
+/workspace/venvs/clr/lib/python3.12/site-packages/scipy/optimize/_numdiff.py:710: RuntimeWarning: invalid value encountered in subtract
+  df = [f_eval - f0 for f_eval in f_evals]
+{
+ "A1_gaussian_unknown_variance": {
+  "loss": "0.5 log v + (y - w.phi)^2 / (2 v), theta=(w, log v): not a squared loss in theta",
+  "state": "A=sum phi phi^T, b=sum phi y, c=sum y^2, n  (dim p(p+1)/2 + p + 2)",
+  "max_rel_objective_err_over_400_theta": 1.1293644646119927e-15,
+  "max_abs_argmin_diff_BFGS": 2.6577392953086587e-08,
+  "verdict": "exact finite additive state for a non-quadratic loss (F7 overbroad; Theorem 1 itself allows it)"
+ },
+ "A2_quartic_loss": {
+  "loss": "(y - w.phi)^4",
+  "state_dim_p3": 35,
+  "max_rel_objective_err": 5.213773645022215e-15,
+  "max_abs_argmin_diff_BFGS": 1.127386688448695e-07,
+  "verdict": "exact finite additive state for a non-quadratic loss"
+ },
+ "B_numerical_rank_of_loss_span": {
+  "note": "p=3 (bias + 2 inputs), theta in ball radius 2, 600 theta samples; theoretical span dims mod constants: squared 9 (p(p+3)/2), quartic 34 (=C(p+4,4)-1), logistic infinite, tanh unit infinite",
+  "rows": [
+   {
+    "loss": "squared",
+    "n_points": 10,
+    "rank_1e-12": 9,
+    "rank_1e-8": 9,
+    "rank_1e-4": 9
+   },
+   {
+    "loss": "squared",
+    "n_points": 40,
+    "rank_1e-12": 9,
+    "rank_1e-8": 9,
+    "rank_1e-4": 9
+   },
+   {
+    "loss": "squared",
+    "n_points": 160,
+    "rank_1e-12": 9,
+    "rank_1e-8": 9,
+    "rank_1e-4": 9
+   },
+   {
+    "loss": "squared",
+    "n_points": 640,
+    "rank_1e-12": 9,
+    "rank_1e-8": 9,
+    "rank_1e-4": 9
+   },
+   {
+    "loss": "quartic",
+    "n_points": 10,
+    "rank_1e-12": 10,
+    "rank_1e-8": 10,
+    "rank_1e-4": 10
+   },
+   {
+    "loss": "quartic",
+    "n_points": 40,
+    "rank_1e-12": 34,
+    "rank_1e-8": 34,
+    "rank_1e-4": 34
+   },
+   {
+    "loss": "quartic",
+    "n_points": 160,
+    "rank_1e-12": 34,
+    "rank_1e-8": 34,
+    "rank_1e-4": 34
+   },
+   {
+    "loss": "quartic",
+    "n_points": 640,
+    "rank_1e-12": 34,
+    "rank_1e-8": 34,
+    "rank_1e-4": 34
+   },
+   {
+    "loss": "logistic",
+    "n_points": 10,
+    "rank_1e-12": 10,
+    "rank_1e-8": 10,
+    "rank_1e-4": 10
+   },
+   {
+    "loss": "logistic",
+    "n_points": 40,
+    "rank_1e-12": 40,
+    "rank_1e-8": 40,
+    "rank_1e-4": 27
+   },
+   {
+    "loss": "logistic",
+    "n_points": 160,
+    "rank_1e-12": 155,
+    "rank_1e-8": 102,
+    "rank_1e-4": 36
+   },
+   {
+    "loss": "logistic",
+    "n_points": 640,
+    "rank_1e-12": 262,
+    "rank_1e-8": 140,
+    "rank_1e-4": 43
+   },
+   {
+    "loss": "tanh_unit",
+    "n_points": 10,
+    "rank_1e-12": 10,
+    "rank_1e-8": 10,
+    "rank_1e-4": 10
+   },
+   {
+    "loss": "tanh_unit",
+    "n_points": 40,
+    "rank_1e-12": 29,
+    "rank_1e-8": 20,
+    "rank_1e-4": 10
+   },
+   {
+    "loss": "tanh_unit",
+    "n_points": 160,
+    "rank_1e-12": 31,
+    "rank_1e-8": 21,
+    "rank_1e-4": 10
+   },
+   {
+    "loss": "tanh_unit",
+    "n_points": 640,
+    "rank_1e-12": 31,
+    "rank_1e-8": 21,
+    "rank_1e-4": 10
+   }
+  ]
+ },
+ "C_logistic_polynomial_approximate_state": {
+  "setup": "n=2000, p=3, ridge 1.0, Chebyshev fit of softplus on [-R, R], R=9.42",
+  "rows": [
+   {
+    "degree": 2,
+    "state_dim(sym. tensors)": 10,
+    "max_rel_objective_err_near_opt": 0.756376472944618,
+    "argmin_abs_err_unconstrained": 1.2871432026276883,
+    "argmin_abs_err_constrained_to_box_in_valid_region": 0.4065385175121041,
+    "w_star_norm": 1.5228169025640135,
+    "rho": 2.228560307000065
+   },
+   {
+    "degree": 4,
+    "state_dim(sym. tensors)": 35,
+    "max_rel_objective_err_near_opt": 0.2431216099495134,
+    "argmin_abs_err_unconstrained": 14623.923253200426,
+    "argmin_abs_err_constrained_to_box_in_valid_region": 0.30597655808470114,
+    "w_star_norm": 1.5228169025640135,
+    "rho": 2.228560307000065
+   },
+   {
+    "degree": 6,
+    "state_dim(sym. tensors)": 84,
+    "max_rel_objective_err_near_opt": 0.09242904024990052,
+    "argmin_abs_err_unconstrained": 0.21157660981210769,
+    "argmin_abs_err_constrained_to_box_in_valid_region": 0.12304904227514135,
+    "w_star_norm": 1.5228169025640135,
+    "rho": 2.228560307000065
+   },
+   {
+    "degree": 8,
+    "state_dim(sym. tensors)": 165,
+    "max_rel_objective_err_near_opt": 0.034402125330608435,
+    "argmin_abs_err_unconstrained": 725437156163745.8,
+    "argmin_abs_err_constrained_to_box_in_valid_region": 0.07051610764959193,
+    "w_star_norm": 1.5228169025640135,
+    "rho": 2.228560307000065
+   },
+   {
+    "degree": 12,
+    "state_dim(sym. tensors)": 455,
+    "max_rel_objective_err_near_opt": 0.007322026813639339,
+    "argmin_abs_err_unconstrained": 43456639133.45351,
+    "argmin_abs_err_constrained_to_box_in_valid_region": 0.00832552726258573,
+    "w_star_norm": 1.5228169025640135,
+    "rho": 2.228560307000065
+   }
+  ],
+  "verdict": "no exact finite state (Theorem 1), but a finite additive state of dimension O(p^deg) approximates the objective (and, constrained to the validity region, its minimiser) to controllable accuracy; the surrogate is only valid on a bounded region (unconstrained minimisation can escape)"
+ },
+ "D_erm_vs_objective_exactness": {
+  "loss": "cosh(x*theta) - 1, x in [0.2, 3]",
+  "numerical_rank_1e-12_of_200_losses": 6,
+  "max_abs_argmin_over_200_random_weighted_datasets": 8.867342252438272e-06,
+  "verdict": "the cosh(x theta) for distinct x are linearly independent (distinct exponentials), so the exact span is infinite (its numerical rank on |theta|<=1 is small because the functions are analytic), yet every weighted dataset's minimiser is 0: a 0-dim state reproduces joint ERM for every future dataset. Theorem 1's 'iff' is for objective-exactness only."
+ },
+ "E_finite_alphabet_tanh_network": {
+  "setup": "1-16-1 tanh MLP (49 trainable parameters), inputs from a K=12 letter alphabet, real weights",
+  "state": "per-letter weighted count, per-letter weighted target sum, sum w y^2 (dim 2K+1 = 25)",
+  "max_rel_objective_err_over_500_theta": 4.287442190118806e-16,
+  "verdict": "Corollary 2 ('trainable hidden units admit no finite exact additive state') holds only for infinite input domains; the general statement is dim(state) >= dim span of losses over the REACHABLE inputs, which for recurrent discrete inputs can be far below the raw log"
+ },
+ "F_tanh_unit_approximate_additive_state": {
+  "setup": "h(x;a,v)=a tanh(v x), x in [0.1,3], theta=(a,v) in disc radius 2, y ~ N(0,1.5^2); pivots from 3000 candidate points, coefficients fitted on 1500 theta samples, evaluated on 400 fresh theta and fresh datasets",
+  "rows": [
+   {
+    "state_dim": 9,
+    "max_rel_objective_err_new_data_new_theta": 0.0009156130038533475
+   },
+   {
+    "state_dim": 17,
+    "max_rel_objective_err_new_data_new_theta": 7.678090780878224e-07
+   },
+   {
+    "state_dim": 25,
+    "max_rel_objective_err_new_data_new_theta": 4.486976015540631e-09
+   },
+   {
+    "state_dim": 33,
+    "max_rel_objective_err_new_data_new_theta": 1.1035360001292056e-06
+   },
+   {
+    "state_dim": 49,
+    "max_rel_objective_err_new_data_new_theta": 1.8556333526971356e-06
+   }
+  ],
+  "verdict": "Corollary 2 is exact-arithmetic only: on a bounded parameter region a tanh unit's losses have small numerical rank, so a bounded additive state reproduces the joint objective for every future dataset to near machine precision; the obstruction is the growth of eps-rank with parameter dimension, not nonlinearity per se"
+ },
+ "cpu_seconds": 7.13975035,
+ "wall_seconds": 6.132079362869263
+}

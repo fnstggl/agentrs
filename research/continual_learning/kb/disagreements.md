@@ -61,3 +61,13 @@
 - [D-LITSYNTH-4] Status update for D-LITD-1: still OPEN, sharpened — no cross-context/restart evaluation among 60 citers, no official code (C-LITSYNTH-5); grade U until the no-reset/restart ablation (Q-LITD-1) is run
 - [D-LITSYNTH-5] Status update for D-LITC-1: RECONCILED — exact non-forgetting relative to joint ridge holds for the dense FTL solve (reproduced, C-IMPLW-7); the regret theorem's assumptions do not certify non-forgetting under task shift and the deep-model gap depends on visitation shift (C-IMPLW-9); sparse-vs-dense lag (Q-LITC-1) still unmeasured
 - [D-LITSYNTH-6] Coordinator note: kb/disagreements.md lines for D-H2-1 and D-H2-2 are truncated after "vs H2: without" / "durable bit-protected"; the full text is in proposals/H2/PROPOSAL.md:792-798
+- [D-R2NUM-1] X1: "cause 3 (moving hidden units) cannot be removed with any bounded additive state" vs R2-NUM: "true
+  only in exact arithmetic over a continuum of inputs; on finite alphabets exact bounded states exist, and on bounded
+  parameter regions ε-exact ones do; the operative obstruction is ε-rank growth with parameter dimension" — open
+- [D-R2NUM-2] X1 G2/G3: "order-invariant, mergeable (CRDT), restart-safe" vs R2-NUM: "only to tolerance in IEEE
+  float64 (float addition is not associative; w is not persisted; warm-start path dependence); bitwise only with
+  canonical order, exact accumulation and persisted or cold-solved w" — open (resolvable by rewording + the O1 fixes)
+- [D-R2NUM-3] H1: "exact joint equivalence for every exact variant (≤ 5e-11), bit-identical persistence for all nine
+  learners" vs R2-NUM: "tolerance equality (sparse-CG is certified-approximate, not exact); bit identity is a property
+  of (state, binary, thread count, batching), not of the state; protected W is not persisted" — open (resolvable by
+  rewording + persisting protected W)

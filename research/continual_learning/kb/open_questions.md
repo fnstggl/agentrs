@@ -98,3 +98,14 @@
 - [Q-LITSYNTH-2] Can a Forget-me-not-style model pool (Bayesian segmentation + reuse of stored models on recurrence) be combined with BOCPD run-length inference and per-version exact statistics to give a label-free retention bound of the form old error + P(misidentification)·L_max (C-X3-2) with a measured P(misidentification) on CAM-like streams?
 - [Q-LITSYNTH-3] Is there any non-linear model class and natural criterion whose satisfying sets include all tropical hypersurfaces (making Knoblauch's tropical branch bite), e.g. exact-fit criteria for piecewise-linear (ReLU) predictors viewed as functions of the parameters? If not, "optimal CL is NP-hard" has no instantiated example.
 - [Q-LITSYNTH-4] Does an exactly protected memory layer (frozen query/keys and readout for protected inputs, owned slots, no decay/momentum on owned rows) retain sparse-memory-fine-tuning's acquisition rate on a small pretrained LM, or does ownership starve writes as in H2 (C-H2-6/7)?
+- [Q-R2NUM-1] Can exact integer (fixed-point) accumulators for the evidence (A, b) be made cheap enough at CAM scale,
+  and which quantisation of features and targets keeps them meaningful? They give bitwise order invariance,
+  associative merge and bitwise retraction (R2-NUM_on_X1.md O1, O9)
+- [Q-R2NUM-2] How does the ε-rank of the loss family of a small trainable network over a bounded parameter region
+  grow with parameter dimension? Where does approximate additive sufficiency become more expensive than the raw log?
+  (R2-NUM_on_X1.md O2(c))
+- [Q-R2NUM-3] For a routed protected store, what router-margin policy (reject, duplicate-store, or deterministic
+  tie-break for inputs within a rounding bound of a hyperplane) makes T7's bitwise guarantee independent of the query
+  path's summation order? (R2-NUM_on_H1.md N4a)
+- [Q-R2NUM-4] What is the ε-rank of V = span{φφᵀ} for CAM's actual encoder outputs? It, not D(D+1)/2, sets the exact
+  (and the ε-exact) storage wall (R2-NUM_on_H1.md N3; H1 Q-H1-4)

@@ -20,7 +20,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | id | workstream (Part 5 §7) | brief | writes | CPUs | state |
 |---|---|---|---|---|---|
 | H1-FIN | A | assemble H1 PROPOSAL.md from the section drafts; merge-ready KB lines | proposals/H1/ | 51 | DONE (proposals/H1/FINAL; 26 draft-vs-data corrections, 61 spot checks; FINALIZATION.md) |
-| R2-NUM | B/C | Round 2: X1, H1 (numerical exactness, sufficient statistics, solvers) | reviews/R2/ | 48 | running |
+| R2-NUM | B/C | Round 2: X1, H1 (numerical exactness, sufficient statistics, solvers) | reviews/R2/ | 48 | DONE (X1 maths holds, exactness is tolerance not bitwise; H1 theory holds, wording needs tightening) |
 | R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 49 | running |
 | R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 50 | running |
 | R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | running |
