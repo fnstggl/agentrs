@@ -1591,3 +1591,55 @@ NOVEL-PARAM train 5%, NOVEL-PARAM test 1 of 16).
 4. The `same` design is measured only if 1 and 2 still leave the cost unworkable.
 5. The training-pool size is set by the L2 proposal's frozen development gate; 1,024 is not assumed (256 suggested).
 WS-CD implements 1-2 with tests (unsplit behaviour unchanged) and re-measures both split configurations.
+
+## D6-79 L2 evaluator follow-up merged; one sealing authority; jailed P; power precondition (2026-12-08)
+
+Merged c6/l2-n (WS-N: 28e417e22 code and tests, 715f27ba8, 8c7b1d46a, 4fb52ead8, bd5f30769 development outputs; plus
+its merges of feat) into feat as af443184f:
+* scoring.summarise's primary block P_primary: log-likelihood pooled over the discriminating entries of
+  discriminating queries from the primary (lab) source, overall and per world; P_entries, query-level discriminating
+  and unfiltered P reported. protocol.P_GATING_CONTROLS = frozen, model-free probe, shuffled-mechanism, persistence,
+  marginal, conditional marginal; I gating controls random, frozen, shuffled-mechanism (WAIT-only reported).
+* evalx/l2/sealed.py: split salts before any training pool (train = SAME = shape A + exact A; NOVEL-PARAM = shape A +
+  exact B); mint after training under /root/.crucible6_sealed/l2/<exp>/ (0700/0600, top-bit seeds), refusing on a
+  salt-like variable, live training processes, a repeat mint, any overlap or an out-of-split world; load_verified
+  regenerates spot checks.
+* evalx/l2/stats.py: L1-A2 hierarchical bootstrap and Holm within each metric, the 4-of-5 seed rule, PASS / FAIL /
+  INCOMPLETE / NOT_SCORED per half; L2 passes only if both halves pass.
+* evalx/l2/jailed.py: JailedPredictor runs PL.predict in a jailed learner role (C6F1 frames carry grid, vec, first,
+  plan, h); identical log-likelihoods to in-process on 448 development queries; the jail cannot see the sealed root,
+  the source tree or the evaluator outputs; 17.5 queries/s.
+* I corrected per D6-74 ruling 3 (signed credit over the agent's REACTs of G plus the target; I_gated and I_target
+  reported); an L2-world test (+75 for one fuel-burning REACT, <= 0 for a cycle) runs on the merged tree.
+Development (plain M4-thermal, DEVELOPMENT DATA ONLY): P_primary uniform -1.386, persistence -0.693, marginal -0.714,
+conditional marginal -0.588, k-NN -1.037, untrained learner -1.386. Throwaway sealed pipeline: SAME 918 discriminating
+entries; NOVEL-PARAM 200, with persistence at -0.023. An L2-variant mint timed out (cost, D6-78). WS-N CPU about 9 CPU-h
+(budget about 4; mostly three full suites).
+
+**Rulings.**
+1. **One sealing authority:** evalx/l2/sealed.py owns the split salts and the sealed SAME / NOVEL-PARAM mints
+   (evaluator role). WS-CD's scripts/l2_pools.py builds only the training and shuffled pools, takes the split salts
+   from sealed.py and drops its own salts / seal commands. The mint becomes resumable (per-world atomic writes,
+   exhausted walks recorded, same-salt resume, changed requests refused) and uses gen.l2's admission through the
+   generator hook, with D6-78's readiness rule passed per split.
+2. **Store horizons:** L2 runs store windows for h in (1, 2, 4), so the k-NN baseline covers h = 4 (no converter).
+3. **Jailed P:** every learner arm's P is scored with JailedPredictor; extra_options (action_blind, pred_stride) are
+   derived from the snapshot header and run manifest, never typed. I episodes and LearnerActor forks run in-process for
+   Track A, as in L1-C and L4-T (procedural isolation, D6-13 not implemented); the scope note says so. An evaluator
+   role inside the jail, a jailed I and an E11 scan of the jailed predictor are required before any non-Track-A L2.
+4. **Power precondition:** the L2 registration pre-registers, per sealed split, a minimum number of discriminating
+   entries and that persistence's P_primary is not at ceiling, measured on L2-variant development worlds of each split
+   before registration. WS-N checks whether the lab source reaches NOVEL-PARAM (exact B) gates and proposes a declared,
+   evaluator-side extension if not. If NOVEL-PARAM still fails the precondition, the proposal must say, before any
+   learner result, whether L2 is scoped to SAME with NOVEL-PARAM reported.
+
+**L2 proposal (for the record).** WS-EL pushed docs/status/EL_L2_proposal.md with its development gate frozen
+(c6/el10 75a2e8d47) and the pilot runner (a7294fac9), before its pilots A1-A7 (10M agent-steps each on WS-CD's 64 + 16
+development worlds; cap 60 CPU-h with a stop rule at 55). The gate, per arm and both seeds: per-entry P >= 0.05 nats
+above the best of persistence, conditional marginal, marginal and frozen with >= 75% of worlds positive, AND I >= 1.0
+per agent-episode with >= 3 of 16 worlds positive; from scratch preferred, then curriculum, else FAIL. Verified:
+75a2e8d47 was pushed at 03:03:07Z (remote-tracking reflog); the pilot log was created at 03:03:26Z and A1 started at
+03:03:36Z, so the gate preceded every pilot. WS-EL then added D6-79's power precondition as proposal section 7a
+(206c10e3f, docs only, before any pilot was scored; the frozen gate in sections 5-6 unchanged).
+
+Full suite on the merged tree: 1280 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95). Scans 0 / 0.
