@@ -52,6 +52,7 @@ from crucible6.learn import (CountHParams, Frozen, PPOCount, PPOHParams, PPORND,
                              RNDHParams)
 from crucible6.learn.base import LearnerBase  # noqa: E402
 from crucible6.learn.train import FusedTrainer, make_evaluator, rollout_metrics  # noqa: E402
+from flax import serialization as flax_serialization  # noqa: E402
 
 
 class WaitOnly(LearnerBase):
@@ -172,6 +173,9 @@ def main():
     ap.add_argument("--level-train-worlds", type=int, default=256, help="training-pool size of a ladder level")
     ap.add_argument("--experiment-id", default=None,
                     help="registered experiment id written to the manifest (registered --train-only runs)")
+    ap.add_argument("--shuffle-feedback", action="store_true",
+                    help="L4 SHUF control (D6-71 (c)): permute each rollout batch's rewards across agents and time "
+                         "(valid entries only) before the update")
     ap.add_argument("--train-only", action="store_true",
                     help="train and save checkpoints only: no evaluation pool, no salt (evaluator-only sealing, L1-A2)")
     ap.add_argument("--experiment", choices=("L1-A", "L1-B"), default=None,
@@ -219,6 +223,10 @@ def main():
         if a.learner == "ppo_count":
             return PPOCount(cfg, s, hp=hp, count=CountHParams(**C.COUNT))
         return PPORNN(cfg, s, hp=hp)
+    if a.experiment_id and a.experiment_id.startswith("L4-T"):
+        import l4_protocol
+        if Path(l4_protocol.SEALED_DIR).exists():
+            raise SystemExit(f"refusing to train: the L4 sealed directory {l4_protocol.SEALED_DIR} exists")
     if a.train_only and not C.salt_is_public():
         raise SystemExit(f"--train-only runs must not hold the evaluation salt (unset ${C.EVAL_SALT_ENV})")
     if not a.pilot and not a.train_only and C.salt_is_public() and not a.allow_public_salt:
@@ -229,7 +237,7 @@ def main():
     manifest = {
         "experiment": a.experiment_id or exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
         "count": C.COUNT if a.learner == "ppo_count" else None,
-        "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
+        "pilot": bool(a.pilot), "run_id": run_id, "commit": commit, "shuffle_feedback": bool(a.shuffle_feedback),
         "worktree_dirty": dirty, "code_trees": code_trees, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
         "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
@@ -245,7 +253,8 @@ def main():
     }
     if (out / "manifest.json").exists():                     # a restart: keep the run's history
         prev = json.loads((out / "manifest.json").read_text())
-        for k in ("started", "wall_s", "train_agent_steps_per_s", "resumes", "run_id"):
+        for k in ("started", "wall_s", "train_agent_steps_per_s", "resumes", "run_id", "init_params_sha256",
+                  "checkpoint_sha256"):
             if k in prev:
                 manifest[k] = prev[k]
         manifest.setdefault("resumes", []).append({"process_restart_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -258,7 +267,7 @@ def main():
     if a.level is not None:
         import ladder_pools
         train_pool, lv_val = ladder_pools.pools(a.level, n_train=a.level_train_worlds, workers=a.workers, log=log,
-                                                validation=not a.train_only)
+                                                validation=not a.train_only, cache_dir=a.pool_cache)
         tr_seeds = train_pool.seeds
         if not a.train_only:
             ev_seeds = lv_val.seeds
@@ -273,6 +282,8 @@ def main():
     else:
         train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
     write_json(out / "pools" / "train_pool.json", train_pool.manifest())
+    from crucible6.evalx import l1a2_sealed as _S
+    manifest["train_pool_content_sha256"] = _S.sha256_bytes(_S.pool_bytes(train_pool))      # D6-71 (f)
     if a.level is not None and not a.train_only:
         eval_pool = lv_val
         write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
@@ -313,7 +324,19 @@ def main():
             log(f"seed {s}: already trained (resume), skipping")
             continue
         L = make_learner(s)
-        trainer = FusedTrainer(fe_tr, L, chunk=a.chunk, n_devices=a.devices)
+        trainer = FusedTrainer(fe_tr, L, chunk=a.chunk, n_devices=a.devices, shuffle_feedback=a.shuffle_feedback)
+        ls0 = L.init()
+        init_b = flax_serialization.to_bytes(jax.device_get(ls0["params"]))          # D6-71 (f): the init's hash
+        (out / f"seed{s}").mkdir(parents=True, exist_ok=True)
+        tmp = out / f"seed{s}" / "init_params.msgpack.tmp"
+        tmp.write_bytes(init_b)
+        os.replace(tmp, out / f"seed{s}" / "init_params.msgpack")
+        init_sha = hashlib.sha256(init_b).hexdigest()
+        prev_sha = manifest.get("init_params_sha256", {}).get(str(s))
+        if prev_sha is not None and prev_sha != init_sha:            # a restart must regenerate the same init
+            raise SystemExit(f"seed {s}: initial parameters differ from the ones recorded at the run's start")
+        manifest.setdefault("init_params_sha256", {})[str(s)] = init_sha
+        write_json(out / "manifest.json", manifest)
 
         def lg(row, s=s):
             f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
@@ -331,12 +354,16 @@ def main():
             else:
                 lg(row)
 
-        ls, _, curve = trainer.run(L.init(), n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
+        ls, _, curve = trainer.run(ls0, n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
                                    log=lg2, ckpt_dir=out / f"seed{s}" / "ckpt", ckpt_every=a.ckpt_every,
                                    meta={"seed": s, "run_id": run_id})
         d = out / f"seed{s}"
         write_json(d / "curve.json", curve)
-        (d / "learner.msgpack").write_bytes(L.save(ls))
+        blob = L.save(ls)
+        tmp = d / "learner.msgpack.tmp"                                  # atomic: a restart skips seeds that have one
+        tmp.write_bytes(blob)
+        os.replace(tmp, d / "learner.msgpack")
+        manifest.setdefault("checkpoint_sha256", {})[str(s)] = hashlib.sha256(blob).hexdigest()
         train_wall = curve[-1]["wall_s"] if curve else time.time() - t0     # includes time before any resume
         manifest["wall_s"][f"train_seed{s}"] = train_wall
         manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / max(train_wall, 1e-9)
