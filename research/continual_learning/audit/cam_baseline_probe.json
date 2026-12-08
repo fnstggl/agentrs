@@ -1,0 +1,163 @@
+{
+ "torch": "2.14.1+cpu",
+ "cam_src": "/workspace/agentrs-wt-clr/cam_live/src",
+ "recipe": {
+  "lr_experiential": 0.0001,
+  "lr_heads": 0.0003,
+  "weight_decay": 0.01,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "clip_experiential": 1.0,
+  "clip_heads": 1.0,
+  "warmup_steps": 8,
+  "fast_forgetting": 0.999,
+  "fast_change_h": 12.0
+ },
+ "full_api": {
+  "ok": true,
+  "seconds": 8.364941835403442,
+  "config": "CamLiveConfig.debug() (TinyBackbone, debug core d_model 64)",
+  "param_counts": {
+   "frozen": 131392,
+   "experiential": 219065,
+   "adapters": 42304,
+   "heads_total": 923201,
+   "total_persistent_trainable": 1184570
+  },
+  "heads": {
+   "predict_world": 47996,
+   "predict_transition": 107424,
+   "predict_evaluator": 27218,
+   "predict_policy": 29315,
+   "predict_downstream": 3491,
+   "predict_content": 194336,
+   "lcl_value": 248198,
+   "lcl_intent": 248198,
+   "lcl_verified": 17025,
+   "lcl_attend": 16640
+  },
+  "shapes": {
+   "b": [
+    3,
+    64
+   ],
+   "h": [
+    3,
+    6,
+    64
+   ],
+   "e_a": [
+    3,
+    4,
+    64
+   ],
+   "z": [
+    3,
+    4,
+    64
+   ],
+   "phi": [
+    3,
+    4,
+    1,
+    16
+   ],
+   "q_logit": [
+    3,
+    4,
+    3
+   ]
+  },
+  "loss": 1.6640498638153076,
+  "tensors_with_grad": {
+   "experiential": 78,
+   "heads": 15
+  },
+  "tensors_total": {
+   "experiential": 100,
+   "heads": 113
+  },
+  "grad_norm_preclip": {
+   "experiential": 0.48850467801094055,
+   "heads": 1.3103981018066406
+  },
+  "weight_delta_l2": {
+   "experiential": 0.004780281226228226,
+   "heads": 0.019265867566998503
+  },
+  "sem_proj_tensors": [
+   "exp.tokenizer.sem_proj.weight"
+  ],
+  "sem_proj_changed": false,
+  "semantic_projection_frozen_flag": true,
+  "fast_state_update": {
+   "surprise": 0.6931471805593024,
+   "kl": 0.09122171185488212
+  },
+  "fast_predict_mean": [
+   0.584681510925293,
+   0.5758930444717407,
+   0.5791894197463989,
+   0.5787220001220703
+  ]
+ },
+ "standalone": {
+  "ok": true,
+  "seconds": 0.4104635715484619,
+  "param_counts": {
+   "experiential(incl. input adapters)": 176647,
+   "core": 101348,
+   "trunk": 32896,
+   "feature_map": 23616,
+   "attend": 16640,
+   "value_head": 25286,
+   "input_adapters(non-CAM)": 1472
+  },
+  "shapes": {
+   "b": [
+    8,
+    64
+   ],
+   "h": [
+    8,
+    12,
+    64
+   ],
+   "q": [
+    8,
+    5,
+    3
+   ],
+   "phi": [
+    8,
+    5,
+    1,
+    16
+   ],
+   "slots": [
+    8,
+    4,
+    64
+   ]
+  },
+  "loss": 1.2097747325897217,
+  "grad_norm_experiential": 0.04119549319148064,
+  "grad_norm_heads": 0.5172939300537109,
+  "weight_delta_l2": 0.007480003580009381,
+  "fast_update": {
+   "surprise": 9.630546620257354,
+   "kl": 3.1264575396931535,
+   "n": 8
+  },
+  "fast_predict_mean_first": [
+   -0.3779032826423645,
+   -0.14893051981925964,
+   0.22198182344436646,
+   -0.05307222902774811,
+   0.033655229955911636
+  ],
+  "carried_state_changes_value": 0.00800466537475586
+ }
+}
