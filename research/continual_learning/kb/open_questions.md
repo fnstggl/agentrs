@@ -147,3 +147,21 @@
   what does it cost relative to a fingerprint hash map?
 - [Q-R2CAP-4] What switching rule for exact hybrids (raw data ↔ statistic ↔ structured map) minimises persistent +
   active memory + restart time jointly, and at what N should a dual learner be retired?
+- [Q-R2CAUSAL-1] What is the right null hypothesis for mechanism versioning, i.e. what counts as "the mechanism
+  changed"? It must exclude:
+  - observation-reliability change (noise level, bursts);
+  - slow drift;
+  - shift of the input distribution;
+  - partial changes confined to a subset of cells or inputs.
+- [Q-R2CAUSAL-2] How should a learner with bounded-order structure search find synergistic (parity-like)
+  mechanisms and derived variables? Options: non-greedy search with a budget, additive readouts, learned frozen
+  encoders with backfill. And at what ledger cost?
+- [Q-R2CAUSAL-3] How should an acting agent obtain identification-quality data (excitation, X3 F9/H5) without a
+  privileged exploratory window, and at what cost in return? On X3's world a 5-step or zero-action window loses
+  0.15–0.30 of normalised return, and online identification from the planner's own actions loses 0.04–0.25
+  (C-R2CAUSAL-8).
+- [Q-R2CAUSAL-4] Which identification assumptions must a learned mechanism version satisfy before it may be called
+  causal and planned through? Candidates: interventional data, exogenous action noise, invariance of the version
+  across environments, absence of hidden common causes. How can an agent test them online? Evidence-selected
+  parents are causal in X3's unconfounded world, but not under the agent's own state-dependent policy with a hidden
+  common cause (C-R2CAUSAL-6).

@@ -104,3 +104,18 @@
 - [D-REPRO1-4] H2 "895,063 re-evaluations, 0 failures, one-sided 95% upper bound 3.35e-6 per evaluation" (proposals/H2/PROPOSAL.md:388) read as a reliability estimate vs REPRO-1: the evaluations are repeated checks of the same few thousand probes at a handful of checkpoints (subsampled, e.g. 20,000 of 97,588 probes per check in E1), not independent trials; REPRO-1's own 7.1 M re-evaluations do not license a 4.2e-7 bound either. The integrity guarantee is Theorem 1 (structural) under OC1-OC5 — status: interpretation; propose citing the count only as a structural-check count
 - [D-REPRO1-5] D-ICL-1 / D-ICLMATH-2 (Peng et al. App. F "no orthogonality issue" vs ICL-IMPL / ICL-MATH): independently reproduced by REPRO-1 (single-projection CMF collapses to 128 columns with ||K^T K - I||_2 = 64.0 in 9/12 runs at r* = 64; builder rerun 6/6) — status: propose RESOLVED in favour of ICL-IMPL / ICL-MATH; note that the threshold also matters (2 projections + plain machine threshold: 1/12 spurious)
 - [D-REPRO1-6] D-RETG-1 (do dense null-space / projection updates give zero forgetting?): REPRO-1 shows layer-wise committed-displacement projection is exact in exact rational arithmetic (20/20) but in float64 only tolerance-exact (<= 1e-12, 0 bitwise rows except untouched ones), and only on the stored protected inputs (off-probe 0.15-0.84) — status: propose RESOLVED as "exact in R, tolerance in IEEE, stored samples only"; bitwise requires axis-aligned (slot) protection (H3 part 3 rerun: slot 0.0 deviation, all rows bitwise)
+- [D-R2CAUSAL-1] X2 §7.1: "a commutative, integer-exact fold makes order invariance automatic" vs R2-CAUSAL: this is
+  true only for a fixed partition of evidence. ForkLACE's partition (its contexts, i.e. its believed mechanisms) is
+  a greedy online decision and is not order-invariant (see C-R2CAUSAL-5) — open
+- [D-R2CAUSAL-2] X3: the library holds "causal mechanisms" and its planning bound (T6) holds for every objective vs
+  R2-CAUSAL: the modules are evidence-selected predictive conditionals. They are causal only under causal
+  sufficiency, exogenous actions and overlap (MechWorld's construction). With a hidden common cause and the agent's
+  own state-dependent policy, 2–3 of 6 variables get spurious parents and do-R² falls 0.14–0.21 below predictive
+  R², so T6's ε_j (which must hold under the planner's interventions) is not small (C-R2CAUSAL-6) — open
+- [D-R2CAUSAL-3] X3 T4/T5: allocation is controlled and the learned count tracks Σ_j M_j vs R2-CAUSAL: the T4 null
+  excludes reliability changes and drift. A noise-scale jump spawns a duplicate version (3/3 seeds), and drift is
+  versioned as a chain of 2–4 never-recurring versions (C-R2CAUSAL-7). A count equal to the true count is therefore
+  evidence of recovery only when non-stationarity consists of abrupt, noise-stationary regimes — open
+- [D-R2CAUSAL-4] X3 §6.6–6.7: P1 supported, seed 0 ends with exactly the true number of mechanisms vs R2-CAUSAL: that
+  run's library merges two distinguishable mechanisms and duplicates another (C-R2CAUSAL-9). P4 (≥ 0.8 of oracle)
+  holds without the privileged identification window on seed 0 (0.85) but not on seed 1 (0.58) (C-R2CAUSAL-8) — open

@@ -1,0 +1,442 @@
+{
+ "config": {
+  "D": 4,
+  "L": 50,
+  "T": 40,
+  "phases": [
+   [
+    0,
+    15,
+    "A"
+   ],
+   [
+    15,
+    25,
+    "B"
+   ],
+   [
+    25,
+    35,
+    "A"
+   ],
+   [
+    35,
+    40,
+    "B"
+   ]
+  ]
+ },
+ "runs": [
+  {
+   "seed": 0,
+   "forward": {
+    "n_ctx": [
+     2,
+     2,
+     2,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      125,
+      75
+     ],
+     [
+      3,
+      197
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "reversed": {
+    "n_ctx": [
+     2,
+     2,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      75,
+      125
+     ],
+     [
+      75,
+      125
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "shuffled": {
+    "n_ctx": [
+     2,
+     2,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      125,
+      75
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "seed": 1,
+   "forward": {
+    "n_ctx": [
+     2,
+     3,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      125,
+      1,
+      74
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "reversed": {
+    "n_ctx": [
+     3,
+     2,
+     2,
+     1
+    ],
+    "blocks": [
+     [
+      74,
+      1,
+      125
+     ],
+     [
+      75,
+      125
+     ],
+     [
+      199,
+      1
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.5683333333333334,
+     0.0,
+     0.64,
+     0.0
+    ]
+   },
+   "shuffled": {
+    "n_ctx": [
+     2,
+     2,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      125,
+      75
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "seed": 2,
+   "forward": {
+    "n_ctx": [
+     2,
+     3,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      124,
+      75,
+      1
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "reversed": {
+    "n_ctx": [
+     3,
+     2,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      75,
+      124,
+      1
+     ],
+     [
+      75,
+      125
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.5866666666666667,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "shuffled": {
+    "n_ctx": [
+     2,
+     2,
+     1,
+     1
+    ],
+    "blocks": [
+     [
+      125,
+      75
+     ],
+     [
+      125,
+      75
+     ],
+     [
+      200
+     ],
+     [
+      200
+     ]
+    ],
+    "best_accA": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_accB": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "plain_identical_to_forward": true,
+    "summed_fork_stats_equal_forward": true,
+    "max_ctx_pred_mismatch_vs_forward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ ]
+}

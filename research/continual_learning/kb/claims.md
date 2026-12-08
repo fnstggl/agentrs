@@ -569,3 +569,65 @@
 - [C-REPRO1-10] Feature-family admission behaves exactly as X1 Prop. 3 states, in both the builder's library and an independent implementation: log-mode back-fill equals a from-the-start model (<= 6.3e-11 builder CG, <= 1.5e-13 independent, evidence bitwise equal); zero-padding a family active on the past is wrong by 0.13-1.45 (prediction scale 1.5-3.4); zero-padding a family silent on the past is exact (bitwise) — [EMP-ours] reviews/repro/REPRO-1_X1.md §3
 - [C-REPRO1-11] H2 PSM bitwise integrity reproduces: builder-code rerun subset (E1 10^4 facts seeds 0/7, E2 saturation seeds 0/5, E4 persistence seed 0) gives 0 failures in 99,811 protected-probe re-evaluations with result files identical to the builder's; an independent PSM written from the spec (frozen product-key maps, write-masked value updates, signature-gated sealed banks, row-local read) gives 0 failures in 7,098,881 re-evaluations (every probe after every task, rotating batch compositions, fresh process + continued learning, 4 seeds x 2 weightings); in the independent code a BLAS query (184-189/200 rows), a 1e-3 address-map change (100%), and null-space writes (86-87% of re-evaluations) each break bit identity, and output probes detect only 5-8/20 one-ulp tampers vs 20/20 for a state digest. Scope: registered verified probes only, same binary/CPU — [EMP-ours] reviews/repro/REPRO-1_H2.md §3
 - [C-REPRO1-12] H1 claims reproduce in builder-code reruns and an independent implementation: exact variants equal joint ridge to tolerance (builder E0 <= 4.9e-11 on its seeds, <= 3.3e-11 on new seeds; independent primal/routed <= 1.9e-11, never bitwise under reordering); rank Z = min(N, D) and per-fact eps-retention collapses at N = D (fraction e <= 1e-2: 1.000 at N = D, 0.27-0.28 at 1.1 D vs predicted 0.26, 0.11 at 2 D vs 0.11; mean error vs (1-D/N)_+ within 0.02); one-fact interference ~1e-9 below capacity (lam 1e-6) and ~1e-2 at N >= D; storage figures (34.36 GB dense S at D = 65,536; routed 0.139 / 0.558 GB; arrowhead 0.685 GB) recomputed; routed D = 65,536 protected blocks 0 mismatches in 101,620 (builder code, 200k streamed facts/seed) + 190,280 (independent) bit comparisons — [EMP-ours] reviews/repro/REPRO-1_H1.md §3
+- [C-R2CAUSAL-1] X2 ForkLACE on a hidden 3-version-per-variable recurring stream (E-B4 style; d = 4, 60 tasks, versions
+  partially overlapping):
+  - aligned switches, noise 0.1: 3.17 contexts per affected output (truth 3), purity 0.82, recurrence accuracy 0.82
+    in the first 20 samples;
+  - misaligned switches: 4.67 contexts, 0.83 duplicates, recurrence 0.76;
+  - noise 0.3: 4.17 contexts, never-changing outputs fork to 2–5 contexts, recurrence 0.70.
+- [C-R2CAUSAL-2] X2's greedy "MAP group + one variable" promotion cannot find synergistic mechanisms: for
+  y = (sum of 4 inputs) mod 3 with full-support inputs, lace and lace_p stay at chance (0.335, 0 promotions; the MAP
+  group is empty), while an order-4 dictionary on the same data reaches 1.000. For a derived count variable,
+  LACE / lace_p reach 0.707 / 0.756 against 1.000 for order-1 one-hot ridge.
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X2_structure_limits.{py,json,out}
+- [C-R2CAUSAL-3] (supports X2) With a correlated proxy of a true parent (copy prob ρ = 0.8 / 0.95), LACE's Dirichlet
+  evidence selects the true parents in 7 of 7 affected outputs × 3 seeds (do-accuracy 1.000). With a perfect proxy
+  (ρ = 1, unidentifiable) do-accuracy drops to 0.76–0.80. Ten decorrelated tasks correct the structure
+  retroactively (do-accuracy 1.000), and ForkLACE does not fork on the input-distribution shift.
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X2_confound.{py,json,out}
+- [C-R2CAUSAL-4] X2 ForkLACE treats observation-reliability changes as mechanism changes and averages partial
+  changes. Stationary mechanisms with a noise jump 0.02 → 0.35 give 2–4 contexts on every output (truth 1) and
+  accuracy 0.963 vs 1.000 for static. One corrupted block every 4th task gives 2–6 contexts. A change of 15% of one
+  output's cells is not versioned: changed-cell accuracy 0.28 for fork, 0.29 for static, 0.91 for γ = 0.95 decay.
+  For a 40% partial change and for gradual drift, decay also beats fork (var0 0.953 vs 0.868; 0.920 vs 0.795).
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X2_change_detection.{py,json,out}
+- [C-R2CAUSAL-5] On the same multiset of blocks in forward, reversed and shuffled order, plain LACE's counts are
+  bitwise identical. ForkLACE's partition into contexts differs in 9 of 24 (output × order) comparisons (spurious
+  1–3-block contexts), while the two true regimes are recovered in every order. X2's T1 does not extend to the
+  forking learner's mechanisms.
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X2_order.{py,json,out}
+- [C-R2CAUSAL-6] X3 VFML (and JointRidge) on IMPL-W's causal world with one hidden AR(1) common cause, stationary
+  mechanisms, 2,000 transitions, 2 seeds:
+  - without the confounder: 0 spurious parent edges and do-R² ≈ 0.99, which supports X3 in its own conditions;
+  - with the confounder and X3's exogenous OU exploration: 1 spurious edge per seed; the confounded children lose
+    0.1–0.2 do-R²;
+  - with a state-dependent behaviour policy (an acting agent's own data): 2–3 of 6 variables get spurious parents,
+    13–17% of model sensitivity sits on non-parents, and do-R² is 0.14–0.21 below predictive R² (confounded
+    children 0.03–0.41);
+  - interventional data remove all spurious edges;
+  - the stationary hidden process also produced 1–2 spurious versions, all on the confounded children.
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X3_confounder.{py,json,out}
+- [C-R2CAUSAL-7] X3 VFML change detection in X3's own well-specified generator (J = 4, 3 seeds):
+  - abrupt A → B → A: detected in 2 steps, re-identified in 1 step, exactly 2 versions (supports X3 T3/T4 and the
+    v2 rule);
+  - Student-t₃ noise: no false spawns (supports X3);
+  - a noise-scale jump (σ × 3) with an unchanged mechanism spawns a duplicate "noise version" in 3 of 3 seeds;
+  - linear drift A → B over 500 or 2,000 steps is versioned as a chain of 2–4 extra versions, with tracking NMSE 3–10×
+    that of RLS with forgetting 0.98.
+  — [EMP-ours] reviews/R2/checks/R2-CAUSAL_on_X3_change_detection.{py,json,out}
+- [C-R2CAUSAL-8] X3's zero-shot planning result reproduces exactly: seed 0 from the saved library, seed 1 by
+  retraining with X3's protocol (same 27 versions, identical returns). Only the identification information was
+  changed; score A, seed 0 (16 tasks) / seed 1 (14 tasks):
+  - X3 protocol (clean 30-transition exploratory window): 0.965 / 0.836;
+  - no window, known episode start, own transitions: 0.927 / 0.682;
+  - no window and no boundary, with X3's own online inference (`observe`) running while acting: 0.851 / 0.582;
+  - 5-transition window: 0.783 / 0.544;
+  - zero-action window: 0.813 / 0.536;
+  - no identification: 0.257 / 0.193.
+- [C-R2CAUSAL-9] X3's headline "exactly 18 of 18 versions for 18 true mechanisms" (seed 0, rule v2) is a cancellation
+  of errors. X3's own provenance shows:
+  - version 3:1 holds two mechanisms of variable 3 (3,400 + 4,070 transitions, purity 0.545);
+  - variable 5 has a duplicate version;
+  - only 17 of 18 mechanisms have their own version;
+  - the merged pair differs by NMSE 0.155 on the visited inputs, more than pairs VFML separated correctly
+    (0.077–0.079).
