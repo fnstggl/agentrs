@@ -80,8 +80,10 @@ def test_verified_load_regenerates_and_worlds_are_in_their_parts(minted):
     cfgs = SE.split_configs(cfg, exp)
     for sp, pool in pools.items():
         assert all(mechsplit.violations(cfgs[sp], p) == [] for p in pool.params)
-    # NOVEL-PARAM worlds keep the training shapes but lie in the other exact part: outside the training config
-    assert all(mechsplit.violations(cfgs["train"], p) for p in pools["NOVEL-PARAM"].params)
+    # NOVEL-PARAM worlds keep the training shapes but lie in the other exact part: a world with any condition is
+    # outside the training config (a world without conditions is in every part; the salts are fresh per run)
+    for p in pools["NOVEL-PARAM"].params:
+        assert bool(mechsplit.violations(cfgs["train"], p)) == bool(np.asarray(p["rx_cond"]).any())
     with pytest.raises(SE.SealError):
         SE.load_verified(exp, cfg, root, registered_commitments={"SAME": "0" * 64, "NOVEL-PARAM": "0" * 64},
                          spot_check=0)
