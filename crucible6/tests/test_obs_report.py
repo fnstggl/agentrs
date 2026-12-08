@@ -290,3 +290,34 @@ def test_runs_outside_the_discovery_protocol_are_not_discovery_zeros(tmp_path):
     m = json.loads((out / "latest" / "metrics.json").read_text())
     assert m["headline"]["runs_with_run_records"] == 1 and m["headline"]["discovery_protocol_runs"] == 0
     assert "t1" in (out / "latest" / "index.html").read_text()
+
+
+def test_milestone_watcher_triggers_on_evaluation_and_run_end_only(tmp_path):
+    from crucible6.telemetry import RunRecordWriter
+    from crucible6.visualization.watch import MilestoneWatcher
+    from obs_fixtures import run_start, snapshot
+    p = tmp_path / "tel" / "r" / "run_record.jsonl"
+    reg = tmp_path / "dx" / "registry" / "verified.jsonl"
+    reg.parent.mkdir(parents=True)
+    w = MilestoneWatcher([tmp_path / "tel"], registry_files=lambda: [reg])
+    assert w.poll() == []
+    rw = RunRecordWriter(p, "r", durable=False)
+    rw.write("run_start", **run_start())
+    assert [k for k, _ in w.poll()] == ["run_start"]
+    rw.write("progress", training_metrics={}, **snapshot(10, 1))
+    rw.write("checkpoint", agent_environment_transitions=10, checkpoint_sha256=None, **snapshot(10, 1))
+    assert w.poll() == []                                              # progress / checkpoint alone: no regeneration
+    with open(p, "ab") as f:
+        f.write(b'{"record_type": "evaluation"')                       # incomplete line: not yet a milestone
+    assert w.poll() == []
+    p.write_bytes(p.read_bytes()[: -len(b'{"record_type": "evaluation"')])  # undo the torn write (test only)
+    rw.write("evaluation", evaluation_transitions=1, metrics={}, at_agent_environment_transitions=10,
+             **snapshot(10, 1))
+    rw.write("run_end", termination_reason="budget", **snapshot(10, 1))
+    rw.close()
+    assert [k for k, _ in w.poll()] == ["evaluation", "run_end"]
+    reg.write_text("{}\n")
+    assert [k for k, _ in w.poll()] == ["registry"]
+    before = p.read_bytes()
+    w.poll()
+    assert p.read_bytes() == before                                    # read-only
