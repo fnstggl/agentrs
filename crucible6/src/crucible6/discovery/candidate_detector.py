@@ -124,7 +124,13 @@ class CandidateDetector:
                 and n_agents >= self.c.n_min_agents)
 
     # ---------------------------------------------------------------------------------------------- analyses
+    @staticmethod
+    def _missing(tr) -> set:
+        return set(tr.header.get("missing_fields", ()))
+
     def transformations(self, tr) -> list:
+        if {"rx_cell", "rx_agent", "params"} & self._missing(tr):
+            return []
         out = {}
         for b in range(tr.B):
             R = tr.n_reactions(b)
@@ -154,11 +160,15 @@ class CandidateDetector:
         r = tr.rec
         pos = (r["credited"] > 0) & r["valid"].astype(bool)
         groups = {}
+        partial = bool({"r_star", "params"} & self._missing(tr))
         for t, b, a in np.argwhere(pos):
             rs = int(r["r_star"][t, b, a])
-            if rs < 0:
+            if partial:                       # no attribution in the record: the law only, no instance structure
+                fp = MF.make("resource_acquisition", "agent_react", ["REACT", "carry>=reactants"], ["agent_energy:+"])
+            elif rs < 0:
                 continue
-            fp = MF.agent_reaction_intake(tr.params[b], rs)
+            else:
+                fp = MF.agent_reaction_intake(tr.params[b], rs)
             g = groups.setdefault(fp["law_key"], {"fp": fp, "events": 0, "worlds": set(), "agents": set(),
                                                   "credit": 0, "instances": {}, "first": None})
             g["events"] += 1
@@ -185,6 +195,8 @@ class CandidateDetector:
         return cands
 
     def action_effects(self, tr) -> list:
+        if {"carry_units", "pos", "ok"} & self._missing(tr):
+            return []
         eff = _effects(tr)
         v = tr.rec["valid"].astype(bool)
         cls = _classes(self.cfg, tr.rec["actions"])
@@ -229,6 +241,8 @@ class CandidateDetector:
 
     def structures(self, tr) -> list:
         """RELEASE into cell c, later GRASP from c (>= persist_min ticks later, any agent) = a reused matter cache."""
+        if {"pos", "dir", "ok"} & self._missing(tr):
+            return []
         r = tr.rec
         cls = _classes(self.cfg, r["actions"])
         ok = (r["ok"] > 0) & r["valid"].astype(bool)
@@ -273,6 +287,8 @@ class CandidateDetector:
 
     def combinations(self, tr) -> list:
         """Ordered pairs (e1 then e2 within `window` ticks, same agent) above a circular-shift baseline."""
+        if "ok" in self._missing(tr):
+            return []
         r = tr.rec
         v = r["valid"].astype(bool)
         cls = _classes(self.cfg, r["actions"])
