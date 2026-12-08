@@ -123,3 +123,7 @@
 - [D-REPRO2-2] "0.93 zero-shot planning on unseen objective x unseen combination" (C-X3-13) vs REPRO-2: reproduced only with an evaluator-segmented clean identification window; boundary-free identification lowers it (online 0.81) or collapses it (window straddling a context change 0.15) — status: open; next step is a VFML evaluation where identification uses only the agent's own unsegmented history
 - [D-REPRO2-4] "Mechanism count correlates with independent mechanisms rather than task variants" (C-IMPLW-4, DIRECTIVE §5.6) vs REPRO-2: reproduced only with task boundaries as allocation units; with 64-sample chunks the same learner allocates 83.2 modules for 44.4 true pairs (1.9x) — status: open; growth claims must be re-tested task-free
 - [D-REPRO2-3] C-IMPLN-6 "rehearsal (200 samples): replay 0.646 ± 0.065" on cls vs REPRO-2 fresh seeds 3, 4: 0.474, 0.419 (builder code; 5-seed 0.566 [0.426, 0.705]) — the 3-seed interval understated seed variance — status: open (more seeds needed before replay is used as a reference number on cls)
+- [D-EVALX-1] "Chance" for forward transfer on class-incremental capabilities: evalx uses the majority-class rate of
+  the capability's sealed labels (a learner that knew the label subset); an untrained single-head learner cannot
+  reach it, so forward_transfer_vs_chance is negative by construction (−0.54 on CI-gauss). Alternative: 1/n_classes
+  over the whole head. — open; evalx reports both vs-chance and vs-fresh.

@@ -47,7 +47,13 @@ def summarize(r: RunResult, joint: Optional[np.ndarray] = None, fresh: Optional[
     dg = diag_scores(r)
     pre = pre_scores(r)
     best = max_previous(r)
-    forg = best - fin                                   # per-task forgetting (>= 0 by construction when best>=fin)
+    # per-task forgetting F_i = max(0, best_i - final_i) (DIRECTIVE Part 5 section 11 C). `best` excludes the final row,
+    # so best - fin is NEGATIVE when a task improved after its previous best; before 2026-12-08 (EVAL-HARDEN, see
+    # src/clr/evalx/CHANGELOG.md v1.3) these negative values entered forgetting_mean / p95 unclipped and
+    # underestimated forgetting (by up to 0.022 on results/EVALX-VALIDATION). The old value is kept as
+    # forgetting_mean_signed for traceability.
+    forg_signed = best - fin
+    forg = np.maximum(0.0, forg_signed)
     old = slice(0, T - 1)                               # tasks trained before the last one
     out = {
         "learner": r.learner, "stream": r.stream, "setting": r.setting, "T": T,
@@ -56,6 +62,7 @@ def summarize(r: RunResult, joint: Optional[np.ndarray] = None, fresh: Optional[
         "learning_acc": float(np.mean(dg)),             # just-trained performance (plasticity proxy)
         "bwt": float(np.mean(fin[old] - dg[old])) if T > 1 else 0.0,
         "forgetting_mean": float(np.mean(forg[old])) if T > 1 else 0.0,
+        "forgetting_mean_signed": float(np.mean(forg_signed[old])) if T > 1 else 0.0,
         "forgetting_max": float(np.max(forg[old])) if T > 1 else 0.0,
         "forgetting_p95": float(np.quantile(forg[old], 0.95)) if T > 1 else 0.0,
         "degradation_mean_vs_diag": float(np.mean(np.maximum(0.0, dg[old] - fin[old]))) if T > 1 else 0.0,

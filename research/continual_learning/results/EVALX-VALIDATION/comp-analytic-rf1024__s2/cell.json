@@ -1,0 +1,66 @@
+{
+ "code_digest": "e6766d57b296eb5b4bf22512fbde51836181e802d5067d30ad3bf585bdea10ca",
+ "config": "comp-analytic-rf1024",
+ "episode": {
+  "factory": "clr.evalx.episodes:stream_episode",
+  "kwargs": {
+   "batch_size": 16,
+   "epochs": 5,
+   "family": "compositional_nonlinear",
+   "stream_kwargs": {
+    "n_tasks": 50
+   }
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol_f32": 0.0001,
+  "batch_rtol_f64": 1e-10,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 8,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 4,
+  "schedule": "segments",
+  "setting": "boundaries",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "exp_id": "EVALX-VALIDATION",
+ "git": [
+  "7d73254d8335715682029351ca22979a8f9053e1",
+  true
+ ],
+ "label": "comp-analytic-rf1024__s2",
+ "learner": {
+  "factory": "clr.evalx.learners:build",
+  "kwargs": {
+   "key": "analytic",
+   "kind": "relu",
+   "lam": 1.0,
+   "seed": 2,
+   "width": 1024
+  }
+ },
+ "manifest_sha256": "d09d72c9e038c5df25c9ef1b5bf9cf6fec173ce780501376e9cfdbf3a14bbc93",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "kind": "dev",
+  "seed": 2
+ }
+}

@@ -165,3 +165,13 @@
   across environments, absence of hidden common causes. How can an agent test them online? Evidence-selected
   parents are causal in X3's unconfounded world, but not under the agent's own state-dependent policy with a hidden
   common cause (C-R2CAUSAL-6).
+- [Q-EVALX-1] The fresh-learner plasticity ratio (§11 D, Level-3 "≥ 95% of a matched fresh learner") is not a pure
+  plasticity measure on single-head class-incremental streams: a fresh learner solves a 2-class problem, the
+  cumulative learner a 2t-class problem. A capacity-limited exact learner (analytic, 64 random features) scores late
+  ratio 0.82 with no optimisation-induced plasticity loss. Which reference makes the criterion fair (fresh learner
+  with the same output space? fresh learner trained on the union?) — [EMP-ours tests run, see PROGRESS.md]
+- [Q-EVALX-2] §11 E recoverability with tolerance 0.005 is below the resolution of a 100-item sealed split (0.01):
+  "lost under budget" then counts one-item fluctuations. Use a statistical criterion (item-level paired test) or a
+  resolution-aware tolerance? — [EMP-ours results/EVALX-VALIDATION/*/metrics.json E]
+- [Q-EVALX-3] E-B10 (continual RL, events without x/y) has no scoring path in the evaluator yet: it needs
+  evaluator-side environment rollouts against the learner's policy/model through the same process boundary.

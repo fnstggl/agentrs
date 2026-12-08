@@ -32,7 +32,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 100-101 | DONE (items 5-8 reproduced under narrower conditions; privileged-information audit per item) |
 | LIT-MATRIX | D | dedupe kb/papers_*.jsonl, literature matrix | kb/ | 54 | DONE (467 deduped papers, 28 repos, lit_matrix.csv) |
 | LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | DONE (lit/CONSOLIDATED_REVIEW.md; 39 new verified papers; D-A-1/D-ICLMATH-3 settled) |
-| EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | running |
+| EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | DONE (independent evaluator, uid-isolated learner, 12 negative controls detected, EVALX-VALIDATION 24/24 bitwise vs in-process; metrics.py forgetting clipping fix) |
 | BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | DONE (E-B1..E-B12 generators, 67 tests, manifests registered-design, calibration 335 cells) |
 | REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 96, 100, 102 | running |
 | REHAB-B | K (Part 6) | unified learning operator, evidence-aware updates, persistent analytic head, lineage retention | cam_rehab/ | 97, 101, 103 | running |

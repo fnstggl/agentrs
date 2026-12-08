@@ -1,0 +1,71 @@
+{
+ "code_digest": "372fcd4cd5981f5679a2d21e45d23ad43c15db48cd1a0d799205f6edc80cf2f6",
+ "config": "cls-replay",
+ "episode": {
+  "factory": "clr.evalx.episodes:stream_episode",
+  "kwargs": {
+   "batch_size": 16,
+   "epochs": 5,
+   "family": "gaussian_class_incremental",
+   "stream_kwargs": {
+    "n_tasks": 20
+   }
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol_f32": 0.0001,
+  "batch_rtol_f64": 1e-10,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 8,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 4,
+  "schedule": "segments",
+  "setting": "boundaries",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "exp_id": "EVALX-VALIDATION",
+ "git": [
+  "9fa12839137ed8ec22a786da9d23cc6ad1134708",
+  true
+ ],
+ "label": "cls-replay__s0",
+ "learner": {
+  "factory": "clr.evalx.learners:build",
+  "kwargs": {
+   "activation": "relu",
+   "budget": 200,
+   "hidden": [
+    128,
+    128
+   ],
+   "key": "replay",
+   "lr": 0.003,
+   "optimizer": "adam",
+   "seed": 0
+  }
+ },
+ "manifest_sha256": "d09d72c9e038c5df25c9ef1b5bf9cf6fec173ce780501376e9cfdbf3a14bbc93",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "kind": "dev",
+  "seed": 0
+ }
+}
