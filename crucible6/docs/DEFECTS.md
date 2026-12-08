@@ -218,6 +218,9 @@ evidence, fix commit and regression test when fixed.
   failed once under load average ~22: the jail-disabled CONTROL did not decode (bit error 0.156); the jailed side stayed
   constant. Passed 11/11 when re-run alone. Same class as [atime]: the controls' power depends on host load.
 
+* D6-86: test_formal_store::test_reviewer_reproduction_capped_request_returns_at_the_cap failed once in the full suite:
+  the request meant to exceed the 0.3 s CPU cap finished and was ACCEPTed at 0.347 s total (borderline, bounded); 10/10 on
+  three solo re-runs. Fix (WS-H): make the capped request reliably exceed the cap (larger statement or smaller cap).
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
   injected at the first applicable tick within a scan window; at full scale 5 of 10 kinds were scheduled at ticks

@@ -1960,3 +1960,50 @@ agent-steps, scored on the filtered validation set.
   under C6-TEST-1 ([atime], D6-50s).
 * Re-run alone after the load fell: 11 passed. The suite is accepted on that basis. The variant is added to
   C6-TEST-1; no code was touched by this merge in iso/.
+
+## D6-86 L4-T phase 2 complete; sealed set minted and verified; commitment recorded before scoring (2026-12-08)
+
+**Phase 2 (targets).**
+* All six target runs finished from the evidence worktree at the registration commit 0d4f05a95, with a clean tree
+  (`l4_launch.sh targets`, launched 06:35Z):
+
+  | run | seeds | finished (UTC) |
+  |---|---|---|
+  | t-ptft | 20-24 | 07:31 |
+  | t-l1ref-21 | 21 | 07:44 |
+  | t-l1ref-20 | 20 | 08:12 |
+  | t-shufft | 20-24 | 08:20 |
+  | t-scratch | 20-24 | 08:24 |
+  | t-permft | 20-24 | 08:47:07 |
+
+* Each run's SHA256SUMS verifies in full, run.log included: 38 entries per 5-seed arm and 10 per l1ref run.
+  l4_target writes SHA256SUMS after its final log line.
+
+**Sealed evaluation set (evaluator role).**
+* `l4_seal.py mint` ran from the evidence worktree (0d4f05a95, clean), under taskset 28-35, with no salt-like
+  environment variable and no l1_run / l4_target process alive.
+* Created 2026-12-08T08:47:59+00:00, after the last target finished.
+* 128 level-1 worlds taken from the first 288 candidates (144 rejected by the level predicate).
+* sha256_commitment 86b2b363afc938fa29c2a42952d4348b731ed4c4c25724870df101b22a83a0f2; pool_sha256
+  6f5ae12215c720fb6956002c84bbf31a02b924cbb6924ae575ff1342fa5aec47.
+* `l4_seal.py verify --registered-commitment` passed: 8 selected worlds regenerated, 8 skipped candidates rejected as
+  recorded.
+* The salt stays only in the 0700 sealed directory. Nothing but counts was printed.
+
+**Recorded before scoring.** EXPERIMENT_REGISTRY L4-T: seeds.sealed_eval_world_seeds now holds the
+sha256_commitment, pool_sha256 and created_at. The status still starts with "registered" and now notes the phase.
+This adds a value the registered procedure reserved for the lead. The protocol, criteria and protocol_sha256 are
+unchanged.
+
+**Next.** l4_score.py runs from the evidence worktree (registered code) against this registry, under taskset 28-35.
+Then the raw outputs go to a pre-release with a committed manifest, followed by an independent review.
+
+**Suite after the registry edit (taskset 24-27,92-95, -n 7): 1300 passed, 1 failed, 27 skipped, 8 xfailed.**
+* The failure: tests/test_formal_store.py::test_reviewer_reproduction_capped_request_returns_at_the_cap.
+* The "over the cap" request (0.3 s CPU cap) completed and was ACCEPTed at 0.347 s total CPU, including restore
+  overhead, instead of returning UNKNOWN at the cap. The work finished at the cap boundary, before the next cap check.
+* Resource use stayed bounded at the cap (the test's own bound for a capped call is < 0.55 s). It is a
+  timing-borderline test input, not a cap bypass.
+* Re-run alone three times: 10/10 passed each time. Added to C6-TEST-1 (owner WS-H: make the capped request
+  reliably exceed the cap). The edit under test touched only EXPERIMENT_REGISTRY.json, DECISION_LOG.md and
+  PROGRESS.json.
