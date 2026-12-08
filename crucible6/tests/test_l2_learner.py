@@ -134,7 +134,7 @@ def test_runner_resumes_byte_identically_with_the_store(tmp_path):
     from flax import serialization
     sh = serialization.msgpack_restore((tmp_path / "ref" / "transitions" / "tr_00004.msgpack").read_bytes())
     assert sorted(set(sh["fields"]["update"].tolist())) == [3, 4] and sh["fields"]["bins"].shape[1:] == (7, 7, 36)
-    assert json.loads((tmp_path / "ref" / "transitions" / "STORE.json").read_text())["spec"]["horizons"] == [1, 2]
+    assert json.loads((tmp_path / "ref" / "transitions" / "STORE.json").read_text())["spec"]["horizons"] == [1, 2, 4]
     # data parallel: each device samples its own windows
     dp = _run(tmp_path / "dp", pool_cache=pools, devices=2)
     assert dp.returncode == 0, dp.stderr[-3000:]
@@ -158,3 +158,113 @@ def test_prediction_window_stride_option():
     i1, t1 = make_pop_train(fe, P1, n_steps=8)
     c1, m1 = t1(i1(P1.init(n_worlds=4), jax.random.PRNGKey(0)), 3)
     assert not np.array_equal(np.asarray(m1["g0/pred_loss"]), pl[:3])                    # a different loss
+
+
+# ------------------------------------------------------------------------------------------------ M4-thermal-L2 arms
+L2_SEED = 1501527759                                # admitted at the first try (tests/test_gen_l2.py ADMITTED)
+
+
+def _l2_world():
+    from crucible6.env.pool import WorldPool
+    from crucible6.gen import l2
+    cfg = l2.family_config_l2("M4-thermal-L2")
+    p, s0, rep, used = l2.generate_admitted_l2(cfg, L2_SEED, max_tries=1)
+    base = WorldPool(cfg, [L2_SEED], [p], [s0], [{"seed_requested": L2_SEED, "seed_used": int(used)}])
+    return cfg, base, int(rep["l2"]["target"]), rep["shuffle_programs"]
+
+
+def test_shuffled_arm_resets_recurrent_state_and_sees_no_world_identity():
+    """D6-76: in the shuffled-mechanism pool each world's 5 programs recur in a fixed order; the learner must reset
+    its recurrent state at every episode start and receive no world identity."""
+    import jax.numpy as jnp
+    from crucible6.env import VecEnv
+    from crucible6.gen import l2
+    cfg, base, r, progs = _l2_world()
+    shuf = l2.shuffled_pool(base, [r], [progs])
+    M = len(shuf)
+    assert M == 1 + l2.SHUFFLE_K
+    # (1) what the learner receives: observations only, identical for every program variant of the world
+    fe = VecEnv(cfg, "jax", n_worlds=M, mode="intake", pool=shuf, order="sequential", horizon=4).functional()
+    es, obs = fe.reset(jax.random.PRNGKey(0))
+    assert set(obs) == {"grid", "vec"}
+    g, v = np.asarray(obs["grid"]), np.asarray(obs["vec"])
+    assert all(np.array_equal(g[i], g[0]) and np.array_equal(v[i], v[0]) for i in range(M))
+    assert len({np.asarray(es["params"]["rx_cond"])[i, r].tobytes() for i in range(M)}) == M   # programs differ
+    # (2) the training path: episode-start flags exactly at every world reset (4-tick episodes)
+    PL = PopLearner(cfg, PopulationSpec("shared"), 0, hp=PPOHParams(**dict(dataclasses_hp(), n_steps=12)),
+                    predictive=True, pred_horizons=(1, 2, 4), pred_stride=4)
+    fe2 = VecEnv(cfg, "jax", n_worlds=2, mode="intake", pool=shuf, order="shuffle", horizon=4).functional()
+    init, train = make_pop_train(fe2, PL, n_steps=12, debug=True)
+    carry, m = train(init(PL.init(), jax.random.PRNGKey(1)), 3)
+    first = np.asarray(m["_dbg/first"])                                     # [U, T, B, A]
+    want = (np.arange(12) % 4 == 0)[None, :, None, None]
+    assert np.array_equal(first, np.broadcast_to(want, first.shape))
+    # (3) at an episode start the policy ignores whatever recurrent state it carried
+    ls = carry["ls"]
+    o1 = {"grid": g[:2], "vec": v[:2]}
+    H = [np.asarray(h) for h in ls["hidden"]]
+    rnd = [np.random.default_rng(5).normal(size=h.shape).astype(np.float32) for h in H]
+    zero = [np.zeros_like(h) for h in H]
+    a = PL.policy_dist(ls, o1, rnd, first=np.ones((2, cfg.n_agents), bool))
+    b = PL.policy_dist(ls, o1, zero, first=np.ones((2, cfg.n_agents), bool))
+    c = PL.policy_dist(ls, o1, rnd, first=np.zeros((2, cfg.n_agents), bool))
+    assert np.array_equal(np.asarray(a["action_probs"]), np.asarray(b["action_probs"]))
+    assert not np.allclose(np.asarray(a["action_probs"]), np.asarray(c["action_probs"]))
+    assert jnp is not None
+
+
+def dataclasses_hp():
+    import dataclasses
+    return {k: v for k, v in dataclasses.asdict(HP).items() if k != "anneal_updates"}
+
+
+def _run_l2(out, pool_dir, *extra, timeout=900):
+    env = {k: v for k, v in os.environ.items() if k != "XLA_FLAGS"}
+    env.update(PYTHONPATH=f"{ROOT / 'src'}:{ROOT / 'scripts'}", CUDA_VISIBLE_DEVICES="", JAX_PLATFORMS="cpu")
+    cmd = [sys.executable, str(ROOT / "scripts" / "l2_train.py"), "--family", "M4-thermal-L2", "--pool-dir",
+           str(pool_dir), "--updates", "2", "--chunk", "1", "--ckpt-every", "2", "--n-worlds", "1", "--out", str(out),
+           *extra, "--hp", "n_steps=12", "hidden=16", "conv_channels=4", "vec_hidden=8"]
+    return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
+
+
+def test_l2_runner_shuffled_curriculum_start_and_store_export(tmp_path):
+    from flax import serialization
+    from crucible6.evalx.l2.store import TransitionStore
+    from crucible6.gen.l2 import pools as LP
+    sys.path.insert(0, str(ROOT / "scripts"))
+    cfg, base, r, progs = _l2_world()
+    pd = tmp_path / "l2pool"
+    LP.save(pd, "M4-thermal-L2-train", base, {"targets": [r], "programs": [progs], "summaries": base.summaries})
+    sh = _run_l2(tmp_path / "shuf", pd, "--arm", "predictive", "--pred-stride", "4", "--shuffled")
+    assert sh.returncode == 0, sh.stderr[-3000:]
+    ident = json.loads((tmp_path / "shuf" / "identity.json").read_text())
+    assert ident["shuffled_mechanism"] is True and ident["train_pool"]["n"] == 5 and ident["train_pool"]["shuffled"]
+    assert ident["prediction"]["horizons"] == [1, 2, 4] and ident["prediction"]["window_stride"] == 4
+    st = _run_l2(tmp_path / "src", pd, "--arm", "predictive", "--pred-stride", "4", "--transition-store", "4")
+    assert st.returncode == 0, st.stderr[-3000:]
+    shard = serialization.msgpack_restore((tmp_path / "src" / "transitions" / "tr_00002.msgpack").read_bytes())
+    assert {"world", "tick"} <= set(shard["fields"]) and set(shard["fields"]["world"].tolist()) == {0}
+    import l2_store_export as X
+    rep = X.export(tmp_path / "src", tmp_path / "store.npz")
+    store = TransitionStore.load(tmp_path / "store.npz")
+    assert len(store) == rep["n"] > 0 and store.header["pool"]["world_seeds"] == [L2_SEED]
+    assert store.key_bins.shape[1:] == (3, 36) and store.future_bins.shape[1:] == (3, 3, 36)
+    assert (store.future_bins != 255).all() and (store.actions >= 0).all()
+    with pytest.raises(SystemExit, match="shuffled"):
+        X.export(tmp_path / "shuf", tmp_path / "bad.npz")
+    # curriculum start: the source's final parameters, a fresh optimiser
+    cu = _run_l2(tmp_path / "cur", pd, "--arm", "predictive", "--pred-stride", "4", "--init-from",
+                 str(tmp_path / "src"))
+    assert cu.returncode == 0, cu.stderr[-3000:]
+    ic = json.loads((tmp_path / "cur" / "identity.json").read_text())
+    import hashlib
+    assert ic["init_from"]["final_sha256"] == hashlib.sha256((tmp_path / "src" / "final.msgpack").read_bytes()).hexdigest()
+    import l2_train as T
+    PL = T.make_learner(cfg, "predictive", 0, 2, "shared", T.parse_hp(["n_steps=12", "hidden=16", "conv_channels=4",
+                                                                        "vec_hidden=8"]), 4)
+    src, ini = PL.load((tmp_path / "src" / "final.msgpack").read_bytes()), PL.load(
+        (tmp_path / "cur" / "init.msgpack").read_bytes())
+    assert all(np.array_equal(a, b) for a, b in zip(_leaves(src["groups"][0]["params"]),
+                                                     _leaves(ini["groups"][0]["params"])))
+    assert all(float(np.abs(x).sum()) == 0.0 for x in _leaves(ini["groups"][0]["opt_state"]))   # fresh Adam
+    assert any(float(np.abs(x).sum()) > 0.0 for x in _leaves(src["groups"][0]["opt_state"]))

@@ -21,9 +21,17 @@ samples K windows per device of its own rollout (learn.pop.TransitionStoreSpec; 
 runner writes them, per chunk, to transitions/tr_<last update:05d>.msgpack (deterministic msgpack, atomic; a
 resumed run rewrites the same bytes). transitions/STORE.json declares the fields.
 
-Pools: development training pools of the family (gen.families4.dev_seeds(family, n, tag)), admitted with the N13
-identifiability gate, cached under --pool-cache. The L2 family variant and its pools (WS-CD) plug in as another
---family once they exist; the identity records the pool content sha256 either way.
+Pools: M4 families: development training pools (gen.families4.dev_seeds(family, n, tag)), admitted with the N13
+identifiability gate, cached under --pool-cache. L2 families (M4-thermal-L2, gen.l2): WS-CD's saved development pool
+(--pool-dir, --pool-split; D6-77); --shuffled trains the shuffled-mechanism control on gen.l2.shuffled_pool (every
+world with each of its 1 + SHUFFLE_K programs; an episode's program is drawn by the pool order, never observed). The
+identity records the pool content sha256 either way.
+
+--init-from RUN (curriculum arm, EL_L2_proposal section 3): start from RUN's final parameters with a fresh optimiser;
+the identity records RUN's final.msgpack and identity sha256.
+
+The learner receives only its observations (grid, vector) and episode-start flags; its recurrent state is reset at
+every episode start. World identity (pool index, program variant) never reaches it (tests/test_l2_learner.py).
 """
 from __future__ import annotations
 
@@ -52,14 +60,20 @@ HP = dict(lr=3e-4, anneal_lr=True, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, en
           max_grad_norm=0.5, update_epochs=4, n_minibatches=4, n_steps=64, hidden=128, conv_channels=16, vec_hidden=64,
           head_gain=0.01)                                    # l1_common.PPO (the L1 / L4 recipe)
 SYM_ENT = 0.005                                              # symbol heads (as the M3 pilots), if the world has speech
-PRED = {"coef": 0.5, "horizons": (1, 2), "n_bins": 4}        # PopLearner defaults (contract v4 7.2 head)
+PRED = {"coef": 0.5, "horizons": (1, 2, 4), "n_bins": 4}     # head: horizons = the registered query horizons (QuerySpec)
 N_WORLDS = 64
 POOL_CACHE = "/workspace/crucible6-runs/l2-pools"
 POOL_TAG = "l2/train-dev/v1"
+L2_FAMILIES = ("M4-thermal-L2",)
+L2_POOL_DIR = "/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777"     # WS-CD development pools (D6-77)
+L2_POOL_SPLIT = "train"
 STORE_DIR = "transitions"
 
 
 def family_cfg(family: str):
+    if family in L2_FAMILIES:
+        from crucible6.gen import l2
+        return l2.family_config_l2(family)
     from crucible6.gen import families4 as F4
     return F4.family_config(family)
 
@@ -73,17 +87,66 @@ def cfg_record(family: str, cfg) -> dict:
             "utter_bandwidth": schema.utter_bandwidth(cfg), "n_symbols": int(cfg.n_symbols)}
 
 
-def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print):
-    from crucible6.env.pool import WorldPool
+def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print, pool_dir: str = L2_POOL_DIR,
+               split: str = L2_POOL_SPLIT, shuffled: bool = False):
+    """(cfg, pool, record). M4 families: development pools built from families4.dev_seeds (cached). L2 families:
+    WS-CD's development pool <pool_dir>/<family>-<split> (gen.l2.pools.load; hidden programs stay in that directory)
+    and, with `shuffled`, the shuffled-mechanism pool built from it (gen.l2.shuffled_pool: every world once with each
+    of its 1 + SHUFFLE_K programs)."""
     from crucible6.evalx import l1a2_sealed as S
-    from crucible6.gen import families4 as F4
     cfg = family_cfg(family)
+    if family in L2_FAMILIES:
+        from crucible6.gen import l2
+        from crucible6.gen.l2 import pools as LP
+        base, recs = LP.load(Path(pool_dir), f"{family}-{split}", cfg)
+        man = json.loads((Path(pool_dir) / f"{family}-{split}.json").read_text())
+        pool = l2.shuffled_pool(base, recs["targets"], recs["programs"]) if shuffled else base
+        rec = {"n": len(pool), "n_base_worlds": len(base), "tag": f"{family}-{split}", "dir": str(pool_dir),
+               "shuffled": bool(shuffled), "world_seeds": [int(s) for s in base.seeds_used],
+               "seed_rule": f"gen.l2.dev_seeds_l2({family!r}, ...) {split} split (WS-CD development pool)",
+               "seeds_sha256": hashlib.sha256(json.dumps([int(s) for s in base.seeds]).encode()).hexdigest(),
+               "base_content_sha256": S.sha256_bytes(S.pool_bytes(base)),
+               "content_sha256": S.sha256_bytes(S.pool_bytes(pool)),
+               "l2_source_hash_at_build": man.get("l2_source_hash"),
+               "generator_source_hash_at_build": man.get("generator_source_hash")}
+        return cfg, pool, rec
+    if shuffled:
+        raise SystemExit("--shuffled needs an L2 family (its pools carry the shuffle programs)")
+    from crucible6.env.pool import WorldPool
+    from crucible6.gen import families4 as F4
     seeds = F4.dev_seeds(family, n, tag=tag)
     pool = WorldPool.build(cfg, seeds, workers=workers, cache_dir=cache_dir or None, log=log)
     rec = {"n": len(pool), "tag": tag, "seed_rule": f"gen.families4.dev_seeds({family!r}, {n}, tag={tag!r})",
+           "world_seeds": [int(s) for s in pool.seeds_used],
            "seeds_sha256": hashlib.sha256(json.dumps([int(s) for s in pool.seeds]).encode()).hexdigest(),
            "content_sha256": S.sha256_bytes(S.pool_bytes(pool))}
     return cfg, pool, rec
+
+
+def init_from(run: str, cfg, PL, ls0):
+    """Curriculum stage start: the final parameters of a finished run (`run`) with FRESH optimiser states, RNGs and
+    update counters from `ls0` (this run's own init). The source learner is rebuilt from its meta.json; its header
+    must match apart from the annealing horizon."""
+    import jax
+    run = Path(run)
+    if not R.is_finished(run):
+        raise SystemExit(f"--init-from {run}: not a finished run")
+    m = json.loads((run / "meta.json").read_text())
+    src = make_learner(cfg, m["arm"], m["seed"], m["planned_updates"], m["population"], m.get("hp_overrides", {}),
+                       (m.get("prediction") or {}).get("window_stride", 1))
+    fin = (run / "final.msgpack").read_bytes()
+    ls_src = src.load(fin)
+    groups = []
+    for g, gr in enumerate(ls0["groups"]):
+        p = ls_src["groups"][g]["params"]
+        if jax.tree_util.tree_structure(p) != jax.tree_util.tree_structure(gr["params"]):
+            raise SystemExit("--init-from: the source learner's parameters differ in structure")
+        groups.append(dict(gr, params=p, opt_state=PL.txs[g].init(p)))
+    rec = {"run": str(run), "final_sha256": hashlib.sha256(fin).hexdigest(),
+           "identity_sha256": hashlib.sha256((run / "identity.json").read_bytes()).hexdigest(),
+           "source_family": m.get("family"), "source_arm": m["arm"], "source_updates": R.run_updates(run),
+           "optimizer": "fresh (this run's init); params from the source's final.msgpack"}
+    return dict(ls0, groups=groups), rec
 
 
 def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_over: dict, pred_stride: int = 1):
@@ -123,6 +186,9 @@ def store_writer(out: Path, spec, n_devices: int, log=print):
                            "agent": "agent slot", "update": "1-based update index", "device": "data-parallel device"},
                 "role": "learner side: written during training from the learner's own rollouts; no evaluator data"}
 
+    declared["fields"].update({"world": "pool index of the slot's world (training pool; bookkeeping, never a learner "
+                                         "input)", "tick": "the world's episode tick at t"})
+
     def wrap(train):
         def train_w(carry, k):
             carry, m = train(carry, k)
@@ -159,12 +225,16 @@ def cmd_train(a):
     if n_worlds % D:
         raise SystemExit(f"{n_worlds} world slots do not split over {D} devices")
     hp_over = parse_hp(a.hp)
-    cfg, pool, pool_rec = train_pool(a.family, a.n_train_worlds, a.pool_tag, a.workers, a.pool_cache)
+    cfg, pool, pool_rec = train_pool(a.family, a.n_train_worlds, a.pool_tag, a.workers, a.pool_cache,
+                                     pool_dir=a.pool_dir, split=a.pool_split, shuffled=a.shuffled)
     E = VecEnv(cfg, "jax", n_worlds=n_worlds // D, mode=a.signal, pool=pool, order="shuffle", horizon=cfg.horizon)
     fe = E.functional()
     if a.pred_stride != 1 and a.arm == "modelfree":
         raise SystemExit("--pred-stride applies to the prediction head (arms predictive / action_blind)")
     PL = make_learner(cfg, a.arm, a.seed, a.updates, a.population, hp_over, a.pred_stride)
+    ls0, init_rec = PL.init(), None
+    if a.init_from:
+        ls0, init_rec = init_from(a.init_from, cfg, PL, ls0)
     n_steps = int(dict(HP, **hp_over)["n_steps"])
     store = None
     if a.transition_store:
@@ -180,11 +250,13 @@ def cmd_train(a):
                              "action_blind": a.arm == "action_blind", "window_stride": int(a.pred_stride)}
                             if a.arm != "modelfree" else None),
              "transition_store": store.to_dict() if store else None, "learner_header": PL.header(),
-             "train_pool": pool_rec, "config": cfg_record(a.family, cfg), "code": code,
+             "train_pool": pool_rec, "shuffled_mechanism": bool(a.shuffled), "init_from": init_rec,
+             "config": cfg_record(a.family, cfg), "code": code,
              "runtime": R.runtime_identity(), "start_update": 0}
     meta = {k: ident[k] for k in ("family", "arm", "signal", "seed", "population", "planned_updates", "stop",
-                                  "n_worlds", "hp", "sym_ent_coef", "prediction", "transition_store", "train_pool",
-                                  "config", "devices", "worlds_per_device")}
+                                  "n_worlds", "hp", "hp_overrides", "sym_ent_coef", "prediction", "transition_store",
+                                  "train_pool", "shuffled_mechanism", "init_from", "config", "devices",
+                                  "worlds_per_device")}
     meta.update(agent_steps_per_update=n_worlds * cfg.n_agents * n_steps, param_count=PL.param_count(),
                 declared_priors=PL.declared_priors(), trees={"src": code["src"], "scripts": code["scripts"]},
                 format="R2 (m3_resume)", role="training only (no evaluation)")
@@ -198,7 +270,7 @@ def cmd_train(a):
         train = store_writer(out, store, D)(train)
     state_of = (lambda c: c["ls"]) if D == 1 else (lambda c: unreplicate(c))  # noqa: E731
     try:
-        res = R.run_training(out, ident, meta, PL, init, train, state_of, PL.init(), jax.random.PRNGKey(int(a.seed)),
+        res = R.run_training(out, ident, meta, PL, init, train, state_of, ls0, jax.random.PRNGKey(int(a.seed)),
                              int(stop), int(a.chunk), int(a.ckpt_every), n_devices=D, start=0, deadline=a.deadline)
     except R.RefusedResume as ex:
         print(f"REFUSED: {ex}", file=sys.stderr, flush=True)
@@ -226,7 +298,13 @@ def main(argv=None):
     ap.add_argument("--devices", type=int, default=1)
     ap.add_argument("--n-worlds", type=int, default=0, help=f"world slots per update (default {N_WORLDS})")
     ap.add_argument("--n-train-worlds", type=int, default=64)
-    ap.add_argument("--pool-tag", default=POOL_TAG)
+    ap.add_argument("--pool-tag", default=POOL_TAG, help="M4 families: dev-seed tag of the training pool")
+    ap.add_argument("--pool-dir", default=L2_POOL_DIR, help="L2 families: directory of the saved development pools")
+    ap.add_argument("--pool-split", default=L2_POOL_SPLIT, help="L2 families: pool name suffix (train)")
+    ap.add_argument("--shuffled", action="store_true", help="shuffled-mechanism control: train on the shuffled pool "
+                                                            "(L2 families)")
+    ap.add_argument("--init-from", default="", help="curriculum stage: start from this finished run's final "
+                                                    "parameters (fresh optimiser)")
     ap.add_argument("--pool-cache", default=POOL_CACHE)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--transition-store", type=int, default=0, help="windows per update per device (0: off)")

@@ -691,8 +691,10 @@ class TransitionStoreSpec:
     the training computation and its RNG stream are unchanged. Per sampled window the trainer emits, as metrics
     "_store/<field>" [n_updates, k, ...]: bins (obs_bins of the agent's grid at t, uint8), vec (its vector at t),
     actions (its own actions t .. t + max(h) - 1), target_h<h> (obs_bins of its grid at t + h, uint8), t, slot,
-    agent, update (1-based index of the update the rollout feeds) and ok (False for padding when fewer than k
-    windows exist). The runner writes them to durable files; nothing here is evaluator code."""
+    agent, update (1-based index of the update the rollout feeds), ok (False for padding when fewer than k windows
+    exist) and, with a VecEnv functional env, world (the pool index of the slot's world) and tick (the world's
+    episode tick at t). These two are bookkeeping for the store's header (training-pool seeds); the learner never
+    receives them. The runner writes the samples to durable files; nothing here is evaluator code."""
     k: int = 16
     horizons: tuple = (1, 2)
     n_bins: int = 4
@@ -721,6 +723,8 @@ def store_samples(batch, key, spec: TransitionStoreSpec, update_index):
            "actions": jnp.stack([batch["action"][t + i, b, a] for i in range(hmax)], axis=-1).astype(jnp.int32),
            "t": t.astype(jnp.int32), "slot": b.astype(jnp.int32), "agent": a.astype(jnp.int32),
            "update": jnp.full(t.shape, update_index, jnp.int32), "ok": top >= 0.0}
+    if "_world" in batch:                       # the pool index of the slot's world and the world's episode tick at t
+        out["world"], out["tick"] = batch["_world"][t, b], batch["_tick"][t, b]
     for h in spec.horizons:
         out[f"target_h{int(h)}"] = nets.obs_bins(batch["grid"][t + int(h), b, a], nb).astype(jnp.uint8)
     return out
@@ -785,6 +789,8 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
             row = {"grid": obs["grid"], "vec": obs["vec"], "first": first, "action": a, "utter": u, "logp": lp,
                    "value": v, "reward": r_learn, "reward_ext": r.astype(F32), "done": done.astype(bool),
                    "valid": info["valid"].astype(bool)}
+            if store is not None and isinstance(es, dict) and "slot_world" in es:   # store bookkeeping only
+                row["_world"], row["_tick"] = es["slot_world"].astype(jnp.int32), es["t"].astype(jnp.int32)
             if "ep_done" in info:                          # episode statistics for training curves (not learned from)
                 ed = info["ep_done"].astype(F32)
                 row["_stats"] = {"n_agent_ep": jnp.sum(ed),
@@ -817,6 +823,7 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
             mets["_dbg/action"] = batch["action"]
             mets["_dbg/reward"] = batch["reward"]
             mets["_dbg/vec_sum"] = jnp.sum(batch["vec"], axis=-1)
+            mets["_dbg/first"] = batch["first"]
             mets["_dbg/rollout_key_in"] = carry["key"]
             mets["_dbg/slot_world"] = carry["es"]["slot_world"] if isinstance(carry["es"], dict) and \
                 "slot_world" in carry["es"] else jnp.zeros((B,), jnp.int32)
