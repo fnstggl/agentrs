@@ -332,3 +332,55 @@ S2 to count quantities would be an alternative for WS-CD.
 * **Survival gamed by waiting.** S0-c alone could pass by waiting. S0-a requires positive intake as well.
 * **The filter makes the worlds too easy.** It keeps every world where a privileged agent can complete the chain
   with a margin of 50. It does not make discovery easier, and the scope note names it.
+
+## 12. Stage 0: result. Decision: **STOP** (development data only)
+
+Run as frozen in section 5 (gate text at 373ba7a41; GO in D6-85):
+* fresh worktree at 771a1a438, clean tree recorded in both identities;
+* filter record `evidence/raw/L2-CD-filter-20261208/filter_record.json` (v2-feasibility/1): 59 of 64 training worlds
+  kept, dropping 15, 20, 36, 37 and 46;
+* C1 on CPUs 40-47, C2 on 48-55; development seed 0; 730 updates (5,980,160 agent-steps); speech off
+  (sym_silence_bias 20).
+* Read by `scripts/l2_stage0.py`.
+
+| | S0-a: rate of positive-intake agent-episodes, updates 631-730 (>= 0.03) | S0-b: above updates 1-100 | S0-c: mean training episode length, updates 631-730 (> 145) | pass |
+|---|---|---|---|---|
+| C1 (no bonus) | 0.000 (0 of 5,576) | 0.000 vs 0.000: no | 143.4 | **no** |
+| C2 (count bonus) | 0.000 (0 of 5,680) | 0.000 vs 0.000: no | 142.2 | **no** |
+
+**Decision: STOP.** Neither configuration produced a single positive-intake agent-episode in 730 updates (C1: 0 of
+40,756 agent-episodes; C2: 0 of 41,881). Mean credited chemistry per agent-episode over updates 631-730: C1 -0.05,
+C2 -0.18. No P/I CPU is spent; there is no further v2 pilot without a new proposal.
+
+**Energy and survival** (reported, never gating): one 512-tick episode per world on the 59 filtered training worlds,
+reference backend, WS-CD's Q2 accounting (`energy_diag.py`), energy per agent-tick:
+
+| actor | ticks alive per agent-episode | basal | action costs | heat moved | utterances | total spent |
+|---|---|---|---|---|---|---|
+| random (evalx.l2 RandomActor) | **144.4** | 1.000 | 0.985 | 0.090 | 0.000 | 2.075 |
+| C1 at initialisation | 138.7 | 1.000 | 0.971 | 0.189 | **0.000** | 2.161 |
+| C1 final | 139.9 | 1.000 | 0.979 | 0.164 | **0.000** | 2.143 |
+| C2 final | 141.9 | 1.000 | 1.102 | 0.008 | **0.000** | 2.110 |
+
+* **The speech cost is gone.** It was 1.57 per tick in v1 (42% of spending); now it is 0 at initialisation and after
+  training. The symbol-head entropy in training stayed 0.000. Survival rose from v1's about 80 ticks to the random
+  level (training mean 143 / 142, against random's 144 on the same worlds). This is why S0-c fails: the learners
+  survive like random, not beyond it.
+* **Discovery is still the bottleneck.** No actor obtained positive credit in these episodes, and no training
+  rollout did either. C2's novelty bonus (bonus_mean 0.042 per step at the end) shifted behaviour toward cheap
+  actions (heat moved 0.008 per tick), away from the gate.
+
+**CPU:** about 7.0 of the 12 CPU-h stage-0 cap.
+* C1: 3.36 (25.2 min on 8 CPUs);
+* C2: 3.39 (25.5 min);
+* energy diagnostic: 0.23 (51 s on 16 CPUs);
+* the reader and launch checks: negligible.
+
+**Records:** `evidence/raw/L2v2-stage0-20261208/`: stage0.json, energy_diag.json and its script, the launch script,
+per-run identity / meta / timing / curve / checkpoints / logs, and `MANIFEST.sha256` of the raw directory
+/workspace/crucible6-runs/l2v2-stage0 (2.3 GB, checkpoints included). SHA256SUMS is written last.
+
+**What the STOP means.** Removing the speech drain (v2's direct fix) and adding the declared count bonus do not make
+the chain discoverable by this learner at 6M agent-steps: the reward event never occurs, so neither half of L2 can be
+learned. A further attempt would need a stronger change than v2's, for example a kit-and-energy curriculum world, a
+shaped or staged task, or a stronger exploration method, and would be a new proposal.
