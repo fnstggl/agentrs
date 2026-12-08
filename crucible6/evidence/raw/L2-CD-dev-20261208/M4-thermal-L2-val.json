@@ -1,0 +1,1870 @@
+{
+ "cfg": {
+  "agent_energy_cap": 2000,
+  "agent_energy_init": 300,
+  "basal_cost": 1,
+  "carry_cap": 24,
+  "chemistry": {
+   "activation_max": 64,
+   "atom_energy_max": 30,
+   "bond_energy_max": 40,
+   "max_atoms_per_species": 3,
+   "max_coeff": 2,
+   "n_atoms": 3,
+   "n_reactions": 3,
+   "n_species": 6,
+   "p_catalysed": 0.25
+  },
+  "chunk": 16,
+  "cond_shift": 7,
+  "deposit_fraction": 0.05,
+  "deposit_max": 12,
+  "emit_cost": 1,
+  "grasp_cost": 1,
+  "grasp_units": 1,
+  "heat_cost": 1,
+  "heat_units": 8,
+  "height": 12,
+  "horizon": 512,
+  "m2": {
+   "act_stim": 8,
+   "activate_cost": 1,
+   "attach_cost": 1,
+   "bond_aff_max": 3,
+   "bond_energy": 4,
+   "bond_max": 4,
+   "bond_melt_range": [
+    192,
+    384
+   ],
+   "bond_threshold_range": [
+    2,
+    6
+   ],
+   "bonds": true,
+   "contact_conduction": true,
+   "detach_cost": 1,
+   "econd_min_range": [
+    2,
+    6
+   ],
+   "ex_chem": false,
+   "ex_energy_range": [
+    1,
+    4
+   ],
+   "ex_fire_heat_range": [
+    128,
+    320
+   ],
+   "ex_min_range": [
+    2,
+    6
+   ],
+   "ex_refractory_range": [
+    1,
+    3
+   ],
+   "ex_threshold_base_range": [
+    2,
+    3
+   ],
+   "excitability_range": [
+    -1,
+    1
+   ],
+   "excitation": false,
+   "exec_cost": 1,
+   "ih_min_range": [
+    2,
+    6
+   ],
+   "law": {
+    "const_bits": 9,
+    "depth_max": 4,
+    "family_weights": [
+     1,
+     0,
+     0,
+     0
+    ],
+    "max_tries": 64,
+    "nontrivial_1024": 32,
+    "p_const_1024": 256,
+    "p_neg_1024": 128,
+    "shift_max": 4,
+    "size_max": 8,
+    "stack_max": 8
+   },
+   "law_conditions": true,
+   "mark_cost": 1,
+   "marks": true,
+   "n_marks": 4,
+   "p_bondable": 0.5,
+   "p_econd": 0.25,
+   "p_ex_sensitive": 0.5,
+   "p_excitability": 0.5,
+   "p_excitable": 0.5,
+   "p_inhibitor": 0.34,
+   "push": true,
+   "push_cost": 1,
+   "push_force": 800,
+   "push_mass_shift": 5,
+   "push_max_cells": 8,
+   "spark_energy": 4,
+   "vm": false,
+   "vm_bootstrap": "genesis",
+   "vm_call_depth": 2,
+   "vm_instr_cost": 1,
+   "vm_max_len": 32,
+   "vm_max_steps": 64,
+   "vm_stack": 8
+  },
+  "m3": {
+   "agent_profile": null,
+   "bandwidth": 2,
+   "boulder_fraction": 0.0,
+   "boulder_mass_range": [
+    900,
+    1500
+   ],
+   "channel": "parallel",
+   "comm_range": 3,
+   "hear_far": "auto",
+   "line_of_sight": true,
+   "obs_profile_id": true,
+   "placement": "random",
+   "profile_species_frac": 1.0,
+   "profiles": [
+    {
+     "agents": true,
+     "assay": false,
+     "bonds": true,
+     "compass": false,
+     "excitation": true,
+     "heat": true,
+     "marks": true,
+     "messages": true,
+     "radius": null,
+     "species_visible": null
+    }
+   ],
+   "push_pool": false,
+   "respawn": false,
+   "respawn_delay": 32,
+   "respawn_energy": null,
+   "shared_alphabet": true,
+   "teams": null,
+   "transfer": true,
+   "transfer_cost": 1,
+   "transfer_energy": 16,
+   "utter_cost": 1,
+   "voice_id": false
+  },
+  "m4": {
+   "claim_schema": "none",
+   "formal_bridge": false,
+   "ident_energy": 1200,
+   "ident_k": 4,
+   "ident_targets": 1,
+   "ident_ticks": 192,
+   "inscribe_cost": 1,
+   "instruments": true,
+   "measure_cost": 1,
+   "measure_noise": 0,
+   "mech_split": [],
+   "read_cost": 1,
+   "record_len": 16,
+   "records": true,
+   "thm_max": 256,
+   "verify_budget": 4096,
+   "verify_step_cost": 1
+  },
+  "mobility_shift": 5,
+  "move_cost": 2,
+  "n_agents": 2,
+  "n_sources": 2,
+  "n_symbols": 4,
+  "rad_shift": 6,
+  "react_cost": 1,
+  "release_cost": 1,
+  "rock_fraction": 0.12,
+  "solid_mass": 400,
+  "source_period_range": [
+   4,
+   24
+  ],
+  "sun_fraction": 0.35,
+  "sun_max": 3,
+  "turn_cost": 1,
+  "view": 7,
+  "width": 12
+ },
+ "seeds_requested": [
+  592491012,
+  1839093476,
+  2010573279,
+  1021973063,
+  1864836359,
+  1864537637,
+  1935911584,
+  1175869620,
+  2084949163,
+  1875079202,
+  1026330344,
+  1031670655,
+  1065991802,
+  957631567,
+  643303796,
+  1169650335
+ ],
+ "seeds_used": [
+  1295425679,
+  931337497,
+  2123645388,
+  1620566391,
+  20295444,
+  3134145366,
+  2857373614,
+  603480395,
+  2944037732,
+  1037457724,
+  875310213,
+  3320918972,
+  282276292,
+  3670042854,
+  921549427,
+  3529911624
+ ],
+ "targets": [
+  1,
+  0,
+  0,
+  0,
+  0,
+  2,
+  0,
+  1,
+  0,
+  1,
+  0,
+  0,
+  1,
+  1,
+  2,
+  0
+ ],
+ "summaries": [
+  {
+   "seed_requested": 592491012,
+   "seed_used": 1295425679,
+   "tries": 1470,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1199,
+    "no_conditioned_reaction": 40,
+    "l2_control_succeeds": 2,
+    "l2_no_gated_opportunity": 163,
+    "l2_shuffle_unready": 10,
+    "l2_shuffle_unready_kept1": 3,
+    "l2_gate_open_without_acting": 40,
+    "l2_shuffle_unready_kept0": 5,
+    "l2_gate_not_openable": 7,
+    "identifiable": 4,
+    "l2_shuffle_unready_kept2": 1,
+    "l2_shuffle_unready_kept3": 1,
+    "l2_spontaneous_fuel": 4
+   },
+   "target": 1,
+   "l2": {
+    "target": 1,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.012632192905711347,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 8,
+      "control_succeeded": 0,
+      "site": 2,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 17,
+      "heat_actions": 6,
+      "credited": 15,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 9,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 4,
+    "not_openable": 0,
+    "examined": 8
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 1,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 2
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 23,
+        "kind": "fast_ramp",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 24,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 144,
+      "energy": 848
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 183.155001386,
+   "wall_seconds": 184.48794960975647
+  },
+  {
+   "seed_requested": 1839093476,
+   "seed_used": 931337497,
+   "tries": 3049,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 2511,
+    "no_conditioned_reaction": 72,
+    "l2_no_gated_opportunity": 323,
+    "l2_gate_not_openable": 26,
+    "l2_spontaneous_fuel": 25,
+    "l2_gate_open_without_acting": 80,
+    "l2_control_succeeds": 5,
+    "l2_shuffle_unready": 4,
+    "l2_shuffle_unready_kept3": 1,
+    "l2_shuffle_unready_kept2": 2,
+    "identifiable": 2,
+    "l2_shuffle_unready_kept1": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 126
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.01419778668017375,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 21,
+      "heat_actions": 9,
+      "credited": 22,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 14,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 4,
+    "not_openable": 0,
+    "examined": 8
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 2,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 3,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 264
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 227.717593486,
+   "wall_seconds": 227.77720880508423
+  },
+  {
+   "seed_requested": 2010573279,
+   "seed_used": 2123645388,
+   "tries": 566,
+   "rejection_counts": {
+    "l2_shuffle_unready": 3,
+    "l2_shuffle_unready_kept3": 1,
+    "l2_ungated_opportunity": 461,
+    "l2_no_gated_opportunity": 61,
+    "no_conditioned_reaction": 19,
+    "l2_gate_not_openable": 6,
+    "l2_gate_open_without_acting": 10,
+    "l2_spontaneous_fuel": 5,
+    "l2_shuffle_unready_kept1": 2
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0006753541772190756,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 7,
+      "control_succeeded": 1,
+      "site": 2,
+      "reaction": 2,
+      "preheat": 0,
+      "ticks": 13,
+      "heat_actions": 3,
+      "credited": 9,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 14,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 10,
+    "not_openable": 0,
+    "examined": 14
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 264
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 68.162473525,
+   "wall_seconds": 68.16397190093994
+  },
+  {
+   "seed_requested": 1021973063,
+   "seed_used": 1620566391,
+   "tries": 376,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 291,
+    "l2_spontaneous_fuel": 3,
+    "l2_gate_not_openable": 6,
+    "l2_gate_open_without_acting": 10,
+    "l2_no_gated_opportunity": 50,
+    "no_conditioned_reaction": 13,
+    "identifiable": 1,
+    "l2_shuffle_unready": 1,
+    "l2_shuffle_unready_kept1": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 126
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.08332949609369004,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 7,
+      "control_succeeded": 1,
+      "site": 2,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 11,
+      "heat_actions": 3,
+      "credited": 44,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 18,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 8,
+    "not_openable": 1,
+    "examined": 13
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 272
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 63.286873787000005,
+   "wall_seconds": 63.34451246261597
+  },
+  {
+   "seed_requested": 1864836359,
+   "seed_used": 20295444,
+   "tries": 1395,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1142,
+    "no_conditioned_reaction": 39,
+    "l2_no_gated_opportunity": 147,
+    "l2_spontaneous_fuel": 15,
+    "l2_gate_open_without_acting": 36,
+    "l2_shuffle_unready": 6,
+    "l2_shuffle_unready_kept0": 3,
+    "l2_gate_not_openable": 6,
+    "l2_control_succeeds": 3,
+    "l2_shuffle_unready_kept1": 1,
+    "l2_shuffle_unready_kept3": 2
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.05574741753772006,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 27,
+      "heat_actions": 15,
+      "credited": 3,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 16,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 7,
+    "not_openable": 2,
+    "examined": 13
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 3
+       }
+      ],
+      "trials_tried": 2,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 96,
+      "energy": 544
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 117.533966126,
+   "wall_seconds": 119.19857621192932
+  },
+  {
+   "seed_requested": 1864537637,
+   "seed_used": 3134145366,
+   "tries": 1813,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1509,
+    "l2_no_gated_opportunity": 193,
+    "l2_gate_not_openable": 11,
+    "no_conditioned_reaction": 54,
+    "l2_spontaneous_fuel": 9,
+    "l2_gate_open_without_acting": 26,
+    "l2_shuffle_unready": 5,
+    "l2_shuffle_unready_kept0": 2,
+    "identifiable": 2,
+    "l2_shuffle_unready_kept3": 1,
+    "l2_control_succeeds": 3,
+    "l2_shuffle_unready_kept2": 2
+   },
+   "target": 2,
+   "l2": {
+    "target": 2,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 126
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 19,
+      "heat_actions": 9,
+      "credited": 66,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 18,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 11,
+    "not_openable": 1,
+    "examined": 16
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 2,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 264
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 173.099589912,
+   "wall_seconds": 173.1718111038208
+  },
+  {
+   "seed_requested": 1935911584,
+   "seed_used": 2857373614,
+   "tries": 1346,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1102,
+    "l2_no_gated_opportunity": 152,
+    "l2_control_succeeds": 4,
+    "no_conditioned_reaction": 39,
+    "l2_gate_open_without_acting": 23,
+    "l2_shuffle_unready": 7,
+    "l2_shuffle_unready_kept1": 2,
+    "l2_gate_not_openable": 13,
+    "l2_shuffle_unready_kept3": 3,
+    "l2_spontaneous_fuel": 5,
+    "l2_shuffle_unready_kept2": 2
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 126
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.09255422019615969,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 2,
+      "control_succeeded": 0,
+      "site": 0,
+      "reaction": 2,
+      "preheat": 0,
+      "ticks": 11,
+      "heat_actions": 3,
+      "credited": 41,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 19,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 4,
+    "not_openable": 0,
+    "examined": 8
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 264
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 127.964213806,
+   "wall_seconds": 128.40771961212158
+  },
+  {
+   "seed_requested": 1175869620,
+   "seed_used": 603480395,
+   "tries": 1382,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1128,
+    "l2_shuffle_unready": 11,
+    "l2_shuffle_unready_kept1": 3,
+    "l2_no_gated_opportunity": 150,
+    "l2_shuffle_unready_kept3": 1,
+    "no_conditioned_reaction": 42,
+    "l2_spontaneous_fuel": 8,
+    "l2_gate_open_without_acting": 28,
+    "l2_control_succeeds": 2,
+    "l2_shuffle_unready_kept2": 4,
+    "l2_gate_not_openable": 12,
+    "l2_shuffle_unready_kept0": 3
+   },
+   "target": 1,
+   "l2": {
+    "target": 1,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 2,
+     "s2_gated_opportunity": true,
+     "n_free_species": 3,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.006139583429264324,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 13,
+      "heat_actions": 3,
+      "credited": 11,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 13,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 6,
+    "not_openable": 2,
+    "examined": 12
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 1,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 2
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 2
+       }
+      ],
+      "trials_tried": 2,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 96,
+      "energy": 528
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 298.638353252,
+   "wall_seconds": 298.6764557361603
+  },
+  {
+   "seed_requested": 2084949163,
+   "seed_used": 2944037732,
+   "tries": 719,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 587,
+    "l2_no_gated_opportunity": 80,
+    "l2_gate_open_without_acting": 17,
+    "no_conditioned_reaction": 24,
+    "l2_gate_not_openable": 5,
+    "l2_spontaneous_fuel": 3,
+    "l2_shuffle_unready": 1,
+    "l2_shuffle_unready_kept1": 1,
+    "l2_control_succeeds": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 2,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.024527635799910977,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 15,
+      "heat_actions": 3,
+      "credited": 30,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 12,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 1,
+    "not_openable": 2,
+    "examined": 7
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 2
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 7,
+        "kind": "base",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 8,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 144,
+      "energy": 872
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 76.340799019,
+   "wall_seconds": 76.35940933227539
+  },
+  {
+   "seed_requested": 1875079202,
+   "seed_used": 1037457724,
+   "tries": 522,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 417,
+    "no_conditioned_reaction": 12,
+    "l2_no_gated_opportunity": 70,
+    "l2_control_succeeds": 2,
+    "l2_spontaneous_fuel": 6,
+    "l2_gate_open_without_acting": 8,
+    "l2_shuffle_unready": 4,
+    "l2_shuffle_unready_kept0": 3,
+    "l2_gate_not_openable": 2,
+    "l2_shuffle_unready_kept1": 1
+   },
+   "target": 1,
+   "l2": {
+    "target": 1,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 21,
+      "heat_actions": 9,
+      "credited": 33,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 20,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 4,
+    "not_openable": 1,
+    "examined": 9
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 1,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 2
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 2
+       }
+      ],
+      "trials_tried": 2,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 96,
+      "energy": 528
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 120.069539545,
+   "wall_seconds": 120.07957482337952
+  },
+  {
+   "seed_requested": 1026330344,
+   "seed_used": 875310213,
+   "tries": 472,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 387,
+    "l2_no_gated_opportunity": 52,
+    "no_conditioned_reaction": 7,
+    "l2_gate_open_without_acting": 17,
+    "l2_spontaneous_fuel": 2,
+    "l2_control_succeeds": 2,
+    "l2_shuffle_unready": 3,
+    "l2_shuffle_unready_kept1": 2,
+    "l2_shuffle_unready_kept2": 1,
+    "l2_gate_not_openable": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 2,
+      "control_succeeded": 0,
+      "site": 0,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 28,
+      "heat_actions": 15,
+      "credited": 60,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 11,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 2,
+    "not_openable": 3,
+    "examined": 9
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 256
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 87.09899187100001,
+   "wall_seconds": 87.10993981361389
+  },
+  {
+   "seed_requested": 1031670655,
+   "seed_used": 3320918972,
+   "tries": 2229,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1817,
+    "l2_no_gated_opportunity": 244,
+    "no_conditioned_reaction": 59,
+    "l2_gate_open_without_acting": 53,
+    "l2_gate_not_openable": 15,
+    "l2_spontaneous_fuel": 23,
+    "l2_shuffle_unready": 11,
+    "l2_shuffle_unready_kept0": 4,
+    "l2_control_succeeds": 6,
+    "l2_shuffle_unready_kept1": 3,
+    "l2_shuffle_unready_kept2": 3,
+    "l2_shuffle_unready_kept3": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 1,
+      "preheat": 0,
+      "ticks": 15,
+      "heat_actions": 6,
+      "credited": 34,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 17,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 11,
+    "not_openable": 2,
+    "examined": 17
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 1,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 2,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 7,
+        "kind": "base",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 8,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 192,
+      "energy": 1136
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 224.75583161699998,
+   "wall_seconds": 224.82175946235657
+  },
+  {
+   "seed_requested": 1065991802,
+   "seed_used": 282276292,
+   "tries": 478,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 400,
+    "l2_spontaneous_fuel": 4,
+    "l2_no_gated_opportunity": 42,
+    "l2_shuffle_unready": 3,
+    "l2_shuffle_unready_kept0": 3,
+    "l2_gate_open_without_acting": 12,
+    "no_conditioned_reaction": 8,
+    "l2_gate_not_openable": 5,
+    "l2_control_succeeds": 2,
+    "identifiable": 1
+   },
+   "target": 1,
+   "l2": {
+    "target": 1,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.015041979401697594,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 11,
+      "heat_actions": 3,
+      "credited": 10,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 18,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 6,
+    "not_openable": 0,
+    "examined": 10
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 1,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 3
+       },
+       {
+        "index": 24,
+        "kind": "cooling",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 25,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 96,
+      "energy": 520
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 135.976217493,
+   "wall_seconds": 135.99035096168518
+  },
+  {
+   "seed_requested": 957631567,
+   "seed_used": 3670042854,
+   "tries": 1886,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 1559,
+    "l2_no_gated_opportunity": 183,
+    "l2_gate_open_without_acting": 39,
+    "l2_spontaneous_fuel": 17,
+    "no_conditioned_reaction": 65,
+    "l2_gate_not_openable": 13,
+    "identifiable": 3,
+    "l2_shuffle_unready": 4,
+    "l2_shuffle_unready_kept1": 3,
+    "l2_shuffle_unready_kept2": 1,
+    "l2_control_succeeds": 2
+   },
+   "target": 1,
+   "l2": {
+    "target": 1,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.017543859649122806,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 19,
+      "heat_actions": 9,
+      "credited": 29,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 18,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 7,
+    "not_openable": 0,
+    "examined": 11
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 1,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 3
+       },
+       {
+        "index": 2,
+        "kind": "base",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 3,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 96,
+      "energy": 528
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 237.809206025,
+   "wall_seconds": 237.84634160995483
+  },
+  {
+   "seed_requested": 643303796,
+   "seed_used": 921549427,
+   "tries": 169,
+   "rejection_counts": {
+    "l2_ungated_opportunity": 137,
+    "l2_no_gated_opportunity": 21,
+    "no_conditioned_reaction": 3,
+    "l2_spontaneous_fuel": 1,
+    "l2_control_succeeds": 1,
+    "l2_shuffle_unready": 3,
+    "l2_shuffle_unready_kept1": 1,
+    "l2_gate_open_without_acting": 2,
+    "l2_shuffle_unready_kept0": 1,
+    "l2_shuffle_unready_kept2": 1
+   },
+   "target": 2,
+   "l2": {
+    "target": 2,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 5,
+     "n_near_cells": 126
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.005433531334898927,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 2,
+      "control_succeeded": 0,
+      "site": 0,
+      "reaction": 0,
+      "preheat": 0,
+      "ticks": 11,
+      "heat_actions": 3,
+      "credited": 13,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 11,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 3,
+    "not_openable": 3,
+    "examined": 10
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 2,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 4
+       }
+      ],
+      "trials_tried": 1,
+      "library_size": 27,
+      "bench_site": true,
+      "ticks": 48,
+      "energy": 272
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 63.94002935299999,
+   "wall_seconds": 65.80494141578674
+  },
+  {
+   "seed_requested": 1169650335,
+   "seed_used": 3529911624,
+   "tries": 2357,
+   "rejection_counts": {
+    "no_conditioned_reaction": 62,
+    "l2_ungated_opportunity": 1921,
+    "l2_shuffle_unready": 11,
+    "l2_shuffle_unready_kept2": 3,
+    "l2_gate_open_without_acting": 45,
+    "l2_no_gated_opportunity": 265,
+    "l2_gate_not_openable": 21,
+    "l2_spontaneous_fuel": 23,
+    "l2_shuffle_unready_kept1": 4,
+    "l2_shuffle_unready_kept0": 3,
+    "l2_control_succeeds": 8,
+    "l2_shuffle_unready_kept3": 1
+   },
+   "target": 0,
+   "l2": {
+    "target": 0,
+    "chemistry": {
+     "s1_no_ungated_opportunity": true,
+     "target_reactants_near": true,
+     "gated": 1,
+     "fuel": 1,
+     "s2_gated_opportunity": true,
+     "n_free_species": 4,
+     "n_near_cells": 127
+    },
+    "program": {
+     "d1_closed": true,
+     "spontaneous": 0,
+     "open_frac": 0.0,
+     "witness": {
+      "ok": true,
+      "n_sites": 7,
+      "runs": 5,
+      "control_succeeded": 0,
+      "site": 1,
+      "reaction": 2,
+      "preheat": 0,
+      "ticks": 19,
+      "heat_actions": 9,
+      "credited": 46,
+      "control": {
+       "ok": false,
+       "fuel_seen": false,
+       "fired": 0,
+       "credited": 0
+      }
+     },
+     "ok": true
+    },
+    "ok": true
+   },
+   "shuffle": {
+    "drawn": 11,
+    "kept": 4,
+    "split_rejected": 0,
+    "open_without_acting": 6,
+    "not_openable": 0,
+    "examined": 10
+   },
+   "identifiability": {
+    "ok": true,
+    "k": 4,
+    "ticks": 192,
+    "energy": 1200,
+    "targets": [
+     {
+      "target": 0,
+      "n_alternatives": 4,
+      "distinguished": 4,
+      "trials": [
+       {
+        "index": 0,
+        "kind": "base",
+        "separated": 2
+       },
+       {
+        "index": 2,
+        "kind": "base",
+        "separated": 1
+       },
+       {
+        "index": 9,
+        "kind": "neighbour_heat",
+        "separated": 1
+       }
+      ],
+      "trials_tried": 10,
+      "library_size": 29,
+      "bench_site": true,
+      "ticks": 144,
+      "energy": 842
+     }
+    ]
+   },
+   "gen_admit_reasons": [
+    "nondegenerate"
+   ],
+   "nondegenerate_l2_reading": true,
+   "cpu_seconds": 249.915813983,
+   "wall_seconds": 253.9063127040863
+  }
+ ],
+ "design": {
+  "overrides": {
+   "deposit_fraction": 0.05,
+   "n_reactions": 3
+  },
+  "open_frac_max": 0.1,
+  "ambient_ticks": 512,
+  "witness_ticks": 128,
+  "witness_preheats": [
+   0,
+   8,
+   16
+  ],
+  "witness_sets": 2,
+  "witness_extra_sites": 4,
+  "witness_heats_per_measure": 3,
+  "shuffle_k": 4,
+  "shuffle_draw": 24,
+  "max_tries": 8192,
+  "nondegenerate_l2_reading": true,
+  "cfg_json_sha256": "42bebb33c04cff24acf405433578ebd375d01f29b28a06c93ca287549abe410d"
+ },
+ "generator_source_hash": "5833fbb4890bba8b0341aa8d568ffd68aaffdc757d85ae3a01937b24b5d848f1",
+ "l2_source_hash": "63baacb4303709d46647caf4bbc3a54d6007d07af84a261f14ce3adecca3fcc2"
+}
