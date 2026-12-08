@@ -4,10 +4,11 @@ checkpoints and experiment milestones).
 `MilestoneWatcher.poll()` returns the milestones that appeared since the previous poll. It tails every run-record
 file under the telemetry roots READ-ONLY, from the byte offset it reached last time, and only complete lines count.
 It also tracks the size and mtime of the WS-DX registry stores. A milestone is a new record of type
-MILESTONE_TYPES (a run started, an evaluation of a checkpoint, a discovery reference or skill statistics, a failure,
-a run end) or a changed registry store. Progress and checkpoint records alone do not trigger regeneration: they arrive
-every minute, and the figures are drawn from evaluations. A file that shrank or was replaced is re-read from the start
-and reported (`rewritten`), because run records are append-only.
+MILESTONE_TYPES (a run started, a completed checkpoint, an evaluation of a checkpoint, a discovery reference or skill
+statistics, a failure, a run end) or a changed registry store. Progress records alone do not trigger regeneration:
+they arrive every minute and carry no new evaluation. The caller coalesces milestones (scripts/observatory_service.py
+regenerates at most once per --min-interval). A file that shrank or was replaced is re-read from the start and
+reported (`rewritten`), because run records are append-only.
 """
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ from pathlib import Path
 
 from ..telemetry.loader import find_telemetry
 
-MILESTONE_TYPES = ("run_start", "evaluation", "run_end", "discovery_ref", "skill_stats", "failure")
+MILESTONE_TYPES = ("run_start", "checkpoint", "evaluation", "run_end", "discovery_ref", "skill_stats",
+                   "failure")
 
 
 @dataclass
