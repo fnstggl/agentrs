@@ -1,59 +1,222 @@
 {
- "content_digest": "324780b41509281590c8b32b4232e35de13e251cd91c59f6b75f6ce59dfdfd03",
+ "architecture_coverage": [
+  {
+   "architecture": "cam:CAM-baseline@crucible6.learner/v5",
+   "completed_max": 1024,
+   "completed_min": 1024,
+   "conditions": "cam",
+   "evaluations": 1,
+   "experiment": "c6-phase2-dev-pilot-1",
+   "family": "cam",
+   "in_progress": 1,
+   "measured": true,
+   "planned_budget": "1,000,000",
+   "runs": 1,
+   "seeds": 1,
+   "status": "1 IN PROGRESS",
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": "frozen:frozen@crucible6.learner/v5",
+   "completed_max": 1001245,
+   "completed_min": 303823,
+   "conditions": "frozen",
+   "evaluations": 13,
+   "experiment": "c6-phase2-dev-pilot-1",
+   "family": "frozen",
+   "in_progress": 1,
+   "measured": true,
+   "planned_budget": "1,000,000",
+   "runs": 2,
+   "seeds": 2,
+   "status": "1 COMPLETED, 1 IN PROGRESS",
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": "random:random@crucible6.learner/v5",
+   "completed_max": 1001937,
+   "completed_min": 1001154,
+   "conditions": "random",
+   "evaluations": 21,
+   "experiment": "c6-phase2-dev-pilot-1",
+   "family": "random",
+   "in_progress": 0,
+   "measured": true,
+   "planned_budget": "1,000,000",
+   "runs": 3,
+   "seeds": 3,
+   "status": "3 COMPLETED",
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": "cam_ablation (CAM ablations / variants)",
+   "completed_max": null,
+   "completed_min": null,
+   "conditions": null,
+   "evaluations": 0,
+   "experiment": null,
+   "family": "cam_ablation",
+   "in_progress": 0,
+   "measured": false,
+   "planned_budget": null,
+   "runs": 0,
+   "seeds": 0,
+   "status": "NOT MEASURED (no run record)",
+   "verified_discoveries": null
+  },
+  {
+   "architecture": "ppo_rnn (recurrent PPO)",
+   "completed_max": null,
+   "completed_min": null,
+   "conditions": null,
+   "evaluations": 0,
+   "experiment": null,
+   "family": "ppo_rnn",
+   "in_progress": 0,
+   "measured": false,
+   "planned_budget": null,
+   "runs": 0,
+   "seeds": 0,
+   "status": "NOT MEASURED (no run record)",
+   "verified_discoveries": null
+  },
+  {
+   "architecture": "curiosity (curiosity-based PPO (ICM / RND))",
+   "completed_max": null,
+   "completed_min": null,
+   "conditions": null,
+   "evaluations": 0,
+   "experiment": null,
+   "family": "curiosity",
+   "in_progress": 0,
+   "measured": false,
+   "planned_budget": null,
+   "runs": 0,
+   "seeds": 0,
+   "status": "NOT MEASURED (no run record)",
+   "verified_discoveries": null
+  },
+  {
+   "architecture": "world_model (model-based (world model))",
+   "completed_max": null,
+   "completed_min": null,
+   "conditions": null,
+   "evaluations": 0,
+   "experiment": null,
+   "family": "world_model",
+   "in_progress": 0,
+   "measured": false,
+   "planned_budget": null,
+   "runs": 0,
+   "seeds": 0,
+   "status": "NOT MEASURED (no run record)",
+   "verified_discoveries": null
+  },
+  {
+   "architecture": "dreamer (Dreamer-style)",
+   "completed_max": null,
+   "completed_min": null,
+   "conditions": null,
+   "evaluations": 0,
+   "experiment": null,
+   "family": "dreamer",
+   "in_progress": 0,
+   "measured": false,
+   "planned_budget": null,
+   "runs": 0,
+   "seeds": 0,
+   "status": "NOT MEASURED (no run record)",
+   "verified_discoveries": null
+  }
+ ],
+ "content_digest": "920b89b11ec8b7023ede1f4207f6bb0073ed4f07ed2f3399c6503934a8087ae9",
  "figures": [
   {
    "caption": {
-    "architectures": null,
-    "budgets": null,
-    "censoring": null,
-    "conditions": null,
-    "evaluation": null,
-    "intervals": null,
-    "phase": "no D0-D5 experiment yet",
-    "seeds": null
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS; curves end at each run's last recorded transition count",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "per-architecture mean over learner seeds; 95% bootstrap over seeds (discovery counts are per learner)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
    },
    "file": "discovery_vs_steps",
    "gid": "G01",
-   "notes": [],
+   "notes": [
+    "0 verified discoveries in the WS-DX registry; aggregate counts deduplicate by mechanism fingerprint, so a mechanism progressing through levels counts once.",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
    "panels": [
     {
-     "message": "0 verified discoveries. No run under the D0-D5 discovery protocol has reported yet (a run counts when its run_start declares discovery_protocol, or a WS-DX registry or discovery_ref record names it). Registry: no WS-DX verified registry exists yet.",
-     "status": "ZERO VERIFIED DISCOVERIES",
-     "title": "All experiments"
-    }
-   ],
-   "rows": [
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1"
+    },
     {
-     "figure": "G01",
-     "verified": 0
+     "message": null,
+     "status": "MEASURED",
+     "title": "By level (unique mechanisms first verified at each level, all facets)"
     }
    ],
-   "status": "ZERO VERIFIED DISCOVERIES",
+   "rows": [],
+   "status": "IN PROGRESS",
    "title": "Cumulative verified discoveries vs real agent-environment transitions"
   },
   {
    "caption": {
-    "architectures": null,
-    "budgets": null,
-    "censoring": null,
-    "conditions": null,
-    "evaluation": null,
-    "intervals": null,
-    "phase": "no D0-D5 experiment yet",
-    "seeds": null
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS; runs without a verified discovery are right-censored at their last transition count (2 still IN PROGRESS)",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "Kaplan-Meier with Greenwood 95% bands (log-log); one time-to-event per learner seed",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
    },
    "file": "discovery_probability",
    "gid": "G02",
-   "notes": [],
+   "notes": [
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
    "panels": [
     {
-     "message": "No run under the D0-D5 discovery protocol has reported yet (a run counts when its run_start declares discovery_protocol, or a WS-DX registry or discovery_ref record names it).",
-     "status": "NOT MEASURED",
-     "title": "All experiments"
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1"
     }
    ],
-   "rows": [],
-   "status": "NOT MEASURED",
+   "rows": [
+    {
+     "F": 0.0,
+     "architecture": "cam:CAM-baseline@crucible6.learner/v5",
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G02",
+     "hi": 0.0,
+     "lo": 0.0,
+     "t": 0.0
+    },
+    {
+     "F": 0.0,
+     "architecture": "frozen:frozen@crucible6.learner/v5",
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G02",
+     "hi": 0.0,
+     "lo": 0.0,
+     "t": 0.0
+    },
+    {
+     "F": 0.0,
+     "architecture": "random:random@crucible6.learner/v5",
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G02",
+     "hi": 0.0,
+     "lo": 0.0,
+     "t": 0.0
+    }
+   ],
+   "status": "IN PROGRESS",
    "title": "Discovery probability vs experience (right-censored)"
   },
   {
@@ -154,7 +317,9 @@
    },
    "file": "discovery_complexity",
    "gid": "G05",
-   "notes": [],
+   "notes": [
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
    "panels": [
     {
      "message": "0 verified discoveries, so no dependency depth. ",
@@ -170,7 +335,7 @@
      "verified": 0
     }
    ],
-   "status": "ZERO VERIFIED DISCOVERIES",
+   "status": "IN PROGRESS",
    "title": "Verified discovery dependency depth"
   },
   {
@@ -225,46 +390,1491 @@
   },
   {
    "caption": {
-    "architectures": null,
-    "budgets": null,
-    "censoring": null,
-    "conditions": null,
-    "evaluation": null,
-    "intervals": null,
-    "phase": "no D0-D5 experiment yet",
-    "seeds": null
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "per-run trajectories; matched-compute comparisons read across runs at equal x",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
    },
    "file": "discovery_vs_compute",
    "gid": "G08",
-   "notes": [],
+   "notes": [
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
    "panels": [
     {
-     "message": "0 verified discoveries. No run under the D0-D5 discovery protocol has reported yet (a run counts when its run_start declares discovery_protocol, or a WS-DX registry or discovery_ref record names it).",
-     "status": "ZERO VERIFIED DISCOVERIES",
-     "title": "Compute"
+     "message": null,
+     "status": "MEASURED",
+     "title": "vs wall-clock hours"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "vs CPU-hours"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "vs GPU-hours (not interchangeable with CPU-hours)"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "vs estimated training FLOPs"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "vs peak memory (GB)"
     }
    ],
-   "rows": [],
-   "status": "ZERO VERIFIED DISCOVERIES",
+   "rows": [
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "cam-s0",
+     "value": 0.0002234366111871269,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "cam-s0",
+     "value": 0.09196606959319777,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 9.746329031056828e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.006890709875151515,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.009632016173046496,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.012621342563587759,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.01675487772975531,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.022812333925523693,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.038322180243622925,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.04253630134587487,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 1.6391542222764758e-05,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.011350229073108899,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.01653702047239575,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.02226243366797765,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.029117461372580793,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0382128127436671,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 5.553180558813943e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.004351406764859954,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.005415481791521112,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.006529932507417268,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.007812701931430233,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.009622455064414276,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.013514347547251317,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s0",
+     "value": 0.014561219642766647,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 6.332057010796335e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.004261756343767047,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.005304377275622553,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.0063912892786579,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.007599679804924462,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.009354847530937857,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.013102479471514623,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s1",
+     "value": 0.01409755839034915,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 6.814965357383092e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.004256443805578682,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.005334650395024154,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.006485944736955894,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.007852225579942267,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.009949839246562786,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.014134638824810584,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "wall_clock_seconds",
+     "run_id": "random-s2",
+     "value": 0.015195578618182076,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "cam-s0",
+     "value": 0.0002232877777777776,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "cam-s0",
+     "value": 0.3899319766666667,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 5.5223333333333276e-05,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.020410200833333333,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.029521910833333335,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.03924418,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.051259693888888895,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.06716659444444444,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.10153353972222222,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.11273797055555555,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 5.549305555555488e-05,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.01974363222222222,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.029919918055555557,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.03961459944444445,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.05120633777777778,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.06605810388888889,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 5.323333333333158e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.010891161111111112,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.013810250555555554,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.01680588111111111,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.020170013888888887,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.02451289222222222,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.03275484333333333,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.03554192638888889,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 6.09527777777717e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.010495523055555556,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.013360808055555553,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.01631063,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.019431051944444444,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.023603686666666665,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.031492356944444445,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.03423122916666666,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 6.734444444444403e-06,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.010627410555555555,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.01352237777777778,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.016514353333333336,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.019939595,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0246557975,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.03318176361111111,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "cpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.036048611944444434,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "cam-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "cam-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "gpu_seconds",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "cam-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "cam-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "frozen-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s0",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s1",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "training_flops",
+     "run_id": "random-s2",
+     "value": 0.0,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "cam-s0",
+     "value": 1.001148416,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "cam-s0",
+     "value": 2.51478016,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.494190592,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.691134464,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.74067968,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.768905216,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.784601088,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.795430912,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.813735936,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s0",
+     "value": 0.820228096,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.511868928,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.689324032,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.737951744,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.768,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.789000192,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "frozen-s1",
+     "value": 0.802762752,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.338403328,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.539488256,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.552333312,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.552333312,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.552333312,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.552333312,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.556920832,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s0",
+     "value": 0.574353408,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.335695872,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.526188544,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.535363584,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.537198592,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.538116096,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.538116096,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.538116096,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s1",
+     "value": 0.538116096,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.340164608,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.54331392,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.554323968,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.554323968,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.555241472,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.557993984,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.558911488,
+     "verified": 0
+    },
+    {
+     "figure": "G08",
+     "resource": "peak_memory_bytes",
+     "run_id": "random-s2",
+     "value": 0.559828992,
+     "verified": 0
+    }
+   ],
+   "status": "IN PROGRESS",
    "title": "Verified discoveries vs computational expenditure"
   },
   {
    "caption": {
-    "architectures": "ppo_rnn (recurrent PPO, Track A)",
-    "budgets": "50,135,040 agent-steps per learner seed (3,060 updates) || L4-T: source 50,135,040 agent-steps per seed; target 5,242,880 per arm and seed (320 updates)",
-    "censoring": "none recorded (every agent-episode recorded; validity checks clean)",
-    "conditions": "L1-C arms; L4-T arms (PT-FT, SCRATCH, PERM-FT, SHUF-FT, zero-shot, controls)",
-    "evaluation": "128 sealed level-0 worlds (seed commitment recorded in the registry; seeds never shown) || L4-T: 128 sealed level-1 worlds (commitment 86b2b363afc938fa...; seeds never shown)",
-    "intervals": "95% hierarchical bootstrap over learner seeds x evaluation worlds (evalx.l1a2 streams), recomputed from the committed per-(seed, world) arrays",
-    "phase": "HISTORICAL; L1-C and L4-T were registered confirmatory tests (PASS; L4-T review pending)",
-    "seeds": "learner seeds per arm: trained: 5, random: 5, frozen: 5, wait_only: 1 || L4-T seeds per arm: frozen: 5, permft: 5, ptft: 5, random: 5, scratch: 5, shufft: 5, wait_only: 1, zs_pt: 5"
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "95% hierarchical bootstrap (seeds x worlds) where per-world records exist, else seed bootstrap (stated per bar)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
    },
    "file": "architecture_ablations",
    "gid": "G09",
    "notes": [
-    "CAM has not yet been run in Crucible (WS-CAM adapter pending): no CAM bar exists, and none is drawn. Discovery counts per architecture: 0 verified."
+    "Architectures with run records: cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5. NOT MEASURED (no run record, so no bar is drawn): cam_ablation (CAM ablations / variants), ppo_rnn (recurrent PPO), curiosity (curiosity-based PPO (ICM / RND)), world_model (model-based (world model)), dreamer (Dreamer-style).",
+    "Bars compare each group at the largest budget target every group has reached (matched experience, from the evaluation records' targets); a panel without one says so. Completed budgets and run status per architecture are in each bar's hover and in the caption.",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
    ],
    "panels": [
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: headline.heldout.caused at matched budget 0 transitions [IN PROGRESS: 2 of 6 runs running]"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: headline.heldout.return at matched budget 0 transitions [IN PROGRESS: 2 of 6 runs running]"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: headline.heldout.caused at each run's LATEST evaluation (NOT experience-matched) [IN PROGRESS: 2 of 6 runs running]"
+    },
+    {
+     "message": "NOT MEASURED (no run record): cam_ablation (CAM ablations / variants); ppo_rnn (recurrent PPO); curiosity (curiosity-based PPO (ICM / RND)); world_model (model-based (world model)); dreamer (Dreamer-style)",
+     "status": "NOT MEASURED",
+     "title": "Architectures not yet tested"
+    },
     {
      "message": null,
      "status": "HISTORICAL",
@@ -277,6 +1887,108 @@
     }
    ],
    "rows": [
+    {
+     "completed": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "CAM-baseline@v5 [cam]",
+     "hi": 0.059375,
+     "lo": 0.015625,
+     "matched_budget": 0,
+     "mean": 0.0359375,
+     "method": "bootstrap over worlds (1 seed), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.caused",
+     "n_seeds": 1,
+     "n_worlds": 80
+    },
+    {
+     "completed": "frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "frozen@v5 [frozen]",
+     "hi": 0.0640625,
+     "lo": 0.01875,
+     "matched_budget": 0,
+     "mean": 0.0390625,
+     "method": "hierarchical bootstrap (seeds x worlds), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.caused",
+     "n_seeds": 2,
+     "n_worlds": 80
+    },
+    {
+     "completed": "random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "random@v5 [random]",
+     "hi": 0.06614583333333333,
+     "lo": 0.018216145833333336,
+     "matched_budget": 0,
+     "mean": 0.04010416666666667,
+     "method": "hierarchical bootstrap (seeds x worlds), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.caused",
+     "n_seeds": 3,
+     "n_worlds": 80
+    },
+    {
+     "completed": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "CAM-baseline@v5 [cam]",
+     "hi": 0.08516845703124994,
+     "lo": 0.010546875,
+     "matched_budget": 0,
+     "mean": 0.044140625,
+     "method": "bootstrap over worlds (1 seed), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.return",
+     "n_seeds": 1,
+     "n_worlds": 80
+    },
+    {
+     "completed": "frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "frozen@v5 [frozen]",
+     "hi": 0.06279663085937498,
+     "lo": 0.001171875,
+     "matched_budget": 0,
+     "mean": 0.02705078125,
+     "method": "hierarchical bootstrap (seeds x worlds), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.return",
+     "n_seeds": 2,
+     "n_worlds": 80
+    },
+    {
+     "completed": "random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+     "evaluated_at": [
+      0
+     ],
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "G09",
+     "group": "random@v5 [random]",
+     "hi": 0.06195800781249994,
+     "lo": 0.0005859375,
+     "matched_budget": 0,
+     "mean": 0.023567708333333333,
+     "method": "hierarchical bootstrap (seeds x worlds), 2000 resamples, 95% percentile over 80 per-world records",
+     "metric": "headline.heldout.return",
+     "n_seeds": 3,
+     "n_worlds": 80
+    },
     {
      "arm": "trained",
      "figure": "G09",
@@ -398,7 +2110,7 @@
      "n_worlds": 128
     }
    ],
-   "status": "HISTORICAL",
+   "status": "IN PROGRESS",
    "title": "Architecture and ablation comparison"
   },
   {
@@ -453,30 +2165,41 @@
   },
   {
    "caption": {
-    "architectures": "ppo_rnn with prediction heads (Track A)",
-    "budgets": "development pilots (EL_L2_proposal)",
-    "censoring": "none",
-    "conditions": "from scratch (A1, A2), curriculum (A3, A4) vs persistence / marginal / k-NN / uniform controls",
-    "evaluation": "16 development validation worlds; 4,218 mechanism-decided entries",
-    "intervals": "none in the committed gate (point values); FAIL margin >= 0.46 (D6-83)",
-    "phase": "HISTORICAL development data; never evidence for L2 (D6-83)",
-    "seeds": "2 learner seeds per arm"
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS)",
+    "censoring": "1 IN PROGRESS",
+    "conditions": "cam",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "per-run values; controls (dashed) from the same evaluation records",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s)"
    },
    "file": "causal_prediction",
    "gid": "G12",
    "notes": [
-    "Generic dynamics vs mechanism-specific understanding: the L2 heads learned generic dynamics (training loss 1.37 -> 0.06) but stayed at or below uniform on mechanism-decided entries (D6-83)."
+    "Generic dynamics vs mechanism-specific understanding: the L2 heads learned generic dynamics (training loss 1.37 -> 0.06) but stayed at or below uniform on mechanism-decided entries (D6-83).",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
    ],
    "panels": [
     {
-     "message": "No 'prediction' evaluations recorded by any discovery-protocol run.",
+     "message": "No 'prediction' evaluations recorded by any discovery-protocol run. Recorded D1/D2 capability scoring: frozen, random: UNAVAILABLE (D1 / D2 need predict_action_effect or predict_future (levels.applicability)); cam: scored (panels below).",
      "status": "NOT MEASURED",
      "title": "prediction accuracy vs experience"
     },
     {
-     "message": "No 'intervention' evaluations recorded by any discovery-protocol run.",
+     "message": "No 'intervention' evaluations recorded by any discovery-protocol run. Recorded D1/D2 capability scoring: frozen, random: UNAVAILABLE (D1 / D2 need predict_action_effect or predict_future (levels.applicability)); cam: scored (panels below).",
      "status": "NOT MEASURED",
      "title": "intervention accuracy vs experience"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "D1/D2 action-effect prediction: discrimination (capability scoring)"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "D1/D2 action-effect prediction: negative MSE (higher is better)"
     },
     {
      "message": null,
@@ -485,6 +2208,20 @@
     }
    ],
    "rows": [
+    {
+     "figure": "G12",
+     "kind": "capability_discrimination",
+     "run_id": "cam-s0",
+     "t": 1,
+     "value": 0.515625
+    },
+    {
+     "figure": "G12",
+     "kind": "capability_neg_mse",
+     "run_id": "cam-s0",
+     "t": 1,
+     "value": -2.7369122795622456
+    },
     {
      "I": 0.0,
      "P_e": -1.392406912505465,
@@ -538,7 +2275,7 @@
      "worlds_positive": 3
     }
    ],
-   "status": "HISTORICAL",
+   "status": "IN PROGRESS",
    "title": "Causal prediction and active experimentation"
   },
   {
@@ -622,19 +2359,36 @@
   },
   {
    "caption": {
-    "architectures": "ppo_rnn (Track A)",
-    "budgets": "see each entry",
-    "censoring": "none",
-    "conditions": "L4-T arms; failed attempts L1-A2, L2-dev, L2v2, L3, L1-V",
-    "evaluation": "L4-T: 128 sealed level-1 worlds",
-    "intervals": "none (frequencies and counts)",
-    "phase": "HISTORICAL; classifications are the lead's DECISION_LOG rulings; an attempt without a recorded classification is 'unknown'",
-    "seeds": "L4-T: 5 learner seeds per arm"
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "none (counts and frequencies per run)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
    },
    "file": "failure_diagnostics",
    "gid": "G14",
-   "notes": [],
+   "notes": [
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
    "panels": [
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "Survival: ticks per agent-episode (last competence evaluation)"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "Energy per agent-episode (last competence evaluation)"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "Successful interventions (REACT successes) per agent-episode"
+    },
     {
      "message": null,
      "status": "HISTORICAL",
@@ -652,6 +2406,132 @@
     }
    ],
    "rows": [
+    {
+     "at": 0,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "cam-s0",
+     "value": 133.0828125
+    },
+    {
+     "at": 1001245,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "frozen-s0",
+     "value": 132.1078125
+    },
+    {
+     "at": 303823,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "frozen-s1",
+     "value": 132.6859375
+    },
+    {
+     "at": 1001781,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "random-s0",
+     "value": 132.5109375
+    },
+    {
+     "at": 1001154,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "random-s1",
+     "value": 131.9734375
+    },
+    {
+     "at": 1001937,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.ep_len",
+     "run_id": "random-s2",
+     "value": 132.6796875
+    },
+    {
+     "at": 0,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "cam-s0",
+     "value": 0.0
+    },
+    {
+     "at": 1001245,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "frozen-s0",
+     "value": 0.0
+    },
+    {
+     "at": 303823,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "frozen-s1",
+     "value": 0.0
+    },
+    {
+     "at": 1001781,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "random-s0",
+     "value": 0.0
+    },
+    {
+     "at": 1001154,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "random-s1",
+     "value": 0.0
+    },
+    {
+     "at": 1001937,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.energy_end",
+     "run_id": "random-s2",
+     "value": 0.0
+    },
+    {
+     "at": 0,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "cam-s0",
+     "value": 0.0203125
+    },
+    {
+     "at": 1001245,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "frozen-s0",
+     "value": 0.0109375
+    },
+    {
+     "at": 303823,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "frozen-s1",
+     "value": 0.021875
+    },
+    {
+     "at": 1001781,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "random-s0",
+     "value": 0.0109375
+    },
+    {
+     "at": 1001154,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "random-s1",
+     "value": 0.015625
+    },
+    {
+     "at": 1001937,
+     "figure": "G14",
+     "metric": "sets.heldout.overall.react_ok",
+     "run_id": "random-s2",
+     "value": 0.01875
+    },
     {
      "arm": "ptft",
      "ep_len": 152.437890625,
@@ -741,8 +2621,838 @@
      "rate_pos_last": 0.0
     }
    ],
-   "status": "HISTORICAL",
+   "status": "IN PROGRESS",
    "title": "Exploration and failure diagnostics"
+  },
+  {
+   "caption": {
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "per-run trajectories; trend = last 4 checkpoint increments",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
+   },
+   "file": "open_ended_progress",
+   "gid": "G15",
+   "notes": [
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
+   "panels": [
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "Verified discoveries over the horizon"
+    },
+    {
+     "message": "No emitter measures endogenous discovery opportunities yet.",
+     "status": "NOT MEASURED",
+     "title": "Endogenous discovery opportunities"
+    }
+   ],
+   "rows": [
+    {
+     "figure": "G15",
+     "run_id": "cam-s0",
+     "trend": "insufficient data",
+     "verified": 0
+    },
+    {
+     "figure": "G15",
+     "run_id": "frozen-s0",
+     "trend": "saturates",
+     "verified": 0
+    },
+    {
+     "figure": "G15",
+     "run_id": "frozen-s1",
+     "trend": "saturates",
+     "verified": 0
+    },
+    {
+     "figure": "G15",
+     "run_id": "random-s0",
+     "trend": "saturates",
+     "verified": 0
+    },
+    {
+     "figure": "G15",
+     "run_id": "random-s1",
+     "trend": "saturates",
+     "verified": 0
+    },
+    {
+     "figure": "G15",
+     "run_id": "random-s2",
+     "trend": "saturates",
+     "verified": 0
+    }
+   ],
+   "status": "IN PROGRESS",
+   "title": "Open-ended learning progress"
+  },
+  {
+   "caption": {
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS; an interval that includes compilation or a checkpoint evaluation is slower; the first interval includes compilation",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "none (per-interval rates between consecutive records in which training transitions advanced)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
+   },
+   "file": "throughput",
+   "gid": "S01",
+   "notes": [
+    "On the fused path the simulator and the learner run in one process, so these are end-to-end rates per counter, not isolated component throughputs.",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
+   "panels": [
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "simulator: environment ticks / wall-second"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "agent-environment transitions / wall-second"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "learner: gradient updates / wall-second"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "harness steady-state active transitions / s (excludes compilation)"
+    }
+   ],
+   "rows": [
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 8.413525815204796,
+     "run_id": "cam-s0",
+     "transitions": 64
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 209.61930019369314,
+     "run_id": "cam-s0",
+     "transitions": 1024
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 528.0470701299989,
+     "run_id": "frozen-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 8211.364575496322,
+     "run_id": "frozen-s0",
+     "transitions": 11910
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 8061.324144042038,
+     "run_id": "frozen-s0",
+     "transitions": 31736
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 8024.794877191859,
+     "run_id": "frozen-s0",
+     "transitions": 102641
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 8562.636636198049,
+     "run_id": "frozen-s0",
+     "transitions": 303490
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 7818.49956302718,
+     "run_id": "frozen-s0",
+     "transitions": 732992
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 7860.361360563897,
+     "run_id": "frozen-s0",
+     "transitions": 1001245
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 365.26675322829095,
+     "run_id": "frozen-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 10320.81753317047,
+     "run_id": "frozen-s1",
+     "transitions": 11895
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 7730.570265938901,
+     "run_id": "frozen-s1",
+     "transitions": 31677
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 7695.570098188813,
+     "run_id": "frozen-s1",
+     "transitions": 102679
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 11897.804102773953,
+     "run_id": "frozen-s1",
+     "transitions": 106659
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 7131.572003247169,
+     "run_id": "frozen-s1",
+     "transitions": 303823
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 536.1329459426032,
+     "run_id": "random-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 30347.846059246207,
+     "run_id": "random-s0",
+     "transitions": 11977
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 37538.84496267965,
+     "run_id": "random-s0",
+     "transitions": 31780
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 36582.05908062611,
+     "run_id": "random-s0",
+     "transitions": 102580
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 35296.121014271375,
+     "run_id": "random-s0",
+     "transitions": 303800
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 35568.25217564175,
+     "run_id": "random-s0",
+     "transitions": 1001781
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 531.6270852025082,
+     "run_id": "random-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 32169.05017768714,
+     "run_id": "random-s1",
+     "transitions": 11951
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 37250.32745981215,
+     "run_id": "random-s1",
+     "transitions": 31621
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 40598.20134981038,
+     "run_id": "random-s1",
+     "transitions": 102624
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 37610.572479434326,
+     "run_id": "random-s1",
+     "transitions": 303713
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 36220.135371009936,
+     "run_id": "random-s1",
+     "transitions": 1001154
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 564.2969471721491,
+     "run_id": "random-s2",
+     "transitions": 4096
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 29465.107110521094,
+     "run_id": "random-s2",
+     "transitions": 11955
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 33021.03228535646,
+     "run_id": "random-s2",
+     "transitions": 31695
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 31519.39149569721,
+     "run_id": "random-s2",
+     "transitions": 102493
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 29952.478523324764,
+     "run_id": "random-s2",
+     "transitions": 300081
+    },
+    {
+     "counter": "environment_ticks",
+     "figure": "S01",
+     "per_second": 32054.421010398804,
+     "run_id": "random-s2",
+     "transitions": 1001937
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 16.827051630409592,
+     "run_id": "cam-s0",
+     "transitions": 64
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 419.23860038738627,
+     "run_id": "cam-s0",
+     "transitions": 1024
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 1056.0941402599979,
+     "run_id": "frozen-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 15664.942088117248,
+     "run_id": "frozen-s0",
+     "transitions": 11910
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 15607.794187478266,
+     "run_id": "frozen-s0",
+     "transitions": 31736
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 15435.060784702928,
+     "run_id": "frozen-s0",
+     "transitions": 102641
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 16465.58101393748,
+     "run_id": "frozen-s0",
+     "transitions": 303490
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 15042.920366790155,
+     "run_id": "frozen-s0",
+     "transitions": 732992
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 15140.77949832941,
+     "run_id": "frozen-s0",
+     "transitions": 1001245
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 730.5335064565819,
+     "run_id": "frozen-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 19651.380845018677,
+     "run_id": "frozen-s1",
+     "transitions": 11895
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 14934.1934571097,
+     "run_id": "frozen-s1",
+     "transitions": 31677
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 14822.072160145457,
+     "run_id": "frozen-s1",
+     "transitions": 102679
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 23121.70914503922,
+     "run_id": "frozen-s1",
+     "transitions": 106659
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 13731.340453595945,
+     "run_id": "frozen-s1",
+     "transitions": 303823
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 1072.2658918852064,
+     "run_id": "random-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 58391.44892405258,
+     "run_id": "random-s0",
+     "transitions": 11977
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 72595.8737105415,
+     "run_id": "random-s0",
+     "transitions": 31780
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 70258.51190615041,
+     "run_id": "random-s0",
+     "transitions": 102580
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 67998.29073310821,
+     "run_id": "random-s0",
+     "transitions": 303800
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 68486.17425242376,
+     "run_id": "random-s0",
+     "transitions": 1001781
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 1063.2541704050163,
+     "run_id": "random-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 61691.37918596985,
+     "run_id": "random-s1",
+     "transitions": 11951
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 71554.0958139165,
+     "run_id": "random-s1",
+     "transitions": 31621
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 78195.36920683015,
+     "run_id": "random-s1",
+     "transitions": 102624
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 72409.9303894471,
+     "run_id": "random-s1",
+     "transitions": 303713
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 69687.41015981567,
+     "run_id": "random-s1",
+     "transitions": 1001154
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 1128.5938943442982,
+     "run_id": "random-s2",
+     "transitions": 4096
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 56534.73554237922,
+     "run_id": "random-s2",
+     "transitions": 11955
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 63655.77903446646,
+     "run_id": "random-s2",
+     "transitions": 31695
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 60533.57962001875,
+     "run_id": "random-s2",
+     "transitions": 102493
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 57795.413344401306,
+     "run_id": "random-s2",
+     "transitions": 300081
+    },
+    {
+     "counter": "agent_environment_transitions",
+     "figure": "S01",
+     "per_second": 61714.32724904117,
+     "run_id": "random-s2",
+     "transitions": 1001937
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "cam-s0",
+     "transitions": 64
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "cam-s0",
+     "transitions": 1024
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 11910
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 31736
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 102641
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 303490
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 732992
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s0",
+     "transitions": 1001245
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 11895
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 31677
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 102679
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 106659
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "frozen-s1",
+     "transitions": 303823
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 4096
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 11977
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 31780
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 102580
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 303800
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s0",
+     "transitions": 1001781
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 4096
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 11951
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 31621
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 102624
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 303713
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s1",
+     "transitions": 1001154
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 4096
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 11955
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 31695
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 102493
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 300081
+    },
+    {
+     "counter": "gradient_updates",
+     "figure": "S01",
+     "per_second": 0.0,
+     "run_id": "random-s2",
+     "transitions": 1001937
+    },
+    {
+     "counter": "steady_active_transitions_per_s",
+     "figure": "S01",
+     "per_second": 15410.02219855252,
+     "run_id": "frozen-s0"
+    },
+    {
+     "counter": "steady_active_transitions_per_s",
+     "figure": "S01",
+     "per_second": 68886.24437737702,
+     "run_id": "random-s0"
+    },
+    {
+     "counter": "steady_active_transitions_per_s",
+     "figure": "S01",
+     "per_second": 71129.43313182594,
+     "run_id": "random-s1"
+    },
+    {
+     "counter": "steady_active_transitions_per_s",
+     "figure": "S01",
+     "per_second": 61175.5188237456,
+     "run_id": "random-s2"
+    }
+   ],
+   "status": "IN PROGRESS",
+   "title": "Simulator and learner throughput"
   },
   {
    "caption": {
@@ -752,41 +3462,307 @@
     "conditions": null,
     "evaluation": null,
     "intervals": null,
-    "phase": "no D0-D5 experiment yet",
+    "phase": "no training metrics recorded",
     "seeds": null
    },
-   "file": "open_ended_progress",
-   "gid": "G15",
+   "file": "training_losses",
+   "gid": "S02",
    "notes": [],
    "panels": [
     {
-     "message": "0 verified discoveries, 0 functional artifacts (D5), 0 validated reusable capabilities. Endogenous discovery opportunities: NOT MEASURED. No run under the D0-D5 discovery protocol has reported yet (a run counts when its run_start declares discovery_protocol, or a WS-DX registry or discovery_ref record names it).",
-     "status": "ZERO VERIFIED DISCOVERIES",
-     "title": "Open-ended progress"
+     "message": "No progress record carries a loss-like training metric (names matching loss, entropy, kl, clip_frac, explained_var).",
+     "status": "NOT MEASURED",
+     "title": "Loss components"
+    }
+   ],
+   "rows": [],
+   "status": "NOT MEASURED",
+   "title": "Training loss components"
+  },
+  {
+   "caption": {
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "none (values as recorded)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
+   },
+   "file": "update_magnitudes",
+   "gid": "S03",
+   "notes": [
+    "A parameter count 'declared at run_start' is constant by construction; growth is shown only when checkpoints record parameter_count.",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
+   "panels": [
+    {
+     "message": "No learner recorded an update, gradient or parameter norm in its progress records (names like update_norm, grad_norm, param_norm). Not estimated.",
+     "status": "NOT MEASURED",
+     "title": "Parameter-update magnitudes"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "Model size (parameter count)"
     }
    ],
    "rows": [
     {
-     "artifacts_D5": 0,
-     "figure": "G15",
-     "opportunities": "NOT MEASURED",
-     "skills": 0,
-     "verified": 0
+     "figure": "S03",
+     "parameter_count": 25521102,
+     "run_id": "cam-s0",
+     "source": "run_start"
+    },
+    {
+     "figure": "S03",
+     "parameter_count": 266951,
+     "run_id": "frozen-s0",
+     "source": "run_start"
+    },
+    {
+     "figure": "S03",
+     "parameter_count": 266951,
+     "run_id": "frozen-s1",
+     "source": "run_start"
+    },
+    {
+     "figure": "S03",
+     "parameter_count": 0,
+     "run_id": "random-s0",
+     "source": "run_start"
+    },
+    {
+     "figure": "S03",
+     "parameter_count": 0,
+     "run_id": "random-s1",
+     "source": "run_start"
+    },
+    {
+     "figure": "S03",
+     "parameter_count": 0,
+     "run_id": "random-s2",
+     "source": "run_start"
     }
    ],
-   "status": "ZERO VERIFIED DISCOVERIES",
-   "title": "Open-ended learning progress"
+   "status": "IN PROGRESS",
+   "title": "Parameter-update magnitudes and model size"
+  },
+  {
+   "caption": {
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS; IN PROGRESS runs are drawn at their latest evaluation",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "none (per-run points; the frontier marks non-dominated points)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
+   },
+   "file": "compute_sample_pareto",
+   "gid": "S04",
+   "notes": [
+    "CPU-hours are read from the checkpoint record at (or first after) the evaluated transition count; discovery timing has checkpoint resolution.",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
+   "panels": [
+    {
+     "message": "0 verified discoveries, so every run is right-censored and no frontier exists. Censored at: cam s0: 1,024, frozen s0: 1,001,245, frozen s1: 303,823, random s0: 1,001,781, random s1: 1,001,154, random s2: 1,001,937.",
+     "status": "ZERO VERIFIED DISCOVERIES",
+     "title": "c6-phase2-dev-pilot-1: cost of the first verified discovery"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: final headline.heldout.caused vs CPU-hours"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: final headline.heldout.caused vs agent-environment transitions"
+    }
+   ],
+   "rows": [
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": true,
+     "run_id": "cam-s0",
+     "x": 0.0002232877777777776,
+     "y": 0.0359375
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": true,
+     "run_id": "frozen-s0",
+     "x": 0.10153353972222222,
+     "y": 0.0421875
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": false,
+     "run_id": "frozen-s1",
+     "x": 0.06605810388888889,
+     "y": 0.0359375
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": true,
+     "run_id": "random-s0",
+     "x": 0.03275484333333333,
+     "y": 0.040625
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": true,
+     "run_id": "random-s1",
+     "x": 0.031492356944444445,
+     "y": 0.0390625
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_CPU-hours",
+     "pareto": false,
+     "run_id": "random-s2",
+     "x": 0.03318176361111111,
+     "y": 0.040625
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": true,
+     "run_id": "cam-s0",
+     "x": 0,
+     "y": 0.0359375
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": true,
+     "run_id": "frozen-s0",
+     "x": 1001245,
+     "y": 0.0421875
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": false,
+     "run_id": "frozen-s1",
+     "x": 303823,
+     "y": 0.0359375
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": false,
+     "run_id": "random-s0",
+     "x": 1001781,
+     "y": 0.040625
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": true,
+     "run_id": "random-s1",
+     "x": 1001154,
+     "y": 0.0390625
+    },
+    {
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S04",
+     "kind": "final_headline.heldout.caused_vs_agent-environment transitions",
+     "pareto": false,
+     "run_id": "random-s2",
+     "x": 1001937,
+     "y": 0.040625
+    }
+   ],
+   "status": "IN PROGRESS",
+   "title": "Compute vs sample-efficiency Pareto frontier"
+  },
+  {
+   "caption": {
+    "architectures": "cam:CAM-baseline@crucible6.learner/v5, frozen:frozen@crucible6.learner/v5, random:random@crucible6.learner/v5",
+    "budgets": "cam:CAM-baseline@crucible6.learner/v5: planned 1,000,000; completed 1,024 transitions (1 IN PROGRESS); frozen:frozen@crucible6.learner/v5: planned 1,000,000; completed 303,823-1,001,245 transitions (1 COMPLETED, 1 IN PROGRESS); random:random@crucible6.learner/v5: planned 1,000,000; completed 1,001,154-1,001,937 transitions (3 COMPLETED)",
+    "censoring": "4 COMPLETED, 2 IN PROGRESS",
+    "conditions": "cam, frozen, random",
+    "evaluation": "A-mixed/test-same (heldout) / test-novel (novel) / train subset (familiar) (160 worlds)",
+    "intervals": "95% bootstrap over runs (learner seeds)",
+    "phase": "development",
+    "seeds": "cam:CAM-baseline@crucible6.learner/v5: 1 seed(s), frozen:frozen@crucible6.learner/v5: 2 seed(s), random:random@crucible6.learner/v5: 3 seed(s)"
+   },
+   "file": "discovery_per_parameter",
+   "gid": "S05",
+   "notes": [
+    "0 verified discoveries gives 0 per parameter; it is drawn as 0, not omitted.",
+    "3 run(s) have no learned parameters (parameter count 0, e.g. uniform random controls), so per-parameter efficiency is undefined for them: random-s0, random-s1, random-s2",
+    "2 of 6 run(s) are still IN PROGRESS; values are interim (0 verified discoveries means none so far)."
+   ],
+   "panels": [
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: unique verified discoveries per million parameters"
+    },
+    {
+     "message": null,
+     "status": "MEASURED",
+     "title": "c6-phase2-dev-pilot-1: parameter count"
+    }
+   ],
+   "rows": [
+    {
+     "architecture": "cam:CAM-baseline@crucible6.learner/v5",
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S05",
+     "hi": null,
+     "lo": null,
+     "n": 1,
+     "parameter_count": 25521102,
+     "per_million_params": 0.0
+    },
+    {
+     "architecture": "frozen:frozen@crucible6.learner/v5",
+     "experiment": "c6-phase2-dev-pilot-1",
+     "figure": "S05",
+     "hi": 0.0,
+     "lo": 0.0,
+     "n": 2,
+     "parameter_count": 266951,
+     "per_million_params": 0.0
+    }
+   ],
+   "status": "IN PROGRESS",
+   "title": "Discovery efficiency per parameter"
   }
  ],
- "generated_at": "2026-12-08T12:05:48+00:00",
+ "generated_at": "2026-12-08T22:25:20+00:00",
  "headline": {
   "candidate_registry": "absent",
-  "discovery_protocol_runs": 0,
-  "ended": 3,
+  "discovery_protocol_runs": 6,
+  "ended": 4,
   "excluded_registry_records": 0,
+  "excluded_registry_stores": [],
+  "excluded_smoke_or_fixture_run_records": 0,
   "historical_entries": 7,
-  "in_progress": 0,
-  "runs_with_run_records": 3,
+  "in_progress": 2,
+  "runs_with_run_records": 6,
   "unverified_candidates": 0,
   "verified_discoveries": 0,
   "verified_registry": "absent"
@@ -1935,8 +4911,55 @@
  "runs": [
   {
    "architecture": {
+    "capabilities": [
+     "predict_action_effect"
+    ],
+    "commit": "8d6afccf9b007fe495eba6a749666fced5e526cb",
+    "family": "cam",
+    "name": "CAM-baseline",
+    "parameter_count": 25521102,
+    "trains": true,
+    "version": "crucible6.learner/v5"
+   },
+   "chain_errors": [],
+   "condition": "cam",
+   "counters": {
+    "agent_environment_transitions": 1024,
+    "cpu_seconds": 1403.755116,
+    "environment_ticks": 512,
+    "evaluation_transitions": 127305,
+    "gpu_seconds": 0.0,
+    "gradient_updates": 0,
+    "imagined_model_transitions": 0,
+    "inference_flops": 191366086656.0,
+    "lifetime_agent_environment_transitions": 1024,
+    "peak_memory_bytes": 2514780160,
+    "phase_agent_environment_transitions": 1024,
+    "planning_flops": 0.0,
+    "prior_agent_environment_transitions": 0,
+    "replayed_transitions": 0,
+    "training_flops": 0.0,
+    "wall_clock_seconds": 331.07785053551197
+   },
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
+   "invalid_lines": 0,
+   "learner_seed": 0,
+   "n_checkpoints": 2,
+   "n_evaluations": 1,
+   "n_records": 5,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/cam-s0/run_record.jsonl",
+   "phase": "development",
+   "run_id": "cam-s0",
+   "status": "IN PROGRESS",
+   "telemetry_ok": true,
+   "torn_lines": 0,
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": {
     "capabilities": [],
-    "commit": "2442e0a46386ca9178c4ec95a96cee92e1c98d41",
+    "commit": "a6df0604d847a522f65e0185755ef388b9599538",
     "family": "frozen",
     "name": "frozen",
     "parameter_count": 266951,
@@ -1946,87 +4969,87 @@
    "chain_errors": [],
    "condition": "frozen",
    "counters": {
-    "agent_environment_transitions": 1575471,
-    "cpu_seconds": 503.50555599999996,
-    "environment_ticks": 430080,
-    "evaluation_transitions": 0,
+    "agent_environment_transitions": 1001245,
+    "cpu_seconds": 405.856694,
+    "environment_ticks": 520192,
+    "evaluation_transitions": 888636,
     "gpu_seconds": 0.0,
     "gradient_updates": 0,
     "imagined_model_transitions": 0,
-    "inference_flops": 1735433118720.0,
-    "lifetime_agent_environment_transitions": 1575471,
-    "peak_memory_bytes": 646881280,
-    "phase_agent_environment_transitions": 1575471,
+    "inference_flops": 1049569745408.0,
+    "lifetime_agent_environment_transitions": 1001245,
+    "peak_memory_bytes": 820228096,
+    "phase_agent_environment_transitions": 1001245,
     "planning_flops": 0.0,
     "prior_agent_environment_transitions": 0,
     "replayed_transitions": 0,
     "training_flops": 0.0,
-    "wall_clock_seconds": 150.45178882032633
+    "wall_clock_seconds": 153.13068484514952
    },
-   "discovery_protocol": false,
-   "experiment_id": "UNSPECIFIED:throughput",
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
    "invalid_lines": 0,
    "learner_seed": 0,
-   "n_checkpoints": 6,
-   "n_evaluations": 0,
-   "n_records": 10,
-   "path": "/workspace/crucible6-runs/li/throughput/throughput-frozen-L0-20261208T112045/run_record.jsonl",
+   "n_checkpoints": 7,
+   "n_evaluations": 7,
+   "n_records": 17,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/frozen-s0/run_record.jsonl",
    "phase": "development",
-   "run_id": "throughput-frozen-L0-20261208T112045",
+   "run_id": "frozen-s0",
    "status": "COMPLETED",
    "telemetry_ok": true,
    "torn_lines": 0,
-   "verified_discoveries": null
+   "verified_discoveries": 0
   },
   {
    "architecture": {
     "capabilities": [],
-    "commit": "2442e0a46386ca9178c4ec95a96cee92e1c98d41",
-    "family": "ppo_rnn",
-    "name": "recurrent_ppo",
+    "commit": "a6df0604d847a522f65e0185755ef388b9599538",
+    "family": "frozen",
+    "name": "frozen",
     "parameter_count": 266951,
-    "trains": true,
+    "trains": false,
     "version": "crucible6.learner/v5"
    },
    "chain_errors": [],
-   "condition": "recurrent_ppo",
+   "condition": "frozen",
    "counters": {
-    "agent_environment_transitions": 459613,
-    "cpu_seconds": 569.03572,
-    "environment_ticks": 122880,
-    "evaluation_transitions": 0,
+    "agent_environment_transitions": 303823,
+    "cpu_seconds": 270.65615299999996,
+    "environment_ticks": 157696,
+    "evaluation_transitions": 763350,
     "gpu_seconds": 0.0,
-    "gradient_updates": 480,
+    "gradient_updates": 0,
     "imagined_model_transitions": 0,
-    "inference_flops": 495838033920.0,
-    "lifetime_agent_environment_transitions": 459613,
-    "peak_memory_bytes": 1318047744,
-    "phase_agent_environment_transitions": 459613,
+    "inference_flops": 318176655104.0,
+    "lifetime_agent_environment_transitions": 303823,
+    "peak_memory_bytes": 808591360,
+    "phase_agent_environment_transitions": 303823,
     "planning_flops": 0.0,
     "prior_agent_environment_transitions": 0,
-    "replayed_transitions": 1378839,
-    "training_flops": 5940842987520.0,
-    "wall_clock_seconds": 161.2182428687811
+    "replayed_transitions": 0,
+    "training_flops": 0.0,
+    "wall_clock_seconds": 153.23193230852485
    },
-   "discovery_protocol": false,
-   "experiment_id": "UNSPECIFIED:throughput",
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
    "invalid_lines": 0,
-   "learner_seed": 0,
-   "n_checkpoints": 5,
-   "n_evaluations": 0,
-   "n_records": 9,
-   "path": "/workspace/crucible6-runs/li/throughput/throughput-ppo-L0-20261208T112332/run_record.jsonl",
+   "learner_seed": 1,
+   "n_checkpoints": 6,
+   "n_evaluations": 6,
+   "n_records": 14,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/frozen-s1/run_record.jsonl",
    "phase": "development",
-   "run_id": "throughput-ppo-L0-20261208T112332",
-   "status": "COMPLETED",
+   "run_id": "frozen-s1",
+   "status": "IN PROGRESS",
    "telemetry_ok": true,
    "torn_lines": 0,
-   "verified_discoveries": null
+   "verified_discoveries": 0
   },
   {
    "architecture": {
     "capabilities": [],
-    "commit": "2442e0a46386ca9178c4ec95a96cee92e1c98d41",
+    "commit": "8d6afccf9b007fe495eba6a749666fced5e526cb",
     "family": "random",
     "name": "random",
     "parameter_count": 0,
@@ -2036,42 +5059,132 @@
    "chain_errors": [],
    "condition": "random",
    "counters": {
-    "agent_environment_transitions": 2779329,
-    "cpu_seconds": 427.707429,
-    "environment_ticks": 757760,
-    "evaluation_transitions": 0,
+    "agent_environment_transitions": 1001781,
+    "cpu_seconds": 127.950935,
+    "environment_ticks": 520192,
+    "evaluation_transitions": 890400,
     "gpu_seconds": 0.0,
     "gradient_updates": 0,
     "imagined_model_transitions": 0,
-    "inference_flops": 292483520.0,
-    "lifetime_agent_environment_transitions": 2779329,
-    "peak_memory_bytes": 472408064,
-    "phase_agent_environment_transitions": 2779329,
+    "inference_flops": 101941376.0,
+    "lifetime_agent_environment_transitions": 1001781,
+    "peak_memory_bytes": 574353408,
+    "phase_agent_environment_transitions": 1001781,
     "planning_flops": 0.0,
     "prior_agent_environment_transitions": 0,
     "replayed_transitions": 0,
     "training_flops": 0.0,
-    "wall_clock_seconds": 149.26404920965433
+    "wall_clock_seconds": 52.42039071395993
    },
-   "discovery_protocol": false,
-   "experiment_id": "UNSPECIFIED:throughput",
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
    "invalid_lines": 0,
    "learner_seed": 0,
-   "n_checkpoints": 6,
-   "n_evaluations": 0,
-   "n_records": 10,
-   "path": "/workspace/crucible6-runs/li/throughput/throughput-random-L0-20261208T111801/run_record.jsonl",
+   "n_checkpoints": 7,
+   "n_evaluations": 7,
+   "n_records": 16,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/random-s0/run_record.jsonl",
    "phase": "development",
-   "run_id": "throughput-random-L0-20261208T111801",
+   "run_id": "random-s0",
    "status": "COMPLETED",
    "telemetry_ok": true,
    "torn_lines": 0,
-   "verified_discoveries": null
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": {
+    "capabilities": [],
+    "commit": "0c7e0dc7155e4ed158e6214b10e2a3ce42e4c29a",
+    "family": "random",
+    "name": "random",
+    "parameter_count": 0,
+    "trains": false,
+    "version": "crucible6.learner/v5"
+   },
+   "chain_errors": [],
+   "condition": "random",
+   "counters": {
+    "agent_environment_transitions": 1001154,
+    "cpu_seconds": 123.23242499999999,
+    "environment_ticks": 520192,
+    "evaluation_transitions": 888559,
+    "gpu_seconds": 0.0,
+    "gradient_updates": 0,
+    "imagined_model_transitions": 0,
+    "inference_flops": 101941376.0,
+    "lifetime_agent_environment_transitions": 1001154,
+    "peak_memory_bytes": 538116096,
+    "phase_agent_environment_transitions": 1001154,
+    "planning_flops": 0.0,
+    "prior_agent_environment_transitions": 0,
+    "replayed_transitions": 0,
+    "training_flops": 0.0,
+    "wall_clock_seconds": 50.75121020525694
+   },
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
+   "invalid_lines": 0,
+   "learner_seed": 1,
+   "n_checkpoints": 7,
+   "n_evaluations": 7,
+   "n_records": 16,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/random-s1/run_record.jsonl",
+   "phase": "development",
+   "run_id": "random-s1",
+   "status": "COMPLETED",
+   "telemetry_ok": true,
+   "torn_lines": 0,
+   "verified_discoveries": 0
+  },
+  {
+   "architecture": {
+    "capabilities": [],
+    "commit": "0c7e0dc7155e4ed158e6214b10e2a3ce42e4c29a",
+    "family": "random",
+    "name": "random",
+    "parameter_count": 0,
+    "trains": false,
+    "version": "crucible6.learner/v5"
+   },
+   "chain_errors": [],
+   "condition": "random",
+   "counters": {
+    "agent_environment_transitions": 1001937,
+    "cpu_seconds": 129.77500299999997,
+    "environment_ticks": 520192,
+    "evaluation_transitions": 893025,
+    "gpu_seconds": 0.0,
+    "gradient_updates": 0,
+    "imagined_model_transitions": 0,
+    "inference_flops": 101941376.0,
+    "lifetime_agent_environment_transitions": 1001937,
+    "peak_memory_bytes": 559828992,
+    "phase_agent_environment_transitions": 1001937,
+    "planning_flops": 0.0,
+    "prior_agent_environment_transitions": 0,
+    "replayed_transitions": 0,
+    "training_flops": 0.0,
+    "wall_clock_seconds": 54.704083025455475
+   },
+   "discovery_protocol": true,
+   "experiment_id": "c6-phase2-dev-pilot-1",
+   "invalid_lines": 0,
+   "learner_seed": 2,
+   "n_checkpoints": 7,
+   "n_evaluations": 7,
+   "n_records": 16,
+   "path": "/workspace/crucible6-runs/exp/phase2/runs/random-s2/run_record.jsonl",
+   "phase": "development",
+   "run_id": "random-s2",
+   "status": "COMPLETED",
+   "telemetry_ok": true,
+   "torn_lines": 0,
+   "verified_discoveries": 0
   }
  ],
  "schema": "crucible6.observatory.metrics/1",
- "source_commit": "4ec99ec7ee6617cb5db04fed708876e87b3d90b4",
+ "source_commit": "342fdcc5c8f722c3462d9e683604aa6d5d61976a+dirty",
  "telemetry_roots": [
-  "/workspace/crucible6-runs"
+  "/workspace/crucible6-runs/exp"
  ]
 }

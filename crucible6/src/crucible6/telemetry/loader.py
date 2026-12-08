@@ -19,6 +19,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -124,23 +125,44 @@ def _header(r: dict, path=None) -> dict:
     targets = [t for t in (r.get("budget_targets") or []) if isinstance(t, (int, float))]
     budget = rc.get("max_transitions") or (max(targets) if targets else None)
     cfg = r.get("configuration")
+    ex = rc.get("extra") if isinstance(rc.get("extra"), dict) else {}     # v1 harness: free fields live here
+    phase = r.get("phase") if r.get("phase") in S.PHASES else (
+        ex.get("phase") if ex.get("phase") in S.PHASES else S.phase_of(r))
     return {
         "record_type": "run_start", "seq": r["seq"], "emitted_at": r["time_utc"],
-        "experiment_id": r.get("experiment_id") or rc.get("experiment_id") or (
+        "experiment_id": r.get("experiment_id") or rc.get("experiment_id") or ex.get("experiment_id") or (
             f"UNSPECIFIED:{Path(path).parent.parent.name}" if path else "UNSPECIFIED"),
-        "phase": S.phase_of(r), "registry_entry": r.get("registry_entry") or rc.get("registry_entry"),
-        "condition": r.get("condition") or (rc.get("extra") or {}).get("condition") or name,
+        "phase": phase,
+        "registry_entry": r.get("registry_entry") or rc.get("registry_entry") or ex.get("registry_entry"),
+        "condition": r.get("condition") or ex.get("condition") or name,
         "architecture": {"name": name, "family": family_of(r.get("learner") or name, arch.get("family")),
                          "version": str(arch.get("version") or arch.get("contract_version") or "unversioned"),
                          "commit": r.get("source_commit"), "parameter_count": arch.get("parameter_count"),
                          "capabilities": sorted(arch.get("capabilities") or []), "trains": arch.get("trains")},
         "source": {"commit": r.get("source_commit"), "worktree_dirty": r.get("worktree_dirty")},
         "config": {"sha256": hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()},
-        "learner_seed": r.get("learner_seed"), "world_distribution": wd, "track": r.get("track"),
+        "learner_seed": r.get("learner_seed"), "world_distribution": wd, "track": r.get("track") or ex.get("track"),
         "budget": {"agent_environment_transitions": int(budget) if budget is not None else None},
         "prior_experience": r.get("experience_prior"), "hardware": r.get("hardware"),
         "not_measured": r.get("not_measured"),
-        "discovery_protocol": bool(r.get("discovery_protocol") or rc.get("discovery_protocol")), "raw": r}
+        "discovery_protocol": bool(r.get("discovery_protocol") or rc.get("discovery_protocol")
+                                   or ex.get("discovery_protocol")), "raw": r}
+
+
+def flatten_metrics(m, prefix: str = "", depth: int = 6) -> dict:
+    """Nested metric dicts as one flat dict with dotted keys (top-level keys unchanged), e.g. WS-EXP's
+    {"headline": {"heldout": {"caused": x}}} -> {"headline.heldout.caused": x}. Lists and scalars are kept as they
+    are; nothing is computed. The nested original stays in the record's `raw`."""
+    if not isinstance(m, dict):
+        return {}
+    out = {}
+    for k, v in m.items():
+        key = f"{prefix}{k}"
+        if isinstance(v, dict) and depth > 0:
+            out.update(flatten_metrics(v, key + ".", depth - 1))
+        else:
+            out[key] = v
+    return out
 
 
 def _status(r: dict) -> str:
@@ -159,7 +181,7 @@ def normalise(r: dict, ck_by_n: dict, path=None) -> dict | None:
         return _header(r, path)
     if rt == "progress":
         m = S.decode_nonfinite(r.get("training_metrics") or {})
-        return {**base, "record_type": "accounting", "metrics": m if isinstance(m, dict) else {},
+        return {**base, "record_type": "accounting", "metrics": flatten_metrics(m),
                 "phase_id": r.get("phase_id") or ((r.get("experience") or {}).get("current_world") or {}).get(
                     "world_id")}
     if rt == "checkpoint":
@@ -177,7 +199,7 @@ def normalise(r: dict, ck_by_n: dict, path=None) -> dict | None:
                 "evaluation_distribution": ed, "kind": r.get("kind") or "competence",
                 "capability_id": r.get("capability_id"), "condition": r.get("condition"),
                 "evaluation_transitions": r.get("evaluation_transitions"),
-                "metrics": S.decode_nonfinite(r.get("metrics") or {}),
+                "metrics": flatten_metrics(S.decode_nonfinite(r.get("metrics") or {})),
                 "per_world": S.decode_nonfinite(r.get("per_world") or []),
                 "baselines": S.decode_nonfinite(r.get("baselines") or {}), "evidence_paths": r.get("evidence_paths")}
     if rt == "failure":
@@ -262,8 +284,13 @@ def load_run(path) -> RunRecords:
     return run
 
 
-def find_telemetry(roots, pattern: str = TELEMETRY_GLOB, max_depth: int = 6) -> list:
-    """Run-record files under the roots (sorted). Read-only, depth-limited walk; symlinks not followed."""
+SMOKE_DIR = re.compile(r"(smoke|^fixture)", re.I)
+
+
+def find_telemetry(roots, pattern: str = TELEMETRY_GLOB, max_depth: int = 6, exclude=SMOKE_DIR) -> list:
+    """Run-record files under the roots (sorted). Read-only, depth-limited walk; symlinks not followed. Directories
+    BELOW a root whose name matches `exclude` (default: smoke tests and fixtures) are not entered, so smoke runs never
+    reach a production report; pass exclude=None to list everything (excluded_telemetry)."""
     out = []
     for root in roots or []:
         root = Path(root)
@@ -276,9 +303,15 @@ def find_telemetry(roots, pattern: str = TELEMETRY_GLOB, max_depth: int = 6) -> 
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
             if len(Path(dirpath).parts) - base >= max_depth:
                 dirnames[:] = []
-            dirnames.sort()
+            dirnames[:] = sorted(d for d in dirnames if exclude is None or not exclude.search(d))
             out += [Path(dirpath) / f for f in sorted(filenames) if fnmatch.fnmatch(f, pattern)]
     return sorted(set(out))
+
+
+def excluded_telemetry(roots, pattern: str = TELEMETRY_GLOB, max_depth: int = 6) -> list:
+    """Run-record files under the roots that find_telemetry skips (smoke / fixture directories)."""
+    return sorted(set(find_telemetry(roots, pattern, max_depth, exclude=None))
+                  - set(find_telemetry(roots, pattern, max_depth)))
 
 
 def load_tree(roots, pattern: str = TELEMETRY_GLOB, max_depth: int = 6) -> list:

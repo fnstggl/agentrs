@@ -1,40 +1,48 @@
 # Crucible Superlearning Observatory: summary
 
-Generated 2026-12-08T12:05:48+00:00 from records only (source commit `4ec99ec7ee66`).
+Generated 2026-12-08T22:25:20+00:00 from records only (source commit `342fdcc5c8f7`).
 
 * **Verified discoveries (D1-D5): 0**
 * Unverified candidates: 0
 * Verified registry: absent; candidate registry: absent
-* Runs with run records: 3 (0 IN PROGRESS, 3 ended); under the D0-D5 discovery protocol: 0
+* Runs with run records: 6 (2 IN PROGRESS, 4 ended); under the D0-D5 discovery protocol: 6
 * Historical entries: 7 (labelled HISTORICAL; none is a verified discovery)
 
 ## Runs
 
 | run | experiment | architecture | seed | status | transitions | verified |
 |---|---|---|---|---|---|---|
-| throughput-frozen-L0-20261208T112045 | UNSPECIFIED:throughput | frozen (frozen) | 0 | COMPLETED | 1,575,471 | NOT MEASURED (not a discovery-protocol run) |
-| throughput-ppo-L0-20261208T112332 | UNSPECIFIED:throughput | recurrent_ppo (ppo_rnn) | 0 | COMPLETED | 459,613 | NOT MEASURED (not a discovery-protocol run) |
-| throughput-random-L0-20261208T111801 | UNSPECIFIED:throughput | random (random) | 0 | COMPLETED | 2,779,329 | NOT MEASURED (not a discovery-protocol run) |
+| cam-s0 | c6-phase2-dev-pilot-1 | CAM-baseline (cam) | 0 | IN PROGRESS | 1,024 | 0 |
+| frozen-s0 | c6-phase2-dev-pilot-1 | frozen (frozen) | 0 | COMPLETED | 1,001,245 | 0 |
+| frozen-s1 | c6-phase2-dev-pilot-1 | frozen (frozen) | 1 | IN PROGRESS | 303,823 | 0 |
+| random-s0 | c6-phase2-dev-pilot-1 | random (random) | 0 | COMPLETED | 1,001,781 | 0 |
+| random-s1 | c6-phase2-dev-pilot-1 | random (random) | 1 | COMPLETED | 1,001,154 | 0 |
+| random-s2 | c6-phase2-dev-pilot-1 | random (random) | 2 | COMPLETED | 1,001,937 | 0 |
 
 ## Figures
 
 | figure | status | file |
 |---|---|---|
-| G01 Cumulative verified discoveries vs real agent-environment transitions | ZERO VERIFIED DISCOVERIES | figures/discovery_vs_steps.png |
-| G02 Discovery probability vs experience (right-censored) | NOT MEASURED | figures/discovery_probability.png |
+| G01 Cumulative verified discoveries vs real agent-environment transitions | IN PROGRESS | figures/discovery_vs_steps.png |
+| G02 Discovery probability vs experience (right-censored) | IN PROGRESS | figures/discovery_probability.png |
 | G03 Discovery acquisition cost across successive mechanism families | NOT MEASURED | figures/acquisition_cost.png |
 | G04 Forward-transfer efficiency (fresh / continual acquisition cost) | HISTORICAL | figures/forward_transfer.png |
-| G05 Verified discovery dependency depth | ZERO VERIFIED DISCOVERIES | figures/discovery_complexity.png |
+| G05 Verified discovery dependency depth | IN PROGRESS | figures/discovery_complexity.png |
 | G06 Retention and catastrophic forgetting | NOT MEASURED | figures/retention_curves.png |
 | G07 Capability retention heatmap | NOT MEASURED | figures/retention_heatmap.png |
-| G08 Verified discoveries vs computational expenditure | ZERO VERIFIED DISCOVERIES | figures/discovery_vs_compute.png |
-| G09 Architecture and ablation comparison | HISTORICAL | figures/architecture_ablations.png |
+| G08 Verified discoveries vs computational expenditure | IN PROGRESS | figures/discovery_vs_compute.png |
+| G09 Architecture and ablation comparison | IN PROGRESS | figures/architecture_ablations.png |
 | G10 Learned skill repertoire | NOT MEASURED | figures/learned_skills.png |
 | G11 Learned skill hierarchy | NOT MEASURED | figures/skill_hierarchy.svg |
-| G12 Causal prediction and active experimentation | HISTORICAL | figures/causal_prediction.png |
+| G12 Causal prediction and active experimentation | IN PROGRESS | figures/causal_prediction.png |
 | G13 Generalization: zero-shot and after controlled adaptation | HISTORICAL | figures/generalization.png |
-| G14 Exploration and failure diagnostics | HISTORICAL | figures/failure_diagnostics.png |
-| G15 Open-ended learning progress | ZERO VERIFIED DISCOVERIES | figures/open_ended_progress.png |
+| G14 Exploration and failure diagnostics | IN PROGRESS | figures/failure_diagnostics.png |
+| G15 Open-ended learning progress | IN PROGRESS | figures/open_ended_progress.png |
+| S01 Simulator and learner throughput | IN PROGRESS | figures/throughput.png |
+| S02 Training loss components | NOT MEASURED | figures/training_losses.png |
+| S03 Parameter-update magnitudes and model size | IN PROGRESS | figures/update_magnitudes.png |
+| S04 Compute vs sample-efficiency Pareto frontier | IN PROGRESS | figures/compute_sample_pareto.png |
+| S05 Discovery efficiency per parameter | IN PROGRESS | figures/discovery_per_parameter.png |
 
 ## Historical evidence (HISTORICAL)
 
