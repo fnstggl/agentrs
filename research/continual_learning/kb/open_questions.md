@@ -120,3 +120,8 @@
   the plasticity question of DIRECTIVE §21 to be decisive on this benchmark?
 - [Q-BENCH-4] E-B7 phase-1 capabilities have small output variance (R^2 is computed per capability), so small absolute
   errors read as large R^2 losses. Report absolute MSE next to R^2 for E-B7, or rescale phase-1 targets?
+- [Q-R2ROUTE-1] Does VFML remain the best world-model learner when every query must be answered from the learner's own online history (no evaluator windows), against a history-conditioned MLP+replay and an oracle-context library? Pre-registered criteria are in reviews/R2/R2-ROUTE_on_X3.md §6.
+- [Q-R2ROUTE-2] Can a re-split test (residual bimodality inside a version) plus version-posterior mixtures with an explicit "ambiguous" state, followed by active identification, repair incorrect reuse (C-R2ROUTE-4) and confident misidentification on indistinguishable windows (C-R2ROUTE-5)?
+- [Q-R2ROUTE-3] Does a Student-t likelihood in the spawn and switch tests restore T4-like false-spawn control under heavy-tailed noise, and does it remove the routing churn of misspecified worlds?
+- [Q-R2ROUTE-4] Can a key selector that combines an x-only prior with a short labelled or outcome history (p(k | history) ∝ p(history | k) p(k | x)), plus a max-score novelty gate before a new key is spent, reach ≥ 0.9 of oracle-key ACC on mixed families of contexts (input shift, same-input conflict, recurrence) without boundaries? (E-ROUTE-H3, reviews/R2/R2-ROUTE_on_H3.md §6)
+- [Q-R2ROUTE-5] Does an exact closed-form (or many-step) admissible update restore plasticity of H3's all-layer nsp/kns learners on perm and cig, as it does for a head-only model (C-R2ROUTE-15)? What is the resulting off-probe forgetting relative to byte-matched replay?
