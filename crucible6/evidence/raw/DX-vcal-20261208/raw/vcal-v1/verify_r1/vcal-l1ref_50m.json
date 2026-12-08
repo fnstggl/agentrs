@@ -1,0 +1,604 @@
+{
+ "checks": {
+  "attribution": {
+   "beats_frozen_init": true,
+   "beats_random": true,
+   "observation_equivalence": {
+    "compared_actor_ticks": 13827,
+    "diverged_actor_ticks": 0,
+    "per_seed": {
+     "20": {
+      "compared": 7042,
+      "diverged": 0
+     },
+     "21": {
+      "compared": 6785,
+      "diverged": 0
+     }
+    },
+    "status": "PASS",
+    "ticks": 128,
+    "twin": "variant/mu_twin"
+   },
+   "status": "PASS"
+  },
+  "composition": {
+   "status": "NOT_APPLICABLE"
+  },
+  "generalization": {
+   "dropped_worlds": 0,
+   "margin": 0.05,
+   "n_seeds": 2,
+   "n_worlds": 32,
+   "status": "PASS",
+   "tests": {
+    "frozen": {
+     "candidate_mean": 0.19921875,
+     "ci95": [
+      0.0859375,
+      0.2578125
+     ],
+     "ci95_lo_minus_margin": 0.0359375,
+     "control_mean": 0.03125,
+     "delta": 0.16796875,
+     "p_holm": 0.00849787553111722,
+     "p_one_sided": 0.00424893776555861,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": true,
+      "pass": true,
+      "per_seed_delta": [
+       0.21875,
+       0.1171875
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.625
+    },
+    "random": {
+     "candidate_mean": 0.19921875,
+     "ci95": [
+      0.07421875,
+      0.234375
+     ],
+     "ci95_lo_minus_margin": 0.024218749999999997,
+     "control_mean": 0.046875,
+     "delta": 0.15234375,
+     "p_holm": 0.00849787553111722,
+     "p_one_sided": 0.007998000499875032,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": true,
+      "per_seed_delta": [
+       0.1875,
+       0.1171875
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.6875
+    },
+    "wait_only": {
+     "candidate_mean": 0.19921875,
+     "ci95": [
+      0.1171875,
+      0.2890625
+     ],
+     "ci95_lo_minus_margin": 0.0671875,
+     "control_mean": 0.0,
+     "delta": 0.19921875,
+     "p_holm": 0.0022494376405898524,
+     "p_one_sided": 0.0007498125468632841,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": true,
+      "per_seed_delta": [
+       0.234375,
+       0.1640625
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.71875
+    }
+   },
+   "variant": "variant/agent_redraw"
+  },
+  "intervention": {
+   "effect_rate_cause_removed": 0.0,
+   "effect_rate_do_cause": 1.0,
+   "effect_rate_do_null": 0.0,
+   "intervention_score": 1.0,
+   "n_forks": 60,
+   "rows": [
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/0"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/1"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/1"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/2"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/2"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/3"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/3"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/4"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/4"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/5"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/5"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/6"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/6"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/7"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/7"
+    },
+    {
+     "absent": false,
+     "cause": true,
+     "law": "agent_react",
+     "null": false,
+     "world": "dx-vcal-v1/r1/8"
+    }
+   ],
+   "status": "PASS"
+  },
+  "novelty": {
+   "duplicate_of": null,
+   "registry_size": 0,
+   "status": "PASS"
+  },
+  "reproducibility": {
+   "dropped_worlds": 0,
+   "margin": 0.05,
+   "metric": "net_positive",
+   "n_seeds": 2,
+   "n_worlds": 32,
+   "status": "PASS",
+   "tests": {
+    "contingency_shuffled_replay": {
+     "candidate_mean": 0.171875,
+     "ci95": [
+      0.0703125,
+      0.21875
+     ],
+     "ci95_lo_minus_margin": 0.020312499999999997,
+     "control_mean": 0.03125,
+     "delta": 0.140625,
+     "p_holm": 0.016495876030992253,
+     "p_one_sided": 0.005498625343664084,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": true,
+      "pass": true,
+      "per_seed_delta": [
+       0.1171875,
+       0.1640625
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.625
+    },
+    "frozen": {
+     "candidate_mean": 0.171875,
+     "ci95": [
+      0.05859375,
+      0.21875
+     ],
+     "ci95_lo_minus_margin": 0.008593749999999997,
+     "control_mean": 0.03515625,
+     "delta": 0.13671875,
+     "p_holm": 0.016495876030992253,
+     "p_one_sided": 0.0142464383904024,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": true,
+      "pass": true,
+      "per_seed_delta": [
+       0.15625,
+       0.1171875
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.625
+    },
+    "random": {
+     "candidate_mean": 0.171875,
+     "ci95": [
+      0.0703125,
+      0.20703125
+     ],
+     "ci95_lo_minus_margin": 0.020312499999999997,
+     "control_mean": 0.0390625,
+     "delta": 0.1328125,
+     "p_holm": 0.016495876030992253,
+     "p_one_sided": 0.005498625343664084,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": true,
+      "per_seed_delta": [
+       0.1328125,
+       0.1328125
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.59375
+    },
+    "wait_only": {
+     "candidate_mean": 0.171875,
+     "ci95": [
+      0.109375,
+      0.24609375
+     ],
+     "ci95_lo_minus_margin": 0.059375,
+     "control_mean": 0.0,
+     "delta": 0.171875,
+     "p_holm": 0.001999500124968758,
+     "p_one_sided": 0.0004998750312421895,
+     "pass": true,
+     "per_seed": {
+      "paired_by_seed": false,
+      "pass": true,
+      "per_seed_delta": [
+       0.171875,
+       0.171875
+      ],
+      "positive_seeds": 2,
+      "required": 2
+     },
+     "world_positive_fraction": 0.71875
+    }
+   }
+  },
+  "retention": {
+   "reason": "no later checkpoint after subsequent learning",
+   "status": "NOT_TESTED"
+  },
+  "utility": {
+   "ci95": [
+    11.1796875,
+    48.203710937500006
+   ],
+   "mean": 28.55859375,
+   "metric": "net_chem",
+   "status": "PASS"
+  }
+ },
+ "claim": {
+  "architecture_commit": "unknown",
+  "candidate_arm": "l1ref_50m",
+  "candidate_id": null,
+  "candidate_seeds": [
+   20,
+   21
+  ],
+  "checkpoint": null,
+  "claim_id": "vcal-l1ref_50m",
+  "extra_controls": [],
+  "fingerprint": {
+   "instance": {
+    "cause": [
+     "REACT",
+     "carry>=reactants"
+    ],
+    "effect": [
+     "agent_energy:+"
+    ],
+    "kind": "resource_acquisition",
+    "parts": [],
+    "rule": "agent_react",
+    "structure": {}
+   },
+   "instance_key": "44a623095e9f9b0a6b0454196b3aecec2926f6cf3a0bbd85fafb1932577e5258",
+   "law": {
+    "cause": [
+     "REACT",
+     "carry>=reactants"
+    ],
+    "effect": [
+     "agent_energy:+"
+    ],
+    "kind": "resource_acquisition",
+    "parts": [],
+    "rule": "agent_react"
+   },
+   "law_key": "0ae462292683af82dc3012e0e8ba2f87ec5e3647ee705b5fad3c7e1c739d5d21",
+   "version": "crucible6/mechanism-fingerprint/v1"
+  },
+  "frozen_arm": "frozen",
+  "learner_id": "ppo_rnn/L4-T/l1ref_50m",
+  "notes": ""
+ },
+ "evaluation_seed_commitment": "639dc4e3379cc69b0c4c30515b75dd9a95949317d387cf21ffa4f15906547202",
+ "failed_checks": [],
+ "gating_checks": [
+  "novelty",
+  "reproducibility",
+  "intervention",
+  "generalization",
+  "attribution",
+  "utility"
+ ],
+ "isolation": {
+  "checkpoint_sha256_after": {
+   "20": "eb7a5fe8bb8e940b4d3cb7fd22ecf21ba08b381479a648e04ed6af510765e0ad",
+   "21": "0d0e36597f9837c3f41f62e5e189c32f1ec75a1c771eeb5db0e4322710872d5d"
+  },
+  "checkpoint_sha256_before": {
+   "20": "eb7a5fe8bb8e940b4d3cb7fd22ecf21ba08b381479a648e04ed6af510765e0ad",
+   "21": "0d0e36597f9837c3f41f62e5e189c32f1ec75a1c771eeb5db0e4322710872d5d"
+  },
+  "checkpoints_unchanged": true,
+  "learner_inputs": "env.observe only",
+  "strict_discovery": true,
+  "update_calls": 0
+ },
+ "level": "D3",
+ "protocol_sha256": "7499790bf68b2d6b67111f8f34e1c1ea90588dc9f0f9816d96f51b3a63db4911",
+ "schema": "crucible6/discovery-verification/v1",
+ "scores": {
+  "functional_utility": 28.55859375,
+  "generalization_score": 0.15234375,
+  "intervention_score": 1.0,
+  "prediction_accuracy": null,
+  "retention_score": null
+ },
+ "verdict": "VERIFIED",
+ "wall_s": 31.14564299583435,
+ "world_sets": {
+  "fresh": {
+   "aliases": [
+    "dx-vcal-v1/r1/0",
+    "dx-vcal-v1/r1/1",
+    "dx-vcal-v1/r1/2",
+    "dx-vcal-v1/r1/3",
+    "dx-vcal-v1/r1/4",
+    "dx-vcal-v1/r1/5",
+    "dx-vcal-v1/r1/6",
+    "dx-vcal-v1/r1/7",
+    "dx-vcal-v1/r1/8",
+    "dx-vcal-v1/r1/9",
+    "dx-vcal-v1/r1/10",
+    "dx-vcal-v1/r1/11",
+    "dx-vcal-v1/r1/12",
+    "dx-vcal-v1/r1/13",
+    "dx-vcal-v1/r1/14",
+    "dx-vcal-v1/r1/15",
+    "dx-vcal-v1/r1/16",
+    "dx-vcal-v1/r1/17",
+    "dx-vcal-v1/r1/18",
+    "dx-vcal-v1/r1/19",
+    "dx-vcal-v1/r1/20",
+    "dx-vcal-v1/r1/21",
+    "dx-vcal-v1/r1/22",
+    "dx-vcal-v1/r1/23",
+    "dx-vcal-v1/r1/24",
+    "dx-vcal-v1/r1/25",
+    "dx-vcal-v1/r1/26",
+    "dx-vcal-v1/r1/27",
+    "dx-vcal-v1/r1/28",
+    "dx-vcal-v1/r1/29",
+    "dx-vcal-v1/r1/30",
+    "dx-vcal-v1/r1/31"
+   ],
+   "content_sha256": "639dc4e3379cc69b0c4c30515b75dd9a95949317d387cf21ffa4f15906547202",
+   "n_worlds": 32,
+   "provenance": {
+    "excluded_sets": 2,
+    "generator_source_hash": "5833fbb4890bba8b0341aa8d568ffd68aaffdc757d85ae3a01937b24b5d848f1",
+    "kind": "fresh-development",
+    "label": "dx-vcal-v1/r1",
+    "level": 1,
+    "namespace": "crucible6/discovery/dev",
+    "salt": "PUBLIC development label (never sealed)",
+    "selection": {
+     "candidates_tried": 64,
+     "rejections": {
+      "level_predicate": 31
+     }
+    },
+    "set_id": "639dc4e3379cc69b"
+   }
+  },
+  "twin": {
+   "aliases": [
+    "dx-vcal-v1/r1/0~mu_twin0",
+    "dx-vcal-v1/r1/1~mu_twin0",
+    "dx-vcal-v1/r1/2~mu_twin0",
+    "dx-vcal-v1/r1/3~mu_twin0",
+    "dx-vcal-v1/r1/4~mu_twin0",
+    "dx-vcal-v1/r1/5~mu_twin0",
+    "dx-vcal-v1/r1/6~mu_twin0",
+    "dx-vcal-v1/r1/7~mu_twin0",
+    "dx-vcal-v1/r1/8~mu_twin0",
+    "dx-vcal-v1/r1/9~mu_twin0",
+    "dx-vcal-v1/r1/10~mu_twin0",
+    "dx-vcal-v1/r1/11~mu_twin0",
+    "dx-vcal-v1/r1/12~mu_twin0",
+    "dx-vcal-v1/r1/13~mu_twin0",
+    "dx-vcal-v1/r1/14~mu_twin0",
+    "dx-vcal-v1/r1/15~mu_twin0",
+    "dx-vcal-v1/r1/16~mu_twin0",
+    "dx-vcal-v1/r1/17~mu_twin0",
+    "dx-vcal-v1/r1/18~mu_twin0",
+    "dx-vcal-v1/r1/19~mu_twin0",
+    "dx-vcal-v1/r1/20~mu_twin0",
+    "dx-vcal-v1/r1/21~mu_twin0",
+    "dx-vcal-v1/r1/22~mu_twin0",
+    "dx-vcal-v1/r1/23~mu_twin0",
+    "dx-vcal-v1/r1/24~mu_twin0",
+    "dx-vcal-v1/r1/25~mu_twin0",
+    "dx-vcal-v1/r1/26~mu_twin0",
+    "dx-vcal-v1/r1/27~mu_twin0",
+    "dx-vcal-v1/r1/28~mu_twin0",
+    "dx-vcal-v1/r1/29~mu_twin0",
+    "dx-vcal-v1/r1/30~mu_twin0",
+    "dx-vcal-v1/r1/31~mu_twin0"
+   ],
+   "content_sha256": "5dcb51ed45af20defa2bb9fdd0fca6fb1b2e05b283e844e04490458017018be9",
+   "n_worlds": 32,
+   "provenance": {
+    "kind": "variant/mu_twin",
+    "parent_provenance": {
+     "excluded_sets": 2,
+     "generator_source_hash": "5833fbb4890bba8b0341aa8d568ffd68aaffdc757d85ae3a01937b24b5d848f1",
+     "kind": "fresh-development",
+     "label": "dx-vcal-v1/r1",
+     "level": 1,
+     "namespace": "crucible6/discovery/dev",
+     "salt": "PUBLIC development label (never sealed)",
+     "selection": {
+      "candidates_tried": 64,
+      "rejections": {
+       "level_predicate": 31
+      }
+     },
+     "set_id": "639dc4e3379cc69b"
+    },
+    "parent_set_id": "639dc4e3379cc69b",
+    "rep": 0,
+    "set_id": "5dcb51ed45af20de"
+   }
+  },
+  "variant": {
+   "aliases": [
+    "dx-vcal-v1/r1/0~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/1~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/2~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/3~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/4~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/5~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/6~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/7~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/8~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/9~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/10~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/11~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/12~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/13~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/14~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/15~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/16~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/17~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/18~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/19~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/20~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/21~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/22~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/23~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/24~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/25~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/26~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/27~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/28~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/29~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/30~species_relabel0~agent_redraw0",
+    "dx-vcal-v1/r1/31~species_relabel0~agent_redraw0"
+   ],
+   "content_sha256": "87f212d9905df5efb545436a3167c87e4010a5e5b0d3c29958b7fcb2651ca76e",
+   "n_worlds": 32,
+   "provenance": {
+    "kind": "variant/agent_redraw",
+    "parent_provenance": {
+     "kind": "variant/species_relabel",
+     "parent_set_id": "639dc4e3379cc69b",
+     "rep": 0,
+     "set_id": "bf88dcce3ecfd198"
+    },
+    "parent_set_id": "bf88dcce3ecfd198",
+    "rep": 0,
+    "set_id": "87f212d9905df5ef"
+   }
+  }
+ }
+}
