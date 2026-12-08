@@ -234,3 +234,12 @@
 - [Q-SYNWILD-4] Misspecification-robust bands: conformal residual quantiles or prequential residual scales instead of posterior sd — do they remove E-B3-type false interference without loosening E-B7-type protection?
 - [Q-SYNWILD-6] Is there a pool-vs-isolate rule (noise reference, band, growth trigger) that keeps E-B7 phase-1 forgetting <= 0.005 with phase-2 >= 0.70 AND does not fragment the compatible E-B3 stream (<= 1 local block, forgetting_max <= pooled)? CRISP-0 and CRISP-0b each fail one of the two.
 - [Q-SYNWILD-5] Does a pre-declared dormant in-region reservoir (exact in-region refinement, FT Thm 7.5) solve E-B7 overlap without an archive, and at what memory per region?
+- [Q-REHABA-1] Does the absence of measurable plasticity loss survive live scale (768-d, 86 M parameters, 4.6 k
+  applied updates per lineage) and longer lifetimes, and is the aged models' faster early fitting only the missing
+  warm-up (schedule step carried, moments cleared by rollback)? — open
+- [Q-REHABA-2] On tasks that require integrating long histories (non-Markov, delayed effects), does training the
+  ExperientialCore become decision-useful, or does a frozen / random core plus a trained decision path still suffice?
+  — open (A4 used nearly Markov tasks)
+- [Q-REHABA-3] Why does a kNN episodic retrieval baseline match the parametric CAM learner at 120 episodes (A2)? Is
+  there any budget or task family on which CAM's parametric learning beats retrieval (generalisation to unseen
+  regions / families)? — open

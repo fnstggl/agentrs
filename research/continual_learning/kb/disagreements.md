@@ -176,3 +176,7 @@
   that protection and sharing conflict (C-R2GEN-7 local-write arm).
 - [D-SYNWILD-1] Shared evidence should be deployed at the joint optimum (X1 G1, H1 T1, VCEN Component B) vs deployed under region certificates over exact evidence, with growth when they bind (CRISP) — status: open; SYN-WILD check: certificates win on E-B7 retention (bitwise vs forgetting 0.86-1.96) but lose on the compatible E-B3 stream (pooled W0 better), so the decision rule (when to pool) is the open part.
 - [D-SYNWILD-2] Bayesian credible bands (protect what the evidence established) vs metric-aware bands (protect up to the acceptance tolerance) as the certificate tolerance — status: CRISP-0 evidence against pure Bayesian bands under misspecification (C-SYNWILD-7); metric-aware bands tested only post hoc.
+- [D-REHABA-1] Audit §10 hypothesis "the stable-rank decline is produced by thousands of updates on a near-constant
+  target" vs CAM-REHAB-A1: the decline is as large with informative targets (0.35 vs 0.31 of initial) and REHAB-B
+  finds it tracks the number of AdamW steps — the near-constant target is not necessary; dormant units, however, appear
+  only with near-zero targets — open (research scale only)

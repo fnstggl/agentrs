@@ -1,0 +1,147 @@
+{
+ "table": [
+  {
+   "group": "tokenizer",
+   "live_module": "ExperienceTokenizer trainable channels (sem_proj 12288x384+384x768 frozen <-> FrozenProxy)",
+   "live_params": 1019330,
+   "research_params": 3904
+  },
+  {
+   "group": "core_blocks",
+   "live_module": "ExperientialCore blocks (time-biased self-attention, slot cross-attention, SwiGLU)",
+   "live_params": 31864800,
+   "research_params": 90720
+  },
+  {
+   "group": "core_state",
+   "live_module": "ExperientialCore slots / gated write / readout",
+   "live_params": 4750856,
+   "research_params": 35204
+  },
+  {
+   "group": "encoders",
+   "live_module": "Action / Goal / Query encoders",
+   "live_params": 1977600,
+   "research_params": 6336
+  },
+  {
+   "group": "trunk",
+   "live_module": "DecisionTrunk",
+   "live_params": 4720128,
+   "research_params": 45184
+  },
+  {
+   "group": "feature_map",
+   "live_module": "FeatureMap",
+   "live_params": 3343104,
+   "research_params": 23616
+  },
+  {
+   "group": "lcl_attend",
+   "live_module": "CandidateAttention",
+   "live_params": 2362368,
+   "research_params": 16640
+  },
+  {
+   "group": "fast_prior",
+   "live_module": "FastPrior",
+   "live_params": 33539,
+   "research_params": 611
+  },
+  {
+   "group": "lcl_value",
+   "live_module": "lcl_value GoalValueHead",
+   "live_params": 790278,
+   "research_params": 25286
+  },
+  {
+   "group": "lcl_verified",
+   "live_module": "lcl_verified OutcomeHead",
+   "live_params": 198657,
+   "research_params": 4353
+  },
+  {
+   "group": "world",
+   "live_module": "predict_world (WorldHeads; research: Gaussian OutcomeHead)",
+   "live_params": 1022954,
+   "research_params": 4808
+  },
+  {
+   "group": "transition",
+   "live_module": "predict_transition (LatentTransition)",
+   "live_params": 1977600,
+   "research_params": 59456
+  }
+ ],
+ "live_modelled_total": 54061214,
+ "live_not_modelled": {
+  "lcl_intent": 790278,
+  "predict_evaluator": 783192,
+  "predict_policy": 702339,
+  "predict_consequence": 286975,
+  "predict_content": 284448,
+  "predict_downstream": 84195,
+  "credit_cocoa": 925696,
+  "credit_rudder": 559361,
+  "LoRA (semantic_adapters)": 13893632,
+  "LatentBridge (semantic_adapters)": 7276672,
+  "R_psi (reward)": 949121
+ },
+ "live_not_modelled_total": 26535909,
+ "check_sum_vs_manifest": 85611011,
+ "manifest_total": 85611011,
+ "live_instantiated": {
+  "ExperientialCore": 36615656,
+  "core_blocks (blocks + final_norm)": 31864800,
+  "core_state (slots, write / gate, readout)": 4750856,
+  "DecisionTrunk(768, 768)": 4720128,
+  "FeatureMap(768, 384, 128)": 3343104,
+  "CandidateAttention(768)": 2362368,
+  "FastPrior(128)": 33539,
+  "GoalValueHead(768, 256, 3)": 790278,
+  "OutcomeHead(768, 1, 256)": 198657,
+  "LatentTransition(768, 256, 3)": 1977600
+ },
+ "audit_counts": {
+  "ExperientialCore": 36615656,
+  "ExperienceTokenizer (incl. frozen sem_proj 5.01 M)": 6033218,
+  "DecisionTrunk": 4720128,
+  "FeatureMap": 3343104,
+  "Action/Goal/Query encoders": 1977600,
+  "lcl_attend (CandidateAttention)": 2362368,
+  "FastPrior": 33539,
+  "lcl_value": 790278,
+  "lcl_intent": 790278,
+  "lcl_verified": 198657,
+  "predict_world": 1022954,
+  "predict_transition": 1977600,
+  "predict_evaluator": 783192,
+  "predict_policy": 702339,
+  "predict_consequence": 286975,
+  "predict_content": 284448,
+  "predict_downstream": 84195,
+  "credit_cocoa": 925696,
+  "credit_rudder": 559361,
+  "LoRA (semantic_adapters)": 13893632,
+  "LatentBridge (semantic_adapters)": 7276672,
+  "R_psi (reward)": 949121,
+  "total persistent trainable (MANIFEST)": 85611011
+ },
+ "research_counts": {
+  "encoders": 6336,
+  "tokenizer": 3904,
+  "core_state": 35204,
+  "core_blocks": 90720,
+  "trunk": 45184,
+  "lcl_attend": 16640,
+  "feature_map": 23616,
+  "fast_prior": 611,
+  "lcl_value": 25286,
+  "lcl_verified": 4353,
+  "world": 4808,
+  "transition": 59456,
+  "_experiential_total": 222215,
+  "_heads_total": 93903,
+  "_frozen_proxy_buffers": 960
+ }
+}
