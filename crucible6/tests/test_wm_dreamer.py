@@ -241,7 +241,10 @@ FORBIDDEN_IMPORTS = ("crucible6.evalx", "crucible6.gen", "crucible6.env.interven
 def test_learner_modules_import_nothing_evaluator_side():
     root = Path(D.__file__).parent
     for f in sorted(root.glob("*.py")):
-        if f.name == "sanity.py":          # the development run driver (world side) is not a learner module
+        if f.name == "sanity.py":          # the development run driver builds worlds (env.ladder, pools) but never
+            src = f.read_text()            # imports the evaluator side, and no learner module imports it
+            assert "evalx" not in src
+            assert all("sanity" not in g.read_text() for g in root.glob("*.py") if g.name not in ("sanity.py",))
             continue
         tree = ast.parse(f.read_text())
         for node in ast.walk(tree):

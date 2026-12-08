@@ -70,6 +70,18 @@ def _parse_kv(items, base: dict, what: str) -> dict:
     return out
 
 
+def _pool_arrays_sha256(pool) -> str:
+    """sha256 over every world's params and initial-state arrays (sorted keys, raw bytes). Computed here rather than
+    with the evaluator package (the learner package never imports the evaluator side)."""
+    h = hashlib.sha256()
+    for p, st in zip(pool.params, pool.states):
+        for tree in (p, st):
+            for k in sorted(tree):
+                h.update(k.encode())
+                h.update(np.ascontiguousarray(np.asarray(tree[k])).tobytes())
+    return h.hexdigest()
+
+
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -123,7 +135,6 @@ def main(argv=None):
     sys.path.insert(0, str(ROOT / "scripts"))
     import ladder_pools
     from ...env import VecEnv, ladder
-    from ...evalx import l1a2_sealed as S
     from ..train import FusedTrainer
 
     out = Path(a.out)
@@ -153,7 +164,7 @@ def main(argv=None):
                    "agent_steps": n_updates * steps_per_update},
         "n_worlds_parallel": a.n_worlds, "horizon": cfg.horizon, "devices": a.devices,
         "train_pool": {"first_seed": pool.seeds[0], "count": len(pool),
-                       "content_sha256": S.sha256_bytes(S.pool_bytes(pool)), "cache": a.pool_cache},
+                       "arrays_sha256": _pool_arrays_sha256(pool), "cache": a.pool_cache},
         "keys": {"env": 10_000 + a.seed, "rollout": 20_000 + a.seed},
         "versions": {"python": sys.version.split()[0], "jax": jax.__version__, "flax": flax.__version__,
                      "optax": optax.__version__, "numpy": np.__version__},
