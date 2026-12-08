@@ -1,0 +1,63 @@
+{
+ "exp_id": "E-B2",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "When information is irreducible (independent random key -> value facts), where does each architecture saturate, how does its persistent memory grow with the number of facts, and do measured recall rates respect the information-theoretic and linear-algebraic impossibility bounds?",
+ "hypotheses": [
+  "[HYP] H2a: no learner exceeds fano_max_accuracy(bits = 8 x persistent_bytes, N, C) (clr.bench.eb02_capacity); an apparent violation indicates leakage or mis-accounted memory.",
+  "[HYP] H2b: a linear readout on D fixed generic features recalls Gaussian values with R^2 about D/N for N >= D [THM-ours derivation in the module docstring]; with C-ary values its recall saturates near the Cover-type capacity of its D features.",
+  "[HYP] H2c: replay learners recall about the fraction of facts held in the buffer plus what the network memorised; slot / address memories (H2) recall ~ all facts with memory linear in N."
+ ],
+ "refutation": [
+  "H2a: any learner with recall above its Fano bound (95% CI excluding the bound) -> run invalid until explained (treated as an evaluator failure).",
+  "H2b refuted if RF-ridge Gaussian-value recall on the protected split differs from D/N by > 0.1 at N >= 2D (gauss preset).",
+  "H2c refuted for a slot memory if recall < 0.95 while its persistent memory exceeds N log2 C bits by 10x."
+ ],
+ "metrics": "\u00a75 C per block (sealed = fresh noisy queries; protected = stored keys), \u00a75 H per-query failure rate with measured scope and rule-of-three bound, \u00a75 E accessible vs recoverable, recall vs persistent bytes curve, private['bounds'].",
+ "baselines": "RF ridge (D sweep), RLS, H2 protected slot memory, H1 HDAM, frozen-encoder kNN retrieval (archive counted), reservoir replay (M sweep), fine-tune, DER++.",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "calib < 5 CPU-s per run; large preset (20,000 facts) < 5 CPU-min per run; total < 3 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb02_capacity",
+  "family": "E-B2",
+  "version": "1",
+  "defaults": {
+   "n_tasks": 40,
+   "facts_per_task": 50,
+   "d_key": 32,
+   "key_dist": "gauss",
+   "key_corr": 0.0,
+   "n_protos": 4,
+   "sparse_k": 6,
+   "value": "class",
+   "n_classes": 10,
+   "out_dim": 1,
+   "query_noise": 0.1,
+   "repeats": 2,
+   "batch": 25,
+   "n_eval_points": 16
+  },
+  "presets": {
+   "calib": {},
+   "large": {
+    "n_tasks": 200,
+    "facts_per_task": 100,
+    "d_key": 64
+   },
+   "interfering": {
+    "key_corr": 0.5
+   },
+   "gauss": {
+    "value": "gauss",
+    "out_dim": 4
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

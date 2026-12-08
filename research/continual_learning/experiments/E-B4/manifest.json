@@ -1,0 +1,64 @@
+{
+ "exp_id": "E-B4",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "Can a learner discover, reuse and distinguish a finite library of hidden mechanisms that are randomly composed across tasks and output slots, without mechanism identities, and does its learned module count track the true count K?",
+ "hypotheses": [
+  "[HYP] H4a: monolithic learners (RF ridge, MLP + replay) stay >= 0.1 below the public-information Bayes predictor on trained assignments and score < 0.3 on novelslot capabilities (no sharing of a mechanism across slots).",
+  "[HYP] H4b: a mechanism-discovering factored learner reaches within 0.05 of Bayes on trained assignments AND novel compositions, with K <= module count <= 2K.",
+  "[HYP] H4c: with cue_mode 'none' every learner is bounded by the prior-mixture Bayes predictor."
+ ],
+ "refutation": [
+  "H4a refuted if a monolithic learner is within 0.05 of Bayes on novelslot.",
+  "H4b refuted for a learner if module count is outside [K, 2K] on >= 5 of 10 sealed seeds, or its novel-composition score is > 0.1 below its trained-assignment score.",
+  "Any learner above private Bayes by > 0.02 (CI excluding) -> leakage investigation."
+ ],
+ "metrics": "\u00a75 C, \u00a75 G (novel_*, novelslot_*), \u00a75 D, module count vs private n_mech_true, routing accuracy vs private bayes_routing_acc (permutation-matched), growth vs tasks.",
+ "baselines": "RF ridge, MLP + replay, DER++, Experts (Gaussian router), X3 FML, X2 LACE, H1 HDAM, PSM, oracle-assignment factored model (diagnostic upper bound).",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "calib < 2 CPU-s (analytic) / < 5 CPU-s (MLP) per run; full preset < 2 CPU-min; total < 3 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb04_hidden_mech",
+  "family": "E-B4",
+  "version": "1",
+  "defaults": {
+   "n_slots": 3,
+   "d_s": 3,
+   "n_mech": 6,
+   "freq": 1.5,
+   "d_c": 4,
+   "cue_mode": "noisy",
+   "cue_noise": 0.2,
+   "n_pool_assignments": 10,
+   "n_novel": 6,
+   "n_tasks": 40,
+   "n_train": 64,
+   "noise": 0.02,
+   "n_eval": 96,
+   "batch": 16,
+   "n_eval_points": 16
+  },
+  "presets": {
+   "calib": {},
+   "full": {
+    "n_slots": 4,
+    "n_mech": 10,
+    "n_pool_assignments": 30,
+    "n_tasks": 200
+   },
+   "no_cue": {
+    "cue_mode": "none"
+   },
+   "hard_cue": {
+    "cue_noise": 0.35
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

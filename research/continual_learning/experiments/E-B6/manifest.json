@@ -1,0 +1,61 @@
+{
+ "exp_id": "E-B6",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "When dynamics follow A -> B -> C -> A -> B, do learners revise to the current regime, preserve old regimes, and re-use a regime faster when it recurs than when it first appeared?",
+ "hypotheses": [
+  "[HYP] H6a: cumulative ridge (gamma = 1) does not revise: its current-regime score stays below 0.6 after a full switch (compromise solution).",
+  "[HYP] H6b: discounted ridge, fine-tune and replay revise (current-regime >= 0.8) but show savings <= 0.2 on recurrence.",
+  "[HYP] H6c: versioned / mechanism-library learners reactivate old regimes: savings >= 0.5 and recurrence acquisition within reuse_window events; with sparse shifts, unchanged channels are retained (forgetting < 0.02) while changed channels are revised."
+ ],
+ "refutation": [
+  "H6a refuted if gamma = 1 ridge reaches current-regime >= 0.9 at the end of every phase.",
+  "H6c refuted for a learner if savings < 0.2 (95% CI) on sealed seeds, or unchanged-channel forgetting > 0.05 in the sparse preset."
+ ],
+ "metrics": "\u00a75 F (current-regime and recurring-old-regime accuracy; revised cells masked from C), \u00a75 C on unchanged channels (sparse), \u00a75 D prequential error curves; savings = 1 - AUC(recurrence) / AUC(first).",
+ "baselines": "cumulative ridge (gamma 1), discounted ridge (gamma sweep), RLS, fine-tune, replay, DER++, X3 FML, X1 AEN with versioning, change-point-routed analytic experts.",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "< 5 CPU-s per run (calib); long preset < 30 CPU-s; total < 1 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb06_revision",
+  "family": "E-B6",
+  "version": "1",
+  "defaults": {
+   "schedule": "ABCAB",
+   "phase_len": 960,
+   "shift": "full",
+   "n_shift_channels": 1,
+   "cue": "none",
+   "cue_noise": 0.5,
+   "d_x": 4,
+   "out_dim": 2,
+   "freq": 1.5,
+   "noise": 0.05,
+   "n_eval": 128,
+   "batch": 16,
+   "n_eval_points": 40,
+   "reuse_window": 10
+  },
+  "presets": {
+   "calib": {},
+   "sparse": {
+    "shift": "sparse",
+    "out_dim": 3
+   },
+   "cued": {
+    "cue": "noisy"
+   },
+   "long": {
+    "schedule": "ABCABCABCABC",
+    "phase_len": 640
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

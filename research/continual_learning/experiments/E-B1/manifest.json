@@ -1,0 +1,69 @@
+{
+ "exp_id": "E-B1",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "On fully compatible linear streams with known, growing intrinsic rank, does a continual learner (i) reproduce the joint least-squares solution, (ii) track the intrinsic rank, and (iii) stay plastic for LATE, LOW-ENERGY, independent directions (energy 1e-6 relative to ordinary directions)?",
+ "hypotheses": [
+  "[HYP] H1a: exact sufficient-statistic / minimum-norm learners (lam <= 1e-10 or a rank rule calibrated to float64 rounding) reach R^2 >= 0.999 on every task, low-energy task and the span capability (noise 0).",
+  "[HYP] H1b: shrinkage-based learners (ridge lam >= 1e-3 on random features) and hard ICL with a fixed relative rank threshold >= 1e-6 keep ordinary tasks (R^2 >= 0.99) but lose low-energy tasks (R^2 < 0.5). Dev calibration already shows this for RF ridge [EMP-ours, dev seeds, results/bench_calibration].",
+  "[HYP] H1c: gradient learners (fine-tune, MLP + reservoir replay) do not reach R^2 >= 0.9 on low-energy tasks at matched data."
+ ],
+ "refutation": [
+  "H1a refuted for a learner if its low-energy-task sealed R^2 < 0.99 on >= 2 of 10 sealed seeds (noise = 0), or its span R^2 < 0.999.",
+  "H1b refuted if RF ridge (lam = 1e-3, D = 512) reaches mean low-energy sealed R^2 >= 0.9.",
+  "Rank tracking refuted for a rank-reporting learner if diagnostics()['rank'] differs from private rank_after_task at any boundary on >= 2 sealed seeds."
+ ],
+ "metrics": "\u00a75 B (drift of span predictions vs the float64 minimum-norm joint reference: abs, rel, bitwise flag, cond), \u00a75 C on task capabilities, \u00a75 D (acquisition of each task; low-energy tasks reported separately), rank diagnostic vs private['rank_after_task'], unit_probe split.",
+ "baselines": "joint minimum-norm LS (reference, not continual), cumulative ridge / RLS (lam sweep incl. 1e-12), hard ICL and relaxed ICL (src/clr/icl), GPM-disp / OGD-disp on a linear model, fine-tune, MLP + reservoir replay, architecture variants that claim exactness (X1 AEN, H1 HDAM, H3).",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "calib preset: < 1 CPU-s per (learner, seed) for analytic learners; full preset (d = 256, 200 tasks) < 2 CPU-min per run; total < 2 CPU-h for 10 sealed seeds x ~10 learners.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb01_exact",
+  "family": "E-B1",
+  "version": "1",
+  "defaults": {
+   "d_in": 64,
+   "out_dim": 3,
+   "n_tasks": 30,
+   "new_dims": 2,
+   "reuse_dims": 2,
+   "energy_spread": 100.0,
+   "n_low_tasks": 6,
+   "low_dims": 1,
+   "low_energy": 1e-06,
+   "noise": 0.0,
+   "n_train": 48,
+   "n_eval": 128,
+   "batch": 16,
+   "n_eval_points": 16
+  },
+  "presets": {
+   "calib": {},
+   "full": {
+    "d_in": 256,
+    "out_dim": 4,
+    "n_tasks": 200,
+    "new_dims": 1,
+    "reuse_dims": 4,
+    "n_low_tasks": 20,
+    "low_energy": 1e-08,
+    "energy_spread": 1000.0,
+    "n_train": 32
+   },
+   "hard_noise": {
+    "noise": 0.01,
+    "low_energy": 0.0001
+   },
+   "easy_low": {
+    "low_energy": 0.0001
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

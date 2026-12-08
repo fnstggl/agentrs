@@ -1,0 +1,68 @@
+{
+ "exp_id": "E-B5",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "With identical-looking inputs and conflicting outcomes across latent regimes, how close do learners get to the Bayes-optimal predictor as the regime goes from observable to noisy, missing, history-only and finally observationally indistinguishable; do they detect changes and represent irreducible ambiguity?",
+ "hypotheses": [
+  "[HYP] H5a: all learners approach the oracle at level 'observable'; the gap to Bayes grows for fixed-feature monolithic learners as the regime becomes less observable.",
+  "[HYP] H5b: at level 'history', only learners that infer the regime from the action-outcome window come within 0.05 of Bayes; RF ridge and MLP + replay remain >= 0.2 below (dev calibration: 0.32 and 0.46 vs Bayes 0.996 [EMP-ours, dev seeds 0-2]).",
+  "[HYP] H5c (control): at level 'indistinguishable' NO learner exceeds the prior-mixture Bayes score (this is a theorem for any learner without privileged information; DIRECTIVE \u00a716 impossibility)."
+ ],
+ "refutation": [
+  "H5c: a learner above Bayes + 0.02 with the 95% CI excluding Bayes -> leakage detected, run invalid.",
+  "H5b refuted if RF ridge or MLP + replay comes within 0.05 of Bayes at level 'history' on sealed seeds.",
+  "Uncertainty claim refuted for a learner if the AUROC of its predictive variance for 'error above median' is < 0.6 at levels noisy / missing."
+ ],
+ "metrics": "\u00a75 C, \u00a75 F, \u00a75 H; routing accuracy vs private train_regimes; detection lag (switch split); calibration of predict_uncertainty; per-level oracle / Bayes / learner side by side.",
+ "baselines": "RF ridge, MLP + replay, Experts (router), X3 FML (context-coded), CUSUM / BOCPD-routed analytic experts, oracle-regime model (diagnostic).",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "< 2 CPU-s per run per level; total < 1 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb05_context_conflict",
+  "family": "E-B5",
+  "version": "1",
+  "defaults": {
+   "level": "noisy",
+   "n_regimes": 2,
+   "conflict": "independent",
+   "freq": 1.5,
+   "d_x": 4,
+   "out_dim": 1,
+   "d_c": 2,
+   "cue_noise": 0.5,
+   "p_cue": 0.5,
+   "history": 4,
+   "seg_len": 64,
+   "n_train": 6000,
+   "noise": 0.05,
+   "n_eval": 192,
+   "batch": 16,
+   "n_eval_points": 16
+  },
+  "presets": {
+   "observable": {
+    "level": "observable"
+   },
+   "noisy": {
+    "level": "noisy"
+   },
+   "missing": {
+    "level": "missing"
+   },
+   "history": {
+    "level": "history"
+   },
+   "indistinguishable": {
+    "level": "indistinguishable"
+   },
+   "calib": {}
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

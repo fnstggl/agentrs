@@ -71,3 +71,8 @@
   learners" vs R2-NUM: "tolerance equality (sparse-CG is certified-approximate, not exact); bit identity is a property
   of (state, binary, thread count, batching), not of the state; protected W is not persisted" — open (resolvable by
   rewording + persisting protected W)
+- [D-BENCH-1] "Exact cumulative (FTL / ridge) learning never forgets relative to joint training" (IMPL-W, X1) vs
+  BENCH dev evidence that the exact joint optimum on fixed features loses old capabilities under capacity pressure
+  (C-BENCH-3) and loses plasticity at long horizons (C-BENCH-4) and in few-shot adaptation (C-BENCH-5) — status: not a
+  contradiction of the joint-equivalence theorem, a disagreement about what it implies for retention and plasticity;
+  to be settled on sealed seeds with the screened survivors.

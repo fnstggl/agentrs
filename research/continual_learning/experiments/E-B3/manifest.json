@@ -1,0 +1,65 @@
+{
+ "exp_id": "E-B3",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "How large is the gap between exact preservation of protected samples and real capability retention, measured separately on protected samples, fresh old-task samples, boundary regions, unseen input regions and novel task compositions?",
+ "hypotheses": [
+  "[HYP] H3a: exact-protection methods (H2 slot memory, H3 null-space projection, GPM-disp, OGD-disp) keep the protected split at >= 0.99 of its post-training score, but their fresh-sample (sealed) retention is lower by >= 0.1 (mean) and boundary / unseen_region lower still (as H3's 13-35 pt worst-task losses suggest, STATUS accepted findings).",
+  "[HYP] H3b: cumulative analytic and replay learners show a small protected-vs-fresh gap (< 0.05) but a lower protected score than exact protection.",
+  "[HYP] H3c: novel compositions are solved (>= 0.7) only by learners that represent the shared mechanisms (descriptor 'embedded')."
+ ],
+ "refutation": [
+  "H3a refuted for a method if, on >= 8 of 10 sealed seeds, its mean sealed-split forgetting is within 0.02 of its protected-split forgetting.",
+  "H3b refuted if replay or analytic learners show a protected-vs-fresh gap > 0.1.",
+  "H3c is descriptive; no learner >= 0.7 is recorded as an open problem."
+ ],
+ "metrics": "\u00a75 A (integrity of the protected closure when declared), \u00a75 B (drift on the protected split), \u00a75 C computed SEPARATELY on protected / sealed / boundary / unseen_region (never pooled), \u00a75 G on novel_*.",
+ "baselines": "H2 slot memory, H3 (NSP variants), GPM-disp, OGD-disp, EWC, SI, A-GEM, replay, DER++, RF ridge, fine-tune, joint (reference).",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "calib < 2 CPU-s per run (analytic) / < 10 CPU-s (MLP); full preset < 1 CPU-min; total < 3 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb03_protected_gen",
+  "family": "E-B3",
+  "version": "1",
+  "defaults": {
+   "d_x": 4,
+   "out_dim": 2,
+   "n_mech": 6,
+   "k_active": 2,
+   "freq": 1.5,
+   "n_regions": 10,
+   "n_heldout_regions": 2,
+   "blob_std": 0.5,
+   "region_box": 2.0,
+   "n_heldout_combos": 4,
+   "n_tasks": 30,
+   "n_train": 64,
+   "n_protected": 16,
+   "noise": 0.02,
+   "descriptor": "embedded",
+   "n_eval": 96,
+   "batch": 16,
+   "n_eval_points": 16
+  },
+  "presets": {
+   "calib": {},
+   "full": {
+    "n_tasks": 100,
+    "d_x": 8,
+    "n_mech": 10,
+    "n_regions": 24,
+    "n_heldout_regions": 4
+   },
+   "rough": {
+    "freq": 3.0
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}

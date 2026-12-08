@@ -109,3 +109,14 @@
   path's summation order? (R2-NUM_on_H1.md N4a)
 - [Q-R2NUM-4] What is the ε-rank of V = span{φφᵀ} for CAM's actual encoder outputs? It, not D(D+1)/2, sets the exact
   (and the ε-exact) storage wall (R2-NUM_on_H1.md N3; H1 Q-H1-4)
+- [Q-BENCH-1] E-B10 levels 2, 4, 5 need observation HISTORY at decision time, but `clr.planning.run_control_stream`
+  gives agents only [o, a, ctx]; should the evaluator extend `AgentView` with a public history window, or are levels
+  2/4/5 run with stateful agents only? (owner EVAL-HARDEN / IMPL-W follow-up)
+- [Q-BENCH-2] E-B8 fresh-learner matching: the "fresh" baseline currently re-uses the cumulative learner's tuned
+  hyper-parameters (lam = 10 tuned for 1,000 shifts is far from optimal for a 32-sample fresh ridge). Should §11 D
+  ratios use a separately tuned fresh learner (fairer, more compute)?
+- [Q-BENCH-3] E-B8 shows no loss of plasticity for MLP + replay at 10,000 shifts with a fixed input distribution.
+  Which additional non-stationarity (input-distribution drift, target-scale drift, label permutation) is needed for
+  the plasticity question of DIRECTIVE §21 to be decisive on this benchmark?
+- [Q-BENCH-4] E-B7 phase-1 capabilities have small output variance (R^2 is computed per capability), so small absolute
+  errors read as large R^2 losses. Report absolute MSE next to R^2 for E-B7, or rescale phase-1 targets?

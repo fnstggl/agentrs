@@ -1,0 +1,54 @@
+{
+ "exp_id": "E-B11",
+ "version": 1,
+ "status": "registered-design",
+ "registered": "2026-12-08",
+ "team": "BENCH",
+ "question": "Which improvements survive entirely in persistent model state across a full process kill and restart with external episodic retrieval disabled, compared with the original checkpoint?",
+ "hypotheses": [
+  "[HYP] H11a: deterministic learners with a complete state_dict reproduce their outputs bitwise after restart under identical thread counts and BLAS kernels (consistent with IMPL-N's separate-process tests and RET-G's determinism findings).",
+  "[HYP] H11b: persistent improvement over the original checkpoint equals the pre-kill improvement (difference < 0.01) for parametric learners; for retrieval-based learners it drops by the share carried by retrieval."
+ ],
+ "refutation": [
+  "H11a: a bitwise mismatch under an identical recorded numerical environment is a learner defect (reported per learner), not a protocol failure.",
+  "H11b refuted for a learner if post-restart improvement < pre-kill improvement - 0.01 (95% CI)."
+ ],
+ "metrics": "\u00a75 B (bitwise flag, max abs / rel difference, numerical environment), \u00a75 C and D across the restart, \u00a75 E (accessible vs recoverable), persistent improvement = score(after restart, retrieval off) - R_orig.",
+ "baselines": "every survivor of E-B1..E-B10 screening, plus frozen-encoder kNN retrieval (negative control for retrieval) and a learner restarted without loading state (negative control).",
+ "matching": "\u00a727: identical event stream and order for every learner (one presentation of each event; a learner that re-uses its own stored data does so within its declared compute); persistent memory reported for every learner (max over the run, E-B12 accounting) and matched or shown as a Pareto frontier; parameter count, training FLOPs and inference FLOPs reported; equal tuning budget per method (<= 8 configurations, tuning seeds only, selection by dev_anchor final mean); hyper-parameters frozen before any sealed seed is generated. Oracle-routed / privileged variants are run only as labelled diagnostics and never pooled with end-to-end results.",
+ "seeds": "dev/tuning seeds 100-199 (hyper-parameter selection), dev seeds 0-99 (development, calibration; results/bench_calibration used 0-2 and tuning seed 100); sealed seeds: >= 10 per configuration, drawn by the evaluator (clr.evalx.sealed, range [2^32, 2^62), salt outside the repository), recorded as hashes until final. Final claims only from sealed seeds; per-seed values and 95% t-intervals.",
+ "budget": "base-family cost x (1 + number of restart points) + process start-up (~2-20 s per restart); total < 2 CPU-h.",
+ "exclusions": "No post-hoc exclusion of seeds or capabilities. Evaluator failures are recorded as FAILED with traceback and re-run once, then reported as failures (never replaced by a successful seed). Learner crashes / non-finite outputs count as failures of that learner (score floor -1 / chance). Runs violating a declared budget are excluded at that budget and listed. Leakage-audit hits (clr.evalx.leakage) or canary detections invalidate the run.",
+ "evaluation": "Independent evaluator clr.evalx (owner EVAL-HARDEN), learner in a separate process receiving only public events and evaluation inputs; scored split 'sealed'; 'dev_anchor' and named extra splits reported separately (R_<split>); randomised capability order; single-sample AND mixed-capability batches; negative controls of \u00a728 (frozen/random learner, shuffled outcomes, no updates, destructive update, tampered state).",
+ "generator": {
+  "module": "clr.bench.eb11_persistence",
+  "family": "E-B11",
+  "version": "1",
+  "defaults": {
+   "base": "E-B4",
+   "base_config": {},
+   "restart_fracs": [
+    0.5,
+    1.0
+   ],
+   "tolerance_abs": 1e-09
+  },
+  "presets": {
+   "calib": {},
+   "revision": {
+    "base": "E-B6"
+   },
+   "long": {
+    "base": "E-B8",
+    "restart_fracs": [
+     0.25,
+     0.5,
+     0.75,
+     1.0
+    ]
+   }
+  }
+ },
+ "calibration": "results/bench_calibration/CALIBRATION.md",
+ "deviations": []
+}
