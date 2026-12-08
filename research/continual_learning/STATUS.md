@@ -42,7 +42,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | RES-E | E | label-free mechanism discovery, change detection, recurrence; E-B4/E-B6/E-B9/E-B10 levels 1-5 | src/clr/mech/, results/RES-E/ | 98-99 | running |
 | SYN-VCEN | H | Round 3: VCEN V0-V6 ladder made precise | reviews/R3/SYN-VCEN/ | 52 | DONE (DESIGN.md; predictions frozen sha256 99eeaa6b…; V4-V6 predicted not worth complexity) |
 | SYN-MECH | H | Round 3: mechanism-first world model, learned parents/versions, online regime inference | reviews/R3/SYN-MECH/ | 53 | DONE (VMWM design; change-detection check: fixes X3 noise-jump/drift/heavy-tail spawns 5/5 seeds, abrupt detection slower 6-8 steps, refuted P-CD-5) |
-| SYN-SIMPLE | H | Round 3: strongest minimal (replay-based) design at matched memory | reviews/R3/SYN-SIMPLE/ | 54 | running |
+| SYN-SIMPLE | H | Round 3: strongest minimal (replay-based) design at matched memory | reviews/R3/SYN-SIMPLE/ | 54 | DONE (REX design; ~40 frozen predictions; dev checks: E-B6 0.970 vs replay 0.743, E-B8 holds; E-B3, E-B7, E-B12 and false-spawn predictions look wrong) |
 | SYN-WILD | H | Round 3: fundamentally different operator/representation | reviews/R3/SYN-WILD/ | 49 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs

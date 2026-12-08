@@ -1,0 +1,42 @@
+{
+ "family": "E-B4",
+ "preset": "calib",
+ "arm": "ridge",
+ "budget": 1048576,
+ "seed": 2,
+ "spec": {
+  "name": "ridge",
+  "lam": 10.0,
+  "D": 344
+ },
+ "summary": {
+  "final_mean": 0.5390532205304843,
+  "final_min": 0.009811870573302017,
+  "novel_mean": -0.0013548098048569712,
+  "acq_mean": 0.5672470674662307,
+  "forgetting_mean": 0.11510083869292184,
+  "forgetting_max": 0.6361528015899526
+ },
+ "refs": {
+  "oracle_final_mean": 0.9994972674926883,
+  "oracle_novel_mean": 0.9994806502037755,
+  "bayes_final_mean": 0.9628085893845533,
+  "bayes_novel_mean": 0.9754448110324566,
+  "trivial_final_mean": -0.2294556771683645,
+  "trivial_novel_mean": -0.22347270179698
+ },
+ "extras": {
+  "novel_comp_mean": 0.21530349233600501,
+  "novelslot_mean": -0.218013111945719
+ },
+ "persistent_bytes": 960480,
+ "resources": {
+  "n_params_total": 8259,
+  "n_params_active": 8259,
+  "persistent_bytes": 960480,
+  "stored_samples": 0,
+  "train_flops": 651801600.0,
+  "notes": "persists (S,B): d^2 + dk float64; fmap from seed"
+ },
+ "wall_s": 0.6867091655731201
+}

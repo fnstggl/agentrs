@@ -156,3 +156,13 @@
   relevant notion is interventional validity with respect to the agent's own actions (C-SYNMECH-4), which needs no
   structural causal claims. Structural edges must carry identification labels (do-identified / invariance-supported
   / predictive-only). Open.
+- [D-SYNSIMPLE-1] DIRECTIVE §36 ("do not prematurely settle for replay … investigate these as components and
+  baselines") vs the Round-2 evidence (byte-matched replay ≥ kns-ridge-m2; replay ≥ dense ridge on E-B12). Position
+  SYN-SIMPLE: replay plus an exact gated readout is the matched-memory reference that every complex design must beat
+  outside the places §5 pre-registers as REX losses. A design that does not beat it there has not shown that its
+  complexity pays — open until Round 5.
+- [D-SYNSIMPLE-2] Exact protection placement: projection of encoder updates (H3, RES-F "both") vs equality-
+  constrained exact readout over a version-pinned encoder (REX G4). Position SYN-SIMPLE: the readout constraint costs
+  |P| of D dimensions and no encoder plasticity, with the same finite-sample scope — open (prediction P3e).
+- [D-SYNSIMPLE-3] DER++-style stored-logit distillation as a default ingredient vs evidence in this lab (DER++ ≤ ER
+  on both sanity streams, untuned). Position SYN-SIMPLE: ablation only (prediction PX2) — open.

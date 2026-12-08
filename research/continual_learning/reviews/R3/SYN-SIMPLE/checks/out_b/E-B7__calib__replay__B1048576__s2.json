@@ -1,0 +1,48 @@
+{
+ "family": "E-B7",
+ "preset": "calib",
+ "arm": "replay",
+ "budget": 1048576,
+ "seed": 2,
+ "spec": {
+  "name": "replay",
+  "lr": 0.003,
+  "steps": 4,
+  "hidden": 128,
+  "budget": 29667
+ },
+ "summary": {
+  "final_mean": 0.041030392785473296,
+  "final_min": -1.0,
+  "novel_mean": null,
+  "acq_mean": 0.8388958752186548,
+  "forgetting_mean": 0.8342646575532471,
+  "forgetting_max": 1.981867884020679
+ },
+ "refs": {
+  "oracle_final_mean": 0.9951041655317189,
+  "oracle_novel_mean": null,
+  "bayes_final_mean": null,
+  "bayes_novel_mean": null,
+  "trivial_final_mean": -0.4911677461737733,
+  "trivial_novel_mean": null
+ },
+ "extras": {
+  "phase1_final_mean": -0.4779765221089744,
+  "phase1_diag_mean": 0.9435385323908935,
+  "phase2_final_mean": 0.723312071409368,
+  "shell_final": 0.8108599425276872,
+  "f0_ceiling_phase2": 0.4924406422437839
+ },
+ "persistent_bytes": 1038072,
+ "resources": {
+  "n_params_total": 17281,
+  "n_params_active": 17281,
+  "persistent_bytes": 1038072,
+  "stored_samples": 3200,
+  "transient_samples": 0,
+  "train_flops": 2608349184.0,
+  "notes": "stores up to 29667 raw samples (reservoir)"
+ },
+ "wall_s": 3.1929538249969482
+}

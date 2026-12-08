@@ -1,0 +1,78 @@
+{
+ "family": "E-B6",
+ "preset": "calib",
+ "arm": "rex0",
+ "budget": 1048576,
+ "seed": 2,
+ "spec": {
+  "name": "rex0",
+  "budget": 1048576
+ },
+ "summary": {
+  "final_mean": -0.05935968635601996,
+  "final_min": -0.05935968635601996,
+  "novel_mean": null,
+  "acq_mean": 0.3491081002849064,
+  "forgetting_mean": 0.0,
+  "forgetting_max": 0.0
+ },
+ "refs": {
+  "oracle_final_mean": 0.9959999784465292,
+  "oracle_novel_mean": null,
+  "bayes_final_mean": null,
+  "bayes_novel_mean": null,
+  "trivial_final_mean": -0.25239582928307525,
+  "trivial_novel_mean": null
+ },
+ "extras": {
+  "preq_mse_first_appearance": 1.0455017051571327,
+  "preq_mse_recurrence": 0.7937647678490485,
+  "savings": 0.24078099161995115,
+  "final_on_same_regime_old_phases": -0.1715275034375865,
+  "final_on_other_regimes": 0.29497849543744165
+ },
+ "persistent_bytes": 1048552,
+ "resources": {
+  "n_params_total": 4610,
+  "persistent_bytes": 1048552,
+  "stored_samples": 4800,
+  "train_flops": 1060373760.0,
+  "version": 2,
+  "contexts": 1,
+  "commits": 2,
+  "rejects": 4,
+  "rollbacks": 0,
+  "spawns": 0,
+  "reactivations": 0,
+  "evict_blocked": 0,
+  "max_cond": 1314375.1232341225
+ },
+ "wall_s": 2.1976077556610107,
+ "gate_tail": [
+  {
+   "event": 200,
+   "n_val": 640,
+   "old": 0.662264296074895,
+   "cand": 0.6523315437576389,
+   "worst_bin_rel": 0.010583118100974757,
+   "accept": true
+  },
+  {
+   "event": 250,
+   "n_val": 800,
+   "old": 0.6365522497344851,
+   "cand": 0.6381945969769522,
+   "worst_bin_rel": 0.016659511107615772,
+   "accept": false
+  },
+  {
+   "event": 300,
+   "n_val": 960,
+   "old": 0.6547305803457896,
+   "cand": 0.6577504187097534,
+   "worst_bin_rel": 0.021483483951402656,
+   "accept": false
+  }
+ ],
+ "switch_events": []
+}

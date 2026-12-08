@@ -1,0 +1,45 @@
+{
+ "family": "E-B3",
+ "preset": "calib",
+ "arm": "replay",
+ "budget": 1048576,
+ "seed": 2,
+ "spec": {
+  "name": "replay",
+  "lr": 0.003,
+  "steps": 4,
+  "hidden": 128,
+  "budget": 14641
+ },
+ "summary": {
+  "final_mean": 0.6259113160854423,
+  "final_min": -0.34790408051769384,
+  "novel_mean": 0.5714612888627975,
+  "acq_mean": 0.32186924213099233,
+  "forgetting_mean": 0.07904240413119842,
+  "forgetting_max": 0.538648055099861,
+  "split_protected_mean": 0.6291211646121039,
+  "split_boundary_mean": 0.6200835292800279,
+  "split_unseen_region_mean": 0.39901116885438903
+ },
+ "refs": {
+  "oracle_final_mean": 0.9987569243112014,
+  "oracle_novel_mean": 0.9998372546613369,
+  "bayes_final_mean": null,
+  "bayes_novel_mean": null,
+  "trivial_final_mean": -0.9371634848570375,
+  "trivial_novel_mean": -0.30931672702618385
+ },
+ "extras": {},
+ "persistent_bytes": 1038056,
+ "resources": {
+  "n_params_total": 18178,
+  "n_params_active": 18178,
+  "persistent_bytes": 1038056,
+  "stored_samples": 1920,
+  "transient_samples": 0,
+  "train_flops": 1644625920.0,
+  "notes": "stores up to 14641 raw samples (reservoir)"
+ },
+ "wall_s": 1.0977418422698975
+}

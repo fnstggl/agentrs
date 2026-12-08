@@ -208,3 +208,14 @@
   false switches (P-CD-6, P-B8-1)? Or does the residual-bootstrap self-calibration of τ do all the work?
 - [Q-SYNMECH-5] Does CAM's effect data (typed fields) have sparse in-degree and recurring mechanism versions
   (Q-X3-4)? This is the pre-registered gate for Stage C (DESIGN.md §7 C0).
+- [Q-SYNSIMPLE-1] Does the commit gate's repeated reuse of the same validation slice over hundreds of commits
+  (adaptive holdout reuse) inflate its acceptance rate enough to let slow cumulative degradation through? A
+  reusable-holdout variant (thresholdout) or a lineage-best reference would be needed for a rigorous G3.
+- [Q-SYNSIMPLE-2] Can the deployment lag (just-trained 0.57 vs replay 0.75 on comp; large on E-B4 dev) be removed
+  without giving up the separation between the gated deployed snapshot and the free working copy? For example, more
+  frequent commits at O(M) re-encode cost, or a gated fast residual head.
+- [Q-SYNSIMPLE-3] Is a fixed archive share (≥ 50% of the budget) wasteful on short streams? On E-B3 calib the archive
+  capacity at 1 MiB far exceeds the 1,920-row stream, while RF ridge spends every byte on features. A self-sizing
+  archive would hand unused capacity back to the readout.
+- [Q-SYNSIMPLE-4] Is CAM's 86 M-parameter experiential stack unnecessary for the parametric learning CAM actually
+  does? Pre-registered comparison in DESIGN.md §7.2 (REX-CAM vs existing learned CAM on camrehab.envs).
