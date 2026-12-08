@@ -30,6 +30,12 @@ identity records the pool content sha256 either way.
 --init-from RUN (curriculum arm, EL_L2_proposal section 3): start from RUN's final parameters with a fresh optimiser;
 the identity records RUN's final.msgpack and identity sha256.
 
+EL_L2v2_proposal (approved; section 10): --sym-silence-bias B (declared silence prior of the symbol heads; 20 = speech
+off), --count-bonus (the declared episodic SimHash count bonus, D6-53 definition), --pool-select RECORD (the v2
+feasibility filter: train on the worlds whose from-state0 witness row passes FILTER_RULE; the record's sha256, the rule,
+the kept and dropped worlds and the unfiltered pool hash go into the identity). Training curves carry
+stats/n_agent_ep_pos (agent-episodes ending with positive credited intake), read by scripts/l2_stage0.py.
+
 The learner receives only its observations (grid, vector) and episode-start flags; its recurrent state is reset at
 every episode start. World identity (pool index, program variant) never reaches it (tests/test_l2_learner.py).
 """
@@ -67,6 +73,56 @@ POOL_TAG = "l2/train-dev/v1"
 L2_FAMILIES = ("M4-thermal-L2",)
 L2_POOL_DIR = "/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777"     # WS-CD development pools (D6-77)
 L2_POOL_SPLIT = "train"
+# EL_L2v2_proposal section 2: keep a world iff the from-state0 witness obtains positive counted credit with the real
+# starting energy AND its minimum energy needed (2,000-energy runs, energy spent up to the first credit) is <= 250
+FILTER_RULE = {"name": "v2-feasibility/1", "start_energy": 300, "max_energy_needed": 250,
+               "keep": "success and min_energy_needed is not None and min_energy_needed <= 250"}
+
+
+def filter_keep(row: dict) -> bool:
+    need = row.get("min_energy_needed")
+    return bool(row.get("success")) and need is not None and int(need) <= FILTER_RULE["max_energy_needed"]
+
+
+def select_worlds(base, recs: dict, record_path: str, split: str):
+    """Apply the v2 feasibility filter record (WS-CD's per-world from-state0 witness rows: split, index, seed_used,
+    success, min_energy_needed; optionally keep) to a saved L2 pool. Every pool world must have exactly one row of
+    this split whose seed_used is the pool's; a row's `keep`, if present, must agree with the rule. Returns
+    (selected pool, selected records, selection record for the identity)."""
+    from crucible6.env.pool import WorldPool
+    raw = Path(record_path).read_bytes()
+    doc = json.loads(raw)
+    rows = doc["worlds"] if isinstance(doc, dict) else doc
+    rows = [r for r in rows if r.get("split") == split]
+    by = {}
+    for r in rows:
+        i = int(r["index"])
+        if i in by:
+            raise SystemExit(f"--pool-select: world {i} of split {split!r} appears twice in the record")
+        by[i] = r
+    used = [int(s) for s in base.seeds_used]
+    problems = [i for i in range(len(base)) if i not in by] + [i for i in by if i >= len(base)]
+    if problems:
+        raise SystemExit(f"--pool-select: the record does not cover the pool's worlds exactly (indices {problems})")
+    bad = [i for i in range(len(base)) if int(by[i]["seed_used"]) != used[i]]
+    if bad:
+        raise SystemExit(f"--pool-select: seed_used differs from the pool's for worlds {bad}")
+    keep = [i for i in range(len(base)) if filter_keep(by[i])]
+    clash = [i for i in range(len(base)) if "keep" in by[i] and bool(by[i]["keep"]) != (i in keep)]
+    if clash:
+        raise SystemExit(f"--pool-select: the record's keep flags disagree with {FILTER_RULE['name']} for {clash}")
+    if not keep:
+        raise SystemExit("--pool-select: the filter keeps no world")
+    sel = WorldPool(base.cfg, [base.seeds[i] for i in keep], [base.params[i] for i in keep],
+                    [base.states[i] for i in keep], [base.summaries[i] for i in keep])
+    srec = {k: [recs[k][i] for i in keep] for k in ("targets", "programs") if k in recs}
+    if "summaries" in recs:
+        srec["summaries"] = [recs["summaries"][i] for i in keep]
+    rec = {"record": str(record_path), "record_sha256": hashlib.sha256(raw).hexdigest(), "rule": FILTER_RULE,
+           "n_base": len(base), "kept_indices": keep,
+           "dropped": [{"index": i, "seed_used": used[i], "success": bool(by[i].get("success")),
+                        "min_energy_needed": by[i].get("min_energy_needed")} for i in range(len(base)) if i not in keep]}
+    return sel, srec, rec
 STORE_DIR = "transitions"
 
 
@@ -88,7 +144,7 @@ def cfg_record(family: str, cfg) -> dict:
 
 
 def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print, pool_dir: str = L2_POOL_DIR,
-               split: str = L2_POOL_SPLIT, shuffled: bool = False):
+               split: str = L2_POOL_SPLIT, shuffled: bool = False, select: str = ""):
     """(cfg, pool, record). M4 families: development pools built from families4.dev_seeds (cached). L2 families:
     WS-CD's development pool <pool_dir>/<family>-<split> (gen.l2.pools.load; hidden programs stay in that directory)
     and, with `shuffled`, the shuffled-mechanism pool built from it (gen.l2.shuffled_pool: every world once with each
@@ -100,8 +156,13 @@ def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print
         from crucible6.gen.l2 import pools as LP
         base, recs = LP.load(Path(pool_dir), f"{family}-{split}", cfg)
         man = json.loads((Path(pool_dir) / f"{family}-{split}.json").read_text())
+        unfiltered_sha = S.sha256_bytes(S.pool_bytes(base))
+        selection = None
+        if select:
+            base, recs, selection = select_worlds(base, recs, select, split)
         pool = l2.shuffled_pool(base, recs["targets"], recs["programs"]) if shuffled else base
         rec = {"n": len(pool), "n_base_worlds": len(base), "tag": f"{family}-{split}", "dir": str(pool_dir),
+               "unfiltered_content_sha256": unfiltered_sha, "selection": selection,
                "shuffled": bool(shuffled), "world_seeds": [int(s) for s in base.seeds_used],
                "seed_rule": f"gen.l2.dev_seeds_l2({family!r}, ...) {split} split (WS-CD development pool)",
                "seeds_sha256": hashlib.sha256(json.dumps([int(s) for s in base.seeds]).encode()).hexdigest(),
@@ -112,6 +173,8 @@ def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print
         return cfg, pool, rec
     if shuffled:
         raise SystemExit("--shuffled needs an L2 family (its pools carry the shuffle programs)")
+    if select:
+        raise SystemExit("--pool-select applies to saved L2 pools only")
     from crucible6.env.pool import WorldPool
     from crucible6.gen import families4 as F4
     seeds = F4.dev_seeds(family, n, tag=tag)
@@ -133,7 +196,8 @@ def init_from(run: str, cfg, PL, ls0):
         raise SystemExit(f"--init-from {run}: not a finished run")
     m = json.loads((run / "meta.json").read_text())
     src = make_learner(cfg, m["arm"], m["seed"], m["planned_updates"], m["population"], m.get("hp_overrides", {}),
-                       (m.get("prediction") or {}).get("window_stride", 1))
+                       (m.get("prediction") or {}).get("window_stride", 1), m.get("sym_silence_bias", 0.0),
+                       bool(m.get("count_bonus")))
     fin = (run / "final.msgpack").read_bytes()
     ls_src = src.load(fin)
     groups = []
@@ -149,13 +213,17 @@ def init_from(run: str, cfg, PL, ls0):
     return dict(ls0, groups=groups), rec
 
 
-def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_over: dict, pred_stride: int = 1):
+def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_over: dict, pred_stride: int = 1,
+                 sym_silence_bias: float = 0.0, count_bonus: bool = False):
+    """The run's PopLearner. sym_silence_bias: the declared initial bias of each symbol head's silence logit
+    (EL_L2v2_proposal section 3: 20 = speech off); count_bonus: the declared episodic SimHash count bonus (D6-53)."""
     from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm}")
     hp = PPOHParams(**dict(HP, **hp_over), anneal_updates=int(updates))
     pred = arm in ("predictive", "action_blind")
     return PopLearner(cfg, PopulationSpec(population), int(seed), hp=hp, sym_ent_coef=SYM_ENT,
+                      sym_silence_bias=float(sym_silence_bias), count_bonus=bool(count_bonus),
                       predictive=pred, action_blind=arm == "action_blind",
                       **({"pred_coef": PRED["coef"], "pred_horizons": PRED["horizons"], "n_bins": PRED["n_bins"],
                           "pred_stride": int(pred_stride)} if pred else {}))
@@ -226,12 +294,14 @@ def cmd_train(a):
         raise SystemExit(f"{n_worlds} world slots do not split over {D} devices")
     hp_over = parse_hp(a.hp)
     cfg, pool, pool_rec = train_pool(a.family, a.n_train_worlds, a.pool_tag, a.workers, a.pool_cache,
-                                     pool_dir=a.pool_dir, split=a.pool_split, shuffled=a.shuffled)
+                                     pool_dir=a.pool_dir, split=a.pool_split, shuffled=a.shuffled,
+                                     select=a.pool_select)
     E = VecEnv(cfg, "jax", n_worlds=n_worlds // D, mode=a.signal, pool=pool, order="shuffle", horizon=cfg.horizon)
     fe = E.functional()
     if a.pred_stride != 1 and a.arm == "modelfree":
         raise SystemExit("--pred-stride applies to the prediction head (arms predictive / action_blind)")
-    PL = make_learner(cfg, a.arm, a.seed, a.updates, a.population, hp_over, a.pred_stride)
+    PL = make_learner(cfg, a.arm, a.seed, a.updates, a.population, hp_over, a.pred_stride, a.sym_silence_bias,
+                      a.count_bonus)
     ls0, init_rec = PL.init(), None
     if a.init_from:
         ls0, init_rec = init_from(a.init_from, cfg, PL, ls0)
@@ -246,6 +316,8 @@ def cmd_train(a):
              "population": a.population, "planned_updates": int(a.updates), "stop": int(stop), "chunk": int(a.chunk),
              "ckpt_every": int(a.ckpt_every), "devices": D, "n_worlds": n_worlds, "worlds_per_device": n_worlds // D,
              "hp": dict(HP, **hp_over), "hp_overrides": hp_over, "sym_ent_coef": SYM_ENT,
+             "sym_silence_bias": float(a.sym_silence_bias),
+             "count_bonus": PL.counter.declaration() if PL.counter is not None else None,
              "prediction": ({"coef": PRED["coef"], "horizons": list(PRED["horizons"]), "n_bins": PRED["n_bins"],
                              "action_blind": a.arm == "action_blind", "window_stride": int(a.pred_stride)}
                             if a.arm != "modelfree" else None),
@@ -254,7 +326,8 @@ def cmd_train(a):
              "config": cfg_record(a.family, cfg), "code": code,
              "runtime": R.runtime_identity(), "start_update": 0}
     meta = {k: ident[k] for k in ("family", "arm", "signal", "seed", "population", "planned_updates", "stop",
-                                  "n_worlds", "hp", "hp_overrides", "sym_ent_coef", "prediction", "transition_store",
+                                  "n_worlds", "hp", "hp_overrides", "sym_ent_coef", "sym_silence_bias",
+                                  "count_bonus", "prediction", "transition_store",
                                   "train_pool", "shuffled_mechanism", "init_from", "config", "devices",
                                   "worlds_per_device")}
     meta.update(agent_steps_per_update=n_worlds * cfg.n_agents * n_steps, param_count=PL.param_count(),
@@ -305,6 +378,12 @@ def main(argv=None):
                                                             "(L2 families)")
     ap.add_argument("--init-from", default="", help="curriculum stage: start from this finished run's final "
                                                     "parameters (fresh optimiser)")
+    ap.add_argument("--pool-select", default="", help="L2 families: the v2 feasibility filter record (per-world "
+                                                      "witness rows); train on the worlds it keeps")
+    ap.add_argument("--sym-silence-bias", type=float, default=0.0,
+                    help="declared initial bias of each symbol head's silence logit (EL_L2v2: 20 = speech off)")
+    ap.add_argument("--count-bonus", action="store_true",
+                    help="declared episodic SimHash count bonus (learn.count_bonus, D6-53 definition)")
     ap.add_argument("--pool-cache", default=POOL_CACHE)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--transition-store", type=int, default=0, help="windows per update per device (0: off)")

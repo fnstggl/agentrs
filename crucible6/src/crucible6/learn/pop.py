@@ -743,7 +743,8 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
         ls = carry["ls"]                                 # PopLearner state (groups, hidden)
     metrics: per group g/{loss, pg_loss, v_loss, entropy, approx_kl}, reward_mean and, when the env reports episodes,
     stats/{n_agent_ep, n_world_ep, ep_return_sum, ep_len_sum, ep_chem_net_sum} (sums over the update's rollout), each
-    [n_updates].
+    [n_updates]; with ep_chem_net also stats/n_agent_ep_pos (agent-episodes ending in the rollout whose ep_chem_net
+    is > 0; training telemetry from the env's episode info, never learned from).
 
     DATA PARALLEL (n_devices > 1; start the process with XLA_FLAGS=--xla_force_host_platform_device_count=n): `fe`
     describes ONE device's worlds (B/n of them); every device runs its own worlds (its own reset key, so its own world
@@ -799,6 +800,8 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
                 for kk in ("ep_return", "ep_len", "ep_chem_net"):
                     if kk in info:
                         row["_stats"][kk + "_sum"] = jnp.sum(info[kk].astype(F32) * ed)
+                if "ep_chem_net" in info:                  # agent-episodes ending with positive credited intake
+                    row["_stats"]["n_agent_ep_pos"] = jnp.sum(ed * (info["ep_chem_net"] > 0).astype(F32))
             return (es2, obs2, done.astype(bool), hid, key, counts), row
 
         (es, obs, first, hidden, key, counts), batch = jax.lax.scan(
