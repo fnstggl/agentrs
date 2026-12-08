@@ -207,6 +207,8 @@ WS-N and WS-EL should read the control in that light.
 Built with `python -m crucible6.gen.l2.pools --family M4-thermal-L2 --n-train 64 --n-val 16 --workers 16`.
 * Generation code: commit 2e0545777. The manifests' `l2_source_hash` is 63baacb4…, the package at 5a7c2e79a,
   which only adds two summary keys. The validation manifests carry those keys; the training ones do not.
+* The final package (S1 tightened, section 2) hashes to 0871200c…. Its admitted set on these seeds is the same
+  (section 2).
 * `generator_source_hash` 5833fbb4… equals origin/feat's.
 * Lanes 48-55 and 96-103. Raw outputs: `/workspace/crucible6-runs/l2-cd-dev/20261208T000428Z-2e0545777/`.
   Copies of the manifests and summaries: `evidence/raw/L2-CD-dev-20261208/`.
@@ -353,5 +355,7 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
   * exploration before it (configuration grid, D1 diagnostics, witness variants; scratch scripts, not committed):
     about 1 CPU-h;
   * independent check, no-gate play, shuffled pool, bit-identity runs and the L2 tests: about 0.4 CPU-h;
-  * the required full test suite, run twice (before and after the gate test): about 2 CPU-h each (7 workers,
-    17-18 min).
+  * the required full test suite: run in full twice, 7 workers each, about 2-3 CPU-h each:
+    * at d7e1d6c5b: 1,218 passed, 27 skipped, 8 xfailed in 17 min;
+    * on the final code: 1,221 passed, 27 skipped, 8 xfailed in 25 min.
+    A start in between was stopped after about a minute when S1 was tightened.
