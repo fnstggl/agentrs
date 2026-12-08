@@ -1,0 +1,116 @@
+{
+ "rule": "EL_L2v2_proposal.md section 5 (frozen at 373ba7a41)",
+ "thresholds": {
+  "updates": 730,
+  "window": 100,
+  "rate_min": 0.03,
+  "survival_min": 145.0
+ },
+ "C1": {
+  "run": "/workspace/crucible6-runs/l2v2-stage0/C1",
+  "valid": true,
+  "first": {
+   "updates": [
+    1,
+    100
+   ],
+   "n_rows": 100,
+   "n_agent_ep": 5597.0,
+   "n_agent_ep_pos": 0.0,
+   "rate_pos": 0.0,
+   "mean_ep_len": 141.21690191173843,
+   "mean_chem_per_agent_ep": -0.08290155440414508,
+   "reward_mean": -3.63323136116378e-05,
+   "g0/pred_loss": 0.12974915280938148,
+   "g0/entropy": 3.9906553387641908,
+   "g0/entropy_sym": 3.2937431427626506e-07
+  },
+  "last": {
+   "updates": [
+    631,
+    730
+   ],
+   "n_rows": 100,
+   "n_agent_ep": 5576.0,
+   "n_agent_ep_pos": 0.0,
+   "rate_pos": 0.0,
+   "mean_ep_len": 143.4262912482066,
+   "mean_chem_per_agent_ep": -0.04644906743185079,
+   "reward_mean": -2.031509437074419e-05,
+   "g0/pred_loss": 0.06665242828428745,
+   "g0/entropy": 3.9850811052322386,
+   "g0/entropy_sym": 3.3154707324456467e-07
+  },
+  "S0-a": {
+   "rate_pos": 0.0,
+   "min": 0.03,
+   "pass": false
+  },
+  "S0-b": {
+   "rate_last": 0.0,
+   "rate_first": 0.0,
+   "pass": false
+  },
+  "S0-c": {
+   "mean_ep_len": 143.4262912482066,
+   "min_exclusive": 145.0,
+   "pass": false
+  },
+  "pass": false
+ },
+ "C2": {
+  "run": "/workspace/crucible6-runs/l2v2-stage0/C2",
+  "valid": true,
+  "first": {
+   "updates": [
+    1,
+    100
+   ],
+   "n_rows": 100,
+   "n_agent_ep": 5628.0,
+   "n_agent_ep_pos": 0.0,
+   "rate_pos": 0.0,
+   "mean_ep_len": 142.61673773987206,
+   "mean_chem_per_agent_ep": -0.1062544420753376,
+   "reward_mean": -4.604512185323984e-05,
+   "bonus_mean": 0.0356291907094419,
+   "g0/pred_loss": 0.1332055038958788,
+   "g0/entropy": 3.697529935836792,
+   "g0/entropy_sym": 3.297954060599295e-07
+  },
+  "last": {
+   "updates": [
+    631,
+    730
+   ],
+   "n_rows": 100,
+   "n_agent_ep": 5680.0,
+   "n_agent_ep_pos": 0.0,
+   "rate_pos": 0.0,
+   "mean_ep_len": 142.19278169014083,
+   "mean_chem_per_agent_ep": -0.1772887323943662,
+   "reward_mean": -7.757953440886922e-05,
+   "bonus_mean": 0.04155518494546413,
+   "g0/pred_loss": 0.0822438756376505,
+   "g0/entropy": 3.4277236342430113,
+   "g0/entropy_sym": 3.322994243148969e-07
+  },
+  "S0-a": {
+   "rate_pos": 0.0,
+   "min": 0.03,
+   "pass": false
+  },
+  "S0-b": {
+   "rate_last": 0.0,
+   "rate_first": 0.0,
+   "pass": false
+  },
+  "S0-c": {
+   "mean_ep_len": 142.19278169014083,
+   "min_exclusive": 145.0,
+   "pass": false
+  },
+  "pass": false
+ },
+ "decision": "STOP"
+}
