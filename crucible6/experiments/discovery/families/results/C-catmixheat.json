@@ -1,0 +1,1288 @@
+{
+ "chain": {
+  "random_survival": {
+   "ci95_conservative": [
+    1.96889238892538e-08,
+    1.1759196137554823e-07
+   ],
+   "direct_q_success": {
+    "ci95": [
+     0.0,
+     5.028609389371399e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "expected_transitions_ci95": [
+    2339302968.147727,
+    13971470752.968529
+   ],
+   "expected_transitions_to_first_success": 5428924621.39294,
+   "factors": [
+    {
+     "ci95": [
+      0.00010434332842802626,
+      0.00032019332794850725
+     ],
+     "episodes": 14,
+     "factor": "P(kit | start)",
+     "n": 73356,
+     "q": 0.00019085010087791047
+    },
+    {
+     "ci95": [
+      0.006774192826637516,
+      0.010918501372594498
+     ],
+     "episodes": 71,
+     "factor": "P(loaded | kit)",
+     "n": 8193,
+     "q": 0.008665934334187721
+    },
+    {
+     "ci95": [
+      0.16667448179124547,
+      0.1831152245318919
+     ],
+     "episodes": 1454,
+     "factor": "P(fire | loaded)",
+     "n": 8319,
+     "q": 0.17478062267099412
+    },
+    {
+     "ci95": [
+      0.28982529893234965,
+      0.30809988273603983
+     ],
+     "episodes": 2914,
+     "factor": "P(fuel | fire)",
+     "n": 9749,
+     "q": 0.2989024515334906
+    },
+    {
+     "ci95": [
+      0.5766261495545277,
+      0.5961922637983562
+     ],
+     "episodes": 5767,
+     "factor": "P(credit | fuel)",
+     "n": 9834,
+     "q": 0.5864348179784421
+    }
+   ],
+   "p_success_per_episode": 5.0669928845973316e-08
+  },
+  "uniform": {
+   "ci95_conservative": [
+    7.632153841155522e-09,
+    7.265095979832318e-08
+   ],
+   "direct_q_success": {
+    "ci95": [
+     0.0,
+     4.880836007387517e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "expected_transitions_ci95": [
+    3652879429.1391115,
+    34771992556.47178
+   ],
+   "expected_transitions_to_first_success": 10184969233.66541,
+   "factors": [
+    {
+     "ci95": [
+      3.723913846427526e-05,
+      0.0001908248160135005
+     ],
+     "episodes": 7,
+     "factor": "P(kit | start)",
+     "n": 75577,
+     "q": 9.262077086944441e-05
+    },
+    {
+     "ci95": [
+      0.008215683927066455,
+      0.012657323943511664
+     ],
+     "episodes": 86,
+     "factor": "P(loaded | kit)",
+     "n": 8381,
+     "q": 0.010261305333492423
+    },
+    {
+     "ci95": [
+      0.18144969245394432,
+      0.19783582184169962
+     ],
+     "episodes": 1689,
+     "factor": "P(fire | loaded)",
+     "n": 8911,
+     "q": 0.18954101672090676
+    },
+    {
+     "ci95": [
+      0.2503902864481538,
+      0.2674821682077072
+     ],
+     "episodes": 2642,
+     "factor": "P(fuel | fire)",
+     "n": 10206,
+     "q": 0.258867332941407
+    },
+    {
+     "ci95": [
+      0.549072957494955,
+      0.5684140996607732
+     ],
+     "episodes": 5715,
+     "factor": "P(credit | fuel)",
+     "n": 10228,
+     "q": 0.5587602659366445
+    }
+   ],
+   "p_success_per_episode": 2.605655358067286e-08
+  }
+ },
+ "chain_alternatives": {
+  "random_survival": {
+   "direct": {
+    "ci95": [
+     0.0,
+     5.028609389371399e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "mean_transitions_per_episode": 275.08322427613285,
+   "ratio_kit_direct": null,
+   "ratio_loaded_direct": null,
+   "via_kit": {
+    "ci95": [
+     1.96889238892538e-08,
+     1.1759196137554823e-07
+    ],
+    "p": 5.0669928845973316e-08
+   },
+   "via_loaded": {
+    "ci95": [
+     1.8209598059794498e-06,
+     8.432026857454088e-06
+    ],
+    "p": 4.1764459460267535e-06
+   }
+  },
+  "uniform": {
+   "direct": {
+    "ci95": [
+     0.0,
+     4.880836007387517e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "mean_transitions_per_episode": 265.38519655450733,
+   "ratio_kit_direct": null,
+   "ratio_loaded_direct": null,
+   "via_kit": {
+    "ci95": [
+     7.632153841155522e-09,
+     7.265095979832318e-08
+    ],
+    "p": 2.605655358067286e-08
+   },
+   "via_loaded": {
+    "ci95": [
+     7.994790223784165e-08,
+     2.8752725950179775e-06
+    ],
+    "p": 7.255148689688347e-07
+   }
+  }
+ },
+ "chain_note": "chain (as recorded by calibrate_chain) multiplies P(kit | start) with the conditionals from the staged starts; the full kit (every reactant carried at once) is NOT a necessary stage on these rungs (the plan carries only Y / C to an X deposit), so that product underestimates. chain_alternatives.via_loaded starts from P(loaded | start) measured directly from state0 (C-heat: P(fire | start)) and agrees with the direct measurement within x0.4 .. x7 where both exist (C-heat, C-mixheat); it is the estimate used in docs/LEARNABILITY.md. Post-processed by experiments/discovery/families/tables.py chain_alternatives.",
+ "checks": {
+  "control_clean": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "possible": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "reach_actions_median": 26.5,
+  "reach_actions_range": [
+   15,
+   44
+  ],
+  "reach_energy_median": 88.5,
+  "reachable": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "staged_ok": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  }
+ },
+ "conditional": {
+  "fire": {
+   "random_survival": {
+    "credit": {
+     "ci95": [
+      0.16810143124837962,
+      0.18330839148994532
+     ],
+     "episodes": 1712,
+     "q": 0.1756077546415017
+    },
+    "fire": {
+     "ci95": [
+      0.02230774834359638,
+      0.0286520028741067
+     ],
+     "episodes": 247,
+     "q": 0.025335931890450303
+    },
+    "fuel": {
+     "ci95": [
+      0.28982529893234965,
+      0.30809988273603983
+     ],
+     "episodes": 2914,
+     "q": 0.2989024515334906
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.7306255672733397,
+      0.7481520783947427
+     ],
+     "episodes": 7209,
+     "q": 0.7394604574828187
+    },
+    "kit": {
+     "ci95": [
+      0.07002900373683973,
+      0.08060085686305907
+     ],
+     "episodes": 733,
+     "q": 0.07518719868704482
+    },
+    "loaded": {
+     "ci95": [
+      0.0279189009971978,
+      0.03493531831711343
+     ],
+     "episodes": 305,
+     "q": 0.031285260026669405
+    },
+    "mean_transitions_per_episode": 219.54005539029643,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.0003783138407048995
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2140296,
+    "world_episodes": 9749
+   },
+   "uniform": {
+    "credit": {
+     "ci95": [
+      0.1379463347312653,
+      0.15169464179804384
+     ],
+     "episodes": 1477,
+     "q": 0.144718792866941
+    },
+    "fire": {
+     "ci95": [
+      0.015445424532519493,
+      0.020696040758775715
+     ],
+     "episodes": 183,
+     "q": 0.017930629041740153
+    },
+    "fuel": {
+     "ci95": [
+      0.2503902864481538,
+      0.2674821682077072
+     ],
+     "episodes": 2642,
+     "q": 0.258867332941407
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.6789365611548817,
+      0.6970093423015375
+     ],
+     "episodes": 7022,
+     "q": 0.6880266509896139
+    },
+    "kit": {
+     "ci95": [
+      0.052132759941702286,
+      0.06119309723303718
+     ],
+     "episodes": 577,
+     "q": 0.056535371350186166
+    },
+    "loaded": {
+     "ci95": [
+      0.017178724493976998,
+      0.022684640899752515
+     ],
+     "episodes": 202,
+     "q": 0.01979227905153831
+    },
+    "mean_transitions_per_episode": 207.9936311973349,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.00036137692298728605
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2122783,
+    "world_episodes": 10206
+   }
+  },
+  "fuel": {
+   "random_survival": {
+    "credit": {
+     "ci95": [
+      0.5766261495545277,
+      0.5961922637983562
+     ],
+     "episodes": 5767,
+     "q": 0.5864348179784421
+    },
+    "fire": {
+     "ci95": [
+      0.06038173795485023,
+      0.070241734504583
+     ],
+     "episodes": 641,
+     "q": 0.06518202155786049
+    },
+    "fuel": {
+     "ci95": [
+      0.8915433380914263,
+      0.9036236726732473
+     ],
+     "episodes": 8828,
+     "q": 0.8977018507219849
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.8681195979171377,
+      0.8813016275947184
+     ],
+     "episodes": 8603,
+     "q": 0.8748220459629855
+    },
+    "kit": {
+     "ci95": [
+      0.16254563436093755,
+      0.17749175878891496
+     ],
+     "episodes": 1671,
+     "q": 0.16992068334350213
+    },
+    "loaded": {
+     "ci95": [
+      0.09350551349240083,
+      0.10543135995462216
+     ],
+     "episodes": 977,
+     "q": 0.0993491966646329
+    },
+    "mean_transitions_per_episode": 221.05165751474476,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.00037504450517406447
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2173822,
+    "world_episodes": 9834
+   },
+   "uniform": {
+    "credit": {
+     "ci95": [
+      0.549072957494955,
+      0.5684140996607732
+     ],
+     "episodes": 5715,
+     "q": 0.5587602659366445
+    },
+    "fire": {
+     "ci95": [
+      0.05004511451546554,
+      0.05893192066523783
+     ],
+     "episodes": 556,
+     "q": 0.0543605788032851
+    },
+    "fuel": {
+     "ci95": [
+      0.9144964966920454,
+      0.9251143491542262
+     ],
+     "episodes": 9409,
+     "q": 0.9199256941728589
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.8393665326297265,
+      0.8534351856803841
+     ],
+     "episodes": 8658,
+     "q": 0.8464998044583496
+    },
+    "kit": {
+     "ci95": [
+      0.14550973386943689,
+      0.15953820911413807
+     ],
+     "episodes": 1559,
+     "q": 0.15242471646460695
+    },
+    "loaded": {
+     "ci95": [
+      0.07839523160404709,
+      0.08922683414608866
+     ],
+     "episodes": 856,
+     "q": 0.08369182635901447
+    },
+    "mean_transitions_per_episode": 209.58124755572936,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.0003605997565132472
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2143597,
+    "world_episodes": 10228
+   }
+  },
+  "kit": {
+   "random_survival": {
+    "credit": {
+     "ci95": [
+      0.0,
+      0.00045014635957292624
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "fire": {
+     "ci95": [
+      0.003181649750457491,
+      0.006219459507459664
+     ],
+     "episodes": 37,
+     "q": 0.004516050286830221
+    },
+    "fuel": {
+     "ci95": [
+      3.09017073917918e-06,
+      0.0006798595347521861
+     ],
+     "episodes": 1,
+     "q": 0.00012205541315757354
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.999549853640427,
+      1.0
+     ],
+     "episodes": 8193,
+     "q": 1.0
+    },
+    "kit": {
+     "ci95": [
+      0.0124922459711417,
+      0.017886375850106863
+     ],
+     "episodes": 123,
+     "q": 0.015012815818381545
+    },
+    "loaded": {
+     "ci95": [
+      0.006774192826637516,
+      0.010918501372594498
+     ],
+     "episodes": 71,
+     "q": 0.008665934334187721
+    },
+    "mean_transitions_per_episode": 257.9231050897107,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.00045014635957292624
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2113164,
+    "world_episodes": 8193
+   },
+   "uniform": {
+    "credit": {
+     "ci95": [
+      3.0208530895574977e-06,
+      0.0006646132951458616
+     ],
+     "episodes": 1,
+     "q": 0.00011931750387781887
+    },
+    "fire": {
+     "ci95": [
+      0.002711881772477733,
+      0.005525278549142606
+     ],
+     "episodes": 33,
+     "q": 0.003937477627968023
+    },
+    "fuel": {
+     "ci95": [
+      7.38244975448714e-05,
+      0.0010457292664377486
+     ],
+     "episodes": 3,
+     "q": 0.0003579525116334566
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.9995599489623008,
+      1.0
+     ],
+     "episodes": 8381,
+     "q": 1.0
+    },
+    "kit": {
+     "ci95": [
+      0.011558731426399125,
+      0.01670763503058266
+     ],
+     "episodes": 117,
+     "q": 0.013960147953704809
+    },
+    "loaded": {
+     "ci95": [
+      0.008215683927066455,
+      0.012657323943511664
+     ],
+     "episodes": 86,
+     "q": 0.010261305333492423
+    },
+    "mean_transitions_per_episode": 247.69347333253788,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.00044005103769922916
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2075919,
+    "world_episodes": 8381
+   }
+  },
+  "lab": {
+   "random_survival": {
+    "credit": {
+     "ci95": [
+      0.002453255781763911,
+      0.005183958947167683
+     ],
+     "episodes": 30,
+     "q": 0.0036341611144760752
+    },
+    "fire": {
+     "ci95": [
+      0.05703102751520095,
+      0.06756897177815699
+     ],
+     "episodes": 513,
+     "q": 0.06214415505754088
+    },
+    "fuel": {
+     "ci95": [
+      0.005128335238963682,
+      0.008800356027082479
+     ],
+     "episodes": 56,
+     "q": 0.006783767413688673
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.9995532337541697,
+      1.0
+     ],
+     "episodes": 8255,
+     "q": 1.0
+    },
+    "kit": {
+     "ci95": [
+      0.24334909720329778,
+      0.26221644275455896
+     ],
+     "episodes": 2086,
+     "q": 0.2526953361599031
+    },
+    "loaded": {
+     "ci95": [
+      0.1460069996272584,
+      0.16168830252955416
+     ],
+     "episodes": 1269,
+     "q": 0.15372501514233797
+    },
+    "mean_transitions_per_episode": 248.67425802543912,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.0004467662458303237
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2052806,
+    "world_episodes": 8255
+   },
+   "uniform": {
+    "credit": {
+     "ci95": [
+      0.0015686276385598625,
+      0.003785607057426427
+     ],
+     "episodes": 22,
+     "q": 0.0025019902194927785
+    },
+    "fire": {
+     "ci95": [
+      0.05244104913808703,
+      0.062264094837398684
+     ],
+     "episodes": 503,
+     "q": 0.05720459456385761
+    },
+    "fuel": {
+     "ci95": [
+      0.0038325375439159162,
+      0.006971902109831933
+     ],
+     "episodes": 46,
+     "q": 0.005231434095303082
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.9995805634283469,
+      1.0
+     ],
+     "episodes": 8793,
+     "q": 1.0
+    },
+    "kit": {
+     "ci95": [
+      0.23028211681054478,
+      0.248226053876778
+     ],
+     "episodes": 2103,
+     "q": 0.23916751961787786
+    },
+    "loaded": {
+     "ci95": [
+      0.1350332605974452,
+      0.1497491477200084
+     ],
+     "episodes": 1251,
+     "q": 0.14227226202661208
+    },
+    "mean_transitions_per_episode": 237.98385079040145,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.0004194365716531009
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2092592,
+    "world_episodes": 8793
+   }
+  },
+  "loaded": {
+   "random_survival": {
+    "credit": {
+     "ci95": [
+      0.009790908162319683,
+      0.01460131896456159
+     ],
+     "episodes": 100,
+     "q": 0.012020675561966582
+    },
+    "fire": {
+     "ci95": [
+      0.16667448179124547,
+      0.1831152245318919
+     ],
+     "episodes": 1454,
+     "q": 0.17478062267099412
+    },
+    "fuel": {
+     "ci95": [
+      0.017726486921222726,
+      0.023966705992264185
+     ],
+     "episodes": 172,
+     "q": 0.02067556196658252
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.77462070047209,
+      0.7924358842835523
+     ],
+     "episodes": 6519,
+     "q": 0.7836278398846015
+    },
+    "kit": {
+     "ci95": [
+      0.08699755415727906,
+      0.09960955492062899
+     ],
+     "episodes": 775,
+     "q": 0.09316023560524102
+    },
+    "loaded": {
+     "ci95": [
+      0.007311335281919793,
+      0.011554917213624971
+     ],
+     "episodes": 77,
+     "q": 0.009255920182714268
+    },
+    "mean_transitions_per_episode": 246.46423849020314,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.0004433299312832012
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2050336,
+    "world_episodes": 8319
+   },
+   "uniform": {
+    "credit": {
+     "ci95": [
+      0.006825191400310386,
+      0.010788101163224144
+     ],
+     "episodes": 77,
+     "q": 0.00864100549882168
+    },
+    "fire": {
+     "ci95": [
+      0.18144969245394432,
+      0.19783582184169962
+     ],
+     "episodes": 1689,
+     "q": 0.18954101672090676
+    },
+    "fuel": {
+     "ci95": [
+      0.013644827315336068,
+      0.018997855809092582
+     ],
+     "episodes": 144,
+     "q": 0.016159802491302885
+    },
+    "grasp_reactant": {
+     "ci95": [
+      0.7486795474151022,
+      0.7665820376103061
+     ],
+     "episodes": 6752,
+     "q": 0.7577151834810908
+    },
+    "kit": {
+     "ci95": [
+      0.06936269438677309,
+      0.08039543024235515
+     ],
+     "episodes": 666,
+     "q": 0.07473908652227584
+    },
+    "loaded": {
+     "ci95": [
+      0.005436867804587708,
+      0.009036546282134648
+     ],
+     "episodes": 63,
+     "q": 0.007069913589945012
+    },
+    "mean_transitions_per_episode": 235.87184378857592,
+    "measure": {
+     "ci95": [
+      0.0,
+      0.00041388351680435943
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 2101854,
+    "world_episodes": 8911
+   }
+  }
+ },
+ "cpu_seconds_main": 1267.6253807440003,
+ "data": "DEVELOPMENT DATA ONLY",
+ "direct": {
+  "random_survival": {
+   "credit": {
+    "ci95": [
+     0.0,
+     5.028609389371399e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "discoverability": [
+    {
+     "N": 1000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.00015085069573461674
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.0005027471630889568
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 10000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.0018087072122247028
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 30000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.0054663270170347555
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.018088710293755583
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.05333805153861215
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.1670607322647507
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.42211687813425935
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.8392726854312672
+     ]
+    }
+   ],
+   "fire": {
+    "ci95": [
+     3.0017125383820237e-05,
+     0.00017802014336271006
+    ],
+    "episodes": 6,
+    "q": 8.179290037624735e-05
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     5.028609389371399e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.3903897700139709,
+     0.3974751021917052
+    ],
+    "episodes": 28897,
+    "q": 0.3939282403620699
+   },
+   "kit": {
+    "ci95": [
+     0.00010434332842802626,
+     0.00032019332794850725
+    ],
+    "episodes": 14,
+    "q": 0.00019085010087791047
+   },
+   "loaded": {
+    "ci95": [
+     6.53733318941695e-05,
+     0.00025068575600630807
+    ],
+    "episodes": 10,
+    "q": 0.0001363215006270789
+   },
+   "mean_transitions_per_episode": 275.08322427613285,
+   "measure": {
+    "ci95": [
+     0.0,
+     5.028609389371399e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "transitions": 20179005,
+   "wall_seconds": 200.57367753982544,
+   "world_episodes": 73356
+  },
+  "uniform": {
+   "credit": {
+    "ci95": [
+     0.0,
+     4.880836007387517e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "discoverability": [
+    {
+     "N": 1000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.00014641793356984234
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.0005367609559152609
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 10000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.001804323643302963
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 30000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.005500296959726536
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.018185011636758563
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.05366134989049054
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.16799297033059057
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.42405503355902496
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.0,
+     "analytic_ci95": [
+      0.0,
+      0.8410543088652127
+     ]
+    }
+   ],
+   "fire": {
+    "ci95": [
+     3.3499349992245106e-07,
+     7.371918546449854e-05
+    ],
+    "episodes": 1,
+    "q": 1.3231538695634916e-05
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     4.880836007387517e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.3436291116764333,
+     0.3504297659328538
+    ],
+    "episodes": 26227,
+    "q": 0.34702356537041695
+   },
+   "kit": {
+    "ci95": [
+     3.723913846427526e-05,
+     0.0001908248160135005
+    ],
+    "episodes": 7,
+    "q": 9.262077086944441e-05
+   },
+   "loaded": {
+    "ci95": [
+     3.2048175085008944e-06,
+     9.559043026759992e-05
+    ],
+    "episodes": 2,
+    "q": 2.6463077391269832e-05
+   },
+   "mean_transitions_per_episode": 265.38519655450733,
+   "measure": {
+    "ci95": [
+     0.0,
+     4.880836007387517e-05
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "transitions": 20057017,
+   "wall_seconds": 164.63221311569214,
+   "world_episodes": 75577
+  }
+ },
+ "family": "C-catmixheat",
+ "full_record": {
+  "path": "/workspace/crucible6-runs/fam/calib/C-20261208T122427Z-0e6f507f1/C-catmixheat.json",
+  "sha256": "4eb1628f89c0120841df664b22341a99079afb692a54d2f37169735aa57688f3"
+ },
+ "n_worlds": 32,
+ "note": "scripted and privileged controllers are feasibility references only, never evidence of discovery; random-policy rates are null references, not learner results",
+ "run": {
+  "argv": [
+   "--families",
+   "C-fuel-front",
+   "C-fuel",
+   "C-heat",
+   "C-mixheat",
+   "C-catmixheat",
+   "--n-worlds",
+   "32",
+   "--transitions",
+   "2e7",
+   "--staged-transitions",
+   "2e6",
+   "--n-slots",
+   "1024",
+   "--workers",
+   "4",
+   "--out",
+   "/workspace/crucible6-runs/fam/calib/C-20261208T122427Z-0e6f507f1"
+  ],
+  "commit": "0e6f507f172ab49e0c27ebe305acc26256343385",
+  "cpu_seconds_total": 1280.4270459999998,
+  "src_dirty": false,
+  "taskset": 4,
+  "wall_seconds_total": 623.6389856338501
+ },
+ "schema": "crucible6/disc-calibration/v1",
+ "seeds_sha256": "eb0b923084607b356c7124ca8f9c3fdfc6377178205a212ff9c340250d2f4afe",
+ "split": "train",
+ "stage_observability_example": {
+  "fire->fuel": {
+   "front_cell_channels_changed": [
+    "heat",
+    "matter_0"
+   ],
+   "ticks": 2,
+   "vec_fields_changed": [
+    "carry_0",
+    "carry_total",
+    "denergy",
+    "energy",
+    "heat_here"
+   ]
+  },
+  "fuel->credit": {
+   "front_cell_channels_changed": [
+    "heat"
+   ],
+   "ticks": 1,
+   "vec_fields_changed": [
+    "carry_0",
+    "carry_4",
+    "carry_5",
+    "denergy",
+    "energy"
+   ]
+  },
+  "kit->lab": {
+   "front_cell_channels_changed": [
+    "matter_2",
+    "matter_4"
+   ],
+   "ticks": 1,
+   "vec_fields_changed": [
+    "energy",
+    "heat_here"
+   ]
+  },
+  "lab->loaded": {
+   "front_cell_channels_changed": [
+    "matter_2",
+    "matter_5"
+   ],
+   "ticks": 2,
+   "vec_fields_changed": [
+    "carry_2",
+    "carry_5",
+    "carry_total",
+    "energy",
+    "heat_here"
+   ]
+  },
+  "loaded->fire": {
+   "front_cell_channels_changed": [
+    "heat",
+    "matter_0",
+    "matter_4",
+    "matter_5"
+   ],
+   "ticks": 3,
+   "vec_fields_changed": [
+    "denergy",
+    "energy",
+    "heat_here"
+   ]
+  },
+  "start->kit": {
+   "front_cell_channels_changed": [
+    "matter_1",
+    "matter_2"
+   ],
+   "ticks": 6,
+   "vec_fields_changed": [
+    "carry_2",
+    "carry_5",
+    "carry_total",
+    "denergy",
+    "energy",
+    "heat_here"
+   ]
+  }
+ },
+ "wall_seconds": 623.6356401443481
+}

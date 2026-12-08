@@ -102,7 +102,23 @@ def interface_meta(cfg: WorldConfig) -> dict:
                                          "EMIT(s) action ids; v3+ worlds through an utterance of utter_bandwidth "
                                          "symbols"},
             "view": int(cfg.view), "n_agents": int(cfg.n_agents), "height": int(cfg.height),
-            "width": int(cfg.width), "n_species": int(cfg.chemistry.n_species)}
+            "width": int(cfg.width), "n_species": int(cfg.chemistry.n_species), "v5": v5_interface(cfg)}
+
+
+def v5_interface(cfg: WorldConfig) -> dict:
+    """The v5 contract's view of this configuration (WS-LI env.observation.ObservationLayout and
+    env.capabilities.action_space) when that code is present in this checkout; else a note saying so."""
+    try:
+        from ..env.capabilities import action_space
+        from ..env.observation import ObservationLayout
+    except ImportError:
+        return {"available": False, "note": "v5 ObservationLayout / action_space not in this checkout (WS-LI c6/li-1 "
+                                            "not merged); fields shown from schema.py's packed layout"}
+    sp = action_space(cfg)
+    return {"available": True, "fields": ObservationLayout(cfg).describe(),
+            "action_space": {"n_physical": int(sp.n_physical), "names": list(sp.names),
+                             "communication_bandwidth": int(sp.communication_bandwidth),
+                             "n_symbols": int(sp.n_symbols), "channel": sp.channel}}
 
 
 def privileged_laws(params: dict) -> dict:
@@ -369,6 +385,10 @@ function staticInfo(){const d=cur(),I=d.m.interface;
  $('meta').innerHTML=`<b>${d.m.title}</b> | ${d.m.label} | learner: ${d.m.learner.description||''} | world: ${d.m.world.description||''} | ${d.m.n_ticks} ticks`;
  $('actions').innerHTML='<tr><th>id</th><th>type</th><th>arg</th><th>cost</th></tr>'+I.actions.map(a=>`<tr><td>${a.id}</td><td>${a.type}</td><td>${a.arg}</td><td>${a.cost}</td></tr>`).join('');
  $('ranges').textContent=JSON.stringify(I.parameter_ranges)+' | n_symbols '+I.n_symbols+', utter bandwidth '+I.utter_bandwidth;
+ const V5=I.v5||{};$('v5').innerHTML=V5.available?'<tr><th>field</th><th>status</th><th>grid channels / shape</th><th>vec entries / shape</th></tr>'+
+  Object.entries(V5.fields).map(([f,x])=>x.status==='ABSENT'?`<tr><td>${f}</td><td>ABSENT</td><td colspan=2>${x.reason}</td></tr>`:
+  `<tr><td>${f}</td><td>PRESENT</td><td>${(x.grid_channels||[]).join(', ')} ${x.grid_shape?'['+x.grid_shape+']':''}</td><td>${(x.vec_entries||[]).join(', ')} ${x.vec_shape?'['+x.vec_shape+']':''}</td></tr>`).join(''):
+  `<tr><td>${V5.note||'v5 layout unavailable'}</td></tr>`;
  const L=d.m.privileged.laws;$('laws').innerHTML='<tr><th>r</th><th>reactants</th><th>products</th><th>delta_e</th><th>activation</th><th>catalyst</th></tr>'+(L.reactions||[]).map(r=>`<tr><td>${r.r}</td><td>[${r.reactants}]</td><td>[${r.products}]</td><td>${r.delta_e}</td><td>${r.activation}</td><td>${r.catalyst}</td></tr>`).join('');
  const ev=d.ev,T=d.m.n_ticks,A=I.n_agents;let comm=[];for(let s=0;s<T;s++)for(let a=0;a<A;a++){const sy=[...slice(d.lr.symbols,s).subarray(a*d.lr.symbols.s[2],(a+1)*d.lr.symbols.s[2])];if(sy.some(x=>x>0))comm.push(`t${s} agent ${a}: ${sy.join(',')}`);}
  $('comm').textContent=comm.length?comm.slice(0,200).join('\n'):'No communication events (every symbol 0 = silent).';
@@ -438,7 +458,8 @@ def viewer_html(replays: list, title: str = "Crucible discovery replay and world
         "<h2 style='font-size:15px;margin-top:18px'>World inspector</h2><div class='grid'>"
         "<div class='panel learn'><h3><span class='tag learn'>LEARNER INTERFACE</span>action ids and parameter "
         "ranges (resolved from the configuration)</h3><div class='meta' id='ranges'></div><div class='scroll'>"
-        "<table id='actions'></table></div></div>"
+        "<table id='actions'></table></div><h3>v5 observation fields (learner interface)</h3><div class='scroll'>"
+        "<table id='v5'></table></div></div>"
         "<div class='panel priv'><h3><span class='tag priv'>PRIVILEGED</span>hidden laws (reactions)</h3>"
         "<div class='scroll'><table id='laws'></table></div></div>"
         "<div class='panel priv'><h3><span class='tag priv'>PRIVILEGED</span>energy and material flows</h3>"

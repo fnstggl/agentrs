@@ -99,3 +99,12 @@ def test_viewer_is_self_contained(world):
     assert "PRIVILEGED" in page and "LEARNER-VISIBLE" in page
     with pytest.raises(ValueError):
         TR.viewer_html([{"schema": "other"}])
+
+
+def test_learner_stream_within_v5_learner_keys(world):
+    """When WS-LI's v5 env.experience is present, every learner-stream key maps to a LEARNER_BATCH_KEYS entry."""
+    exp = pytest.importorskip("crucible6.env.experience")
+    mapping = {"obs_grid": "grid", "obs_vec": "vec", "action": "action", "reward": "reward", "symbols": "utter",
+               "out_value": "value", "out_policy_probs": "logp"}
+    r = _replay(world, 2)
+    assert {mapping[k] for k in r["learner"]["index"]} <= set(exp.LEARNER_BATCH_KEYS)

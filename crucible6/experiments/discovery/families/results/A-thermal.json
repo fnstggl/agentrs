@@ -1,0 +1,607 @@
+{
+ "checks": {
+  "control_clean": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "identifiable_all": {
+   "k": 2,
+   "n": 31
+  },
+  "identifiable_roles": {
+   "k": 31,
+   "n": 31
+  },
+  "n_worlds_checked": 32,
+  "obs_false_positive": {
+   "ci95": [
+    0.0,
+    0.10888116067935288
+   ],
+   "k": 0,
+   "n": 32,
+   "p": 0.0
+  },
+  "observable": {
+   "ci95": [
+    0.8378290058184884,
+    0.9992091314020475
+   ],
+   "k": 31,
+   "n": 32,
+   "p": 0.96875
+  },
+  "observable_one_life": {
+   "ci95": [
+    0.7100515798092443,
+    0.9648693468966886
+   ],
+   "k": 28,
+   "n": 32,
+   "p": 0.875
+  },
+  "observable_type_blind": {
+   "ci95": [
+    0.8378290058184884,
+    0.9992091314020475
+   ],
+   "k": 31,
+   "n": 32,
+   "p": 0.96875
+  },
+  "observable_type_blind_any_manifestation": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "possible": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "reach_actions_median": 10.0,
+  "reach_energy_median": 67.0,
+  "reach_ticks_median": 10.0,
+  "reachable": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "threshold_max_undistinguished_delta": [
+   0,
+   1,
+   2,
+   4
+  ]
+ },
+ "cpu_seconds_main": 1041.2061537920001,
+ "data": "DEVELOPMENT DATA ONLY",
+ "discoverability": {
+  "random_survival": {
+   "direct_streams": [
+    {
+     "N": 1000,
+     "ci95": [
+      0.3740624231367794,
+      0.4350831097574565
+     ],
+     "p": 0.404296875,
+     "streams": 1024
+    },
+    {
+     "N": 3000,
+     "ci95": [
+      0.7800756284489803,
+      0.8294814345124274
+     ],
+     "p": 0.8056640625,
+     "streams": 1024
+    },
+    {
+     "N": 10000,
+     "ci95": [
+      0.9872905258394503,
+      0.9978467676477082
+     ],
+     "p": 0.994140625,
+     "streams": 1024
+    }
+   ],
+   "horizon": 256,
+   "n_slots": 1024,
+   "stage_event": {
+    "episodes": 10172,
+    "meaning": "the record's stage event (family A: = trigger; family C: fuel made in a cell)",
+    "q": 0.13828543462301857,
+    "q_ci95": [
+     0.13579832564018968,
+     0.1408011107949577
+    ]
+   },
+   "summary": {
+    "episodes_observed": 9719,
+    "episodes_triggered": 10172,
+    "expected_transitions_to_first_trigger": 1985.4447502949272,
+    "mean_transitions_per_episode": 274.5580902145246,
+    "median_first_offset_in_triggering_episode": 180.0,
+    "q_observed": 0.13212702901112047,
+    "q_observed_ci95": [
+     0.1296876444436653,
+     0.1345954691662647
+    ],
+    "q_trigger": 0.13828543462301857,
+    "q_trigger_ci95": [
+     0.13579832564018968,
+     0.1408011107949577
+    ],
+    "rate_per_transition": 0.0005036654884763,
+    "rate_per_transition_ci95": [
+     0.0004946068991596071,
+     0.0005128281256798642
+    ],
+    "transitions": 20195944.0,
+    "world_episodes": 73558
+   },
+   "trigger": [
+    {
+     "N": 1000,
+     "analytic": 0.36013213278635225,
+     "analytic_ci95": [
+      0.35457570325985166,
+      0.36571984935744284
+     ],
+     "renewal_mc": 0.4045,
+     "renewal_mc_se": 0.010974510239641676
+    },
+    {
+     "N": 3000,
+     "analytic": 0.7742465801752855,
+     "analytic_ci95": [
+      0.7676455287834438,
+      0.7807512788378008
+     ],
+     "renewal_mc": 0.795,
+     "renewal_mc_se": 0.009027042705116665
+    },
+    {
+     "N": 10000,
+     "analytic": 0.995289319855697,
+     "analytic_ci95": [
+      0.994774309039634,
+      0.9957599258848786
+     ],
+     "renewal_mc": 0.9965,
+     "renewal_mc_se": 0.0013205585939290896
+    },
+    {
+     "N": 30000,
+     "analytic": 0.9999999099229233,
+     "analytic_ci95": [
+      0.999999876676378,
+      0.9999999345041096
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "trigger_observed": [
+    {
+     "N": 1000,
+     "analytic": 0.34631504609996644,
+     "analytic_ci95": [
+      0.34078747956051225,
+      0.3518769100253035
+     ],
+     "renewal_mc": 0.379,
+     "renewal_mc_se": 0.010848018252197035
+    },
+    {
+     "N": 3000,
+     "analytic": 0.757583805538806,
+     "analytic_ci95": [
+      0.7506832303930939,
+      0.7643911246573054
+     ],
+     "renewal_mc": 0.7715,
+     "renewal_mc_se": 0.00938849695105665
+    },
+    {
+     "N": 10000,
+     "analytic": 0.9939127398116909,
+     "analytic_ci95": [
+      0.9932654998333872,
+      0.9945059839176121
+     ],
+     "renewal_mc": 0.9935,
+     "renewal_mc_se": 0.0017969070649312877
+    },
+    {
+     "N": 30000,
+     "analytic": 0.9999998042409907,
+     "analytic_ci95": [
+      0.9999997341777969,
+      0.9999998564877598
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "wall_seconds": 175.18329310417175,
+   "worlds": 32,
+   "worlds_with_any_trigger": 29
+  },
+  "uniform": {
+   "direct_streams": [
+    {
+     "N": 1000,
+     "ci95": [
+      0.3586845569865888,
+      0.4193011529814127
+     ],
+     "p": 0.388671875,
+     "streams": 1024
+    },
+    {
+     "N": 3000,
+     "ci95": [
+      0.7566804622304923,
+      0.8080865242686245
+     ],
+     "p": 0.783203125,
+     "streams": 1024
+    },
+    {
+     "N": 10000,
+     "ci95": [
+      0.9914622907183709,
+      0.9993954200262736
+     ],
+     "p": 0.9970703125,
+     "streams": 1024
+    }
+   ],
+   "horizon": 256,
+   "n_slots": 1024,
+   "stage_event": {
+    "episodes": 10106,
+    "meaning": "the record's stage event (family A: = trigger; family C: fuel made in a cell)",
+    "q": 0.13328936955948298,
+    "q_ci95": [
+     0.1308775314381934,
+     0.13572930545800588
+    ]
+   },
+   "summary": {
+    "episodes_observed": 9789,
+    "episodes_triggered": 10106,
+    "expected_transitions_to_first_trigger": 1986.8249554719969,
+    "mean_transitions_per_episode": 264.8226457399103,
+    "median_first_offset_in_triggering_episode": 180.0,
+    "q_observed": 0.12910841466631495,
+    "q_observed_ci95": [
+     0.12672924600194763,
+     0.13151600284841336
+    ],
+    "q_trigger": 0.13328936955948298,
+    "q_trigger_ci95": [
+     0.1308775314381934,
+     0.13572930545800588
+    ],
+    "rate_per_transition": 0.0005033156027388616,
+    "rate_per_transition_ci95": [
+     0.0004942082315978818,
+     0.0005125290742367607
+    ],
+    "transitions": 20078853.0,
+    "world_episodes": 75820
+   },
+   "trigger": [
+    {
+     "N": 1000,
+     "analytic": 0.34893796697456103,
+     "analytic_ci95": [
+      0.3434876014521395,
+      0.3544210488715165
+     ],
+     "renewal_mc": 0.3955,
+     "renewal_mc_se": 0.010933429242465514
+    },
+    {
+     "N": 3000,
+     "analytic": 0.7926923365815293,
+     "analytic_ci95": [
+      0.7862575653307822,
+      0.7990223978403969
+     ],
+     "renewal_mc": 0.812,
+     "renewal_mc_se": 0.008736589723685094
+    },
+    {
+     "N": 10000,
+     "analytic": 0.9949726101565007,
+     "analytic_ci95": [
+      0.9944281917023318,
+      0.9954705848285168
+     ],
+     "renewal_mc": 0.996,
+     "renewal_mc_se": 0.0014113823011501884
+    },
+    {
+     "N": 30000,
+     "analytic": 0.9999999045499991,
+     "analytic_ci95": [
+      0.9999998693376538,
+      0.9999999305893732
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "trigger_observed": [
+    {
+     "N": 1000,
+     "analytic": 0.33947040172135556,
+     "analytic_ci95": [
+      0.3340421425658684,
+      0.3449333926813669
+     ],
+     "renewal_mc": 0.383,
+     "renewal_mc_se": 0.010869935602385139
+    },
+    {
+     "N": 3000,
+     "analytic": 0.781422709562775,
+     "analytic_ci95": [
+      0.7747638611421173,
+      0.7879784402397948
+     ],
+     "renewal_mc": 0.815,
+     "renewal_mc_se": 0.008682597537603596
+    },
+    {
+     "N": 10000,
+     "analytic": 0.9939928082979337,
+     "analytic_ci95": [
+      0.9933547720274706,
+      0.9945776523674278
+     ],
+     "renewal_mc": 0.997,
+     "renewal_mc_se": 0.0012229063741758816
+    },
+    {
+     "N": 30000,
+     "analytic": 0.9999998355845358,
+     "analytic_ci95": [
+      0.9999997762167973,
+      0.9999998797498262
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 100000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ],
+     "renewal_mc": 1.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 300000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "wall_seconds": 159.01630544662476,
+   "worlds": 32,
+   "worlds_with_any_trigger": 28
+  }
+ },
+ "family": "A-thermal",
+ "full_record": {
+  "path": "/workspace/crucible6-runs/fam/calib/A-20261208T112344Z-7c09f109b/A-thermal.json",
+  "sha256": "fea25b8eb1d685711a1da0fc0f965da4b4b7fa7c4d7cd91b92dfbd7573b39c29"
+ },
+ "n_worlds": 32,
+ "note": "scripted and privileged controllers are feasibility references only, never evidence of discovery; random-policy rates are null references, not learner results",
+ "records_sha256": "56e292ecffc08f3ddda2f1322b3d926549e6eedde9624cee2ba4ec511e86a12e",
+ "run": {
+  "argv": [
+   "--families",
+   "A-intake",
+   "A-thermal",
+   "A-ignition",
+   "A-mixing",
+   "A-catalysis",
+   "--n-worlds",
+   "32",
+   "--transitions",
+   "2e7",
+   "--workers",
+   "8",
+   "--out",
+   "/workspace/crucible6-runs/fam/calib/A-20261208T112344Z-7c09f109b"
+  ],
+  "commit": "7c09f109bf94904bdec1ad6af63b5b6c638c6241",
+  "cpu_seconds_total": 1161.1843749999998,
+  "src_dirty": false,
+  "taskset": 8,
+  "wall_seconds_total": 366.73081970214844
+ },
+ "schema": "crucible6/disc-calibration/v1",
+ "seeds_sha256": "7bda95e4bd8b32af4580e948bd7248ef8d88df1ce40ea5ea87290a169156c269",
+ "split": "train",
+ "wall_seconds": 366.7281012535095
+}

@@ -180,7 +180,9 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
                      "learner_seed": h.get("learner_seed"), "phase": h.get("phase"), "status": r.status,
                      "counters": r.latest_counters(), "n_records": len(r.records),
                      "n_checkpoints": len(r.by_type("checkpoint")), "n_evaluations": len(r.by_type("evaluation")),
-                     "verified_discoveries": len(G.dedup_events(G.verified_for(D, r))) if r.header else 0,
+                     "discovery_protocol": G.in_discovery_protocol(D, r),
+                     "verified_discoveries": len(G.dedup_events(G.verified_for(D, r)))
+                     if G.in_discovery_protocol(D, r) else None,
                      "telemetry_ok": r.ok, "chain_errors": r.chain_errors[:20], "invalid_lines": len(r.invalid_lines),
                      "torn_lines": len(r.torn_lines)})
     hist = []
@@ -190,7 +192,7 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
             continue
         hist.append({k: x.get(k) for k in ("id", "experiment_id", "label", "category", "title", "original_phase",
                                            "verdict", "registry_status", "decision_log", "classification",
-                                           "not_a_discovery", "recomputed_matches_decision")}
+                                           "not_a_discovery", "recomputed_matches_decision", "acceptance")}
                     | {"arms": {a: {k: v.get(k) for k in ("mean", "lo", "hi", "n_seeds", "n_worlds", "learner_seeds",
                                                          "per_seed", "decision_mean", "ep_len_mean")}
                                 for a, v in (x.get("arms") or {}).items()},
@@ -202,7 +204,8 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
                         "excluded_registry_records": len(D.excluded_records),
                         "verified_registry": D.verified.paths or "absent",
                         "candidate_registry": D.candidates.paths or "absent",
-                        "discovery_protocol_runs": len(D.runs),
+                        "runs_with_run_records": len(D.runs),
+                        "discovery_protocol_runs": sum(1 for r in D.runs if G.in_discovery_protocol(D, r)),
                         "in_progress": sum(1 for r in D.runs if r.end is None),
                         "ended": sum(1 for r in D.runs if r.end is not None),
                         "historical_entries": sum(1 for h in D.historical if "error" not in h)},
@@ -227,19 +230,20 @@ def summary_md(D: ObservatoryData, figs: list, doc: dict) -> str:
          f"* Unverified candidates: {h['unverified_candidates']}",
          f"* Verified registry: {'present' if D.verified.present else 'absent'}; candidate registry: "
          f"{'present' if D.candidates.present else 'absent'}",
-         f"* Discovery-protocol runs with telemetry: {h['discovery_protocol_runs']} ({h['in_progress']} IN PROGRESS, "
-         f"{h['ended']} ended)", f"* Historical entries: {h['historical_entries']} (labelled HISTORICAL; none is a "
+         f"* Runs with run records: {h['runs_with_run_records']} ({h['in_progress']} IN PROGRESS, {h['ended']} ended); "
+         f"under the D0-D5 discovery protocol: {h['discovery_protocol_runs']}", f"* Historical entries: {h['historical_entries']} (labelled HISTORICAL; none is a "
          "verified discovery)", "", "## Runs", ""]
     if D.runs:
         L += ["| run | experiment | architecture | seed | status | transitions | verified |", "|---|---|---|---|---|---|---|"]
         for r in doc["runs"]:
             a = r["architecture"] or {}
             t = r["counters"].get("agent_environment_transitions")
+            v = r["verified_discoveries"]
             L.append(f"| {r['run_id']} | {r['experiment_id']} | {a.get('name')} ({a.get('family')}) | "
                      f"{r['learner_seed']} | {r['status']} | {'NOT MEASURED' if t is None else f'{t:,}'} | "
-                     f"{r['verified_discoveries']} |")
+                     f"{'NOT MEASURED (not a discovery-protocol run)' if v is None else v} |")
     else:
-        L.append("No run under the D0-D5 discovery protocol has emitted telemetry yet.")
+        L.append("No run has emitted a run record yet.")
     L += ["", "## Figures", "", "| figure | status | file |", "|---|---|---|"]
     for f in figs:
         L.append(f"| {f.gid} {f.title} | {f.status} | figures/{f.filename}.{'svg' if f.svg_only else 'png'} |")
@@ -394,6 +398,8 @@ def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_lat
         result["latest"] = str(root / "latest")
     if snapshot:
         for exp in D.experiments:
+            if exp.startswith("UNSPECIFIED"):
+                continue                                  # versions are kept for declared experiments only
             sub = subset(D, exp)
             figs = G.build_all(sub)
             exp_dir = root / _safe(exp)

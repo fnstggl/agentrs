@@ -1271,18 +1271,34 @@
    "kind": "learning",
    "requirement": "An agent transfers acquired knowledge to novel configurations.",
    "planned_milestone": "M2",
-   "status": "IN_PROGRESS",
+   "status": "PASSED-SCOPED",
    "criteria": "L4 PASSES (scoped, experiment L4-T-L0toL1-ppo_rnn-intake-v1) iff on 128 sealed level-1 worlds, in net chemical energy per agent-episode at the target budget (5,242,880 agent-steps): ptft - scratch > 15 and ptft - permft > 15, each with the hierarchical-bootstrap CI95 lower bound > 15 and the Holm-adjusted (over the 2 tests) one-sided p < 0.05; >= 4 of the 5 learner seeds (20-24) positive vs scratch (paired by seed); and every validity check passes (else INVALID). shufft, l1ref, zero-shot, AUC, few-shot and survival are reported, not gating; if shufft - scratch also has CI95 lower bound > 15 the scope note says the transferred content is not shown to depend on feedback contingency.",
    "criteria_history": [
     {
      "at": "2026-12-08T00:36:40+00:00",
      "criteria": "L4 PASSES (scoped, experiment L4-T-L0toL1-ppo_rnn-intake-v1) iff on 128 sealed level-1 worlds, in net chemical energy per agent-episode at the target budget (5,242,880 agent-steps): ptft - scratch > 15 and ptft - permft > 15, each with the hierarchical-bootstrap CI95 lower bound > 15 and the Holm-adjusted (over the 2 tests) one-sided p < 0.05; >= 4 of the 5 learner seeds (20-24) positive vs scratch (paired by seed); and every validity check passes (else INVALID). shufft, l1ref, zero-shot, AUC, few-shot and survival are reported, not gating; if shufft - scratch also has CI95 lower bound > 15 the scope note says the transferred content is not shown to depend on feedback contingency.",
      "note": "registered with experiment L4-T-L0toL1-ppo_rnn-intake-v1 (protocol_sha256 4118f394...fd0) before any evidence run (D6-73)"
+    },
+    {
+     "at": "2026-12-08T10:02:12+00:00",
+     "criteria": "L4 PASSES (scoped, experiment L4-T-L0toL1-ppo_rnn-intake-v1) iff on 128 sealed level-1 worlds, in net chemical energy per agent-episode at the target budget (5,242,880 agent-steps): ptft - scratch > 15 and ptft - permft > 15, each with the hierarchical-bootstrap CI95 lower bound > 15 and the Holm-adjusted (over the 2 tests) one-sided p < 0.05; >= 4 of the 5 learner seeds (20-24) positive vs scratch (paired by seed); and every validity check passes (else INVALID). shufft, l1ref, zero-shot, AUC, few-shot and survival are reported, not gating; if shufft - scratch also has CI95 lower bound > 15 the scope note says the transferred content is not shown to depend on feedback contingency.",
+     "note": "scored PASS under the registered rule (criteria unchanged); independent review ACCEPT-SCOPED; status -> PASSED-SCOPED with the reviewer's scope qualifiers (D6-89)"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun; D6-71: L4-T-L0toL1-ppo_rnn-intake-v1 approved for registration (development gate PASS, development data only); criteria are set at registration, before any evidence run"
+   "evidence": [
+    {
+     "experiment": "L4-T-L0toL1-ppo_rnn-intake-v1",
+     "verdict": "PASS (registered rule; independent review ACCEPT-SCOPED)",
+     "raw": "GitHub pre-release c6-l4t-evidence-20261208 asset c6-l4t-evidence-20261208.tar.zst sha256 11bbbb77d3e211418853c21e63d6b8aaeada6ad8e04e0b37dbd33fbba8a7671a (lead-verified API digest); manifest crucible6/evidence/raw/L4-T-20261208/ARCHIVE.json; scoring outputs crucible6/evidence/raw/L4-T-20261208/score/",
+     "summary": "net chemical energy per agent-episode on 128 sealed level-1 worlds at 5,242,880 target agent-steps: PT-FT 45.94, SCRATCH 0.10, PERM-FT 0.09; PT-FT-SCRATCH 45.84 CI95 [31.24, 63.44], PT-FT-PERM-FT 45.85 [31.22, 63.46], Holm p 2.0e-4 each; 5/5 seeds positive; validity clean. Reported: SHUF-FT-SCRATCH -0.02 [-0.79, 0.81]; zero-shot PT - frozen 17.90 [10.98, 28.30]; transfer ratio vs L1REF_50M 1.03 (seeds 20/21)."
+    }
+   ],
+   "review": {
+    "doc": "crucible6/docs/reviews/M4_L4T_REVIEW.md (+ m4_l4t_evidence/: independent recompute and a bit-identical retrain of PT-FT seed 20 to u=160)",
+    "verdict": "ACCEPT-SCOPED (no blockers; registered PASS rule reproduced from raw arrays with independent code; timeline, integrity and isolation hold)"
+   },
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun; D6-71: L4-T-L0toL1-ppo_rnn-intake-v1 approved for registration (development gate PASS, development data only); criteria are set at registration, before any evidence run",
+   "scope": "L4 PASSED-SCOPED (D6-71 (h) + review R-L4T): transfer across one declared non-mechanism shift (resource density and abundance, curriculum level 0 -> 1) under the intake resource signal, Track A, PPO-RNN. Qualifiers (review F1, F11-F13): (1) the benefit is a jump-start on target samples, measured at a 5.24M-step level-1 budget at which from-scratch training has not yet begun to learn (SCRATCH, PERM-FT and L1REF_5M all ~0); (2) no total-compute claim: PT-FT at 55.4M total agent-steps is at parity with L1REF at 50.1M (ratio 1.03, n = 2 seeds); (3) about 40% of the effect is present zero-shot; (4) the SHUF-FT control's source learned nothing at level 0 (near-uniform policy), so it shows only that a feedback-free source transfers nothing; (5) intake, not viability: PT-FT agents survive ~152 ticks vs 300 for WAIT-only. Not chemistry-structure or mechanism transfer, not observation-only learning, not transfer across interfaces or agent counts, not a discovery under the D0-D5 protocol."
   },
   {
    "id": "L5",

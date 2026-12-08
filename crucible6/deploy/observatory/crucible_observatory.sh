@@ -15,5 +15,5 @@ PORT="${OBS_PORT:-17311}"
 mkdir -p "${REPORTS}"
 cd "${C6_DIR}" || exit 1
 export CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=src
-exec taskset -c "${OBS_CPUS:-52-53,108-109}" /workspace/venvs/crucible/bin/python -u scripts/observatory_server.py \
+exec taskset -c "${OBS_CPUS:-108-111}" /workspace/venvs/crucible/bin/python -u scripts/observatory_server.py \
     --root "${REPORTS}" --host 127.0.0.1 --port "${PORT}" 2>&1

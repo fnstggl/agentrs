@@ -112,7 +112,7 @@ def family_of(name: str | None, declared: str | None = None) -> str:
     return "other"
 
 
-def _header(r: dict) -> dict:
+def _header(r: dict, path=None) -> dict:
     rc = r.get("run_config") or {}
     env = r.get("environment") or {}
     arch = r.get("architecture") or {}
@@ -126,7 +126,8 @@ def _header(r: dict) -> dict:
     cfg = r.get("configuration")
     return {
         "record_type": "run_start", "seq": r["seq"], "emitted_at": r["time_utc"],
-        "experiment_id": r.get("experiment_id") or rc.get("experiment_id") or "UNSPECIFIED",
+        "experiment_id": r.get("experiment_id") or rc.get("experiment_id") or (
+            f"UNSPECIFIED:{Path(path).parent.parent.name}" if path else "UNSPECIFIED"),
         "phase": S.phase_of(r), "registry_entry": r.get("registry_entry") or rc.get("registry_entry"),
         "condition": r.get("condition") or (rc.get("extra") or {}).get("condition") or name,
         "architecture": {"name": name, "family": family_of(r.get("learner") or name, arch.get("family")),
@@ -138,7 +139,8 @@ def _header(r: dict) -> dict:
         "learner_seed": r.get("learner_seed"), "world_distribution": wd, "track": r.get("track"),
         "budget": {"agent_environment_transitions": int(budget) if budget is not None else None},
         "prior_experience": r.get("experience_prior"), "hardware": r.get("hardware"),
-        "not_measured": r.get("not_measured"), "raw": r}
+        "not_measured": r.get("not_measured"),
+        "discovery_protocol": bool(r.get("discovery_protocol") or rc.get("discovery_protocol")), "raw": r}
 
 
 def _status(r: dict) -> str:
@@ -148,13 +150,13 @@ def _status(r: dict) -> str:
     return "failed" if reason == "error" else ("killed" if reason == "killed" else "completed")
 
 
-def normalise(r: dict, ck_by_n: dict) -> dict | None:
+def normalise(r: dict, ck_by_n: dict, path=None) -> dict | None:
     rt = r["record_type"]
     base = {"seq": r["seq"], "emitted_at": r["time_utc"], "raw": r}
     if "experience" in r or "compute" in r:
         base["counters"] = S.counters(r)
     if rt == "run_start":
-        return _header(r)
+        return _header(r, path)
     if rt == "progress":
         m = S.decode_nonfinite(r.get("training_metrics") or {})
         return {**base, "record_type": "accounting", "metrics": m if isinstance(m, dict) else {},
@@ -235,7 +237,7 @@ def parse_lines(data: bytes, path=None) -> RunRecords:
         run.lines.append(rec)
         if rec["schema_version"] not in run.versions:
             run.versions.append(rec["schema_version"])
-        view = normalise(rec, ck_by_n)
+        view = normalise(rec, ck_by_n, path)
         if view is None:
             continue
         if rt == "run_start":

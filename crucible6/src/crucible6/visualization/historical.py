@@ -84,6 +84,30 @@ class _Reader:
         return out
 
 
+def _has_entry(r: _Reader, entry: str) -> bool:
+    """True when docs/DECISION_LOG.md has the heading of this entry (e.g. D6-89)."""
+    p = r.path("docs/DECISION_LOG.md")
+    return p.is_file() and f"## {entry} " in p.read_text()
+
+
+ACCEPTANCE_OF = {"L1-C": "L1", "L1-A2": "L1", "L1-V-phaseA": "L1", "L4-T": "L4", "L2-dev": "L2",
+                 "L2v2-stage0": "L2", "L3": "L3"}
+
+
+def acceptance_status(r: _Reader) -> dict:
+    """L-test id -> {status, scope_note} from docs/ACCEPTANCE_MANIFEST.json (read at generation time)."""
+    p = r.path("docs/ACCEPTANCE_MANIFEST.json")
+    if not p.is_file():
+        return {}
+    d = json.loads(p.read_text())
+    items = d if isinstance(d, list) else (d.get("requirements") or d.get("criteria") or [])
+    out = {}
+    for v in items if isinstance(items, list) else []:
+        if isinstance(v, dict) and isinstance(v.get("id"), str):
+            out[v["id"]] = {"status": v.get("status"), "scope_note": v.get("scope_note")}
+    return out
+
+
 def _registry(r: _Reader) -> dict:
     d = r.json("docs/EXPERIMENT_REGISTRY.json")
     return {e["id"]: e for e in d["experiments"]}
@@ -177,11 +201,16 @@ def l4t(r: _Reader, reg: dict) -> dict:
         "id": "L4-T", "experiment_id": dec["experiment"], "label": LABEL, "category": "transfer",
         "title": "L4-T: transfer of intake control from level-0 to level-1 worlds",
         "original_phase": "confirmatory (registered in EXPERIMENT_REGISTRY)", "verdict": dec["verdict"],
-        "registry_status": e["status"] + " | scored PASS 2026-12-08 (D6-88); independent review pending",
-        "decision_log": ["D6-73", "D6-86", "D6-88"],
-        "reading": "PASS on every gating condition (D6-88). SHUF-FT minus SCRATCH is about 0, so the transfer depends on "
-                   "contingent source learning; zero-shot PT is positive while every zero-shot control is about 0. "
-                   "Independent review pending; ACCEPTANCE_MANIFEST L4 not updated.",
+        "registry_status": e["status"] + " | scored PASS 2026-12-08 (D6-88)",
+        "decision_log": ["D6-73", "D6-86", "D6-88"] + (["D6-89"] if _has_entry(r, "D6-89") else []),
+        "reading": "PASS on every gating condition (D6-88). SHUF-FT minus SCRATCH is about 0; zero-shot PT is positive "
+                   "while every zero-shot control is about 0. " + (
+                       "Independent review ACCEPT-SCOPED; L4 PASSED-SCOPED (D6-89) with the reviewer's qualifiers: a "
+                       "jump-start at a 5.24M-step level-1 budget at which from-scratch training has not begun to "
+                       "learn; no total-compute claim (PT-FT at 55.4M total steps is at parity with L1REF at 50.1M, "
+                       "n = 2); about 40% of the effect is zero-shot; the SHUF-FT source learned nothing; intake, not "
+                       "viability (about 152 ticks against 300 for WAIT-only)."
+                       if _has_entry(r, "D6-89") else "Independent review pending (D6-88)."),
         "not_a_discovery": "Not a discovery under D0-D5: a registered transfer test of intake competence with a "
                            "declared reward.",
         "architecture": "ppo_rnn (recurrent PPO, Track A)", "metric": "ep_net_chem (net chemical energy per "
@@ -326,10 +355,15 @@ def load_historical(c6_dir=C6_DIR) -> list[dict]:
         r.take()
     except (OSError, ValueError, KeyError) as e:
         return [{"id": "registry", "label": LABEL, "error": f"{type(e).__name__}: {e}"}]
+    acc = acceptance_status(r)
     for fn in (lambda: l1c(r, reg), lambda: l4t(r, reg), lambda: l1a2(r, reg), lambda: l2_dev(r),
                lambda: l2v2(r), lambda: l3(r), lambda: l1v(r)):
         try:
-            out.append(fn())
+            h = fn()
+            lt = ACCEPTANCE_OF.get(h["id"])
+            if lt in acc:
+                h["acceptance"] = {"requirement": lt, **acc[lt]}
+            out.append(h)
         except (OSError, ValueError, KeyError, IndexError) as e:
             out.append({"id": getattr(fn, "__name__", "?"), "label": LABEL, "error": f"{type(e).__name__}: {e}",
                         "evidence": r.take()})

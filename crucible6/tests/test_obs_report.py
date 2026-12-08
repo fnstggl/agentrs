@@ -167,6 +167,12 @@ def test_historical_import_is_labelled_and_matches_scorer():
     assert l4["arms"]["ptft"]["n_seeds"] == 5 and l4["arms"]["ptft"]["n_worlds"] == 128
     assert l4["arms"]["ptft"]["lo"] < l4["arms"]["ptft"]["mean"] < l4["arms"]["ptft"]["hi"]
     assert next(h for h in H if h["id"] == "L1-C")["recomputed_matches_decision"]
+    # requirement status is read from ACCEPTANCE_MANIFEST at generation time, never hard-coded
+    acc = json.loads((Path(__file__).resolve().parents[1] / "docs" / "ACCEPTANCE_MANIFEST.json").read_text())
+    items = acc if isinstance(acc, list) else (acc.get("requirements") or acc.get("criteria") or [])
+    status = {v["id"]: v.get("status") for v in items if isinstance(v, dict) and "id" in v}
+    assert l4["acceptance"] == {"requirement": "L4", "status": status["L4"],
+                                "scope_note": next(v.get("scope_note") for v in items if v.get("id") == "L4")}
 
 
 def test_loader_used_by_report_reads_tree(tmp_path):
@@ -269,3 +275,49 @@ def test_every_figure_renders_with_full_fixture(tmp_path):
         out = render_static(f)
         assert out["png"][:4] == b"\x89PNG" and b"<svg" in out["svg"]
         render_plotly(f, f"p-{f.gid}")
+
+
+def test_runs_outside_the_discovery_protocol_are_not_discovery_zeros(tmp_path):
+    """A v1 harness run (no discovery_protocol, no registry reference) is listed, but never drawn in G01/G02."""
+    write_fixture_run(tmp_path / "li" / "throughput" / "t1" / "run_record.jsonl", run_id="t1", version=1)
+    D = collect(telemetry_roots=[tmp_path / "li"], include_historical=False, generated_at=GEN, source_commit="0" * 40)
+    assert len(D.runs) == 1 and not G.in_discovery_protocol(D, D.runs[0])
+    figs = G.build_all(D)
+    assert _fig(figs, "G01").status == STATUS_ZERO and _fig(figs, "G01").panels[0].empty
+    assert _fig(figs, "G02").status == STATUS_NOT_MEASURED
+    out = tmp_path / "reports"
+    R.generate(out, D, plotly=False)
+    m = json.loads((out / "latest" / "metrics.json").read_text())
+    assert m["headline"]["runs_with_run_records"] == 1 and m["headline"]["discovery_protocol_runs"] == 0
+    assert "t1" in (out / "latest" / "index.html").read_text()
+
+
+def test_milestone_watcher_triggers_on_evaluation_and_run_end_only(tmp_path):
+    from crucible6.telemetry import RunRecordWriter
+    from crucible6.visualization.watch import MilestoneWatcher
+    from obs_fixtures import run_start, snapshot
+    p = tmp_path / "tel" / "r" / "run_record.jsonl"
+    reg = tmp_path / "dx" / "registry" / "verified.jsonl"
+    reg.parent.mkdir(parents=True)
+    w = MilestoneWatcher([tmp_path / "tel"], registry_files=lambda: [reg])
+    assert w.poll() == []
+    rw = RunRecordWriter(p, "r", durable=False)
+    rw.write("run_start", **run_start())
+    assert [k for k, _ in w.poll()] == ["run_start"]
+    rw.write("progress", training_metrics={}, **snapshot(10, 1))
+    rw.write("checkpoint", agent_environment_transitions=10, checkpoint_sha256=None, **snapshot(10, 1))
+    assert w.poll() == []                                              # progress / checkpoint alone: no regeneration
+    with open(p, "ab") as f:
+        f.write(b'{"record_type": "evaluation"')                       # incomplete line: not yet a milestone
+    assert w.poll() == []
+    p.write_bytes(p.read_bytes()[: -len(b'{"record_type": "evaluation"')])  # undo the torn write (test only)
+    rw.write("evaluation", evaluation_transitions=1, metrics={}, at_agent_environment_transitions=10,
+             **snapshot(10, 1))
+    rw.write("run_end", termination_reason="budget", **snapshot(10, 1))
+    rw.close()
+    assert [k for k, _ in w.poll()] == ["evaluation", "run_end"]
+    reg.write_text("{}\n")
+    assert [k for k, _ in w.poll()] == ["registry"]
+    before = p.read_bytes()
+    w.poll()
+    assert p.read_bytes() == before                                    # read-only

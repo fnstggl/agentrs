@@ -1,0 +1,425 @@
+# CAM adapter (WS-CAM, Phase B)
+
+The real CAM baseline chosen in `docs/CAM_AUDIT.md` is the pure-CAM superlearner core `agentrs.sl` at `190daabe6`.
+This document is how it is connected to Crucible's v5 learner protocol, and every modification that needed.
+
+* Code:
+  * `src/crucible6/learners/cam_adapter.py`: `CamAdapter`, `VARIANTS`, `ABSENT_MECHANISMS`, `MODIFICATIONS`;
+  * `src/crucible6/learners/cam/`: `sl_import.py`, `codec.py`, `util.py`, `vendor/`.
+* Tests: `tests/test_cam_adapter.py`, `tests/test_cam_adapter_vendor.py`.
+* Branch: `c6/cam-1`.
+
+**Status: development.**
+
+* `c6/cam-1` is rebased onto WS-LI's pushed v5 contract, `origin/c6/li-1` 2442e0a46
+  (`docs/INTERFACE_CONTRACTS_v5.md`).
+* `CamAdapter` subclasses `learners.interface.Learner`. It returns `env.capabilities.Action`, validated by the
+  configuration's `action_space`, and `interface.UpdateReport`.
+* It reads observations through `env.observation.ObservationLayout`, which takes the packed form or the seven named
+  fields.
+* The tests use `env.experience.split_step` / `EpisodeClock` as the object-path harness and
+  `validate_architecture_description`, `call_capability` and `FrozenView` from the contract.
+* No discovery or benchmark result exists yet.
+
+## 1. How CAM's code gets in: a verbatim copy, pinned
+
+The six files of `src/agentrs/sl/` that the core needs are copied byte for byte from commit
+`190daabe6d2ea901df42c73c401ea16e0e9d93cc` into `learners/cam/vendor/agentrs/sl/`:
+
+* `__init__`, `world`, `featurize`, `model`, `runner`, `learner`.
+
+Not copied:
+
+* `train.py`, the trainer and queue for the original worlds;
+* `worlds/`, the original world adapters.
+
+`vendor/VENDOR.json` records each file's source path, sha256, size and git blob id.
+
+* `sl_import.load()` verifies every hash at import. It refuses a foreign `agentrs` package. It puts the vendor
+  directory on `sys.path` only while importing, and checks that each module came from the vendor directory.
+* `tests/test_cam_adapter_vendor.py` compares the bytes with `git show 190daabe6:src/agentrs/sl/*.py` whenever the
+  commit is reachable.
+
+**Why a verbatim copy rather than an import from the read-only worktree.**
+
+* A worktree path such as `/workspace/agentrs-wt-c6-cambase` exists on one machine. A Crucible run must reproduce
+  from the repository alone, on any host and in CI, so a dependency on a machine-local path is not acceptable.
+* The copy is pinned three ways, by commit, sha256 and git blob, and is never edited.
+* `describe_architecture()["source"]` reports the commit and hashes.
+* The read-only worktree remains the reference used for the audit and for running sl's own tests.
+
+The vendored code imports only `numpy`, `torch` and the standard library. `torch==2.14.1+cpu` is already in the
+committed Crucible lockfile (`docs/env/requirements-crucible-venv.txt`). No new venv was needed and nothing was
+installed anywhere.
+
+## 2. What is CAM's own and unchanged
+
+| CAM part | vendored code | used by the adapter as |
+|---|---|---|
+| network | `model.py` `SLCore` (perception, belief GRU, episodic memory, skills, pointer policy, value, world-model ensemble) | built from `configs/sl/base.yaml`'s `model` section |
+| featurizer | `featurize.py` `featurize`, `collate`, `label_ids` (hashing) | applied to the `Obs` the codec builds |
+| resets / modes | `runner.py` `apply_resets`, `uses_memory`, `learner_discount` | called exactly as `Runner` calls them |
+| reward contract | `world.py` `RewardContract` | native-only weights (section 3.6) |
+| learner | `learner.py` `PPO` (segment replay, GAE, clipped PPO, world-model loss, Adam) | `update()` calls `PPO.update(segment)` unchanged |
+| decision procedure | `runner.py:177-268` (`Runner._act`) | `CamAdapter._decide` reproduces it line for line for one decision of every actor |
+| consequence half | `runner.py:278-342` | `CamAdapter.observe` / `_commit` |
+| bootstrap values | `runner.py:365-381` (`Runner.bootstrap_values`) | `CamAdapter._boot` |
+
+### Why the decision procedure is reproduced rather than called
+
+`Runner._act` owns the world: it observes, decides, executes, advances time and reads consequences in one call. In
+Crucible the harness owns the world. The decision half therefore runs in `act()` and the consequence half in
+`observe()`.
+
+### Exactness of the split
+
+The learner replays every segment from its stored start state with its own code. Before any gradient step it must
+reproduce the logged log-probabilities. sl's `mismatch` statistic measures this.
+
+| check | mismatch |
+|---|---|
+| unit test | < 1e-4 |
+| adapter in a real Crucible VecEnv | 4.0e-8 |
+| sl's own Runner, same machine | 4.0e-8 |
+
+## 3. Disclosed modifications
+
+`describe_architecture()["modifications"]` returns the same list.
+
+### 3.1 Observation encoder: no change to the network; a world-adapter codec
+
+sl never reads raw arrays. A world adapter builds an `Obs`, as Melting Pot's did with its 2x2-RGB image cells.
+`learners/cam/codec.py` `ObsCodec` uses only the packed v5 observation `{"grid", "vec"}` and the configuration's public
+layout (`schema.obs_grid_channels`, `obs_vec_fields`, `obs_shapes`).
+
+**Grid to image cells.**
+
+* sl's image pathway takes cells of exactly 12 uint8 features (`featurize.py:16` `CELL_F`, `model.py:68`).
+* Each window cell's C channels are split into P = ceil(C / 12) pages. The V·V·P (cell, page) items go in row-major
+  order on the smallest G x G grid with G² ≥ V·V·P. Unused items are 0.
+* sl's position embedding is a free learned vector per index (`model.py:69`), so the layout adds no spatial prior.
+  This applies both to the original 2-D layout and to this one.
+* Values are quantised to 8 bits, round(255·clip(x, 0, 1)). Crucible's grid channels are normalised to [0, 1]; the
+  adapter counts saturated values (`grid_values_saturated`). There were none in the measured run.
+* The sizes:
+
+  | layout | C | P | G | image cells |
+  |---|---:|---:|---:|---:|
+  | v1 default (V = 7) | 17 | 2 | 10 | 100 |
+  | v2 | 25 | 3 | 13 | 169 |
+  | v3 parallel | 35 | 3 | 13 | 169 |
+  | v4 | 36 | 3 | 13 | 169 |
+
+* A layout needing G > 16, sl's `SLConfig.grid`, is refused with `UnsupportedLayout`. It is never truncated.
+
+**Vec to named numbers.**
+
+* Each field name is hashed and its value gets symlog / Fourier features.
+* `last_action_*` and `own_utter_*` are not passed as numbers, because sl feeds the previous action to the belief
+  itself, as the label embedding of the chosen action (`model.py:195` `prev_a`). That carries the same information.
+* sl reads at most 48 numbers. Further fields go, in order, into 16-feature entities `vec_block_j`. Only v4
+  reaches that: 183 vec fields give 48 numbers + 5 entity blocks, after excluding `last_action_*` / `own_utter_*`.
+
+**Goal.** sl's goal input is a constant empty `Obs`, because Crucible gives no task description. The world-family
+token is the constant string `crucible6`. It is the same for every world and carries no information.
+
+### 3.2 Action head: no change to the network; labels from the configuration
+
+The pointer head scores hashed label embeddings, so new worlds need no new output layer (`model.py:131-133`,
+`runner.py:216-268`). `ActionCodec` resolves the labels from `schema.action_factors(cfg)`:
+
+* **Up to 24 ids and no parallel symbol channel** (v1 default: 22 ids): one sl "discrete" space with one label per
+  physical id.
+* **Otherwise** (v2: 36 ids; v3 parallel: 43 ids + 2 symbol positions): sl's own "sequential" grammar of slots.
+  * The slots are the action type, then its argument when the type has more than one id, then one slot per symbol
+    position over 0..S.
+  * sl's `MAX_CAND = 24` (`featurize.py:17`) limits each slot to 24 choices.
+  * Every completed sequence maps to exactly one valid v5 action; tested for every id.
+  * This changes how the action probability factorises (type × argument), which is a mild structural prior. sl
+    already used slots for compositional actions.
+
+### 3.3 Symbol head: none added
+
+In v1 / v2 worlds and v3 emit mode, `EMIT(s)` is a physical id and `communication_symbols` is absent. In v3
+parallel-channel worlds the symbols are extra grammar slots (3.2). Their label embeddings are part of the action
+embedding that enters the belief and the world model, as for any multi-slot sl action.
+
+### 3.4 Trials of one episode (lead ruling: Phase 2 uses one-episode trials)
+
+* sl's base learner ran trials of 3 episodes of the same world, with memory kept across them (mode full).
+* A Crucible learner cannot know whether its next episode is the same world, so `trial_episodes = 1`: belief and
+  memory are cleared at every episode start, as sl clears them at a trial start.
+* **Harness-driven trials.** For WS-LI's k-episode same-world trials (Phase 4/5), set `trial_episodes: null`. Then:
+  * `reset_episode_state(mask)` starts an episode inside the trial (sl's `newep`: previous action and reward
+    cleared, belief and memory carried);
+  * `reset_trial_state(mask)` starts a trial (sl's trial start: belief, memory and skill cleared). It also marks the
+    last recorded step as the trial's end, which is sl's `trial_end` and cuts the bootstrap of the trial objective.
+* With `trial_episodes = 1`, `reset_episode_state` is `reset_trial_state`.
+* With trials of one episode, CAM-no-cross-episode-memory and CAM-trial-objective are identical to the baseline.
+  They are declared so and are not run in Phase 2 (lead ruling).
+
+### 3.5 Segments of active transitions
+
+sl collects lock-step segments, T = 32 steps x every stream. Crucible agents die and their slots stay inactive until
+the world resets, and the v5 contract counts only active transitions. So:
+
+* **Inactive slots.** A slot that turns out inactive in `observe()` is rolled back: belief, memory, skill and pending
+  flags return to their state before `act()`. It contributes no transition.
+* **Chunks.** Each actor collects its own 32-step chunk of active transitions. The chunk keeps its starting state,
+  which is exactly sl's `pre` state, after resets. It also keeps the boundary state for the bootstrap value.
+* **Update cadence.** An update runs when as many complete chunks exist as there are actors. That is the same amount
+  of data as sl's segment with that many streams, and identical when nothing dies. The rows go to `PPO.update`
+  unchanged.
+* **Data per update.** At 64 actors it is 2,048 transitions and 4 gradient steps (2 epochs x 2 minibatches of 32
+  rows).
+* **Dead actors.** One actor may contribute consecutive chunks while others are dead. PPO treats rows as independent
+  streams, so this is valid; the row's start state is its collection-time state.
+
+### 3.6 Reward contract: declared reward only
+
+sl's `RewardContract` adds verifier progress shaping, a success bonus and violation costs from `evaluate_goal`. No
+verifier output may reach a Crucible learner, so the weights are those sl used for Melting Pot: native 1, success 0,
+shaping 0, violation 0, time cost 0, γ 0.99. The reward is the harness's declared reward, nothing else.
+
+### 3.7 Smaller items
+
+* **Episode cap.** sl's `max_episode_steps` cap (2000) is an environment rule there. Crucible's horizon applies here.
+* **RNG.** The model is built and sampled under an adapter-owned torch / numpy RNG stream (`util.OwnRNG`); sl itself
+  seeded the global generators after building the model. This gives reproducibility and byte-identical checkpoints
+  without touching other code's RNG.
+* **Frozen evaluation (lead ruling).** `set_evaluation_mode(True)`; FrozenEvaluator runs act / observe every step.
+  * `observe()` updates only CAM's episode state: belief, per-trial episodic memory, skill, and the previous action
+    and reward. The reward is the declared reward, the same input CAM gets in training.
+  * Nothing becomes experience, `update()` refuses, and the learner's running statistics do not move.
+  * `knowledge_state()` (weights, optimiser, experience buffers, discount reference) is unchanged by the rollout
+    (tested).
+  * Memory is reset at every evaluation episode start, so nothing persists across evaluation episodes.
+  * Turning evaluation mode off restores the training actors' episode state, RNG and accounting calibration, so an
+    interlude on the training learner leaves it byte-identical to a twin that never evaluated (tested).
+  * `act()` twice without `observe()` raises.
+* **Threads.** `torch.set_num_threads(8)` in `initialize`, a process-global setting.
+* **CPU only.** `initialize` raises if CUDA is visible.
+
+## 4. The v5 protocol
+
+| v5 | CamAdapter |
+|---|---|
+| `initialize(config, seed)` | builds the codecs from the configuration's public layout, `SLCore`, `PPO` and the reward contract |
+| `act(observation)` | packed `{grid, vec}` (checked by `ObservationLayout.check_packed`) or a v5 `Observation` (merged by the layout) → `env.capabilities.Action(physical_action_id[...], communication_symbols[..., Bw] or None)` with the observation's leading axes, validated by `action_space(cfg).validate` before it is returned |
+| `observe(transition)` | reads only `declared_reward`, `terminated`, `truncated` (both end the episode, as sl ends one on timeout), `active` and `observation_t_plus_1` (bootstrap input) |
+| `update(budget)` | sl's PPO on the complete chunks; honours `budget.gradient_steps` (skips rather than exceed it) |
+| `save_checkpoint` / `load_checkpoint` | section 6 |
+| `reset_episode_state(mask)` | a new episode at the next decision (sl `newep`); with `trial_episodes = 1` a new trial (section 3.4) |
+| `reset_trial_state(mask)` | a new trial: belief, memory, skill, previous action and reward cleared as sl clears them; the last recorded step ends the trial; weights, optimiser and chunks kept |
+| `set_evaluation_mode(on)` / `evaluation_mode` | section 3.7 |
+| `knowledge_state()` | bytes of weights, optimiser state, open and complete chunks, discount reference; no episode state, RNG or counters |
+| `buffered_steps()` | steps in complete chunks not yet learned (0 after every update). Partial chunks are saved exactly, so the harness may checkpoint with them |
+| `config`, `meta` | the configuration; `{"experience": <harness ledger meta, saved in checkpoints>, "counters": ...}` |
+| `describe_architecture()` | WS-LI's `ARCHITECTURE_KEYS`, plus source, variant and hypothesis, absent mechanisms, modifications, codecs and hyperparameters |
+| `capabilities()` | `{"predict_action_effect"}` |
+
+## 5. Variants (switches, each with a hypothesis)
+
+Prior evidence is cited from `docs/superlearner.md` (feat/superlearner b9f5e30be) unless noted.
+
+| variant | switch | hypothesis | prior evidence |
+|---|---|---|---|
+| CAM-baseline | none | reference: the unmodified core | CAM_AUDIT section 5 |
+| CAM-no-world-model | `wm_coef: 0` | the world-model auxiliary loss shapes the representation; without it discovery needs more environment steps | sl A_NPV_nowm transfer −0.352 (n = 1, not separable from seed noise); CAM 6.1 world-model loss +0.127 over its own ablation |
+| CAM-no-episodic-memory | `mode: gru` | the key/value memory lets CAM use earlier evidence without gradient steps; without it within-episode adaptation and discovery are slower. This is CAM's only external memory, so it is the directive's CAM-no-continual-memory | A_NPV_gru −0.203 (n = 1) |
+| CAM-no-cross-episode-memory | `mode: episode` | carrying belief and memory across a same-world trial helps; identical to baseline at `trial_episodes = 1` | A_NPV_episode +0.015 (n = 1) |
+| CAM-no-skills | `model.skills: 1` | learned skills speed discovery of multi-step mechanisms | amendment 4: no skills better at 150 k; A_NPV_noskill −0.066; skills measured near-inert |
+| CAM-no-adaptation | `mode: none` | the recurrent belief matters under the egocentric window | sl's own "none" evaluation control |
+| CAM-trial-objective | `learner.episode_returns: false` | trial-level returns credit information gathering; identical to baseline at `trial_episodes = 1` | amendment 4: slowed mastery |
+
+**Mechanisms that do not exist, so their ablations do not exist** (`ABSENT_MECHANISMS`; asking for them raises):
+
+* CAM-no-planning: sl has no planner.
+* CAM-no-causal-prediction: the world model is the only action-conditioned predictor, so its ablation is
+  CAM-no-world-model.
+* No intrinsic reward and no goal proposal.
+* No lifelong external memory.
+
+`CAM-improved-*` variants come only after the baseline has results, each as a registered hypothesis (CAM_AUDIT
+section 9).
+
+## 6. Checkpoints
+
+`save_checkpoint()` writes msgpack with sorted keys (`learners/cam/util.py` `pack`) of:
+
+* a JSON header: variant, adapter version, vendored commit and sha256, configuration, codec descriptions, seed;
+* every parameter;
+* Adam's state;
+* the adapter-owned torch / numpy RNG states;
+* every actor's belief, memory, skill, pending flags and episode counters;
+* the discount reference;
+* the counters, the FLOP calibration and the harness's experience meta;
+* every open and complete chunk with its states;
+* a pending acted-but-unobserved step;
+* whether the goal embedding was cached; it is restored without FLOPs, so accounting resumes identically;
+* any saved training episode state while in evaluation mode.
+
+Save → load → save is byte-identical, including from a learner with a different seed. Both learners then act
+identically (tested). Loading refuses a checkpoint whose variant, configuration, layout or vendored code differs. The accounting-only
+keys `flops` and `flops_recalibrate` are excluded from that check.
+
+## 7. Accounting
+
+`describe_architecture()["compute_counters"]`:
+
+| counter | what it counts |
+|---|---|
+| `gradient_updates` | Adam steps |
+| `replayed_transitions` | presentations beyond first use (contract v5 section 6). Rows x T are counted around every call of sl's `_replay` without changing it, minus the update's consumed transitions; for PPO that is the second epoch, unless target KL stops it |
+| `imagined_transitions` | 0 |
+| `planning_flops` | 0 |
+| `training_flops`, `inference_flops` | matmul, attention and encoder-layer FLOPs (forward and backward) from a torch dispatch-mode counter. It covers torch's registry plus the CPU SDPA and `nn.TransformerEncoderLayer` fast-path kernels; the two code paths count identically (tested). Elementwise ops are not counted. Modes below |
+
+FLOP modes (`flops`, instrumentation only; numerics are identical in every mode, tested):
+
+* `exact`: every call is counted. Costs about 20-30 % of update time.
+* `calibrated` (default): the first act / update and every 64th act / 16th update are counted exactly. In between,
+  the measured cost per decision, or per replayed row-step, is scaled by the work done. The goal embedding and the
+  bootstrap forward are always counted exactly.
+  * FLOPs are exactly linear in those units for discrete action spaces, so the totals equal `exact`'s (tested).
+  * For slot grammars the slot count per row varies slightly, so the totals are approximate there.
+* `off`: the counters are null.
+
+Also reported:
+
+* `observed_transitions`, `evaluation_transitions`, `decisions` and `inactive_rollbacks`;
+* external memory in bytes: per-actor belief + episodic memory of about 200 KB, and the experience buffer.
+
+## 8. Isolation
+
+* `act()` accepts only `{grid, vec}` with the layout's shapes. Any extra key, such as params, state, seed or info,
+  raises.
+* `observe()` reads only the transition fields listed in section 4. The test uses an object that raises on anything
+  else.
+* The adapter and codec import only `crucible6.schema`, `crucible6.config` and WS-LI's v5 modules. They never mention
+  hidden parameters or the evaluator; this is a static test.
+* Hidden laws reach CAM only through observations. Two worlds with the same state but different hidden chemistry
+  give identical CAM inputs and, under the same seed, identical decisions (tested).
+* No live-CAM code, harness, network, browser, account, authorisation or credential is imported or referenced. The
+  vendored files are pure torch. The adapter never builds a pretrained backbone.
+
+## 9. Compute and throughput (development measurements, lane 32-35/88-91, 8 threads)
+
+### 9.1 Throughput: numerics-preserving speedups (c6/cam-2)
+
+**Profile of the c6/cam-1 code** (64 actors, default v1 world):
+
+* The PPO update is about 85 % of wall time. Of one 2,048-transition update (22.6 s without FLOP counting):
+  * backward 15.7 s, forward 6.2 s;
+  * `aten::mm` / `addmm` 26 %, `copy_` 14 %, `fill_` 10 %. The copies and fills come mostly from fresh large
+    allocations: memory-ring clones, dense hash-table gradients.
+  * Python overhead under 3 %.
+* The exact FLOP counter (a Python dispatch mode on every op) added 21 % to the update.
+* Acting is dominated by the transformer fast path (1.5 of 2.6 s).
+
+**Changes.** None touches CAM's math, hyperparameters or the vendored files.
+
+1. **Allocator.** Run the process with `LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4`.
+   * This is the system's tcmalloc (Ubuntu `libtcmalloc-minimal4`, already installed; nothing was installed).
+   * The update falls from 22.6 s to 12.4 s, with a bit-identical result.
+   * It must be set when the process starts. `describe_architecture()["allocator"]` reports what the process uses.
+2. **FLOP accounting `calibrated`** (section 7). It replaces counting every op; the reported totals are equal for
+   discrete action spaces.
+3. **Goal-embedding cache.** The goal input is constant, so its embedding is recomputed only when the weights or the
+   actor count change. The cached tensor is bit-identical to a recomputation (tested).
+4. **Next-observation features** are built only for the actors whose chunk closes on that step.
+
+Tried and rejected:
+
+* **4 or 6 threads.** Slower (24.9 s / 26.5 s vs 22.6 s), and not bit-identical.
+* **Exact sparse gradients for the two hash tables.** They cost 2.4 s per update, but gradient-norm clipping would
+  then reduce in a different order, so the result would not be bit-identical.
+* **torch.compile and bf16.** Not bit-identical.
+* **glibc malloc tunables.** −5 to −13 %, superseded by tcmalloc.
+
+**Acceptance.** A fixed-seed run (default v1 world, seed 0, 65 steps, 2 updates) produced:
+
+* bit-identical actions at every step;
+* bit-identical parameters after each update;
+* sl's replay mismatch unchanged at 4.0e-8 / 4.2e-8 (64 actors) and 4.5e-8 / 4.9e-8 (256 actors).
+
+This held for the old code, the new code and the new code with tcmalloc. The sha256 values are in
+`/workspace/crucible6-runs/cam/ab_*.json`.
+
+**Throughput.** Transitions/s include the environment step; the first update is a FLOP-calibration update.
+
+| actors | before (c6/cam-1, glibc, exact FLOPs) | after (c6/cam-2, tcmalloc, calibrated FLOPs) | speedup |
+|---:|---:|---:|---:|
+| 64 | 58.3 / s (act 1.71 ms/decision, update 14.7 ms/learned transition) | 112.4 / s (act 1.17 ms, update 7.0 ms; steady state 6.05 ms) | 1.93x |
+| 256 | 57.8 / s (act 1.80 ms, update 15.4 ms) | 121.3 / s (act 1.00 ms, update 7.1 ms; steady state 6.2 ms) | 2.10x |
+
+* **Steady state.** After the calibration update, about 125-135 transitions/s per lane.
+* **What that buys.** 1e7 transitions per seed take about 21-23 h on one lane instead of about 47 h. 1e8 remains out
+  of reach per lane.
+* **What limits it.** CAM's own update is the remaining limit: about 1.17 GFLOP per learned transition (2 epochs of
+  recurrent replay through a 2-layer transformer over about 110 tokens), at about 190 GFLOP/s on 4 cores.
+
+### 9.2 Resources
+
+| quantity | value |
+|---|---|
+| inference | 0.19 GFLOP per decision |
+| update | 1.17 GFLOP per learned transition |
+| peak RSS | 4.1 GB with glibc, 4.4-4.7 GB with tcmalloc |
+
+## 10. Tests
+
+All tests run on CPU.
+
+`tests/test_cam_adapter_vendor.py` (4):
+
+* manifest and hashes;
+* bytes equal the git objects of `190daabe6`;
+* modules load from the vendor directory;
+* tampered or foreign code is refused.
+
+`tests/test_cam_adapter.py` (24):
+
+* `describe_architecture` reports priors, parameter count (25,521,102 at the baseline configuration), memory, compute
+  and capabilities;
+* variants are switches with hypotheses, and absent mechanisms are refused;
+* `act()` accepts only the packed observation;
+* hidden laws reach CAM only through observations;
+* `observe()` reads only the transition fields;
+* the adapter imports no world or evaluator internals;
+* action validity for v1-discrete (22 ids), v2-sequential (36), v3-parallel-symbols (43 + 2 symbols) and v4 (56 + 2):
+  every id round-trips and acted ids and symbols pass `action_space(cfg).validate`;
+* the observation codec is lossless up to 8-bit quantisation;
+* parameters change under update with exact replay, and a frozen control does not change them;
+* the gradient-step budget is respected;
+* an inactive actor is rolled back and is not experience;
+* checkpoints are byte-identical and resume exactly;
+* `predict_action_effect` has no side effects;
+* the FLOP counter sees both code paths;
+* `knowledge_state` is unchanged by a frozen evaluation rollout. Memory is reset at every evaluation episode start.
+  Act twice without observe is refused;
+* evaluation-mode observe never touches weights or buffers. Training afterwards is byte-identical to a twin that
+  never evaluated;
+* trial and episode resets: harness-driven and one-episode trials, and trial-end marking;
+* FLOP modes exact / calibrated / off give identical parameters, and calibrated totals equal exact totals;
+* the goal-embedding cache is bit-identical to recomputation;
+* `knowledge_state` excludes episode state;
+* end to end through WS-LI's harness (c6/li-1 160cc1940). `ObjectRunner` trains CAM with log-spaced checkpoints, and
+  `FrozenEvaluator` (object path) evaluates each checkpoint with a fresh CAM. Its knowledge_state check passes and
+  the training learner is untouched.
+
+The learning tests use a small CAM configuration (d = 32) for speed. The parameter-count and FLOP tests build the
+full baseline configuration.
+
+## 11. Open issues
+
+1. **WS-LI's object-path runner.** CAM runs on it: it is torch, so it has no `fused_core`.
+   * Tested end to end with FrozenEvaluator, including FrozenView's forwarded `observe` and trial resets.
+   * Request: launch scripts should set the tcmalloc `LD_PRELOAD` for CAM runs (9.1).
+2. **v3 parallel worlds.** The contract (9.2) has no harness path yet for factorised action + symbol heads. CAM already
+   emits both.
+3. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.
+   Phase 2 must be registered in EXPERIMENT_REGISTRY.json first.
+4. **1e8-transition curves.** At about 130 transitions/s per lane these stay out of reach for CAM. Anything faster
+   changes the numerics, for example bf16, torch.compile or exact-but-reordered sparse table gradients, and would
+   need the lead's ruling and a re-baselining.

@@ -40,7 +40,8 @@ FIGURES = OrderedDict([
     ("G15", ("open_ended_progress", "Open-ended learning progress")),
 ])
 MAX_FACETS = 4
-NO_DX_RUNS = "No run under the D0-D5 discovery protocol has emitted telemetry yet."
+NO_DX_RUNS = ("No run under the D0-D5 discovery protocol has reported yet (a run counts when its run_start declares "
+              "discovery_protocol, or a WS-DX registry or discovery_ref record names it).")
 
 
 # ------------------------------------------------------------------------------------------------ run helpers
@@ -65,6 +66,17 @@ def first_transitions(run):
             if t:
                 return t
     return None
+
+
+def in_discovery_protocol(D: ObservatoryData, run) -> bool:
+    """A run belongs in the discovery figures only when it is part of a D0-D5 discovery experiment: declared in its
+    run_start, or named by a WS-DX registry record or one of its own discovery_ref records. Other runs (throughput,
+    harness smoke tests, competence experiments) have no discovery measurement, so they are not drawn as zeros."""
+    if run.header is None:
+        return False
+    if run.header.get("discovery_protocol") or run.by_type("discovery_ref"):
+        return True
+    return any(x.get("learner_id") == run.run_id for x in D.candidates.records + D.verified.records)
 
 
 def is_reference(run) -> bool:
@@ -199,7 +211,7 @@ def _arm_series(h: dict, arms: list, name: str, color: str) -> Series:
 # ------------------------------------------------------------------------------------------------ G01
 def g01(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G01", FIGURES["G01"]
-    fs = facets(D, lambda r: not is_reference(r))
+    fs = facets(D, lambda r: not is_reference(r) and in_discovery_protocol(D, r))
     nver = len(D.verified_discoveries)
     if not fs:
         reg = ("the verified registry holds 0 verified D1-D5 records" if D.verified.present
@@ -272,7 +284,7 @@ def g01(D: ObservatoryData) -> FigureSpec:
 # ------------------------------------------------------------------------------------------------ G02
 def g02(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G02", FIGURES["G02"]
-    fs = facets(D, lambda r: not is_reference(r))
+    fs = facets(D, lambda r: not is_reference(r) and in_discovery_protocol(D, r))
     if not fs:
         return FigureSpec(gid, fn, title, STATUS_NOT_MEASURED, [Panel("All experiments", status=STATUS_NOT_MEASURED,
                                                                       message=NO_DX_RUNS)],
@@ -575,7 +587,7 @@ RESOURCES = (("wall_clock_seconds", "wall-clock hours", 3600.0), ("cpu_seconds",
 
 def g08(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G08", FIGURES["G08"]
-    runs = [r for r in D.runs if r.header is not None and not is_reference(r)]
+    runs = [r for r in D.runs if not is_reference(r) and in_discovery_protocol(D, r)]
     if not runs:
         return FigureSpec(gid, fn, title, STATUS_ZERO, [Panel("Compute", status=STATUS_ZERO,
                                                               message=f"0 verified discoveries. {NO_DX_RUNS}")],
@@ -945,7 +957,7 @@ def trend(ys: list) -> str:
 
 def g15(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G15", FIGURES["G15"]
-    runs = [r for r in D.runs if r.header is not None and not is_reference(r)]
+    runs = [r for r in D.runs if not is_reference(r) and in_discovery_protocol(D, r)]
     if not runs:
         return FigureSpec(gid, fn, title, STATUS_ZERO, [Panel("Open-ended progress", status=STATUS_ZERO, message=(
             "0 verified discoveries, 0 functional artifacts (D5), 0 validated reusable capabilities. Endogenous "

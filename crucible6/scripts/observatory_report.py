@@ -5,9 +5,10 @@ committed historical evidence. Read-only with respect to every input; writes onl
     PYTHONPATH=src python scripts/observatory_report.py --out reports \
         --telemetry-root /workspace/crucible6-runs --registry-root /workspace/crucible6-runs/dx [--snapshot]
     ... --standalone /workspace/crucible6-runs/obs/exports/observatory.html     # one offline HTML file
-    ... --watch 300        # regenerate whenever a telemetry or registry file changes (checkpoints, milestones)
+    ... --watch 60         # poll every 60 s; regenerate when a run writes run_start / evaluation / discovery_ref /
+                           # skill_stats / failure / run_end, or a registry store changes (visualization.watch)
 
-Run under the lane's taskset with bounded threads (WORKSTREAMS_D section 0).
+Run under the lane's taskset with bounded threads (WORKSTREAMS_D section 0); WS-OBS lane: taskset -c 108-111.
 """
 from __future__ import annotations
 
@@ -22,22 +23,14 @@ from pathlib import Path
 C6 = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(C6 / "src"))
 
-from crucible6.telemetry.loader import find_telemetry  # noqa: E402
 from crucible6.visualization import report as R  # noqa: E402
 from crucible6.visualization.dataset import CANDIDATE_GLOB, VERIFIED_GLOB, _find, collect  # noqa: E402
+from crucible6.visualization.watch import MilestoneWatcher  # noqa: E402
 
 
-def fingerprint(a) -> list:
-    files = find_telemetry(a.telemetry_root) + _find(a.registry_root, CANDIDATE_GLOB) + \
-        _find(a.registry_root, VERIFIED_GLOB) + [Path(p) for p in a.candidates + a.verified]
-    out = []
-    for p in sorted(set(files)):
-        try:
-            st = p.stat()
-            out.append((str(p), st.st_size, st.st_mtime_ns))
-        except OSError:
-            continue
-    return out
+def registry_files(a) -> list:
+    return sorted(set(_find(a.registry_root, CANDIDATE_GLOB) + _find(a.registry_root, VERIFIED_GLOB)
+                      + [Path(p) for p in a.candidates + a.verified]))
 
 
 def once(a) -> dict:
@@ -69,19 +62,25 @@ def main(argv=None) -> int:
     ap.add_argument("--no-historical", action="store_true")
     ap.add_argument("--no-plotly", action="store_true")
     ap.add_argument("--standalone", default=None, help="also export one offline HTML file here")
-    ap.add_argument("--watch", type=float, default=0.0, help="poll interval in seconds; 0 = run once")
+    ap.add_argument("--watch", type=float, default=0.0,
+                    help="poll interval in seconds; regenerate on new milestones (visualization.watch); 0 = run once")
     a = ap.parse_args(argv)
     if not a.watch:
         print(json.dumps(once(a), indent=1))
         return 0
-    last = None
+    w = MilestoneWatcher(a.telemetry_root, registry_files=lambda: registry_files(a))
+    pending = True                                       # generate once at start
     while True:
-        fp = fingerprint(a)
-        if fp != last:
+        events = w.poll()
+        pending = pending or bool(events)
+        if events:
+            kinds = sorted({k for k, _ in events})
+            print(json.dumps({"milestones": len(events), "kinds": kinds}), flush=True)
+        if pending:
             try:
                 print(json.dumps(once(a)), flush=True)
-                last = fp
-            except Exception as e:                       # keep watching; the next change retries
+                pending = False
+            except Exception as e:                       # keep watching; the next poll retries
                 print(f"report generation failed: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
         time.sleep(a.watch)
 

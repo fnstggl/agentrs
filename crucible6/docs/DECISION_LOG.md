@@ -2118,3 +2118,144 @@ lead deleted:
 * the local copy of the verified L2 pre-release tarball (225 MB).
 Free space is now 23 GB. Further clean-up removes only what is backed up (verified pre-release plus committed
 manifest) or regenerable and claim-free, inside crucible6-runs and crucible6-work only.
+
+## D6-89 L4 PASSED-SCOPED after independent review; D6-86 record corrections; further disk housekeeping (2026-12-08)
+
+**Independent review of L4-T (fresh-context reviewer, read-only): ACCEPT-SCOPED, no blockers.** Report:
+docs/reviews/M4_L4T_REVIEW.md, with the reviewer's scripts and outputs in docs/reviews/m4_l4t_evidence/.
+* **Recomputation.** The registered PASS rule was reproduced from score-20261208/eval/*.npz with independent code
+  (no l4_protocol), using 10,000 bootstrap resamples with seeds resampled per arm and worlds paired:
+  * PT-FT - SCRATCH 45.840 [31.24, 63.25] and PT-FT - PERM-FT 45.852 [31.30, 63.35] (decision.json: [31.24, 63.44] and
+    [31.22, 63.46]);
+  * one-sided p 1/10,001, Holm 2.0e-4;
+  * 5/5 seeds;
+  * all arm means identical.
+  A paired-seed bootstrap and a 5-seed t-interval also clear the margin. The decide() implementations match the
+  registered rule, and protocol_sha256 recomputes.
+* **Timeline.** All required orderings hold:
+  * registration pushed 00:36:50, before the first source at 00:37:04;
+  * source hashes pushed 06:34:12, before the first target at 06:35:02;
+  * last target 08:46:43, before the mint at 08:47:22 and the sealed set at 08:47:59;
+  * commitment pushed 09:40:11, before the scorer started at 09:40:32.
+* **Integrity.**
+  * Start parameters of every arm and seed were recomputed independently, including the permutation rule.
+  * All 44 snapshots match their file and parameter hashes.
+  * The reviewer retrained PT-FT seed 20 to u = 160 from the registered code, rebuilding the level-1 pool with no
+    cache (content e43da3c6, as registered): the parameters are bit-identical (b1094a52) and all 160 curve rows match.
+* **Validity checks are real:** 0 attribution mismatches over about 1.68M REACT attempts, 69,563 of them credited,
+  computed along independent paths; 0 survival-bound violations in 71,168 agent-episodes.
+* **Remote archive.** The lead re-checked the pre-release c6-l4t-evidence-20261208 via the API: digest
+  sha256:11bbbb77...7671a, 401,144,566 bytes, tag at e82c2a5f9, matching ARCHIVE.json. The local tarball was then
+  deleted.
+
+**Ruling: L4 -> PASSED-SCOPED** (ACCEPTANCE_MANIFEST; criteria unchanged; registry results recorded). The scope adds
+the reviewer's qualifiers:
+1. The benefit is a jump-start on target samples, measured at a 5.24M-step level-1 budget at which from-scratch
+   training has not begun to learn: SCRATCH, PERM-FT and L1REF_5M are all about 0, and direct level-1 training first
+   reaches a running mean of about 15 at 14-19M steps.
+2. There is no total-compute claim: PT-FT at 55.4M total steps is at parity with L1REF at 50.1M (ratio 1.03, n = 2).
+3. About 40% of the effect is zero-shot: 17.9 [11.0, 28.3].
+4. The SHUF-FT source learned nothing (near-uniform policy), so that control shows only that a feedback-free source
+   transfers nothing.
+5. This is intake, not viability: PT-FT agents survive about 152 ticks against 300 for WAIT-only.
+It is not a D0-D5 discovery and not mechanism transfer.
+
+**Record corrections to D6-86** (review F4; no ordering or result changes):
+* t-permft finished at 08:46:43 (its manifest, run.log and SHA256SUMS), not 08:47:07, which was the lead's watcher
+  poll time.
+* The scorer ran on CPUs 28-39, not 28-35 (manifest affinity).
+
+**Process lessons (review F2, F5):**
+* Future registered runs commit the TARGET SHA256SUMS before minting, as well as the source hashes. Isolation is
+  procedural (one root user), so git order is the tamper evidence. The bit-identical retrain (F3) covers this run.
+* New defect C6-PROC-4 (minor): the L4 scorer's manifest does not record its argv or the registry path. The
+  registry_entry_sha256 matches only the e82c2a5f9 entry (the default registry at 0d4f05a95 would have refused), so
+  the record is consistent. Future scorers record argv and the registry path.
+
+**Disk housekeeping (operator permission), continued.** Free space went from 23 GB to 36 GB after removing:
+* the local tarball and parts of the verified pre-release c6-e12v2-evidence-20261207 (7.5 GB; digests checked against
+  the server in D6-6x);
+* the re-download kept from that verification (3.8 GB);
+* the 60 intermediate resume checkpoints of the L2 v2 stage-0 runs (2.2 GB; paths and hashes in the committed
+  MANIFEST.sha256; the STOP rests on committed curves; init and final kept);
+* the verified local copy of the L4-T tarball (0.4 GB).
+
+**Suite for this entry (taskset 24-27,80-83, -n 7): 1300 passed, 1 failed, 27 skipped, 8 xfailed.**
+* The failure, tests/test_iso_e11.py::test_criterion[E11.C4], is the C6-TEST-1 load class seen in D6-85. The jailed
+  side of every channel held (sysinfo jailed observation constant "EPERM"). The jail-DISABLED sysinfo control did
+  not decode (bit error 0.1875) at load average about 105: six workstreams were running suites and calibrations in
+  their lanes.
+* Re-run alone: passed (182 s). Accepted on that basis and noted under C6-TEST-1.
+* Affinity check during this run: every crucible-venv Python worker was pinned to its workstream lane. The only
+  0-111 processes were idle bash and timeout wrappers.
+
+## D6-90 CAM-baseline identified and adapted (CPU, no GPU needed); v5 contract merged (2026-12-08)
+
+**WS-CAM audit (docs/CAM_AUDIT.md; c6/cam-1 691711828, merged bcf9d5bc0).** 11 CAM versions were scored against seven
+criteria. **CAM-baseline = the pure-CAM superlearner, package agentrs.sl, commit
+190daabe6d2ea901df42c73c401ea16e0e9d93cc (feat/superlearner, tag sl-exp-v18), hyperparameters configs/sl/base.yaml.**
+* Its code is byte-identical on every later CAM branch (superlearner-4, cam-6.1, cam-7.0, cam-live). The repo itself
+  names it the B0 / pure-CAM baseline.
+* It is the only CAM that runs on Crucible's grid, vector and discrete-action spaces without network changes, and it
+  is trained from scratch (Track A).
+* Architecture, verified by instantiation and reading the code:
+  * 25,521,102 trainable parameters (dense core 4.55M; two hash tables of 12.58M and 8.39M);
+  * set-transformer perception (d 192, 2 layers), GRU belief (384), per-trial key/value episodic memory (256
+    slots), 8 skills, a pointer action head over hashed labels, a value head;
+  * a 3-member world-model ensemble (next-embedding, symlog reward, episode end) used ONLY as an auxiliary loss;
+  * recurrent PPO over 32-step exactly replayed segments + 0.5 x world-model loss, Adam 3e-4.
+* Mechanisms that do not exist: a planner, a separate causal predictor, intrinsic reward, goal proposal. The ensemble
+  disagreement is unused, and the elapsed-time head receives no loss.
+* Its prior record (docs/superlearner.md at b9f5e30be): H6, H14a, H13b and H16 confirmed; H8, H9, H10, H15 and H18
+  disproved; ablations inseparable from seed noise (n = 1); nothing shows faster mechanism discovery than simpler
+  learners.
+* CAM Live is NOT the baseline. Its competence is in the 9.4B Ornith backbone (two GPUs, 16.6-32 s per decision), its
+  own report gives the learned CAM score weight 0 in every decision, and its agent is coupled to the live
+  harness. A pretrained-backbone track is deferred: it needs a harness-free adapter and the operator's GPU
+  authorisation, and it would carry its own name.
+
+**GPU verdict: none needed for CAM-baseline.** Development measurement in a real Crucible VecEnv (64 actors, 8
+threads):
+* acting 0.19 GFLOP / 1.6 ms per decision;
+* update 1.17 GFLOP / 14 ms per learned transition;
+* about 60 agent transitions/s per 8-CPU lane (1e6 is about 4.6 h);
+* peak 4.1 GB.
+WS-CAM is assigned numerics-preserving speedups: exact replay and fixed-seed identity are the acceptance tests, and no
+hyperparameter changes.
+
+**Adapter (crucible6/src/crucible6/learners/cam_adapter.py, docs/CAM_ADAPTER.md).**
+* It subclasses the v5 Learner.
+* CAM's six source files are vendored VERBATIM from 190daabe6 (VENDOR.json: sha256 and git blob per file, verified at
+  import and in tests).
+* Disclosed modifications, none in CAM's network or learner:
+  * an observation codec (grid channels to 8-bit image cells, vector to named numbers);
+  * action labels from action_space(cfg) with CAM's own slot grammar;
+  * declared reward only;
+  * one episode per trial;
+  * per-actor 32-step chunks of active transitions with dead slots rolled back.
+* CAM's own PPO replays the adapter's decisions (log-prob mismatch 4.0e-8).
+* Variants that exist: CAM-baseline, CAM-no-world-model, CAM-no-episodic-memory (CAM's only external memory),
+  CAM-no-cross-episode-memory, CAM-no-skills, CAM-no-adaptation, CAM-trial-objective. The last two equal the
+  baseline while trials are one episode. Requests for non-existent mechanisms (planning, causal predictor) raise.
+* Tests: 22 (isolation, action validity v1-v4, byte-identical checkpoints, real parameter updates, frozen control,
+  vendor integrity).
+* The lead screened the vendored code: no network, subprocess, credential or harness access.
+
+**Rulings to WS-CAM and WS-LI:**
+1. The declared reward is the learner's own signal. Learners that take the previous reward as an input receive it
+   identically in training and frozen evaluation; the adapter's "previous reward = 0 under FrozenView" rule is
+   dropped. FrozenView allows episode-state updates only (recurrent state, per-trial memory, previous-reward
+   input). No weight, optimiser, buffer or persistent change; the FrozenEvaluator checks knowledge_state before and
+   after.
+2. Phase 2 uses one-episode trials. WS-LI adds k-episode same-world trials for Phases 4-5.
+3. CAM-improved-* variants are registered as hypotheses only after CAM-baseline has Phase-2 numbers.
+
+**v5 contract (WS-LI c6/li-1 2442e0a46, included in the merge).** docs/INTERFACE_CONTRACTS_v5.md:
+* the 7 observation fields as an exact partition of the env.observe packed layout (ABSENT where a configuration has
+  no channel);
+* action ids resolved from the configuration;
+* the Transition with an active mask; LEARNER_BATCH_KEYS as the closed learner-visible list;
+* the Learner protocol with optional capabilities (ok / unavailable / failed).
+A jaxpr data-flow audit shows learner inputs depend on world params only through species_mass (solidity).
+
+Full suite on the merged tree (taskset 24-27,80-83): 1366 passed, 27 skipped, 8 xfailed. Scans 0 / 0.
