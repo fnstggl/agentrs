@@ -1,0 +1,22 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "WS-PERSIST",
+ "round": "R1 (D6-92)",
+ "branch": "c6/persist-1",
+ "worktree": "/workspace/agentrs-wt-c6-persist",
+ "base": "origin/feat/crucible-6-universe 71701e7fa",
+ "head": "the commit that carries this file (git log -1 origin/c6/persist-1)",
+ "lane": "taskset -c 104-105 (shared with the read-only Observatory service; keep load modest, nice 10), no GPU",
+ "disk_cap": "2 GB under /workspace/crucible6-runs/persist/",
+ "updated": "2026-12-08",
+ "done": [
+  "design doc docs/UNIVERSE_MODE_B.md (committed before code)"
+ ],
+ "in_progress": [
+  "package src/crucible6/universe (spec, codec, population, accounting, telemetry, runner, branch)"
+ ],
+ "next_exact_step": "implement crucible6.universe per docs/UNIVERSE_MODE_B.md, then tests/test_universe_*.py, then the engineering demo",
+ "runs": [],
+ "disk_used": "0",
+ "cpu_h": 0.05
+}
