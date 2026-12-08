@@ -1,0 +1,61 @@
+{
+ "a_uniform_max_monoid": {
+  "state": [
+   1000,
+   3.6981550033509993
+  ],
+  "state_after_shard_merge_and_permutation": [
+   1000,
+   3.6981550033509993
+  ],
+  "states_identical": true,
+  "loglik_mismatches_over_40_thetas_(tol 1e-12 rel)": 0,
+  "max_rel_diff_finite_part": 4.2088031240134633e-16,
+  "MLE_from_state": 3.6981550033509993,
+  "note": "bounded, exact, order-invariant, mergeable fold in (N x R, (+, max)); Uniform(0,theta) is not an exponential family (support depends on theta), so 'additive+exact+bounded => exponential family' needs PKD's parameter-independent-support and real-linear-additivity hypotheses"
+ },
+ "b_logistic_same_n_and_sum_yx": {
+  "sum_yx_design1": [
+   -0.913372588781525,
+   -2.3408705155777043
+  ],
+  "sum_yx_design2": [
+   -0.9133725887815256,
+   -2.340870515577704
+  ],
+  "max_nonconstant_loss_difference": 31.901040625665274,
+  "MLE_design1": [
+   -0.06373491105983607,
+   0.019281388890025786
+  ],
+  "MLE_design2": [
+   0.2147376380639303,
+   0.0736778799487002
+  ],
+  "MLE_distance": 0.283735684845923,
+  "note": "log-linear in a fixed statistic, classical sufficient statistic of fixed size given the design, yet the objective (hence any future joint re-optimisation) is not determined: no bounded continual state"
+ },
+ "c_forklace_order_dependence": {
+  "rows": [
+   {
+    "seed": 0,
+    "contexts_A_then_B": 2,
+    "contexts_shuffled": 2,
+    "max_pred_diff_on_probes": 0.514895993335765
+   },
+   {
+    "seed": 1,
+    "contexts_A_then_B": 2,
+    "contexts_shuffled": 3,
+    "max_pred_diff_on_probes": 0.7973148220518405
+   },
+   {
+    "seed": 2,
+    "contexts_A_then_B": 2,
+    "contexts_shuffled": 4,
+    "max_pred_diff_on_probes": 0.9257071877931163
+   }
+  ],
+  "note": "same multiset of 200 samples; T1's permutation invariance holds for mode 'static' (pure addition), not for the fork layer, whose block-to-context assignment is a sequential greedy decision"
+ }
+}

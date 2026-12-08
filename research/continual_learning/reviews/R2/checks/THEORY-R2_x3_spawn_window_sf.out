@@ -1,0 +1,143 @@
+{
+ "T4_max_ratio_frequentist": 2.609111246322078,
+ "T4_max_ratio_bayesian": 0.4543608076269294,
+ "T4_tau10_X3_default_prior": {
+  "frequentist": [
+   {
+    "sigma2*/prior_mean": 4.0,
+    "n_past": 1,
+    "R": 100000,
+    "freq": 0.00854,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 188.10601788764936
+   },
+   {
+    "sigma2*/prior_mean": 4.0,
+    "n_past": 3,
+    "R": 100000,
+    "freq": 0.006839999999999999,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 150.66102603647792
+   },
+   {
+    "sigma2*/prior_mean": 4.0,
+    "n_past": 20,
+    "R": 100000,
+    "freq": 0.00074,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 16.29958468815697
+   },
+   {
+    "sigma2*/prior_mean": 16.0,
+    "n_past": 1,
+    "R": 100000,
+    "freq": 0.20451999999999998,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 4504.852784353869
+   },
+   {
+    "sigma2*/prior_mean": 16.0,
+    "n_past": 3,
+    "R": 100000,
+    "freq": 0.12267000000000002,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 2701.9865590489403
+   },
+   {
+    "sigma2*/prior_mean": 16.0,
+    "n_past": 20,
+    "R": 100000,
+    "freq": 0.0050799999999999994,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 111.8944462376181
+   },
+   {
+    "sigma2*/prior_mean": 64.0,
+    "n_past": 1,
+    "R": 100000,
+    "freq": 0.53787,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 11847.375157052687
+   },
+   {
+    "sigma2*/prior_mean": 64.0,
+    "n_past": 3,
+    "R": 100000,
+    "freq": 0.26695,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 5879.965043923653
+   },
+   {
+    "sigma2*/prior_mean": 64.0,
+    "n_past": 20,
+    "R": 100000,
+    "freq": 0.00754,
+    "bound e^-10": 4.5399929762484854e-05,
+    "ratio": 166.07955209284262
+   }
+  ],
+  "bayesian_freq_R=100000": 0.0
+ },
+ "T3_adaptive_window": [
+  {
+   "mu": 1.0,
+   "eta": 3.0,
+   "N": 500,
+   "W_min": 24,
+   "bound_e^-eta": 0.049787068367863944,
+   "P(misidentify) fixed window": 0.0105,
+   "P(misidentify) adaptive window start": 0.54975
+  },
+  {
+   "mu": 1.0,
+   "eta": 3.0,
+   "N": 2000,
+   "W_min": 24,
+   "bound_e^-eta": 0.049787068367863944,
+   "P(misidentify) fixed window": 0.00925,
+   "P(misidentify) adaptive window start": 0.96475
+  },
+  {
+   "mu": 0.5,
+   "eta": 2.0,
+   "N": 2000,
+   "W_min": 64,
+   "bound_e^-eta": 0.1353352832366127,
+   "P(misidentify) fixed window": 0.017,
+   "P(misidentify) adaptive window start": 0.974
+  }
+ ],
+ "T8_i_unvisited_change": {
+  "delta_psi_v_on_visited_states(u=0)": [
+   0.0,
+   0.0
+  ],
+  "bitwise_equal_on_visited": true,
+  "delta_psi_v_on_unvisited_states(u=1)": [
+   -3.7968750000000053,
+   -3.7968750000000053
+  ]
+ },
+ "T8_ii_law_preserving_change": {
+  "max|delta psi_v|": 1.7763568394002505e-15,
+  "max|delta psi_[u=0]|": 8.881784197001252e-16,
+  "max|delta psi_[u=1]| (feature that does see the change)": 1.8000000000000012
+ },
+ "T8_iii_depth_decay_max|delta psi_k|": [
+  1.8503289473684288,
+  1.3322368421052735,
+  0.9592105263157991,
+  0.6906315789473805,
+  0.4972547368421161,
+  0.358023410526326
+ ]
+}
+T4 rows with ratio > 1:
+{'prior': 'X3_default(alpha=1e-3,a0=20,b0=0.05)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 0.010526315789473684, 'n_past': 1, 'tau': 2.0, 'freq': 0.1788, 'bound': 0.1353352832366127, 'ratio': np.float64(1.3211632304888001)}
+{'prior': 'X3_default(alpha=1e-3,a0=20,b0=0.05)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 0.010526315789473684, 'n_past': 3, 'tau': 2.0, 'freq': 0.16235, 'bound': 0.1353352832366127, 'ratio': np.float64(1.199613257661391)}
+{'prior': 'X3_default(alpha=1e-3,a0=20,b0=0.05)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 0.010526315789473684, 'n_past': 1, 'tau': 3.0, 'freq': 0.1299, 'bound': 0.049787068367863944, 'ratio': np.float64(2.609111246322078)}
+{'prior': 'X3_default(alpha=1e-3,a0=20,b0=0.05)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 0.010526315789473684, 'n_past': 3, 'tau': 3.0, 'freq': 0.1165, 'bound': 0.049787068367863944, 'ratio': np.float64(2.3399650515513635)}
+{'prior': 'informative(alpha=1,a0=2,b0=1)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 4.0, 'n_past': 1, 'tau': 1.0, 'freq': 0.3866, 'bound': 0.36787944117144233, 'ratio': np.float64(1.0508877548822668)}
+{'prior': 'informative(alpha=1,a0=2,b0=1)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 4.0, 'n_past': 3, 'tau': 1.0, 'freq': 0.4069, 'bound': 0.36787944117144233, 'ratio': np.float64(1.1060688759999855)}
+{'prior': 'informative(alpha=1,a0=2,b0=1)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 4.0, 'n_past': 3, 'tau': 2.0, 'freq': 0.17425, 'bound': 0.1353352832366127, 'ratio': np.float64(1.2875430252386657)}
+{'prior': 'informative(alpha=1,a0=2,b0=1)', 'case': 'frequentist', 'mu*': 0.0, 'sigma2*': 4.0, 'n_past': 3, 'tau': 3.0, 'freq': 0.05775, 'bound': 0.049787068367863944, 'ratio': np.float64(1.159939757314088)}

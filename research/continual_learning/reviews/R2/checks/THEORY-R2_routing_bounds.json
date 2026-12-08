@@ -1,0 +1,287 @@
+{
+ "a_negative_control_TV0": [
+  {
+   "router": "bayes_LR_on_window",
+   "kind": "honest",
+   "P0(err)": 0.501,
+   "P1(err)": 0.4685,
+   "sum": 0.9695,
+   "sum_95%_interval": [
+    0.9258170195819739,
+    1.0132999245916572
+   ],
+   "flag_leak (interval entirely below 1)": false
+  },
+  {
+   "router": "residual_selection",
+   "kind": "honest",
+   "P0(err)": 0.501,
+   "P1(err)": 0.4685,
+   "sum": 0.9695,
+   "sum_95%_interval": [
+    0.9258170195819739,
+    1.0132999245916572
+   ],
+   "flag_leak (interval entirely below 1)": false
+  },
+  {
+   "router": "learned_history_classifier",
+   "kind": "honest",
+   "P0(err)": 0.632,
+   "P1(err)": 0.3845,
+   "sum": 1.0165,
+   "sum_95%_interval": [
+    0.9740495930068294,
+    1.0588871421123538
+   ],
+   "flag_leak (interval entirely below 1)": false
+  },
+  {
+   "router": "oracle_task_id",
+   "kind": "leak",
+   "P0(err)": 0.0,
+   "P1(err)": 0.0,
+   "sum": 0.0,
+   "sum_95%_interval": [
+    0.0,
+    0.0038342352010258696
+   ],
+   "flag_leak (interval entirely below 1)": true
+  },
+  {
+   "router": "boundary_count_with_alternating_schedule",
+   "kind": "leak",
+   "P0(err)": 0.0,
+   "P1(err)": 0.0,
+   "sum": 0.0,
+   "sum_95%_interval": [
+    0.0,
+    0.0038342352010258696
+   ],
+   "flag_leak (interval entirely below 1)": true
+  }
+ ],
+ "b_two_point_bounds": [
+  {
+   "mu": 0.1,
+   "W": 1,
+   "lower_BH_KL": 0.2450496683266888,
+   "lower_bhattacharyya": 0.24751245843729203,
+   "exact_bayes": 0.460172162722971,
+   "monte_carlo": 0.45785,
+   "upper_X3T3_chernoff": 0.49750623959634116,
+   "ordered": true
+  },
+  {
+   "mu": 0.1,
+   "W": 4,
+   "lower_BH_KL": 0.23077908659665894,
+   "lower_bhattacharyya": 0.24019735978808082,
+   "exact_bayes": 0.42074029056089696,
+   "monte_carlo": 0.42125,
+   "upper_X3T3_chernoff": 0.4900993366533777,
+   "ordered": true
+  },
+  {
+   "mu": 0.1,
+   "W": 16,
+   "lower_BH_KL": 0.1815372592684227,
+   "lower_bhattacharyya": 0.2130359472415529,
+   "exact_bayes": 0.3445782583896758,
+   "monte_carlo": 0.34725,
+   "upper_X3T3_chernoff": 0.46155817319331793,
+   "ordered": true
+  },
+  {
+   "mu": 0.1,
+   "W": 64,
+   "lower_BH_KL": 0.06950932511329852,
+   "lower_bhattacharyya": 0.13182310601076225,
+   "exact_bayes": 0.2118553985833967,
+   "monte_carlo": 0.21255,
+   "upper_X3T3_chernoff": 0.36307451853684564,
+   "ordered": true
+  },
+  {
+   "mu": 0.1,
+   "W": 256,
+   "lower_BH_KL": 0.0014940057237514844,
+   "lower_bhattacharyya": 0.019326185110825,
+   "exact_bayes": 0.054799291699557974,
+   "monte_carlo": 0.0541,
+   "upper_X3T3_chernoff": 0.1390186502265973,
+   "ordered": true
+  },
+  {
+   "mu": 0.3,
+   "W": 1,
+   "lower_BH_KL": 0.208817552852818,
+   "lower_bhattacharyya": 0.22848279631780702,
+   "exact_bayes": 0.3820885778110474,
+   "monte_carlo": 0.382,
+   "upper_X3T3_chernoff": 0.4779987409165499,
+   "ordered": true
+  },
+  {
+   "mu": 0.3,
+   "W": 4,
+   "lower_BH_KL": 0.12168806398999292,
+   "lower_bhattacharyya": 0.17441908151775767,
+   "exact_bayes": 0.2742531177500736,
+   "monte_carlo": 0.2736,
+   "upper_X3T3_chernoff": 0.4176351057056359,
+   "ordered": true
+  },
+  {
+   "mu": 0.3,
+   "W": 16,
+   "lower_BH_KL": 0.014033690708533431,
+   "lower_bhattacharyya": 0.05923193967053032,
+   "exact_bayes": 0.11506967022170822,
+   "monte_carlo": 0.11135,
+   "upper_X3T3_chernoff": 0.2433761279799856,
+   "ordered": true
+  },
+  {
+   "mu": 0.3,
+   "W": 64,
+   "lower_BH_KL": 2.4823760764627703e-06,
+   "lower_bhattacharyya": 0.0007877778996111041,
+   "exact_bayes": 0.008197535924596131,
+   "monte_carlo": 0.0084,
+   "upper_X3T3_chernoff": 0.02806738141706675,
+   "ordered": true
+  },
+  {
+   "mu": 0.3,
+   "W": 256,
+   "lower_BH_KL": 2.430246255075195e-21,
+   "lower_bhattacharyya": 2.4648763939978008e-11,
+   "exact_bayes": 7.93328151975595e-07,
+   "monte_carlo": 0.0,
+   "upper_X3T3_chernoff": 4.964752152925462e-06,
+   "ordered": true
+  }
+ ],
+ "c_fano": [
+  {
+   "M": 8,
+   "delta": 0.5,
+   "W": 1,
+   "I(K;H) nats": 0.4142616054728469,
+   "fano_lower": 0.4674489453845412,
+   "bayes_error_MC": 0.7049,
+   "ordered": true
+  },
+  {
+   "M": 8,
+   "delta": 0.5,
+   "W": 4,
+   "I(K;H) nats": 0.8771361645859344,
+   "fano_lower": 0.2448533350558355,
+   "bayes_error_MC": 0.54438,
+   "ordered": true
+  },
+  {
+   "M": 32,
+   "delta": 0.25,
+   "W": 4,
+   "I(K;H) nats": 1.463414686103362,
+   "fano_lower": 0.3777477779189201,
+   "bayes_error_MC": 0.78184,
+   "ordered": true
+  },
+  {
+   "M": 32,
+   "delta": 0.25,
+   "W": 16,
+   "I(K;H) nats": 2.098837572342537,
+   "fano_lower": 0.19440348854999812,
+   "bayes_error_MC": 0.60322,
+   "ordered": true
+  }
+ ],
+ "d_change_detection": [
+  {
+   "h": 2.0,
+   "d": 10,
+   "alpha (false alarm by s+d)": 0.94125,
+   "beta (no alarm by s+d after change at s)": 0.0292,
+   "alpha+beta": 0.97045,
+   "lower_bound 1/2 exp(-d KL)": 0.14325239843009505,
+   "respects_bound": true
+  },
+  {
+   "h": 2.0,
+   "d": 30,
+   "alpha (false alarm by s+d)": 0.95645,
+   "beta (no alarm by s+d after change at s)": 0.00295,
+   "alpha+beta": 0.9594,
+   "lower_bound 1/2 exp(-d KL)": 0.011758872928004553,
+   "respects_bound": true
+  },
+  {
+   "h": 2.0,
+   "d": 60,
+   "alpha (false alarm by s+d)": 0.97235,
+   "beta (no alarm by s+d after change at s)": 5e-05,
+   "alpha+beta": 0.9724,
+   "lower_bound 1/2 exp(-d KL)": 0.0002765421850739168,
+   "respects_bound": true
+  },
+  {
+   "h": 4.0,
+   "d": 10,
+   "alpha (false alarm by s+d)": 0.2373,
+   "beta (no alarm by s+d after change at s)": 0.6633,
+   "alpha+beta": 0.9006000000000001,
+   "lower_bound 1/2 exp(-d KL)": 0.14325239843009505,
+   "respects_bound": true
+  },
+  {
+   "h": 4.0,
+   "d": 30,
+   "alpha (false alarm by s+d)": 0.2584,
+   "beta (no alarm by s+d after change at s)": 0.22565,
+   "alpha+beta": 0.48405,
+   "lower_bound 1/2 exp(-d KL)": 0.011758872928004553,
+   "respects_bound": true
+  },
+  {
+   "h": 4.0,
+   "d": 60,
+   "alpha (false alarm by s+d)": 0.29565,
+   "beta (no alarm by s+d after change at s)": 0.0347,
+   "alpha+beta": 0.33035000000000003,
+   "lower_bound 1/2 exp(-d KL)": 0.0002765421850739168,
+   "respects_bound": true
+  },
+  {
+   "h": 6.0,
+   "d": 10,
+   "alpha (false alarm by s+d)": 0.02955,
+   "beta (no alarm by s+d after change at s)": 0.95095,
+   "alpha+beta": 0.9804999999999999,
+   "lower_bound 1/2 exp(-d KL)": 0.14325239843009505,
+   "respects_bound": true
+  },
+  {
+   "h": 6.0,
+   "d": 30,
+   "alpha (false alarm by s+d)": 0.03515,
+   "beta (no alarm by s+d after change at s)": 0.60325,
+   "alpha+beta": 0.6384,
+   "lower_bound 1/2 exp(-d KL)": 0.011758872928004553,
+   "respects_bound": true
+  },
+  {
+   "h": 6.0,
+   "d": 60,
+   "alpha (false alarm by s+d)": 0.03965,
+   "beta (no alarm by s+d after change at s)": 0.15705,
+   "alpha+beta": 0.19669999999999999,
+   "lower_bound 1/2 exp(-d KL)": 0.0002765421850739168,
+   "respects_bound": true
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "a_quadnet_loss_rel_err_max": 8.560187282381483e-16,
+ "a_quadnet_GD_from_stats_vs_raw": {
+  "max_abs_param_diff_after_300_Adam_steps": 2.55351295663786e-15,
+  "hidden_layer_moved_norm": 1.7587137329632334,
+  "final_loss_raw": 0.3279706112809167,
+  "final_loss_stats": 0.3279706112809149,
+  "state_floats": 137,
+  "raw_floats": 5000
+ },
+ "a_loss_span_numerical_rank_vs_n_points": {
+  "quadratic_act_with_bias (finite)": {
+   "10": 8,
+   "20": 8,
+   "40": 8,
+   "80": 8,
+   "160": 8
+  },
+  "relu_no_bias_1d (finite, rank 2)": {
+   "10": 4,
+   "20": 4,
+   "40": 4,
+   "80": 4,
+   "160": 4
+  },
+  "relu_with_bias (infinite)": {
+   "10": 10,
+   "20": 20,
+   "40": 40,
+   "80": 80,
+   "160": 154
+  },
+  "tanh (infinite)": {
+   "10": 10,
+   "20": 20,
+   "40": 40,
+   "80": 65,
+   "160": 66
+  }
+ },
+ "a_tanh_epsilon_rank_320pts_600thetas": {
+  "theta_scale_1": {
+   "tol_0.001": 22,
+   "tol_1e-06": 45,
+   "tol_1e-09": 68,
+   "tol_1e-12": 91
+  },
+  "theta_scale_5": {
+   "tol_0.001": 52,
+   "tol_1e-06": 130,
+   "tol_1e-09": 200,
+   "tol_1e-12": 251
+  }
+ },
+ "b_gaussian_unknown_variance_NLL_rel_err_max": 1.0184388759707733e-15,
+ "b_gaussian_unknown_variance_MLE_diff": 9.992007221626409e-16,
+ "b_poisson_NLL_rel_err_max_(state=(n,sum y))": 2.7203844422195132e-15,
+ "b_quartic_loss_rel_err_max_(state=4th-order moments, 15 distinct numbers for d=2)": 3.4659043714946857e-15,
+ "c_logistic_from_2N_power_sums_rel_err_max (N=6 per class, integer multiplicities)": 2.8637276603007313e-16,
+ "verdict": {
+  "X1_Thm1": "correct as stated (real non-negative weights, state dimension independent of N)",
+  "X1_Cor2_title": "overbroad: quadratic-activation nets with trainable hidden weights+biases have a finite exact additive state (part a); bias-free 1-D ReLU has separation rank 2; the proof covers tanh only",
+  "X1_F7": "wrong as stated: non-quadratic losses with finite span exist (part b)",
+  "X1_Thm1_hypotheses": "with integer multiplicities and N-dependent dimension, power sums are exact for any loss (part c)"
+ }
+}
