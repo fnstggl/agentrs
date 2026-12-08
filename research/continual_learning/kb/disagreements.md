@@ -139,3 +139,9 @@
   on synthetic streams the extra hypotheses added no measured benefit. An accumulating drift hypothesis contaminated
   versions (C-SYNVCEN-6). The simplest rule surviving the controls should be the default, with reliability/drift as
   ablations — open
+- [D-REHABB-1] REHAB-A INTERFACE v1: "there is no other write path in the research copy" vs CAM-REHAB-B6: true for
+  parameters, not for learned non-parameter state (LCL authority state, anchors, agent RNG) — open, for REHAB-A
+- [D-REHABB-2] Reading of the audit: near-zero-information per-decision steps are "learning on degenerate targets"
+  (implicitly harmful) vs CAM-REHAB-B2: in the copy they are weakly beneficial per update but inefficient (68% of step
+  length for about a quarter of the held-out improvement) and they drive the stable-rank decline — research-copy result;
+  live scale untested

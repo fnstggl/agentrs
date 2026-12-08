@@ -1,0 +1,175 @@
+{
+ "census": {
+  "bitwise_equal_to_raw": true,
+  "census": {
+   "agent.decide (outside the learner's entry points)": {
+    "detections": 96,
+    "entries": [
+     "aux:lcl_state",
+     "rng:agent_rng"
+    ]
+   },
+   "agent.end_episode (outside the learner's entry points)": {
+    "detections": 18,
+    "entries": [
+     "aux:anchors"
+    ]
+   },
+   "agent.verified (outside the learner's entry points)": {
+    "detections": 96,
+    "entries": [
+     "aux:lcl_state"
+    ]
+   }
+  },
+  "differing_entries": [],
+  "entry_writes": {
+   "learner.fast_update": [
+    "aux:fast"
+   ],
+   "learner.frequent_update": [
+    "aux:sched",
+    "opt:experiential:hyper.",
+    "opt:experiential:model.act_enc",
+    "opt:experiential:model.attend",
+    "opt:experiential:model.core",
+    "opt:experiential:model.fast_prior",
+    "opt:experiential:model.feature_map",
+    "opt:experiential:model.goal_enc",
+    "opt:experiential:model.q_emb",
+    "opt:experiential:model.tok",
+    "opt:experiential:model.trunk",
+    "opt:heads:hyper.",
+    "opt:heads:model.heads",
+    "param:model.act_enc",
+    "param:model.attend",
+    "param:model.core",
+    "param:model.fast_prior",
+    "param:model.feature_map",
+    "param:model.goal_enc",
+    "param:model.heads",
+    "param:model.q_emb",
+    "param:model.tok",
+    "param:model.trunk",
+    "rng:learner_rng",
+    "rng:provider_fast_prior",
+    "rng:provider_lcl",
+    "rng:provider_retention_gen",
+    "rng:store_rng"
+   ],
+   "learner.promote": [
+    "aux:promotion",
+    "aux:retention_sets"
+   ],
+   "learner.warm_start": [
+    "aux:fast",
+    "aux:promotion"
+   ]
+  },
+  "log_chain_ok": true,
+  "log_entries": 827,
+  "promotions": [
+   {
+    "had_baseline": false,
+    "promoted": true,
+    "reasons": []
+   },
+   {
+    "had_baseline": false,
+    "promoted": true,
+    "reasons": []
+   }
+  ],
+  "stats": {
+   "bypass_detected": 210,
+   "committed": 407,
+   "committed:learner.fast_update": 96,
+   "committed:learner.frequent_update": 308,
+   "committed:learner.promote": 2,
+   "committed:learner.warm_start": 1
+  }
+ },
+ "governed": {
+  "bitwise_equal_to_raw": true,
+  "census": {},
+  "differing_entries": [],
+  "entry_writes": {
+   "agent.begin_episode": [],
+   "agent.begin_run": [
+    "aux:fast",
+    "aux:promotion"
+   ],
+   "agent.decide": [
+    "aux:lcl_state",
+    "rng:agent_rng"
+   ],
+   "agent.end_episode": [
+    "aux:anchors"
+   ],
+   "agent.end_run": [
+    "aux:promotion",
+    "aux:retention_sets"
+   ],
+   "agent.result": [
+    "aux:sched",
+    "opt:experiential:hyper.",
+    "opt:experiential:model.act_enc",
+    "opt:experiential:model.attend",
+    "opt:experiential:model.core",
+    "opt:experiential:model.fast_prior",
+    "opt:experiential:model.feature_map",
+    "opt:experiential:model.goal_enc",
+    "opt:experiential:model.q_emb",
+    "opt:experiential:model.tok",
+    "opt:experiential:model.trunk",
+    "opt:heads:hyper.",
+    "opt:heads:model.heads",
+    "param:model.act_enc",
+    "param:model.attend",
+    "param:model.core",
+    "param:model.fast_prior",
+    "param:model.feature_map",
+    "param:model.goal_enc",
+    "param:model.heads",
+    "param:model.q_emb",
+    "param:model.tok",
+    "param:model.trunk",
+    "rng:learner_rng",
+    "rng:provider_fast_prior",
+    "rng:provider_lcl",
+    "rng:provider_retention_gen",
+    "rng:store_rng"
+   ],
+   "agent.verified": [
+    "aux:fast",
+    "aux:lcl_state"
+   ]
+  },
+  "log_chain_ok": true,
+  "log_entries": 332,
+  "promotions": [
+   {
+    "had_baseline": false,
+    "promoted": true,
+    "reasons": []
+   },
+   {
+    "had_baseline": false,
+    "promoted": true,
+    "reasons": []
+   }
+  ],
+  "stats": {
+   "committed": 332,
+   "committed:agent.begin_episode": 20,
+   "committed:agent.begin_run": 2,
+   "committed:agent.decide": 96,
+   "committed:agent.end_episode": 20,
+   "committed:agent.end_run": 2,
+   "committed:agent.result": 96,
+   "committed:agent.verified": 96
+  }
+ },
+ "n_state_entries": 257,
+ "seconds": 135.07963633537292
+}

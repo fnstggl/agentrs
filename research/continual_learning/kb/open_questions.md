@@ -186,3 +186,13 @@
   to their learning operator rather than to the declared prior (DESIGN F2, P4.8, P12.3)
 - [Q-SYNVCEN-4] THEORY: a frequentist false-spawn bound for a BOCPD-new / robust Student-t assignment operator under
   misspecified noise. THEORY-R2 C1's corrected X3 T4 covers only Bayesian well-specification
+- [Q-REHABB-1] At what representation-drift magnitude does accumulating sufficient statistics over drifting features
+  become measurably harmful, and is per-version backfill then necessary or is a short forgetting window enough?
+  (B3 had small drift.)
+- [Q-REHABB-2] Should promotion gates use verified-capability metrics (prediction of verified outcomes, routing
+  correctness) as blocking metrics and decision agreement with a frozen reference only as a drift monitor? (C-REHABB-15)
+- [Q-REHABB-3] Projection option for the operator: not implemented. If added, project both the raw gradient (before the
+  optimiser moments) and the committed displacement, and project EMA increments too (R2-PROT note to REHAB-B).
+- [Q-REHABB-4] How sensitive are the target classes and gating results to the reference feature basis of the
+  information measure and to tau (only tau = 1e-3 and the initial-network basis were run)?
+- [Q-REHABB-5] Do the B2 effects hold at CAM scale (d_model 768, 6 layers, F = 128) and on REHAB-A's environment?

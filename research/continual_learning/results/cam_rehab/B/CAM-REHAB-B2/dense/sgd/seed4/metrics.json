@@ -1,0 +1,95 @@
+{
+ "block": 64,
+ "by_class": {
+  "bootstrapped": {
+   "d_kl_mean": 0.0004415207974242184,
+   "d_kl_median": 0.0001789514990000185,
+   "d_kl_sum": 0.009713457543332804,
+   "frac_improve": 0.3181818181818182,
+   "frac_worsen": 0.6818181818181818,
+   "n": 22,
+   "n_applied": 22,
+   "step_share_exp": 0.01981874552088849
+  },
+  "near_zero": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 0,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "other": {
+   "d_kl_mean": -9.217134700917844e-07,
+   "d_kl_median": 3.064755876858172e-08,
+   "d_kl_sum": -5.0694240855048145e-05,
+   "frac_improve": 0.4909090909090909,
+   "frac_worsen": 0.509090909090909,
+   "n": 277,
+   "n_applied": 277,
+   "step_share_exp": 0.0
+  },
+  "verified": {
+   "d_kl_mean": -4.0953297304953035e-05,
+   "d_kl_median": 9.076827882037453e-06,
+   "d_kl_sum": -0.03280359114126738,
+   "frac_improve": 0.45942571785268416,
+   "frac_worsen": 0.5405742821473158,
+   "n": 801,
+   "n_applied": 801,
+   "step_share_exp": 0.9801812544791114
+  }
+ },
+ "class_counts": {
+  "bootstrapped": 22,
+  "near_zero": 0,
+  "verified": 801
+ },
+ "final": {
+  "brier": 0.10898901235253862,
+  "kl": 0.2724028170632957,
+  "kl_by_family": {
+   "0": 0.29893394757551983,
+   "1": 0.20156929206059043,
+   "2": 0.2843164786339743,
+   "3": 0.3047915499830985
+  },
+  "regret": 0.36425663881886344,
+  "value_top1_agree": 0.16666666666666666
+ },
+ "gate_quantile": null,
+ "initial": {
+  "brier": 0.12213968212643485,
+  "kl": 0.29554364490208535,
+  "kl_by_family": {
+   "0": 0.2985970179106542,
+   "1": 0.283922931770935,
+   "2": 0.30551123383529905,
+   "3": 0.29414339609145285
+  },
+  "regret": 0.4480418960009147,
+  "value_top1_agree": 0.25
+ },
+ "lcl_y_mean": 0.44814481141899404,
+ "n_learning_updates": 823,
+ "n_skipped": 0,
+ "regime": "dense",
+ "seconds": 82.71212220191956,
+ "seed": 4,
+ "sgd_lr": 0.1,
+ "skip_fraction": 0.0,
+ "stable_rank_core": [
+  15.247061715729673,
+  13.947331949466916
+ ],
+ "step_len_exp_by_class": {
+  "bootstrapped": 1.1125630380680624,
+  "near_zero": 0.0,
+  "verified": 55.02434214069046
+ },
+ "strategy": "sgd",
+ "tau": 0.001,
+ "train_seconds": 82.60689520835876
+}

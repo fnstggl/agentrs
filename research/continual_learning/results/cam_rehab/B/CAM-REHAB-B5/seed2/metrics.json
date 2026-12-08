@@ -1,0 +1,142 @@
+{
+ "ablations": {
+  "analytic_stats_reset": {
+   "analytic_mse": 1.4756899096070275,
+   "fast_mse": 1.229823661790454,
+   "world_kl": 0.25459215654578143,
+   "world_regret": 0.3560043695990848
+  },
+  "cam_warm_start_fast_reset": {
+   "analytic_mse": 1.2026865901143498,
+   "fast_mse": 1.4713984649414877,
+   "world_kl": 0.25459215654578143,
+   "world_regret": 0.3560043695990848
+  },
+  "experiential_reset": {
+   "analytic_mse": 1.2026865901143498,
+   "fast_mse": 1.5548012117082262,
+   "world_kl": 0.2685209832846112,
+   "world_regret": 0.3657717110882806
+  },
+  "initial_parameters": {
+   "analytic_mse": 1.4756899096070275,
+   "fast_mse": 1.4756899096070275,
+   "world_kl": 0.2981134000091474,
+   "world_regret": 0.4163596142539944
+  },
+  "world_head_reset": {
+   "analytic_mse": 1.2026865901143498,
+   "fast_mse": 1.229823661790454,
+   "world_kl": 0.26428068261630616,
+   "world_regret": 0.35025785825419975
+  }
+ },
+ "all_bitwise": true,
+ "before_training": {
+  "analytic_mse": 1.4756899096070275,
+  "fast_mse": 1.4756899096070275,
+  "world_kl": 0.2981134000091474,
+  "world_regret": 0.4163596142539944
+ },
+ "bitwise_equal_predictions": {
+  "analytic_mean": true,
+  "fast_mean": true,
+  "policy_logits": true,
+  "value_q": true,
+  "world_p": true
+ },
+ "continuation_cam": {
+  "bitwise_equal_to_twin": false,
+  "entries_differ": [
+   "aux:anchors",
+   "aux:fast",
+   "buffer:model.normaliser.scale",
+   "opt:experiential:model.base.act_proj.bias",
+   "opt:experiential:model.base.act_proj.weight",
+   "opt:experiential:model.base.attend.k.weight",
+   "opt:experiential:model.base.attend.nk.bias",
+   "opt:experiential:model.base.attend.nk.weight",
+   "opt:experiential:model.base.attend.nq.bias",
+   "opt:experiential:model.base.attend.nq.weight",
+   "opt:experiential:model.base.attend.o.weight",
+   "opt:experiential:model.base.attend.q.weight",
+   "opt:experiential:model.base.attend.v.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.out.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.qkv.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.time_bias.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w1.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w2.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w3.weight",
+   "opt:experiential:model.base.core.blocks.0.n1.weight",
+   "opt:experiential:model.base.core.blocks.0.n2.weight",
+   "opt:experiential:model.base.core.blocks.0.nx.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.k.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.out.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.q.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.v.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.out.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.qkv.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.time_bias.weight",
+   "opt:experiential:model.base.core.blocks.1.ff.w1.weight"
+  ],
+  "fast_mse_minus_twin": 0.1418357422043316,
+  "n_entries_differ": 209,
+  "scores": {
+   "analytic_mse": 1.1731948551661935,
+   "fast_mse": 1.0757141723630712,
+   "world_kl": 0.25705124081510566,
+   "world_regret": 0.343029930448556
+  },
+  "world_kl_minus_twin": 0.003673656232492606
+ },
+ "continuation_restart": {
+  "bitwise_equal_to_twin": false,
+  "entries_differ": [
+   "rng:torch"
+  ],
+  "fast_mse_minus_twin": 0.0,
+  "n_entries_differ": 1,
+  "scores": {
+   "analytic_mse": 1.1731948551661935,
+   "fast_mse": 0.9338784301587396,
+   "world_kl": 0.25337758458261306,
+   "world_regret": 0.3427327973568471
+  },
+  "world_kl_minus_twin": 0.0
+ },
+ "continuation_twin_scores": {
+  "analytic_mse": 1.1731948551661935,
+  "fast_mse": 0.9338784301587396,
+  "world_kl": 0.25337758458261306,
+  "world_regret": 0.3427327973568471
+ },
+ "fresh_init_before_load": {
+  "analytic_mse": 1.4756899096070275,
+  "fast_mse": 1.4756899096070275,
+  "world_kl": 0.27306637131480377,
+  "world_regret": 0.3511153640580538
+ },
+ "full_digest_equal": true,
+ "negative_control_ulp": {
+  "error": "StateCorruptionError: /workspace/agentrs-wt-clr/research/continual_learning/results/cam_rehab/B/CAM-REHAB-B5/seed2/state_ulp.npz: file sha256 does not match its .sha256 sidecar",
+  "ulp_corruption_detected": true
+ },
+ "process1": {
+  "analytic_mse": 1.2026865901143498,
+  "fast_mse": 1.229823661790454,
+  "world_kl": 0.25459215654578143,
+  "world_regret": 0.3560043695990848
+ },
+ "restore_logged": true,
+ "restored": {
+  "analytic_mse": 1.2026865901143498,
+  "fast_mse": 1.229823661790454,
+  "world_kl": 0.25459215654578143,
+  "world_regret": 0.3560043695990848
+ },
+ "saved_log_head": "573ac072ce363ab91d485d484302b87d812380c1602a1108d9a9769480384278",
+ "seconds": 338.75466871261597,
+ "seed": 2,
+ "store_records_in_eval_process": 0,
+ "train_returncode": -9
+}

@@ -1,0 +1,95 @@
+{
+ "block": 64,
+ "by_class": {
+  "bootstrapped": {
+   "d_kl_mean": -3.214417120078252e-05,
+   "d_kl_median": -2.841745510712146e-05,
+   "d_kl_sum": -0.021343729677319595,
+   "frac_improve": 0.6460843373493976,
+   "frac_worsen": 0.3539156626506024,
+   "n": 664,
+   "n_applied": 664,
+   "step_share_exp": 0.7183723370224989
+  },
+  "near_zero": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 0,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "other": {
+   "d_kl_mean": -1.5268906497864246e-06,
+   "d_kl_median": 2.992164316317769e-08,
+   "d_kl_sum": -8.397898573825335e-05,
+   "frac_improve": 0.45454545454545453,
+   "frac_worsen": 0.5454545454545454,
+   "n": 277,
+   "n_applied": 277,
+   "step_share_exp": 0.0
+  },
+  "verified": {
+   "d_kl_mean": -0.00022737626598031652,
+   "d_kl_median": -9.425020362602288e-05,
+   "d_kl_sum": -0.03615282629087033,
+   "frac_improve": 0.6352201257861635,
+   "frac_worsen": 0.36477987421383645,
+   "n": 159,
+   "n_applied": 159,
+   "step_share_exp": 0.281627662977501
+  }
+ },
+ "class_counts": {
+  "bootstrapped": 664,
+  "near_zero": 0,
+  "verified": 159
+ },
+ "final": {
+  "brier": 0.08553492051266069,
+  "kl": 0.21202230566510927,
+  "kl_by_family": {
+   "0": 0.15298343534150508,
+   "1": 0.18905472378548477,
+   "2": 0.3091311046007718,
+   "3": 0.1969199589326753
+  },
+  "regret": 0.385915199302715,
+  "value_top1_agree": 0.20833333333333334
+ },
+ "gate_quantile": null,
+ "initial": {
+  "brier": 0.11401149908438944,
+  "kl": 0.26960284061903744,
+  "kl_by_family": {
+   "0": 0.2476301898117703,
+   "1": 0.25464449966627656,
+   "2": 0.34087430089924015,
+   "3": 0.23526237209886275
+  },
+  "regret": 0.3902458484322256,
+  "value_top1_agree": 0.20833333333333334
+ },
+ "lcl_y_mean": 0.02289397973273566,
+ "n_learning_updates": 823,
+ "n_skipped": 0,
+ "regime": "sparse",
+ "seconds": 79.25215125083923,
+ "seed": 3,
+ "sgd_lr": null,
+ "skip_fraction": 0.0,
+ "stable_rank_core": [
+  15.856505524029755,
+  10.54759129887535
+ ],
+ "step_len_exp_by_class": {
+  "bootstrapped": 8.105962751385851,
+  "near_zero": 0.0,
+  "verified": 3.1778274694115534
+ },
+ "strategy": "weight_targets",
+ "tau": 0.001,
+ "train_seconds": 79.15313959121704
+}

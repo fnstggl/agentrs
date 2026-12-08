@@ -1,0 +1,95 @@
+{
+ "block": 64,
+ "by_class": {
+  "bootstrapped": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 13,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "near_zero": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 0,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "other": {
+   "d_kl_mean": -1.4765455761123203e-06,
+   "d_kl_median": -7.564921017388926e-08,
+   "d_kl_sum": -8.121000668617762e-05,
+   "frac_improve": 0.5454545454545454,
+   "frac_worsen": 0.45454545454545453,
+   "n": 277,
+   "n_applied": 277,
+   "step_share_exp": 0.0
+  },
+  "verified": {
+   "d_kl_mean": -6.014379551172147e-05,
+   "d_kl_median": -1.4489924861360581e-05,
+   "d_kl_sum": -0.04871647436449439,
+   "frac_improve": 0.591358024691358,
+   "frac_worsen": 0.408641975308642,
+   "n": 810,
+   "n_applied": 810,
+   "step_share_exp": 1.0
+  }
+ },
+ "class_counts": {
+  "bootstrapped": 13,
+  "near_zero": 0,
+  "verified": 810
+ },
+ "final": {
+  "brier": 0.09797719494772636,
+  "kl": 0.24674596053090478,
+  "kl_by_family": {
+   "0": 0.23415658880871512,
+   "1": 0.23485926431170193,
+   "2": 0.2647075102982563,
+   "3": 0.25326047870494584
+  },
+  "regret": 0.24403349550069856,
+  "value_top1_agree": 0.1875
+ },
+ "gate_quantile": null,
+ "initial": {
+  "brier": 0.12213968212643485,
+  "kl": 0.29554364490208535,
+  "kl_by_family": {
+   "0": 0.2985970179106542,
+   "1": 0.283922931770935,
+   "2": 0.30551123383529905,
+   "3": 0.29414339609145285
+  },
+  "regret": 0.4480418960009147,
+  "value_top1_agree": 0.25
+ },
+ "lcl_y_mean": 0.4289180626995706,
+ "n_learning_updates": 823,
+ "n_skipped": 13,
+ "regime": "dense",
+ "seconds": 84.6009304523468,
+ "seed": 4,
+ "sgd_lr": null,
+ "skip_fraction": 0.015795868772782502,
+ "stable_rank_core": [
+  15.247061715729673,
+  10.041130657555223
+ ],
+ "step_len_exp_by_class": {
+  "bootstrapped": 0.0,
+  "near_zero": 0.0,
+  "verified": 13.329044453997238
+ },
+ "strategy": "gate_info",
+ "tau": 0.001,
+ "train_seconds": 84.5097086429596
+}

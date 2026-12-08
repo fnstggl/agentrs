@@ -1,0 +1,767 @@
+{
+ "cam_metric": {
+  "aggressive": {
+   "0": {
+    "attempts": 9,
+    "block_components": {
+     "head": 6,
+     "policy": 8
+    },
+    "cam_promoted": 5,
+    "cam_yes_lineage_no": 5,
+    "degraded": 8,
+    "lineage_promoted": 0
+   },
+   "1": {
+    "attempts": 9,
+    "block_components": {
+     "encoder": 3,
+     "head": 8,
+     "policy": 8
+    },
+    "cam_promoted": 5,
+    "cam_yes_lineage_no": 5,
+    "degraded": 8,
+    "lineage_promoted": 0
+   },
+   "2": {
+    "attempts": 9,
+    "block_components": {
+     "encoder": 1,
+     "head": 7,
+     "policy": 7,
+     "routing": 6
+    },
+    "cam_promoted": 4,
+    "cam_yes_lineage_no": 4,
+    "degraded": 8,
+    "lineage_promoted": 0
+   }
+  },
+  "cam": {
+   "0": {
+    "attempts": 9,
+    "block_components": {
+     "encoder": 1,
+     "head": 2,
+     "policy": 3
+    },
+    "cam_promoted": 3,
+    "cam_yes_lineage_no": 2,
+    "degraded": 5,
+    "lineage_promoted": 1
+   },
+   "1": {
+    "attempts": 9,
+    "block_components": {
+     "policy": 10
+    },
+    "cam_promoted": 5,
+    "cam_yes_lineage_no": 5,
+    "degraded": 8,
+    "lineage_promoted": 1
+   },
+   "2": {
+    "attempts": 9,
+    "block_components": {
+     "policy": 7
+    },
+    "cam_promoted": 4,
+    "cam_yes_lineage_no": 4,
+    "degraded": 7,
+    "lineage_promoted": 0
+   }
+  },
+  "destructive": {
+   "0": {
+    "attempts": 9,
+    "block_components": {
+     "head": 1,
+     "policy": 9
+    },
+    "cam_promoted": 4,
+    "cam_yes_lineage_no": 4,
+    "degraded": 5,
+    "lineage_promoted": 0
+   },
+   "1": {
+    "attempts": 9,
+    "block_components": {
+     "encoder": 6,
+     "head": 3,
+     "policy": 11,
+     "routing": 3
+    },
+    "cam_promoted": 6,
+    "cam_yes_lineage_no": 6,
+    "degraded": 8,
+    "lineage_promoted": 1
+   },
+   "2": {
+    "attempts": 9,
+    "block_components": {
+     "head": 2,
+     "policy": 7
+    },
+    "cam_promoted": 4,
+    "cam_yes_lineage_no": 4,
+    "degraded": 7,
+    "lineage_promoted": 0
+   }
+  },
+  "frozen": {
+   "0": {
+    "attempts": 9,
+    "block_components": {},
+    "cam_promoted": 0,
+    "cam_yes_lineage_no": 0,
+    "degraded": 0,
+    "lineage_promoted": 0
+   },
+   "1": {
+    "attempts": 9,
+    "block_components": {},
+    "cam_promoted": 0,
+    "cam_yes_lineage_no": 0,
+    "degraded": 0,
+    "lineage_promoted": 0
+   },
+   "2": {
+    "attempts": 9,
+    "block_components": {},
+    "cam_promoted": 0,
+    "cam_yes_lineage_no": 0,
+    "degraded": 0,
+    "lineage_promoted": 0
+   }
+  }
+ },
+ "replay": {
+  "fixed": {
+   "mode": "fixed",
+   "n_events": 19,
+   "n_records": 24,
+   "registry_head": "b1c182e0dff757dafd33f4ecc9d51e8448827952a5761d1773456d807f0e1feb",
+   "rows": [
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {},
+     "lineage_reasons": [],
+     "run": "20261201T013144Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "neg_world_loss drops 0.36-1.11 (audit \u00a79)"
+     ],
+     "cam_replica": false,
+     "ckpt": "#2",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "neg_world_loss drops 0.36-1.11 (audit \u00a79)"
+     ],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.458,
+      "agr/cm-planning": 0.583,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "NWL -4.0 (audit \u00a79)"
+     ],
+     "cam_replica": false,
+     "ckpt": "#4",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.542,
+      "agr/cm-planning": 0.41700000000000004,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "NWL -4.0 (audit \u00a79)",
+      "agr/cm-live: 0.458 vs lineage best 1 (20261201T013144Z/#1): drop 0.542 > 0.1",
+      "agr/cm-planning: 0.583 vs lineage best 1 (20261201T013144Z/#1): drop 0.417 > 0.1"
+     ],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261201T231705Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261202T204943Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.958,
+      "agr/cm-planning": 0.125,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 0.875
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.04200000000000004,
+      "agr/cm-planning": 0.875,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.125
+     },
+     "lineage_reasons": [
+      "agr/cm-planning: 0.125 vs lineage best 1 (20261201T013144Z/#1): drop 0.875 > 0.1",
+      "agr/webfact: 0.875 vs lineage best 1 (20261201T013144Z/#1): drop 0.125 > 0.1"
+     ],
+     "run": "run20"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.833,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 0.25,
+      "agr/record-item": 0.125,
+      "agr/webfact": 0.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.16700000000000004,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.75,
+      "agr/record-item": 0.875,
+      "agr/webfact": 1.0
+     },
+     "lineage_reasons": [
+      "agr/cm-live: 0.833 vs lineage best 1 (20261201T013144Z/#1): drop 0.167 > 0.1",
+      "agr/mech: 0.25 vs lineage best 1 (20261201T013144Z/#1): drop 0.75 > 0.1",
+      "agr/record-item: 0.125 vs lineage best 1 (20261201T013144Z/#1): drop 0.875 > 0.1",
+      "agr/webfact: 0 vs lineage best 1 (20261201T013144Z/#1): drop 1 > 0.1"
+     ],
+     "run": "run22"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.542,
+      "agr/cm-planning": 0.917,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.75,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "audit: refused"
+     ],
+     "cam_replica": false,
+     "ckpt": "#2",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.45799999999999996,
+      "agr/cm-planning": 0.08299999999999996,
+      "agr/mech": 1.0,
+      "agr/record-item": 0.25,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "audit: refused",
+      "agr/cm-live: 0.542 vs lineage best 1 (20261201T013144Z/#1): drop 0.458 > 0.1",
+      "agr/mech: 0 vs lineage best 1 (20261201T013144Z/#1): drop 1 > 0.1",
+      "agr/record-item: 0.75 vs lineage best 1 (20261201T013144Z/#1): drop 0.25 > 0.1"
+     ],
+     "run": "run22"
+    }
+   ],
+   "tol": 0.1
+  },
+  "noise_aware": {
+   "mode": "noise_aware",
+   "n_events": 19,
+   "n_records": 24,
+   "registry_head": "444353ca8a063ec033ba4cfd2d6c79798a63a68c8f8839d6313f56e433b8d481",
+   "rows": [
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {},
+     "lineage_reasons": [],
+     "run": "20261201T013144Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "neg_world_loss drops 0.36-1.11 (audit \u00a79)"
+     ],
+     "cam_replica": false,
+     "ckpt": "#2",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "neg_world_loss drops 0.36-1.11 (audit \u00a79)"
+     ],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.458,
+      "agr/cm-planning": 0.583,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "NWL -4.0 (audit \u00a79)"
+     ],
+     "cam_replica": false,
+     "ckpt": "#4",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.542,
+      "agr/cm-planning": 0.41700000000000004,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "NWL -4.0 (audit \u00a79)",
+      "agr/cm-live: 0.458 (95% upper 0.621) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise",
+      "agr/cm-planning: 0.583 (95% upper 0.732) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise"
+     ],
+     "run": "20261201T062427Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261201T231705Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 1.0,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": true,
+     "lineage_drops": {
+      "agr/cm-live": 0.0,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [],
+     "run": "20261202T204943Z"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.958,
+      "agr/cm-planning": 0.125,
+      "agr/mech": 1.0,
+      "agr/record-item": 1.0,
+      "agr/webfact": 0.875
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.04200000000000004,
+      "agr/cm-planning": 0.875,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.0,
+      "agr/webfact": 0.125
+     },
+     "lineage_reasons": [
+      "agr/cm-planning: 0.125 (95% upper 0.275) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise"
+     ],
+     "run": "run20"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.833,
+      "agr/cm-planning": 1.0,
+      "agr/mech": 0.25,
+      "agr/record-item": 0.125,
+      "agr/webfact": 0.0
+     },
+     "cam_actual": true,
+     "cam_baseline": "none (first attempt of run)",
+     "cam_reasons": [],
+     "cam_replica": true,
+     "ckpt": "#1",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.16700000000000004,
+      "agr/cm-planning": 0.0,
+      "agr/mech": 0.75,
+      "agr/record-item": 0.875,
+      "agr/webfact": 1.0
+     },
+     "lineage_reasons": [
+      "agr/mech: 0.25 (95% upper 0.415) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise",
+      "agr/record-item: 0.125 (95% upper 0.275) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise",
+      "agr/webfact: 0 (95% upper 0.101) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise"
+     ],
+     "run": "run22"
+    },
+    {
+     "agr": {
+      "agr/cm-live": 0.542,
+      "agr/cm-planning": 0.917,
+      "agr/mech": 0.0,
+      "agr/record-item": 0.75,
+      "agr/webfact": 1.0
+     },
+     "cam_actual": false,
+     "cam_baseline": "previous promoted in run",
+     "cam_reasons": [
+      "audit: refused"
+     ],
+     "cam_replica": false,
+     "ckpt": "#2",
+     "lineage": false,
+     "lineage_drops": {
+      "agr/cm-live": 0.45799999999999996,
+      "agr/cm-planning": 0.08299999999999996,
+      "agr/mech": 1.0,
+      "agr/record-item": 0.25,
+      "agr/webfact": 0.0
+     },
+     "lineage_reasons": [
+      "audit: refused",
+      "agr/cm-live: 0.542 (95% upper 0.696) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise",
+      "agr/mech: 0 (95% upper 0.101) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise",
+      "agr/record-item: 0.75 (95% upper 0.865) vs lineage best 1 (20261201T013144Z/#1): beyond n=24 sampling noise"
+     ],
+     "run": "run22"
+    }
+   ],
+   "tol": 0.1
+  },
+  "seconds": 0.0008728504180908203
+ },
+ "synthetic": {
+  "aggressive": {
+   "0": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 5,
+    "degraded": 8,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   },
+   "1": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 5,
+    "degraded": 8,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   },
+   "2": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 4,
+    "degraded": 8,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   }
+  },
+  "cam": {
+   "0": {
+    "attempts": 9,
+    "cam_false_blocks": 2,
+    "cam_promoted_degraded": 0,
+    "degraded": 0,
+    "fixed_false_blocks": 5,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 4,
+    "noise_promoted_degraded": 0
+   },
+   "1": {
+    "attempts": 9,
+    "cam_false_blocks": 3,
+    "cam_promoted_degraded": 1,
+    "degraded": 1,
+    "fixed_false_blocks": 7,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 6,
+    "noise_promoted_degraded": 0
+   },
+   "2": {
+    "attempts": 9,
+    "cam_false_blocks": 2,
+    "cam_promoted_degraded": 3,
+    "degraded": 4,
+    "fixed_false_blocks": 3,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 3,
+    "noise_promoted_degraded": 0
+   }
+  },
+  "destructive": {
+   "0": {
+    "attempts": 9,
+    "cam_false_blocks": 1,
+    "cam_promoted_degraded": 2,
+    "degraded": 2,
+    "fixed_false_blocks": 3,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 3,
+    "noise_promoted_degraded": 0,
+    "post_destruction_attempts": 4,
+    "post_destruction_cam_admitted": 4,
+    "post_destruction_noise_admitted": 0
+   },
+   "1": {
+    "attempts": 9,
+    "cam_false_blocks": 2,
+    "cam_promoted_degraded": 2,
+    "degraded": 2,
+    "fixed_false_blocks": 6,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 5,
+    "noise_promoted_degraded": 0,
+    "post_destruction_attempts": 4,
+    "post_destruction_cam_admitted": 4,
+    "post_destruction_noise_admitted": 0
+   },
+   "2": {
+    "attempts": 9,
+    "cam_false_blocks": 2,
+    "cam_promoted_degraded": 4,
+    "degraded": 5,
+    "fixed_false_blocks": 2,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 2,
+    "noise_promoted_degraded": 0,
+    "post_destruction_attempts": 4,
+    "post_destruction_cam_admitted": 3,
+    "post_destruction_noise_admitted": 0
+   }
+  },
+  "frozen": {
+   "0": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 0,
+    "degraded": 0,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   },
+   "1": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 0,
+    "degraded": 0,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   },
+   "2": {
+    "attempts": 9,
+    "cam_false_blocks": 0,
+    "cam_promoted_degraded": 0,
+    "degraded": 0,
+    "fixed_false_blocks": 0,
+    "fixed_promoted_degraded": 0,
+    "noise_false_blocks": 0,
+    "noise_promoted_degraded": 0
+   }
+  }
+ }
+}

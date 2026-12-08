@@ -1,0 +1,95 @@
+{
+ "block": 64,
+ "by_class": {
+  "bootstrapped": {
+   "d_kl_mean": -5.0552994408427e-06,
+   "d_kl_median": -2.337972784816067e-06,
+   "d_kl_sum": -0.003028124365064777,
+   "frac_improve": 0.7829716193656093,
+   "frac_worsen": 0.21702838063439064,
+   "n": 599,
+   "n_applied": 599,
+   "step_share_exp": 0.1517623142691278
+  },
+  "near_zero": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 0,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "other": {
+   "d_kl_mean": -3.5816379424877003e-06,
+   "d_kl_median": 1.6494915100473406e-08,
+   "d_kl_sum": -0.0001969900868368235,
+   "frac_improve": 0.43636363636363634,
+   "frac_worsen": 0.5636363636363636,
+   "n": 277,
+   "n_applied": 277,
+   "step_share_exp": 0.0
+  },
+  "verified": {
+   "d_kl_mean": -0.000257007963654272,
+   "d_kl_median": -4.2216249006646334e-05,
+   "d_kl_sum": -0.05756978385855693,
+   "frac_improve": 0.71875,
+   "frac_worsen": 0.28125,
+   "n": 224,
+   "n_applied": 224,
+   "step_share_exp": 0.8482376857308722
+  }
+ },
+ "class_counts": {
+  "bootstrapped": 599,
+  "near_zero": 0,
+  "verified": 224
+ },
+ "final": {
+  "brier": 0.08402319125257066,
+  "kl": 0.2088079423085789,
+  "kl_by_family": {
+   "0": 0.14950976242285624,
+   "1": 0.18488520384955892,
+   "2": 0.30852802884724984,
+   "3": 0.19230877411465047
+  },
+  "regret": 0.3641179965718486,
+  "value_top1_agree": 0.20833333333333334
+ },
+ "gate_quantile": null,
+ "initial": {
+  "brier": 0.11401149908438944,
+  "kl": 0.26960284061903744,
+  "kl_by_family": {
+   "0": 0.2476301898117703,
+   "1": 0.25464449966627656,
+   "2": 0.34087430089924015,
+   "3": 0.23526237209886275
+  },
+  "regret": 0.3902458484322256,
+  "value_top1_agree": 0.20833333333333334
+ },
+ "lcl_y_mean": 0.039891486447838055,
+ "n_learning_updates": 823,
+ "n_skipped": 0,
+ "regime": "sparse",
+ "seconds": 118.66639161109924,
+ "seed": 3,
+ "sgd_lr": null,
+ "skip_fraction": 0.0,
+ "stable_rank_core": [
+  15.856505524029755,
+  15.071875841774325
+ ],
+ "step_len_exp_by_class": {
+  "bootstrapped": 0.5062905888772412,
+  "near_zero": 0.0,
+  "verified": 2.829785243357436
+ },
+ "strategy": "scale_lr_info",
+ "tau": 0.001,
+ "train_seconds": 118.47513008117676
+}
