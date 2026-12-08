@@ -11,7 +11,7 @@
 | routed[relu,B=4,b=64,g=32,lam=0.001] | 1.4e-13 | 5.3e-14 | 1.7e-13 |
 
 ### E1 measured storage/time (2 BLAS threads, shared CPUs; 1,024-sample updates, m = 10 outputs)
-| structure | D | persistent GB | update s / 1024 samples | solve+predict s | peak RSS GB (process) | active FLOPs/query |
+| structure | D | persistent GB | update s / 1024 samples | solve+predict s | peak RSS GB (cumulative max of the measuring process) | active FLOPs/query |
 |---|---|---|---|---|---|---|
 | dense | 4096 | 0.135 | 0.71 | 1.34 | 0.51 | 606208 |
 | dense | 16384 | 2.149 | 7.58 | 29.06 | 4.92 | 2424832 |
@@ -184,7 +184,7 @@ Score = R^2 (comp) or accuracy (cigauss, digits); `held-out` = 20 never-trained 
 | routed-B16-b256 | 3 | 0.670 ± 0.039 | 0.189 ± 0.483 | 0.560 ± 0.089 | 0.495 ± 0.066 | 0.044 ± 0.056 | 8454144 | 0 | 9 |
 | routed-B64-b256 | 3 | 0.449 ± 0.043 | -0.580 ± 1.021 | 0.247 ± 0.172 | 0.214 ± 0.124 | 0.062 ± 0.075 | 33816576 | 0 | 11 |
 | routed-B256-b256 | 3 | 0.135 ± 0.035 | -1.000 ± 0.000 | -0.109 ± 0.377 | -0.056 ± 0.075 | 0.335 ± 0.591 | 135266304 | 0 | 13 |
-| arrow-B64-b256-g1024 | 2 | 0.801 ± 0.068 | 0.366 ± 1.269 | 0.767 ± 0.144 | 0.727 ± 0.021 | 0.054 ± 0.099 | 176439296 | 0 | 1117 |
+| arrow-B64-b256-g1024 | 3 | 0.803 ± 0.015 | 0.412 ± 0.318 | 0.752 ± 0.069 | 0.730 ± 0.012 | 0.047 ± 0.033 | 176439296 | 0 | 958 |
 | rff-D4096-exact | 3 | 0.892 ± 0.005 | 0.763 ± 0.089 | 0.867 ± 0.039 | 0.866 ± 0.008 | 0.017 ± 0.034 | 134283264 | 0 | 217 |
 | rff-D4096-fd64 | 3 | 0.400 ± 0.019 | 0.185 ± 0.085 | 0.277 ± 0.054 | 0.450 ± 0.026 | 0.514 ± 0.048 | 2162688 | 0 | 25 |
 | rff-D4096-fd256 | 3 | 0.854 ± 0.005 | 0.695 ± 0.041 | 0.840 ± 0.058 | 0.842 ± 0.011 | 0.015 ± 0.010 | 8454144 | 0 | 56 |
@@ -247,7 +247,7 @@ Score = R^2 (comp) or accuracy (cigauss, digits); `held-out` = 20 never-trained 
 | rbf-Dinf - mlp-replay-full | 3 | 0.0545 ± 0.0294 | 0.0204 ± 0.0026 |
 | tpr-dx512-lam0.01 - mlp-replay-full | 3 | 0.0678 ± 0.0302 | 0.0298 ± 0.0025 |
 | rff-D4096 - mlp-replay-full | 3 | 0.0138 ± 0.0251 | -0.0057 ± 0.0063 |
-| arrow-B64-b256-g1024 - rff-D1024 | 2 | -0.0555 ± 0.0708 | -0.0586 ± 0.0302 |
+| arrow-B64-b256-g1024 - rff-D1024 | 3 | -0.0609 ± 0.0269 | -0.0566 ± 0.0105 |
 | routed-B64-b256 - rff-D16384 | 3 | -0.6450 ± 0.1529 | -0.4599 ± 0.0456 |
 
 ### E4 post-hoc fairness check: lam sweep for routed blocks (tuning seed 99, b = 256)

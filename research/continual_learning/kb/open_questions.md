@@ -79,3 +79,8 @@
 - [Q-X1-2] What change test on commutative evidence revises changed mechanisms with a controlled false-revision rate over 10^4+ shifts, and what does it cost in retention of unchanged knowledge? (proposals/X1 Exp3 is a first probe)
 - [Q-X1-3] (for audit) Is CAM's encoder of (b, e_a) version-pinnable, i.e. stable enough that ledger views over it keep their meaning across updates? (proposals/X1 §7, F9)
 - [Q-X1-4] At CAM's input dimensionality and stream lengths, where is the crossover at which sparse second-order evidence nnz(A) becomes smaller than the raw experience log? (proposals/X1 F4)
+- [Q-H1-1] Storage lower bound for exact analytic memories whose co-activation span V is not inverse-closed (arrowhead, banded, winner-take-all geometric co-activation): is the exact state still >= dim V? Is nnz(S) of WTA codes asymptotically o(D^2) for fixed input dimension? (H1 T2, E8)
+- [Q-H1-2] Can the router of a block memory be learned or adapted without losing exactness (frozen after warm-up; re-routing only during the raw-data/dual phase)? (H1 F9)
+- [Q-H1-3] Can bit-exact protection coexist with sharing: protected local cells plus a global block constrained to the null space of protected inputs (exact constrained ridge) -- exact but no longer bitwise? (H1 T7, E4)
+- [Q-H1-4] Do learned CAM keys have low numerical rank so that analytic capacity << D (H1 E2 with d = 8 keys as a proxy)?
+- [Q-H1-5] How to choose compositional (tensor-product) feature maps without being told which input coordinates are the task descriptor? (H1 E4, P13)
