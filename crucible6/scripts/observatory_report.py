@@ -37,7 +37,8 @@ def once(a) -> dict:
     gen = a.generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     D = collect(telemetry_roots=a.telemetry_root, registry_roots=a.registry_root, candidate_paths=a.candidates,
                 verified_paths=a.verified, include_historical=not a.no_historical, generated_at=gen)
-    res = R.generate(a.out, D, snapshot=a.snapshot, plotly=not a.no_plotly, replay_dirs=a.replays)
+    res = R.generate(a.out, D, snapshot=a.snapshot, plotly=not a.no_plotly, replay_dirs=a.replays,
+                     snapshot_min_interval_s=a.snapshot_min_interval, versions_max_bytes=a.versions_max_bytes)
     if not a.no_plotly:
         R.write_plotly_asset(a.out)
     if a.standalone:
@@ -60,6 +61,10 @@ def main(argv=None) -> int:
     ap.add_argument("--replays", action="append", default=[], help="directories with replay *.html (+ index.json)")
     ap.add_argument("--generated-at", default=None, help="fixed timestamp (deterministic output)")
     ap.add_argument("--snapshot", action="store_true", help="also write immutable per-experiment versions")
+    ap.add_argument("--snapshot-min-interval", type=float, default=0.0,
+                    help="seconds between versions of an experiment unless one of its runs ended (0 = every change)")
+    ap.add_argument("--versions-max-bytes", type=int, default=None,
+                    help="write no new version once the reports root holds this many bytes (disk cap)")
     ap.add_argument("--no-historical", action="store_true")
     ap.add_argument("--no-plotly", action="store_true")
     ap.add_argument("--standalone", default=None, help="also export one offline HTML file here")

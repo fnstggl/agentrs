@@ -30,6 +30,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--runs", default="random:0,ppo:0,ppo:1,frozen:0", help="learner:seed,...")
     ap.add_argument("--max-transitions", type=int, default=20000)
+    ap.add_argument("--run-prefix", default="obs-smoke",
+                    help="run id prefix; a directory named *smoke* below a telemetry root is skipped by the "
+                         "Observatory, so a live watcher check under a test service uses another prefix")
     ap.add_argument("--n-worlds", type=int, default=8)
     ap.add_argument("--pool-size", type=int, default=64)
     ap.add_argument("--pool-source", default="/workspace/crucible6-runs/li/pools",
@@ -61,7 +64,7 @@ def main(argv=None) -> int:
     for item in a.runs.split(","):
         learner, seed = item.split(":")
         seed = int(seed)
-        run_id = f"obs-smoke-{learner}-s{seed}-{stamp}"
+        run_id = f"{a.run_prefix}-{learner}-s{seed}-{stamp}"
         ev = FrozenEvaluator(fe_eval, lambda learner=learner, seed=seed: make[learner](seed),
                              eval_set_id="obs-smoke/ladder-L0-train-pool (development; NOT an evaluation set)",
                              path="fused")

@@ -60,10 +60,16 @@ class RegistryStore:
     paths: list = field(default_factory=list)
     records: list = field(default_factory=list)
     invalid: list = field(default_factory=list)  # [(path, line, error)]
+    excluded_paths: list = field(default_factory=list)   # calibration / smoke stores (read, never counted)
+
+    @property
+    def production_paths(self) -> list:
+        return [p for p in self.paths if p not in self.excluded_paths]
 
     @property
     def present(self) -> bool:
-        return bool(self.paths)
+        """A production (non-calibration, non-smoke) store exists."""
+        return bool(self.production_paths)
 
 
 @dataclass
@@ -132,6 +138,8 @@ def load_registry(kind: str, paths) -> RegistryStore:
     pairs = [(Path(x[0]), x[1]) if isinstance(x, tuple) else (Path(x), None) for x in paths]
     st = RegistryStore(kind, [str(p) for p, _ in pairs])
     for p, root in pairs:
+        if calibration_store(p, root):
+            st.excluded_paths.append(str(p))
         with open(p, "rb") as f:
             data = f.read()
         for i, raw in enumerate(data.split(b"\n"), start=1):

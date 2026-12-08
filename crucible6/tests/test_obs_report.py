@@ -143,6 +143,23 @@ def test_versions_are_immutable_and_deduplicated(tmp_path):
     assert R.verify_manifest(v) == []
 
 
+def test_versions_throttled_by_interval_run_end_and_disk_cap(tmp_path):
+    D = _data(tmp_path, runs=[{"run_id": "a", "seed": 0, "end": False}])
+    out = tmp_path / "reports"
+    assert len(R.generate(out, D, snapshot=True, write_latest=False, plotly=False)["versions"]) == 1
+    D2 = _data(tmp_path / "more", runs=[{"run_id": "a", "seed": 0, "end": False, "n_ckpt": 5}])
+    D2.generated_at = "2026-12-08T12:30:00+00:00"                        # changed content, 30 min later, no run end
+    r = R.generate(out, D2, snapshot=True, write_latest=False, plotly=False, snapshot_min_interval_s=3600)
+    assert r["versions"] == [] and r["versions_skipped"][0]["reason"] == "min interval"
+    D3 = _data(tmp_path / "ended", runs=[{"run_id": "a", "seed": 0, "end": True, "n_ckpt": 5}])
+    D3.generated_at = "2026-12-08T12:31:00+00:00"                        # a run ended: a new version at once
+    assert len(R.generate(out, D3, snapshot=True, write_latest=False, plotly=False,
+                          snapshot_min_interval_s=3600)["versions"]) == 1
+    D2.generated_at = "2026-12-08T14:00:00+00:00"
+    r = R.generate(out, D2, snapshot=True, write_latest=False, plotly=False, versions_max_bytes=1)
+    assert r["versions"] == [] and "bytes" in r["versions_skipped"][0]["reason"]
+
+
 def test_standalone_export_is_self_contained(tmp_path):
     D = _data(tmp_path, runs=[{"run_id": "a", "seed": 0}])
     out = tmp_path / "reports"

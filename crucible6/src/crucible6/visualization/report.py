@@ -139,8 +139,8 @@ def benchmark_rows(D: ObservatoryData) -> list:
                                      c.get("agent_environment_transitions"), "metric": m, "value": v})
             elif rt == "evaluation":
                 c = ck.get(rec.get("checkpoint_id")) or {}
-                for m, v in rec["metrics"].items():
-                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                for m, v in rec["metrics"].items():           # per-type detail and book-keeping stay in the record
+                    if isinstance(v, (int, float)) and not isinstance(v, bool) and G.display_metric(m):
                         rows.append({**base, "record": rt, "kind": rec["kind"], "checkpoint_id": rec.get("checkpoint_id"),
                                      "agent_environment_transitions": rec.get("at_agent_environment_transitions"),
                                      "wall_clock_seconds": c.get("wall_clock_seconds"),
@@ -206,8 +206,9 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
            "headline": {"verified_discoveries": len(D.verified_discoveries),
                         "unverified_candidates": len(D.open_candidates),
                         "excluded_registry_records": len(D.excluded_records),
-                        "verified_registry": D.verified.paths or "absent",
-                        "candidate_registry": D.candidates.paths or "absent",
+                        "verified_registry": D.verified.production_paths or "absent",
+                        "candidate_registry": D.candidates.production_paths or "absent",
+                        "excluded_registry_stores": D.verified.excluded_paths + D.candidates.excluded_paths,
                         "runs_with_run_records": len(D.runs),
                         "discovery_protocol_runs": sum(1 for r in D.runs if G.in_discovery_protocol(D, r)),
                         "in_progress": sum(1 for r in D.runs if r.end is None),
@@ -391,11 +392,27 @@ def subset(D: ObservatoryData, experiment_id: str) -> ObservatoryData:
     return dataclasses.replace(D, runs=runs, historical=[], candidates=keep(D.candidates), verified=keep(D.verified))
 
 
+def _tree_bytes(d: Path) -> int:
+    return sum(p.stat().st_size for p in Path(d).rglob("*") if p.is_file()) if Path(d).is_dir() else 0
+
+
+def _parse_time(s: str):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_latest: bool = True,
-             plotly: bool = True, replay_dirs=()) -> dict:
+             plotly: bool = True, replay_dirs=(), snapshot_min_interval_s: float = 0.0,
+             versions_max_bytes: int | None = None) -> dict:
+    """`snapshot_min_interval_s`: a new immutable version of an experiment is written when its content changed AND
+    (a run of it ended since its newest version, or that version is at least this old); 0 = on every change.
+    `versions_max_bytes`: no new version once the reports root holds this many bytes (reported, never pruned)."""
     root = Path(reports_root)
     root.mkdir(parents=True, exist_ok=True)
-    result = {"latest": None, "versions": []}
+    result = {"latest": None, "versions": [], "versions_skipped": []}
     if write_latest:
         figs = G.build_all(D)
         tmp = Path(tempfile.mkdtemp(prefix=".latest-", dir=root))
@@ -413,8 +430,19 @@ def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_lat
             prev = _latest_version(exp_dir)
             doc = metrics_doc(sub, figs)
             if prev is not None and (prev / "metrics.json").is_file():
-                if json.loads((prev / "metrics.json").read_text()).get("content_digest") == doc["content_digest"]:
+                pdoc = json.loads((prev / "metrics.json").read_text())
+                if pdoc.get("content_digest") == doc["content_digest"]:
                     continue
+                t0, t1 = _parse_time(pdoc.get("generated_at")), _parse_time(D.generated_at)
+                ended_changed = (pdoc.get("headline") or {}).get("ended") != doc["headline"]["ended"]
+                if snapshot_min_interval_s and not ended_changed and t0 and t1 and \
+                        (t1 - t0).total_seconds() < snapshot_min_interval_s:
+                    result["versions_skipped"].append({"experiment": exp, "reason": "min interval"})
+                    continue
+            if versions_max_bytes is not None and _tree_bytes(root) >= versions_max_bytes:
+                result["versions_skipped"].append({"experiment": exp, "reason": f"reports root at or above "
+                                                                                  f"{versions_max_bytes:,} bytes"})
+                continue
             final = exp_dir / _stamp(D.generated_at)
             if final.exists():
                 continue                                  # immutable: never rewritten

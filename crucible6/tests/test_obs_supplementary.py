@@ -249,7 +249,20 @@ def test_phase2_shaped_records_and_smoke_exclusion(tmp_path):
     _phase2_like(exp / "phase2" / "runs" / "cam-s0" / "run_record.jsonl", "cam-s0", "cam", (1000,),
                  with_capability=True, end=False)
     _phase2_like(exp / "smoke" / "phase2" / "runs" / "x-s0" / "run_record.jsonl", "x-s0", "ppo", (1000,))
-    D = collect(telemetry_roots=[exp], include_historical=False, generated_at=GEN, source_commit="0" * 40)
+    w = RunRecordWriter(exp / "phase2" / "runs" / "wm-s0" / "run_record.jsonl", "wm-s0", durable=False)
+    w.write("run_start", **run_start(condition="wm", learner="world_model", version=2))   # no evaluation yet
+    w.close()
+    sreg = exp / "smoke" / "phase2" / "registry" / "candidates.jsonl"
+    sreg.parent.mkdir(parents=True)
+    sreg.write_text(json.dumps({"discovery_id": "s1", "learner_id": "x-s0", "discovery_level": "D1"}) + "\n")
+    D = collect(telemetry_roots=[exp], registry_roots=[exp], include_historical=False, generated_at=GEN,
+                source_commit="0" * 40)
+    assert not D.candidates.present and D.candidates.excluded_paths == [str(sreg)] and D.open_candidates == []
+    D.runs = [r for r in D.runs if r.run_id != "wm-s0"] + [r for r in D.runs if r.run_id == "wm-s0"]
+    figs0 = G.build_all(D)
+    assert any("world_model@v5 [wm]: no competence evaluation yet (1 run(s): IN PROGRESS, 0 transitions)" in n
+               for n in _fig(figs0, "G09").notes)
+    D.runs = [r for r in D.runs if r.run_id != "wm-s0"]
     assert sorted(r.run_id for r in D.runs) == ["cam-s0", "ppo-s0"]              # the smoke run is excluded
     assert [Path(p).parent.name for p in D.excluded_telemetry] == ["x-s0"]
     ev = D.runs[1].by_type("evaluation")[-1]

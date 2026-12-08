@@ -54,7 +54,8 @@ def test_one_regeneration_cycle(tmp_path):
     obs = tmp_path / "obs"
     a = argparse.Namespace(root=str(obs / "reports"), state_dir=str(obs / "state"), telemetry_root=[str(exp)],
                            registry_root=[str(exp)], replays=[], snapshot_path=str(obs / "snapshot" / "latest.html"),
-                           snapshot_max_bytes=9.5e6, report_timeout=600)
+                           snapshot_max_bytes=9.5e6, report_timeout=600, version_interval=3600,
+                           versions_max_bytes=600e6)
     (obs / "state").mkdir(parents=True)
     before = {p: p.read_bytes() for p in exp.rglob("*") if p.is_file()}
     st = svc.State(obs / "state" / "service.json", {"service": "test"})

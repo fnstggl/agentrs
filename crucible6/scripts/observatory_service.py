@@ -86,7 +86,8 @@ class State:
 
 
 def report_command(a) -> list:
-    cmd = [sys.executable, "-u", str(C6 / "scripts" / "observatory_report.py"), "--out", str(a.root), "--snapshot"]
+    cmd = [sys.executable, "-u", str(C6 / "scripts" / "observatory_report.py"), "--out", str(a.root), "--snapshot",
+           "--snapshot-min-interval", str(a.version_interval), "--versions-max-bytes", str(int(a.versions_max_bytes))]
     for r in a.telemetry_root:
         cmd += ["--telemetry-root", str(r)]
     for r in a.registry_root:
@@ -188,6 +189,10 @@ def main(argv=None) -> int:
     ap.add_argument("--poll", type=float, default=60.0)
     ap.add_argument("--min-interval", type=float, default=120.0, help="minimum seconds between regenerations")
     ap.add_argument("--report-timeout", type=float, default=1800.0)
+    ap.add_argument("--version-interval", type=float, default=3600.0,
+                    help="immutable per-experiment versions at most this often unless a run ended")
+    ap.add_argument("--versions-max-bytes", type=float, default=600e6,
+                    help="no new version once the reports root holds this many bytes (WS-OBS disk cap 1 GB)")
     ap.add_argument("--no-watch", action="store_true", help="serve only")
     a = ap.parse_args(argv)
     state_dir = Path(a.state_dir)

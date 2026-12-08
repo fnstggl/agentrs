@@ -760,15 +760,21 @@ def g09(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G09", FIGURES["G09"]
     panels, rows, status, cap = [], [], STATUS_NOT_MEASURED, empty_caption("no D0-D5 experiment yet")
     fs = facets(D, lambda r: _final_competence(r) is not None)
-    allruns = []
+    allruns, waiting = [], []
     for exp, runs in fs:
-        allruns += runs
+        every = [r for r in D.runs_for(exp) if r.header is not None]      # incl. runs with no evaluation yet
+        allruns += every
         groups = defaultdict(list)
         for r in runs:
             groups[group_label(r)].append(r)
+        have = set(groups)
+        for k in sorted({group_label(r) for r in every} - have):
+            rs = [r for r in every if group_label(r) == k]
+            waiting.append(f"{exp}: {k}: no competence evaluation yet ({len(rs)} run(s): "
+                           + ", ".join(f"{r.status}, {final_transitions(r) or 0:,} transitions" for r in rs) + ")")
         tstar = matched_target(groups)
-        bs = budget_status(runs)
-        running = sum(1 for r in runs if r.end is None)
+        bs = budget_status(every)
+        running = sum(1 for r in every if r.end is None)
         for m in primary_metrics([_final_competence(r) for r in runs]):
             xs, ys, lo, hi, hov = [], [], [], [], []
             for k, rs in sorted(groups.items()):
@@ -797,7 +803,7 @@ def g09(D: ObservatoryData) -> FigureSpec:
                              **{kk: ci.get(kk) for kk in ("mean", "lo", "hi", "n_seeds", "n_worlds", "method")}})
             where = (f"at matched budget {tstar:,} transitions" if tstar is not None else
                      "final evaluation of each run (NO common budget: not experience-matched)")
-            prog = f" [IN PROGRESS: {running} of {len(runs)} runs running]" if running else ""
+            prog = f" [IN PROGRESS: {running} of {len(every)} runs running]" if running else ""
             panels.append(Panel(f"{exp}: {m} {where}{prog}", "", m,
                                 [Series("bar", m, xs, ys, lo, hi, color=SLOTS[0], hover=hov)], categorical_x=True))
         latest = [(_final_competence(r), r) for r in runs]
@@ -849,6 +855,8 @@ def g09(D: ObservatoryData) -> FigureSpec:
     measured = sorted({c["architecture"] for c in cov if c["measured"]})
     notes = [f"Architectures with run records: {', '.join(measured) if measured else 'none'}. NOT MEASURED (no run "
              f"record, so no bar is drawn): {', '.join(missing) if missing else 'none'}."]
+    if waiting:
+        notes.append("Groups without a bar (NOT MEASURED yet): " + "; ".join(waiting) + ".")
     if fs:
         notes.append("Bars compare each group at the largest budget target every group has reached (matched "
                      "experience, from the evaluation records' targets); a panel without one says so. Completed "
