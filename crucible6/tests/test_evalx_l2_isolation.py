@@ -173,10 +173,10 @@ def test_scoring_stores_nothing_into_the_learner(world, wq):
     assert len(before) == len(after) and all(np.array_equal(x, np.asarray(y)) for x, y in zip(before, after))
 
 
-def _imports(path: Path) -> set:
+def _imports(path: Path, top_level: bool = False) -> set:
     tree = ast.parse(path.read_text())
     out = set()
-    for node in ast.walk(tree):
+    for node in (tree.body if top_level else ast.walk(tree)):
         if isinstance(node, ast.Import):
             out |= {a.name for a in node.names}
         elif isinstance(node, ast.ImportFrom):
@@ -198,9 +198,10 @@ def test_learner_side_has_no_route_to_the_evaluator():
         for f in root.rglob("*.py"):
             bad = [m for m in _imports(f) if m.startswith("crucible6.evalx")]
             assert not bad, (str(f.relative_to(SRC)), bad)
-    # and the evaluator never imports a learner package at module level except through the predictor adapter
+    # and the evaluator imports no learner package at module level (learners reach it only through the predictor
+    # adapters and the jailed role's bundle)
     for f in (SRC / "crucible6" / "evalx" / "l2").glob("*.py"):
-        top = {m for m in _imports(f) if m.startswith("crucible6.learn")}
+        top = {m for m in _imports(f, top_level=True) if m.startswith("crucible6.learn")}
         assert not top, (f.name, top)
 
 

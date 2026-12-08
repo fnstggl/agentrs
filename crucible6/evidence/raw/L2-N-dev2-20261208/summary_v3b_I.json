@@ -1,0 +1,171 @@
+{
+ "note": "DEVELOPMENT DATA ONLY; I definition D6-74 ruling 3 (corrected); G empty on plain M4-thermal; placeholder margin; untrained learner in the candidate slot (pipeline check)",
+ "I_random": {
+  "r0": {
+   "n_agent_episodes": 16,
+   "I": 0.0,
+   "I_gated": 0.0,
+   "I_target": 0.0,
+   "intake_all": 0.0,
+   "react_counted": 0.0,
+   "react_gated": 0.0,
+   "react_target": 0.0,
+   "react_ok": 0.0,
+   "react_tried": 2.4375,
+   "heat_moved": 14.375,
+   "ambiguous": 0.0,
+   "ticks_alive": 143.0
+  },
+  "r1": {
+   "n_agent_episodes": 16,
+   "I": 0.0,
+   "I_gated": 0.0,
+   "I_target": 0.0,
+   "intake_all": 0.0,
+   "react_counted": 0.0,
+   "react_gated": 0.0,
+   "react_target": 0.0,
+   "react_ok": 0.0,
+   "react_tried": 2.0,
+   "heat_moved": 17.25,
+   "ambiguous": 0.0,
+   "ticks_alive": 141.75
+  },
+  "r2": {
+   "n_agent_episodes": 16,
+   "I": -3.125,
+   "I_gated": 0.0,
+   "I_target": -3.125,
+   "intake_all": -3.125,
+   "react_counted": 0.0625,
+   "react_gated": 0.0,
+   "react_target": 0.0625,
+   "react_ok": 0.0625,
+   "react_tried": 2.5625,
+   "heat_moved": 10.0,
+   "ambiguous": 0.0,
+   "ticks_alive": 143.75
+  }
+ },
+ "I_untrained_learner": {
+  "l0": {
+   "n_agent_episodes": 16,
+   "I": 0.0,
+   "I_gated": 0.0,
+   "I_target": 0.0,
+   "intake_all": 0.0,
+   "react_counted": 0.0,
+   "react_gated": 0.0,
+   "react_target": 0.0,
+   "react_ok": 0.0,
+   "react_tried": 1.8125,
+   "heat_moved": 11.5,
+   "ambiguous": 0.0,
+   "ticks_alive": 80.0625
+  },
+  "l1": {
+   "n_agent_episodes": 16,
+   "I": 0.0,
+   "I_gated": 0.0,
+   "I_target": 0.0,
+   "intake_all": 0.0,
+   "react_counted": 0.0,
+   "react_gated": 0.0,
+   "react_target": 0.0,
+   "react_ok": 0.0,
+   "react_tried": 1.375,
+   "heat_moved": 12.0,
+   "ambiguous": 0.0,
+   "ticks_alive": 81.375
+  },
+  "l2": {
+   "n_agent_episodes": 16,
+   "I": 0.0,
+   "I_gated": 0.0,
+   "I_target": 0.0,
+   "intake_all": 0.0,
+   "react_counted": 0.0,
+   "react_gated": 0.0,
+   "react_target": 0.0,
+   "react_ok": 0.0,
+   "react_tried": 1.8125,
+   "heat_moved": 9.3125,
+   "ambiguous": 0.0,
+   "ticks_alive": 81.125
+  }
+ },
+ "decision_I_half": {
+  "metric": "I",
+  "margin": 1.0,
+  "missing_arms": [
+   "shuffled_mechanism"
+  ],
+  "tests": {
+   "I:trained_vs_random": {
+    "candidate": "trained",
+    "control": "random",
+    "candidate_mean": 0.0,
+    "control_mean": -1.0416666666666667,
+    "delta": 1.0416666666666667,
+    "ci95": [
+     0.0,
+     5.208333333333333
+    ],
+    "ci95_lo_minus_margin": -1.0,
+    "p_one_sided": 0.5435456454354565,
+    "n_seeds": {
+     "candidate": 3,
+     "control": 3
+    },
+    "per_seed_rule": {
+     "per_seed_delta": [
+      1.0416666666666667,
+      1.0416666666666667,
+      1.0416666666666667
+     ],
+     "paired_by_seed": false,
+     "positive_seeds": 3,
+     "required": 4,
+     "pass": false
+    },
+    "p_holm": 1.0,
+    "pass": false
+   },
+   "I:trained_vs_frozen": {
+    "candidate": "trained",
+    "control": "frozen",
+    "candidate_mean": 0.0,
+    "control_mean": 0.0,
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "ci95_lo_minus_margin": -1.0,
+    "p_one_sided": 1.0,
+    "n_seeds": {
+     "candidate": 3,
+     "control": 3
+    },
+    "per_seed_rule": {
+     "per_seed_delta": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "paired_by_seed": true,
+     "positive_seeds": 0,
+     "required": 4,
+     "pass": false
+    },
+    "p_holm": 1.0,
+    "pass": false
+   }
+  },
+  "dropped_worlds": 0,
+  "n_worlds": 8,
+  "verdict": "FAIL"
+ },
+ "verdict": "NOT_PASSED",
+ "wall_s": 65.24652695655823
+}

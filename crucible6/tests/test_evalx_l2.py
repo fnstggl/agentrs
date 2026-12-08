@@ -206,10 +206,32 @@ def test_scoring_reads_the_queried_slot_cells_and_channels(world, wq):
     assert np.array_equal(np.isfinite(e), has) and np.allclose(e[has], np.log(0.25))
     assert np.allclose(ll["cheat" + S.ENTRIES][has], 0.0)
     summ = S.summarise([wq], [ll])
-    if has.any():
-        assert summ["predictors"]["uniform"]["all"]["entries_discriminating"] == pytest.approx(np.log(0.25))
+    assert has.any()
+    assert summ["predictors"]["uniform"]["all"]["P_entries"] == pytest.approx(np.log(0.25))
     assert summ["n_queries"] == wq.n_queries and summ["n_discriminating"] == int(wq.discriminating.sum())
     assert summ["predictors"]["uniform"]["all"]["P_unfiltered"] == pytest.approx(np.log(0.25))
+    assert summ["primary"]["name"] == "P_primary" and summ["primary"]["sources"] == ["lab"]
+    assert summ["primary"]["predictors"]["cheat"]["P_primary"] == pytest.approx(0.0)
+
+
+def test_primary_P_pools_the_discriminating_entries_of_the_lab_source(world, wq):
+    cfg, p, s0 = world
+    ll = S.score_world(cfg, wq, {"persistence": PR.PersistencePredictor()}, batch_size=32)
+    dm = S.disc_entries(wq)                                                   # [F, P, n_c, n_ch]
+    lab = np.array([f.source == "lab" for f in wq.forks])
+    n_e = dm.sum(axis=(2, 3))
+    e = np.nan_to_num(ll["persistence" + S.ENTRIES])
+    want = float((e * n_e)[lab].sum() / n_e[lab].sum())
+    summ = S.summarise([wq], [ll])
+    got = summ["primary"]["predictors"]["persistence"]
+    assert got["P_primary"] == pytest.approx(want) and summ["primary"]["n_entries"] == int(n_e[lab].sum())
+    assert summ["per_world"][wq.world]["persistence"]["P_primary"] == pytest.approx(want)
+    # the query-level discriminating P is reported separately and differs in general (it averages all entries)
+    qd = float(ll["persistence"][wq.discriminating].mean())
+    assert summ["predictors"]["persistence"]["all"]["P_discriminating"] == pytest.approx(qd)
+    # entries of random-policy forks are reported, never primary
+    rnd = S.summarise([wq], [ll], primary_sources=("random",))
+    assert rnd["primary"]["n_entries"] == int(n_e[~lab].sum())
 
 
 def test_learner_predictor_padding_and_batching_are_exact(world, wq):
@@ -336,68 +358,137 @@ def test_batch_validation(world):
 
 
 # ------------------------------------------------------------------------------------------------ I
-def _react_world(world, reverse=False):
+def _react_world(world, reverse=False, endothermic=False, carry="reactants"):
+    """A copy of the test world whose target r is (optionally) endothermic and has an exact reverse r2 = r + 1 mod R;
+    agent 0 carries r's reactants (or its products: the reverse's reactants) and its catalyst, energy 500."""
     cfg, p, s0 = world
     r = identify.targets(cfg, p)[0]
     p = {k: np.array(v, copy=True) for k, v in p.items()}
     R = p["rx_reactants"].shape[0]
+    if endothermic:
+        p["rx_delta_e"][r] = -abs(int(p["rx_delta_e"][r])) or -7
+    r2 = (r + 1) % R
     if reverse:
-        r2 = (r + 1) % R
         p["rx_reactants"][r2], p["rx_products"][r2] = p["rx_products"][r].copy(), p["rx_reactants"][r].copy()
         p["rx_catalyst"][r2] = p["rx_catalyst"][r]
         p["rx_delta_e"][r2] = -p["rx_delta_e"][r]
     s = {k: np.array(v, copy=True) for k, v in s0.items()}
     s["agent_carry"][:] = 0
-    s["agent_carry"][0] = p["rx_reactants"][r]
+    s["agent_carry"][0] = p["rx_reactants"][r] if carry == "reactants" else p["rx_products"][r]
     cat = int(p["rx_catalyst"][r])
     if cat >= 0:
         s["agent_carry"][0, cat] += 1
     s["agent_energy"][:] = 500
-    return cfg, p, s, r
+    return cfg, p, s, r, r2
 
 
-def test_intake_counts_target_reactions_by_events(world):
-    cfg, p, s, r = _react_world(world)
+def _exact_reverses(p, r):
+    reac, prod = np.asarray(p["rx_reactants"]), np.asarray(p["rx_products"])
+    return [q for q in range(reac.shape[0]) if np.array_equal(reac[q], prod[r]) and np.array_equal(prod[q], reac[r])]
+
+
+def test_intake_counts_target_and_gated_reactions_by_events(world):
+    cfg, p, s, r, _ = _react_world(world)
     react = schema.a_react(cfg)
     s1, ev = RO.step(cfg, p, s, np.array([react, schema.A_WAIT], np.int32), RO.silence(cfg))
     assert int(np.asarray(ev["rx_agent_count"])[r]) == 1 and int(np.asarray(ev["rx_agent_count"]).sum()) == 1
-    c = IN.tick_credit(cfg, p, [r], s, s1, ev)
     de = int(p["rx_delta_e"][r])
-    assert c["credited"][0] == de and c["target"][0] == de and c["is_target"].tolist() == [1, 0]
-    # restricted to another reaction set, the same credit is not I
-    other = [q for q in range(p["rx_reactants"].shape[0]) if q != r and q not in IN.reverse_of(p, [r])][:1]
-    c2 = IN.tick_credit(cfg, p, other, s, s1, ev)
-    assert c2["target"][0] == 0 and c2["credited"][0] == de
-    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react, schema.A_WAIT]), 2, targets=[r])
-    assert acc["I"].tolist() == [de, 0] and acc["I_gross"].tolist() == [de, 0] and acc["react_tried"].tolist() == [1, 0]
-    assert acc["react_target"].tolist() == [1, 0] and acc["ambiguous"].sum() == 0
-    # events that do not match the successful REACTs make the tick invalid
-    bad = dict(ev, rx_agent_count=np.asarray(ev["rx_agent_count"]) + 1)
+    c = IN.tick_credit(cfg, p, [r], s, s1, ev)
+    assert c["credited"][0] == de and (c["counted"][0], c["target"][0], c["gated"][0]) == (de, de, 0)
+    assert c["is_target"].tolist() == [1, 0]
+    c_g = IN.tick_credit(cfg, p, [], s, s1, ev, gated=[r])                  # the same reaction as a member of G
+    assert (c_g["counted"][0], c_g["gated"][0], c_g["target"][0]) == (de, de, 0)
+    other = [q for q in range(p["rx_reactants"].shape[0]) if q != r][:1]
+    c2 = IN.tick_credit(cfg, p, other, s, s1, ev, gated=other)              # neither G nor the target: not I
+    assert c2["counted"][0] == 0 and c2["credited"][0] == de
+    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react, schema.A_WAIT]), 2, targets=[r], gated=())
+    assert acc["I"].tolist() == [de, 0] and acc["I_target"].tolist() == [de, 0] and acc["I_gated"].tolist() == [0, 0]
+    assert acc["react_tried"].tolist() == [1, 0] and acc["react_counted"].tolist() == [1, 0]
+    assert acc["ambiguous"].sum() == 0
+    bad = dict(ev, rx_agent_count=np.asarray(ev["rx_agent_count"]) + 1)  # events that do not match: invalid
     with pytest.raises(IN.AttributionError):
         IN.tick_credit(cfg, p, [r], s, s1, bad)
 
 
-def test_intake_nets_a_target_and_its_reverse(world):
-    cfg, p, s, r = _react_world(world, reverse=True)
-    r2 = (r + 1) % p["rx_reactants"].shape[0]
+def test_burning_the_fuel_of_an_endothermic_target_gives_positive_I(world):
+    """D6-74 ruling 3 (corrected): the gated fuel-burning reaction is the endothermic target's exact reverse; the
+    agent REACTs it and its signed credit counts, with no sign flip."""
+    cfg, p, s, r, r2 = _react_world(world, reverse=True, endothermic=True, carry="products")
+    G = _exact_reverses(p, r)
+    assert r2 in G and int(p["rx_delta_e"][r]) < 0
     react = schema.a_react(cfg)
-    rev = IN.reverse_of(p, [r])
-    assert r2 in rev and r not in rev
-    act = np.array([react, schema.A_WAIT], np.int32)
-    s1, ev1 = RO.step(cfg, p, s, act, RO.silence(cfg))
-    s2, ev2 = RO.step(cfg, p, s1, act, RO.silence(cfg))
-    assert int(np.asarray(ev1["rx_agent_count"])[r]) == 1
-    assert int(np.asarray(ev2["rx_agent_count"])[rev].sum()) == 1 == int(np.asarray(ev2["rx_agent_count"]).sum())
-    c1, c2 = IN.tick_credit(cfg, p, [r], s, s1, ev1), IN.tick_credit(cfg, p, [r], s1, s2, ev2)
-    de = int(p["rx_delta_e"][r])
-    assert (c1["target"][0], c1["reverse"][0]) == (de, 0) and (c2["target"][0], c2["reverse"][0]) == (0, -de)
-    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react, react]), 2, targets=[r])
-    assert acc["I"][0] == 0 and acc["I_gross"][0] == de and acc["intake_all"][0] == 0 and acc["react_ok"][0] == 2
+    s1, ev = RO.step(cfg, p, s, np.array([react, schema.A_WAIT], np.int32), RO.silence(cfg))
+    applied = int(np.argmax(np.asarray(ev["rx_agent_count"])))
+    assert applied in G and int(np.asarray(ev["rx_agent_count"]).sum()) == 1
+    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react]), 1, targets=[r], gated=G)
+    gain = int(p["rx_delta_e"][applied])
+    assert gain > 0 and acc["I"][0] == gain == acc["I_gated"][0] and acc["I_target"][0] == 0
+    assert acc["react_gated"][0] == 1 == acc["react_counted"][0]
+
+
+@pytest.mark.parametrize("endothermic", [True, False])
+def test_a_target_reverse_cycle_cannot_raise_I(world, endothermic):
+    cfg, p, s, r, r2 = _react_world(world, reverse=True, endothermic=endothermic, carry="reactants")
+    G = _exact_reverses(p, r)
+    react = schema.a_react(cfg)
+    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react, react, react, react]), 4, targets=[r], gated=G)
+    assert acc["react_counted"][0] == acc["react_ok"][0] >= 2
+    assert acc["I"][0] <= 0 and acc["I"][0] == acc["I_gated"][0] + acc["I_target"][0]
+
+
+def test_G_comes_from_gen_l2_by_default(world):
+    cfg, p, s0 = world
+    try:
+        import crucible6.gen.l2  # noqa: F401
+    except ImportError:
+        with pytest.raises(ImportError):
+            IN.episode(cfg, p, s0, IN.WaitActor(cfg), 1)
+        return
+    G = IN.gated_set(cfg, p, s0)
+    assert IN.episode(cfg, p, s0, IN.WaitActor(cfg), 1)["I"].sum() == 0 and isinstance(G, list)
+
+
+def test_I_on_an_L2_world():
+    """On WS-CD's M4-thermal-L2 variant (once merged): G = gen.l2.gated_reactions; an agent that REACTs a gated
+    reaction is credited its signed energy in I and I_gated; a target / G cycle nets <= 0."""
+    l2 = pytest.importorskip("crucible6.gen.l2")
+    cfg = l2.family_config_l2("M4-thermal-L2")
+    seed = 1501527759                                         # admitted at the first try (WS-CD's tests)
+    p = gen.generate(cfg, seed)
+    s0 = gen.initial_state(cfg, p, seed)
+    r = identify.targets(cfg, p)[0]
+    G = IN.gated_set(cfg, p, s0)
+    assert G == sorted(int(x) for x in l2.gated_reactions(cfg, p, s0)) and G
+    react = schema.a_react(cfg)
+    g = G[0]
+    s = {k: np.array(v, copy=True) for k, v in s0.items()}
+    s["agent_carry"][:] = 0
+    s["agent_carry"][0] = p["rx_reactants"][g]
+    if int(p["rx_catalyst"][g]) >= 0:
+        s["agent_carry"][0, int(p["rx_catalyst"][g])] += 1
+    s["agent_energy"][:] = 500
+    s1, ev = RO.step(cfg, p, s, np.array([react] + [schema.A_WAIT] * (cfg.n_agents - 1), np.int32), RO.silence(cfg))
+    assert int(np.argmax(np.asarray(ev["rx_agent_count"]))) == g          # the gated reaction is applied
+    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react]), 1)          # G from gen.l2 by default
+    cred = int(np.asarray(acc["intake_all"])[0])
+    assert acc["I"][0] == cred == acc["I_gated"][0] and acc["react_gated"][0] == 1 and acc["I_target"][0] == 0
+    # in this world the endothermic target's exact reverse is the gated fuel burner: positive I, no sign flip
+    assert int(p["rx_delta_e"][r]) < 0 < int(p["rx_delta_e"][g]) and acc["I"][0] == int(p["rx_delta_e"][g]) > 0
+    # a target / gated cycle from the target's reactants nets <= 0
+    s = {k: np.array(v, copy=True) for k, v in s0.items()}
+    s["agent_carry"][:] = 0
+    s["agent_carry"][0] = p["rx_reactants"][r]
+    if int(p["rx_catalyst"][r]) >= 0:
+        s["agent_carry"][0, int(p["rx_catalyst"][r])] += 1
+    s["agent_energy"][:] = 500
+    acc = IN.episode(cfg, p, s, RO.ScriptActor(cfg, 0, [react] * 4), 4)
+    assert acc["react_counted"][0] == acc["react_ok"][0] == 4 and acc["I"][0] <= 0
 
 
 def test_intake_episode_summaries(world):
     cfg, p, s0 = world
-    accs = [IN.episode(cfg, p, s0, IN.WaitActor(cfg), 5), IN.episode(cfg, p, s0, RO.RandomActor(cfg, 1), 5)]
+    accs = [IN.episode(cfg, p, s0, IN.WaitActor(cfg), 5, gated=()),
+            IN.episode(cfg, p, s0, RO.RandomActor(cfg, 1), 5, gated=())]
     sm = IN.summarise(accs)
     assert sm["n_agent_episodes"] == 2 * int((np.asarray(s0["agent_alive"]) > 0).sum())
     assert accs[0]["react_tried"].sum() == 0 and accs[0]["I"].sum() == 0
@@ -420,7 +511,7 @@ def test_supplied_actors_are_fork_sources_and_I_actors(world):
     wq = Q.world_queries(cfg, p, s0, "x", 1, quota=quota, sources=Q.Sources(random=False, lab=False),
                          extra_trajectories=[tr])
     assert len(wq.forks) == 3 and {f.source for f in wq.forks} == {"learner"} and wq.n_queries == 3 * 16
-    acc = IN.episode(cfg, p, s0, RO.LearnerActor(PL, PL.init(), 4), 4)
+    acc = IN.episode(cfg, p, s0, RO.LearnerActor(PL, PL.init(), 4), 4, gated=())
     assert acc["ticks_alive"].sum() == 4 * int((np.asarray(s0["agent_alive"]) > 0).sum())
 
 
