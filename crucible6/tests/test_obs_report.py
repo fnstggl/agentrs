@@ -167,6 +167,12 @@ def test_historical_import_is_labelled_and_matches_scorer():
     assert l4["arms"]["ptft"]["n_seeds"] == 5 and l4["arms"]["ptft"]["n_worlds"] == 128
     assert l4["arms"]["ptft"]["lo"] < l4["arms"]["ptft"]["mean"] < l4["arms"]["ptft"]["hi"]
     assert next(h for h in H if h["id"] == "L1-C")["recomputed_matches_decision"]
+    # requirement status is read from ACCEPTANCE_MANIFEST at generation time, never hard-coded
+    acc = json.loads((Path(__file__).resolve().parents[1] / "docs" / "ACCEPTANCE_MANIFEST.json").read_text())
+    items = acc if isinstance(acc, list) else (acc.get("requirements") or acc.get("criteria") or [])
+    status = {v["id"]: v.get("status") for v in items if isinstance(v, dict) and "id" in v}
+    assert l4["acceptance"] == {"requirement": "L4", "status": status["L4"],
+                                "scope_note": next(v.get("scope_note") for v in items if v.get("id") == "L4")}
 
 
 def test_loader_used_by_report_reads_tree(tmp_path):

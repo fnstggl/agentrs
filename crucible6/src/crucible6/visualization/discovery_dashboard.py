@@ -263,6 +263,11 @@ def historical_cards(D) -> str:
                 f"{E(t['name'])}: delta {t['delta']:.2f}, CI95 [{t['ci95'][0]:.2f}, {t['ci95'][1]:.2f}], margin "
                 f"{t['margin']}, {'pass' if t['pass'] else 'FAIL'}" for t in h["tests"]) + "</p>"
         cls = f"<p><b>Recorded classification:</b> {E(h['classification'])}</p>" if h.get("classification") else ""
+        acc = h.get("acceptance")
+        if acc:
+            cls += (f"<p><b>ACCEPTANCE_MANIFEST {E(acc['requirement'])}:</b> {E(str(acc.get('status')))}"
+                    + (f" <span class='meta'>{E(str(acc['scope_note'])[:400])}</span>" if acc.get("scope_note") else "")
+                    + "</p>")
         match = ""
         if "recomputed_matches_decision" in h:
             match = ("<p>Arm means recomputed from the committed per-(seed, world) arrays "

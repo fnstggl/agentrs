@@ -192,7 +192,7 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
             continue
         hist.append({k: x.get(k) for k in ("id", "experiment_id", "label", "category", "title", "original_phase",
                                            "verdict", "registry_status", "decision_log", "classification",
-                                           "not_a_discovery", "recomputed_matches_decision")}
+                                           "not_a_discovery", "recomputed_matches_decision", "acceptance")}
                     | {"arms": {a: {k: v.get(k) for k in ("mean", "lo", "hi", "n_seeds", "n_worlds", "learner_seeds",
                                                          "per_seed", "decision_mean", "ep_len_mean")}
                                 for a, v in (x.get("arms") or {}).items()},
