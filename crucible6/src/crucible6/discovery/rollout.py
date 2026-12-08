@@ -221,6 +221,8 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
     B, A = len(ws), cfg.n_agents
     state = {k: jnp.asarray(v) for k, v in ps.items()}
     obs = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, state)).items()}
+    ks = getattr(learner, "knowledge_state", None)
+    ks0 = ks() if callable(ks) else None
     learner.reset_episode_state(None)          # every actor starts an episode (a fresh learner sizes its batch at act)
     recs, worlds, chks = [], [], []
     observe_ok = observe_episode_state
@@ -251,6 +253,9 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
     world = {k: np.stack([np.asarray(x[k]) for x in worlds]) for k in worlds[0]}
     checks = {k: int(sum(int(c[k]) for c in chks)) for k in chks[0]}
     checks["observe_forwarded"] = int(bool(observe_ok))
+    # v5 knowledge_state (weights, optimiser, long-term memory; never episode state) before and after: reported (a
+    # learner that keeps the contract's default, save_checkpoint, while holding episode state reports a change)
+    checks["knowledge_state_unchanged"] = (None if ks0 is None else int(ks() == ks0))
     return Episode(rec, world, checks, T, B, A)
 
 

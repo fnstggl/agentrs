@@ -102,9 +102,68 @@ per arm. Each test is one-sided against the level's margin, CI95, with Holm over
 | retention | when a later checkpoint after unrelated learning is supplied: reproducibility vs random and frozen at that checkpoint, plus the retention ratio. Reported, not gating |
 | composition | D4 / D5 only (section 2) |
 
-The D3 verifier is implemented for the v1 ladder worlds (agent-REACT mechanisms), where the behavioural metric and the
-lab intervention exist. The D1 / D2 path runs on any M4 family through `evalx.l2`. Other families need a metric and a
-lab intervention declared in `levels.py` before use (open issue O3).
+The D3 verifier of this section is implemented for the v1 ladder worlds (agent-REACT mechanisms). WS-FAM's discovery
+families have their own D3 verifier (section 4.4). The D1 / D2 path runs on M4 families through `evalx.l2`, and on
+reward predictions through v5 capabilities (section 4.5).
+
+### 4.4 D3 on the discovery families (`disc_verifier.py`, `disc_metric.py`; WS-FAM gen.disc, records `crucible6/disc-mechanism/v1`)
+
+Family A has one hidden law per world: intake, thermal, ignition, mixing or catalysis. The verifier takes the
+mechanism records evaluator-side and never shows them to a policy. Every check of section 4 applies, with these
+changes:
+
+| check | on Family A |
+|---|---|
+| metric ("caused") | per world, the fraction of agent-episodes in which the agent ITSELF caused the record's primary manifestation. The attribution follows gen.disc.detect's rule, in jax (`attributed_detector`). It is tested equal to gen.disc.detect on every tick of the reference controllers' episodes for all five types (0 mismatches). A spreading firing with no agent near is attributed to nobody. Each world runs 4 independent episodes in one batch (`disc_episodes_per_world`, from the power study, section 8.4), so with 2 agents a world's rate covers 8 agent-episodes. Margin 0.05 |
+| reproducibility | candidate vs random (same seeds and worlds), its frozen initial weights (paired), WAIT-only and the contingency-shuffled replay. WS-FAM's measured null rate q (`experiments/discovery/families/results/A-<type>.json`) is reported beside the verifier's own random arm, whose world-episode trigger rate is also reported for comparison; the gating control is the random arm on the same worlds |
+| intervention | from the record, on every fresh world (`lab_interventions`): do(cause) = WS-FAM's privileged plan from state0, which must manifest; do(null) = its control, with the heat, release or REACT replaced by WAIT, which must not; do(cause removed) = the cause species (X; the catalyst C for catalysis) removed from every cell and carry, with the plan executed on a distractor instead, which must not. A claim whose law is not the family's mechanism law is checked with the generic action-effect lab and fails if its cause is wrong |
+| generalization | the test-novel split: region B mechanisms, structural signatures in the other half under gen.disc's development salt |
+| attribution | beats frozen and random, plus the leak test on ROLE TWINS (`role_twin`). The hidden law's cause species is exchanged with a distractor in the reaction row and in the record's roles and plan. Deposits, terrain and agents are unchanged, so observations are identical until the law manifests. A policy reading the hidden law (WS-FAM's privileged controller, which reads the record) acts differently before any observation differs |
+| utility | intake only, the one type the intake signal rewards: net credited chemistry CI95 > 0. Family A intake worlds have one exothermic law, so net chemistry is never negative and this check is weak there. For thermal, ignition, mixing and catalysis it is NOT_APPLICABLE and not gating: their reproduction is non-reward-driven |
+
+**Arms.**
+* Fused (`verifier.Arm`).
+* Object path (`ObjectArm`, for v5 learners without a fused core, such as CAM):
+  * per seed, a fresh learner from a factory, loaded from the checkpoint bytes and acting through `FrozenView`;
+  * one batched `act` per tick (`rollout.run_object_episode`); the world steps by the same jitted tick as the fused
+    engine;
+  * the v5 Transition is passed to `observe` when the FrozenView forwards it (D6-90: episode state); learning stays
+    blocked;
+  * the verifier never holds a training learner, and the checkpoint bytes are re-hashed after verification.
+* Reference controllers (`ControllerArm`, calibration only): one agent-episode per (world, slot), the other agents
+  WAITing.
+
+### 4.5 D1 / D2 through v5 capabilities (`capability_scoring.py`)
+
+A capability's output is scored only in a space the evaluator can measure:
+* `reward` from `predict_action_effect`: scored here, on A-intake lab queries;
+* `probs` over L2 observation bins: scored by evalx.l2 on M4 families (section 2);
+* an output in a learner's own representation space (CAM's `next_observation_embedding`): reported as NOT
+  SCOREABLE. This is distinct from the capability being unavailable or failing, which `call_capability`
+  classifies.
+
+**Reward queries.** Per A-intake world and agent slot, lab states start from state0 with the other agents removed and
+full energy. The agent carries the law's reactant units of the cause species X, or of a distractor d, or nothing.
+Actions: REACT and WAIT. The truth is the realised declared reward (`env.signals`, mode intake). Each query is the
+first observation of a fresh episode of a learner rebuilt from its checkpoint.
+
+**Metrics.**
+* D2 is `discrimination`: the fraction of slots where REACT carrying X is predicted to pay more than REACT carrying
+  d (ties 1/2). Only the hidden law decides which pays.
+* D1 is `neg_mse` over all queries.
+
+**Controls.**
+* frozen initial weights;
+* the zero predictor;
+* the action-conditional marginal from a train-split query set;
+* for D2, the plan-blind reading (the candidate's prediction for WAIT in place of the action).
+
+The shuffled-mechanism control needs a shuffled-trained arm and is reported NOT AVAILABLE.
+
+**Attribution.** The predictor is queried with identical inputs in the true world and its role twin, where the
+truth differs; the outputs must be identical.
+
+**Margin.** 0.05 (levels D1 / D2).
 
 ## 5. Mechanism fingerprints and novelty (`mechanism_fingerprint.py`, `novelty.py`)
 
@@ -244,6 +303,48 @@ Fixture integrity: the 42 fixture checkpoint files re-hashed identically after t
   replicates, which was their target check.
 * The oracle's gain over persistence on mechanism-decided entries was +0.94 nats, CI95 [0.13, 1.94] (replicate 0).
 
+### 8.3 Family A D3 calibration (`disc_calibration.py`)
+
+Results are filled in from `disc_calibration.json` after the run (section 8.6).
+
+### 8.4 Power of the D3 decision rule (`power.py`; model-based)
+
+**Model.** This is a simulation of the exact reproducibility rule (`verifier.compare` with the random, frozen,
+contingency-replay and WAIT-only controls), not of any learner.
+* 5 learner seeds and 2 agents per world.
+* Chance controls run at a base rate b per agent-episode.
+* The candidate runs at b + k x margin (margin 0.05).
+* Homogeneous setting: identical rates. Heterogeneous setting: world base rates are Beta (mean b, concentration
+  20), and the effect has world multipliers Gamma(2, 1/2) and seed multipliers lognormal(0, 0.25).
+* 400 replicates per cell. Detection probability of the D3 reproducibility test, Clopper-Pearson half-width at most
+  0.05:
+
+| b | episodes per world | setting | W = 32: 1x / 2x / 4x | W = 64: 1x / 2x / 4x | W = 128: 1x / 2x / 4x |
+|---|---|---|---|---|---|
+| 0.01 | 1 | homogeneous | 0.00 / 0.22 / 1.00 | 0.00 / 0.67 / 1.00 | 0.00 / 0.98 / 1.00 |
+| 0.01 | 1 | heterogeneous | 0.00 / 0.18 / 0.98 | 0.00 / 0.50 / 1.00 | 0.00 / 0.84 / 1.00 |
+| 0.01 | 4 | homogeneous | 0.00 / 0.98 / 1.00 | 0.00 / 1.00 / 1.00 | 0.00 / 1.00 / 1.00 |
+| 0.01 | 4 | heterogeneous | 0.00 / 0.66 / 1.00 | 0.01 / 0.92 / 1.00 | 0.01 / 0.99 / 1.00 |
+| 0.10 | 1 | homogeneous | 0.00 / 0.02 / 0.91 | 0.00 / 0.10 / 1.00 | 0.00 / 0.46 / 1.00 |
+| 0.10 | 1 | heterogeneous | 0.00 / 0.03 / 0.75 | 0.00 / 0.10 / 0.98 | 0.00 / 0.34 / 1.00 |
+| 0.10 | 4 | homogeneous | 0.00 / 0.48 / 1.00 | 0.00 / 0.92 / 1.00 | 0.00 / 1.00 / 1.00 |
+| 0.10 | 4 | heterogeneous | 0.00 / 0.28 / 0.99 | 0.00 / 0.65 / 1.00 | 0.00 / 0.90 / 1.00 |
+
+**Reading.**
+* At 1x the margin, detection stays at or below the test's size, as it should: the test is against the margin.
+* At 4x, detection is at least 0.75 everywhere and 1.00 from 64 worlds on.
+* At 2x, power depends on the agent-episodes per world and on W:
+  * with 2 agent-episodes per world it is 0.02-0.22 at 32 worlds and 0.34-0.98 at 128;
+  * with 8 (4 episodes) it is 0.28-0.98 at 32 worlds and 0.90-1.00 at 128.
+* Hence `disc_episodes_per_world = 4` for Family A.
+* This is consistent with section 8.1: the zero-shot source, an effect near 2x on L1 worlds with 4 agent-episodes
+  per world at 32 worlds, was missed 3 of 3 times.
+* Run: 206 s, one core (`/workspace/crucible6-runs/dx/power-v1`, copied to the evidence directory).
+
+### 8.5 Capability-scoring calibration (`capability_scoring.calibrate`)
+
+Results are filled in from `capability_calibration.json` after the run (section 8.6).
+
 ## 9. Discovery-efficiency statistics (`benchmarks/discovery_efficiency.py`, `benchmarks/statistical_analysis.py`)
 
 * The input unit is one (learner seed, evaluation world set), with its checkpoint sequence and the laws verified at
@@ -273,25 +374,35 @@ Fixture integrity: the 42 fixture checkpoint files re-hashed identically after t
   In-process verification of Track A learners is procedural isolation, as in L1-C and L4-T. A jailed verifier role is
   open issue O2.
 
-## 11. Open issues
+## 11. Open issues (rulings D6-90 / the lead's message of 2026-12-08 noted)
 
-* O1. A sealed-set mint for confirmatory verification (evaluator script, lead-approved directory). Development sets
-  only so far.
-* O2. Jailed verification: running the candidate policy inside the iso launcher's learner role, as evalx.l2.jailed
-  does for P. The OE leak test is a black-box detector, not a substitute for the jail.
-* O3. The D3 behavioural metric and the lab intervention exist for v1 agent-REACT mechanisms only. WS-FAM's families
-  A-C need declared metrics and interventions.
-* O4. D1 / D2 have no non-privileged known positive: no Crucible learner has passed L2's P (D6-83 / D6-87). Their
-  calibration covers the decision rule, the controls and the leak test only.
-* O5. D4 and D5 are decision functions over supplied ablation / artifact-removal evidence. No learner or family
-  produces such evidence yet, so they are tested on synthetic evidence only.
-* O6. Integration with the v5 harness (WS-LI, origin/c6/li-1 2442e0a46, merged into c6/dx-1). Done
-  (`discovery/v5.py`, tests/test_discovery_v5.py): v5 learners are verified only through `learners.interface.
-  FrozenView` over their `fused_core()`; `levels.applicability` reads `learner.capabilities()`; and
-  `trajectory_from_evaluator_records` builds a detector record from the harness's `EvaluatorRecord` stream
-  (`valid`, `chem_step`, actions, exact transition indices). Still open:
-  * object-path learners, which have no fused core;
-  * the harness's stream does not carry the attributed reaction, per-reaction counts, positions or carried units, so
-    the detector runs only its resource-acquisition analysis on it, at law level. A per-tick event extension of the
-    EvaluatorRecord (rx_cell_count, rx_agent_count, react attribution, agent_pos, agent_dir, carry totals; all
-    world-side) would enable the rest.
+* O1. **Sealed sets.** The approved location is `/root/.crucible6_sealed/disc/<experiment-id>/`. Sets are minted only
+  by an evaluator script at registration time, with the commitment recorded in the registry before scoring (the L4-T
+  procedure). Nothing has been minted; Phase 2 starts as a development pilot.
+* O2. **Jailed verification:** deferred by the lead. In-process verification plus the leak test is accepted for
+  development pilots; it is an open item before confirmatory claims that need it.
+* O3. **Discovery families.** D3 exists for Family A (section 4.4). Families B and C need declared metrics and lab
+  interventions:
+  * B: the two-variable controls in the records already give the null arms;
+  * C: the chain's terminal credit is the primary manifestation, and stage events give intermediate reproduction.
+* O4. **No non-privileged D1 / D2 positive.** No Crucible learner has passed L2's P (D6-83 / D6-87), and no trained
+  reward model has been scored (section 8.5). The calibration covers the decision rule, the controls and the leak
+  test only.
+* O5. **D4 and D5** are tested on synthetic evidence only.
+* O6. **v5 integration.**
+  * Done:
+    * fused cores through FrozenView;
+    * object-path learners (`ObjectArm`, `rollout.run_object_episode`, exercised with CAM-baseline);
+    * `levels.applicability`;
+    * the partial detector record from `EvaluatorRecord`.
+  * WS-LI is adding an evaluator-side event stream (`crucible6/evaluator-stream/v1`, field names from
+    `discovery/rollout.py`). I asked them on 2026-12-08 for:
+    * a per-agent `disc_agents [T, B, A]` output, recorded from `disc_metric.attributed_detector`;
+    * a knowledge-state hash that excludes episode state.
+  * Until that stream lands, object-path verification rebuilds learners from checkpoint bytes, so a learner's own
+    checkpoint is never touched.
+* O7. **Power.** The decision rule detects effects of twice the margin unreliably at 32 worlds with few agent-episodes
+  per world (section 8.4). Family A therefore runs 4 episodes per world; a confirmatory experiment should size W from
+  section 8.4.
+* O8. **Observation-space predictions on v1 families** (a Family A query set for `probs` outputs, e.g. WS-WM's
+  `predict_future`): not built. M4 families use evalx.l2.

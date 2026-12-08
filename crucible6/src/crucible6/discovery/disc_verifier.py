@@ -48,6 +48,7 @@ class ObjectArm:
     make_learner: object                   # seed -> fresh, initialised v5 Learner (no checkpoint loaded)
     checkpoints: dict                      # seed -> bytes
     tag: str = ""
+    episodes: int | None = None            # episodes per world for this arm (None = the verifier's); declared per arm
 
     @property
     def seeds(self) -> list:
@@ -98,15 +99,17 @@ class DiscVerifier:
         self.twin, self.twin_records = DM.twin_set(fresh, fresh_records)
         self.E = int(self.proto.get("disc_episodes_per_world", 1))
         self._tiled = {}
-        for w, r in ((fresh, fresh_records), (novel, novel_records)):
-            t = w.tile(self.E)
-            self._tiled[w.provenance["set_id"]] = (t, r * self.E)
+        for E in {1, self.E}:
+            for w, r in ((fresh, fresh_records), (novel, novel_records)):
+                t = w.tile(E) if E > 1 else w
+                self._tiled[(w.provenance["set_id"], E)] = (t, r * E)
         self.det = DM.attributed_detector(cfg)
         self._aux = {}
         self._pad = {}
         self._ep = {}
         self._lab = None
         self.timing = {"rollouts": 0, "rollout_s": 0.0}
+        self.knowledge = {}                    # object arm -> knowledge_state_unchanged per evaluated episode
 
     # ------------------------------------------------------------------------------------------------ plumbing
     def _records(self, ws):
@@ -145,6 +148,8 @@ class DiscVerifier:
                                     detector=self.det, aux=aux)
             if ep.checks.get("credit_mismatch", 0) or ep.checks.get("ok_mismatch", 0):
                 raise RuntimeError(f"attribution check failed for {arm.name} seed {seed}: {ep.checks}")
+            if isinstance(arm, ObjectArm):
+                self.knowledge.setdefault(arm.name, []).append(ep.checks.get("knowledge_state_unchanged"))
             self._ep[ck] = ep
             self.timing["rollouts"] += 1
             self.timing["rollout_s"] += time.time() - t0
@@ -157,10 +162,17 @@ class DiscVerifier:
             if metric != "caused":
                 raise ValueError("controller arms report the caused rate only")
             return arm.table(ws, self._records(ws))
-        t, _ = self._tiled[ws.provenance["set_id"]]
+        E = self._E(arm)
+        t, _ = self._tiled[(ws.provenance["set_id"], E)]
         W = len(ws)
-        return np.stack([np.nanmean(self.episode(arm, s, t).per_world(metric).reshape(self.E, W), axis=0)
+        return np.stack([np.nanmean(self.episode(arm, s, t).per_world(metric).reshape(E, W), axis=0)
                          for s in arm.seeds])
+
+    def _E(self, arm) -> int:
+        e = getattr(arm, "episodes", None)
+        if e is None and isinstance(arm, Arm) and arm.name == "contingency_shuffled_replay":
+            e = getattr(arm, "_episodes", None)
+        return int(e or self.E)
 
     def replay_arm(self, cand, ws) -> Arm:
         from .reference_policies import Replay, derangement, replay_table
@@ -171,11 +183,17 @@ class DiscVerifier:
             tab = np.tile(cand.replay_table(ws, self._records(ws), self.T, perm), (1, self.E))
             params = {s: {"table": tab} for s in cand.seeds}
         else:
-            t, _ = self._tiled[sid]
+            E = self._E(cand)
+            t, _ = self._tiled[(sid, E)]
             W = len(ws)
-            tperm = np.concatenate([e * W + perm for e in range(self.E)])
+            tperm = np.concatenate([e * W + perm for e in range(E)])
             params = {s: {"table": replay_table(self.episode(cand, s, t).rec["actions"], tperm)} for s in cand.seeds}
-        return Arm("contingency_shuffled_replay", Replay(self.cfg, 0), params, tag=f"replay/{cand.name}")
+            arm = Arm("contingency_shuffled_replay", Replay(self.cfg, 0), params, tag=f"replay/{cand.name}/E{E}")
+            arm._episodes = E
+            return arm
+        arm = Arm("contingency_shuffled_replay", Replay(self.cfg, 0), params, tag=f"replay/{cand.name}")
+        arm._episodes = self.E
+        return arm
 
     def oe_test(self, arm) -> dict:
         T = int(self.proto["oe_ticks"])
@@ -316,7 +334,7 @@ class DiscVerifier:
         """The verifier's random arm: fraction of world-episodes with any trigger (comparable with WS-FAM's q)."""
         from ..learn import RandomPolicy
         rows = []
-        t, _ = self._tiled[self.fresh.provenance["set_id"]]
+        t, _ = self._tiled[(self.fresh.provenance["set_id"], self.E)]
         for s in seeds:
             ep = self.episode(Arm("random", self._rnd if hasattr(self, "_rnd") else RandomPolicy(self.cfg, 0),
                                   {s: {}}, tag="random"), s, t)
@@ -346,9 +364,12 @@ class DiscVerifier:
                               "role_twin": self.twin.describe()},
                "evaluation_seed_commitment": self.fresh.content_sha256(), "checks": checks, "gating_checks": gating,
                "verdict": verdict, "failed_checks": [c for c in gating if checks[c]["status"] == "FAIL"],
-               "scores": scores,
+               "scores": scores, "episodes_per_world": {"candidate": self._E(claim.candidate)
+                                                        if not isinstance(claim.candidate, DM.ControllerArm) else 1,
+                                                        "controls": self.E},
                "isolation": {"checkpoint_sha256_before": sha_before, "checkpoint_sha256_after": sha_after,
                              "checkpoints_unchanged": unchanged, "update_calls": 0,
+                             "knowledge_state_unchanged": self.knowledge.get(claim.candidate.name),
                              "learner_inputs": "env.observe only (v5 Observation on the object path)"},
                "wall_s": time.time() - t0}
         if self.out_dir is not None:
