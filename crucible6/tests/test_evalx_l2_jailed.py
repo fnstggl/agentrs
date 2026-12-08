@@ -1,7 +1,9 @@
-"""Predictor calls in the jailed learner role (D6-74 (d); iso.launcher): a PL.predict snapshot served by a jailed
-learner process (own uid, chroot, Landlock, seccomp) gives exactly the in-process scores; the role cannot see the
-evaluator's code, sealed root or outputs; only C6F1 frames with the LearnerQueryBatch fields cross; its code tree
-holds the Track A learner bundle, the server, the snapshot and the learner description, nothing evaluator-side."""
+"""Predictor calls in the jailed learner role (D6-74 (d), D6-79 ruling 3; iso.launcher): a PL.predict snapshot served by
+a jailed learner process (own uid, chroot, Landlock, seccomp) gives exactly the in-process scores; the learner is
+rebuilt from the snapshot's header and run manifest (an action-blind, strided learner is rebuilt as such; no option
+is typed by hand); the role cannot see the evaluator's code, sealed root or outputs; only C6F1 frames with the
+LearnerQueryBatch fields cross; its code tree holds the Track A learner bundle, the server, the snapshot and the
+learner description, nothing evaluator-side."""
 import ast
 import os
 
@@ -21,17 +23,45 @@ CORES = sorted(os.sched_getaffinity(0))[:4]
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 
-def _learner():
+def _learner(**kw):
     from crucible6.learn import PopLearner, PopulationSpec, PPOHParams
     cfg = family_config("M4-thermal")
     PL = PopLearner(cfg, PopulationSpec("independent"), 0, hp=PPOHParams(hidden=16, conv_channels=4, vec_hidden=16),
-                    predictive=True)
+                    predictive=True, **kw)
     return cfg, PL
+
+
+def test_learner_options_are_derived_from_the_snapshot_header_and_manifest():
+    import json as _json
+    from flax import serialization
+    for kw, want in (({}, (False, 1)), ({"action_blind": True}, (True, 1)), ({"pred_stride": 4}, (False, 4)),
+                     ({"action_blind": True, "pred_stride": 4, "sym_ent_coef": 0.02}, (True, 4))):
+        cfg, PL = _learner(**kw)
+        snap = PL.save(PL.init())
+        man = {"seed": 0, "learner_header": PL.header(),
+               "prediction": {"action_blind": want[0], "window_stride": want[1]}}
+        m = J.learner_meta(cfg, snap, man)
+        assert (m["options"]["action_blind"], m["options"]["pred_stride"]) == want
+        PL2, ls2 = J.in_process_learner(cfg, snap, man)
+        assert PL2.header() == PL.header()
+        with pytest.raises(ValueError):                              # a manifest that disagrees is refused
+            J.learner_meta(cfg, snap, dict(man, prediction={"action_blind": not want[0], "window_stride": want[1]}))
+    # an option the evaluator does not rebuild, or a learner without the head, is refused
+    payload = serialization.msgpack_restore(snap)
+    h = _json.loads(payload["header"])
+    bad = serialization.msgpack_serialize(dict(payload, header=_json.dumps(dict(h, novel_option=1))))
+    with pytest.raises(ValueError):
+        J.learner_meta(cfg, bad)
+    cfg, PL0 = _learner()
+    from crucible6.learn import PopLearner, PopulationSpec, PPOHParams
+    mf = PopLearner(cfg, PopulationSpec("independent"), 0, hp=PPOHParams(hidden=16, conv_channels=4, vec_hidden=16))
+    with pytest.raises(ValueError):
+        J.learner_meta(cfg, mf.save(mf.init()))
 
 
 def test_jailed_predictions_equal_in_process_and_reach_nothing_evaluator_side(tmp_path):
     from crucible6.iso.launcher import Cluster
-    cfg, PL = _learner()
+    cfg, PL = _learner(action_blind=True, pred_stride=4)             # rebuilt as blind and strided in the jail
     seed = dev_seeds("M4-thermal", 2, tag="l2-n-test/v1")[1]
     p = gen.generate(cfg, seed)
     s0 = gen.initial_state(cfg, p, seed)
@@ -43,9 +73,10 @@ def test_jailed_predictions_equal_in_process_and_reach_nothing_evaluator_side(tm
     (records / "records.json").write_text("{}")
     probes = ["/root/.crucible6_sealed", SRC, str(records)]
     with Cluster(cores=CORES) as c:
-        jp = J.JailedPredictor(c, PL, ls, probe_paths=probes)
+        jp = J.JailedPredictor(c, cfg, PL.save(ls), {"seed": 0, "learner_header": PL.header()}, probe_paths=probes)
         try:
             assert jp.info["uid"] not in (0, os.getuid()) and jp.info["n_bins"] == 4
+            assert jp.info["header"] == PL.header() and jp.info["header"]["prediction_head"]["action_blind"]
             assert jp.info["reachable"] == {p_: False for p_ in probes}
             ll = S.score_world(cfg, wq, {"jail": jp, "local": PR.LearnerPredictor(PL, ls)}, batch_size=32)
             assert np.array_equal(np.isnan(ll["jail"]), np.isnan(ll["local"]))
@@ -60,7 +91,7 @@ def test_jailed_predictions_equal_in_process_and_reach_nothing_evaluator_side(tm
 
 def test_the_jailed_code_tree_holds_only_learner_code():
     cfg, PL = _learner()
-    tree = J.predictor_tree(PL, PL.init())
+    tree = J.predictor_tree(cfg, PL.save(PL.init()))
     files = sorted(os.path.relpath(os.path.join(dp, f), tree) for dp, _, fns in os.walk(tree) for f in fns)
     extra = [f for f in files if not f.startswith("c6learner/")]
     assert extra == ["c6l2/__init__.py", "c6l2/learner.json", "c6l2/serve.py", "c6l2/snapshot.msgpack"]

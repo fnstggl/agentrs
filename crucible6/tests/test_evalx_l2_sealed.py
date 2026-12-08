@@ -53,9 +53,10 @@ def test_mint_layout_permissions_and_public_receipt(minted):
     root, exp, cfg, split_receipt, receipt = minted
     d = SE.experiment_dir(exp, root)
     assert stat.S_IMODE(d.stat().st_mode) == 0o700
-    assert set(_modes(d)) == {"split_salts.json", "splits.json", "salt", "pool_SAME.npz", "pool_NOVEL-PARAM.npz",
-                              "pool.json", "receipt.json"}
-    assert set(_modes(d).values()) == {0o600}
+    assert set(_modes(d)) == {"split_salts.json", "splits.json", "salt", "request.json", "candidates",
+                              "pool_SAME.npz", "pool_NOVEL-PARAM.npz", "pool.json", "receipt.json"}
+    assert SE.permissions_report(exp, root)["ok"]
+    assert {m for f, m in _modes(d).items() if f != "candidates"} == {0o600}
     salt = (d / "salt").read_bytes()
     splits = json.loads((d / "split_salts.json").read_bytes())
     public = json.dumps(receipt).encode() + json.dumps(split_receipt).encode()
@@ -183,3 +184,77 @@ def test_a_named_world_generator_is_used_recorded_and_reverified(tmp_path):
     assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 1, "NOVEL-PARAM": 1}
     with pytest.raises(SE.SealError):
         SE._generator("no_colon")
+
+
+EXHAUST: set = set()
+FIXED_SALT = "ab" * 32                       # TEST ONLY throwaway salt (temporary directories)
+
+
+def exhausting_generator(cfg, seed):
+    """TEST ONLY: an exhausted walk (RuntimeError) for the seeds in EXHAUST, else fast_generator."""
+    if int(seed) in EXHAUST:
+        raise RuntimeError("no admitted world within max_tries (test)")
+    return fast_generator(cfg, seed)
+
+
+def _fixed_salt(monkeypatch):
+    monkeypatch.setattr(SE.secrets, "token_hex", lambda n=32: FIXED_SALT)
+
+
+def test_resume_after_an_interruption_keeps_the_salt_and_the_written_worlds(tmp_path, monkeypatch):
+    cfg = family_config("M4-thermal")
+    SE.init_splits("r1", tmp_path)
+    d = SE.experiment_dir("r1", tmp_path)
+    kw = dict(root=tmp_path, workers=1, admit=False, allow_concurrent_training=True, chunk=1)
+    with pytest.raises(SE.MintInterrupted):
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, stop_after=3, **kw)
+    assert not (d / "receipt.json").exists() and (d / "salt").exists() and (d / "request.json").exists()
+    salt = (d / "salt").read_bytes()
+    done = {f: f.read_bytes() for f in (d / "candidates").rglob("*") if f.is_file()}
+    assert sum(1 for f in done if f.suffix == ".json") == 3
+    assert SE.permissions_report("r1", tmp_path)["ok"]
+    with pytest.raises(SE.SealError, match="changed"):                # a resumed mint repeats its request
+        SE.mint("r1", cfg, {"SAME": 3, "NOVEL-PARAM": 2}, **kw)
+    with pytest.raises(SE.SealError, match="changed"):
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, exclude={"x": [5]}, **kw)
+    rec = SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, **kw)
+    assert rec["resumed"] and (d / "salt").read_bytes() == salt
+    assert all(f.read_bytes() == b for f, b in done.items())          # earlier records untouched
+    pools, rep = SE.load_verified("r1", cfg, tmp_path, registered_commitments=rec["sha256_commitment"],
+                                  spot_check=-1)
+    assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 2, "NOVEL-PARAM": 2}
+    with pytest.raises(SE.SealError, match="completed"):              # never re-minted
+        SE.mint("r1", cfg, {"SAME": 2, "NOVEL-PARAM": 2}, **kw)
+
+
+def test_exhausted_walks_are_recorded_and_skipped(tmp_path, monkeypatch):
+    _fixed_salt(monkeypatch)
+    cfg = family_config("M4-thermal")
+    SE.init_splits("x1", tmp_path)
+    cands = SE.derive_seeds(FIXED_SALT, 8, "x1", "SAME")
+    EXHAUST.clear()
+    EXHAUST.update({cands[0], cands[2]})
+    try:
+        rec = SE.mint("x1", cfg, {"SAME": 2}, root=tmp_path, workers=1, admit=True, allow_concurrent_training=True,
+                      generator=f"{__name__}:exhausting_generator", chunk=2)
+        assert rec["candidates"]["SAME"]["exhausted"] == 2 and rec["candidates"]["SAME"]["candidates_used"] == 4
+        d = SE.experiment_dir("x1", tmp_path)
+        man = json.loads((d / "pool.json").read_bytes())
+        assert man["selected_indices"]["SAME"] == [1, 3]
+        for i in (0, 2):
+            r = json.loads((d / "candidates" / "SAME" / f"{i:06d}.json").read_bytes())
+            assert r["status"] == "exhausted" and not (d / "candidates" / "SAME" / f"{i:06d}.npz").exists()
+        pools, rep = SE.load_verified("x1", cfg, tmp_path, spot_check=-1)
+        assert [int(x) for x in pools["SAME"].seeds] == [cands[1], cands[3]]
+    finally:
+        EXHAUST.clear()
+
+
+def test_the_L2_generator_policy_per_split():
+    cfg = family_config("M4-thermal")
+    pol = SE.l2_split_policy(cfg, "p1")
+    assert pol["NOVEL-PARAM"] == {"held_out": None, "require_shuffle": False}
+    held = pol["SAME"]["held_out"]
+    assert pol["SAME"]["require_shuffle"] and {(h["salt_id"], h["part"], h["level"]) for h in held} == \
+        {(m.salt_id, m.part, m.level) for m in SE.split_configs(cfg, "p1")["NOVEL-PARAM"].m4.mech_split}
+    json.dumps(pol)                                                   # JSON (recorded in the request and manifest)

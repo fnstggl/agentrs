@@ -16,14 +16,18 @@ default root /root/.crucible6_sealed/l2). Nothing here is ever printed: reports 
    never in an environment variable. Sealed seeds: seed_i = sha256("crucible6/L2/<experiment>/sealed/<split>/<salt>/
    <i>")[:4] little-endian | 2**31 (top bit set: never a development seed), first n distinct per split.
 
-`mint` refuses (nothing written) when a salt-like environment variable is set, a training process is alive, the
-split salts are missing, the experiment already has a seed salt, a requested seed lacks the top bit, or any sealed
-seed (requested or used, any split) meets an excluded set (training pools, development worlds, every other sealed
-set under the same root) or the other split; every sealed world is checked against its split's constraints
+`mint` is RESUMABLE (long L2-variant mints; D6-79 (a)): the first call pre-checks every candidate seed and writes the
+seed salt and request.json; each candidate is then written atomically (candidates/<split>/<index>.npz + .json, the
+record last; an exhausted walk is recorded as such); a later call with the same request continues with the same salt
+and refuses a changed request; a completed set (receipt.json, written last) is never re-minted. It refuses (nothing
+written) when a salt-like environment variable is set, a training process is alive, the split salts are missing, a
+candidate seed lacks the top bit, or a candidate seed meets an excluded set (training pools, development worlds, every
+other sealed set under the same root) or the other split; a candidate whose walked seed meets one of them or an
+earlier sealed world is skipped and counted; every sealed world is checked against its split's constraints
 (gen.mechsplit.violations). Worlds are admitted with gen.generate_admitted (identifiability gate of the family on);
 ``generator`` names the admitted-world generator as "module:function" returning (params, state0, report, seed_used)
-(default gen.generate_admitted; the L2 variant: "crucible6.gen.l2:generate_admitted_l2"); it and a hash of its
-package's sources are recorded and used again by `load_verified`. ``admit=False`` (tests only) uses gen.generate +
+(default gen.generate_admitted; the L2 variant: L2_GENERATOR with `l2_split_policy` as per-split keyword arguments);
+it, its kwargs and a hash of its package's sources are recorded and used again by `load_verified`. ``admit=False`` (tests only) uses gen.generate +
 gen.initial_state with the same seed walk on split violations only, and is recorded. `load_verified` re-checks
 permissions, salt -> seeds -> commitments (and registered commitments), content hashes, generator source, configs,
 split-salt commitments, and regenerates spot-checked worlds field by field.
@@ -167,10 +171,11 @@ def generator_hash(spec: str | None) -> str | None:
 
 
 def _build_one(args):
-    cfg_json, seed, admit, generator = args
+    cfg_json, seed, admit, generator = args[:4]
+    gkw = dict(args[4]) if len(args) > 4 and args[4] else {}
     if admit and generator:
         from ...env.pool import _cfg_from_json
-        params, state0, rep, used = _generator(generator)(_cfg_from_json(cfg_json), int(seed))
+        params, state0, rep, used = _generator(generator)(_cfg_from_json(cfg_json), int(seed), **gkw)
         return params, state0, {"seed_requested": int(seed), "seed_used": int(used),
                                 "tries": int(rep.get("tries", 1)) if isinstance(rep, dict) else 1,
                                 "n_reactions": int(params["rx_reactants"].shape[0])}
@@ -193,11 +198,22 @@ def _build_one(args):
     raise RuntimeError("no world in the split's parts within 64 seeds")
 
 
-def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True, generator: str | None = None):
+def _candidate(args):
+    """(status, params, state0, summary or reason) of one candidate seed; an exhausted walk (the generator's
+    RuntimeError) is a status, not an error."""
+    try:
+        p, s0, summ = _build_one(args)
+    except RuntimeError as e:
+        return "exhausted", None, None, str(e)[:300]
+    return "admitted", p, s0, summ
+
+
+def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True, generator: str | None = None,
+               generator_kwargs: dict | None = None):
     """A WorldPool of `seeds` under `cfg`, the split salts registered in every generating process (never cached)."""
     from ...env.pool import WorldPool
     seeds = [int(s) for s in seeds]
-    jobs = [(cfg.to_json(), s, bool(admit), generator) for s in seeds]
+    jobs = [(cfg.to_json(), s, bool(admit), generator, generator_kwargs or {}) for s in seeds]
     _init_worker(salts_hex)
     if workers > 1 and len(seeds) > 1:
         with mp.get_context("spawn").Pool(min(workers, len(seeds)), initializer=_init_worker,
@@ -206,6 +222,19 @@ def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True
     else:
         out = [_build_one(j) for j in jobs]
     return WorldPool(cfg, seeds, [o[0] for o in out], [o[1] for o in out], [o[2] for o in out])
+
+
+def l2_split_policy(family_cfg, experiment: str) -> dict:
+    """D6-78's per-split admission policy for the L2 variant's generator (gen.l2.generate_admitted_l2 keyword
+    arguments, JSON): SAME (the training configuration) requires shuffle readiness with candidates checked only
+    against the held-out NOVEL-PARAM region; NOVEL-PARAM does not require it (never served shuffled)."""
+    import dataclasses as _dc
+    held = [_dc.asdict(m) for m in split_configs(family_cfg, experiment)["NOVEL-PARAM"].m4.mech_split]
+    return {"SAME": {"held_out": held, "require_shuffle": True},
+            "NOVEL-PARAM": {"held_out": None, "require_shuffle": False}}
+
+
+L2_GENERATOR = "crucible6.gen.l2:generate_admitted_l2"
 
 
 def _pool_bytes(pool) -> bytes:
@@ -267,13 +296,94 @@ def other_sealed_sets(root, experiment: str) -> dict:
     return out
 
 
+REQUEST_FILE, CAND_DIR = "request.json", "candidates"
+MAX_CANDIDATES_FACTOR = 8
+
+
+class MintInterrupted(SealError):
+    """Raised by the ``stop_after`` test hook (a simulated interruption); a later mint call resumes."""
+
+
+def _atomic_private(path: Path, data: bytes) -> None:
+    """Write `data` to `path` atomically (a 0600 temporary file in the same directory, fsync, rename)."""
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(6)}.tmp")
+    _write_private(tmp, data)
+    os.replace(tmp, path)
+
+
+def _exclude_digest(excl: dict) -> dict:
+    out = {}
+    for name, other in sorted(excl.items()):
+        if isinstance(other, range):
+            out[name] = f"range:{other.start}:{other.stop}:{other.step}"
+        else:
+            out[name] = _sha(json.dumps(sorted(int(x) for x in other)).encode())
+    return out
+
+
+def _world_bytes(params, state) -> bytes:
+    buf = io.BytesIO()
+    np.savez_compressed(buf, **{f"p/{k}": np.asarray(v) for k, v in params.items()},
+                        **{f"s/{k}": np.asarray(v) for k, v in state.items()})
+    return buf.getvalue()
+
+
+def _world_from_bytes(data: bytes):
+    z = np.load(io.BytesIO(data), allow_pickle=False)
+    return ({k[2:]: z[k] for k in z.files if k.startswith("p/")}, {k[2:]: z[k] for k in z.files if k.startswith("s/")})
+
+
+def _cand_dir(d: Path, sp: str) -> Path:
+    return d / CAND_DIR / sp
+
+
+def _records(d: Path, sp: str) -> dict:
+    cd = _cand_dir(d, sp)
+    out = {}
+    if cd.is_dir():
+        for f in cd.glob("*.json"):
+            rec = json.loads(f.read_bytes())
+            out[int(rec["index"])] = rec
+    return out
+
+
+def _request(cfgs, splits, n_per_split, admit, generator, generator_kwargs, excl, factor) -> dict:
+    from ...env.pool import generator_source_hash
+    return {"splits": list(splits), "n_per_split": {sp: int(n_per_split[sp]) for sp in splits},
+            "cfg": {sp: json.loads(cfgs[sp].to_json()) for sp in splits}, "admit": bool(admit),
+            "generator": generator, "generator_kwargs": {sp: (generator_kwargs or {}).get(sp) or {} for sp in splits},
+            "generator_package_hash": generator_hash(generator), "generator_source_hash": generator_source_hash(),
+            "exclude": _exclude_digest(excl), "max_candidates_factor": int(factor)}
+
+
+def _excluded(rec: dict, used: set, excl: dict) -> bool:
+    u, r = int(rec["seed_used"]), int(rec["seed_requested"])
+    return u in used or any(u in o or r in o for o in excl.values())
+
+
 def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = None, root=SEALED_ROOT,
          workers: int = 8, code_commit: str = "unknown", admit: bool = True, allow_concurrent_training: bool = False,
-         training_patterns=TRAINING_PATTERNS, generator: str | None = None, log=None) -> dict:
-    """Mint the experiment's sealed SAME / NOVEL-PARAM pools (once, after training). ``exclude``: {name: seeds (an
-    iterable, or a range / set kept as is)} the sealed seeds (requested and used) must not meet. Returns the public
-    receipt."""
-    from ...env.pool import generator_source_hash
+         training_patterns=TRAINING_PATTERNS, generator: str | None = None, generator_kwargs: dict | None = None,
+         max_candidates_factor: int = MAX_CANDIDATES_FACTOR, chunk: int | None = None, stop_after: int | None = None,
+         log=None) -> dict:
+    """Mint (or RESUME minting) the experiment's sealed SAME / NOVEL-PARAM pools after training. Returns the public
+    receipt.
+
+    * The first call checks the environment, pre-checks every candidate seed (n x max_candidates_factor per split,
+      derived from a fresh salt) against ``exclude`` ({name: iterable, or a range / set kept as is}), the other sealed
+      sets under the root and the other split, and only then writes the seed salt and request.json (refusals write
+      nothing).
+    * Candidates are generated in index order, ``chunk`` at a time (default: workers), with ``generator`` /
+      ``generator_kwargs`` ({split: JSON keyword arguments}, e.g. l2_split_policy for L2_GENERATOR). Each finished
+      candidate is written atomically as candidates/<split>/<index>.npz (an admitted world) and <index>.json (its
+      record, written last: status admitted with the seeds and the npz sha256, or exhausted with the walk's reason).
+    * A later call with the SAME request resumes with the same salt and skips every recorded candidate; any changed
+      request (splits, n, configurations, admission, generator and its kwargs or package, generator source, the
+      exclusion sets, the candidate factor) is refused. A completed mint (receipt.json) is never re-minted.
+    * The sealed set of a split is the first n admitted candidates (index order) whose seeds meet no excluded set,
+      other sealed set or earlier selected world (later candidates, if any were generated, are not used). Exhausted
+      and excluded candidates are counted in the receipt.
+    ``stop_after`` (tests): raise MintInterrupted after writing that many new candidate records."""
     from ...gen import mechsplit
     from .. import l1a2_sealed as S1
     d = experiment_dir(experiment, root)
@@ -282,88 +392,193 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
     live = S1.running_training_processes(tuple(training_patterns))
     if live and not allow_concurrent_training:
         raise SealError(f"refusing to seal while {len(live)} training process(es) are alive")
-    splits = [s for s in SPLITS if int(n_per_split.get(s, 0)) > 0]
+    splits = [sp for sp in SPLITS if int(n_per_split.get(sp, 0)) > 0]
     if not splits:
         raise SealError("nothing to mint")
     salts_hex = _split_salts(d)
-    if any((d / f).exists() for f in (SALT_FILE, MANIFEST_FILE, RECEIPT_FILE)):
-        raise SealError("this experiment already holds a sealed set (never re-minted, never reused)")
+    if (d / RECEIPT_FILE).exists():
+        raise SealError("this experiment already holds a completed sealed set (never re-minted, never reused)")
     cfgs = split_configs(family_cfg, experiment)
-    salt = secrets.token_hex(32)
-    seeds = {sp: derive_seeds(salt, int(n_per_split[sp]), experiment, sp) for sp in splits}
-    if not all(s >= 2 ** 31 for sp in splits for s in seeds[sp]):
-        raise SealError("sealed requested seeds must have the top bit set")
-    pools = {}
-    for sp in splits:
-        pools[sp] = build_pool(cfgs[sp], seeds[sp], salts_hex, workers, admit, generator)
-        if log:
-            log(f"{sp}: {len(pools[sp])} worlds built")
-    _init_worker(salts_hex)
-    viol = {sp: sum(len(mechsplit.violations(cfgs[sp], p)) for p in pools[sp].params) for sp in splits}
-    if any(viol.values()):
-        raise SealError(f"sealed worlds outside their split's parts (counts): {viol}; nothing written")
-    mine = {sp: set(seeds[sp]) | {int(s) for s in pools[sp].seeds_used} for sp in splits}
-    excl = {name: (other if isinstance(other, (range, set, frozenset)) else {int(s) for s in other})
+    excl = {name: (other if isinstance(other, (range, set, frozenset)) else {int(x) for x in other})
             for name, other in (exclude or {}).items()}
-    excl.update(other_sealed_sets(root, experiment))
-    overlaps = {f"{sp}~{name}": sum(1 for s in mine[sp] if s in other)
-                for sp in splits for name, other in excl.items()}
-    if len(splits) == 2:
-        overlaps["SAME~NOVEL-PARAM"] = len(mine["SAME"] & mine["NOVEL-PARAM"])
-    if any(overlaps.values()):
-        raise SealError(f"sealed seeds overlap excluded sets (counts only): "
-                        f"{ {k: v for k, v in overlaps.items() if v} }; nothing written")
-    data = {sp: _pool_bytes(pools[sp]) for sp in splits}
+    factor = int(max_candidates_factor)
+    req = _request(cfgs, splits, n_per_split, admit, generator, generator_kwargs, excl, factor)
+    N = {sp: int(n_per_split[sp]) * factor for sp in splits}
+    if (d / REQUEST_FILE).exists():
+        stored = json.loads((d / REQUEST_FILE).read_bytes())["request"]
+        if stored != req:
+            diff = sorted(k for k in set(stored) | set(req) if stored.get(k) != req.get(k))
+            raise SealError(f"a resumed mint must repeat its original request; changed: {diff}")
+        if not (d / SALT_FILE).exists():
+            raise SealError("request.json without a salt: the sealed directory is inconsistent")
+        salt = (d / SALT_FILE).read_bytes().decode()
+        resumed = True
+    else:
+        if (d / SALT_FILE).exists():
+            raise SealError("a salt without request.json: the sealed directory is inconsistent")
+        salt = secrets.token_hex(32)
+        cands = {sp: derive_seeds(salt, N[sp], experiment, sp) for sp in splits}
+        if not all(x >= 2 ** 31 for sp in splits for x in cands[sp]):
+            raise SealError("sealed candidate seeds must have the top bit set")
+        pre = dict(excl)
+        pre.update(other_sealed_sets(root, experiment))
+        ov = {f"{sp}~{name}": sum(1 for x in cands[sp] if x in o) for sp in splits for name, o in pre.items()}
+        if len(splits) == 2:
+            ov["SAME~NOVEL-PARAM"] = len(set(cands["SAME"]) & set(cands["NOVEL-PARAM"]))
+        if any(ov.values()):
+            raise SealError(f"candidate seeds overlap excluded sets (counts only): "
+                            f"{ {k: v for k, v in ov.items() if v} }; nothing written")
+        old = os.umask(0o077)
+        try:
+            _write_private(d / SALT_FILE, salt.encode())
+            _write_private(d / REQUEST_FILE, json.dumps({"request": req, "created_at": _now(),
+                                                          "code_commit": code_commit}, indent=1).encode())
+        finally:
+            os.umask(old)
+        resumed = False
+    allexcl = dict(excl)
+    allexcl.update(other_sealed_sets(root, experiment))
+    chunk = int(chunk or max(1, workers))
+    _init_worker(salts_hex)
+    pool = None
+    written = 0
+    selected, stats, recs_all, used = {}, {}, {}, set()
+    try:
+        for sp in splits:
+            n = int(n_per_split[sp])
+            cands = derive_seeds(salt, N[sp], experiment, sp)
+            cd = _cand_dir(d, sp)
+            _private_dir(cd)
+            recs = _records(d, sp)
+            sel, idx, n_exh, n_exc = [], 0, 0, 0
+            jobs_kw = (generator_kwargs or {}).get(sp) or {}
+            while len(sel) < n:
+                if idx >= N[sp]:
+                    raise SealError(f"{sp}: {N[sp]} candidates tried, {len(sel)} of {n} worlds sealed (exhausted "
+                                    f"{n_exh}, excluded {n_exc}); raise max_candidates_factor in a NEW experiment")
+                if idx not in recs:
+                    todo = [i for i in range(idx, min(N[sp], idx + chunk)) if i not in recs]
+                    jobs = [(cfgs[sp].to_json(), cands[i], bool(admit), generator, jobs_kw) for i in todo]
+                    if workers > 1 and len(jobs) > 1:
+                        if pool is None:
+                            pool = mp.get_context("spawn").Pool(workers, initializer=_init_worker,
+                                                                initargs=(salts_hex,))
+                        res = pool.map(_candidate, jobs, chunksize=1)
+                    else:
+                        res = [_candidate(j) for j in jobs]
+                    for i, (status, p_, s_, info) in zip(todo, res):
+                        rec = {"index": int(i), "seed_requested": int(cands[i]), "status": status}
+                        if status == "admitted":
+                            wb = _world_bytes(p_, s_)
+                            _atomic_private(cd / f"{i:06d}.npz", wb)
+                            rec.update(seed_used=int(info["seed_used"]), summary=info, npz_sha256=_sha(wb))
+                        else:
+                            rec["reason"] = info
+                        _atomic_private(cd / f"{i:06d}.json", json.dumps(rec).encode())
+                        recs[i] = rec
+                        written += 1
+                        if stop_after is not None and written >= int(stop_after):
+                            raise MintInterrupted(f"stopped after {written} candidate records (test hook)")
+                    if log:
+                        log(f"{sp}: candidates {idx}..{todo[-1]} recorded")
+                rec = recs[idx]
+                if rec["status"] != "admitted":
+                    n_exh += 1
+                elif _excluded(rec, used, allexcl):
+                    n_exc += 1
+                else:
+                    sel.append(idx)
+                    used.add(int(rec["seed_used"]))
+                idx += 1
+            selected[sp] = sel
+            recs_all[sp] = recs
+            stats[sp] = {"candidates_used": idx, "exhausted": n_exh, "excluded": n_exc,
+                         "recorded_beyond": sum(1 for i in recs if i >= idx)}
+    finally:
+        if pool is not None:
+            pool.close()
+            pool.join()
+    # assemble (every selected world is on disk); the receipt is written last
+    from ...env.pool import WorldPool
+    pools, data = {}, {}
+    for sp in splits:
+        params, states, summaries = [], [], []
+        for i in selected[sp]:
+            wb = (_cand_dir(d, sp) / f"{i:06d}.npz").read_bytes()
+            if _sha(wb) != recs_all[sp][i]["npz_sha256"]:
+                raise SealError(f"{sp}: candidate {i}: world file differs from its record")
+            p_, s_ = _world_from_bytes(wb)
+            params.append(p_)
+            states.append(s_)
+            summaries.append(recs_all[sp][i]["summary"])
+        pools[sp] = WorldPool(cfgs[sp], [recs_all[sp][i]["seed_requested"] for i in selected[sp]], params, states,
+                              summaries)
+        data[sp] = _pool_bytes(pools[sp])
+    _init_worker(salts_hex)
+    viol = {sp: sum(len(mechsplit.violations(cfgs[sp], p_)) for p_ in pools[sp].params) for sp in splits}
+    if any(viol.values()):
+        raise SealError(f"sealed worlds outside their split's parts (counts): {viol}; not completed")
     manifest = {"experiment": experiment, "splits": splits, "admit": bool(admit), "generator": generator,
-                "generator_package_hash": generator_hash(generator),
-                "cfg": {sp: json.loads(cfgs[sp].to_json()) for sp in splits},
-                "seeds_requested": {sp: seeds[sp] for sp in splits},
-                "seeds_used": {sp: [int(s) for s in pools[sp].seeds_used] for sp in splits},
-                "summaries": {sp: pools[sp].summaries for sp in splits},
-                "generator_source_hash": generator_source_hash()}
+                "generator_kwargs": req["generator_kwargs"], "generator_package_hash": req["generator_package_hash"],
+                "cfg": req["cfg"], "selected_indices": selected,
+                "seeds_requested": {sp: [int(x) for x in pools[sp].seeds] for sp in splits},
+                "seeds_used": {sp: [int(x) for x in pools[sp].seeds_used] for sp in splits},
+                "summaries": {sp: pools[sp].summaries for sp in splits}, "candidates": stats,
+                "generator_source_hash": req["generator_source_hash"]}
     mbytes = json.dumps(manifest, indent=1).encode()
     split_receipt = json.loads((d / SPLITS_RECEIPT).read_bytes())
-    receipt = {"experiment": experiment, "splits": splits, "n_worlds": {sp: len(seeds[sp]) for sp in splits},
-               "sha256_commitment": {sp: seed_commitment(seeds[sp]) for sp in splits},
+    receipt = {"experiment": experiment, "splits": splits, "n_worlds": {sp: len(selected[sp]) for sp in splits},
+               "sha256_commitment": {sp: seed_commitment(manifest["seeds_requested"][sp]) for sp in splits},
                "pool_sha256": {sp: _sha(data[sp]) for sp in splits}, "pool_manifest_sha256": _sha(mbytes),
                "generator_source_hash": manifest["generator_source_hash"], "admit": bool(admit),
                "generator": generator, "generator_package_hash": manifest["generator_package_hash"],
                "split_salt_commitments": split_receipt["salt_commitments"],
-               "n_seed_walks": {sp: int(sum(1 for a, b in zip(seeds[sp], pools[sp].seeds_used) if a != b))
+               "candidates": stats, "resumed": bool(resumed),
+               "n_seed_walks": {sp: int(sum(1 for a_, b_ in zip(pools[sp].seeds, pools[sp].seeds_used) if a_ != b_))
                                 for sp in splits},
-               "disjoint_from": {name: {"n_seeds": len(other), "overlap": 0} for name, other in excl.items()},
+               "disjoint_from": {name: {"n_seeds": len(other), "overlap": 0} for name, other in allexcl.items()},
                "created_at": _now(), "code_commit": code_commit, "concurrent_training_processes": len(live),
                "salt": "fresh secrets.token_hex(32), stored only in the experiment's sealed directory (0600), never "
-                       "in an environment variable; minted after training",
+                       "in an environment variable; minted after training, kept across resumed calls",
                "isolation": "procedural: all processes run as root on this host; the jailed evaluator role "
                             "(iso.evaluator, separate uid) is not used by this minting"}
     old = os.umask(0o077)
     try:
-        _write_private(d / SALT_FILE, salt.encode())
         for sp in splits:
-            _write_private(d / pool_file(sp), data[sp])
-        _write_private(d / MANIFEST_FILE, mbytes)
-        _write_private(d / RECEIPT_FILE, json.dumps(receipt, indent=1).encode())
+            _atomic_private(d / pool_file(sp), data[sp])
+        _atomic_private(d / MANIFEST_FILE, mbytes)
+        _atomic_private(d / RECEIPT_FILE, json.dumps(receipt, indent=1).encode())
     finally:
         os.umask(old)
     return receipt
 
 
 def permissions_report(experiment: str, root=SEALED_ROOT) -> dict:
+    """Modes of the experiment directory and of everything below it (directories 0700, files 0600)."""
     d = experiment_dir(experiment, root)
-    files = {f.name: oct(stat.S_IMODE(f.stat().st_mode)) for f in sorted(d.iterdir()) if f.is_file()}
-    ok = stat.S_IMODE(d.stat().st_mode) == 0o700 and all(m == oct(0o600) for m in files.values())
-    return {"dir_mode": oct(stat.S_IMODE(d.stat().st_mode)), "files": files, "ok": bool(ok)}
+    files, dirs = {}, {str(d): oct(stat.S_IMODE(d.stat().st_mode))}
+    for dp, dns, fns in os.walk(d):
+        for x in dns:
+            dirs[os.path.join(dp, x)] = oct(stat.S_IMODE(os.stat(os.path.join(dp, x)).st_mode))
+        for f in fns:
+            files[os.path.relpath(os.path.join(dp, f), d)] = oct(stat.S_IMODE(os.stat(os.path.join(dp, f)).st_mode))
+    ok = all(m == oct(0o700) for m in dirs.values()) and all(m == oct(0o600) for m in files.values())
+    return {"dir_mode": dirs[str(d)], "n_files": len(files), "n_dirs": len(dirs), "ok": bool(ok),
+            "bad": sorted([k for k, m in files.items() if m != oct(0o600)] + [k for k, m in dirs.items()
+                                                                              if m != oct(0o700)])[:20]}
 
 
 def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_commitments: dict | None = None,
                   spot_check: int = 2, workers: int = 1, log=None):
-    """Load and verify the sealed pools (see the module docstring). Returns ({split: WorldPool}, report)."""
+    """Load and verify a completed sealed set (see the module docstring and `mint`). Returns ({split: WorldPool},
+    report)."""
     from ...env.pool import generator_source_hash
     d = experiment_dir(experiment, root)
     perms = permissions_report(experiment, root)
     if not perms["ok"]:
-        raise SealError(f"sealed directory permissions are not 0700/0600: {perms}")
+        raise SealError(f"sealed directory permissions are not 0700/0600: {perms['bad']}")
+    if not (d / RECEIPT_FILE).exists():
+        raise SealError("the sealed set is not complete (no receipt)")
     salts_hex = _split_salts(d)
     salt = (d / SALT_FILE).read_bytes().decode()
     mbytes = (d / MANIFEST_FILE).read_bytes()
@@ -384,9 +599,11 @@ def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_comm
         problems.append("the world generator's package changed since sealing")
     pools, data = {}, {}
     for sp in manifest["splits"]:
-        seeds = derive_seeds(salt, int(receipt["n_worlds"][sp]), experiment, sp)
+        sel = [int(i) for i in manifest["selected_indices"][sp]]
+        cands = derive_seeds(salt, (max(sel) + 1) if sel else 0, experiment, sp)
+        seeds = [cands[i] for i in sel]
         com = seed_commitment(seeds)
-        if seeds != [int(s) for s in manifest["seeds_requested"][sp]]:
+        if seeds != [int(x) for x in manifest["seeds_requested"][sp]]:
             problems.append(f"{sp}: seeds derived from the salt differ from the stored pool's seeds")
         if com != receipt["sha256_commitment"][sp]:
             problems.append(f"{sp}: seed commitment differs from the receipt")
@@ -394,12 +611,16 @@ def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_comm
             problems.append(f"{sp}: seed commitment differs from the registered commitment")
         if json.loads(cfgs[sp].to_json()) != manifest["cfg"][sp]:
             problems.append(f"{sp}: configuration differs from the sealed pool's")
+        recs = _records(d, sp)
+        skipped = [i for i in range(max(sel) + 1 if sel else 0) if i not in sel]
+        if any(i not in recs for i in skipped + sel):
+            problems.append(f"{sp}: a candidate record below the last sealed index is missing")
         data[sp] = (d / pool_file(sp)).read_bytes()
         if _sha(data[sp]) != receipt["pool_sha256"][sp]:
             problems.append(f"{sp}: pool content hash differs from the receipt")
     if problems:
         raise SealError("; ".join(problems))
-    report = {"permissions": perms, "splits": {}}
+    report = {"permissions": {k: perms[k] for k in ("dir_mode", "n_files", "n_dirs", "ok")}, "splits": {}}
     for sp in manifest["splits"]:
         pool = _pool_from_bytes(cfgs[sp], data[sp], manifest["seeds_requested"][sp], manifest["summaries"][sp])
         n = len(pool)
@@ -408,16 +629,17 @@ def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_comm
         order = sorted(range(n), key=lambda i: hashlib.sha256(f"{com}/{i}".encode()).digest())[:k]
         if order:
             regen = build_pool(cfgs[sp], [pool.seeds[i] for i in order], salts_hex, workers, manifest["admit"],
-                               manifest.get("generator"))
+                               manifest.get("generator"), (manifest.get("generator_kwargs") or {}).get(sp))
             for j, i in enumerate(order):
                 if int(regen.seeds_used[j]) != int(manifest["seeds_used"][sp][i]):
                     raise SealError(f"{sp}: spot check: world {i} admits a different seed")
-                for part, a, b in (("params", regen.params[j], pool.params[i]), ("state", regen.states[j],
-                                                                                  pool.states[i])):
-                    if set(a) != set(b) or any(not np.array_equal(np.asarray(a[f]), np.asarray(b[f])) for f in a):
+                for part, a_, b_ in (("params", regen.params[j], pool.params[i]), ("state", regen.states[j],
+                                                                                   pool.states[i])):
+                    if set(a_) != set(b_) or any(not np.array_equal(np.asarray(a_[f]), np.asarray(b_[f])) for f in a_):
                         raise SealError(f"{sp}: spot check: world {i} {part} differ from regeneration")
         pools[sp] = pool
-        report["splits"][sp] = {"n_worlds": n, "sha256_commitment": com, "spot_checked_worlds": len(order)}
+        report["splits"][sp] = {"n_worlds": n, "sha256_commitment": com, "spot_checked_worlds": len(order),
+                                "candidates": manifest["candidates"][sp]}
         if log:
             log(f"{sp}: verified, {len(order)} worlds regenerated identically")
     return pools, report
