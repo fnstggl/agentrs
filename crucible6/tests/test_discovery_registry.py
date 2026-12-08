@@ -5,7 +5,7 @@ import pytest
 
 from crucible6.discovery import mechanism_fingerprint as MF
 from crucible6.discovery.registry import (SECTION10_KEYS, Registry, RegistryError, discovery_id, interval,
-                                          make_record)
+                                          make_record, timeline)
 
 
 def _fp(effect="agent_energy:+"):
@@ -92,3 +92,19 @@ def test_timing_is_a_checkpoint_interval():
              timeline={"first_competent_checkpoint": interval(cps, 2)})
     assert r["verification_interval"] == [3000, 10000]
     assert r["first_observed_transition"] is None       # never invented: exact only from a training stream
+
+
+def test_timeline_keeps_the_four_distinctions_apart():
+    cps = [{"id": f"u{i}", "transitions": t} for i, t in enumerate((1_000, 3_000, 10_000, 30_000))]
+    occ = {"run_id": "r", "tick": 17, "checkpoint": {"id": "u0", "transitions": 1_000}, "exact_transition": None}
+    tl = timeline(cps, [False, True, True, True], [False, False, True, True], occ,
+                  {"run": "verify-1", "at": "2026-12-08T12:00:00+00:00", "checkpoint": "u2"})
+    assert tl["first_occurrence"]["tick"] == 17
+    assert tl["first_deliberate_reproduction"] == {"checkpoint": "u1", "after_transitions": 1_000,
+                                                   "by_transitions": 3_000}
+    assert tl["first_competent_checkpoint"] == {"checkpoint": "u2", "after_transitions": 3_000,
+                                                "by_transitions": 10_000}
+    assert timeline(cps, [False] * 4, [False] * 4)["first_competent_checkpoint"] is None
+    with pytest.raises(RegistryError):
+        timeline(cps[::-1], [False] * 4, [False] * 4)
+    assert _rec(timeline=tl)["extension"]["timeline"]["first_independent_verification"]["run"] == "verify-1"

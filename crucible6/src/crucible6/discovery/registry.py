@@ -69,6 +69,26 @@ def interval(checkpoints: list, index: int) -> dict:
     return {"checkpoint": cur["id"], "after_transitions": int(prev), "by_transitions": int(cur["transitions"])}
 
 
+def timeline(checkpoints: list, reproduced: list, competent: list, first_occurrence: dict | None = None,
+             verification: dict | None = None) -> dict:
+    """The four section 10 distinctions from a learner's checkpoint series (training order). ``reproduced[i]``: the
+    phenomenon was reproduced above the chance controls in checkpoint i's evaluation (the reproducibility check);
+    ``competent[i]``: checkpoint i passed the level's full test; ``first_occurrence``: the detector's first
+    occurrence; ``verification``: {"run", "at", "evaluation_seed_commitment", "checkpoint"} of the independent
+    verification. Competence timing is the checkpoint interval; None where it never happened."""
+    if not (len(checkpoints) == len(reproduced) == len(competent)):
+        raise RegistryError("checkpoints, reproduced and competent differ in length")
+    ts = [int(c["transitions"]) for c in checkpoints]
+    if any(b <= a for a, b in zip(ts, ts[1:])):
+        raise RegistryError("checkpoints must be in training order")
+    r = next((i for i, x in enumerate(reproduced) if x), None)
+    c = next((i for i, x in enumerate(competent) if x), None)
+    return {"first_occurrence": first_occurrence,
+            "first_deliberate_reproduction": None if r is None else interval(checkpoints, r),
+            "first_competent_checkpoint": None if c is None else interval(checkpoints, c),
+            "first_independent_verification": verification}
+
+
 def make_record(*, discovery_id: str, learner_id: str, architecture_commit: str, discovery_level: str,
                 fingerprint: dict, checkpoint_hash: str, evaluation_seed_commitment: str, record_type: str,
                 timeline: dict | None = None, verification: dict | None = None, calibration_reference: bool = False,
