@@ -852,6 +852,9 @@ def cmd_score(a) -> dict:
     commit = _git_head()
     by_arm = load_runs(a.root)
     for arm in arms:
+        if getattr(a, "wait", False):
+            wait_for_checkpoints(arm, seeds, budget, a.root, float(getattr(a, "wait_timeout_s", 86400)))
+            by_arm = load_runs(a.root)
         sts = {s: json.loads((run_dir(f"{arm}-s{s}", a.root) / "state.json").read_text()) for s in seeds}
         cks = {s: kept_checkpoint(sts[s], budget) for s in seeds}
         miss = [s for s, c in cks.items() if c is None]
@@ -995,6 +998,28 @@ def compact_compare(rep: dict) -> dict:
                                               "world_positive_fraction")} |
                     {"per_seed_pass": (x.get("per_seed") or {}).get("pass")} for c, x in rep.get("tests", {}).items()}
     return out
+
+
+def wait_for_checkpoints(arm, seeds, budget, root, timeout_s: float, poll_s: float = 60.0) -> None:
+    """Block until every seed's run has a kept checkpoint serving `budget` (and its evaluation is recorded), or a
+    run ended without reaching it, or the timeout passes."""
+    t0 = time.time()
+    while True:
+        ready, ended = [], []
+        for s in seeds:
+            sp = run_dir(f"{arm}-s{s}", root) / "state.json"
+            if not sp.exists():
+                continue
+            st = json.loads(sp.read_text())
+            if kept_checkpoint(st, budget) is not None and any(budget in (e.get("targets") or [])
+                                                               for e in st["evaluations"]):
+                ready.append(s)
+            elif st["status"] in ("completed", "budget_exhausted"):
+                ended.append(s)
+        if len(ready) + len(ended) == len(seeds) or time.time() - t0 > timeout_s:
+            log(f"wait {arm}@{budget}: ready {ready}, ended without it {ended}")
+            return
+        time.sleep(poll_s)
 
 
 def rows_for(rows, arm, budget):
@@ -1482,6 +1507,8 @@ def main(argv=None):
     p.add_argument("--budget", required=True)
     p.add_argument("--seeds", default="0,1,2")
     p.add_argument("--mtypes", default=None)
+    p.add_argument("--wait", action="store_true", help="block until every seed's checkpoint at the budget exists")
+    p.add_argument("--wait-timeout-s", type=float, default=86400.0)
     sub.add_parser("summarize")
     sub.add_parser("status")
     a = ap.parse_args(argv)
