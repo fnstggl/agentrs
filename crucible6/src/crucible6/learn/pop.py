@@ -165,8 +165,10 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     pred = (coef, horizons, n_bins) for a PredictiveFactorisedActorCriticGRU: an auxiliary loss coef x the mean
     cross-entropy of the prediction head's bin distributions for obs[t + k] given the core state after obs[t] and the
     agent's own actions a[t .. t + k - 1], over k in horizons, on windows where every step is valid and no episode
-    starts inside (contract v4 7.2 prediction head; trained on the agent's own experience only). A 4th element
-    (an action id) makes the head ACTION-BLIND: every planned action it is given is replaced by that id (WAIT)."""
+    starts inside (contract v4 7.2 prediction head; trained on the agent's own experience only). An optional 4th
+    element, a tuple of (option, value) pairs: ("blind", action id) makes the head ACTION-BLIND (every planned action
+    it is given is replaced by that id, WAIT); ("stride", s) uses only the windows starting at t = 0, s, 2s, ... of
+    each sequence (an s-fold cheaper auxiliary loss)."""
     c_sym = hp.ent_coef if sym_ent_coef is None else float(sym_ent_coef)
     ps = (lambda x: jax.lax.psum(x, axis_name)) if axis_name is not None else (lambda x: x)  # noqa: E731
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
@@ -201,7 +203,9 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
                "approx_kl": mean((ratio - 1.0) - lr)}
         if pred is not None:
             coef, horizons, nb = pred[:3]
-            blind = pred[3] if len(pred) > 3 else None          # action-blind baseline: the plan is always WAIT
+            opts = dict(pred[3]) if len(pred) > 3 else {}
+            blind = opts.get("blind")                          # action-blind baseline: the plan is always WAIT
+            s = int(opts.get("stride", 1))                     # windows starting at t = 0, s, 2s, ... only
             T = zc.shape[0]
             tgt_all = nets.obs_bins(mb["grid"], nb)
             vmask, fst = mb["valid"].astype(bool), mb["first"].astype(bool)
@@ -209,18 +213,18 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
             for k in horizons:
                 if k >= T:
                     continue
-                acts = jnp.stack([mb["action"][i:T - k + i] for i in range(k)], axis=-1)           # [T-k, n, k]
+                acts = jnp.stack([mb["action"][i:T - k + i] for i in range(k)], axis=-1)[::s]      # [T-k, n, k]
                 if blind is not None:
                     acts = jnp.full_like(acts, blind)
-                lg = net.apply(p, zc[:T - k].reshape((-1, zc.shape[-1])), acts.reshape((-1, k)).astype(jnp.int32),
+                lg = net.apply(p, zc[:T - k:s].reshape((-1, zc.shape[-1])), acts.reshape((-1, k)).astype(jnp.int32),
                                method=net.predict_logits)
-                tgt = tgt_all[k:].reshape((-1,) + tgt_all.shape[2:])
+                tgt = tgt_all[k::s].reshape((-1,) + tgt_all.shape[2:])
                 ce = -jnp.take_along_axis(jax.nn.log_softmax(lg, -1), tgt[..., None], -1)[..., 0]
                 ce = ce.reshape(ce.shape[0], -1).mean(axis=1)
                 ok = vmask[:T - k]
                 for i in range(1, k + 1):
                     ok = ok & vmask[i:T - k + i] & ~fst[i:T - k + i]
-                okf = ok.reshape(-1).astype(F32)
+                okf = ok[::s].reshape(-1).astype(F32)
                 pls.append(jnp.sum(ce * okf) / jnp.maximum(ps(jnp.sum(okf)), 1.0))
             if pls:
                 pl = sum(pls) / len(pls)
@@ -278,7 +282,7 @@ class PopLearner:
     def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
                  sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0, predictive: bool = False,
                  pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4, count_bonus: bool = False,
-                 action_blind: bool = False):
+                 action_blind: bool = False, pred_stride: int = 1):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
         self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
         self.sym_silence_bias = float(sym_silence_bias)
@@ -306,9 +310,17 @@ class PopLearner:
         self.action_blind = bool(action_blind)
         if self.action_blind and not self.predictive:
             raise ValueError("action_blind is a variant of the prediction head: it needs predictive=True")
+        self.pred_stride = int(pred_stride)
+        if self.pred_stride < 1 or (self.pred_stride != 1 and not self.predictive):
+            raise ValueError("pred_stride is a positive option of the prediction head (predictive=True)")
         self.pred = (float(pred_coef), tuple(int(k) for k in pred_horizons), int(n_bins)) if predictive else None
+        opts = {}
         if self.action_blind:          # memory-only P baseline (EL_L2_design 5a): the head never sees the plan
-            self.pred = self.pred + (int(schema.A_WAIT),)
+            opts["blind"] = int(schema.A_WAIT)
+        if self.pred_stride != 1:
+            opts["stride"] = self.pred_stride
+        if opts:
+            self.pred = self.pred + (tuple(sorted(opts.items())),)
         if predictive:
             self.nets = [nets.PredictiveFactorisedActorCriticGRU(
                 n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
@@ -556,7 +568,11 @@ class PopLearner:
                                                        **({"action_blind": "every planned action given to the head "
                                                                            "(training and predict) is replaced by "
                                                                            "WAIT: a memory-only baseline"}
-                                                          if self.action_blind else {})} if self.predictive else
+                                                          if self.action_blind else {}),
+                                                       **({"window_stride": f"the auxiliary loss uses the windows "
+                                                                            f"starting at every {self.pred_stride}th "
+                                                                            "step of each sequence"}
+                                                          if self.pred_stride != 1 else {})} if self.predictive else
                                                       {"declared": False}),
                                   "agent_id_input": self.id_input},
                     rewards="the environment signal mode declared by the experiment (e.g. team_intake, D6-25); no "
@@ -575,6 +591,8 @@ class PopLearner:
             h["prediction_head"] = {"coef": self.pred[0], "horizons": list(self.pred[1]), "n_bins": self.pred[2]}
             if self.action_blind:
                 h["prediction_head"]["action_blind"] = True
+            if self.pred_stride != 1:
+                h["prediction_head"]["window_stride"] = self.pred_stride
         if self.counter is not None:
             h["count_bonus"] = self.counter.declaration()
         return h

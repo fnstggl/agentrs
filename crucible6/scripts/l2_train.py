@@ -86,7 +86,7 @@ def train_pool(family: str, n: int, tag: str, workers: int, cache_dir, log=print
     return cfg, pool, rec
 
 
-def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_over: dict):
+def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_over: dict, pred_stride: int = 1):
     from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm}")
@@ -94,8 +94,8 @@ def make_learner(cfg, arm: str, seed: int, updates: int, population: str, hp_ove
     pred = arm in ("predictive", "action_blind")
     return PopLearner(cfg, PopulationSpec(population), int(seed), hp=hp, sym_ent_coef=SYM_ENT,
                       predictive=pred, action_blind=arm == "action_blind",
-                      **({"pred_coef": PRED["coef"], "pred_horizons": PRED["horizons"], "n_bins": PRED["n_bins"]}
-                         if pred else {}))
+                      **({"pred_coef": PRED["coef"], "pred_horizons": PRED["horizons"], "n_bins": PRED["n_bins"],
+                          "pred_stride": int(pred_stride)} if pred else {}))
 
 
 def parse_hp(kvs) -> dict:
@@ -162,7 +162,9 @@ def cmd_train(a):
     cfg, pool, pool_rec = train_pool(a.family, a.n_train_worlds, a.pool_tag, a.workers, a.pool_cache)
     E = VecEnv(cfg, "jax", n_worlds=n_worlds // D, mode=a.signal, pool=pool, order="shuffle", horizon=cfg.horizon)
     fe = E.functional()
-    PL = make_learner(cfg, a.arm, a.seed, a.updates, a.population, hp_over)
+    if a.pred_stride != 1 and a.arm == "modelfree":
+        raise SystemExit("--pred-stride applies to the prediction head (arms predictive / action_blind)")
+    PL = make_learner(cfg, a.arm, a.seed, a.updates, a.population, hp_over, a.pred_stride)
     n_steps = int(dict(HP, **hp_over)["n_steps"])
     store = None
     if a.transition_store:
@@ -175,7 +177,8 @@ def cmd_train(a):
              "ckpt_every": int(a.ckpt_every), "devices": D, "n_worlds": n_worlds, "worlds_per_device": n_worlds // D,
              "hp": dict(HP, **hp_over), "hp_overrides": hp_over, "sym_ent_coef": SYM_ENT,
              "prediction": ({"coef": PRED["coef"], "horizons": list(PRED["horizons"]), "n_bins": PRED["n_bins"],
-                             "action_blind": a.arm == "action_blind"} if a.arm != "modelfree" else None),
+                             "action_blind": a.arm == "action_blind", "window_stride": int(a.pred_stride)}
+                            if a.arm != "modelfree" else None),
              "transition_store": store.to_dict() if store else None, "learner_header": PL.header(),
              "train_pool": pool_rec, "config": cfg_record(a.family, cfg), "code": code,
              "runtime": R.runtime_identity(), "start_update": 0}
@@ -227,6 +230,8 @@ def main(argv=None):
     ap.add_argument("--pool-cache", default=POOL_CACHE)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--transition-store", type=int, default=0, help="windows per update per device (0: off)")
+    ap.add_argument("--pred-stride", type=int, default=1, help="prediction-loss windows start every s-th step "
+                                                               "(cost option; 1 = every window)")
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (recorded)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)

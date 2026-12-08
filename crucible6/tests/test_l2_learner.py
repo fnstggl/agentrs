@@ -140,3 +140,21 @@ def test_runner_resumes_byte_identically_with_the_store(tmp_path):
     assert dp.returncode == 0, dp.stderr[-3000:]
     sh = serialization.msgpack_restore((tmp_path / "dp" / "transitions" / "tr_00002.msgpack").read_bytes())
     assert sorted(set(sh["fields"]["device"].tolist())) == [0, 1]
+
+
+def test_prediction_window_stride_option():
+    fe = echo_world()
+    with pytest.raises(ValueError, match="pred_stride"):
+        PopLearner(fe, PopulationSpec("independent"), 0, hp=HP, pred_stride=2)
+    with pytest.raises(ValueError, match="pred_stride"):
+        PopLearner(fe, PopulationSpec("independent"), 0, hp=HP, predictive=True, pred_stride=0)
+    P4 = PopLearner(fe, PopulationSpec("independent"), 0, hp=HP, predictive=True, pred_stride=4)
+    P1 = PopLearner(fe, PopulationSpec("independent"), 0, hp=HP, predictive=True)
+    assert P4.header()["prediction_head"]["window_stride"] == 4 and "window_stride" not in P1.header()["prediction_head"]
+    init, train = make_pop_train(fe, P4, n_steps=8)
+    carry, m = train(init(P4.init(n_worlds=4), jax.random.PRNGKey(0)), 120)
+    pl = np.asarray(m["g0/pred_loss"])
+    assert np.isfinite(pl).all() and float(pl[-10:].mean()) < 0.5 * float(pl[0])          # still learns the echo
+    i1, t1 = make_pop_train(fe, P1, n_steps=8)
+    c1, m1 = t1(i1(P1.init(n_worlds=4), jax.random.PRNGKey(0)), 3)
+    assert not np.array_equal(np.asarray(m1["g0/pred_loss"]), pl[:3])                    # a different loss
