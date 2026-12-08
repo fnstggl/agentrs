@@ -2188,3 +2188,74 @@ It is not a D0-D5 discovery and not mechanism transfer.
 * Re-run alone: passed (182 s). Accepted on that basis and noted under C6-TEST-1.
 * Affinity check during this run: every crucible-venv Python worker was pinned to its workstream lane. The only
   0-111 processes were idle bash and timeout wrappers.
+
+## D6-90 CAM-baseline identified and adapted (CPU, no GPU needed); v5 contract merged (2026-12-08)
+
+**WS-CAM audit (docs/CAM_AUDIT.md; c6/cam-1 691711828, merged bcf9d5bc0).** 11 CAM versions were scored against seven
+criteria. **CAM-baseline = the pure-CAM superlearner, package agentrs.sl, commit
+190daabe6d2ea901df42c73c401ea16e0e9d93cc (feat/superlearner, tag sl-exp-v18), hyperparameters configs/sl/base.yaml.**
+* Its code is byte-identical on every later CAM branch (superlearner-4, cam-6.1, cam-7.0, cam-live). The repo itself
+  names it the B0 / pure-CAM baseline.
+* It is the only CAM that runs on Crucible's grid, vector and discrete-action spaces without network changes, and it
+  is trained from scratch (Track A).
+* Architecture, verified by instantiation and reading the code:
+  * 25,521,102 trainable parameters (dense core 4.55M; two hash tables of 12.58M and 8.39M);
+  * set-transformer perception (d 192, 2 layers), GRU belief (384), per-trial key/value episodic memory (256
+    slots), 8 skills, a pointer action head over hashed labels, a value head;
+  * a 3-member world-model ensemble (next-embedding, symlog reward, episode end) used ONLY as an auxiliary loss;
+  * recurrent PPO over 32-step exactly replayed segments + 0.5 x world-model loss, Adam 3e-4.
+* Mechanisms that do not exist: a planner, a separate causal predictor, intrinsic reward, goal proposal. The ensemble
+  disagreement is unused, and the elapsed-time head receives no loss.
+* Its prior record (docs/superlearner.md at b9f5e30be): H6, H14a, H13b and H16 confirmed; H8, H9, H10, H15 and H18
+  disproved; ablations inseparable from seed noise (n = 1); nothing shows faster mechanism discovery than simpler
+  learners.
+* CAM Live is NOT the baseline. Its competence is in the 9.4B Ornith backbone (two GPUs, 16.6-32 s per decision), its
+  own report gives the learned CAM score weight 0 in every decision, and its agent is coupled to the live
+  harness. A pretrained-backbone track is deferred: it needs a harness-free adapter and the operator's GPU
+  authorisation, and it would carry its own name.
+
+**GPU verdict: none needed for CAM-baseline.** Development measurement in a real Crucible VecEnv (64 actors, 8
+threads):
+* acting 0.19 GFLOP / 1.6 ms per decision;
+* update 1.17 GFLOP / 14 ms per learned transition;
+* about 60 agent transitions/s per 8-CPU lane (1e6 is about 4.6 h);
+* peak 4.1 GB.
+WS-CAM is assigned numerics-preserving speedups: exact replay and fixed-seed identity are the acceptance tests, and no
+hyperparameter changes.
+
+**Adapter (crucible6/src/crucible6/learners/cam_adapter.py, docs/CAM_ADAPTER.md).**
+* It subclasses the v5 Learner.
+* CAM's six source files are vendored VERBATIM from 190daabe6 (VENDOR.json: sha256 and git blob per file, verified at
+  import and in tests).
+* Disclosed modifications, none in CAM's network or learner:
+  * an observation codec (grid channels to 8-bit image cells, vector to named numbers);
+  * action labels from action_space(cfg) with CAM's own slot grammar;
+  * declared reward only;
+  * one episode per trial;
+  * per-actor 32-step chunks of active transitions with dead slots rolled back.
+* CAM's own PPO replays the adapter's decisions (log-prob mismatch 4.0e-8).
+* Variants that exist: CAM-baseline, CAM-no-world-model, CAM-no-episodic-memory (CAM's only external memory),
+  CAM-no-cross-episode-memory, CAM-no-skills, CAM-no-adaptation, CAM-trial-objective. The last two equal the
+  baseline while trials are one episode. Requests for non-existent mechanisms (planning, causal predictor) raise.
+* Tests: 22 (isolation, action validity v1-v4, byte-identical checkpoints, real parameter updates, frozen control,
+  vendor integrity).
+* The lead screened the vendored code: no network, subprocess, credential or harness access.
+
+**Rulings to WS-CAM and WS-LI:**
+1. The declared reward is the learner's own signal. Learners that take the previous reward as an input receive it
+   identically in training and frozen evaluation; the adapter's "previous reward = 0 under FrozenView" rule is
+   dropped. FrozenView allows episode-state updates only (recurrent state, per-trial memory, previous-reward
+   input). No weight, optimiser, buffer or persistent change; the FrozenEvaluator checks knowledge_state before and
+   after.
+2. Phase 2 uses one-episode trials. WS-LI adds k-episode same-world trials for Phases 4-5.
+3. CAM-improved-* variants are registered as hypotheses only after CAM-baseline has Phase-2 numbers.
+
+**v5 contract (WS-LI c6/li-1 2442e0a46, included in the merge).** docs/INTERFACE_CONTRACTS_v5.md:
+* the 7 observation fields as an exact partition of the env.observe packed layout (ABSENT where a configuration has
+  no channel);
+* action ids resolved from the configuration;
+* the Transition with an active mask; LEARNER_BATCH_KEYS as the closed learner-visible list;
+* the Learner protocol with optional capabilities (ok / unavailable / failed).
+A jaxpr data-flow audit shows learner inputs depend on world params only through species_mass (solidity).
+
+Full suite on the merged tree (taskset 24-27,80-83): 1366 passed, 27 skipped, 8 xfailed. Scans 0 / 0.
