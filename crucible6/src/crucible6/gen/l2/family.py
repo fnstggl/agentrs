@@ -57,6 +57,7 @@ from ..families4 import family_config
 
 # ---------------------------------------------------------------- family-level design constants (part of the design)
 L2_FAMILIES = {"M4-thermal-L2": "M4-thermal", "M4-regulatory-L2": "M4-regulatory"}
+VALIDATED_FAMILIES = ("M4-thermal-L2",)     # D6-76: the others refuse to build without an explicit development flag
 # generator knobs only (the interface equals the base family's): half the deposit cells (base 0.10) and three
 # reactions (base 4) make a non-free fuel and an ungated-free chemistry more frequent (static rates in CD_L2_family.md)
 L2_OVERRIDES = {"deposit_fraction": 0.05, "n_reactions": 3}
@@ -73,11 +74,36 @@ MAX_TRIES = 8192            # seed walk of generate_admitted_l2
 NONDEGENERATE_L2_READING = True   # admission (c) reading for L2 worlds (see admit_l2); a lead ruling
 
 
-def family_config_l2(name: str, **overrides):
+class UnvalidatedFamily(NotImplementedError):
+    """An L2 family (or configuration) whose gate the D2 witness and the independent checker cannot yet act on."""
+
+
+def heat_only(cfg) -> bool:
+    """True if the configuration's condition programs read heat only (law family weights (w, 0, 0, 0)): the gates
+    the D2 witness (which only heats) and scripts/l2_cd_check.py are validated for (D6-76)."""
+    w = tuple(int(x) for x in cfg.m2.law.family_weights)
+    return w[0] > 0 and not any(w[1:])
+
+
+def require_validated(cfg, development: bool = False) -> None:
+    """Refuse configurations whose conditions read more than heat (e.g. M4-regulatory-L2: regulator species) unless
+    ``development`` is set explicitly: the witness and the checker do not load regulators, excite or bond yet."""
+    if not heat_only(cfg) and not development:
+        raise UnvalidatedFamily(
+            "this L2 configuration's conditions read more than heat; the D2 witness and the independent checker only "
+            "heat (no regulator loading), so it is not validated (D6-76). Pass development=True for development use "
+            "only")
+
+
+def family_config_l2(name: str, development: bool = False, **overrides):
     """The world configuration of an L2 family variant: its base M4 family with L2_OVERRIDES (generator knobs only;
-    the observation and action interface equals the base family's)."""
+    the observation and action interface equals the base family's). Only M4-thermal-L2 is validated;
+    "M4-regulatory-L2" raises UnvalidatedFamily unless ``development=True`` (D6-76)."""
     if name not in L2_FAMILIES:
         raise ValueError(f"unknown L2 family {name!r}; known: {tuple(L2_FAMILIES)}")
+    if name not in VALIDATED_FAMILIES and not development:
+        raise UnvalidatedFamily(f"{name} is not validated: the D2 witness and scripts/l2_cd_check.py do not load "
+                                "regulators yet (D6-76); pass development=True for development use only")
     kw = {k: v for k, v in L2_OVERRIDES.items() if k != "n_reactions"}
     kw["chemistry"] = ChemistryBudget(n_reactions=L2_OVERRIDES["n_reactions"])
     kw.update(overrides)
@@ -486,16 +512,52 @@ def l2_property(cfg, params, state0, r: int | None = None) -> dict:
     return rep
 
 
-def admit_l2(cfg, params, state0) -> dict:
+SPLITS = ("train", "SAME", "NOVEL-PARAM")
+
+
+def held_out_region(cfg):
+    """D6-78: the held-out NOVEL-PARAM test region of a NOVEL-PARAM TRAINING configuration (shape part A + exact
+    part A: the layout of gen.mechsplit.split_pair(cfg, "NOVEL-PARAM", ...) and of evalx.l2.sealed.split_configs):
+    its MechSplit constraints with the exact-level part flipped. None when the configuration has no exact-level
+    constraint (unsplit configurations)."""
+    import dataclasses as _dc
+    ms = tuple(cfg.m4.mech_split)
+    if not any(m.level == "exact" for m in ms):
+        return None
+    return tuple(_dc.replace(m, part="B" if m.part == "A" else "A") if m.level == "exact" else m for m in ms)
+
+
+def shuffle_rule(cfg, split: str) -> dict:
+    """D6-78 shuffle readiness of a pool, {"held_out", "require_shuffle"}: "train" and "SAME" (identical selection)
+    require readiness, with candidates rejected only if they lie in the held-out region (held_out_region(cfg));
+    "NOVEL-PARAM" (cfg = the NOVEL-PARAM test configuration; never served shuffled) does not require it. On an
+    unsplit configuration "train" / "SAME" keep the D6-72 rule (held_out None)."""
+    if split == "NOVEL-PARAM":
+        return {"held_out": None, "require_shuffle": False}
+    if split in ("train", "SAME"):
+        return {"held_out": held_out_region(cfg), "require_shuffle": True}
+    raise ValueError(f"split must be one of {SPLITS}")
+
+
+def admit_l2(cfg, params, state0, development: bool = False, held_out=None, require_shuffle: bool = True,
+             split: str | None = None) -> dict:
     """L2 admission: the L2 property, shuffle readiness, then the base family admission (gen.admit, N13 gate on the
     same target) with one reading of check (c) "nondegenerate" (NONDEGENERATE_L2_READING): an L2 world is quiet
     without agents by design (D1: the target never fires; its fuel reaction cannot fire without fuel), so (c)'s
     "some reaction fires spontaneously" is also met by the target reaction shown live by D2 (it fires in a loaded,
     heated cell), as the CD reading already counts structure-gated live reactions; heat must still vary in space and
     time. When that reading is what admits a world, the N13 gate (which gen.admit skips after a failed check) is run
-    here, unchanged. {"admitted", "reasons", "l2", "shuffle", "base"}."""
+    here, unchanged. {"admitted", "reasons", "l2", "shuffle", "base"}.
+
+    D6-78 (design "novel-param"): ``held_out`` = the held-out region's MechSplits, passed to shuffle_candidates (the
+    candidate split rule); ``require_shuffle`` False skips shuffle readiness (sealed NOVEL-PARAM sets, which are never
+    served shuffled). ``split`` ("train", "SAME" or "NOVEL-PARAM"), when given, sets both from the configuration by
+    ``shuffle_rule`` (what evalx.l2.sealed.mint passes per split). The defaults are the D6-72 behaviour."""
+    if split is not None:
+        held_out, require_shuffle = shuffle_rule(cfg, split)["held_out"], shuffle_rule(cfg, split)["require_shuffle"]
     from .. import admission
     from .shuffle import shuffle_candidates
+    require_validated(cfg, development)
     out = {"admitted": False, "reasons": []}
     prop = l2_property(cfg, params, state0)
     out["l2"] = prop
@@ -504,11 +566,14 @@ def admit_l2(cfg, params, state0) -> dict:
         return out
     r = prop["target"]
     gated = chemistry(cfg, params, state0, r)["gated"]
-    alts, srep = shuffle_candidates(cfg, params, state0, r, gated)
-    out["shuffle"] = srep
-    if len(alts) < SHUFFLE_K:
-        out["reasons"].append("l2_shuffle_unready")
-        return out
+    if require_shuffle:
+        alts, srep = shuffle_candidates(cfg, params, state0, r, gated, held_out=held_out)
+        out["shuffle"] = srep
+        if len(alts) < SHUFFLE_K:
+            out["reasons"].append("l2_shuffle_unready")
+            return out
+    else:
+        alts, out["shuffle"] = [], {"required": False}
     base = admission.admit(cfg, params, state0)
     checks = dict(base["checks"])
     reading = False
@@ -532,10 +597,18 @@ def admit_l2(cfg, params, state0) -> dict:
     return out
 
 
-def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES):
+def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development: bool = False, held_out=None,
+                         require_shuffle: bool = True, split: str | None = None):
     """Walk seeds (gen.seed_walk) until an L2 world is admitted. Returns (params, state0, report, seed_used); the
-    report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted."""
+    report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted.
+    ``held_out`` / ``require_shuffle`` / ``split``: the D6-78 shuffle-readiness rule (see admit_l2); the sealing
+    authority (evalx.l2.sealed.mint, generator "crucible6.gen.l2:generate_admitted_l2") passes ``split`` per sealed
+    split."""
+    if split is not None:
+        rule = shuffle_rule(cfg, split)
+        held_out, require_shuffle = rule["held_out"], rule["require_shuffle"]
     from .. import admission, world
+    require_validated(cfg, development)
     counts: dict = {}
     for i in range(int(max_tries)):
         s = admission.seed_walk(seed, i)
@@ -545,7 +618,7 @@ def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES):
         except ValueError:
             counts["generation_error"] = counts.get("generation_error", 0) + 1
             continue
-        rep = admit_l2(cfg, params, state0)
+        rep = admit_l2(cfg, params, state0, development, held_out, require_shuffle)
         if rep["admitted"]:
             rep["tries"] = i + 1
             rep["rejection_counts"] = counts

@@ -274,6 +274,27 @@ def _play_job(args):
     return name, i, r, gated, [no_gate_play(cfg, p, s0, r, gated, sd) for sd in (0, 1)]
 
 
+def _recheck_job(args):
+    """Re-admit a stored development world with the CURRENT code (single try at its seed_used) and compare."""
+    run_dir, name, family, i = args
+    from crucible6.gen.l2 import family_config_l2
+    from crucible6.gen.l2.family import generate_admitted_l2
+    from crucible6.gen.l2.pools import load
+    cfg = family_config_l2(family)
+    pool, rec = load(Path(run_dir), name, cfg)
+    sm = rec["summaries"][i]
+    p, s0, rep, used = generate_admitted_l2(cfg, int(sm["seed_used"]), max_tries=1)
+    progs = rep.pop("shuffle_programs")
+    same_world = all(np.array_equal(np.asarray(p[k]), pool.params[i][k]) for k in pool.params[i]) and \
+        all(np.array_equal(np.asarray(s0[k]), pool.states[i][k]) for k in pool.states[i])
+    same_progs = len(progs) == len(rec["programs"][i]) and all(
+        np.array_equal(np.asarray(a), np.asarray(b)) for a, b in zip(progs, rec["programs"][i]))
+    return name, i, {"admitted": bool(rep["admitted"]), "same_world": bool(same_world),
+                     "same_target": int(rep["l2"]["target"]) == int(sm["target"]),
+                     "same_shuffle_programs": bool(same_progs),
+                     "same_identifiability": rep["base"]["identifiability"] == sm["identifiability"]}
+
+
 def _job(args):
     run_dir, name, family, i, ident = args
     from crucible6.gen.l2 import family_config_l2
@@ -291,6 +312,9 @@ def main():
     ap.add_argument("--identify", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--no-gate-play", action="store_true", help="only the non-heating random play (2 episodes/world)")
+    ap.add_argument("--recheck-admission", action="store_true",
+                    help="re-admit every stored world with the current code and compare (D6-78 regression check)")
+    ap.add_argument("--out-dir", default=None, help="where --recheck-admission writes (default: the run dir)")
     a = ap.parse_args()
     d = Path(a.run_dir)
     jobs = []
@@ -299,6 +323,16 @@ def main():
         if (d / f"{name}.json").exists():
             n = len(json.loads((d / f"{name}.json").read_text())["seeds_requested"])
             jobs += [(str(d), name, a.family, i, a.identify) for i in range(n)]
+    if a.recheck_admission:
+        with mp.get_context("spawn").Pool(a.workers) as p:
+            rows = p.map(_recheck_job, [j[:4] for j in jobs], chunksize=1)
+        keys = ("admitted", "same_world", "same_target", "same_shuffle_programs", "same_identifiability")
+        out = {"worlds": len(rows), **{k: sum(r[k] for _, _, r in rows) for k in keys},
+               "all_identical": all(all(r[k] for k in keys) for _, _, r in rows),
+               "rows": [{"pool": nm, "index": i, **r} for nm, i, r in rows]}
+        (Path(a.out_dir or d) / f"{a.family}-recheck-admission.json").write_text(json.dumps(out, indent=1))
+        print(json.dumps({k: v for k, v in out.items() if k != "rows"}))
+        return
     if a.no_gate_play:
         with mp.get_context("spawn").Pool(a.workers) as p:
             rows = p.map(_play_job, [j[:4] for j in jobs], chunksize=1)

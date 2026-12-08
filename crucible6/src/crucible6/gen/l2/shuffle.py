@@ -37,27 +37,79 @@ from .. import identify, mechsplit
 from . import family as F
 
 
+def as_splits(splits) -> tuple:
+    """A tuple of MechSplit from MechSplit objects or their field dicts (picklable / JSON form)."""
+    from ..schema4 import MechSplit
+    return tuple(x if isinstance(x, MechSplit) else MechSplit(**x) for x in (splits or ()))
+
+
+def program_parts(cfg, params, r: int, program, splits) -> dict:
+    """{"<salt_id>/<level>": "A" | "B"}: the part of reaction r's condition ``program`` under each split (level
+    "network": the world's network fingerprint with that program in place). Evaluator-side (needs the salts)."""
+    from ... import law
+    from ...law import lang
+    from ...law.structure import roles_of
+    K = cfg.chemistry.n_species
+    roles = roles_of(params, r, K)
+    tree = lang.decode(np.asarray(program, np.int32), K)
+    out = {}
+    for sp in as_splits(splits):
+        if sp.level == "network":
+            bc = np.array(params["rx_cond"], copy=True)
+            bc[r] = program
+            text = law.network_fingerprint(bc, K, params)
+        else:
+            text = law.canonical(tree, K, sp.level, roles if sp.level in ("shape", "exact") else None)
+        out[f"{sp.salt_id}/{sp.level}"] = mechsplit.part_of(mechsplit.salt_of(sp.salt_id), text)
+    return out
+
+
+def in_region(parts: dict, splits) -> bool:
+    """True if the parts meet every constraint of ``splits`` (the program lies in that split region)."""
+    return all(parts[f"{sp.salt_id}/{sp.level}"] == sp.part for sp in as_splits(splits))
+
+
 def shuffle_candidates(cfg, params, state0, r: int, gated: list, k: int = F.SHUFFLE_K,
-                       draw: int = F.SHUFFLE_DRAW) -> tuple[list, dict]:
-    """(programs, report): up to k alternative programs (int32[L]) of target r that keep the L2 property and meet
-    the configuration's mechanism split, in draw order. Report: counts only."""
+                       draw: int = F.SHUFFLE_DRAW, held_out=None) -> tuple[list, dict]:
+    """(programs, report): up to k alternative programs (int32[L]) of target r that keep the L2 property, in draw
+    order, under one of two split rules:
+    * ``held_out`` None (unsplit and "same" designs; unchanged since D6-72): a candidate must meet the
+      configuration's mechanism split (``mechsplit.violations``);
+    * ``held_out`` = the constraints of the held-out region (D6-78, design "novel-param": the NOVEL-PARAM TEST
+      configuration's MechSplits): a candidate is rejected only if it LIES IN that region, so the shuffled arm never
+      trains on a held-out mechanism; candidates outside the training parts but not held out are allowed. The
+      report then records, per kept candidate, its part under every training and held-out constraint.
+    Report: counts (and, with held_out, parts per kept candidate)."""
     alts = identify.alternatives(cfg, params, r, draw)
     rep = {"drawn": len(alts), "kept": 0, "split_rejected": 0, "open_without_acting": 0, "not_openable": 0,
            "examined": 0}
+    held = as_splits(held_out) if held_out is not None else None
+    if held is not None:
+        rep.update(rule="held_out_only", held_out_rejected=0, candidates=[])
+        every = tuple(cfg.m4.mech_split) + tuple(sp for sp in held if sp not in tuple(cfg.m4.mech_split))
     out = []
     for a in alts:
         if len(out) >= k:
             break
         rep["examined"] += 1
         p = identify.with_program(params, r, a)
-        if mechsplit.violations(cfg, p):
-            rep["split_rejected"] += 1
-            continue
+        if held is None:
+            if mechsplit.violations(cfg, p):
+                rep["split_rejected"] += 1
+                continue
+        else:
+            parts = program_parts(cfg, params, r, a, every)
+            if in_region(parts, held):
+                rep["held_out_rejected"] += 1
+                continue
         pd = F.program_dependent(cfg, p, state0, r, gated)
         if not pd["ok"]:
             rep["open_without_acting" if not pd["d1_closed"] else "not_openable"] += 1
             continue
         out.append(np.asarray(a, np.int32))
+        if held is not None:
+            rep["candidates"].append({"parts": parts, "in_training_parts": in_region(parts, cfg.m4.mech_split),
+                                      "in_held_out": False})
     rep["kept"] = len(out)
     return out, rep
 
