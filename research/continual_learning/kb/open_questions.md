@@ -72,3 +72,6 @@
 - [Q-H3-3] Effective vs nominal null-space budget: plasticity collapsed at ≈ 0.35 × width (width 512) because new-input residual energy decays faster than nullity. Which representation (whitening, k-WTA, random lifting before protected sites) maximises usable residual per protected dimension?
 - [Q-H3-4] Can a few exact anchors per task plus key decorrelation give a provable bound on off-anchor (test-distribution) forgetting, e.g. via Thm A3 with key-randomised residuals? Measured residual of old-task test inputs at the head input was 8–11%.
 - [Q-H3-5] Dense projection costs O(d_out·d_in·rank) per committed step (≈ 2.3× forward+backward at saturation for 2×256); complement-basis or low-rank-update projections are untested.
+- [Q-H2-1] Can a learned address map, frozen as a NEW versioned bank, close the generalisation gap to analytic random
+- [Q-H2-2] What capacity does GLOBAL (multi-hop, compensating) null-space slot learning reach, and at what
+- [Q-H2-3] Can bitwise identity of a read path hold across CPU dispatch targets and GPUs, or must exact retention

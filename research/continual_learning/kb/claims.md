@@ -234,3 +234,12 @@
 - [C-H3-9] On conflicting regression tasks the keyed joint ridge (exact cumulative objective on bound features) ≈ disjoint masks and both far exceed summation-stored superposition, whose R² follows the Thm B1 prediction (D=1024, K=64: -4.14 measured vs -4.13 predicted) — [EMP-ours] superpos.json
 - [C-H3-10] Keys + 2 exact anchors per task + task-agnostic exact-ridge router (kns-ridge-m2) stayed plastic for 100 tasks with anchors exact ≤ 1.3e-14: permuted digits ACC 0.741 ± 0.038 (replay at matched memory, analytic ridge, keys-only all lower), class-incremental 0.891 ± 0.012 (keys-only 0.953 and analytic 0.99 higher); worst-task forgetting 0.35 / 0.13 (anchors ≠ task retention); keyed learners had the worst held-out compositional transfer — [EMP-ours] proposals/H3/results/streams/ (3 seeds)
 - [C-H3-11] Evolve-and-repair (free body + exact equality-constrained head solve on stored probes at each commit) is exact only while the evolving probe representation keeps full rank: it became infeasible at 120 / 350 / 620 probes of a 1025-wide head (facts / cig / perm, seed 0) and old-task scores collapsed — [THM-ours] Prop A6 + [EMP-ours] proposals/H3/results/streams/*evo-repair*
+- [C-H2-1] A product-key slot memory gives bit-identical outputs for protected probes BY CONSTRUCTION when its update
+- [C-H2-2] Training the query map and keys of a product-key memory re-routes ~99.5% of old probes: the top-k set
+- [C-H2-3] OpenBLAS GEMM (numpy 2.5.4, scipy-openblas 0.3.34) is not batch-invariant: a query at batch size 1 differs
+- [C-H2-4] With value-only training, AdamW with wd=0.1 (as in facebookresearch/memory lingua/optim.py@7f85280) changes
+- [C-H2-5] Null-space-projected slot-value updates keep protected outputs within ~1e-13 to 1e-10, but bit-identical
+- [C-H2-6] In a bitwise-protected slot bank a new fact is learnable iff its footprint has ≥ 1 unlocked slot (blocked ==
+- [C-H2-7] Protection and generalisation conflict structurally in slot memories. With random addressing, PSM loses to
+- [C-H2-8] On recurring jittered facts, written and locked slots grow ×1.36–1.46 for 20× more experience.
+- [C-H2-9] Output-probe audits are weaker than state audits. A 1-ulp change of one locked value went undetected by
