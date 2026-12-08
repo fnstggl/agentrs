@@ -13,7 +13,7 @@ Q2 survival gap: the untrained learner (A1 init.msgpack = l2_train predictive se
   and evalx.l2's RandomActor, one 512-tick episode per world: action-type frequencies and energy spent per agent-tick
   by category (basal, action costs, heat moved, utterances), plus the learner's actions with silenced utterances.
 
-    PYTHONPATH=src python scripts/l2_diag.py q1|q2 --out DIR [--workers 4]
+    PYTHONPATH=src python scripts/l2_diag.py q1|q2 --out DIR [--workers 4] [--val START:STOP|none] [--train START:STOP]
 """
 from __future__ import annotations
 
@@ -34,14 +34,26 @@ N_LABS = 5
 E_CAP = 2000
 
 
-def worlds():
+def parse_range(text: str | None, n: int) -> range:
+    """"start:stop" (either side may be empty) over [0, n); "" or "none" selects no world; None selects all."""
+    if text is None:
+        return range(n)
+    if text.strip().lower() in ("", "none"):
+        return range(0)
+    a, _, b = text.partition(":")
+    return range(int(a) if a else 0, min(int(b) if b else n, n))
+
+
+def worlds(val_range: str | None = None, train_range: str | None = f"0:{N_TRAIN}"):
+    """The covered worlds: by default all validation worlds and training worlds 0..N_TRAIN-1 (the diagnosis set);
+    the ranges only change WHICH worlds are covered (C6-GEN-1 filter, EL_L2v2_proposal section 2)."""
     from crucible6.gen.l2 import family_config_l2
     from crucible6.gen.l2.pools import load
     cfg = family_config_l2("M4-thermal-L2")
     out = []
-    for name, n in (("M4-thermal-L2-val", None), ("M4-thermal-L2-train", N_TRAIN)):
+    for name, rng in (("M4-thermal-L2-val", val_range), ("M4-thermal-L2-train", train_range)):
         pool, rec = load(POOL_DIR, name, cfg)
-        for i in range(len(pool) if n is None else n):
+        for i in parse_range(rng, len(pool)):
             out.append((name.split("-")[-1], i, rec["summaries"][i]))
     return cfg, out
 
@@ -420,10 +432,12 @@ def main():
     ap.add_argument("part", choices=("q1", "q2"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--val", default=None, help='validation worlds "start:stop" (default all; "none" for none)')
+    ap.add_argument("--train", default=f"0:{N_TRAIN}", help=f'training worlds "start:stop" (default 0:{N_TRAIN})')
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    cfg, ws = worlds()
+    cfg, ws = worlds(a.val, a.train)
     t0 = time.time()
     if a.part == "q1":
         with mp.get_context("spawn").Pool(a.workers) as p:
