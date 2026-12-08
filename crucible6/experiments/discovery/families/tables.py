@@ -72,8 +72,78 @@ def disc_table(fams, key="trigger"):
     return "\n".join(rows)
 
 
+def chain_tables(fams):
+    """Family C: feasibility and chain length; direct stage rates from state0; chained estimates."""
+    a = ["| rung | worlds | possible | reachable | control clean | privileged chain: median actions [range] / energy |",
+         "|---|---|---|---|---|---|"]
+    b = ["| rung | policy | world-episodes | P(kit) | P(loaded) | P(fire) | P(fuel) | P(credit) direct [95% CI] |",
+         "|---|---|---|---|---|---|---|---|"]
+    c = ["| rung | policy | chained P(success per world-episode) [conservative 95%] | E[transitions to first success] "
+         "[95%] | factors |", "|---|---|---|---|---|"]
+    for f in fams:
+        d = json.loads((RES / f"{f}.json").read_text())
+        ch = d["checks"]
+        rr = ch.get("reach_actions_range") or ["-", "-"]
+        a.append(f"| {f} | {d['n_worlds']} | {frac(ch['possible'])} | {frac(ch['reachable'])} | "
+                 f"{frac(ch['control_clean'])} | {ch['reach_actions_median']} [{rr[0]}, {rr[1]}] / "
+                 f"{ch['reach_energy_median']} |")
+        for pol, v in d["direct"].items():
+            cr = v["credit"]
+            b.append(f"| {f} | {pol} | {v['world_episodes']} | {sci(v['kit']['q'])} | {sci(v['loaded']['q'])} | "
+                     f"{sci(v['fire']['q'])} | {sci(v['fuel']['q'])} | {sci(cr['q'])} [{sci(cr['ci95'][0])}, "
+                     f"{sci(cr['ci95'][1])}] |")
+        for pol, v in d["chain"].items():
+            lo, hi = v["ci95_conservative"]
+            e = v["expected_transitions_to_first_success"]
+            el, eh = v["expected_transitions_ci95"]
+            fs = "; ".join(f"{x['factor']} {sci(x['q'])}" for x in v["factors"])
+            c.append(f"| {f} | {pol} | {sci(v['p_success_per_episode'])} [{sci(lo)}, {sci(hi)}] | "
+                     f"{(f'{e:.2g}' if e else 'inf')} [{(f'{el:.2g}' if el else '-')}, {(f'{eh:.2g}' if eh else 'inf')}] | {fs} |")
+    return "\n".join(a) + "\n\n" + "\n".join(b) + "\n\n" + "\n".join(c)
+
+
+def chain_alternatives(d: dict, pol: str) -> dict:
+    """Two factorisations of P(success per world-episode) from a family C (or L2) compact record, plus the direct
+    measurement: (i) via the carried kit, as recorded; (ii) via the loaded cell measured directly from state0
+    (P(loaded | start) * P(fire | loaded) * P(fuel | fire) * P(credit | fuel)); (iii) direct q(credit) from state0.
+    Returns {"via_kit", "via_loaded", "direct", "ratio_kit_direct", "ratio_loaded_direct"} (None where undefined)."""
+    direct = d["direct"][pol] if "direct" in d else d["staged"]["conditional"]["start"][pol]
+    cond = d["conditional"] if "conditional" in d else d["staged"]["conditional"]
+
+    def prod(factors):
+        est, lo, hi = 1.0, 1.0, 1.0
+        for ev, frm in factors:
+            src = direct if frm == "start" else cond.get(frm, {}).get(pol)
+            if src is None:
+                return None
+            e = src[ev]
+            est *= e["q"]
+            lo *= e["ci95"][0]
+            hi *= e["ci95"][1]
+        return {"p": est, "ci95": [lo, hi]}
+    has = set(cond)
+    via_loaded = (prod([("loaded", "start"), ("fire", "loaded"), ("fuel", "fire"), ("credit", "fuel")])
+                  if {"loaded", "fire", "fuel"} <= has else
+                  prod([("fire", "start"), ("fuel", "fire"), ("credit", "fuel")]) if {"fire", "fuel"} <= has else None)
+    via_kit = (prod([("kit", "start"), ("loaded", "kit"), ("fire", "loaded"), ("fuel", "fire"), ("credit", "fuel")])
+               if {"kit", "loaded", "fire", "fuel"} <= has else None)
+    q = direct["credit"]["q"]
+    out = {"via_kit": via_kit, "via_loaded": via_loaded, "direct": direct["credit"],
+           "mean_transitions_per_episode": direct["mean_transitions_per_episode"]}
+    out["ratio_kit_direct"] = (via_kit["p"] / q) if (via_kit and q > 0) else None
+    out["ratio_loaded_direct"] = (via_loaded["p"] / q) if (via_loaded and q > 0) else None
+    return out
+
+
 if __name__ == "__main__":
     fams = sys.argv[1:] or sorted(p.stem for p in RES.glob("*.json") if not p.stem.startswith("L2"))
+    cf = [f for f in fams if f.startswith("C-")]
+    fams = [f for f in fams if not f.startswith("C-")]
+    if cf:
+        print(chain_tables(cf))
+        print()
+    if not fams:
+        sys.exit(0)
     print(checks_table(fams))
     print()
     print(disc_table(fams))

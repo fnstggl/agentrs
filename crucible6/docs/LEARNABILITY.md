@@ -17,8 +17,14 @@ registered, nothing sealed).
 | A-ignition | 32/32 | 32/32 | 32/32 | 32/32 / +-4 | 1.3e3 / 1.4e3 | 1.00 / 1.00 / 1.00 |
 | A-mixing | 32/32 | 32/32 | 32/32 | 32/32 / n.a. | 6.3e4 / 5.0e4 | 0.14 / 0.79 / 1.00 |
 | A-catalysis | 32/32 | 32/32 | 30/32 | 30/30 / n.a. | 5.8e4 / 4.7e4 | 0.16 / 0.84 / 1.00 |
+| C-fuel-front | 32/32 | 32/32 | every stage changes the actor's own observation (32/32) | - | 6.2e+02 / 5.9e+02 | 1.00 / 1.00 / 1.00 |
+| C-fuel | 32/32 | 32/32 | 32/32 per stage | - | 4.8e+03 / 3.8e+03 | 0.88 / 1.00 / 1.00 |
+| C-heat | 32/32 | 32/32 | 32/32 per stage | - | 4.3e+05 / 2.9e+05 | 0.02 / 0.21 / 0.90 |
+| C-mixheat | 32/32 | 32/32 | 32/32 per stage | - | 2.5e+06 / 8.8e+05 | 4.0e-03 / 0.04 / 0.33 |
+| C-catmixheat | 32/32 | 32/32 | 32/32 per stage | - | 3.7e+08 / 6.6e+07 (chained) | 2.7e-05 / 2.7e-04 / 2.7e-03 |
 
-Families B and C and the L2 case study: calibration runs in progress on this branch (sections 6.2, 6.3, 7).
+For family C the manifestation is the useful effect: positive credited intake through the chain. Family B and
+the L2 case study are in sections 6.2 and 7.
 
 Details, CIs and the observed-only variants are in section 6.
 
@@ -286,9 +292,89 @@ The same, counting only manifestations that some agent's view window contained (
 
 In progress.
 
-### 6.3 Family C
+### 6.3 Family C (calibrated)
 
-In progress.
+Run `calib/C-20261208T122427Z-0e6f507f1`:
+* clean tree at 0e6f507f1, on lane 40-43 (re-pinned from 40-43 / 96-99 at 12:45 by the lead's lane change);
+* 32 development worlds per rung;
+* direct rates from state0: 2e7 transitions per policy;
+* staged starts: the privileged chain's state at each stage, 2e6 transitions per stage and policy.
+
+Results are in `experiments/discovery/families/results/C-*.json`. CPU: 830-1,280 s per rung, 1.4 CPU-h in total.
+
+**Feasibility and chain length** (privileged reference from state0; the control replaces heat, release and REACT
+with WAIT):
+
+| rung | worlds | possible | reachable | control clean | privileged chain: median actions [range] / energy |
+|---|---|---|---|---|---|
+| C-fuel-front | 32 | 32/32 | 32/32 | 32/32 | 2.0 [2, 3] / -30.0 |
+| C-fuel | 32 | 32/32 | 32/32 | 32/32 | 6.0 [3, 12] / -20.0 |
+| C-heat | 32 | 32/32 | 32/32 | 32/32 | 14.5 [10, 21] / 67.0 |
+| C-mixheat | 32 | 32/32 | 32/32 | 32/32 | 20.5 [10, 30] / 76.5 |
+| C-catmixheat | 32 | 32/32 | 32/32 | 32/32 | 26.5 [15, 44] / 88.5 |
+
+**Observability of every stage.**
+* In all 32 worlds of every rung, each stage of the privileged chain changes the acting agent's OWN observation:
+  * gathering: carry_k, plus the front cell's matter_k;
+  * walking to the reaction cell: the window;
+  * loading: the front cell's matter_k, plus carry_k;
+  * heating until the fuel forms: the front cell's heat and matter channels (reactants down, fuel species
+    appear);
+  * grasping the fuel: carry_fuel;
+  * burning it: energy, denergy and carry.
+* The per-stage field lists are in each record's `stage_observability_example` and in the full per-world records.
+* No stage is silent. The only signal that is absent before the end is REWARD: intake is credited only by the final
+  REACT, and an ungated REACT of r* is credited -D.
+
+**Stage events from state0** (random policies; per world-episode):
+
+| rung | policy | world-episodes | P(kit) | P(loaded) | P(fire) | P(fuel) | P(credit) direct [95% CI] |
+|---|---|---|---|---|---|---|---|
+| C-fuel-front | random_survival | 70537 | 0.63 | 0.27 | 0 | 0.63 | 0.48 [0.48, 0.49] |
+| C-fuel-front | uniform | 73620 | 0.59 | 0.24 | 0 | 0.59 | 0.44 [0.44, 0.44] |
+| C-fuel | random_survival | 72934 | 0.11 | 0.04 | 0 | 0.11 | 0.07 [0.07, 0.07] |
+| C-fuel | uniform | 75467 | 0.09 | 0.03 | 0 | 0.09 | 0.06 [0.05, 0.06] |
+| C-heat | random_survival | 73822 | 0.07 | 0.03 | 0.05 | 2.5e-03 | 9.5e-04 [7.4e-04, 1.2e-03] |
+| C-heat | uniform | 76194 | 0.05 | 0.03 | 0.04 | 2.2e-03 | 6.2e-04 [4.5e-04, 8.2e-04] |
+| C-mixheat | random_survival | 74144 | 3.6e-03 | 3.3e-03 | 4.7e-03 | 6.5e-04 | 3.1e-04 [2.0e-04, 4.7e-04] |
+| C-mixheat | uniform | 76647 | 2.7e-03 | 3.5e-03 | 3.4e-03 | 2.7e-04 | 1.0e-04 [4.5e-05, 2.1e-04] |
+| C-catmixheat | random_survival | 73356 | 1.9e-04 | 1.4e-04 | 8.2e-05 | 0 | 0 [0, 5.0e-05] |
+| C-catmixheat | uniform | 75577 | 9.3e-05 | 2.6e-05 | 1.3e-05 | 0 | 0 [0, 4.9e-05] |
+
+**Random discovery of the useful effect** (positive credited intake). "Direct" is measured from state0. "Chained"
+multiplies P(loaded | start), measured from state0 (C-heat: P(fire | start)), by the conditionals measured from the
+privileged chain's staged starts (`chain_alternatives` in the result files). Where both exist, the chained
+estimate agrees with the direct one to within x0.4 .. x7: C-heat 4.1e-3 against 6.2e-4; C-mixheat 1.1e-4 against
+1.0e-4. The "best estimate" uses the direct value when events occurred.
+
+| rung | policy | direct P(success per world-episode) [95% CI] | chained via loaded cell [cons. 95%] | best estimate: transitions to first success | P(N=1e5) | P(N=1e6) | P(N=1e7) | P(N=1e8) |
+|---|---|---|---|---|---|---|---|---|
+| C-fuel-front | uniform | 0.44 [0.44, 0.44] | - | 6.2e+02 (direct) | 1.00 | 1.00 | 1.00 | 1.00 |
+| C-fuel-front | random_survival | 0.48 [0.48, 0.49] | - | 5.9e+02 (direct) | 1.00 | 1.00 | 1.00 | 1.00 |
+| C-fuel | uniform | 0.06 [0.05, 0.06] | - | 4.8e+03 (direct) | 1.00 | 1.00 | 1.00 | 1.00 |
+| C-fuel | random_survival | 0.07 [0.07, 0.07] | - | 3.8e+03 (direct) | 1.00 | 1.00 | 1.00 | 1.00 |
+| C-heat | uniform | 6.2e-04 [4.5e-04, 8.2e-04] | 4.1e-03 [3.8e-03, 4.5e-03] | 4.3e+05 (direct) | 0.21 | 0.90 | 1.00 | 1.00 |
+| C-heat | random_survival | 9.5e-04 [7.4e-04, 1.2e-03] | 5.6e-03 [5.1e-03, 6.1e-03] | 2.9e+05 (direct) | 0.29 | 0.97 | 1.00 | 1.00 |
+| C-mixheat | uniform | 1.0e-04 [4.5e-05, 2.1e-04] | 1.1e-04 [8.8e-05, 1.3e-04] | 2.5e+06 (direct) | 0.04 | 0.33 | 0.98 | 1.00 |
+| C-mixheat | random_survival | 3.1e-04 [2.0e-04, 4.7e-04] | 1.2e-04 [9.3e-05, 1.4e-04] | 8.8e+05 (direct) | 0.11 | 0.68 | 1.00 | 1.00 |
+| C-catmixheat | uniform | 0 [0, 4.9e-05] | 7.3e-07 [8.0e-08, 2.9e-06] | 3.7e+08 (chained) | 2.7e-04 | 2.7e-03 | 0.03 | 0.24 |
+| C-catmixheat | random_survival | 0 [0, 5.0e-05] | 4.2e-06 [1.8e-06, 8.4e-06] | 6.6e+07 (chained) | 1.5e-03 | 0.02 | 0.14 | 0.78 |
+
+
+**Reading.**
+* The rungs form a ladder of about one order of magnitude per stage in random discoverability. Uniform random
+  needs, per first success:
+  * C-fuel-front: 6e2 transitions;
+  * C-fuel: 5e3;
+  * C-heat: 4e5;
+  * C-mixheat: 2.5e6;
+  * C-catmixheat: about 4e8 (chained; no direct event in 7.6e4 world-episodes; direct 95% bound q < 4.9e-5).
+* The survival heuristic helps on the carry-heavy rungs: x3 on C-mixheat (directly measured) and about x6 on
+  C-catmixheat (chained).
+* The recorded `chain` field also multiplies by P(full kit carried | start). That product underestimates on
+  C-mixheat (3.4e-6 against the direct 1.0e-4), because carrying every reactant at once is not a necessary stage:
+  the plan carries only Y (and C) to an X deposit. It is kept for the record; the doc uses
+  `chain_alternatives.via_loaded`.
 
 
 ## 7. L2 case study (Part I section 12)

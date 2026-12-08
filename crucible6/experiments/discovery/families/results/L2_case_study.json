@@ -1,0 +1,3243 @@
+{
+ "actions": {
+  "C1_final": {
+   "agent_ticks": 16987,
+   "entropy_nats": 4.015005789214391,
+   "entropy_uniform_nats": 4.02535169073515,
+   "p_heat": 0.016012244657679402,
+   "p_react": 0.016012244657679402,
+   "type_freq": {
+    "ACTIVATE": 0.018190380879496086,
+    "APPLY_HEAT": 0.016012244657679402,
+    "ATTACH": 0.04950844763642786,
+    "DETACH": 0.056690410313769354,
+    "EMIT": 0.07788308706658033,
+    "EXEC": 0.024312709719197034,
+    "GRASP": 0.10137163713427916,
+    "INSCRIBE": 0.017189615588391122,
+    "MARK": 0.08494731265085065,
+    "MEASURE": 0.16977688820863013,
+    "MOVE": 0.01695414140224878,
+    "PUSH": 0.019897568729028082,
+    "REACT": 0.016012244657679402,
+    "READ": 0.016600930123035262,
+    "RELEASE": 0.11226231824336257,
+    "TRANSFER_E": 0.015364690645787955,
+    "TRANSFER_M": 0.09677989050450345,
+    "TURN_L": 0.02466592099841055,
+    "TURN_R": 0.029610878907399777,
+    "VERIFY": 0.018190380879496086,
+    "WAIT": 0.017778301053746982
+   }
+  },
+  "C1_init": {
+   "agent_ticks": 16724,
+   "entropy_nats": 4.0238152352797245,
+   "entropy_uniform_nats": 4.02535169073515,
+   "p_heat": 0.01823726381248505,
+   "p_react": 0.018297058120066968,
+   "type_freq": {
+    "ACTIVATE": 0.017519732121502034,
+    "APPLY_HEAT": 0.01823726381248505,
+    "ATTACH": 0.05142310452044965,
+    "DETACH": 0.05351590528581679,
+    "EMIT": 0.07581918201387228,
+    "EXEC": 0.020569241808179862,
+    "GRASP": 0.10464003826835686,
+    "INSCRIBE": 0.016742406122937096,
+    "MARK": 0.08843578091365702,
+    "MEASURE": 0.17860559674718968,
+    "MOVE": 0.018895001195886153,
+    "PUSH": 0.01991150442477876,
+    "REACT": 0.018297058120066968,
+    "READ": 0.018177469504903135,
+    "RELEASE": 0.10822769672327194,
+    "TRANSFER_E": 0.017459937813920114,
+    "TRANSFER_M": 0.10410188950011959,
+    "TURN_L": 0.017160966276010523,
+    "TURN_R": 0.017220760583592443,
+    "VERIFY": 0.018057880889739298,
+    "WAIT": 0.01698158335326477
+   }
+  },
+  "C2_final": {
+   "agent_ticks": 16738,
+   "entropy_nats": 3.5972433167369386,
+   "entropy_uniform_nats": 4.02535169073515,
+   "p_heat": 0.0001792328832596487,
+   "p_react": 0.0048990321424303976,
+   "type_freq": {
+    "ACTIVATE": 0.00884215557414267,
+    "APPLY_HEAT": 0.0001792328832596487,
+    "ATTACH": 0.02431592782889234,
+    "DETACH": 0.03256064045883618,
+    "EMIT": 0.03769864977894611,
+    "EXEC": 0.014039909188672482,
+    "GRASP": 0.07151392042059983,
+    "INSCRIBE": 0.010634484406739156,
+    "MARK": 0.06679412116142909,
+    "MEASURE": 0.20743219022583342,
+    "MOVE": 0.16346038953279962,
+    "PUSH": 0.014876329310550843,
+    "REACT": 0.0048990321424303976,
+    "READ": 0.011889114589556698,
+    "RELEASE": 0.0701995459433624,
+    "TRANSFER_E": 0.005496475086629227,
+    "TRANSFER_M": 0.07623371967977058,
+    "TURN_L": 0.07384394790297527,
+    "TURN_R": 0.03943123431712271,
+    "VERIFY": 0.018640219859003465,
+    "WAIT": 0.04701875970844784
+   }
+  },
+  "random": {
+   "agent_ticks": 16808,
+   "entropy_nats": 4.023762800828001,
+   "entropy_uniform_nats": 4.02535169073515,
+   "p_heat": 0.01731318419800095,
+   "p_react": 0.017491670633031888,
+   "type_freq": {
+    "ACTIVATE": 0.019990480723465015,
+    "APPLY_HEAT": 0.01731318419800095,
+    "ATTACH": 0.055687767729652546,
+    "DETACH": 0.053069966682532124,
+    "EMIT": 0.07240599714421704,
+    "EXEC": 0.01963350785340314,
+    "GRASP": 0.11054259876249405,
+    "INSCRIBE": 0.017372679676344597,
+    "MARK": 0.08662541646834841,
+    "MEASURE": 0.17723702998572108,
+    "MOVE": 0.01778914802475012,
+    "PUSH": 0.017015706806282723,
+    "REACT": 0.017491670633031888,
+    "READ": 0.017372679676344597,
+    "RELEASE": 0.10405759162303665,
+    "TRANSFER_E": 0.0188005711565921,
+    "TRANSFER_M": 0.10947168015230842,
+    "TURN_L": 0.017967634459781057,
+    "TURN_R": 0.017432175154688243,
+    "VERIFY": 0.016361256544502618,
+    "WAIT": 0.016361256544502618
+   }
+  }
+ },
+ "chain": {
+  "ppo_C1_final": {
+   "ci95_conservative": [
+    2.2304472924437535e-05,
+    6.111285811284549e-05
+   ],
+   "expected_transitions_ci95": [
+    4674865.147945396,
+    12808837.556975264
+   ],
+   "expected_transitions_to_first_success": 7628373.153290835,
+   "factors": [
+    {
+     "ci95": [
+      0.010046947842027682,
+      0.017885697400752174
+     ],
+     "episodes": 49,
+     "factor": "P(kit | start)",
+     "n": 3614,
+     "q": 0.013558384061981184
+    },
+    {
+     "ci95": [
+      0.523407159030254,
+      0.554174140034402
+     ],
+     "episodes": 2207,
+     "factor": "P(loaded | kit)",
+     "n": 4096,
+     "q": 0.538818359375
+    },
+    {
+     "ci95": [
+      0.186894984346903,
+      0.21100010806737243
+     ],
+     "episodes": 853,
+     "factor": "P(fire | loaded)",
+     "n": 4292,
+     "q": 0.19874184529356942
+    },
+    {
+     "ci95": [
+      0.07902819381717154,
+      0.09387947748384076
+     ],
+     "episodes": 485,
+     "factor": "P(fuel | fire)",
+     "n": 5624,
+     "q": 0.0862375533428165
+    },
+    {
+     "ci95": [
+      0.28716959518673724,
+      0.3112627275892667
+     ],
+     "episodes": 1684,
+     "factor": "P(credit | fuel)",
+     "n": 5630,
+     "q": 0.2991119005328597
+    }
+   ],
+   "mean_transitions_per_world_episode": 285.6943704830734,
+   "p_success_per_episode": 3.7451546318211574e-05
+  },
+  "random_survival": {
+   "ci95_conservative": [
+    0.0001257864185547884,
+    0.0002730422359199895
+   ],
+   "expected_transitions_ci95": [
+    1063734.9473562432,
+    2309029.6376144374
+   ],
+   "expected_transitions_to_first_success": 1554023.7137350168,
+   "factors": [
+    {
+     "ci95": [
+      0.01998336582404342,
+      0.030462309516902722
+     ],
+     "episodes": 89,
+     "factor": "P(kit | start)",
+     "n": 3585,
+     "q": 0.02482566248256625
+    },
+    {
+     "ci95": [
+      0.532100667358268,
+      0.56282540011186
+     ],
+     "episodes": 2242,
+     "factor": "P(loaded | kit)",
+     "n": 4095,
+     "q": 0.5474969474969476
+    },
+    {
+     "ci95": [
+      0.18739888487524844,
+      0.21056894062199996
+     ],
+     "episodes": 923,
+     "factor": "P(fire | loaded)",
+     "n": 4643,
+     "q": 0.1987938832651303
+    },
+    {
+     "ci95": [
+      0.1630175058367851,
+      0.18308653072427897
+     ],
+     "episodes": 960,
+     "factor": "P(fuel | fire)",
+     "n": 5553,
+     "q": 0.1728795245813074
+    },
+    {
+     "ci95": [
+      0.3872309512103929,
+      0.4130880282547302
+     ],
+     "episodes": 2237,
+     "factor": "P(credit | fuel)",
+     "n": 5591,
+     "q": 0.40010731532820604
+    }
+   ],
+   "mean_transitions_per_world_episode": 290.44456845238096,
+   "p_success_per_episode": 0.00018689841466724614
+  },
+  "uniform": {
+   "ci95_conservative": [
+    3.7646652656328225e-05,
+    9.538063729927142e-05
+   ],
+   "expected_transitions_ci95": [
+    2981668.6873778165,
+    7554282.772855584
+   ],
+   "expected_transitions_to_first_success": 4688944.2119464725,
+   "factors": [
+    {
+     "ci95": [
+      0.012263304208088842,
+      0.020694433615197308
+     ],
+     "episodes": 59,
+     "factor": "P(kit | start)",
+     "n": 3669,
+     "q": 0.016080675933496866
+    },
+    {
+     "ci95": [
+      0.5283947245001912,
+      0.5591251388960417
+     ],
+     "episodes": 2229,
+     "factor": "P(loaded | kit)",
+     "n": 4099,
+     "q": 0.5437911685777019
+    },
+    {
+     "ci95": [
+      0.20800706079432554,
+      0.23287643064347463
+     ],
+     "episodes": 957,
+     "factor": "P(fire | loaded)",
+     "n": 4345,
+     "q": 0.22025316455696203
+    },
+    {
+     "ci95": [
+      0.08971432470333714,
+      0.10537724113728475
+     ],
+     "episodes": 548,
+     "factor": "P(fuel | fire)",
+     "n": 5630,
+     "q": 0.09733570159857904
+    },
+    {
+     "ci95": [
+      0.3113296781171666,
+      0.33591182773761846
+     ],
+     "episodes": 1826,
+     "factor": "P(credit | fuel)",
+     "n": 5644,
+     "q": 0.3235294117647059
+    }
+   ],
+   "mean_transitions_per_world_episode": 284.3934596173782,
+   "p_success_per_episode": 6.065191795048483e-05
+  }
+ },
+ "data": "DEVELOPMENT DATA ONLY",
+ "note": "scripted / privileged controllers are feasibility references only; random rates are null references",
+ "observability": [
+  {
+   "credit": {
+    "credited": 21,
+    "energy_after": 128,
+    "reaction_in_G": true,
+    "tick": 41
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_1"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_1",
+      "carry_3",
+      "carry_5",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_4",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 7,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "matter_0",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_4"
+     ],
+     "ticks": 12,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_3",
+      "matter_4",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 18,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_4",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 0
+  },
+  {
+   "credit": {
+    "credited": 51,
+    "energy_after": 73,
+    "reaction_in_G": true,
+    "tick": 53
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_4"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_4",
+      "carry_5",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_4",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 14,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_2",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_2",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 19,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 16,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_3",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 1
+  },
+  {
+   "credit": {
+    "credited": 36,
+    "energy_after": 123,
+    "reaction_in_G": true,
+    "tick": 65
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_2",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_1",
+      "carry_2",
+      "carry_5",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_2",
+      "matter_4",
+      "matter_5",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 21,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "matter_1",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_5"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_2",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_2",
+      "matter_5"
+     ],
+     "ticks": 8,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_5",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_2",
+      "matter_5",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 31,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 2
+  },
+  {
+   "credit": {
+    "credited": 58,
+    "energy_after": 177,
+    "reaction_in_G": true,
+    "tick": 46
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_4",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_3",
+      "carry_4",
+      "carry_5",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 14,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "matter_1",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_3"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_3",
+      "matter_4",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_3",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 8,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_3",
+      "terrain_0",
+      "terrain_1"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 19,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 3
+  },
+  {
+   "credit": {
+    "credited": 14,
+    "energy_after": 126,
+    "reaction_in_G": true,
+    "tick": 58
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_4",
+      "carry_5",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_3",
+      "matter_4",
+      "matter_5",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 14,
+     "vec_fields_changed": [
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "matter_0",
+      "matter_4",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 3,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_4",
+      "carry_5",
+      "carry_total",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_4",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 5,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "out_of_bounds",
+      "terrain_0"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_3",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 33,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_4",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 4
+  },
+  {
+   "credit": {
+    "credited": 128,
+    "energy_after": 130,
+    "reaction_in_G": true,
+    "tick": 47
+   },
+   "slot": 1,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_4"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_1",
+      "carry_4",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_3",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 6,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_4"
+     ],
+     "ticks": 24,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "out_of_bounds",
+      "terrain_0"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_3",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 12,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 5
+  },
+  {
+   "credit": {
+    "credited": 24,
+    "energy_after": 138,
+    "reaction_in_G": true,
+    "tick": 41
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_total",
+      "denergy",
+      "energy"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_1",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_2",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 5,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "matter_3",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_3",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 11,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "matter_4",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_3",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 21,
+     "vec_fields_changed": [
+      "carry_3",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 6
+  },
+  {
+   "credit": {
+    "credited": 41,
+    "energy_after": 72,
+    "reaction_in_G": true,
+    "tick": 50
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_5"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_4"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "heat",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "ticks": 3,
+     "vec_fields_changed": [
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_total",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_4",
+      "matter_5"
+     ],
+     "ticks": 19,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "heat",
+      "matter_2",
+      "matter_3",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "ticks": 24,
+     "vec_fields_changed": [
+      "carry_2",
+      "carry_3",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 7
+  },
+  {
+   "credit": {
+    "credited": 118,
+    "energy_after": 270,
+    "reaction_in_G": true,
+    "tick": 43
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_4"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_3",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_2",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 14,
+     "vec_fields_changed": [
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_3"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_3",
+      "carry_total",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_3",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 5,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "matter_0",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_0",
+      "matter_2",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 20,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 9
+  },
+  {
+   "credit": {
+    "credited": 116,
+    "energy_after": 247,
+    "reaction_in_G": true,
+    "tick": 50
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_2",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_2",
+      "carry_5",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_5",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 18,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_5"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2",
+      "matter_5"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2",
+      "matter_5"
+     ],
+     "ticks": 6,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "terrain_0",
+      "terrain_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_1",
+      "matter_4",
+      "matter_5",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 21,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_5",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 10
+  },
+  {
+   "credit": {
+    "credited": 5,
+    "energy_after": 129,
+    "reaction_in_G": true,
+    "tick": 51
+   },
+   "slot": 0,
+   "stages": {
+    "fire->fuel": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_3"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_1",
+      "matter_3"
+     ],
+     "ticks": 2,
+     "vec_fields_changed": [
+      "carry_1",
+      "carry_3",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "fuel->credit": {
+     "front_cell_channels_changed": [
+      "heat"
+     ],
+     "grid_channels_changed": [
+      "heat"
+     ],
+     "ticks": 1,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_1",
+      "carry_3",
+      "carry_4",
+      "denergy",
+      "energy"
+     ]
+    },
+    "kit->lab": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2"
+     ],
+     "grid_channels_changed": [
+      "blocked",
+      "heat",
+      "matter_1",
+      "matter_2",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 13,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "lab->loaded": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_2",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_2",
+      "matter_4"
+     ],
+     "ticks": 3,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_2",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "loaded->fire": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "matter_4"
+     ],
+     "grid_channels_changed": [
+      "heat",
+      "matter_0",
+      "matter_1",
+      "matter_3",
+      "matter_4"
+     ],
+     "ticks": 6,
+     "vec_fields_changed": [
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    },
+    "start->kit": {
+     "front_cell_channels_changed": [
+      "heat",
+      "matter_2"
+     ],
+     "grid_channels_changed": [
+      "agent",
+      "blocked",
+      "heat",
+      "matter_2",
+      "matter_4",
+      "out_of_bounds",
+      "terrain_0",
+      "terrain_1",
+      "terrain_2"
+     ],
+     "ticks": 26,
+     "vec_fields_changed": [
+      "carry_0",
+      "carry_2",
+      "carry_4",
+      "carry_total",
+      "denergy",
+      "energy",
+      "heat_here"
+     ]
+    }
+   },
+   "world": 11
+  }
+ ],
+ "schema": "crucible6/disc-l2-case-study/v1",
+ "staged": {
+  "conditional": {
+   "fire": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0006557023325873273
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.20604134537234844,
+       0.22775258901252038
+      ],
+      "episodes": 1219,
+      "q": 0.21674964438122332
+     },
+     "fuel": {
+      "ci95": [
+       0.07902819381717154,
+       0.09387947748384076
+      ],
+      "episodes": 485,
+      "q": 0.0862375533428165
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.14446905074688293,
+       0.16350186253483234
+      ],
+      "episodes": 865,
+      "q": 0.15380512091038406
+     },
+     "kit": {
+      "ci95": [
+       0.02689964559721573,
+       0.036183921711174
+      ],
+      "episodes": 176,
+      "q": 0.031294452347083924
+     },
+     "loaded": {
+      "ci95": [
+       0.2091832424158787,
+       0.23100848414438632
+      ],
+      "episodes": 1237,
+      "q": 0.219950213371266
+     },
+     "mean_transitions_per_episode": 178.62855618776672,
+     "measure": {
+      "ci95": [
+       0.9993442976674126,
+       1.0
+      ],
+      "episodes": 5624,
+      "q": 1.0
+     },
+     "transitions": 1004607,
+     "world_episodes": 5624
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0006640832805539032
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.18150700720113908,
+       0.202394332892147
+      ],
+      "episodes": 1065,
+      "q": 0.1917882225823879
+     },
+     "fuel": {
+      "ci95": [
+       0.1630175058367851,
+       0.18308653072427897
+      ],
+      "episodes": 960,
+      "q": 0.1728795245813074
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.2193057523776137,
+       0.24163021018534728
+      ],
+      "episodes": 1279,
+      "q": 0.230325949936971
+     },
+     "kit": {
+      "ci95": [
+       0.06623011611233148,
+       0.08008977245611348
+      ],
+      "episodes": 405,
+      "q": 0.07293354943273905
+     },
+     "loaded": {
+      "ci95": [
+       0.21895184727642888,
+       0.24126416496734143
+      ],
+      "episodes": 1277,
+      "q": 0.22996578426075995
+     },
+     "mean_transitions_per_episode": 183.8989735278228,
+     "measure": {
+      "ci95": [
+       0.9993359167194461,
+       1.0
+      ],
+      "episodes": 5553,
+      "q": 1.0
+     },
+     "transitions": 1021191,
+     "world_episodes": 5553
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0006550037668233003
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.2107028305469719,
+       0.23257056172312165
+      ],
+      "episodes": 1247,
+      "q": 0.22149200710479575
+     },
+     "fuel": {
+      "ci95": [
+       0.08971432470333714,
+       0.10537724113728475
+      ],
+      "episodes": 548,
+      "q": 0.09733570159857904
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.15176035726499132,
+       0.17114979382516
+      ],
+      "episodes": 908,
+      "q": 0.16127886323268206
+     },
+     "kit": {
+      "ci95": [
+       0.03266882005881307,
+       0.042773382811091235
+      ],
+      "episodes": 211,
+      "q": 0.03747779751332149
+     },
+     "loaded": {
+      "ci95": [
+       0.2148896594115816,
+       0.23690503796439216
+      ],
+      "episodes": 1271,
+      "q": 0.22575488454706927
+     },
+     "mean_transitions_per_episode": 177.7310834813499,
+     "measure": {
+      "ci95": [
+       0.9993449962331767,
+       1.0
+      ],
+      "episodes": 5630,
+      "q": 1.0
+     },
+     "transitions": 1000626,
+     "world_episodes": 5630
+    }
+   },
+   "fuel": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       0.28716959518673724,
+       0.3112627275892667
+      ],
+      "episodes": 1684,
+      "q": 0.2991119005328597
+     },
+     "fire": {
+      "ci95": [
+       0.12530436362358255,
+       0.1432827372233749
+      ],
+      "episodes": 755,
+      "q": 0.1341030195381883
+     },
+     "fuel": {
+      "ci95": [
+       0.9517632323835492,
+       0.962498684381348
+      ],
+      "episodes": 5390,
+      "q": 0.9573712255772646
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.37693030305855535,
+       0.4025802149142488
+      ],
+      "episodes": 2194,
+      "q": 0.38969804618117226
+     },
+     "kit": {
+      "ci95": [
+       0.24529086392879362,
+       0.2682833319743213
+      ],
+      "episodes": 1445,
+      "q": 0.2566607460035524
+     },
+     "loaded": {
+      "ci95": [
+       0.24056828693170118,
+       0.2634194313027554
+      ],
+      "episodes": 1418,
+      "q": 0.25186500888099467
+     },
+     "mean_transitions_per_episode": 181.29644760213145,
+     "measure": {
+      "ci95": [
+       0.9993449962331767,
+       1.0
+      ],
+      "episodes": 5630,
+      "q": 1.0
+     },
+     "transitions": 1020699,
+     "world_episodes": 5630
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.3872309512103929,
+       0.4130880282547302
+      ],
+      "episodes": 2237,
+      "q": 0.40010731532820604
+     },
+     "fire": {
+      "ci95": [
+       0.101220764913286,
+       0.11775504313440444
+      ],
+      "episodes": 611,
+      "q": 0.10928277588982294
+     },
+     "fuel": {
+      "ci95": [
+       0.9436853278840058,
+       0.9553209039793021
+      ],
+      "episodes": 5310,
+      "q": 0.9497406546235021
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.50227684430931,
+       0.5286495834276723
+      ],
+      "episodes": 2882,
+      "q": 0.5154712931497049
+     },
+     "kit": {
+      "ci95": [
+       0.33219783393420915,
+       0.3572866048539959
+      ],
+      "episodes": 1927,
+      "q": 0.34466106242174926
+     },
+     "loaded": {
+      "ci95": [
+       0.2503626791243898,
+       0.2735851551561443
+      ],
+      "episodes": 1464,
+      "q": 0.2618494008227508
+     },
+     "mean_transitions_per_episode": 188.16419245215525,
+     "measure": {
+      "ci95": [
+       0.9993404287639158,
+       1.0
+      ],
+      "episodes": 5591,
+      "q": 1.0
+     },
+     "transitions": 1052026,
+     "world_episodes": 5591
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.3113296781171666,
+       0.33591182773761846
+      ],
+      "episodes": 1826,
+      "q": 0.3235294117647059
+     },
+     "fire": {
+      "ci95": [
+       0.13670744082874742,
+       0.15529747237503475
+      ],
+      "episodes": 823,
+      "q": 0.1458185683912119
+     },
+     "fuel": {
+      "ci95": [
+       0.9573324254514024,
+       0.9674124095003536
+      ],
+      "episodes": 5433,
+      "q": 0.9626151665485472
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.41510789950987936,
+       0.44109693292619895
+      ],
+      "episodes": 2416,
+      "q": 0.42806520198440823
+     },
+     "kit": {
+      "ci95": [
+       0.26808294104124564,
+       0.2916773826663717
+      ],
+      "episodes": 1579,
+      "q": 0.2797661233167966
+     },
+     "loaded": {
+      "ci95": [
+       0.2507870198117191,
+       0.2739100167099336
+      ],
+      "episodes": 1480,
+      "q": 0.26222537207654145
+     },
+     "mean_transitions_per_episode": 180.5297661233168,
+     "measure": {
+      "ci95": [
+       0.9993466204458484,
+       1.0
+      ],
+      "episodes": 5644,
+      "q": 1.0
+     },
+     "transitions": 1018910,
+     "world_episodes": 5644
+    }
+   },
+   "kit": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       5.913859564541428e-05,
+       0.0017627151806379714
+      ],
+      "episodes": 2,
+      "q": 0.00048828125
+     },
+     "fire": {
+      "ci95": [
+       0.06151256093402031,
+       0.0772923765568954
+      ],
+      "episodes": 283,
+      "q": 0.069091796875
+     },
+     "fuel": {
+      "ci95": [
+       0.0006873677360192378,
+       0.0035179711802490617
+      ],
+      "episodes": 7,
+      "q": 0.001708984375
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.9864448884456911,
+       0.9928075120639284
+      ],
+      "episodes": 4055,
+      "q": 0.989990234375
+     },
+     "kit": {
+      "ci95": [
+       0.95979151971404,
+       0.9711721127632837
+      ],
+      "episodes": 3956,
+      "q": 0.9658203125
+     },
+     "loaded": {
+      "ci95": [
+       0.523407159030254,
+       0.554174140034402
+      ],
+      "episodes": 2207,
+      "q": 0.538818359375
+     },
+     "mean_transitions_per_episode": 246.436767578125,
+     "measure": {
+      "ci95": [
+       0.9990998000877902,
+       1.0
+      ],
+      "episodes": 4096,
+      "q": 1.0
+     },
+     "transitions": 1009405,
+     "world_episodes": 4096
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.0003965708717902207,
+       0.002847090163747547
+      ],
+      "episodes": 5,
+      "q": 0.001221001221001221
+     },
+     "fire": {
+      "ci95": [
+       0.05990908666727374,
+       0.0755135307913822
+      ],
+      "episodes": 276,
+      "q": 0.0673992673992674
+     },
+     "fuel": {
+      "ci95": [
+       0.0015150703089425396,
+       0.005113223401011584
+      ],
+      "episodes": 12,
+      "q": 0.0029304029304029304
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.988133048349833,
+       0.9940396806353364
+      ],
+      "episodes": 4060,
+      "q": 0.9914529914529915
+     },
+     "kit": {
+      "ci95": [
+       0.9626809306811202,
+       0.9736336003795816
+      ],
+      "episodes": 3966,
+      "q": 0.9684981684981685
+     },
+     "loaded": {
+      "ci95": [
+       0.532100667358268,
+       0.56282540011186
+      ],
+      "episodes": 2242,
+      "q": 0.5474969474969476
+     },
+     "mean_transitions_per_episode": 250.9089133089133,
+     "measure": {
+      "ci95": [
+       0.9990995803577507,
+       1.0
+      ],
+      "episodes": 4095,
+      "q": 1.0
+     },
+     "transitions": 1027472,
+     "world_episodes": 4095
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.0002659476493087084,
+       0.0024966561229877683
+      ],
+      "episodes": 4,
+      "q": 0.0009758477677482313
+     },
+     "fire": {
+      "ci95": [
+       0.07607675166960846,
+       0.0933426699520303
+      ],
+      "episodes": 346,
+      "q": 0.084410831910222
+     },
+     "fuel": {
+      "ci95": [
+       0.0015135909639103662,
+       0.005108239133275878
+      ],
+      "episodes": 12,
+      "q": 0.002927543303244694
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.9875793007683977,
+       0.9936367091824198
+      ],
+      "episodes": 4062,
+      "q": 0.9909734081483289
+     },
+     "kit": {
+      "ci95": [
+       0.9629810372749208,
+       0.9738830922470196
+      ],
+      "episodes": 3971,
+      "q": 0.9687728714320566
+     },
+     "loaded": {
+      "ci95": [
+       0.5283947245001912,
+       0.5591251388960417
+      ],
+      "episodes": 2229,
+      "q": 0.5437911685777019
+     },
+     "mean_transitions_per_episode": 244.42742132227372,
+     "measure": {
+      "ci95": [
+       0.9991004586349289,
+       1.0
+      ],
+      "episodes": 4099,
+      "q": 1.0
+     },
+     "transitions": 1001908,
+     "world_episodes": 4099
+    }
+   },
+   "lab": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       5.349195070628074e-06,
+       0.0011766222877254377
+      ],
+      "episodes": 1,
+      "q": 0.00021128248468201986
+     },
+     "fire": {
+      "ci95": [
+       0.12519078976250225,
+       0.14485857393066007
+      ],
+      "episodes": 638,
+      "q": 0.13479822522712867
+     },
+     "fuel": {
+      "ci95": [
+       0.0013107378098854386,
+       0.0044246231394521095
+      ],
+      "episodes": 12,
+      "q": 0.002535389816184238
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.9849008267487414,
+       0.9912341545059221
+      ],
+      "episodes": 4678,
+      "q": 0.9883794633424889
+     },
+     "kit": {
+      "ci95": [
+       0.9586068329060204,
+       0.9693971365370848
+      ],
+      "episodes": 4564,
+      "q": 0.9642932600887386
+     },
+     "loaded": {
+      "ci95": [
+       0.4444219177636489,
+       0.4730176304029001
+      ],
+      "episodes": 2171,
+      "q": 0.45869427424466513
+     },
+     "mean_transitions_per_episode": 229.32727656877245,
+     "measure": {
+      "ci95": [
+       0.9992209080331131,
+       1.0
+      ],
+      "episodes": 4733,
+      "q": 1.0
+     },
+     "transitions": 1085406,
+     "world_episodes": 4733
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.0006075379838875347,
+       0.003109867617406634
+      ],
+      "episodes": 7,
+      "q": 0.0015105740181268882
+     },
+     "fire": {
+      "ci95": [
+       0.11597365952766464,
+       0.13525642745367686
+      ],
+      "episodes": 581,
+      "q": 0.12537764350453173
+     },
+     "fuel": {
+      "ci95": [
+       0.002303677175973161,
+       0.006131999611132755
+      ],
+      "episodes": 18,
+      "q": 0.003884333189469141
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.9867812362406185,
+       0.992723551201051
+      ],
+      "episodes": 4588,
+      "q": 0.9900733707380233
+     },
+     "kit": {
+      "ci95": [
+       0.9609640463954071,
+       0.971540570757994
+      ],
+      "episodes": 4479,
+      "q": 0.9665515753129046
+     },
+     "loaded": {
+      "ci95": [
+       0.4544727309166158,
+       0.4834171284531641
+      ],
+      "episodes": 2173,
+      "q": 0.4689253344842469
+     },
+     "mean_transitions_per_episode": 234.0332326283988,
+     "measure": {
+      "ci95": [
+       0.9992042702667546,
+       1.0
+      ],
+      "episodes": 4634,
+      "q": 1.0
+     },
+     "transitions": 1084510,
+     "world_episodes": 4634
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.0003377470453825599,
+       0.0024251752037070815
+      ],
+      "episodes": 5,
+      "q": 0.0010399334442595673
+     },
+     "fire": {
+      "ci95": [
+       0.14462736744812574,
+       0.16527795450371854
+      ],
+      "episodes": 744,
+      "q": 0.15474209650582363
+     },
+     "fuel": {
+      "ci95": [
+       0.0017471475078243556,
+       0.0051404238272620886
+      ],
+      "episodes": 15,
+      "q": 0.003119800332778702
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.9856057756403457,
+       0.991732195254164
+      ],
+      "episodes": 4755,
+      "q": 0.9889767054908486
+     },
+     "kit": {
+      "ci95": [
+       0.9673014933630428,
+       0.9767888459196935
+      ],
+      "episodes": 4675,
+      "q": 0.9723377703826955
+     },
+     "loaded": {
+      "ci95": [
+       0.447146904884377,
+       0.4755290627905847
+      ],
+      "episodes": 2218,
+      "q": 0.46131447587354407
+     },
+     "mean_transitions_per_episode": 227.56863560732114,
+     "measure": {
+      "ci95": [
+       0.9992330564284452,
+       1.0
+      ],
+      "episodes": 4808,
+      "q": 1.0
+     },
+     "transitions": 1094150,
+     "world_episodes": 4808
+    }
+   },
+   "loaded": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       0.0009592817008360386,
+       0.003976867325940625
+      ],
+      "episodes": 9,
+      "q": 0.002096924510717614
+     },
+     "fire": {
+      "ci95": [
+       0.186894984346903,
+       0.21100010806737243
+      ],
+      "episodes": 853,
+      "q": 0.19874184529356942
+     },
+     "fuel": {
+      "ci95": [
+       0.004339243700433212,
+       0.00941495448918686
+      ],
+      "episodes": 28,
+      "q": 0.0065237651444548
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.41800865170526574,
+       0.4478795886769339
+      ],
+      "episodes": 1858,
+      "q": 0.43289841565703635
+     },
+     "kit": {
+      "ci95": [
+       0.15102453409481356,
+       0.17329596623566632
+      ],
+      "episodes": 695,
+      "q": 0.1619291705498602
+     },
+     "loaded": {
+      "ci95": [
+       0.20762955675261396,
+       0.23264087814944423
+      ],
+      "episodes": 944,
+      "q": 0.21994408201304752
+     },
+     "mean_transitions_per_episode": 234.9881174277726,
+     "measure": {
+      "ci95": [
+       0.9991408912737966,
+       1.0
+      ],
+      "episodes": 4292,
+      "q": 1.0
+     },
+     "transitions": 1008569,
+     "world_episodes": 4292
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.0016494382750275156,
+       0.005053977157955556
+      ],
+      "episodes": 14,
+      "q": 0.0030152918371742408
+     },
+     "fire": {
+      "ci95": [
+       0.18739888487524844,
+       0.21056894062199996
+      ],
+      "episodes": 923,
+      "q": 0.1987938832651303
+     },
+     "fuel": {
+      "ci95": [
+       0.008562012383616145,
+       0.014904853575144882
+      ],
+      "episodes": 53,
+      "q": 0.011415033383588197
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.4918649568530651,
+       0.5208343471825734
+      ],
+      "episodes": 2351,
+      "q": 0.5063536506569029
+     },
+     "kit": {
+      "ci95": [
+       0.20869202780756707,
+       0.2327545427775041
+      ],
+      "episodes": 1024,
+      "q": 0.22054706009045877
+     },
+     "loaded": {
+      "ci95": [
+       0.2150261643308809,
+       0.23933489516318007
+      ],
+      "episodes": 1054,
+      "q": 0.2270083997415464
+     },
+     "mean_transitions_per_episode": 239.6054275253069,
+     "measure": {
+      "ci95": [
+       0.9992058120981202,
+       1.0
+      ],
+      "episodes": 4643,
+      "q": 1.0
+     },
+     "transitions": 1112488,
+     "world_episodes": 4643
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.0002508872326982989,
+       0.0023554049869720438
+      ],
+      "episodes": 4,
+      "q": 0.0009205983889528193
+     },
+     "fire": {
+      "ci95": [
+       0.20800706079432554,
+       0.23287643064347463
+      ],
+      "episodes": 957,
+      "q": 0.22025316455696203
+     },
+     "fuel": {
+      "ci95": [
+       0.005809536082752377,
+       0.01145218204571275
+      ],
+      "episodes": 36,
+      "q": 0.008285385500575374
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.4394303378992925,
+       0.46926174015392985
+      ],
+      "episodes": 1974,
+      "q": 0.4543153049482163
+     },
+     "kit": {
+      "ci95": [
+       0.17224668642288685,
+       0.19549893265709758
+      ],
+      "episodes": 798,
+      "q": 0.18365937859608747
+     },
+     "loaded": {
+      "ci95": [
+       0.19832104297468583,
+       0.22278300527803188
+      ],
+      "episodes": 914,
+      "q": 0.2103567318757192
+     },
+     "mean_transitions_per_episode": 233.46490218642117,
+     "measure": {
+      "ci95": [
+       0.9991513661729142,
+       1.0
+      ],
+      "episodes": 4345,
+      "q": 1.0
+     },
+     "transitions": 1014405,
+     "world_episodes": 4345
+    }
+   },
+   "start": {
+    "ppo_C1_final": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0010201985166924733
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.0011393434142101435,
+       0.004722107568287561
+      ],
+      "episodes": 9,
+      "q": 0.0024903154399557276
+     },
+     "fuel": {
+      "ci95": [
+       0.0,
+       0.0010201985166924733
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.04474819165503637,
+       0.059473987135117985
+      ],
+      "episodes": 187,
+      "q": 0.05174322080796901
+     },
+     "kit": {
+      "ci95": [
+       0.010046947842027682,
+       0.017885697400752174
+      ],
+      "episodes": 49,
+      "q": 0.013558384061981184
+     },
+     "loaded": {
+      "ci95": [
+       0.22090746479374443,
+       0.2488091178474668
+      ],
+      "episodes": 848,
+      "q": 0.23464305478693967
+     },
+     "mean_transitions_per_episode": 285.6419479800775,
+     "measure": {
+      "ci95": [
+       0.9989798014833076,
+       1.0
+      ],
+      "episodes": 3614,
+      "q": 1.0
+     },
+     "transitions": 1032310,
+     "world_episodes": 3614
+    },
+    "random_survival": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0010284469234139433
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.002136581825854083,
+       0.006543523397860774
+      ],
+      "episodes": 14,
+      "q": 0.003905160390516039
+     },
+     "fuel": {
+      "ci95": [
+       0.0,
+       0.0010284469234139433
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.06926239896105543,
+       0.0870817902983726
+      ],
+      "episodes": 279,
+      "q": 0.07782426778242678
+     },
+     "kit": {
+      "ci95": [
+       0.01998336582404342,
+       0.030462309516902722
+      ],
+      "episodes": 89,
+      "q": 0.02482566248256625
+     },
+     "loaded": {
+      "ci95": [
+       0.22025306902003813,
+       0.24824328101008322
+      ],
+      "episodes": 839,
+      "q": 0.23403068340306835
+     },
+     "mean_transitions_per_episode": 290.4245467224547,
+     "measure": {
+      "ci95": [
+       0.998971553076586,
+       1.0
+      ],
+      "episodes": 3585,
+      "q": 1.0
+     },
+     "transitions": 1041172,
+     "world_episodes": 3585
+    },
+    "uniform": {
+     "credit": {
+      "ci95": [
+       0.0,
+       0.0010049129577927708
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "fire": {
+      "ci95": [
+       0.0014975574931248223,
+       0.005358068609498826
+      ],
+      "episodes": 11,
+      "q": 0.002998092123194331
+     },
+     "fuel": {
+      "ci95": [
+       0.0,
+       0.0010049129577927708
+      ],
+      "episodes": 0,
+      "q": 0.0
+     },
+     "grasp_reactant": {
+      "ci95": [
+       0.05147283228574029,
+       0.06698246835882672
+      ],
+      "episodes": 216,
+      "q": 0.058871627146361405
+     },
+     "kit": {
+      "ci95": [
+       0.012263304208088842,
+       0.020694433615197308
+      ],
+      "episodes": 59,
+      "q": 0.016080675933496866
+     },
+     "loaded": {
+      "ci95": [
+       0.2191678749147337,
+       0.2467810694616919
+      ],
+      "episodes": 854,
+      "q": 0.2327609702916326
+     },
+     "mean_transitions_per_episode": 284.04878713545924,
+     "measure": {
+      "ci95": [
+       0.9989950870422072,
+       1.0
+      ],
+      "episodes": 3669,
+      "q": 1.0
+     },
+     "transitions": 1042175,
+     "world_episodes": 3669
+    }
+   }
+  },
+  "witness": {
+   "credit_tick_median": 44.0,
+   "stage_tick_median": {
+    "fire": 42.0,
+    "fuel": 43.0,
+    "kit": 18.0,
+    "lab": 26.0,
+    "loaded": 28.0,
+    "start": 0.0
+   }
+  },
+  "worlds": 59,
+  "worlds_with_staged_starts": 55
+ },
+ "stages_from_state0": {
+  "ppo_C1_final": {
+   "credit": {
+    "ci95": [
+     0.0,
+     0.00035072580103584196
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "fire": {
+    "ci95": [
+     0.0023193179620320105,
+     0.004625795265720295
+    ],
+    "episodes": 35,
+    "q": 0.0033282616964625334
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     0.00035072580103584196
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.05022651959075394,
+     0.058999023965571024
+    ],
+    "episodes": 573,
+    "q": 0.05448839863065805
+   },
+   "kit": {
+    "ci95": [
+     0.014812898502894722,
+     0.01988322406740248
+    ],
+    "episodes": 181,
+    "q": 0.017211867630277673
+   },
+   "loaded": {
+    "ci95": [
+     0.2112201255051946,
+     0.22712513549601313
+    ],
+    "episodes": 2304,
+    "q": 0.2190947128185622
+   },
+   "mean_transitions_per_episode": 285.6943704830734,
+   "measure": {
+    "ci95": [
+     0.9996492741989642,
+     1.0
+    ],
+    "episodes": 10516,
+    "q": 1.0
+   },
+   "transitions": 3004362,
+   "wall_seconds": 251.8302457332611,
+   "world_episodes": 10516
+  },
+  "ppo_C2_final": {
+   "credit": {
+    "ci95": [
+     0.0,
+     0.0003430288989775624
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "fire": {
+    "ci95": [
+     0.0028957478396159763,
+     0.005383231884765969
+    ],
+    "episodes": 43,
+    "q": 0.003999255952380952
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     0.0003430288989775624
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.04876379572386372,
+     0.05732113079685304
+    ],
+    "episodes": 569,
+    "q": 0.052920386904761904
+   },
+   "kit": {
+    "ci95": [
+     0.010708072107958076,
+     0.015045387500697817
+    ],
+    "episodes": 137,
+    "q": 0.012741815476190476
+   },
+   "loaded": {
+    "ci95": [
+     0.2060109464291166,
+     0.22159973552997414
+    ],
+    "episodes": 2298,
+    "q": 0.21372767857142858
+   },
+   "mean_transitions_per_episode": 283.7799479166667,
+   "measure": {
+    "ci95": [
+     0.9996569711010225,
+     1.0
+    ],
+    "episodes": 10752,
+    "q": 1.0
+   },
+   "transitions": 3051202,
+   "wall_seconds": 249.48636198043823,
+   "world_episodes": 10752
+  },
+  "random_survival": {
+   "credit": {
+    "ci95": [
+     0.0,
+     0.0003430288989775624
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "fire": {
+    "ci95": [
+     0.0021908809236631404,
+     0.004416083446840449
+    ],
+    "episodes": 34,
+    "q": 0.003162202380952381
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     0.0003430288989775624
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.07429360501438635,
+     0.08460371757569048
+    ],
+    "episodes": 853,
+    "q": 0.07933407738095238
+   },
+   "kit": {
+    "ci95": [
+     0.020748452195796702,
+     0.02657451757836564
+    ],
+    "episodes": 253,
+    "q": 0.023530505952380952
+   },
+   "loaded": {
+    "ci95": [
+     0.21197615100931022,
+     0.22772201269316458
+    ],
+    "episodes": 2363,
+    "q": 0.21977306547619047
+   },
+   "mean_transitions_per_episode": 290.44456845238096,
+   "measure": {
+    "ci95": [
+     0.9996569711010225,
+     1.0
+    ],
+    "episodes": 10752,
+    "q": 1.0
+   },
+   "transitions": 3122860,
+   "wall_seconds": 262.9133505821228,
+   "world_episodes": 10752
+  },
+  "uniform": {
+   "credit": {
+    "ci95": [
+     0.0,
+     0.00034758630807393967
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "fire": {
+    "ci95": [
+     0.0016775098791090449,
+     0.0037000131616230286
+    ],
+    "episodes": 27,
+    "q": 0.002544529262086514
+   },
+   "fuel": {
+    "ci95": [
+     0.0,
+     0.00034758630807393967
+    ],
+    "episodes": 0,
+    "q": 0.0
+   },
+   "grasp_reactant": {
+    "ci95": [
+     0.05104570350708568,
+     0.05984021765340031
+    ],
+    "episodes": 587,
+    "q": 0.05531995099425125
+   },
+   "kit": {
+    "ci95": [
+     0.011629938405937644,
+     0.016161285596252406
+    ],
+    "episodes": 146,
+    "q": 0.01375930638017152
+   },
+   "loaded": {
+    "ci95": [
+     0.20913380137316626,
+     0.2249111800141864
+    ],
+    "episodes": 2302,
+    "q": 0.21694468004900574
+   },
+   "mean_transitions_per_episode": 284.3934596173782,
+   "measure": {
+    "ci95": [
+     0.999652413691926,
+     1.0
+    ],
+    "episodes": 10611,
+    "q": 1.0
+   },
+   "transitions": 3017699,
+   "wall_seconds": 234.9142620563507,
+   "world_episodes": 10611
+  }
+ }
+}
