@@ -228,3 +228,9 @@
 - [Q-R2GEN-3] Does a parametric slot memory beat a hash map (or kNN exception store) as the exception layer beside an
   analytic learner on δ-neighbourhood recall at matched bytes? If not, PSM's bit-exact discipline should be kept and
   its substrate dropped (R2-GEN_on_H2 §4).
+- [Q-SYNWILD-1] Can a region certificate distinguish improvement from degradation (allow backward transfer through a certified region) without storing per-region D x D statistics? Exact per-region risk certificates cost D_active^2 per region.
+- [Q-SYNWILD-2] Task-agnostic region formation that preserves exact exchangeability (split calibration with frozen scores per region): how much coverage is lost when assignment is data-dependent and regions are shared by several capabilities?
+- [Q-SYNWILD-3] Sound and tight sup bounds of random-feature blocks over boxes (interval bounds are vacuous on large boxes; LP for piecewise-linear blocks scales with the number of linear pieces) — which feature families make region certificates both sound and useful?
+- [Q-SYNWILD-4] Misspecification-robust bands: conformal residual quantiles or prequential residual scales instead of posterior sd — do they remove E-B3-type false interference without loosening E-B7-type protection?
+- [Q-SYNWILD-6] Is there a pool-vs-isolate rule (noise reference, band, growth trigger) that keeps E-B7 phase-1 forgetting <= 0.005 with phase-2 >= 0.70 AND does not fragment the compatible E-B3 stream (<= 1 local block, forgetting_max <= pooled)? CRISP-0 and CRISP-0b each fail one of the two.
+- [Q-SYNWILD-5] Does a pre-declared dormant in-region reservoir (exact in-region refinement, FT Thm 7.5) solve E-B7 overlap without an archive, and at what memory per region?

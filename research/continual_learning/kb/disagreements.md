@@ -174,3 +174,5 @@
   local lookup function class, not protection: even unprotected, exactly solved PSM features reach 0.43 vs 0.79, and an
   oracle-learned frozen map still loses to the representation it came from", C-R2GEN-6/7) — open; partial agreement
   that protection and sharing conflict (C-R2GEN-7 local-write arm).
+- [D-SYNWILD-1] Shared evidence should be deployed at the joint optimum (X1 G1, H1 T1, VCEN Component B) vs deployed under region certificates over exact evidence, with growth when they bind (CRISP) — status: open; SYN-WILD check: certificates win on E-B7 retention (bitwise vs forgetting 0.86-1.96) but lose on the compatible E-B3 stream (pooled W0 better), so the decision rule (when to pool) is the open part.
+- [D-SYNWILD-2] Bayesian credible bands (protect what the evidence established) vs metric-aware bands (protect up to the acceptance tolerance) as the certificate tolerance — status: CRISP-0 evidence against pure Bayesian bands under misspecification (C-SYNWILD-7); metric-aware bands tested only post hoc.
