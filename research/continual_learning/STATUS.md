@@ -31,7 +31,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | REPRO-1 | J | independent reproduction: ICL, layer-wise displacement projection, PSM integrity, X1 exactness, H1 claims | reviews/repro/ | 98-99 | running |
 | REPRO-2 | J | independent reproduction: X2 toy, X3 recurrence/novel objective, factored worlds, best neural baselines | reviews/repro/ | 100-101 | running |
 | LIT-MATRIX | D | dedupe kb/papers_*.jsonl, literature matrix | kb/ | 54 | DONE (467 deduped papers, 28 repos, lit_matrix.csv) |
-| LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | running |
+| LIT-SYNTH | D | consolidated literature review + targeted gap questions (Part 5 §9) | lit/ | 54 | DONE (lit/CONSOLIDATED_REVIEW.md; 39 new verified papers; D-A-1/D-ICLMATH-3 settled) |
 | EVAL-HARDEN | I/J | independent evaluator process, registry, resumable runner, §11 metrics, negative controls | src/clr/evalx/, experiments/ | 55 | running |
 | BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | running |
 | REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 102 | running |

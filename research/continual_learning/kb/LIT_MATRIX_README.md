@@ -15,7 +15,8 @@ Files: `papers_dedup.jsonl`, `repos_dedup.jsonl`, `lit_matrix.csv`, `tools/{litl
 | kb/papers_E.jsonl | 73 |
 | kb/papers_X2.jsonl | 30 |
 | kb/papers_icl.jsonl | 1 |
-| **kb paper records total** | **466** |
+| kb/papers_SYNTH.jsonl | 39 |
+| **kb paper records total** | **505** |
 | reference table: proposals/X3/refs_verified.md | 25 |
 | reference table: proposals/H3/PROPOSAL.md (Verified sources) | 8 |
 | reference table: proposals/H1/PROPOSAL.md (Citations) | 14 |
@@ -24,13 +25,13 @@ Files: `papers_dedup.jsonl`, `repos_dedup.jsonl`, `lit_matrix.csv`, `tools/{litl
 | reference table: proposals/H2/PROPOSAL.md (section 14) | 3 |
 | reference table: lit/ICL_citations.md (table 4) | 56 |
 | **reference-table entries total** | **157** |
-| **all inputs** | **623** |
-| **deduplicated papers (papers_dedup.jsonl, lit_matrix rows)** | **467** |
+| **all inputs** | **662** |
+| **deduplicated papers (papers_dedup.jsonl, lit_matrix rows)** | **499** |
 
-- 98 output records merge two or more inputs; 59 output records exist only because of a proposal/ICL reference table (no kb/papers_* record). They carry bibliographic fields only; every other schema field is null and their matrix cells read `not recorded`.
+- 103 output records merge two or more inputs; 57 output records exist only because of a proposal/ICL reference table (no kb/papers_* record). They carry bibliographic fields only; every other schema field is null and their matrix cells read `not recorded`.
 - `proposals/X2/papers_X2.jsonl` is a byte-identical copy of `kb/papers_X2.jsonl` and was not read twice.
 - The H1 "Citations" table, the H3 "Verified sources" table, X1 Appendix section R (24 rows), the X2 B.2 list, the H2 section 14 list, X3 `refs_verified.md` and the 59-row ICL citation table (`lit/ICL_citations.md` section 4; only the 56 rows that carry an arXiv id or DOI are used, the others have a handle or none) were parsed by `litlib.py`. The X1 PROPOSAL "References" list has no titles or ids; its 24 lines were matched only by first-author surname + year, and only when exactly one record matched (recorded as source note `[author-year match only]`, no fields merged). Unresolved: `Fahlman & Lebiere 1989, NIPS 2.` (candidates: none).
-- Repositories: 29 records (A=2, B=12, C=6, D=8, E=1) -> 28 after dedupe by normalised URL (lowercase, scheme/www/.git/trailing slash and tree/blob suffix stripped). Commit SHAs are kept as a list `commit_shas` with the contributing file for each.
+- Repositories: 30 records (A=2, B=12, C=6, D=8, E=1, SYNTH=1) -> 29 after dedupe by normalised URL (lowercase, scheme/www/.git/trailing slash and tree/blob suffix stripped). Commit SHAs are kept as a list `commit_shas` with the contributing file for each.
 
 ## 2. Matching and merge rules
 
@@ -40,7 +41,7 @@ Files: `papers_dedup.jsonl`, `repos_dedup.jsonl`, `lit_matrix.csv`, `tools/{litl
 4. Conflicts: for `venue`, `year`, `authors`, `status`, `verified`, `doi`, `arxiv_id`, disagreeing values are stored as `conflicts: [{field, a:{source,value}, b:{source,value}}]` (never silently resolved; the primary value is kept in the field but the conflict stays). Venue strings count as agreeing when equal, when one token set contains the other, when they carry the same volume(issue):page locator (abbreviated journal names), or when each token of the shorter one is a prefix of a token of the other; text in parentheses/brackets is ignored for this test. Authors agree when the surnames of the first three listed authors agree over the overlapping positions.
 5. `verified` is true only if at least one contributing record is verified true and none contradicts; if one record says true and another false, the merged value is false and the pair is listed as a conflict. Reference-table entries count as verified only where that table says so (X3 status V; H3 "fetched"; H1 "verified"; X1 "yes"; X2 B.2 except entries it flags as partial; H2 except the one it says could not be verified); partial / "could not verify" entries and the ICL-table rows (no per-row verification flag) are null, not false.
 
-## 3. Conflicts (29 pairs in 19 records)
+## 3. Conflicts (31 pairs in 20 records)
 
 | id | field | value A (source) | value B (source) |
 |---|---|---|---|
@@ -60,8 +61,10 @@ Files: `papers_dedup.jsonl`, `repos_dedup.jsonl`, `lit_matrix.csv`, `tools/{litl
 | schlag2021fwp | status | preprint (papers_D) | peer-reviewed (papers_X2) |
 | berges2024memorylayers | year | 2024 (papers_D) | 2025 (papers_E) |
 | berges2024memorylayers | venue | arXiv preprint (papers_D) | ICML 2025 (PMLR v267; arXiv Dec 2024) (papers_E) |
-| berges2024memorylayers | venue | arXiv preprint (papers_D) | ICML 2025, PMLR 267:3831-3842 (proposals/H1/PROPOSAL.md (Citations)) |
+| berges2024memorylayers | venue | arXiv preprint (papers_D) | ICML 2025, PMLR 267:3831-3842 (papers_SYNTH) |
 | berges2024memorylayers | status | preprint (papers_D) | peer-reviewed (papers_E) |
+| gupta2025lifelongediting | venue | arXiv preprint (papers_D) | Findings of EMNLP 2025 (Crossref DOI record fetched; arXiv 2502.01636) (papers_SYNTH) |
+| gupta2025lifelongediting | status | preprint (papers_D) | peer-reviewed (papers_SYNTH) |
 | ramsauer2021hopfield | year | 2020 (papers_D) | 2021 (papers_E) |
 | ramsauer2021hopfield | venue | arXiv preprint (ICLR 2021 version not checked here) (papers_D) | ICLR 2021 (papers_E) |
 | ramsauer2021hopfield | status | preprint (papers_D) | peer-reviewed (papers_E) |
@@ -110,30 +113,30 @@ The full `evidence`, `notes_by`, `tags`, `alternates` and conflict details stay 
 
 ## 5. Per-column coverage (fraction of rows not `not recorded`)
 
-Rows: 467. Reference-table-only records (59) cannot fill the content columns, so the fraction among rows backed by a kb record (408) is also shown.
+Rows: 499. Reference-table-only records (57) cannot fill the content columns, so the fraction among rows backed by a kb record (442) is also shown.
 
 | column | all rows | kb-backed rows |
 |---|---|---|
 | citation | 1.000 | 1.000 |
 | venue_year | 1.000 | 1.000 |
-| verified_source (starts with `verified`) | 0.908 | 0.998 |
-| architecture | 0.850 | 0.973 |
-| learning_objective | 0.844 | 0.966 |
-| memory_access_assumptions | 0.839 | 0.961 |
-| task_identity_assumptions | 0.837 | 0.958 |
-| parameter_growth | 0.842 | 0.963 |
-| persistent_storage_growth | 0.218 | 0.250 |
-| guarantee_type | 0.844 | 0.966 |
-| generalization_evidence | 0.081 | 0.093 |
-| plasticity_evidence | 0.030 | 0.034 |
-| experiment_scale | 0.527 | 0.603 |
-| code_availability | 0.212 | 0.243 |
-| known_limitations | 0.833 | 0.953 |
-| relevance_to_cam | 0.850 | 0.973 |
+| verified_source (starts with `verified`) | 0.914 | 0.998 |
+| architecture | 0.864 | 0.975 |
+| learning_objective | 0.858 | 0.968 |
+| memory_access_assumptions | 0.852 | 0.962 |
+| task_identity_assumptions | 0.850 | 0.959 |
+| parameter_growth | 0.854 | 0.964 |
+| persistent_storage_growth | 0.218 | 0.247 |
+| guarantee_type | 0.858 | 0.968 |
+| generalization_evidence | 0.084 | 0.095 |
+| plasticity_evidence | 0.032 | 0.036 |
+| experiment_scale | 0.529 | 0.597 |
+| code_availability | 0.210 | 0.238 |
+| known_limitations | 0.848 | 0.957 |
+| relevance_to_cam | 0.864 | 0.975 |
 
 ## 6. Unverified records
 
-43 of 467 records are not verified (verified false: 1; no verification recorded or only partial: 42).
+43 of 499 records are not verified (verified false: 1; no verification recorded or only partial: 42).
 
 | id | verified | sources | note |
 |---|---|---|---|
@@ -188,29 +191,29 @@ Counts are records whose **title, tags or id** match the topic's regular express
 | topic | n | ids |
 |---|---|---|
 | 1 Ideal Continual Learner | 12 | evron2023linclass, peng2023icl, peng2025loranpac, liu2025onlinewm, nair2026pmfcl, peng2026recovery, peng2025mathcl, elenter2023pdcl, li2024retention, zhu2025noniid, kim2023memgen, li2026memstat |
-| 2 Optimal CL has perfect memory / NP-hard | 2 | knoblauch2020optimal, tiwary2008hardness |
-| 3 ACIL and related analytic methods | 22 | goldfarb2024joint, zhuang2022acil, zhuang2023gkeal, zhuang2024dsal, zhuang2024gacl, zhuang2024foal, fang2024air, he2025afl, mcdonnell2023ranpac, peng2025loranpac, liu2024losse, liu2025onlinewm, zeng2019owm, engel2004krls, azoury2001relative, plackett1950rls, meng2022rome, meng2023memit, nair2026pmfcl, peng2025mathcl, zhu2025noniid, peng2024block |
+| 2 Optimal CL has perfect memory / NP-hard | 3 | knoblauch2020optimal, tiwary2008hardness, theobald2006tropical |
+| 3 ACIL and related analytic methods | 23 | goldfarb2024joint, zhuang2022acil, zhuang2023gkeal, zhuang2024dsal, zhuang2024gacl, zhuang2024foal, fang2024air, he2025afl, mcdonnell2023ranpac, peng2025loranpac, liu2024losse, liu2025onlinewm, zeng2019owm, engel2004krls, azoury2001relative, plackett1950rls, meng2022rome, meng2023memit, nair2026pmfcl, peng2025mathcl, zhu2025noniid, ma2026stableedit, peng2024block |
 | 4 RanPAC | 3 | mcdonnell2023ranpac, peng2025loranpac, li2026enhancing |
-| 5 Adam-NSCL | 7 | bennani2020ogdntk, shan2026orderparams, peng2023icl, wang2021adamnscl, zeng2019owm, saha2021gpm, fang2025alphaedit |
-| 6 OGD, GPM, OWM, functional regularization | 10 | doan2021ntkoverlap, bennani2020ogdntk, zeng2019owm, titsias2020frcl, pan2020fromp, farajtabar2020ogd, saha2021gpm, lin2022trgp, saha2023sgp, lin2022cuber |
-| 7 AlphaEdit / sequential knowledge editing | 12 | zweiger2025seal, meng2022rome, meng2023memit, gupta2024editingscale, gu2024editingharms, yang2024butterfly, fang2025alphaedit, hartvigsen2023grace, wang2024wise, gupta2025lifelongediting, ilharco2023taskarithmetic, cunningham2023sparse |
+| 5 Adam-NSCL | 10 | bennani2020ogdntk, shan2026orderparams, peng2023icl, wang2021adamnscl, zeng2019owm, saha2021gpm, fang2025alphaedit, eskandar2026loki, suresh2026alphaeditrepro, kong2022adns |
+| 6 OGD, GPM, OWM, functional regularization | 11 | doan2021ntkoverlap, bennani2020ogdntk, zeng2019owm, titsias2020frcl, pan2020fromp, farajtabar2020ogd, saha2021gpm, lin2022trgp, saha2023sgp, lin2022cuber, liang2023api |
+| 7 AlphaEdit / sequential knowledge editing | 20 | zweiger2025seal, meng2022rome, meng2023memit, gupta2024editingscale, gu2024editingharms, yang2024butterfly, fang2025alphaedit, hartvigsen2023grace, wang2024wise, gupta2025lifelongediting, ilharco2023taskarithmetic, cunningham2023sparse, ma2025prune, gu2026ultraedit, ma2026stableedit, li2025rledit, eskandar2026loki, wang2025memoir, fang2026horen, suresh2026alphaeditrepro |
 | 8 Meta Memory Layers at Scale | 2 | berges2024memorylayers, lample2019pkm |
 | 9 Product Key Memory | 4 | zhao2026fwpkm, berges2024memorylayers, lample2019pkm, he2024peer |
-| 10 Sparse memory fine-tuning | 4 | lin2025sparsememoryft, goyal2026improvingsmf, gupta2026smfalt, huang2025ultramem |
+| 10 Sparse memory fine-tuning | 5 | lin2025sparsememoryft, goyal2026improvingsmf, gupta2026smfalt, huang2025ultramem, wang2025memoir |
 | 11 Controlled superposition | 12 | wortsman2020supsup, cheung2019superposition, frady2018sequence, elhage2022toy, henighan2023superposition, hanni2024mathematical, adler2024complexity, vaintrob2024toward, liu2025superposition, scherlis2022polysemanticity, masip2026face, wasilewski2026sparsity |
 | 12 Hyperdimensional representations | 11 | liu2026tttlinearattn, kleyko2022hdcsurvey1, kleyko2023hdcsurvey2, hersche2022cfscil, cheung2019superposition, smolensky1990tpr, frady2018sequence, thomas2021hdtheory, clarkson2023vsacapacity, plate1995hrr, kanerva2009hdc |
 | 13 Sparse distributed memory | 7 | kanerva1988sdm, bricken2023sdmcl, bricken2021attnsdm, keeler1988sdm, chou1989kanerva, albus1975cmac, kanerva2009hdc |
-| 14 Continual backprop and ReDo | 43 | french1999catastrophic, titsias2024kalmanocl, chang2023lofi, biderman2024lora, frey1997tagging, tononi2014shy, abraham1996metaplasticity, fusi2005cascade, benna2016synaptic, laborieux2021metaplastic, zenke2024theories, cichon2015branch, yang2009spines, willi2024moerl, obandoceron2024moerl, dohare2024lop, dohare2021cbp, sokar2023dormant, nikishin2022primacy, lyle2022capacity, lyle2023plasticity, lyle2024disentangling, lyle2024normalization, ash2020warmstart, abbas2023lopcrl, kumar2021iup, kumar2024regenerative, nikishin2023injection, elsayed2024upgd, lee2024haretortoise, juliani2024onpolicy, klein2024plasticitysurvey, lewandowski2023curvature, galashov2024softreset, chung2024parseval, lee2023plastic, elsayed2024streaming, miconi2018diffplasticity, miconi2019backpropamine, soltoggio2018borntolearn, song2024prospective, carpenter1987art, elenter2023pdcl |
-| 15 Nested Learning, Titans, Hope | 10 | behrouz2025titans, behrouz2025nested, behrouz2025miras, sun2020ttt, hardt2024tttnn, akyurek2024tttarc, tandon2025ttte2e, feng2026inplacettt, liu2026tttlinearattn, miconi2019backpropamine |
-| 16 Continual RL with online world models | 20 | liu2024losse, liu2025onlinewm, kaplanis2018complex, chung2024parseval, kessler2023wmcrl, khetarpal2022crlreview, pan2025crlsurvey, abel2023definition, wolczyk2021continualworld, wolczyk2022disentangling, kaplanis2019policyconsolidation, malagon2024componet, huang2021hypercrl, nagabandi2019onlinemeta, powers2022cora, sun2025drago, mesbah2026beforeweadapt, sun2026fame, kipf2020cswm, meinert2026integration |
-| 17 Mechanism discovery / causal representation learning | 16 | lyle2024disentangling, wolczyk2022disentangling, nagabandi2019onlinemeta, parascandolo2018icm, goyal2021rims, scholkopf2021crl, bengio2020metatransfer, arjovsky2019irm, peters2016icp, perry2022sms, wang2022cdl, pitis2020coda, goyal2021nps, huang2022adarl, seitzer2021cai, radhakrishnan2024mechanism |
-| 18 Online Bayesian change-point detection | 1 | adams2007bocpd |
-| 19 Nonparametric Bayesian mixtures | 9 | derakhshani2021kernelcl, le2024moeprompt, zhao2025llavacmoe, lee2020cndpm, willi2024moerl, wang2023voyager, xu2020imgp, howard2021cs, jerfel2019mixtures |
-| 20 Compositional lifelong learning | 11 | ostapenko2021lmc, smith2023codaprompt, mendez2021compositional, mendez2022modularrl, mendez2023survey, mendez2022composuite, kipf2020cswm, mendez2020lpgftw, wang2023voyager, smolensky1990tpr, liu2025skill |
-| 21 Knowledge consolidation / MDL | 31 | mcclelland1995cls, huszar2018ewcnote, kirkpatrick2018reply, schwarz2018progress, frey1997tagging, clopath2008ttc, ziegler2015consolidation, squire1995retrograde, frankland2005remote, diekelmann2010sleep, tononi2014shy, roxin2013partitioning, benna2016synaptic, zenke2024theories, kaplanis2019policyconsolidation, behrouz2026sleep, ellis2021dreamcoder, bowers2023stitch, grand2024lilo, blier2018mdl, bornschein2022prequentialmdl, baraniuk2008rip, candes2005decoding, donoho2006cs, ganguli2012cs, rissanen1978mdl, rissanen1986stochastic, barron1998mdl, hinton1993mdl, deletang2024compression, elhage2022toy |
-| 22 Learned routing and context inference | 46 | kim2022theoretical, zeng2019owm, zeno2018bgd, vovk2001competitive, vovk1997aar, yang2026cpl, rolnick2019clear, cichon2015branch, masse2018xdg, iyer2022dendrites, rusu2016pnn, mallya2018packnet, serra2018hat, yoon2018den, wortsman2020supsup, ostapenko2021lmc, veniat2021mntdp, aljundi2017expertgate, rosenbaum2018routing, fernando2017pathnet, shazeer2017moe, wang2022l2p, wang2022dualprompt, yu2024moeadapters, chen2023lifelongmoe, li2025theorymoecl, rypesc2024seed, wang2025sema, le2024moeprompt, zhao2025llavacmoe, wang2026cope, lee2020cndpm, oswald2020hypernetworks, lu2026moram, willi2024moerl, obandoceron2024moerl, kessler2023wmcrl, wolczyk2021continualworld, gaya2023csp, kim2023learnability, pfeiffer2023modulardl, wang2025see, wang2024wise, beaulieu2020anml, he2024peer, xu2020imgp |
+| 14 Continual backprop and ReDo | 47 | french1999catastrophic, titsias2024kalmanocl, chang2023lofi, biderman2024lora, frey1997tagging, tononi2014shy, abraham1996metaplasticity, fusi2005cascade, benna2016synaptic, laborieux2021metaplastic, zenke2024theories, cichon2015branch, yang2009spines, willi2024moerl, obandoceron2024moerl, dohare2024lop, dohare2021cbp, sokar2023dormant, nikishin2022primacy, lyle2022capacity, lyle2023plasticity, lyle2024disentangling, lyle2024normalization, ash2020warmstart, abbas2023lopcrl, kumar2021iup, kumar2024regenerative, nikishin2023injection, elsayed2024upgd, lee2024haretortoise, juliani2024onpolicy, klein2024plasticitysurvey, lewandowski2023curvature, galashov2024softreset, chung2024parseval, lee2023plastic, elsayed2024streaming, miconi2018diffplasticity, miconi2019backpropamine, soltoggio2018borntolearn, song2024prospective, carpenter1987art, elenter2023pdcl, lillo2026growth, kong2022adns, liang2023api, sun2026vitplasticity |
+| 15 Nested Learning, Titans, Hope | 11 | behrouz2025titans, behrouz2025nested, behrouz2025miras, sun2020ttt, hardt2024tttnn, akyurek2024tttarc, tandon2025ttte2e, feng2026inplacettt, liu2026tttlinearattn, miconi2019backpropamine, mcdermott2026lifelongicl |
+| 16 Continual RL with online world models | 21 | liu2024losse, liu2025onlinewm, kaplanis2018complex, chung2024parseval, kessler2023wmcrl, khetarpal2022crlreview, pan2025crlsurvey, abel2023definition, wolczyk2021continualworld, wolczyk2022disentangling, kaplanis2019policyconsolidation, malagon2024componet, huang2021hypercrl, nagabandi2019onlinemeta, powers2022cora, sun2025drago, mesbah2026beforeweadapt, sun2026fame, kipf2020cswm, meinert2026integration, kessler2022owl |
+| 17 Mechanism discovery / causal representation learning | 19 | lyle2024disentangling, wolczyk2022disentangling, nagabandi2019onlinemeta, parascandolo2018icm, goyal2021rims, scholkopf2021crl, bengio2020metatransfer, arjovsky2019irm, peters2016icp, perry2022sms, wang2022cdl, pitis2020coda, goyal2021nps, huang2022adarl, seitzer2021cai, wang2021llirl, achille2018vase, mittal2022modular, radhakrishnan2024mechanism |
+| 18 Online Bayesian change-point detection | 3 | adams2007bocpd, milan2016forgetmenot, harrison2020moca |
+| 19 Nonparametric Bayesian mixtures | 13 | derakhshani2021kernelcl, le2024moeprompt, zhao2025llavacmoe, lee2020cndpm, willi2024moerl, wang2023voyager, milan2016forgetmenot, jerfel2019onlinemixtures, kessler2021hibp, mehta2021ibpdict, wang2021llirl, xu2020imgp, howard2021cs |
+| 20 Compositional lifelong learning | 14 | ostapenko2021lmc, smith2023codaprompt, mendez2021compositional, mendez2022modularrl, mendez2023survey, mendez2022composuite, kipf2020cswm, mendez2020lpgftw, wang2023voyager, smolensky1990tpr, rosenbaum2019challenges, wiedemer2023compgen, lake2018scan, liu2025skill |
+| 21 Knowledge consolidation / MDL | 32 | mcclelland1995cls, huszar2018ewcnote, kirkpatrick2018reply, schwarz2018progress, frey1997tagging, clopath2008ttc, ziegler2015consolidation, squire1995retrograde, frankland2005remote, diekelmann2010sleep, tononi2014shy, roxin2013partitioning, benna2016synaptic, zenke2024theories, kaplanis2019policyconsolidation, behrouz2026sleep, ellis2021dreamcoder, bowers2023stitch, grand2024lilo, blier2018mdl, bornschein2022prequentialmdl, baraniuk2008rip, candes2005decoding, donoho2006cs, ganguli2012cs, rissanen1978mdl, rissanen1986stochastic, barron1998mdl, hinton1993mdl, deletang2024compression, elhage2022toy, achille2018vase |
+| 22 Learned routing and context inference | 56 | kim2022theoretical, zeng2019owm, zeno2018bgd, vovk2001competitive, vovk1997aar, yang2026cpl, rolnick2019clear, cichon2015branch, masse2018xdg, iyer2022dendrites, rusu2016pnn, mallya2018packnet, serra2018hat, yoon2018den, wortsman2020supsup, ostapenko2021lmc, veniat2021mntdp, aljundi2017expertgate, rosenbaum2018routing, fernando2017pathnet, shazeer2017moe, wang2022l2p, wang2022dualprompt, yu2024moeadapters, chen2023lifelongmoe, li2025theorymoecl, rypesc2024seed, wang2025sema, le2024moeprompt, zhao2025llavacmoe, wang2026cope, lee2020cndpm, oswald2020hypernetworks, lu2026moram, willi2024moerl, obandoceron2024moerl, kessler2023wmcrl, wolczyk2021continualworld, gaya2023csp, kim2023learnability, pfeiffer2023modulardl, wang2025see, wang2024wise, beaulieu2020anml, he2024peer, milan2016forgetmenot, harrison2020moca, kessler2022owl, xie2021lilac, wang2021llirl, rosenbaum2019challenges, kirsch2018modular, wang2025memoir, wang2026memsft, chu2026nestor, xu2020imgp |
 | 23 Recent papers citing ICL | 54 | evron2023linclass, evron2025sgd, levinstein2025optimalrates, peng2023icl, peng2025loranpac, liu2025onlinewm, li2025theorymoecl, nair2026pmfcl, peng2026recovery, peng2025mathcl, elenter2023pdcl, li2024retention, zhu2025noniid, kim2023memgen, li2026memstat, jiao2026federated, schliserman2026near, cao2026formalizing, hu2026theory, schliserman2026convergence, razavifar2026towards, li2026implicit, li2026enhancing, he2026understanding, hu2025continual, attia2025fast, mahdaviyeh2025replay, vandchali2025one, kim2025measuring, yang2025parabolic, liu2025skill, li2025optimal, silva2024prospective, meng2024generative, hu2024solving, hu2024continual, he2024emerged, krol2024cl, guha2024diminishing, cai2024last, wang2023comprehensive, rio2023studying, hounie2023resilient, wang2023comprehensive_2, hurtado2022memory, hu2025tackling, salwa2025cl, anon2025giscience, anon2026out, anon2024open, anon2026optimal, tsipory2025are, anon2025comprehensive, peng2024block |
 
-Topics with at most one matching record: 18 Online Bayesian change-point detection.
+Topics with at most one matching record: none.
 Targets named in the directive that need a record to exist, not just a keyword match (check by id in the table above): the table lists what the lexical rule found; absence there means no title/tag/id contains the term.
 

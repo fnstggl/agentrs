@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import litlib as L
 
 KB = L.KB
-FILE_ORDER = ["A", "B", "C", "D", "E", "X2", "icl"]
+FILE_ORDER = ["A", "B", "C", "D", "E", "X2", "icl", "SYNTH"]  # SYNTH added by coordinator (session 2, LIT-SYNTH records)
 SCHEMA = ["id", "title", "authors", "year", "venue", "status", "source_url", "arxiv_id", "doi", "verified",
           "problem", "mechanism", "guarantees", "params_updated", "task_identity", "stores_history",
           "param_growth", "evidence", "failure_modes", "relevance_to_cam", "code", "tags", "notes_by"]
@@ -287,7 +287,7 @@ def norm_repo(u):
 
 def dedup_repos():
     recs = []
-    for t in "ABCDE":
+    for t in ["A", "B", "C", "D", "E", "SYNTH"]:
         for ln in (KB / f"repos_{t}.jsonl").read_text(encoding="utf-8").splitlines():
             if ln.strip():
                 d = json.loads(ln)
@@ -353,7 +353,7 @@ def main():
            "ref_only_records_out": sum(1 for m in merged if all(s not in per_file for s in m["sources"] if "[" not in s)),
            "refused_merges": refused, "x1_author_year_unresolved": unresolved,
            "repos_in": len(repo_in), "repos_out": len(repo_out),
-           "repos_in_by_file": {f"repos_{t}": sum(1 for r in repo_in if r["_src"] == f"repos_{t}") for t in "ABCDE"}}
+           "repos_in_by_file": {f"repos_{t}": sum(1 for r in repo_in if r["_src"] == f"repos_{t}") for t in ["A", "B", "C", "D", "E", "SYNTH"]}}
     atomic_write(KB / "tools" / "dedup_report.json", json.dumps(rep, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in rep.items() if k not in ("refused_merges", "x1_author_year_unresolved")}, indent=1))
     print("refused", len(refused), "x1 unresolved", len(unresolved))
