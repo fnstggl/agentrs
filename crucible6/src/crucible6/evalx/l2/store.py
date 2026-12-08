@@ -14,9 +14,9 @@ Format ``crucible6/l2-transition-store/v1``: one .npz file with
     tick          int32 [N]                 t within the episode
     slot          int16 [N]                 agent slot
 
-Header: {"format", "cfg_sha256" (sha256 of cfg.to_json()), "n_bins", "horizons", "h_max", "key_cells",
-"target_cells", "channel_names", "pool": {"tag", "world_seeds"} (the seeds actually used of the TRAINING pool worlds the
-transitions come from), "source" (free text: the producing run), "n"}.
+Header: {"format", "cfg_sha256" (sha256 of cfg.to_json() without mech_split), "n_bins", "horizons", "h_max",
+"key_cells", "target_cells", "channel_names", "pool": {"tag", "world_seeds"} (the seeds actually used of the TRAINING
+pool worlds the transitions come from), "source" (free text: the producing run), "n"}.
 
 Nothing in a store is evaluator-side: observations, own actions and training-pool seeds only. The scorer refuses a
 store whose pool seeds meet the sealed evaluation seeds (`assert_training_only`).
@@ -41,6 +41,12 @@ def default_key_cells(cfg, spec: QuerySpec = DEFAULT_SPEC) -> list:
 
 
 def cfg_sha256(cfg) -> str:
+    """sha256 of the world configuration WITHOUT its mechanism-split constraints (cfg.m4.mech_split): a store from
+    the training pool serves the SAME and NOVEL-PARAM test configurations of the same family (contract 4.2)."""
+    import dataclasses
+    m4 = getattr(cfg, "m4", None)
+    if m4 is not None and getattr(m4, "mech_split", ()):
+        cfg = dataclasses.replace(cfg, m4=dataclasses.replace(m4, mech_split=()))
     return hashlib.sha256(cfg.to_json().encode()).hexdigest()
 
 
