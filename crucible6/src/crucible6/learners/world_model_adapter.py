@@ -87,7 +87,8 @@ class CoreLearner(Learner):
         if self._first is None or self._first.shape[0] != n:
             self._first = jnp.ones((n,), bool)
             self.state = dict(self.state, hidden=self.core.initial_hidden(n))
-            self._pending = []
+            if not self.evaluation_mode:          # (WS-LI) evaluation never touches the training buffer
+                self._pending = []
         h_before = self.state["hidden"]
         self.key, k = jax.random.split(self.key)
         hidden, a, logp, value = self.core.policy_step(self.core.policy_params(self.state), self.state["hidden"],
@@ -107,6 +108,12 @@ class CoreLearner(Learner):
         n = obs["grid"].shape[0]
         active = jnp.reshape(jnp.asarray(transition.active, bool), (n,))
         done = jnp.reshape(jnp.asarray(transition.terminated, bool) | jnp.asarray(transition.truncated, bool), (n,))
+        if self.evaluation_mode:
+            # (WS-LI, contract v5 5.4 / D6-90 ruling 1) frozen evaluation: episode state only. The next act starts a
+            # fresh episode where one ended; nothing enters the rollout buffer.
+            self._first = done | ~active
+            self._last = None
+            return
         r = jnp.where(active, jnp.reshape(jnp.asarray(transition.declared_reward, jnp.float32), (n,)), 0.0)
         acts = jnp.reshape(jnp.asarray(transition.action_t.physical_action_id
                                        if isinstance(transition.action_t, Action) else transition.action_t,
@@ -125,6 +132,9 @@ class CoreLearner(Learner):
         if self._first is None:
             return
         n = self._first.shape[0]
+        if mask is not None and int(np.size(mask)) != n:
+            self._first = None        # (WS-LI) another set of actors (e.g. an evaluation env): act() starts them fresh
+            return
         m = jnp.ones((n,), bool) if mask is None else jnp.reshape(jnp.asarray(mask, bool), (n,))
         self._first = self._first | m
         self.state = dict(self.state, hidden=jnp.where(m[:, None], 0.0, self.state["hidden"]))
@@ -168,6 +178,16 @@ class CoreLearner(Learner):
                             training_flops=float(d["training_flops"]),
                             planning_flops=float(d["planning_flops"]), metrics=metrics)
 
+    def knowledge_state(self) -> bytes:
+        """(WS-LI, contract v5 5.4) What frozen evaluation must not change: the core state without the recurrent
+        state (weights, optimiser, update RNG and count, replay buffer / extra, exact counters) and the number of
+        pending rollout steps; not episode state (recurrent state, episode-start flags, action-sampling key)."""
+        keys = tuple(getattr(self.core, "STATE_KEYS", ()) or self.state)
+        keep = {k: self.state[k] for k in keys if k != "hidden"}
+        payload = {"core": json.dumps(self.core.header(), sort_keys=True),
+                   "state": serialization.to_state_dict(jax.device_get(keep)), "n_pending": len(self._pending)}
+        return serialization.msgpack_serialize(payload)
+
     # ---------------------------------------------------------------- checkpoints
     def _adapter_state(self) -> dict:
         st = {"key": np.asarray(self.key), "n_pending": np.asarray(len(self._pending), np.int32)}
@@ -198,6 +218,10 @@ class CoreLearner(Learner):
         for k in ("adapter", "adapter_version", "contract"):
             if hdr[k] != mine[k]:
                 raise ValueError(f"checkpoint {k}={hdr[k]!r} does not match this learner ({mine[k]!r})")
+        seed = (hdr.get("core") or {}).get("seed")
+        if seed is not None and int(seed) != self.seed:     # (WS-LI) adopt the checkpoint's lineage (run identity)
+            self.seed = int(seed)
+            self.core = self.make_core(self.config, self.seed)
         self.state = self.core.load(payload["core"])
         st = payload["adapter"]
         self.key = jnp.asarray(st["key"], jnp.uint32)

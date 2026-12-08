@@ -520,7 +520,8 @@ def test_cam_runs_in_the_v5_object_harness_with_frozen_evaluation(pool, tmp_path
     L = tiny(seed=5)
     p0 = params_of(L)
     ev = FrozenEvaluator(fe_eval, lambda: tiny(seed=0), n_steps=12, path="object")
-    r = ObjectRunner(L, env, RunConfig(run_id="cam", out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
+    r = ObjectRunner(L, env, RunConfig(run_id="cam", experiment_id="test/cam", world_id="test/pool",
+                                       out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
                                        keep_checkpoints=False), evaluator=ev).run()
     run_ = r["experience"]["run"]
     assert run_["learner_updates"] >= 1 and run_["gradient_updates"] == L.counters["gradient_updates"] > 0

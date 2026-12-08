@@ -53,7 +53,8 @@ def _leaves_equal(a, b):
 
 def _rc(tmp_path, name, **kw):
     kw.setdefault("keep_checkpoints", False)
-    return RunConfig(run_id=name, out_dir=tmp_path / name, **kw)
+    kw.setdefault("world_id", "test/pool")
+    return RunConfig(experiment_id="test/v5", run_id=name, out_dir=tmp_path / name, **kw)
 
 
 def test_wrapped_ppo_is_bit_identical_to_fused_trainer(fe, fe_eval, tmp_path):
