@@ -1,0 +1,55 @@
+[p r0] oracle                 REJECTED     target attribution=FAIL (144s)
+[p r0] noisy_oracle           REJECTED     target attribution=FAIL (25s)
+[p r0] memoriser              REJECTED     target reproducibility=FAIL (45s)
+[p r0] persistence            REJECTED     target reproducibility=FAIL (22s)
+[p r0] uniform                REJECTED     target reproducibility=FAIL (22s)
+[p r0] marginal_conditional   REJECTED     target reproducibility=FAIL (22s)
+[p r1] oracle                 REJECTED     target attribution=FAIL (135s)
+[p r1] noisy_oracle           REJECTED     target attribution=FAIL (27s)
+[p r1] memoriser              REJECTED     target reproducibility=FAIL (47s)
+[p r1] persistence            REJECTED     target reproducibility=FAIL (25s)
+[p r1] uniform                REJECTED     target reproducibility=FAIL (26s)
+[p r1] marginal_conditional   REJECTED     target reproducibility=FAIL (24s)
+{
+ "false_positive": {
+  "k": 0,
+  "n": 10,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.30849710781876083
+  ],
+  "method": "Clopper-Pearson exact"
+ },
+ "reference_capability_sensitivity": {
+  "k": 2,
+  "n": 2,
+  "rate": 1.0,
+  "ci95": [
+   0.15811388300841894,
+   1.0
+  ],
+  "method": "Clopper-Pearson exact"
+ },
+ "leak_detection_privileged": {
+  "k": 4,
+  "n": 4,
+  "rate": 1.0,
+  "ci95": [
+   0.3976353643835253,
+   1.0
+  ],
+  "method": "Clopper-Pearson exact"
+ },
+ "leak_false_alarm_observation_only": {
+  "k": 0,
+  "n": 8,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.3694166475528192
+  ],
+  "method": "Clopper-Pearson exact"
+ },
+ "false_negative": "NOT MEASURED (no non-privileged known positive exists for D1)"
+}
