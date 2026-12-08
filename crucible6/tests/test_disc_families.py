@@ -16,6 +16,7 @@ from crucible6.gen.disc.detect import detect, jax_detector, new_mem
 
 A_FAMS = ["A-intake", "A-thermal", "A-ignition", "A-mixing", "A-catalysis"]
 C_FAMS = ["C-fuel-front", "C-fuel", "C-heat", "C-mixheat", "C-catmixheat"]
+B_FAMS = ["B-mixheat", "B-catheat", "B-position"]
 
 
 def _world(fam, i=0, split="train"):
@@ -24,14 +25,14 @@ def _world(fam, i=0, split="train"):
 
 def test_catalogue_lists_built_and_design_families():
     names = {f["name"]: f for f in disc.list_families()}
-    for f in A_FAMS + ["A-mixed"] + C_FAMS:
+    for f in A_FAMS + ["A-mixed"] + C_FAMS + B_FAMS:
         assert names[f]["status"] == "built"
     for letter in "DEF":
         assert names[f"{letter}-design"]["status"].startswith("design only")
     assert names["C-L2"]["generator"] == "crucible6.gen.l2"
 
 
-@pytest.mark.parametrize("fam", A_FAMS + C_FAMS)
+@pytest.mark.parametrize("fam", A_FAMS + C_FAMS + B_FAMS)
 def test_generation_is_deterministic(fam):
     a, b = _world(fam), _world(fam)
     assert a.seed_used == b.seed_used
@@ -56,7 +57,7 @@ def test_novel_split_uses_the_other_mechanism_region():
         assert C.region_of(_world(fam, 1, "test-novel").record["signature"]) == "B"
 
 
-@pytest.mark.parametrize("fam", A_FAMS + C_FAMS)
+@pytest.mark.parametrize("fam", A_FAMS + C_FAMS + B_FAMS)
 def test_params_and_state_are_schema_exact(fam):
     w = _world(fam)
     R = w.params["rx_reactants"].shape[0]
@@ -108,7 +109,7 @@ def test_pool_carries_no_mechanism_information():
         assert set(p) == {n for n, _, _ in schema.param_fields(pool.cfg, p["rx_reactants"].shape[0], 0)}
 
 
-@pytest.mark.parametrize("fam", A_FAMS + C_FAMS)
+@pytest.mark.parametrize("fam", A_FAMS + C_FAMS + B_FAMS)
 def test_privileged_controller_succeeds_and_control_does_not(fam):
     for i in range(2):
         w = _world(fam, i)
@@ -231,3 +232,56 @@ def test_statistics_helpers():
     first = np.where(np.arange(1000) % 10 == 0, 50, -1)
     p = CAL.p_within_renewal(L, first, 1000, 4000, 0)
     assert abs(p - (1 - 0.9 ** 10)) < 0.03
+
+
+@pytest.mark.parametrize("fam", B_FAMS)
+def test_multivariable_mechanisms_need_every_variable(fam):
+    """Family B: each one-variable control plan (mix without heat, heat without the second species, the same
+    heating at a cell that does not retain heat) leaves the mechanism silent; the full plan triggers it."""
+    w = _world(fam)
+    assert len(w.record["controls"]) >= 1 and len(w.record["variables"]) == 2
+    for j in range(w.cfg.n_agents):
+        for cp in w.record["controls"]:
+            r2 = dict(w.record, plan=cp)
+            assert not CT.privileged(w.cfg, w.params, w.state0, r2, j)["any_trigger"]
+    assert any(CT.privileged(w.cfg, w.params, w.state0, w.record, j)["success"] for j in range(w.cfg.n_agents))
+
+
+def test_observation_only_controller_reads_only_v5_fields():
+    """The experimenter decodes its view from the v5 ObservationLayout fields (sensory_grid, internal_state,
+    previous_action_success) of the packed observation (keys within LEARNER_BATCH_KEYS), takes action ids from
+    env.capabilities.action_space, and the decoding is exact."""
+    from crucible6.env.capabilities import action_space
+    from crucible6.env.experience import LEARNER_BATCH_KEYS
+    from crucible6.env.observation import ObservationLayout
+    w = _world("A-mixing")
+    ex = CT.ObsExperimenter(w.cfg, w.params, w.state0, w.record, 0)
+    po = ex.packed_obs()
+    assert set(po) <= LEARNER_BATCH_KEYS and set(po) == {"grid", "vec"}
+    lay = ObservationLayout(w.cfg)
+    assert lay.absent.keys() >= {"instrument_readings", "visible_artifact_state"}      # v1 profile
+    v = ex.view()
+    s = w.state0
+    assert v.energy == int(s["agent_energy"][0])
+    assert np.array_equal(v.carry, s["agent_carry"][0])
+    y0, x0 = (int(t) for t in s["agent_pos"][0])
+    dy, dx = schema.DIRS[int(s["agent_dir"][0])]
+    fy, fx = y0 + dy, x0 + dx
+    inb = 0 <= fy < w.cfg.height and 0 <= fx < w.cfg.width
+    assert np.array_equal(v.matter[v.front()], s["cell_matter"][fy, fx] if inb else np.zeros(w.cfg.chemistry.n_species))
+    assert bool(v.oob[v.front()]) == (not inb)
+    sp = action_space(w.cfg)
+    assert ex.ax.REACT == sp.ids_of("REACT")[0] and ex.ax.grasp(3) == sp.ids_of("GRASP")[3]
+    assert ex.ax.release(2) == sp.ids_of("RELEASE")[2] and ex.ax.HEAT == sp.ids_of("APPLY_HEAT")[0]
+
+
+def test_random_survival_reads_exactly_the_observed_energy():
+    """random_survival reads the agent's own energy from the state; that number IS the internal_state energy entry
+    of its v5 observation (energy / 1000, exact)."""
+    from crucible6.env.observation import ObservationLayout
+    w = _world("A-intake")
+    lay = ObservationLayout(w.cfg)
+    o5 = lay.split({k: np.asarray(v) for k, v in CT.learner_obs(w.cfg, w.params, w.state0).items()})
+    idx = lay.fields["internal_state"].vec_names.index("energy")
+    e = np.rint(np.asarray(o5.internal_state.vec)[:, idx].astype(np.float64) * 1000).astype(int)
+    assert np.array_equal(e, w.state0["agent_energy"])

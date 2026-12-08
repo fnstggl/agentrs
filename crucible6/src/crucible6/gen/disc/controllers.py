@@ -7,8 +7,10 @@ is evidence of discovery by a learner (WORKSTREAMS_D section 0; DISCOVERY_DIRECT
   own position, empty carry, initial energy). The other agents WAIT. It establishes "physically possible" and
   "reachable from ordinary initial conditions". With ``control=True`` it runs the same plan with the causal
   intervention replaced by WAIT (no heat / no release / no REACT): the mechanism must then NOT manifest.
-* ``ObsExperimenter`` (label "observation-only-reference"): sees ONLY its own learner observation (env.observe of
-  the state with env.public.public_params; the declared action ids and costs). It knows a fixed experimental
+* ``ObsExperimenter`` (label "observation-only-reference"): sees ONLY its own learner observation, through the v5
+  contract (env.observation.ObservationLayout(cfg): the named fields sensory_grid, internal_state,
+  previous_action_success; nothing outside env.experience.LEARNER_BATCH_KEYS, never VecEnv info), and resolves its
+  action ids and costs from env.capabilities.action_space(cfg). It knows a fixed experimental
   protocol (which kinds of experiment to try: carry-and-REACT, heat-in-place, bring-one-species-to-another), never
   the world's hidden parameters (which species, which threshold, which reaction). It navigates egocentrically in its
   view window, runs the protocol on the species it sees, and decides from its observations alone whether a
@@ -47,8 +49,15 @@ def passable(cfg, params, s, others):
     return ok
 
 
-def plan_to(cfg, ok, start, goals):
-    """Cheapest (energy) action list from pose start (y, x, d) to any pose in goals over passable cells ``ok``."""
+def plan_to(cfg, ok, start, goals, acts=None):
+    """Cheapest (energy) action list from pose start (y, x, d) to any pose in goals over passable cells ``ok``.
+    ``acts`` (an ``Actions`` table from env.capabilities) supplies the ids and declared costs; default: schema."""
+    if acts is None:
+        mv, tl, tr = A_MOVE, A_TURN_L, A_TURN_R
+        c_mv, c_t = cfg.move_cost, cfg.turn_cost
+    else:
+        mv, tl, tr = acts.MOVE, acts.TURN_L, acts.TURN_R
+        c_mv, c_t = acts.cost[mv], acts.cost[tl]
     H, W = ok.shape
     dist, prev = {start: 0}, {}
     pq = [(0, start)]
@@ -63,10 +72,10 @@ def plan_to(cfg, ok, start, goals):
                 acts.append(a)
             return acts[::-1], c
         y, x, d = u
-        nbrs = [((y, x, (d + 3) % 4), A_TURN_L, cfg.turn_cost), ((y, x, (d + 1) % 4), A_TURN_R, cfg.turn_cost)]
+        nbrs = [((y, x, (d + 3) % 4), tl, c_t), ((y, x, (d + 1) % 4), tr, c_t)]
         ny, nx = y + DIRS[d][0], x + DIRS[d][1]
         if 0 <= ny < H and 0 <= nx < W and ok[ny, nx]:
-            nbrs.append(((ny, nx, d), A_MOVE, cfg.move_cost))
+            nbrs.append(((ny, nx, d), mv, c_mv))
         for v, a, cost in nbrs:
             nc = c + cost + cfg.basal_cost
             if nc < dist.get(v, 1 << 30):
@@ -198,6 +207,7 @@ def run_plan(run: Run, plan: list, control: bool = False) -> dict:
       ("grasp", k, n)       collect n units of k into the carry from the cheapest cells holding k
       ("face", k)           face the cheapest cell holding k (and, if given, not holding species in ("face", k, excl))
       ("face_empty",)       face the cheapest empty non-ROCK cell
+      ("face_cell", [y, x]) face that cell
       ("release", k, n)     RELEASE n units of k into the front cell
       ("heat", n_max)       APPLY_HEAT until the mechanism triggers (privileged peek) or n_max actions
       ("wait", n_max)       WAIT until the mechanism triggers or n_max ticks
@@ -229,6 +239,9 @@ def run_plan(run: Run, plan: list, control: bool = False) -> dict:
                                all(int(run.s["cell_matter"][y, x, e]) == 0 for e in excl))
             if cell is None or not run.go_face(cell):
                 return {"stage": f"face:{k}", "log": log}
+        elif kind == "face_cell":
+            if not run.go_face(tuple(int(v) for v in st[1])):
+                return {"stage": "face_cell", "log": log}
         elif kind == "face_empty":
             occ = set(run.others()) | {run.pose()[:2]}
             cell = run.nearest(lambda y, x: int(run.s["cell_terrain"][y, x]) != TERRAIN_ROCK and
@@ -300,24 +313,33 @@ V_DR = ((-1, 0), (0, 1), (1, 0), (0, -1))     # window-frame directions: 0 ahead
 
 
 class ObsView:
-    """Decoded learner observation of one slot (v1 layout): matter units per window cell, passability, own energy,
-    carry. Everything comes from env.observe's arrays (the log-compressed channels invert exactly on integers)."""
+    """Decoded v5 observation of one slot. Reads ONLY the named v5 fields of the packed observation (contract v5 2):
+    sensory_grid (matter_k, heat, blocked, agent, out_of_bounds), internal_state (energy, carry_k) and
+    previous_action_success (last_ok). The log-compressed channels invert exactly on integers."""
 
-    def __init__(self, cfg, grid: np.ndarray, vec: np.ndarray):
+    def __init__(self, cfg, grid: np.ndarray, vec: np.ndarray, layout=None):
+        from ...env.observation import ObservationLayout
+        lay = layout if layout is not None else ObservationLayout(cfg)
+        o5 = lay.split({"grid": np.asarray(grid), "vec": np.asarray(vec)})
         K = cfg.chemistry.n_species
         V = cfg.view
         self.c = V // 2
         self.K = K
-        self.matter = np.rint(np.exp2(grid[:, :, 3:3 + K].astype(np.float64) * 8.0) - 1.0).astype(np.int64)
-        base = 3 + K
-        self.heat = np.rint(np.exp2(grid[:, :, base].astype(np.float64) * 16.0) - 1.0).astype(np.int64)
-        self.blocked = grid[:, :, base + 1] > 0.5
-        self.agent = grid[:, :, base + 2] > 0.5
-        self.oob = grid[:, :, base + 3] > 0.5
-        self.energy = int(round(float(vec[0]) * 1000.0))
-        self.last_ok = int(round(float(vec[2])))
+        sg = lay.fields["sensory_grid"]
+        gi = {n: i for i, n in enumerate(sg.grid_names)}
+        G = np.asarray(o5.sensory_grid.grid, np.float64)
+        self.matter = np.rint(np.exp2(G[:, :, [gi[f"matter_{k}"] for k in range(K)]] * 8.0) - 1.0).astype(np.int64)
+        self.heat = np.rint(np.exp2(G[:, :, gi["heat"]] * 16.0) - 1.0).astype(np.int64)
+        self.blocked = G[:, :, gi["blocked"]] > 0.5
+        self.agent = G[:, :, gi["agent"]] > 0.5
+        self.oob = G[:, :, gi["out_of_bounds"]] > 0.5
+        ist = lay.fields["internal_state"]
+        vi = {n: i for i, n in enumerate(ist.vec_names)}
+        I = np.asarray(o5.internal_state.vec, np.float64)
+        self.energy = int(round(float(I[vi["energy"]]) * 1000.0))
         cap = float(cfg.carry_cap)
-        self.carry = np.rint(vec[5:5 + K].astype(np.float64) * cap).astype(np.int64)
+        self.carry = np.rint(I[[vi[f"carry_{k}"] for k in range(K)]] * cap).astype(np.int64)
+        self.last_ok = int(round(float(np.asarray(o5.previous_action_success.vec)[0])))
 
     def free(self) -> np.ndarray:
         return ~(self.blocked | self.agent | self.oob)
@@ -326,13 +348,34 @@ class ObsView:
         return (self.c - 1, self.c)
 
 
+class Actions:
+    """Action ids and declared costs resolved from env.capabilities.action_space(cfg) (contract v5 3)."""
+
+    def __init__(self, cfg):
+        from ...env.capabilities import action_space
+        sp = action_space(cfg)
+        self.space = sp
+        self.id = {tuple(k): a for a, k in enumerate(sp.kinds)}
+        self.cost = dict(enumerate(sp.action_costs))
+        self.WAIT, self.MOVE = self.id[("WAIT", 0)], self.id[("MOVE", 0)]
+        self.TURN_L, self.TURN_R = self.id[("TURN_L", 0)], self.id[("TURN_R", 0)]
+        self.REACT, self.HEAT = self.id[("REACT", 0)], self.id[("APPLY_HEAT", 0)]
+
+    def grasp(self, k):
+        return self.id[("GRASP", int(k))]
+
+    def release(self, k):
+        return self.id[("RELEASE", int(k))]
+
+
 class Memory:
     """The experimenter's own map, built ONLY from its observations and proprioception: its pose is dead-reckoned in
     its own frame (origin = where it started, heading 0 = its initial heading) from its own actions and last_ok;
     every window cell it has seen is stored (matter units, solidity, out-of-bounds) at its own-frame coordinates."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, acts: "Actions" = None):
         self.cfg = cfg
+        self.acts = acts if acts is not None else Actions(cfg)
         n = 2 * max(cfg.height, cfg.width) + 3
         self.n, self.o = n, n // 2
         K = cfg.chemistry.n_species
@@ -344,11 +387,11 @@ class Memory:
 
     def update_pose(self, a: int, ok: bool):
         y, x, d = self.pose
-        if a == A_MOVE and ok:
+        if a == self.acts.MOVE and ok:
             y, x = y + DIRS[d][0], x + DIRS[d][1]
-        elif a == A_TURN_L:
+        elif a == self.acts.TURN_L and ok:
             d = (d + 3) % 4
-        elif a == A_TURN_R:
+        elif a == self.acts.TURN_R and ok:
             d = (d + 1) % 4
         self.pose = (y, x, d)
 
@@ -378,7 +421,7 @@ class Memory:
         for c in self.agents:
             ok[c] = False
         ok[self.pose[0], self.pose[1]] = True
-        acts, _ = plan_to(self.cfg, ok, self.pose, goals)
+        acts, _ = plan_to(self.cfg, ok, self.pose, goals, self.acts)
         return acts
 
     def facing_goals(self, cells) -> set:
@@ -399,45 +442,6 @@ class Memory:
                                                               or not k[y, x + 1]):
                     out.append((y, x))
         return out
-
-
-def ego_plan(view: ObsView, cfg, target) -> list | None:
-    """Cheapest action list (window frame) from the agent's pose (c, c, facing ahead) to a pose facing target."""
-    V = 2 * view.c + 1
-    ok = view.free()
-    ok[view.c, view.c] = True
-    goals = set()
-    ty, tx = target
-    for d, (dy, dx) in enumerate(V_DR):
-        py, px = ty - dy, tx - dx
-        if 0 <= py < V and 0 <= px < V and ok[py, px]:
-            goals.add((py, px, d))
-    if not goals:
-        return None
-    start = (view.c, view.c, 0)
-    dist, prev = {start: 0}, {}
-    pq = [(0, start)]
-    while pq:
-        cst, u = heapq.heappop(pq)
-        if cst > dist.get(u, 1 << 30):
-            continue
-        if u in goals:
-            acts = []
-            while u != start:
-                u, a = prev[u]
-                acts.append(a)
-            return acts[::-1]
-        y, x, d = u
-        nbrs = [((y, x, (d + 3) % 4), A_TURN_L, cfg.turn_cost), ((y, x, (d + 1) % 4), A_TURN_R, cfg.turn_cost)]
-        ny, nx = y + V_DR[d][0], x + V_DR[d][1]
-        if 0 <= ny < V and 0 <= nx < V and ok[ny, nx]:
-            nbrs.append(((ny, nx, d), A_MOVE, cfg.move_cost))
-        for v, a, c in nbrs:
-            nc = cst + c + cfg.basal_cost
-            if nc < dist.get(v, 1 << 30):
-                dist[v], prev[v] = nc, (u, a)
-                heapq.heappush(pq, (nc, v))
-    return None
 
 
 class ObsExperimenter:
@@ -465,17 +469,30 @@ class ObsExperimenter:
         self.tried = set()
         self.walk = 0
         self.log = []
-        self.mem = Memory(cfg)
+        from ...env.observation import ObservationLayout
+        self.layout = ObservationLayout(cfg)
+        self.ax = Actions(cfg)
+        self.mem = Memory(cfg, self.ax)
         self.mem_tick = -1
+        self._view = None
 
     # ---------------------------------------------------------------- observation access (ONLY env.observe)
-    def view(self) -> ObsView:
+    def packed_obs(self) -> dict:
+        """The slot's packed v5 observation {"grid", "vec"} as the environment emits it (env.observe of the state with
+        public params and the world-side solidity map): the experimenter's ONLY input."""
         o = learner_obs(self.cfg, self.p, self.run.s)
-        v = ObsView(self.cfg, np.asarray(o["grid"][self.slot]), np.asarray(o["vec"][self.slot]))
-        if self.mem_tick != self.run.t:
-            self.mem.integrate(v)
+        out = {"grid": np.asarray(o["grid"][self.slot]), "vec": np.asarray(o["vec"][self.slot])}
+        from ...env.experience import LEARNER_BATCH_KEYS
+        assert set(out) <= LEARNER_BATCH_KEYS
+        return out
+
+    def view(self) -> ObsView:
+        if self._view is None or self.mem_tick != self.run.t:
+            o = self.packed_obs()
+            self._view = ObsView(self.cfg, o["grid"], o["vec"], self.layout)
+            self.mem.integrate(self._view)
             self.mem_tick = self.run.t
-        return v
+        return self._view
 
     def note_seen(self, v: ObsView):
         present = np.flatnonzero(self.mem.matter.reshape(-1, v.K).sum(0) > 0)
@@ -492,9 +509,11 @@ class ObsExperimenter:
 
     def act(self, a):
         self.run.step(int(a))
-        o = learner_obs(self.cfg, self.p, self.run.s)
-        ok = float(np.asarray(o["vec"][self.slot])[2]) > 0.5         # own last_ok (proprioception)
-        self.mem.update_pose(int(a), ok)
+        o = self.packed_obs()
+        v = ObsView(self.cfg, o["grid"], o["vec"], self.layout)
+        self.mem.update_pose(int(a), v.last_ok > 0)               # own previous_action_success (proprioception)
+        self.mem.integrate(v)                                     # then map the new window at the new pose
+        self._view, self.mem_tick = v, self.run.t
 
     def budget_ok(self) -> bool:
         return not self.run.done() and self.view().energy > self.reserve
@@ -510,7 +529,7 @@ class ObsExperimenter:
                 self.act(acts[0])
                 return True
         fy, fx = v.front()
-        self.act(A_MOVE if (v.free()[fy, fx] and self.walk % 3 != 2) else A_TURN_R)
+        self.act(self.ax.MOVE if (v.free()[fy, fx] and self.walk % 3 != 2) else self.ax.TURN_R)
         self.walk += 1
         return False
 
@@ -546,14 +565,14 @@ class ObsExperimenter:
             v = self.view()
             if v.carry[k] >= 2 or v.matter[v.front()][k] == 0 or not self.budget_ok():
                 break
-            self.act(schema.a_grasp(self.cfg, k))
+            self.act(self.ax.grasp(k))
         v0 = self.view()
         if v0.carry[k] == 0:
             return False
         start = self.run.t
-        self.act(schema.a_react(self.cfg))
+        self.act(self.ax.REACT)
         v1 = self.view()
-        credited = (v1.energy - v0.energy) + self.cfg.basal_cost + self.cfg.react_cost
+        credited = (v1.energy - v0.energy) + self.cfg.basal_cost + self.ax.cost[self.ax.REACT]
         if v1.last_ok and (credited > 0 or not np.array_equal(v1.carry, v0.carry)):
             self.claim(start, "react", [k], credited=int(credited),
                        carry_changed=bool(not np.array_equal(v1.carry, v0.carry)))
@@ -570,7 +589,7 @@ class ObsExperimenter:
         for i in range(self.heat_max):
             if not self.budget_ok():
                 return False
-            self.act(schema.a_heat(self.cfg))
+            self.act(self.ax.HEAT)
             v = self.view()
             m = v.matter[v.front()]
             hist.append(int(v.heat[v.front()]))
@@ -586,7 +605,7 @@ class ObsExperimenter:
             return False
         v = self.view()
         if v.carry[k] == 0:
-            self.act(schema.a_grasp(self.cfg, k))
+            self.act(self.ax.grasp(k))
             if self.view().carry[k] == 0:
                 return False
         if not self.approach(lambda m: m[j] > 0 and m[k] == 0):
@@ -594,7 +613,7 @@ class ObsExperimenter:
         v0 = self.view()
         m0 = v0.matter[v0.front()].copy()
         start = self.run.t
-        self.act(schema.a_release(self.cfg, k))
+        self.act(self.ax.release(k))
         v1 = self.view()
         if not v1.last_ok:
             return False
@@ -608,7 +627,7 @@ class ObsExperimenter:
             if w < self.watch:
                 if not self.budget_ok():
                     return False
-                self.act(A_WAIT)
+                self.act(self.ax.WAIT)
         return False
 
     def next_experiment(self):

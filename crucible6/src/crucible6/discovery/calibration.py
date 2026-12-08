@@ -396,6 +396,242 @@ def random_rollouts(cfg, pool, record, policy: str, total_transitions: float, n_
             "n_slots": B, "horizon": H, "policy": policy}
 
 
+def event_rollouts(cfg, pool, events_fn, policy: str, total_transitions: float, n_slots: int = 1024, seed: int = 0,
+                   horizon: int | None = None, chunk: int = 128, probs=None, aux=None, log=None,
+                   max_seconds: float | None = None) -> dict:
+    """Generic batched jaxb rollouts with several named per-world events. ``events_fn(p, s0, s1, ev, aux_b, mem)``
+    -> ({name: bool[B]}, mem') where ``mem`` is int64 [B, A] per-agent episode memory (zeros at each episode
+    start) and ``aux_b`` the per-world auxiliary arrays (``aux``: {name: array [P, ...]}, indexed like the pool).
+    Episodes end at the ABSOLUTE tick ``horizon`` (pool states may start at tick > 0: staged starts) or when every
+    agent is dead. Returns per world-episode L and, per event, the transition offset of its first occurrence (-1)."""
+    import jax
+    import jax.numpy as jnp
+    from .. import jaxb, schema
+    H = int(cfg.horizon if horizon is None else horizon)
+    B, A, P = int(n_slots), cfg.n_agents, len(pool)
+    pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
+    pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
+    pool_x = {k: jnp.asarray(v) for k, v in (aux or {}).items()}
+    pol = make_policy(cfg, policy, probs)
+    Bw = schema.utter_bandwidth(cfg)
+
+    def take(tree, idx):
+        return {k: jnp.take(v, idx, axis=0) for k, v in tree.items()}
+
+    probe = None
+
+    def tick(es, key):
+        s, p, x = es["s"], es["p"], es["x"]
+        a = pol(key, s)
+        if Bw:
+            s1, ev = jaxb.batch_step(cfg, p, s, a, jnp.zeros((B, A, Bw), jnp.int32))
+        else:
+            s1, ev = jaxb.batch_step(cfg, p, s, a)
+        nv = jnp.sum(s["agent_alive"] > 0, axis=-1).astype(jnp.int64)
+        evs, mem = events_fn(p, s, s1, ev, x, es["mem"])
+        L = es["L"] + nv
+        first = {k: jnp.where((es["first"][k] < 0) & evs[k], L, es["first"][k]) for k in es["first"]}
+        done = (s1["tick"] >= H) | ~jnp.any(s1["agent_alive"] > 0, axis=-1)
+        out = (done, L, first, es["w"])
+        kk = jnp.cumsum(done.astype(jnp.int32)) - 1
+        nidx = es["order"][(es["next"] + kk) % P].astype(jnp.int32)
+        fp, fs, fx = take(pool_p, nidx), take(pool_s, nidx), take(pool_x, nidx)
+
+        def sel(new, cur):
+            m = done.reshape((B,) + (1,) * (cur.ndim - 1))
+            return jnp.where(m, new, cur)
+        es2 = {"p": {q: sel(fp[q], p[q]) for q in p}, "s": {q: sel(fs[q], s1[q]) for q in s1},
+               "x": {q: sel(fx[q], x[q]) for q in x}, "L": jnp.where(done, 0, L),
+               "first": {k: jnp.where(done, -1, v) for k, v in first.items()},
+               "mem": jnp.where(done[:, None], 0, mem), "w": jnp.where(done, nidx, es["w"]),
+               "next": ((es["next"] + jnp.sum(done.astype(jnp.int32))) % P).astype(jnp.int32),
+               "order": es["order"]}
+        return es2, out
+
+    key = jax.random.PRNGKey(int(seed))
+    key, k0 = jax.random.split(key)
+    order = jax.random.permutation(k0, P).astype(jnp.int32)
+    idx = order[jnp.arange(B) % P]
+    # the event names: evaluate events_fn once on the initial batch
+    p0, s0, x0 = take(pool_p, idx), take(pool_s, idx), take(pool_x, idx)
+    a0 = jnp.zeros((B, A), jnp.int32)
+    s1_, ev_ = (jaxb.batch_step(cfg, p0, s0, a0, jnp.zeros((B, A, Bw), jnp.int32)) if Bw else
+                jaxb.batch_step(cfg, p0, s0, a0))
+    names = sorted(events_fn(p0, s0, s1_, ev_, x0, jnp.zeros((B, A), jnp.int64))[0])
+    es = {"p": p0, "s": s0, "x": x0, "L": jnp.zeros(B, jnp.int64),
+          "first": {k: jnp.full(B, -1, jnp.int64) for k in names}, "mem": jnp.zeros((B, A), jnp.int64),
+          "w": idx, "next": jnp.asarray(B % P, jnp.int32), "order": order}
+
+    @jax.jit
+    def run_chunk(es, key):
+        return jax.lax.scan(tick, es, jax.random.split(key, chunk))
+    Ls, Ws, Ss = [], [], []
+    Fs = {k: [] for k in names}
+    total, t0 = 0, time.time()
+    slots = np.arange(B)
+    while total < total_transitions:
+        if max_seconds is not None and time.time() - t0 > max_seconds:
+            break
+        key, kc = jax.random.split(key)
+        es, (done, L, first, w) = run_chunk(es, kc)
+        done, L, w = np.asarray(done), np.asarray(L), np.asarray(w)
+        Ls.append(L[done])
+        Ws.append(w[done])
+        Ss.append(np.broadcast_to(slots, done.shape)[done])
+        for k in names:
+            Fs[k].append(np.asarray(first[k])[done])
+        total += int(L[done].sum())
+        if log:
+            log(f"{policy}: {total:,} transitions in completed episodes, {time.time() - t0:.0f}s")
+    return {"L": np.concatenate(Ls).astype(np.int64), "first": {k: np.concatenate(v).astype(np.int64)
+                                                                  for k, v in Fs.items()},
+            "world": np.concatenate(Ws).astype(np.int64), "stream": np.concatenate(Ss).astype(np.int64),
+            "wall_seconds": time.time() - t0, "n_slots": B, "horizon": H, "policy": policy}
+
+
+# ------------------------------------------------------------------------------------------------ chain stages
+CHAIN_EVENTS = ("grasp_reactant", "kit", "loaded", "fire", "fuel", "credit", "measure")
+CHAIN_STAGES = ("start", "kit", "lab", "loaded", "fire", "fuel")
+
+
+def chain_events(cfg):
+    """Stage events of a fuel chain (family C rungs and gen.l2 worlds), per world-episode, from per-world auxiliary
+    arrays (``chain_aux_*``): grasp_reactant (an agent carries a unit of r*'s reactants or catalyst), kit (an agent
+    carries one reactant set of r* plus its catalyst), loaded (a cell not loaded at the episode start holds one set
+    plus the catalyst), fire (r* fires in a cell: fuel made), fuel (an agent carries the fuel the burning reaction
+    needs with no credit debt, i.e. not fuel it made itself by REACTing r*), credit (an agent's cumulative credited chemistry over REACTs of the credit set turns positive), measure
+    (any MEASURE action; v4 worlds)."""
+    import jax.numpy as jnp
+    from .. import schema
+    from ..env.signals import intake_energy
+    rc = schema.a_react(cfg)
+    if getattr(cfg, "m4", None) is not None:
+        d0, Q = schema.v3_n_actions(cfg), schema.n_quantities(cfg)
+    else:
+        d0, Q = schema.n_actions(cfg), 0
+
+    def f(p, s0, s1, ev, x, cum):
+        a0 = s0["agent_alive"] > 0
+        carry = s1["agent_carry"].astype(jnp.int64)
+        kit1 = x["kit1"][:, None, :]
+        grasp_r = jnp.any(jnp.any((carry > 0) & (kit1 > 0), -1) & a0, -1)
+        kit = jnp.any(jnp.all(carry >= kit1, -1) & a0, -1)
+        m = s1["cell_matter"].astype(jnp.int64)
+        cat = x["catT"]
+        catm = jnp.take_along_axis(m, jnp.clip(cat, 0, None)[:, None, None, None], axis=-1)[..., 0]
+        catok = (cat < 0)[:, None, None] | (catm >= 1)
+        loaded = jnp.any(jnp.all(m >= x["reacT"][:, None, None, :], -1) & catok & ~x["loaded0"], axis=(1, 2))
+        fire = jnp.take_along_axis(ev["rx_cell_count"], x["target"][:, None].astype(jnp.int32), axis=1)[:, 0] > 0
+        dc = s1["agent_carry"].astype(jnp.int64) - s0["agent_carry"].astype(jnp.int64)          # [B, A, K]
+        d = (p["rx_products"] - p["rx_reactants"]).astype(jnp.int64)                             # [B, R, K]
+        ok = a0 & (s1["agent_last_action"] == rc) & (s1["agent_last_ok"] > 0)
+        applied = jnp.all(dc[:, :, None, :] == d[:, None, :, :], -1) & ok[:, :, None]           # [B, A, R]
+        counted = jnp.any(applied & x["cmask"][:, None, :], -1)
+        credit = intake_energy(jnp, cfg, s0, s1).astype(jnp.int64)
+        cum2 = cum + jnp.where(counted, credit, 0)
+        succ = jnp.any((cum <= 0) & (cum2 > 0), -1)
+        # fuel carried WITHOUT a credit debt: fuel made by the agent's own REACT of r* (the ungated route) leaves its
+        # cumulative credit negative, so this counts fuel that came from a cell (r* fired there)
+        fuel = jnp.any(jnp.all(carry >= x["fuel"][:, None, :], -1) & a0 & (cum2 >= 0) &
+                       jnp.any(x["fuel"] > 0, -1)[:, None], -1)
+        la = s1["agent_last_action"]
+        measure = jnp.any(a0 & (la >= d0) & (la < d0 + Q), -1)
+        return {"grasp_reactant": grasp_r, "kit": kit, "loaded": loaded, "fire": fire, "fuel": fuel,
+                "credit": succ, "measure": measure}, cum2
+    return f
+
+
+def chain_aux(cfg, params, state, target: int, catalyst: int, fuel: dict, credit_reactions) -> dict:
+    """Per-world arrays for ``chain_events``: r* (target), its reactant set and catalyst, the fuel units the burning
+    reaction needs ({species: units}), the credit reaction set, and the cells already loaded in ``state``."""
+    from ..jaxb.layout import r_max
+    K = cfg.chemistry.n_species
+    reac = np.asarray(params["rx_reactants"][target]).astype(np.int64)
+    kit1 = reac.copy()
+    if catalyst >= 0:
+        kit1[catalyst] = max(kit1[catalyst], 1)
+    fv = np.zeros(K, np.int64)
+    for k, n in fuel.items():
+        fv[int(k)] = int(n)
+    cm = np.zeros(r_max(cfg), bool)
+    for g in credit_reactions:
+        cm[int(g)] = True
+    m = np.asarray(state["cell_matter"]).astype(np.int64)
+    loaded0 = np.all(m >= reac[None, None, :], -1) & ((catalyst < 0) | (m[:, :, max(catalyst, 0)] >= 1))
+    return {"target": np.int32(target), "kit1": kit1, "fuel": fv, "cmask": cm, "loaded0": loaded0,
+            "reacT": reac, "catT": np.int32(catalyst)}
+
+
+def chain_aux_from_record(cfg, params, state, record) -> dict:
+    """chain_aux of a family C record (gated rungs: r* = the gated cell reaction; fuel rungs: the fuel itself)."""
+    det = record["detector"]
+    r = int(det["reaction"])
+    q = int(det["fuel_reaction"])
+    fuel = {int(k): int(v) for k, v in record["laws"][q]["reactants"].items()}
+    cat = int(record["laws"][r]["catalyst"])
+    return chain_aux(cfg, params, state, r, cat, fuel, det["credit_reactions"])
+
+
+def stack_aux(rows):
+    return {k: np.stack([np.asarray(r[k]) for r in rows]) for k in rows[0]}
+
+
+def summarise_events(ro, names=CHAIN_EVENTS) -> dict:
+    L = ro["L"]
+    n = len(L)
+    out = {"world_episodes": n, "transitions": int(L.sum()), "mean_transitions_per_episode": float(L.mean())}
+    for k in names:
+        if k not in ro["first"]:
+            continue
+        c = int((ro["first"][k] >= 0).sum())
+        out[k] = {"episodes": c, "q": c / n, "ci95": list(clopper_pearson(c, n))}
+    return out
+
+
+def staged_snapshots(world, slot=None) -> tuple:
+    """Run the record's privileged plan from state0 and snapshot the state at the canonical chain stages: start, kit
+    (after the last GRASP of a reagent), lab (facing the reaction cell), loaded (after the last RELEASE), fire (after
+    heating made the fuel), fuel (after the last GRASP of fuel). Returns ({stage: state}, slot, success)."""
+    from ..gen.disc import controllers as CT
+    cfg, p, s0, rec = world.cfg, world.params, world.state0, world.record
+    slot = int(rec["feasibility"]["best"]["slot"]) if slot is None else int(slot)
+    run = CT.Run(cfg, p, s0, rec, slot)
+    plan = [tuple(x) for x in rec["plan"]]
+    snaps = {"start": {k: np.array(v, copy=True) for k, v in s0.items()}}
+    kinds = [st[0] for st in plan]
+    for i, st in enumerate(plan):
+        CT.run_plan(run, [st])
+        snap = {k: np.array(v, copy=True) for k, v in run.s.items()}
+        nxt = kinds[i + 1] if i + 1 < len(kinds) else None
+        if st[0] == "grasp" and nxt != "grasp":
+            snaps["kit"] = snap
+        if st[0] in ("face", "face_cell", "face_empty"):
+            snaps["lab"] = snap
+        if st[0] == "release" and nxt != "release":
+            snaps["loaded"] = snap
+        if st[0] in ("heat_until", "heat"):
+            snaps["fire"] = snap
+        if st[0] == "grasp_front" and nxt != "grasp_front":
+            snaps["fuel"] = snap
+    return snaps, slot, run.first is not None
+
+
+def chain_estimate(direct: dict, conditional: dict, pol: str, factors) -> dict:
+    """P(success per world-episode) ~= the product of per-stage conditional probabilities: the first factor from
+    state0 rollouts (``direct``), the others from staged starts (``conditional[stage][pol]``). ``factors`` = [(event,
+    from_stage)]. Interval: the product of the per-factor 95% bounds (conservative)."""
+    est, lo, hi, rows = 1.0, 1.0, 1.0, []
+    for ev, frm in factors:
+        d = (direct[pol] if frm == "start" else conditional[frm][pol])
+        e = d[ev]
+        est *= e["q"]
+        lo *= e["ci95"][0]
+        hi *= e["ci95"][1]
+        rows.append({"factor": f"P({ev} | {frm})", "q": e["q"], "ci95": e["ci95"], "episodes": e["episodes"],
+                     "n": d["world_episodes"]})
+    return {"factors": rows, "p_success_per_episode": est, "ci95_conservative": [lo, hi]}
+
+
 def direct_stream_estimates(ro: dict, budgets=BUDGETS) -> list[dict]:
     """Per budget N <= the shortest stream: the fraction of the n_slots independent streams (each a sequence of
     world-episodes on one slot) whose first trigger came within their first N transitions (exact CI)."""
@@ -502,3 +738,128 @@ def calibrate_family(family: str, n_worlds: int = 32, split: str = "train", chec
     out["cpu_seconds_main"] = time.process_time() - t0
     out["wall_seconds"] = time.time() - w0
     return out
+
+
+# ------------------------------------------------------------------------------------------------ family C driver
+def stage_observability(world, snaps, slot) -> dict:
+    """Which learner-observation fields of the acting slot change across each canonical stage of the privileged chain
+    (front cell channels and internal-vector fields; the window as a whole changes whenever the agent walks)."""
+    from .. import ref, schema
+    from ..gen.disc import controllers as CT
+    cfg, p = world.cfg, world.params
+    gch, vf = schema.obs_grid_channels(cfg), schema.obs_vec_fields(cfg)
+    order = [st for st in CHAIN_STAGES if st in snaps]
+    out = {}
+    c = cfg.view // 2
+    for i in range(len(order)):
+        s0 = snaps[order[i]]
+        if i + 1 < len(order):
+            s1, name = snaps[order[i + 1]], f"{order[i]}->{order[i + 1]}"
+        else:
+            acts = np.full(cfg.n_agents, schema.A_WAIT, np.int32)
+            acts[slot] = schema.a_react(cfg)
+            s1, _ = ref.step(cfg, p, s0, acts)
+            name = f"{order[i]}->credit"
+        o0, o1 = CT.learner_obs(cfg, p, s0), CT.learner_obs(cfg, p, s1)
+        g0, g1 = np.asarray(o0["grid"][slot]), np.asarray(o1["grid"][slot])
+        v0, v1 = np.asarray(o0["vec"][slot]), np.asarray(o1["vec"][slot])
+        out[name] = {"front_cell_channels_changed": sorted({gch[k] for k in range(len(gch))
+                                                            if g0[c - 1, c, k] != g1[c - 1, c, k]}),
+                     "vec_fields_changed": sorted({vf[k] for k in range(len(vf))
+                                                   if v0[k] != v1[k] and not vf[k].startswith("last_action")}),
+                     "ticks": int(s1["tick"]) - int(s0["tick"])}
+    return out
+
+
+def calibrate_chain(family: str, n_worlds: int = 32, split: str = "train", total_transitions: float = 2e7,
+                    staged_transitions: float = 2e6, n_slots: int = 1024, seed: int = 0, workers: int = 1,
+                    log=None) -> dict:
+    """Family C calibration: per-world feasibility (possible / reachable / control), per-stage observability of the
+    privileged chain, direct stage rates from state0 under the random policies, conditional stage rates from the
+    privileged chain's staged starts, and the chained estimate of P(success per world-episode)."""
+    from ..env.pool import WorldPool
+    from ..gen import disc
+    from ..gen.disc import controllers as CT
+    t0, w0 = time.process_time(), time.time()
+    pool, records = disc.build_pool(family, n_worlds, split, workers=workers)
+    worlds = [disc.generate(family, s, split) for s in pool.seeds]
+    cfg = pool.cfg
+    rows, snaps_all = [], []
+    for w in worlds:
+        A = cfg.n_agents
+        poss = any(CT.privileged(cfg, w.params, w.state0, w.record, j, energy=cfg.agent_energy_cap,
+                                 horizon=4 * cfg.horizon)["success"] for j in range(A))
+        reach = [CT.privileged(cfg, w.params, w.state0, w.record, j) for j in range(A)]
+        ctrl = [CT.privileged(cfg, w.params, w.state0, w.record, j, control=True) for j in range(A)]
+        snaps, slot, ok = staged_snapshots(w)
+        ok_r = [r for r in reach if r["success"]]
+        row = {"seed_used": w.seed_used, "possible": poss, "reachable": bool(ok_r),
+               "control_clean": not any(r["success"] for r in ctrl), "staged_ok": ok,
+               "stage_observability": stage_observability(w, snaps, slot)}
+        if ok_r:
+            b = min(ok_r, key=lambda r: r["tick"])
+            row["reach_best"] = {k: b[k] for k in ("slot", "tick", "actions", "energy_spent")}
+        rows.append(row)
+        snaps_all.append((w, snaps, slot, ok))
+    n = len(rows)
+
+    def frac(key):
+        k = sum(1 for r in rows if r.get(key))
+        return {"k": k, "n": n, "p": k / n, "ci95": list(clopper_pearson(k, n))}
+    if log:
+        log(f"{family}: checks done ({time.time() - w0:.0f}s)")
+    aux = stack_aux([chain_aux_from_record(cfg, w.params, w.state0, w.record) for w in worlds])
+    direct = {}
+    for i, pol in enumerate(("uniform", "random_survival")):
+        ro = event_rollouts(cfg, pool, chain_events(cfg), pol, total_transitions, n_slots, seed + i, aux=aux)
+        direct[pol] = summarise_events(ro)
+        direct[pol]["wall_seconds"] = ro["wall_seconds"]
+        direct[pol]["discoverability"] = discoverability_table(ro["L"], ro["first"]["credit"], seed=seed + i)
+        if log:
+            log(f"{family} {pol}: " + ", ".join(f"{k} {direct[pol][k]['q']:.2e}" for k in CHAIN_EVENTS
+                                                if k in direct[pol]))
+    stages_present = [st for st in CHAIN_STAGES[1:] if all(st in sn for (_, sn, _, ok) in snaps_all if ok)]
+    good = [(w, sn) for (w, sn, _, ok) in snaps_all if ok]
+    conditional = {}
+    for st in stages_present:
+        sub = WorldPool(cfg, [w.seed_requested for (w, _) in good], [w.params for (w, _) in good],
+                        [sn[st] for (_, sn) in good], [{} for _ in good])
+        ax = stack_aux([chain_aux_from_record(cfg, w.params, sn[st], w.record) for (w, sn) in good])
+        conditional[st] = {}
+        for i, pol in enumerate(("uniform", "random_survival")):
+            ro = event_rollouts(cfg, sub, chain_events(cfg), pol, staged_transitions, n_slots, seed + 10 + i,
+                                aux=ax)
+            conditional[st][pol] = summarise_events(ro)
+        if log:
+            log(f"{family} from {st}: " + ", ".join(f"{k} {conditional[st]['uniform'][k]['q']:.3f}"
+                                                    for k in ("kit", "loaded", "fire", "fuel", "credit")))
+    rung = records[0]["mtype"]
+    if rung in ("fuel-front", "fuel"):
+        factors = [("credit", "start")]
+    elif rung == "heat":
+        factors = [("fire", "start"), ("fuel", "fire"), ("credit", "fuel")]
+    else:
+        factors = [("kit", "start"), ("loaded", "kit"), ("fire", "loaded"), ("fuel", "fire"), ("credit", "fuel")]
+    chain = {}
+    for pol in ("uniform", "random_survival"):
+        ce = chain_estimate(direct, conditional, pol, [f for f in factors if f[1] == "start" or f[1] in conditional])
+        Lbar = direct[pol]["mean_transitions_per_episode"]
+        p = ce["p_success_per_episode"]
+        ce["direct_q_success"] = direct[pol]["credit"]
+        ce["expected_transitions_to_first_success"] = (Lbar / p) if p > 0 else None
+        lo, hi = ce["ci95_conservative"]
+        ce["expected_transitions_ci95"] = [(Lbar / hi) if hi > 0 else None, (Lbar / lo) if lo > 0 else None]
+        chain[pol] = ce
+    acts = [r["reach_best"]["actions"] for r in rows if "reach_best" in r]
+    return {"schema": CAL_SCHEMA, "note": LABEL_NOTE, "data": "DEVELOPMENT DATA ONLY", "family": family,
+            "split": split, "n_worlds": len(pool),
+            "seeds_sha256": hashlib.sha256(json.dumps(pool.seeds).encode()).hexdigest(),
+            "checks": {"possible": frac("possible"), "reachable": frac("reachable"),
+                       "control_clean": frac("control_clean"), "staged_ok": frac("staged_ok"),
+                       "reach_actions_median": float(np.median(acts)) if acts else None,
+                       "reach_actions_range": [int(min(acts)), int(max(acts))] if acts else None,
+                       "reach_energy_median": float(np.median([r["reach_best"]["energy_spent"] for r in rows
+                                                               if "reach_best" in r])) if acts else None,
+                       "per_world": rows},
+            "direct": direct, "conditional": conditional, "chain": chain,
+            "cpu_seconds_main": time.process_time() - t0, "wall_seconds": time.time() - w0}
