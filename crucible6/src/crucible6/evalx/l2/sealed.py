@@ -21,8 +21,10 @@ split salts are missing, the experiment already has a seed salt, a requested see
 seed (requested or used, any split) meets an excluded set (training pools, development worlds, every other sealed
 set under the same root) or the other split; every sealed world is checked against its split's constraints
 (gen.mechsplit.violations). Worlds are admitted with gen.generate_admitted (identifiability gate of the family on);
-``admit=False`` (tests only) uses gen.generate + gen.initial_state with the same seed walk on split violations only,
-and is recorded. `load_verified` re-checks
+``generator`` names the admitted-world generator as "module:function" returning (params, state0, report, seed_used)
+(default gen.generate_admitted; the L2 variant: "crucible6.gen.l2:generate_admitted_l2"); it and a hash of its
+package's sources are recorded and used again by `load_verified`. ``admit=False`` (tests only) uses gen.generate +
+gen.initial_state with the same seed walk on split violations only, and is recorded. `load_verified` re-checks
 permissions, salt -> seeds -> commitments (and registered commitments), content hashes, generator source, configs,
 split-salt commitments, and regenerates spot-checked worlds field by field.
 """
@@ -143,8 +145,35 @@ def _init_worker(salts_hex: dict) -> None:
         mechsplit.register_salt(k, bytes.fromhex(v))
 
 
+def _generator(spec: str):
+    import importlib
+    mod, _, fn = str(spec).rpartition(":")
+    if not mod or not fn:
+        raise SealError("a generator is named 'module:function'")
+    return getattr(importlib.import_module(mod), fn)
+
+
+def generator_hash(spec: str | None) -> str | None:
+    """sha256 over the .py sources (name + bytes, sorted) of the generator function's package directory."""
+    if spec is None:
+        return None
+    import inspect
+    d = Path(inspect.getsourcefile(_generator(spec))).resolve().parent
+    h = hashlib.sha256()
+    for f in sorted(d.glob("*.py")):
+        h.update(f.name.encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
 def _build_one(args):
-    cfg_json, seed, admit = args
+    cfg_json, seed, admit, generator = args
+    if admit and generator:
+        from ...env.pool import _cfg_from_json
+        params, state0, rep, used = _generator(generator)(_cfg_from_json(cfg_json), int(seed))
+        return params, state0, {"seed_requested": int(seed), "seed_used": int(used),
+                                "tries": int(rep.get("tries", 1)) if isinstance(rep, dict) else 1,
+                                "n_reactions": int(params["rx_reactants"].shape[0])}
     if admit:
         from ...env.pool import _build_one as b
         return b((cfg_json, seed))
@@ -164,11 +193,11 @@ def _build_one(args):
     raise RuntimeError("no world in the split's parts within 64 seeds")
 
 
-def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True):
+def build_pool(cfg, seeds, salts_hex: dict, workers: int = 8, admit: bool = True, generator: str | None = None):
     """A WorldPool of `seeds` under `cfg`, the split salts registered in every generating process (never cached)."""
     from ...env.pool import WorldPool
     seeds = [int(s) for s in seeds]
-    jobs = [(cfg.to_json(), s, bool(admit)) for s in seeds]
+    jobs = [(cfg.to_json(), s, bool(admit), generator) for s in seeds]
     _init_worker(salts_hex)
     if workers > 1 and len(seeds) > 1:
         with mp.get_context("spawn").Pool(min(workers, len(seeds)), initializer=_init_worker,
@@ -240,7 +269,7 @@ def other_sealed_sets(root, experiment: str) -> dict:
 
 def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = None, root=SEALED_ROOT,
          workers: int = 8, code_commit: str = "unknown", admit: bool = True, allow_concurrent_training: bool = False,
-         training_patterns=TRAINING_PATTERNS, log=None) -> dict:
+         training_patterns=TRAINING_PATTERNS, generator: str | None = None, log=None) -> dict:
     """Mint the experiment's sealed SAME / NOVEL-PARAM pools (once, after training). ``exclude``: {name: seeds (an
     iterable, or a range / set kept as is)} the sealed seeds (requested and used) must not meet. Returns the public
     receipt."""
@@ -266,7 +295,7 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
         raise SealError("sealed requested seeds must have the top bit set")
     pools = {}
     for sp in splits:
-        pools[sp] = build_pool(cfgs[sp], seeds[sp], salts_hex, workers, admit)
+        pools[sp] = build_pool(cfgs[sp], seeds[sp], salts_hex, workers, admit, generator)
         if log:
             log(f"{sp}: {len(pools[sp])} worlds built")
     _init_worker(salts_hex)
@@ -285,7 +314,8 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
         raise SealError(f"sealed seeds overlap excluded sets (counts only): "
                         f"{ {k: v for k, v in overlaps.items() if v} }; nothing written")
     data = {sp: _pool_bytes(pools[sp]) for sp in splits}
-    manifest = {"experiment": experiment, "splits": splits, "admit": bool(admit),
+    manifest = {"experiment": experiment, "splits": splits, "admit": bool(admit), "generator": generator,
+                "generator_package_hash": generator_hash(generator),
                 "cfg": {sp: json.loads(cfgs[sp].to_json()) for sp in splits},
                 "seeds_requested": {sp: seeds[sp] for sp in splits},
                 "seeds_used": {sp: [int(s) for s in pools[sp].seeds_used] for sp in splits},
@@ -297,6 +327,7 @@ def mint(experiment: str, family_cfg, n_per_split: dict, exclude: dict | None = 
                "sha256_commitment": {sp: seed_commitment(seeds[sp]) for sp in splits},
                "pool_sha256": {sp: _sha(data[sp]) for sp in splits}, "pool_manifest_sha256": _sha(mbytes),
                "generator_source_hash": manifest["generator_source_hash"], "admit": bool(admit),
+               "generator": generator, "generator_package_hash": manifest["generator_package_hash"],
                "split_salt_commitments": split_receipt["salt_commitments"],
                "n_seed_walks": {sp: int(sum(1 for a, b in zip(seeds[sp], pools[sp].seeds_used) if a != b))
                                 for sp in splits},
@@ -349,6 +380,8 @@ def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_comm
         problems.append("manifest hash differs from the receipt")
     if manifest["generator_source_hash"] != generator_source_hash():
         problems.append("generator source changed since sealing")
+    if manifest.get("generator_package_hash") != generator_hash(manifest.get("generator")):
+        problems.append("the world generator's package changed since sealing")
     pools, data = {}, {}
     for sp in manifest["splits"]:
         seeds = derive_seeds(salt, int(receipt["n_worlds"][sp]), experiment, sp)
@@ -374,7 +407,8 @@ def load_verified(experiment: str, family_cfg, root=SEALED_ROOT, registered_comm
         com = receipt["sha256_commitment"][sp]
         order = sorted(range(n), key=lambda i: hashlib.sha256(f"{com}/{i}".encode()).digest())[:k]
         if order:
-            regen = build_pool(cfgs[sp], [pool.seeds[i] for i in order], salts_hex, workers, manifest["admit"])
+            regen = build_pool(cfgs[sp], [pool.seeds[i] for i in order], salts_hex, workers, manifest["admit"],
+                               manifest.get("generator"))
             for j, i in enumerate(order):
                 if int(regen.seeds_used[j]) != int(manifest["seeds_used"][sp][i]):
                     raise SealError(f"{sp}: spot check: world {i} admits a different seed")

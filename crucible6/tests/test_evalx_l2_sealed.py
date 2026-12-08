@@ -162,3 +162,22 @@ def test_a_training_store_serves_both_test_splits_of_its_family():
     c = SE.split_configs(cfg, "s1")
     assert ST.cfg_sha256(c["train"]) == ST.cfg_sha256(c["NOVEL-PARAM"]) == ST.cfg_sha256(cfg)
     assert ST.cfg_sha256(family_config("M4-regulatory")) != ST.cfg_sha256(cfg)
+
+
+def fast_generator(cfg, seed):
+    """TEST ONLY 'admitted-world generator' (module:function form): the split-respecting seed walk, no admission."""
+    p, s0, rep = SE._build_one((cfg.to_json(), seed, False, None))
+    return p, s0, {"tries": rep["tries"]}, rep["seed_used"]
+
+
+def test_a_named_world_generator_is_used_recorded_and_reverified(tmp_path):
+    cfg = family_config("M4-thermal")
+    SE.init_splits("g1", tmp_path)
+    gen_name = f"{__name__}:fast_generator"
+    rec = SE.mint("g1", cfg, {"SAME": 1, "NOVEL-PARAM": 1}, root=tmp_path, workers=1, admit=True,
+                  allow_concurrent_training=True, generator=gen_name)
+    assert rec["generator"] == gen_name and rec["generator_package_hash"] == SE.generator_hash(gen_name)
+    pools, rep = SE.load_verified("g1", cfg, tmp_path, spot_check=-1)
+    assert {sp: len(p) for sp, p in pools.items()} == {"SAME": 1, "NOVEL-PARAM": 1}
+    with pytest.raises(SE.SealError):
+        SE._generator("no_colon")
