@@ -146,7 +146,7 @@ def render_static(spec: FigureSpec, want=("png", "svg")) -> dict:
 
 
 def _draw_panel(ax, p: Panel) -> None:
-    ax.set_title(p.title, fontsize=9.5, loc="left")
+    ax.set_title("\n".join(textwrap.wrap(p.title, 78)), fontsize=9, loc="left")
     ax.set_axisbelow(True)
     ax.set_xlabel(p.xlabel)
     ax.set_ylabel(p.ylabel)
@@ -216,8 +216,9 @@ def _draw_panel(ax, p: Panel) -> None:
                     transform=ax.get_yaxis_transform())
     if cats is not None:
         ax.set_xticks(range(len(cats)))
-        ax.set_xticklabels([str(c) for c in cats], rotation=30 if len(cats) > 4 else 0, ha="right" if len(cats) > 4
-                           else "center", fontsize=7.5)
+        tilt = len(cats) > 4 or max((len(str(c)) for c in cats), default=0) * len(cats) > 60
+        ax.set_xticklabels(["\n".join(textwrap.wrap(str(c), 28)) for c in cats], rotation=25 if tilt else 0,
+                           ha="right" if tilt else "center", fontsize=7)
     if p.xlog:
         ax.set_xscale("log")
     if p.ylim:

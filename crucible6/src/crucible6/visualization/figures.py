@@ -12,6 +12,7 @@ Conventions used by the builders (the emitter side is documented in docs/OBSERVA
 from __future__ import annotations
 
 import math
+import re
 from collections import OrderedDict, defaultdict
 
 import numpy as np
@@ -127,27 +128,50 @@ def dedup_events(recs: list, level: str | None = None) -> list:
     return sorted((t, k) for k, t in first.items())
 
 
+def _n(v) -> str:
+    return "NOT MEASURED" if v is None else f"{int(v):,}"
+
+
+def budget_status(runs: list) -> dict:
+    """{arch_key: text}: planned budget(s), the transitions actually completed (min-max over runs) and run status
+    counts, so an incomplete comparison shows the completed budget and status (directive section 20)."""
+    planned, done, status = defaultdict(set), defaultdict(list), defaultdict(lambda: defaultdict(int))
+    for r in runs:
+        k = arch_key(r)
+        planned[k].add((r.header.get("budget") or {}).get("agent_environment_transitions"))
+        done[k].append(final_transitions(r))
+        status[k][r.status] += 1
+    out = {}
+    for k in sorted(planned):
+        pl = sorted(x for x in planned[k] if isinstance(x, int))
+        pt = ("planned " + "/".join(f"{x:,}" for x in pl)) if pl else "planned budget NOT RECORDED"
+        d = [x for x in done[k] if x is not None]
+        dt = (f"completed {min(d):,}" + (f"-{max(d):,}" if max(d) != min(d) else "")) if d else \
+            "completed NOT MEASURED"
+        st = ", ".join(f"{n} {s}" for s, n in sorted(status[k].items()))
+        out[k] = f"{k}: {pt}; {dt} transitions ({st})"
+    return out
+
+
 def caption_for(runs: list, intervals: str, extra_censoring: str = "") -> dict:
     by_arch = defaultdict(set)
-    budgets, evals, conds, phases, achieved = set(), set(), set(), set(), {}
+    evals, conds, phases = set(), set(), set()
     status = defaultdict(int)
     for r in runs:
         k = arch_key(r)
         by_arch[k].add(r.header.get("learner_seed"))
-        b = (r.header.get("budget") or {}).get("agent_environment_transitions")
-        budgets.add(f"{k}: {b:,}" if isinstance(b, int) else f"{k}: budget NOT RECORDED")
-        achieved[r.run_id] = final_transitions(r)
         conds.add(r.header["condition"])
         phases.add(r.header["phase"])
         status[r.status] += 1
         for e in r.by_type("evaluation"):
             ed = e["evaluation_distribution"]
-            evals.add(f"{ed['family']}/{ed['split']} ({ed.get('n_worlds')} worlds)")
+            nw = ed.get("n_worlds")
+            evals.add(f"{ed['family']}/{ed['split']} ({'n_worlds NOT RECORDED' if nw is None else f'{nw} worlds'})")
     cens = ", ".join(f"{n} {s}" for s, n in sorted(status.items()))
     return {"conditions": ", ".join(sorted(conds)) or None,
             "architectures": ", ".join(sorted(by_arch)) or None,
             "seeds": ", ".join(f"{k}: {len(v)} seed(s)" for k, v in sorted(by_arch.items())) or None,
-            "budgets": "; ".join(sorted(budgets)) or None,
+            "budgets": "; ".join(budget_status(runs).values()) or None,
             "evaluation": "; ".join(sorted(evals)) or None,
             "intervals": intervals, "censoring": (cens + (f"; {extra_censoring}" if extra_censoring else "")) or None,
             "phase": ", ".join(sorted(phases)) or None}
@@ -620,9 +644,116 @@ def g08(D: ObservatoryData) -> FigureSpec:
 
 
 # ------------------------------------------------------------------------------------------------ G09
+# Architectures the directive asks to compare (G01 / G09). One with no run record is shown as NOT MEASURED.
+EXPECTED_FAMILIES = OrderedDict([("cam", "CAM"), ("cam_ablation", "CAM ablations / variants"),
+                                 ("ppo_rnn", "recurrent PPO"), ("curiosity", "curiosity-based PPO (ICM / RND)"),
+                                 ("world_model", "model-based (world model)"), ("dreamer", "Dreamer-style"),
+                                 ("random", "random exploration (control)"), ("frozen", "frozen policy (control)")])
+# Primary competence metrics, in order: WS-EXP Phase 2 headline metrics on held-out worlds (flattened by the loader),
+# then the v5 harness's per-episode metrics, then generic names.
+METRIC_PREFERENCE = ("headline.heldout.caused", "headline.heldout.return", "ep_return", "ep_chem_net", "score",
+                     "competence")
+# Book-keeping leaves of nested evaluation metrics that are not competence measures (counts, sizes, consistency checks)
+# and per-mechanism-type detail: kept in benchmark_curves.csv and metrics.json, not offered as primary metrics.
+NON_PRIMARY = re.compile(r"(\.by_mtype\.|\.checks\.|(^|\.)(n_worlds|agent_episodes|ticks|episodes_per_world|"
+                         r"first_episodes|n_episodes)$)")
+
+
 def _final_competence(r):
     ev = [e for e in r.by_type("evaluation") if e["kind"] == "competence"]
     return ev[-1] if ev else None
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def display_metric(m: str) -> bool:
+    return not NON_PRIMARY.search(m)
+
+
+def primary_metrics(evals: list, k: int = 2) -> list:
+    have = sorted({m for e in evals for m, v in e["metrics"].items() if _num(v) and display_metric(m)})
+    pref = [m for m in METRIC_PREFERENCE if m in have]
+    return (pref + [m for m in have if m not in pref])[:k]
+
+
+def per_world_values(e: dict, m: str) -> dict:
+    """{world_id: value} of metric `m` from an evaluation's per_world records: the metric itself, or for a WS-EXP
+    headline metric "headline.<set>.<name>" the per-world `name` of the worlds of that set (world ids "<set>|...")."""
+    pw = e.get("per_world") or []
+    direct = {w.get("world_id"): (w.get("metrics") or {}).get(m) for w in pw}
+    if any(_num(v) for v in direct.values()):
+        return direct
+    parts = m.split(".")
+    if len(parts) == 3 and parts[0] == "headline":
+        return {w.get("world_id"): (w.get("metrics") or {}).get(parts[2]) for w in pw
+                if str(w.get("world_id", "")).startswith(parts[1] + "|")}
+    return {}
+
+
+def _eval_targets(e) -> list:
+    t = (e.get("raw") or {}).get("targets") or []
+    return [int(x) for x in t if isinstance(x, (int, float)) and not isinstance(x, bool)]
+
+
+def matched_target(groups: dict):
+    """The largest budget target at which EVERY group has at least one competence evaluation (from the evaluation
+    records' `targets`), or None. Comparisons at it are matched-experience; never interpolated."""
+    common = None
+    for rs in groups.values():
+        have = {t for r in rs for e in r.by_type("evaluation") if e["kind"] == "competence" for t in _eval_targets(e)}
+        common = have if common is None else common & have
+    return max(common) if common else None
+
+
+def _eval_at(r, target):
+    ev = [e for e in r.by_type("evaluation") if e["kind"] == "competence" and target in _eval_targets(e)]
+    return ev[-1] if ev else None
+
+
+def group_label(r) -> str:
+    """Short display label of a run's comparison group: name@version-tail [condition] (full key in hovers)."""
+    a = r.header["architecture"]
+    v = str(a["version"]).rsplit("/", 1)[-1]
+    return f"{a['name']}@{v} [{r.header['condition']}]"
+
+
+def coverage(D: ObservatoryData) -> list:
+    """One row per (experiment, architecture) with run records, then one NOT MEASURED row per expected family that
+    has none: runs, seeds, planned budget, completed transitions, statuses, evaluations, verified discoveries."""
+    rows, seen = [], set()
+    for exp in D.experiments:
+        by = defaultdict(list)
+        for r in D.runs_for(exp):
+            if r.header is not None:
+                by[arch_key(r)].append(r)
+        for k, rs in sorted(by.items()):
+            fam = family(rs[0])
+            seen.add(fam)
+            done = [final_transitions(r) for r in rs if final_transitions(r) is not None]
+            planned = sorted({(r.header.get("budget") or {}).get("agent_environment_transitions") for r in rs} - {None})
+            st = defaultdict(int)
+            for r in rs:
+                st[r.status] += 1
+            dx = [r for r in rs if in_discovery_protocol(D, r)]
+            rows.append({"experiment": exp, "architecture": k, "family": fam,
+                         "conditions": ", ".join(sorted({r.header["condition"] for r in rs})),
+                         "runs": len(rs), "seeds": len({r.header.get("learner_seed") for r in rs}),
+                         "planned_budget": "/".join(f"{x:,}" for x in planned) or None,
+                         "completed_min": min(done) if done else None, "completed_max": max(done) if done else None,
+                         "status": ", ".join(f"{n} {s}" for s, n in sorted(st.items())),
+                         "in_progress": st.get("IN PROGRESS", 0),
+                         "evaluations": sum(len(r.by_type("evaluation")) for r in rs),
+                         "verified_discoveries": sum(len(dedup_events(verified_for(D, r))) for r in dx) if dx else None,
+                         "measured": True})
+    for fam, label in EXPECTED_FAMILIES.items():
+        if fam not in seen:
+            rows.append({"experiment": None, "architecture": f"{fam} ({label})", "family": fam, "conditions": None,
+                         "runs": 0, "seeds": 0, "planned_budget": None, "completed_min": None, "completed_max": None,
+                         "status": "NOT MEASURED (no run record)", "in_progress": 0, "evaluations": 0,
+                         "verified_discoveries": None, "measured": False})
+    return rows
 
 
 def g09(D: ObservatoryData) -> FigureSpec:
@@ -632,35 +763,61 @@ def g09(D: ObservatoryData) -> FigureSpec:
     allruns = []
     for exp, runs in fs:
         allruns += runs
-        metrics = sorted({k for r in runs for k, v in _final_competence(r)["metrics"].items()
-                          if isinstance(v, (int, float)) and not isinstance(v, bool)})[:2]
-        for m in metrics:
-            groups = defaultdict(list)
-            for r in runs:
-                groups[f"{arch_key(r)} [{r.header['condition']}]"].append(r)
+        groups = defaultdict(list)
+        for r in runs:
+            groups[group_label(r)].append(r)
+        tstar = matched_target(groups)
+        bs = budget_status(runs)
+        running = sum(1 for r in runs if r.end is None)
+        for m in primary_metrics([_final_competence(r) for r in runs]):
             xs, ys, lo, hi, hov = [], [], [], [], []
             for k, rs in sorted(groups.items()):
-                evs = [_final_competence(r) for r in rs]
-                wsets = [{w["world_id"]: w["metrics"].get(m) for w in (e.get("per_world") or [])} for e in evs]
-                common = sorted(set.intersection(*[set(k for k, v in w.items() if v is not None) for w in wsets]))\
+                evs = [e for e in ((_eval_at(r, tstar) if tstar is not None else _final_competence(r)) for r in rs)
+                       if e is not None]
+                wsets = [per_world_values(e, m) for e in evs]
+                common = sorted(set.intersection(*[set(k for k, v in w.items() if _num(v)) for w in wsets]))\
                     if wsets and all(wsets) else []
                 if common:
                     ci = hierarchical_ci([[w[c] for c in common] for w in wsets],
                                          f"crucible6/observatory/G09/{exp}/{k}/{m}")
+                    ci["method"] = f"{ci['method']} over {len(common)} per-world records"
                 else:
                     ci = seed_ci([e["metrics"].get(m) for e in evs], f"crucible6/observatory/G09/{exp}/{k}/{m}")
                 if ci["mean"] is None:
                     continue
+                at = sorted({e.get("at_agent_environment_transitions") for e in evs} - {None})
                 xs.append(k)
                 ys.append(ci["mean"])
                 lo.append(ci["lo"])
                 hi.append(ci["hi"])
-                hov.append(f"{ci['n_seeds']} seed(s); {ci['method']}")
-                rows.append({"figure": gid, "experiment": exp, "metric": m, "group": k, **{
-                    kk: ci.get(kk) for kk in ("mean", "lo", "hi", "n_seeds", "n_worlds", "method")}})
-            panels.append(Panel(f"{exp}: final {m}", "", m, [Series("bar", m, xs, ys, lo, hi, color=SLOTS[0],
-                                                                     hover=hov)], categorical_x=True))
+                hov.append(f"{arch_key(rs[0])}: {ci['n_seeds']} seed(s); {ci['method']}; evaluated at "
+                           f"{', '.join(f'{x:,}' for x in at)} transitions; {bs.get(arch_key(rs[0]), '')}")
+                rows.append({"figure": gid, "experiment": exp, "metric": m, "group": k,
+                             "matched_budget": tstar, "evaluated_at": at, "completed": bs.get(arch_key(rs[0])),
+                             **{kk: ci.get(kk) for kk in ("mean", "lo", "hi", "n_seeds", "n_worlds", "method")}})
+            where = (f"at matched budget {tstar:,} transitions" if tstar is not None else
+                     "final evaluation of each run (NO common budget: not experience-matched)")
+            prog = f" [IN PROGRESS: {running} of {len(runs)} runs running]" if running else ""
+            panels.append(Panel(f"{exp}: {m} {where}{prog}", "", m,
+                                [Series("bar", m, xs, ys, lo, hi, color=SLOTS[0], hover=hov)], categorical_x=True))
+        latest = [(_final_competence(r), r) for r in runs]
+        if tstar is not None and any((e.get("at_agent_environment_transitions") or 0) > tstar for e, _ in latest):
+            m = primary_metrics([e for e, _ in latest], 1)[0]
+            xs, ys, hov = [], [], []
+            for e, r in sorted(latest, key=lambda q: (group_label(q[1]), str(q[1].header.get("learner_seed")))):
+                if _num(e["metrics"].get(m)):
+                    xs.append(f"{group_label(r)} s{r.header.get('learner_seed')}")
+                    ys.append(e["metrics"][m])
+                    hov.append(f"{r.run_id}: latest evaluation at {e.get('at_agent_environment_transitions'):,} "
+                               f"transitions; status {r.status}")
+            panels.append(Panel(f"{exp}: {m} at each run's LATEST evaluation (NOT experience-matched){prog}", "", m,
+                                [Series("bar", m, xs, ys, color="#9c9c9c", hover=hov)], categorical_x=True))
         status = STATUS_MEASURED
+    cov = coverage(D)
+    missing = [c["architecture"] for c in cov if not c["measured"]]
+    if fs and missing:
+        panels.append(Panel("Architectures not yet tested", status=STATUS_NOT_MEASURED,
+                            message="NOT MEASURED (no run record): " + "; ".join(missing)))
     if fs:
         cap = caption_for(allruns, "95% hierarchical bootstrap (seeds x worlds) where per-world records exist, else "
                           "seed bootstrap (stated per bar)")
@@ -689,9 +846,14 @@ def g09(D: ObservatoryData) -> FigureSpec:
             cap["seeds"] = f"{cap['seeds']} || {hid} seeds per arm: {', '.join(seeds)}"
     if not panels:
         panels.append(Panel("Architectures", status=STATUS_NOT_MEASURED, message=NO_DX_RUNS))
-    return FigureSpec(gid, fn, title, status, panels, cap, rows=rows,
-                      notes=["CAM has not yet been run in Crucible (WS-CAM adapter pending): no CAM bar exists, and "
-                             "none is drawn. Discovery counts per architecture: 0 verified."])
+    measured = sorted({c["architecture"] for c in cov if c["measured"]})
+    notes = [f"Architectures with run records: {', '.join(measured) if measured else 'none'}. NOT MEASURED (no run "
+             f"record, so no bar is drawn): {', '.join(missing) if missing else 'none'}."]
+    if fs:
+        notes.append("Bars compare each group at the largest budget target every group has reached (matched "
+                     "experience, from the evaluation records' targets); a panel without one says so. Completed "
+                     "budgets and run status per architecture are in each bar's hover and in the caption.")
+    return FigureSpec(gid, fn, title, status, panels, cap, rows=rows, notes=notes)
 
 
 # ------------------------------------------------------------------------------------------------ G10 / G11
@@ -745,6 +907,24 @@ def g11(D: ObservatoryData) -> FigureSpec:
 
 
 # ------------------------------------------------------------------------------------------------ G12
+def capability_status_text(D: ObservatoryData) -> str:
+    """The D1/D2 capability-scoring status each architecture's latest competence evaluation records (WS-EXP's
+    metrics.capability_d1_d2.{status, note}), e.g. UNAVAILABLE with its reason; "" when none is recorded."""
+    seen = {}
+    for r in D.runs:
+        e = _final_competence(r) if r.header is not None else None
+        if e is None or "capability_d1_d2.status" not in e["metrics"]:
+            continue
+        note = e["metrics"].get("capability_d1_d2.note")
+        st = e["metrics"]["capability_d1_d2.status"]
+        st = "scored (panels below)" if st == "ok" else str(st)
+        seen.setdefault(st + (f" ({note})" if note else ""), set()).add(r.header["condition"])
+    if not seen:
+        return ""
+    return " Recorded D1/D2 capability scoring: " + "; ".join(f"{', '.join(sorted(v))}: {k}"
+                                                               for k, v in sorted(seen.items())) + "."
+
+
 def g12(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G12", FIGURES["G12"]
     panels, rows, status, cap = [], [], STATUS_NOT_MEASURED, empty_caption("no D0-D5 experiment yet")
@@ -774,9 +954,38 @@ def g12(D: ObservatoryData) -> FigureSpec:
             status = STATUS_MEASURED
         else:
             panels.append(Panel(f"{kind} accuracy vs experience", status=STATUS_NOT_MEASURED,
-                                message=f"No '{kind}' evaluations recorded by any discovery-protocol run."))
+                                message=f"No '{kind}' evaluations recorded by any discovery-protocol run."
+                                        + capability_status_text(D)))
+    cruns = []
+    for m, label in (("discrimination", "D1/D2 action-effect prediction: discrimination (capability scoring)"),
+                     ("neg_mse", "D1/D2 action-effect prediction: negative MSE (higher is better)")):
+        series = []
+        for r in D.runs:
+            ev = [e for e in r.by_type("evaluation") if e["kind"] == "competence"
+                  and _num(e["metrics"].get(f"capability_d1_d2.{m}"))]
+            if not ev:
+                continue
+            if r not in cruns:
+                cruns.append(r)
+            xs = [max(1, e.get("at_agent_environment_transitions") or 1) for e in ev]
+            col, dash = family_style(family(r))
+            series.append(Series("line", f"{run_label(r)}", xs, [e["metrics"][f"capability_d1_d2.{m}"] for e in ev],
+                                 color=col, dash=dash, hover=[f"{r.run_id}: n_queries "
+                                                              f"{e['metrics'].get('capability_d1_d2.n_queries')}"
+                                                              for e in ev]))
+            for ctl in sorted({k.split(".")[1] for e in ev for k in e["metrics"]
+                               if k.startswith("capability_d1_d2.control_") and k.endswith("." + m)}):
+                series.append(Series("line", f"{ctl} ({run_label(r)})", xs,
+                                     [e["metrics"].get(f"capability_d1_d2.{ctl}.{m}") for e in ev], color="#7a7a7a",
+                                     dash="dash", width=1))
+            rows += [{"figure": gid, "kind": f"capability_{m}", "run_id": r.run_id, "t": x,
+                      "value": e["metrics"][f"capability_d1_d2.{m}"]} for x, e in zip(xs, ev)]
+        if series:
+            panels.append(Panel(label, "agent-environment transitions (log)", m, series, xlog=True))
+            status = STATUS_MEASURED
+    runs = runs + [r for r in cruns if r not in runs]
     if runs:
-        cap = caption_for(runs, "per-run values; baselines from the same evaluation records")
+        cap = caption_for(runs, "per-run values; controls (dashed) from the same evaluation records")
     h = _hist(D, "L2-dev")
     if h is not None:
         xs, ys, hov = [], [], []
@@ -889,6 +1098,29 @@ def g14(D: ObservatoryData) -> FigureSpec:
         if series:
             panels.append(Panel("Action frequencies (last evaluation)", "action id", "fraction", series))
             status = STATUS_MEASURED
+        for names, label in ((("ep_len", "sets.heldout.overall.ep_len"),
+                              "Survival: ticks per agent-episode (last competence evaluation)"),
+                             (("ep_energy_net", "sets.heldout.overall.energy_end"),
+                              "Energy per agent-episode (last competence evaluation)"),
+                             (("ep_react_ok", "sets.heldout.overall.react_ok"),
+                              "Successful interventions (REACT successes) per agent-episode")):
+            xs, ys, hov = [], [], []
+            for r in runs:
+                e = _final_competence(r)
+                m = next((n for n in names if e is not None and _num(e["metrics"].get(n))), names[0])
+                v = None if e is None else e["metrics"].get(m)
+                if _num(v):
+                    xs.append(f"{run_label(r)} ({r.experiment_id})"[:60])
+                    ys.append(v)
+                    hov.append(f"{r.run_id} at {e.get('at_agent_environment_transitions')} transitions; status "
+                               f"{r.status}")
+                    rows.append({"figure": gid, "run_id": r.run_id, "metric": m, "value": v,
+                                 "at": e.get("at_agent_environment_transitions")})
+            if xs:
+                panels.append(Panel(label, "", " / ".join(names), [Series("bar", label.split(":")[0], xs, ys,
+                                                                          color=SLOTS[0], hover=hov)],
+                                    categorical_x=True))
+                status = STATUS_MEASURED
         kinds = defaultdict(int)
         for _, f in fails:
             kinds[f["kind"]] += 1
@@ -930,6 +1162,10 @@ def g14(D: ObservatoryData) -> FigureSpec:
         v2 = _hist(D, "L2v2-stage0")
         if v2:
             rows += [{"figure": gid, "historical": "L2v2-stage0", "config": c, **v} for c, v in v2["configs"].items()]
+    if not panels:
+        panels.append(Panel("Exploration coverage, action frequencies, energy, survival", status=STATUS_NOT_MEASURED,
+                            message="No run recorded action frequencies (action_frac), survival (ep_len), energy "
+                                    "(ep_energy_net) or failure records."))
     if status == STATUS_NOT_MEASURED and (h is not None or failed):
         status = STATUS_HISTORICAL
         cap = {"conditions": "L4-T arms; failed attempts L1-A2, L2-dev, L2v2, L3, L1-V", "architectures":
@@ -987,9 +1223,11 @@ BUILDERS = OrderedDict([("G01", g01), ("G02", g02), ("G03", g03), ("G04", g04), 
 
 
 def build_all(D: ObservatoryData) -> list:
-    """Every figure; a figure drawn from live runs while any of them has no run_end is marked IN PROGRESS (its values
-    are interim) and says how many runs are still running."""
-    figs = [b(D) for b in BUILDERS.values()]
+    """Every figure (G01-G15, then the supplementary S01-S05 of extra_figures); a figure drawn from live runs while
+    any of them has no run_end is marked IN PROGRESS (its values are interim) and says how many runs are still
+    running."""
+    from .extra_figures import build_supplementary
+    figs = [b(D) for b in BUILDERS.values()] + build_supplementary(D)
     running = [r for r in D.runs if r.header is not None and r.end is None]
     if running:
         for f in figs:

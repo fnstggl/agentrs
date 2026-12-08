@@ -41,7 +41,7 @@ sys.path.insert(0, str(C6 / "src"))
 sys.path.insert(0, str(C6 / "scripts"))
 
 import observatory_server as S  # noqa: E402
-from crucible6.visualization.dataset import CANDIDATE_GLOB, VERIFIED_GLOB, _find  # noqa: E402
+from crucible6.visualization.dataset import CANDIDATE_GLOB, VERIFIED_GLOB, _find, calibration_store  # noqa: E402
 from crucible6.visualization.watch import MilestoneWatcher  # noqa: E402
 
 SERVICE = "crucible_observatory"
@@ -141,7 +141,10 @@ def generate(a, state: State) -> bool:
 
 
 def registry_files(a) -> list:
-    return sorted(set(_find(a.registry_root, CANDIDATE_GLOB) + _find(a.registry_root, VERIFIED_GLOB)))
+    """Registry stores the report counts (calibration / smoke stores below a root are excluded, as in dataset)."""
+    pairs = _find(a.registry_root, CANDIDATE_GLOB, with_root=True) + _find(a.registry_root, VERIFIED_GLOB,
+                                                                           with_root=True)
+    return sorted({str(p) for p, root in pairs if not calibration_store(p, root)})
 
 
 def watch_loop(a, state: State, stop: threading.Event) -> None:
@@ -169,6 +172,7 @@ def watch_loop(a, state: State, stop: threading.Event) -> None:
             last_gen = time.monotonic()
             if generate(a, state):
                 pending = False
+            state.update(pending=pending, pending_reason=reason if pending else None)
         stop.wait(a.poll)
 
 

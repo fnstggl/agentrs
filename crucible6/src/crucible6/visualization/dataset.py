@@ -16,7 +16,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..telemetry.loader import RunRecords, load_tree
+from ..telemetry.loader import RunRecords, excluded_telemetry, load_tree
 from .historical import C6_DIR, load_historical
 
 CANDIDATE_GLOB = "*candidate*.jsonl"
@@ -76,6 +76,7 @@ class ObservatoryData:
     telemetry_roots: list
     generated_at: str
     source_commit: str | None
+    excluded_telemetry: list = field(default_factory=list)   # run records under smoke / fixture directories
 
     @property
     def verified_discoveries(self) -> list:
@@ -197,5 +198,6 @@ def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_
         verified=load_registry("verified", ver),
         replays=load_replay_index(replay_dirs),
         telemetry_roots=[str(r) for r in telemetry_roots],
+        excluded_telemetry=[str(p) for p in excluded_telemetry(telemetry_roots)] if telemetry_roots else [],
         generated_at=generated_at,
         source_commit=source_commit if source_commit is not None else git_head(c6_dir))

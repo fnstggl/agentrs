@@ -27,13 +27,17 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import discovery_replay
 from . import figures as G
 from .dataset import ObservatoryData
 from .discovery_dashboard import finite, render_index
 from .figspec import FigureSpec, render_plotly, render_static
 
 REPORT_FILES = ("index.html", "summary.md", "metrics.json", "benchmark_curves.csv", "discovery_registry.jsonl",
-                "retention_matrix.csv", "architecture_comparison.csv")
+                "retention_matrix.csv", "architecture_comparison.csv", "architecture_coverage.csv")
+COVERAGE_COLS = ["experiment", "architecture", "family", "conditions", "runs", "seeds", "planned_budget",
+                 "completed_min", "completed_max", "status", "in_progress", "evaluations", "verified_discoveries",
+                 "measured"]
 METRICS_SCHEMA = "crucible6.observatory.metrics/1"
 PLOTLY_ASSET = "assets/plotly.min.js"
 MAX_REPLAY_BYTES = 3_000_000
@@ -208,11 +212,12 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
                         "discovery_protocol_runs": sum(1 for r in D.runs if G.in_discovery_protocol(D, r)),
                         "in_progress": sum(1 for r in D.runs if r.end is None),
                         "ended": sum(1 for r in D.runs if r.end is not None),
-                        "historical_entries": sum(1 for h in D.historical if "error" not in h)},
+                        "historical_entries": sum(1 for h in D.historical if "error" not in h),
+                        "excluded_smoke_or_fixture_run_records": len(getattr(D, "excluded_telemetry", []) or [])},
            "figures": [{"gid": f.gid, "file": f.filename, "title": f.title, "status": f.status,
                         "panels": [{"title": p.title, "status": p.status, "message": p.message} for p in f.panels],
                         "caption": f.caption, "notes": f.notes, "rows": f.rows} for f in figs],
-           "runs": runs, "historical": hist,
+           "runs": runs, "historical": hist, "architecture_coverage": G.coverage(D),
            "honesty": {"not_measured": "null / NOT MEASURED", "in_progress": "IN PROGRESS until run_end",
                        "zero": "0 verified discoveries is displayed as 0",
                        "historical": "HISTORICAL entries are not discoveries under D0-D5"}}
@@ -341,8 +346,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
         if plotly_rel is not None and any(not p.empty for p in f.panels):
             fragments[f.gid] = render_plotly(f, f"plot-{f.gid}")
     links = _copy_replays(replay_dirs, d / "replays")
+    rx = discovery_replay.build(D, d / "replays")
     tag = f'<script src="{plotly_rel}"></script>' if plotly_rel else ""
-    (d / "index.html").write_text(render_index(D, figs, fragments, fig_files, tag, links))
+    (d / "index.html").write_text(render_index(D, figs, fragments, fig_files, tag, links, replay_index=rx))
     doc = metrics_doc(D, figs)
     (d / "metrics.json").write_text(json.dumps(doc, indent=1, sort_keys=True, default=str) + "\n")
     (d / "summary.md").write_text(summary_md(D, figs, doc))
@@ -353,8 +359,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
     (d / "retention_matrix.csv").write_bytes(_csv(_fig_rows(figs, "G07"), ["run_id", "capability", "transitions",
                                                                            "competence", "label"]))
     (d / "architecture_comparison.csv").write_bytes(_csv(
-        _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "mean", "lo", "hi", "n_seeds",
-                                 "n_worlds", "method"]))
+        _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "matched_budget", "mean", "lo",
+                                 "hi", "n_seeds", "n_worlds", "method", "completed"]))
+    (d / "architecture_coverage.csv").write_bytes(_csv(G.coverage(D), COVERAGE_COLS))
     write_manifest(d)
     return doc
 

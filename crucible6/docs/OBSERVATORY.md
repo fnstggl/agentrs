@@ -235,6 +235,28 @@ provides:
   communication events, verification results.
 There are 0 verified discoveries, so no discovery replay exists yet.
 
+### 5.1 Discovery evidence pages, representative failures, side-by-side (R1; `visualization/discovery_replay.py`)
+
+Built at every report generation, READ-ONLY, from the WS-DX registry records and the evaluator-side discovery
+trajectory records (`discovery/trajectory.py`: `header.json` + `trajectory.npz`, found under the telemetry roots and
+in each record's evidence paths):
+* every verified discovery gets `replays/discoveries/<discovery_id>.html`, linked from its Discovery timeline entry,
+  with three anchored parts: `#observed` (the trajectory named by `extension.timeline.first_occurrence`: run,
+  checkpoint, world alias, tick, agent slot; the replay opens at that tick), `#reproduction` (the learner's evaluation
+  trajectory at `first_deliberate_reproduction`'s checkpoint, plus the checkpoint interval) and `#verification` (the
+  verifier verdict and per-check outcome, the independent verification, the seed commitment, the checkpoint hash, and
+  each evidence path with sha256 and size). A record that cannot be found is shown as NOT FOUND with what was searched;
+* representative failures: per architecture, one discovery-protocol run that ended with 0 verified discoveries,
+  replayed from its latest trajectory record; classification "unknown" unless a ruling is recorded, with the run's
+  recorded failure events;
+* side by side: a CAM trajectory and each baseline family's trajectory on the SAME world set (equal
+  `world_set.content_sha256`), synchronised by tick;
+* the viewer: play / pause / step / speed, go to the recorded event, agent selection, the map with positions and a
+  trail, per-agent action names (from the world configuration), alive / ok / credited / energy / delta energy / carry,
+  and the world's reaction counts per tick. Discovery trajectory records are evaluator-side (PRIVILEGED); they hold no
+  learner observation tensors or learner outputs, so these pages show no learner-visible view and generate no
+  "reasoning". The TrajectoryRecorder viewer above remains the inspector with both streams.
+
 ## 6. Historical evidence
 
 `visualization/historical.py` imports, labelled HISTORICAL:
@@ -245,3 +267,57 @@ There are 0 verified discoveries, so no discovery replay exists yet.
 * L1-V Phase A.
 Every file read is hashed and checked against its directory's SHA256SUMS / MANIFEST.sha256. None of these entries is a
 discovery under D0-D5.
+
+## 7. R1: Phase 2 records, supplementary figures, filters, smoke exclusion
+
+**Phase 2 (WS-EXP) records.** The pilot writes run-record v2 under `/workspace/crucible6-runs/exp/phase2/runs/<arm>-s<seed>/`
+(phase development, condition = arm, discovery_protocol true, experiment `c6-phase2-dev-pilot-1`) and its WS-DX
+registry under `exp/phase2/registry/`. Its evaluation metrics are nested (`headline.<set>.<metric>`,
+`sets.<set>.overall.<metric>`, `sets.<set>.by_mtype.<type>.<metric>`, `capability_d1_d2.*`); the loader flattens
+them to dotted names (nothing computed; the nested original stays in `raw`). Primary comparison metrics, in order:
+`headline.heldout.caused`, `headline.heldout.return`, then the v5 harness's `ep_return`, `ep_chem_net`. Per-world
+records `<set>|...` give the hierarchical (seed x world) interval for a `headline.<set>.<metric>` bar. Counts,
+sizes, consistency checks and per-type detail are kept in the CSV / JSON but not offered as primary metrics.
+G12 draws the D1/D2 capability scores a learner records (`capability_d1_d2.discrimination` / `neg_mse` with their
+`control_*` references) and names the recorded status (e.g. UNAVAILABLE and why) for the others. G14 shows
+survival, energy and REACT successes at the latest evaluation.
+
+**Honest comparisons.** G09 compares groups at the largest budget target every group has evaluated (matched
+experience, from the evaluation records' `targets`); when some group is further, a separate grey panel shows each
+run's LATEST evaluation labelled NOT experience-matched. Every caption's budgets field states, per architecture,
+the planned budget, the transitions actually completed (min-max) and the run status counts. Architectures the
+directive compares but that have no run record (CAM ablations, curiosity PPO, world model, Dreamer, ...) are listed
+as NOT MEASURED in G09 and in the Overview's Architecture coverage table (`architecture_coverage.csv`); no bar is
+drawn for them.
+
+**Supplementary figures S01-S05** (`visualization/extra_figures.py`; files `throughput`, `training_losses`,
+`update_magnitudes`, `compute_sample_pareto`, `discovery_per_parameter`):
+* S01 simulator throughput (environment ticks / wall-second), agent-environment transitions / wall-second and learner
+  throughput (gradient updates / wall-second) between consecutive records in which training transitions advanced,
+  plus the harness's own steady rate (run_end / schedule); end-to-end rates on the fused path, stated;
+* S02 training loss components exactly as the learner recorded them in progress records (non-finite values are
+  gaps and counted);
+* S03 update / gradient / parameter norms when a learner records them (otherwise NOT MEASURED: never estimated) and
+  model size from checkpoint parameter_count (growth) or run_start (declared, constant);
+* S04 compute vs sample efficiency: CPU-hours and transitions to the first verified discovery (censored runs marked;
+  with 0 discoveries the panel is ZERO with each run's censoring point) and final competence vs CPU-hours and vs
+  transitions, non-dominated (Pareto) points joined;
+* S05 unique verified discoveries per million parameters per architecture (0 is drawn as 0; runs without learned
+  parameters, e.g. uniform random, are undefined and listed).
+
+**Filters (section 17).** One filter bar in the Overview: experiment, architecture, version, world family, learner
+seed, budget, discovery level, learning condition. It filters the run and coverage tables, the Discovery timeline,
+the Architecture comparison (whose own controls are the x-axis: experience / wall-clock / CPU-hours, the metric and
+HISTORICAL on/off) and the introspection chart. The benchmark figures are precomputed from all records, faceted by
+experiment.
+
+**Smoke tests never reach reports/latest.** Run records and trajectory records in a directory BELOW a telemetry root
+whose name contains "smoke" or starts with "fixture" are skipped (and registry stores so named are excluded, as
+before); the Data integrity view lists the excluded files. WS-OBS's own smoke test of the pipeline on real harness
+records (`scripts/observatory_smoke.py`, experiment `OBS-SMOKE-<stamp>`, phase test) writes only under
+`/workspace/crucible6-runs/obs/smoke/`, which the service does not read.
+
+**Single-file snapshot.** `/workspace/crucible6-runs/obs/snapshot/latest.html` is rewritten atomically after every
+generation (plotly.js and figures inlined; static mode if it would exceed 9.5 MB). It is a copy for viewing (for
+example as a Claude Artifact), never the data store; it says so in a banner. Links to data files and replay pages
+work only on the server.

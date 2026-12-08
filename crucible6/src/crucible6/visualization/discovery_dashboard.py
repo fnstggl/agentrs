@@ -16,7 +16,7 @@ import json
 
 from ..telemetry.schema import REFERENCE_FAMILIES
 from .figspec import CAPTION_KEYS, STATUS_COLOR, FigureSpec
-from .figures import dedup_events, depth_of, in_discovery_protocol, verified_for
+from .figures import coverage, dedup_events, depth_of, display_metric, in_discovery_protocol, verified_for
 
 E = html.escape
 NM = "NOT MEASURED"
@@ -73,6 +73,24 @@ def overview_rows(D) -> list:
     return rows
 
 
+def run_attrs(D) -> dict:
+    """{run_id: filter attributes}: experiment, architecture family, version, world family, seed, planned budget,
+    verified discovery levels, learning condition, phase (directive section 17 filters)."""
+    out = {}
+    for r in D.runs:
+        if r.header is None:
+            continue
+        a = r.header["architecture"]
+        b = (r.header.get("budget") or {}).get("agent_environment_transitions")
+        out[r.run_id] = {"experiment": r.experiment_id, "family": a["family"], "version": f"{a['name']}@{a['version']}",
+                         "world_family": r.header["world_distribution"]["family"],
+                         "seed": str(r.header.get("learner_seed")), "budget": f"{b:,}" if isinstance(b, int) else
+                         "NOT RECORDED", "levels": sorted({x.get("discovery_level") for x in verified_for(D, r)}
+                                                         - {None}),
+                         "condition": r.header["condition"], "phase": r.header["phase"], "status": r.status}
+    return out
+
+
 def comparison_series(D) -> list:
     out = []
     for r in D.runs:
@@ -84,7 +102,7 @@ def comparison_series(D) -> list:
         for e in r.by_type("evaluation"):
             cnt = ck.get(e.get("checkpoint_id")) or {}
             for m, v in e["metrics"].items():
-                if isinstance(v, bool) or not isinstance(v, (int, float)):
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not display_metric(m):
                     continue
                 by_metric.setdefault((e["kind"], m), []).append(
                     {"x_exp": e.get("at_agent_environment_transitions"), "x_wall": cnt.get("wall_clock_seconds"),
@@ -95,7 +113,7 @@ def comparison_series(D) -> list:
                         "arch": a["name"], "arch_version": f"{a['name']}@{a['version']}", "family": a["family"],
                         "condition": r.header["condition"], "seed": r.header.get("learner_seed"),
                         "world_family": r.header["world_distribution"]["family"], "phase": r.header["phase"],
-                        "levels": levels, "metric": f"{kind}:{m}", "points": pts})
+                        "levels": levels, "metric": f"{kind}:{m}", "points": pts, "status": r.status})
     for h in D.historical:
         if h.get("id") != "L1-V-phaseA" or "error" in h:
             continue
@@ -177,37 +195,57 @@ const hasPlotly=()=>typeof window.Plotly!=='undefined';
 document.querySelectorAll('.fig').forEach(f=>{const i=f.querySelector('.interactive'),s=f.querySelector('.static');
  if(hasPlotly()&&i){i.style.display='block';if(s)s.style.display='none';}else if(i){i.style.display='none';}});
 function uniq(a){return [...new Set(a)].filter(x=>x!==null&&x!==undefined).sort();}
-function opt(sel,vals,all){sel.innerHTML=(all?'<option value="*">all</option>':'')+vals.map(v=>`<option>${v}</option>`).join('');}
-const S=DATA.comparison, box=document.getElementById('cmp-plot'), note=document.getElementById('cmp-note');
-const f={exp:document.getElementById('f-exp'),fam:document.getElementById('f-fam'),seed:document.getElementById('f-seed'),
- ver:document.getElementById('f-ver'),lvl:document.getElementById('f-lvl'),met:document.getElementById('f-met'),
- x:document.getElementById('f-x'),hist:document.getElementById('f-hist')};
-if(S.length===0){box.innerHTML='<div class="empty">No evaluation series exist (NOT MEASURED).</div>';}
-else{
- opt(f.exp,uniq(S.map(s=>s.experiment)),true);opt(f.fam,uniq(S.map(s=>s.world_family)),true);
- opt(f.seed,uniq(S.map(s=>String(s.seed))),true);opt(f.ver,uniq(S.map(s=>s.arch_version)),true);
- opt(f.lvl,['D1','D2','D3','D4','D5'],true);opt(f.met,uniq(S.map(s=>s.metric)),false);
- const draw=()=>{const xk=f.x.value;let miss=0;const tr=[];const exps=new Set();
-  S.filter(s=>(f.exp.value==='*'||s.experiment===f.exp.value)&&(f.fam.value==='*'||s.world_family===f.fam.value)
-   &&(f.seed.value==='*'||String(s.seed)===f.seed.value)&&(f.ver.value==='*'||s.arch_version===f.ver.value)
-   &&(f.lvl.value==='*'||s.levels.includes(f.lvl.value))&&s.metric===f.met.value&&(f.hist.checked||s.source!=='HISTORICAL'))
-  .forEach(s=>{const p=s.points.filter(q=>q[xk]!==null&&q[xk]!==undefined);if(!p.length){miss++;return;}
-   exps.add(s.experiment);
-   tr.push({x:p.map(q=>q[xk]),y:p.map(q=>q.y),mode:'lines+markers',name:(s.source==='HISTORICAL'?'HISTORICAL ':'')+s.arch+' '+s.condition+' s'+s.seed,
-    line:{dash:s.source==='HISTORICAL'?'dot':'solid'},hovertext:p.map(()=>s.run_id+' | '+s.experiment)});});
-  let msg=`${tr.length} series shown.`;if(miss)msg+=` ${miss} series have no ${f.x.selectedOptions[0].text} values (NOT MEASURED) and are not drawn.`;
-  if(exps.size>1)msg+=` WARNING: ${exps.size} different experiments are overlaid; they may differ in worlds, budgets and protocol. Filter by experiment for a scientific comparison.`;
-  note.textContent=msg;
-  if(!hasPlotly()){box.innerHTML='<div class="empty">plotly.js is not loaded: the interactive comparison needs it (open through the Observatory server or the standalone export). The data is in benchmark_curves.csv.</div>';return;}
-  Plotly.react(box,tr,{height:420,margin:{l:60,r:20,t:20,b:50},xaxis:{title:f.x.selectedOptions[0].text,type:(xk==='x_exp'&&tr.every(t=>t.x.every(v=>v>0)))?'log':'linear'},colorway:COLORS,
-   yaxis:{title:f.met.value},legend:{font:{size:10}},paper_bgcolor:'rgba(0,0,0,0)'},{displaylogo:false,responsive:true});};
- Object.values(f).forEach(el=>el.addEventListener('change',draw));draw();}
-const I=DATA.introspection, ib=document.getElementById('intro-plot'), isel=document.getElementById('i-met');
-if(I.length===0){ib.innerHTML='<div class="empty">NOT MEASURED: no learner has recorded training or introspection metrics in telemetry yet.</div>';isel.style.display='none';}
-else{opt(isel,uniq(I.map(s=>s.metric)),false);const d=()=>{if(!hasPlotly()){ib.innerHTML='<div class="empty">plotly.js not loaded.</div>';return;}
- Plotly.react(ib,I.filter(s=>s.metric===isel.value).map(s=>({x:s.points.map(p=>p[0]),y:s.points.map(p=>p[1]),mode:'lines',name:s.run_id})),
- {height:360,colorway:COLORS,margin:{l:60,r:20,t:20,b:50},xaxis:{title:'agent-environment transitions'},yaxis:{title:isel.value},paper_bgcolor:'rgba(0,0,0,0)'},{displaylogo:false});};
- isel.addEventListener('change',d);d();}
+function opt(sel,vals,all){if(!sel)return;sel.innerHTML=(all?'<option value="*">all</option>':'')+vals.map(v=>`<option>${String(v).replace(/[<>&"]/g,'')}</option>`).join('');}
+// ---------------------------------------------------------------- global filters (section 17)
+const RUNS=DATA.runs, S=DATA.comparison, I=DATA.introspection;
+const DIMS=['experiment','family','version','world_family','seed','budget','level','condition'];
+const G={};DIMS.forEach(d=>G[d]=document.getElementById('gf-'+d));
+const hist=s=>({experiment:s.experiment,family:s.family,version:s.arch_version,world_family:s.world_family,
+ seed:String(s.seed),budget:'HISTORICAL',levels:[],condition:s.condition});
+const attrsOf=s=>s.source==='HISTORICAL'?hist(s):(RUNS[s.run_id]||null);
+const allAttrs=Object.values(RUNS).concat(S.filter(s=>s.source==='HISTORICAL').map(hist));
+DIMS.forEach(d=>{if(d==='level')opt(G[d],['D1','D2','D3','D4','D5'],true);else opt(G[d],uniq(allAttrs.map(a=>a[d])),true);});
+function pass(a){if(!a)return false;for(const d of DIMS){const v=G[d]?G[d].value:'*';if(v==='*')continue;
+ if(d==='level'){if(!(a.levels||[]).includes(v))return false;}else if(String(a[d])!==v)return false;}return true;}
+function active(){return DIMS.filter(d=>G[d]&&G[d].value!=='*').map(d=>d+'='+G[d].value);}
+function applyTables(){
+ let shown=0,total=0;
+ document.querySelectorAll('tr[data-run]').forEach(tr=>{total++;const ok=pass(RUNS[tr.dataset.run]);tr.style.display=ok?'':'none';if(ok)shown++;});
+ document.querySelectorAll('tr[data-cov]').forEach(tr=>{const e=G.experiment.value,f=G.family.value;
+  const ok=(e==='*'||tr.dataset.exp===e||tr.dataset.exp==='')&&(f==='*'||tr.dataset.family===f);tr.style.display=ok?'':'none';});
+ document.querySelectorAll('[data-disc-run]').forEach(el=>{const a=RUNS[el.dataset.discRun];const lv=G.level.value;
+  const base=a?pass(Object.assign({},a,{levels:[el.dataset.level]})):active().length===0;
+  el.style.display=(base&&(lv==='*'||el.dataset.level===lv))?'':'none';});
+ const n=document.getElementById('gf-note');if(n)n.textContent=active().length?`Filters: ${active().join(', ')}. Runs shown: ${shown} of ${total}.`:`No filter: all ${total} run(s) shown.`;
+}
+// ---------------------------------------------------------------- comparison
+const box=document.getElementById('cmp-plot'), note=document.getElementById('cmp-note');
+const f={met:document.getElementById('f-met'),x:document.getElementById('f-x'),hist:document.getElementById('f-hist')};
+function drawCmp(){
+ if(S.length===0){box.innerHTML='<div class="empty">No evaluation series exist (NOT MEASURED).</div>';return;}
+ const xk=f.x.value;let miss=0;const tr=[];const exps=new Set();
+ S.filter(s=>pass(attrsOf(s))&&s.metric===f.met.value&&(f.hist.checked||s.source!=='HISTORICAL')).forEach(s=>{
+  const p=s.points.filter(q=>q[xk]!==null&&q[xk]!==undefined);if(!p.length){miss++;return;}exps.add(s.experiment);
+  tr.push({x:p.map(q=>q[xk]),y:p.map(q=>q.y),mode:'lines+markers',name:(s.source==='HISTORICAL'?'HISTORICAL ':'')+s.arch+' '+s.condition+' s'+s.seed,
+   line:{dash:s.source==='HISTORICAL'?'dot':'solid'},hovertext:p.map(()=>s.run_id+' | '+s.experiment+(s.status?' | '+s.status:''))});});
+ let msg=`${tr.length} series shown.`;if(miss)msg+=` ${miss} series have no ${f.x.selectedOptions[0].text} values (NOT MEASURED) and are not drawn.`;
+ if(exps.size>1)msg+=` WARNING: ${exps.size} different experiments are overlaid; they may differ in worlds, budgets and protocol. Filter by experiment for a scientific comparison.`;
+ note.textContent=msg;
+ if(!hasPlotly()){box.innerHTML='<div class="empty">plotly.js is not loaded: the interactive comparison needs it (open through the Observatory server or the interactive standalone export). The data is in benchmark_curves.csv.</div>';return;}
+ Plotly.react(box,tr,{height:420,margin:{l:60,r:20,t:20,b:50},xaxis:{title:f.x.selectedOptions[0].text,type:(xk==='x_exp'&&tr.every(t=>t.x.every(v=>v>0)))?'log':'linear'},colorway:COLORS,
+  yaxis:{title:f.met.value},legend:{font:{size:10}},paper_bgcolor:'rgba(0,0,0,0)'},{displaylogo:false,responsive:true});}
+if(S.length){opt(f.met,uniq(S.map(s=>s.metric)),false);[f.met,f.x,f.hist].forEach(el=>el.addEventListener('change',drawCmp));}
+// ---------------------------------------------------------------- introspection
+const ib=document.getElementById('intro-plot'), isel=document.getElementById('i-met');
+function drawIntro(){if(I.length===0){ib.innerHTML='<div class="empty">NOT MEASURED: no learner has recorded training or introspection metrics in telemetry yet.</div>';isel.style.display='none';return;}
+ if(!hasPlotly()){ib.innerHTML='<div class="empty">plotly.js not loaded.</div>';return;}
+ Plotly.react(ib,I.filter(s=>s.metric===isel.value&&pass(RUNS[s.run_id])).map(s=>({x:s.points.map(p=>p[0]),y:s.points.map(p=>p[1]),mode:'lines',name:s.run_id})),
+ {height:360,colorway:COLORS,margin:{l:60,r:20,t:20,b:50},xaxis:{title:'agent-environment transitions'},yaxis:{title:isel.value},paper_bgcolor:'rgba(0,0,0,0)'},{displaylogo:false});}
+if(I.length){opt(isel,uniq(I.map(s=>s.metric)),false);isel.addEventListener('change',drawIntro);}
+function all(){applyTables();drawCmp();drawIntro();}
+DIMS.forEach(d=>G[d]&&G[d].addEventListener('change',all));
+const rs=document.getElementById('gf-reset');if(rs)rs.addEventListener('click',()=>{DIMS.forEach(d=>{if(G[d])G[d].value='*';});all();});
+all();
 })();
 """
 
@@ -301,7 +339,7 @@ def _overview_html(D, rows) -> str:
     for r in rows:
         st = r["status"]
         body.append(
-            f"<tr><td>{E(r['run_id'])}{' (reference controller)' if r['reference'] else ''}</td>"
+            f"<tr data-run='{E(r['run_id'])}'><td>{E(r['run_id'])}{' (reference controller)' if r['reference'] else ''}</td>"
             f"<td>{E(r['experiment'] or '')}</td><td>{E(r['architecture'])}</td>"
             f"<td><code>{E((r['commit'] or '')[:10])}</code>{' dirty' if r['dirty'] else ''}</td><td>{_badge(st)}"
             f"{'<div class=meta>last record ' + E(str(r['last_record'])) + '</div>' if st == 'IN PROGRESS' else ''}</td>"
@@ -316,7 +354,41 @@ def _overview_html(D, rows) -> str:
     return f"<div class='scroll'><table>{head}{''.join(body)}</table></div>"
 
 
-def _timeline_html(t: dict) -> str:
+def _coverage_html(D) -> str:
+    rows = coverage(D)
+    head = ("<tr><th>experiment</th><th>architecture</th><th>conditions</th><th>runs</th><th>seeds</th>"
+            "<th>planned budget</th><th>completed transitions</th><th>status</th><th>evaluations</th>"
+            "<th>verified discoveries</th></tr>")
+    body = []
+    for c in rows:
+        done = (_fmt(c["completed_min"]) + ("" if c["completed_max"] == c["completed_min"] else
+                                            " - " + _fmt(c["completed_max"]))) if c["measured"] else _fmt(None)
+        body.append(f"<tr data-cov='1' data-exp='{E(c['experiment'] or '')}' data-family='{E(c['family'])}'>"
+                    f"<td>{E(c['experiment'] or '-')}</td><td>{E(c['architecture'])}</td>"
+                    f"<td>{E(c['conditions'] or '-')}</td><td class='num'>{c['runs']}</td>"
+                    f"<td class='num'>{c['seeds']}</td><td class='num'>{_fmt(c['planned_budget'])}</td>"
+                    f"<td class='num'>{done}</td><td>{_badge('IN PROGRESS') + ' ' if c['in_progress'] else ''}"
+                    f"{E(c['status'])}</td><td class='num'>{c['evaluations']}</td>"
+                    f"<td class='num'>{_fmt(c['verified_discoveries'])}</td></tr>")
+    return ("<h3>Architecture coverage</h3><p class='meta'>Every architecture the directive compares; one without a "
+            "run record is NOT MEASURED. Completed transitions and status show how far each comparison has got. "
+            "Verified discoveries are NOT MEASURED for runs outside the D0-D5 discovery protocol.</p>"
+            f"<div class='scroll'><table>{head}{''.join(body)}</table></div>")
+
+
+def _timeline_html(t: dict, rx: dict | None = None) -> str:
+    rx = rx or {}
+
+    def links(x):
+        r = (rx.get("discoveries") or {}).get(x["discovery_id"])
+        if not r:
+            return ""
+        h = E(r["href"])
+        lab = lambda k, txt: (f"<a href='{h}#{k}'>{txt}</a>" if r.get(k) else  # noqa: E731
+                              f"<a href='{h}#{k}'>{txt}</a> <span class='nm'>(record NOT FOUND)</span>")
+        return (f"<p>Replay and evidence: {lab('observed', 'observed event')} | {lab('reproduction', 'reproduction')}"
+                f" | {lab('verification', 'verification evidence')}</p>")
+
     def entry(x, cls):
         fields = ["discovery_level", "learner_id", "mechanism_fingerprint", "first_observed_transition",
                   "first_verified_checkpoint", "verification_interval", "total_training_transitions",
@@ -328,8 +400,9 @@ def _timeline_html(t: dict) -> str:
         desc = x.get("description") or x.get("mechanism_description") or ext.get("notes") or ""
         if ext.get("development"):
             desc = "[development] " + desc
-        return (f"<div class='card {cls}'><b>{E(x['discovery_id'])}</b> {E(desc)}<div class='scroll'><table>{cells}"
-                f"</table></div></div>")
+        return (f"<div class='card {cls}' data-disc-run='{E(str(x.get('learner_id')))}' "
+                f"data-level='{E(str(x.get('discovery_level')))}'><b>{E(x['discovery_id'])}</b> {E(desc)}"
+                f"{links(x) if cls == 'verified' else ''}<div class='scroll'><table>{cells}</table></div></div>")
     ver = "".join(entry(x, "verified") for x in t["verified"]) or _empty(
         "<b>0 verified discoveries.</b> " + ("The WS-DX verified registry holds no verified D1-D5 record."
                                              if t["verified_present"] else "No WS-DX verified registry exists yet."))
@@ -344,34 +417,84 @@ def _timeline_html(t: dict) -> str:
             f"<h3>Candidates (NOT discoveries until verified)</h3>{cand}")
 
 
-def _replays_html(D, replay_links: list) -> str:
+def _replays_html(D, replay_links: list, rx: dict | None = None) -> str:
+    rx = rx or {}
+    disc = rx.get("discoveries") or {}
+    nver = len(D.verified_discoveries)
+    if disc:
+        dl = "".join(f"<li><a href='{E(v['href'])}'>{E(k)}</a> <span class='meta'>observed event "
+                     f"{'replayed' if v.get('observed') else 'record NOT FOUND'}; reproduction "
+                     f"{'replayed' if v.get('reproduction') else 'record NOT FOUND'}; verification evidence "
+                     f"{'recorded' if v.get('verification') else 'NOT RECORDED'}</span></li>"
+                     for k, v in sorted(disc.items()))
+        dhtml = f"<h3>Verified discoveries ({nver})</h3><ul>{dl}</ul>"
+    else:
+        dhtml = (f"<h3>Verified discoveries ({nver})</h3><p>Replays of significant discoveries: <b>none</b> "
+                 f"({nver} verified discoveries).</p>")
+    fl = rx.get("failures") or []
+
+    def fitem(f):
+        if f["href"]:
+            return f"<li><a href='{E(f['href'])}'>{E(f['title'])}</a></li>"
+        return f"<li>{E(f['title'])} <span class='nm'>(no trajectory record to replay)</span></li>"
+    fhtml = "<h3>Representative failures</h3>" + (
+        "<ul>" + "".join(fitem(f) for f in fl) + "</ul>" if fl else
+        _empty("No discovery-protocol run has ended without a verified discovery yet, so no representative failure "
+               "exists. (Runs outside the discovery protocol are not failures of discovery.)"))
+    cl = rx.get("comparisons") or []
+    chtml = "<h3>CAM vs baselines on equivalent worlds (side by side)</h3>" + (
+        "<ul>" + "".join(f"<li><a href='{E(c['href'])}'>{E(c['title'])}</a></li>" for c in cl) + "</ul>" if cl else
+        _empty("NOT AVAILABLE: no CAM trajectory record and baseline trajectory record on the same world set "
+               f"(content hash) exist yet ({rx.get('trajectories', 0)} trajectory record(s) found)."))
     items = "".join(f"<li><a href='{E(x['href'])}'>{E(x['title'])}</a> <span class='meta'>{E(x.get('label', ''))}"
                     f"</span></li>" for x in replay_links)
-    return ("<p>Replays of significant discoveries: <b>none</b> (0 verified discoveries).</p>"
-            + (f"<p>Replay and inspector files:</p><ul>{items}</ul>" if items else
-               _empty("No replay or inspector files were found in this report's replays/ directory.")))
+    other = ("<h3>World inspector and other replays</h3>" + (f"<ul>{items}</ul>" if items else _empty(
+        "No replay or inspector files were found in this report's replays/ directory.")))
+    return dhtml + fhtml + chtml + other
 
 
 def _integrity_html(D) -> str:
+    exc = getattr(D, "excluded_telemetry", []) or []
+    note = (f"<p class='meta'>{len(exc)} run-record file(s) under smoke-test or fixture directories are excluded from "
+            f"this report: {E(', '.join(exc[:12]))}{' ...' if len(exc) > 12 else ''}</p>") if exc else ""
     if not D.runs:
-        return _empty("No telemetry files found under: " + E(", ".join(D.telemetry_roots) or "(no roots configured)"))
+        return note + _empty("No telemetry files found under: " + E(", ".join(D.telemetry_roots)
+                                                                   or "(no roots configured)"))
     rows = "".join(f"<tr><td>{E(str(r.path))}</td><td>{E(r.run_id or '?')}</td><td>{len(r.records)}</td>"
                    f"<td>{len(r.chain_errors)}</td><td>{len(r.invalid_lines)}</td><td>{len(r.torn_lines)}</td></tr>"
                    for r in D.runs)
-    return ("<div class='scroll'><table><tr><th>file</th><th>run</th><th>valid records</th><th>chain errors</th>"
+    return (note + "<div class='scroll'><table><tr><th>file</th><th>run</th><th>valid records</th><th>chain errors</th>"
             f"<th>invalid lines</th><th>torn lines</th></tr>{rows}</table></div>")
 
 
+FILTER_BAR = ("<div class='controls' id='global-filters'><b>Filters</b>"
+              "<label>experiment <select id='gf-experiment'></select></label>"
+              "<label>architecture <select id='gf-family'></select></label>"
+              "<label>version <select id='gf-version'></select></label>"
+              "<label>world family <select id='gf-world_family'></select></label>"
+              "<label>learner seed <select id='gf-seed'></select></label>"
+              "<label>budget <select id='gf-budget'></select></label>"
+              "<label>discovery level <select id='gf-level'></select></label>"
+              "<label>learning condition <select id='gf-condition'></select></label>"
+              "<button id='gf-reset'>reset</button></div><p class='meta' id='gf-note'></p>"
+              "<p class='meta'>Filters apply to the run and coverage tables, the discovery timeline, the architecture "
+              "comparison and the introspection chart. The benchmark figures are precomputed from all records "
+              "(faceted by experiment); their data is in metrics.json and the CSV files.</p>")
+
+
 def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: str, replay_links: list,
-                 title: str = "Crucible Superlearning Observatory") -> str:
+                 title: str = "Crucible Superlearning Observatory", replay_index: dict | None = None) -> str:
     rows = overview_rows(D)
     tl = timeline(D)
     nver = len(D.verified_discoveries)
     ncand = len(D.open_candidates)
     running = sum(1 for r in D.runs if r.end is None)
     done = sum(1 for r in D.runs if r.end is not None)
-    data = {"comparison": comparison_series(D), "introspection": introspection_series(D)}
-    fig_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in figs)
+    data = {"comparison": comparison_series(D), "introspection": introspection_series(D), "runs": run_attrs(D)}
+    gfigs = [f for f in figs if f.gid.startswith("G")]
+    sfigs = [f for f in figs if not f.gid.startswith("G")]
+    fig_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in gfigs)
+    sup_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in sfigs)
     cont = [f for f in figs if f.gid in ("G03", "G04", "G06", "G07")]
     cont_html = "".join(figure_block(f, None, fig_files.get(f.gid, {}), "cl-") for f in cont)
     hist_n = sum(1 for h in D.historical if "error" not in h)
@@ -384,18 +507,18 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
         ("runs under the discovery protocol", sum(1 for r in D.runs if in_discovery_protocol(D, r))),
         ("historical entries", hist_n)))
     sections = [
-        ("overview", "Overview", banner + f"<div class='tiles'>{tiles}</div>" + _overview_html(D, rows)),
+        ("overview", "Overview", banner + f"<div class='tiles'>{tiles}</div>" + FILTER_BAR + _overview_html(D, rows)
+         + _coverage_html(D)),
         ("comparison", "Architecture comparison",
          "<div class='controls'><label>x-axis <select id='f-x'><option value='x_exp'>environmental experience "
          "(agent-environment transitions)</option><option value='x_wall'>wall-clock seconds</option>"
          "<option value='x_cpu'>computational expenditure (CPU-hours)</option></select></label>"
-         "<label>experiment <select id='f-exp'></select></label><label>world family <select id='f-fam'></select>"
-         "</label><label>learner seed <select id='f-seed'></select></label><label>architecture version "
-         "<select id='f-ver'></select></label><label>discovery level <select id='f-lvl'></select></label>"
          "<label>metric <select id='f-met'></select></label><label><input type='checkbox' id='f-hist' checked> "
-         "include HISTORICAL (dotted)</label></div><div id='cmp-plot'></div><p class='meta' id='cmp-note'></p>"
+         "include HISTORICAL (dotted)</label></div><p class='meta'>Experiment, architecture, version, world family, "
+         "seed, budget, discovery level and condition: the filters in the Overview.</p><div id='cmp-plot'></div>"
+         "<p class='meta' id='cmp-note'></p>"
          "<p class='meta'>GPU-hours are not interchangeable with CPU-hours and are not offered as a common axis.</p>"),
-        ("timeline", "Discovery timeline", _timeline_html(tl)),
+        ("timeline", "Discovery timeline", _timeline_html(tl, replay_index)),
         ("continual", "Continual learning",
          "<p>Retention matrices, forward and backward transfer, forgetting rates and acquisition cost per phase. "
          "Individual capabilities are shown in G07.</p>" + cont_html),
@@ -405,8 +528,12 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
          "reasoning or natural-language thought is shown or generated.</p><div class='controls'><label>metric "
          "<select id='i-met'></select></label></div><div id='intro-plot'></div>"),
         ("figures", "Benchmark figures G01-G15", fig_html),
+        ("supplementary", "Supplementary figures S01-S05",
+         "<p>Throughput, training loss components, parameter-update magnitudes and model size, the compute vs "
+         "sample-efficiency Pareto frontier, and discovery efficiency per parameter (RECOVERY_DIRECTIVE section 18, "
+         "additional graphs). Drawn only where records carry the quantity; otherwise NOT MEASURED.</p>" + sup_html),
         ("historical", "Historical evidence", historical_cards(D)),
-        ("replays", "Replays and world inspector", _replays_html(D, replay_links)),
+        ("replays", "Replays and world inspector", _replays_html(D, replay_links, replay_index)),
         ("integrity", "Data integrity", _integrity_html(D)),
     ]
     nav = "".join(f"<a href='#{k}'>{E(t)}</a>" for k, t, _ in sections)
