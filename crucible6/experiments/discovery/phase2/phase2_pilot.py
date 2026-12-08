@@ -930,10 +930,15 @@ def cmd_score(a) -> dict:
             row = {"arm": arm, "budget": budget, "mtype": t, "verdict": res["verdict"],
                    "failed_checks": res["failed_checks"], "checks": {k: v.get("status") for k, v in
                                                                       res["checks"].items()},
-                   "repro_tests": {c: {k: x.get(k) for k in ("delta", "ci95", "pass", "seed_positive_fraction",
-                                                              "world_ahead_fraction") if k in x}
-                                   for c, x in rep.get("tests", {}).items()},
-                   "candidate_mean": rep.get("candidate_mean"), "control_means": rep.get("control_means"),
+                   "reproducibility": compact_compare(rep),
+                   "generalization": compact_compare(res["checks"].get("generalization", {})),
+                   "attribution": {k: v for k, v in res["checks"].get("attribution", {}).items()
+                                   if k != "observation_equivalence"} | {
+                       "observation_equivalence": res["checks"].get("attribution", {}).get(
+                           "observation_equivalence")},
+                   "intervention": {k: v for k, v in res["checks"].get("intervention", {}).items()
+                                    if not isinstance(v, (list, dict)) or k in ("rates", "arms")},
+                   "utility": res["checks"].get("utility"),
                    "null_rate_ws_fam": rep.get("null_rate_ws_fam"),
                    "random_world_episode_trigger_rate": rep.get("random_world_episode_trigger_rate"),
                    "discovery_id": cand_rec["discovery_id"], "evidence_path": res.get("evidence_path"),
@@ -946,6 +951,17 @@ def cmd_score(a) -> dict:
             rows.append(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir))
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
     return {"rows": rows}
+
+
+def compact_compare(rep: dict) -> dict:
+    """verifier.compare's output without per-world arrays: status, sizes and per control the means, delta, CI95, Holm
+    p, the seed and world rules and the pass flag."""
+    out = {k: rep.get(k) for k in ("status", "reason", "metric", "margin", "n_seeds", "n_worlds", "dropped_worlds",
+                                   "split") if k in rep}
+    out["tests"] = {c: {k: x.get(k) for k in ("candidate_mean", "control_mean", "delta", "ci95", "p_holm", "pass",
+                                              "world_positive_fraction")} |
+                    {"per_seed_pass": (x.get("per_seed") or {}).get("pass")} for c, x in rep.get("tests", {}).items()}
+    return out
 
 
 def rows_for(rows, arm, budget):
@@ -973,10 +989,9 @@ def score_capability(arm, budget, seeds, blobs, cfg, root, outdir) -> dict:
         rep = res["checks"]["reproducibility"]
         out["levels"][lvl] = {"verdict": res["verdict"], "failed_checks": res["failed_checks"],
                               "checks": {k: v.get("status") for k, v in res["checks"].items()},
-                              "metric": rep.get("metric"), "candidate_mean": rep.get("candidate_mean"),
-                              "control_means": rep.get("control_means"),
-                              "repro_tests": {c: {k: x.get(k) for k in ("delta", "ci95", "pass") if k in x}
-                                              for c, x in rep.get("tests", {}).items()},
+                              "metric": rep.get("metric"), "reproducibility": compact_compare(rep),
+                              "generalization": compact_compare(res["checks"].get("generalization", {})),
+                              "attribution": res["checks"].get("attribution"),
                               "capability_status": res["capability_status"], "wall_s": time.time() - t0}
         log(f"{lvl} {arm}@{budget}: {res['verdict']} failed={res['failed_checks']}")
     return out
