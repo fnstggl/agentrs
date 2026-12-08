@@ -28,6 +28,13 @@ memory, previous-reward inputs). No weight or optimiser update, no replay / buff
 write; the harness checks that knowledge_state() is byte-identical before and after, and evaluates a fresh learner
 loaded from the checkpoint per trial, so nothing persists across evaluation trials or flows back into training.
 
+Evaluation modes (benchmarks.runner.FrozenEvaluator; contract v5 5.4): "frozen_weights" (FrozenView; the harness
+calls reset_episode_state AND reset_trial_state at every episode end, so nothing carries across episodes),
+"memory_only_adaptation" (FrozenView; reset_trial_state only at trial ends, so a learner's declared cross-episode
+memory may carry within a k-episode trial) and "continual_learning" (a disposable copy keeps learning). The learner's
+part is the same in all three: honour evaluation mode in act / observe, keep everything evaluation must not change in
+knowledge_state(), and clear cross-episode memory in reset_trial_state.
+
 Isolation. act() receives only the v5 observation; observe() only the Transition (env.experience: o_t, a_t, o_t+1,
 declared reward, terminated, truncated, active). Nothing else is ever passed: no world params, seeds, programs,
 global state, evaluator info, family names, task descriptions or verifier outcomes.

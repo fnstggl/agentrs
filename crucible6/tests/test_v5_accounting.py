@@ -59,13 +59,12 @@ def _hand_pool(pool):
 def test_fused_counts_match_the_hand_count(pool, tmp_path):
     p = _hand_pool(pool)
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, order="sequential", horizon=10).functional()
-    res = FusedRunner(ConstantLearner(CFG, 0), fe, RunConfig(experiment_id="test/v5", run_id="hand-fused", out_dir=tmp_path / "f",
+    res = FusedRunner(ConstantLearner(CFG, 0), fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="hand-fused", out_dir=tmp_path / "f",
                                                              max_transitions=1, rollout_steps=10, budgets=(),
                                                              keep_checkpoints=False)).run()
     run = res["experience"]["run"]
-    for k in ("agent_environment_transitions", "inactive_slot_steps", "environment_ticks", "episodes_completed"):
-        assert run[k] == HAND[k], k
-    assert run["terminated"] is None and run["truncated"] is None        # not split on the fused path
+    for k, v in HAND.items():                                          # terminated / truncated split exactly too
+        assert run[k] == v, k
     assert run["gradient_updates"] == run["replayed_transitions"] == run["imagined_model_transitions"] == 0
     assert run["evaluation_transitions"] == 0
 
@@ -73,7 +72,7 @@ def test_fused_counts_match_the_hand_count(pool, tmp_path):
 def test_object_counts_match_the_hand_count(pool, tmp_path):
     p = _hand_pool(pool)
     env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, order="sequential", horizon=10)
-    res = ObjectRunner(ConstantLearner(CFG, 0), env, RunConfig(experiment_id="test/v5", run_id="hand-obj", out_dir=tmp_path / "o",
+    res = ObjectRunner(ConstantLearner(CFG, 0), env, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="hand-obj", out_dir=tmp_path / "o",
                                                                max_transitions=1, rollout_steps=10, budgets=(),
                                                                keep_checkpoints=False)).run()
     run = res["experience"]["run"]
@@ -93,7 +92,7 @@ def test_episode_clock_and_flags():
 def test_ppo_update_arithmetic_and_compute_counters(pool, tmp_path):
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
     L = RecurrentPPO(CFG, 0, hp=SMALL)
-    res = FusedRunner(L, fe, RunConfig(experiment_id="test/v5", run_id="ppo-acc", out_dir=tmp_path / "p", max_transitions=150, chunk=1,
+    res = FusedRunner(L, fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="ppo-acc", out_dir=tmp_path / "p", max_transitions=150, chunk=1,
                                        budgets=(), keep_checkpoints=False)).run()
     run, comp = res["experience"]["run"], res["compute"]
     U = run["learner_updates"]
@@ -154,14 +153,21 @@ def test_run_record_is_append_only_and_tamper_evident(pool, tmp_path):
     silently reopened; resume appends a `resume` record."""
     from crucible6.telemetry import SchemaError
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
-    rc = RunConfig(experiment_id="test/v5/record", run_id="rec", out_dir=tmp_path / "rec", max_transitions=60,
+    rc = RunConfig(experiment_id="test/v5/record", world_id="test/pool", run_id="rec", out_dir=tmp_path / "rec", max_transitions=60,
                    rollout_steps=10, budgets=(), keep_checkpoints=False)
     FusedRunner(ConstantLearner(CFG, 0), fe, rc).run()
     p = rc.out_dir / "run_record.jsonl"
     recs = read_run_record(p)
     assert recs[0]["record_type"] == "run_start" and recs[-1]["record_type"] == "run_end"
     assert recs[0]["experiment_id"] == "test/v5/record" and recs[0]["phase"] == "development"
-    assert recs[0]["track"] == "D" and recs[0]["world_distribution"]["world_id"] == "unspecified"
+    assert recs[0]["track"] == "D" and recs[0]["world_distribution"]["world_id"] == "test/pool"
+    ident = recs[0]["identity"]
+    assert {k for k, v in ident.items() if v is None} <= {"registry_entry"} and ident["learner_name"] == "constant"
+    assert ident["learner_version"].endswith("ConstantLearner/v1") and ident["learner_seed"] == 0
+    assert ident["experiment_id"] == "test/v5/record" and ident["world_distribution_id"] == "test/pool"
+    assert len(ident["source_commit"]) == 40 and ident["development"] is True and ident["phase"] == "development"
+    assert recs[0]["architecture"]["version"] == ident["learner_version"] and recs[0]["learner_trains"] is False
+    assert recs[0]["evaluation_protocol"] is None and recs[-1]["status"] == "completed"
     assert all(r["schema"] == "crucible6.run_record" for r in recs) and [r["seq"] for r in recs] == list(
         range(len(recs)))
     with pytest.raises(RunRecordError):
@@ -169,9 +175,20 @@ def test_run_record_is_append_only_and_tamper_evident(pool, tmp_path):
     with pytest.raises(RunRecordError):
         RunRecordWriter(p, "rec", resume=True)                         # a finished run is not reopened
     with pytest.raises(ValueError):
-        RunConfig(run_id="x", out_dir=tmp_path / "x", max_transitions=1)          # experiment_id is required
+        RunConfig(run_id="x", out_dir=tmp_path / "x", max_transitions=1, world_id="w")   # experiment_id is required
     with pytest.raises(ValueError):
-        RunConfig(experiment_id="e", run_id="x", out_dir=tmp_path / "x", max_transitions=1, development=False)
+        RunConfig(experiment_id="e", run_id="x", out_dir=tmp_path / "x", max_transitions=1)   # world_id is required
+    with pytest.raises(ValueError):
+        RunConfig(experiment_id="e", run_id="x", out_dir=tmp_path / "x", max_transitions=1, world_id="w",
+                  development=False)                                   # confirmatory needs a registry entry
+    with pytest.raises(ValueError):
+        RunConfig(experiment_id="e", run_id="", out_dir=tmp_path / "x", max_transitions=1, world_id="w")
+    L = ConstantLearner(CFG, 0)
+    L.seed = None                                                      # the learner seed is part of the identity
+    with pytest.raises(ValueError, match="learner_seed"):
+        FusedRunner(L, fe, RunConfig(experiment_id="e", world_id="w", run_id="noseed", out_dir=tmp_path / "ns",
+                                     max_transitions=10, budgets=())).run()
+    assert not (tmp_path / "ns" / "run_record.jsonl").exists()       # refused before anything is written
     # resume of an unfinished run
     q = tmp_path / "q.jsonl"
     start = {k: v for k, v in recs[0].items() if k not in ("schema", "schema_version", "run_id", "seq",
@@ -259,3 +276,54 @@ def test_object_path_v3_parallel_random_samples_symbols():
     assert np.asarray(a.communication_symbols).shape == (5, cfg.m3.bandwidth)
     with pytest.raises(NotImplementedError):
         RecurrentPPO(cfg, 0, hp=SMALL)                                   # factorised heads: PopLearner, pending
+
+
+def test_evaluation_transitions_match_a_hand_count(pool):
+    """Energy-2 worlds, WAIT only: every agent acts on exactly 2 ticks per episode and every world resets after 2
+    ticks, so 10 evaluation steps on 2 world slots x 3 agents are 5 episodes per slot: 60 active evaluation
+    transitions on 20 world ticks, on both evaluation paths and in all three evaluation modes' counting."""
+    from crucible6.benchmarks.runner import FrozenEvaluator
+    p = _with_energies(pool, [[2, 2, 2]] * 3)
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, horizon=10, order="sequential").functional()
+    blob = ConstantLearner(CFG, 0).save_checkpoint()
+    for path in ("fused", "object"):
+        out = FrozenEvaluator(fe, lambda: ConstantLearner(CFG, 0), path=path)(blob)
+        assert out["evaluation_transitions"] == 60 and out["evaluation_environment_ticks"] == 20
+        assert out["metrics"]["first_episodes"] == 6 and out["metrics"]["ep_len"] == 2.0
+
+
+@pytest.mark.parametrize("kind", ["wm_dreamer", "ppo_rnd"])
+def test_learner_counters_on_the_fused_path_are_exact(pool, tmp_path, kind):
+    """Cores that keep exact counters (WS-WM: core.accounting): the harness books the core's own gradient updates,
+    replayed and imagined transitions and FLOPs, checks the core's count of real transitions against its own, and
+    never adds replayed or imagined transitions to experience."""
+    if kind == "wm_dreamer":
+        from crucible6.learn.wm import DreamerHParams
+        from crucible6.learners.world_model_adapter import WorldModelLearner
+        L = WorldModelLearner(DreamerHParams(n_steps=8, deter=32, groups=4, classes=4, hidden=32, embed=32,
+                                             conv_channels=4, vec_hidden=16, dec_hidden=32, replay_rollouts=2,
+                                             seq_batch=4, train_steps=2, imag_starts=16, horizon=3))
+    else:
+        from crucible6.learners.curiosity_adapter import CuriosityLearner
+        L = CuriosityLearner("rnd", SMALL)
+    L.initialize(CFG, 0)
+    a0 = L.core.accounting(L.state)
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
+    res = FusedRunner(L, fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id=kind,
+                                       out_dir=tmp_path / kind, max_transitions=100, chunk=2, budgets=(),
+                                       keep_checkpoints=False)).run()
+    a1 = L.core.accounting(L.state)
+    run, comp = res["experience"]["run"], res["compute"]
+    assert run["agent_environment_transitions"] == a1["agent_environment_transitions"] - a0[
+        "agent_environment_transitions"] > 0
+    assert run["agent_environment_transitions"] + run["inactive_slot_steps"] == run["environment_ticks"] * 3
+    assert run["terminated"] + run["truncated"] == run["episodes_completed"]
+    for k, m in (("gradient_updates", "gradient_updates"), ("replayed_transitions", "replayed_transitions"),
+                 ("imagined_model_transitions", "imagined_model_transitions")):
+        assert run[k] == a1[m] - a0[m], k
+    assert comp["training_flops"] == a1["training_flops"] - a0["training_flops"] > 0
+    if kind == "wm_dreamer":
+        assert run["imagined_model_transitions"] > 0
+    else:
+        assert run["imagined_model_transitions"] == 0
+        assert run["replayed_transitions"] == (SMALL.update_epochs - 1) * run["agent_environment_transitions"]

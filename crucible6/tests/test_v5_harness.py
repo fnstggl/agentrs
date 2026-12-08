@@ -53,6 +53,7 @@ def _leaves_equal(a, b):
 
 def _rc(tmp_path, name, **kw):
     kw.setdefault("keep_checkpoints", False)
+    kw.setdefault("world_id", "test/pool")
     return RunConfig(experiment_id="test/v5", run_id=name, out_dir=tmp_path / name, **kw)
 
 

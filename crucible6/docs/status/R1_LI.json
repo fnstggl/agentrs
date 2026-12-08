@@ -1,0 +1,23 @@
+{
+  "workstream": "WS-LI",
+  "round": "R1 (D6-92)",
+  "branch": "c6/li-1",
+  "head": "SEE git log origin/c6/li-1 (updated at every push)",
+  "base": "origin/c6/integ-d692 4ae05cd9c merged (329f60c0c)",
+  "lane": "taskset -c 28-29,84-85",
+  "done": [
+    "merged origin/c6/integ-d692 into c6/li-1 (clean; 87 WS-LI tests passed after the merge)",
+    "evaluator-only event stream: env.vecenv evaluator_events (WS-DX fields + died, dcarry, energy_in/out, atoms_in; memory and WS-DX attributed detector forms); benchmarks/evaluator_stream.py (writer 0700/0600, run identity, checkpoint markers, sha256 index, read_stream, world_episodes, exact replay_episode)",
+    "unified telemetry: harness writes crucible6.telemetry run_record v2 with the required identity block (run_identity) enforced before anything is written",
+    "exact accounting: fused path counts valid/ep_done/world_done from a side output (terminated/truncated exact; no 2^22 limit); cores with core.accounting booked exactly (WS-WM) with a cross-check",
+    "evaluation modes frozen_weights / memory_only_adaptation / continual_learning (object and fused), declared in run_start and every evaluation record",
+    "conformance test across all 9 adapters (tests/test_v5_conformance.py); minimal WS-LI edit of learners/world_model_adapter.py for frozen evaluation",
+    "INTERFACE_CONTRACTS_v5.md revision v5.1"
+  ],
+  "in_progress": [],
+  "next_exact_step": "see the final report in the lead's session; otherwise: run the WS-LI modules (command below) and push",
+  "test_command": "cd crucible6 && PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider -n 4 tests/test_v5_*.py tests/test_cam_adapter.py tests/test_wm_adapters.py tests/test_obs_telemetry.py",
+  "runs": [],
+  "disk_used": "about 1 MB under /workspace/crucible6-runs/li (no new runs; tests use pytest tmp dirs)",
+  "cpu_h": "about 2 CPU-hours (tests and smoke checks on the lane)"
+}

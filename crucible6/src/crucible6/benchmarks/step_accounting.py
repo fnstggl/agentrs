@@ -55,13 +55,13 @@ class StepCounters:
     agent_environment_transitions: int = 0       # active only
     inactive_slot_steps: int = 0                 # dead / awaiting respawn / padding: never experience
     episodes_completed: int = 0
-    terminated: int | None = 0                   # None where the path cannot split done (fused PPO path)
+    terminated: int | None = 0                   # None only where a caller cannot split episode ends
     truncated: int | None = 0
     evaluation_transitions: int = 0
     evaluation_environment_ticks: int = 0
-    imagined_model_transitions: int = 0
-    replayed_transitions: int = 0
-    gradient_updates: int = 0
+    imagined_model_transitions: int | None = 0   # never experience (model-generated)
+    replayed_transitions: int | None = 0         # never experience (re-presented stored transitions)
+    gradient_updates: int | None = 0
     learner_updates: int = 0
 
     def add(self, other: "StepCounters") -> "StepCounters":
@@ -113,10 +113,13 @@ class ExperienceLedger:
                   terminated=None if terminated is None else int(terminated),
                   truncated=None if truncated is None else int(truncated))
 
-    def record_update(self, gradient_updates: int = 0, replayed: int = 0, imagined: int = 0,
+    def record_update(self, gradient_updates: int | None = 0, replayed: int | None = 0, imagined: int | None = 0,
                       learner_updates: int = 1) -> None:
-        self._add(gradient_updates=int(gradient_updates), replayed_transitions=int(replayed),
-                  imagined_model_transitions=int(imagined), learner_updates=int(learner_updates))
+        """None = not measurable for this learner: the counter becomes null (NOT MEASURED) from then on."""
+        def i(x):
+            return None if x is None else int(x)
+        self._add(gradient_updates=i(gradient_updates), replayed_transitions=i(replayed),
+                  imagined_model_transitions=i(imagined), learner_updates=int(learner_updates))
 
     def record_evaluation(self, transitions: int, env_ticks: int) -> None:
         self._add(evaluation_transitions=int(transitions), evaluation_environment_ticks=int(env_ticks))

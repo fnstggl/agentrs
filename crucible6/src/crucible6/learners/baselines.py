@@ -42,6 +42,7 @@ class CoreAdapter(Learner):
     """v5 learner over a learn.base core. Subclasses define make_core and training_mechanisms."""
 
     name = "core_adapter"
+    version = 1                         # adapter version (run identity: benchmarks.runner.learner_version)
     training_mechanisms: tuple = ()
 
     def __init__(self, config=None, seed: int = 0, **core_kw):
@@ -95,7 +96,7 @@ class CoreAdapter(Learner):
         n = int(np.prod(lead)) if lead else 1
         if self._first is None:
             first = None
-        elif isinstance(self._first, str):                     # "all": every actor starts an episode
+        elif isinstance(self._first, str) or np.size(self._first) != n:   # "all" / another set of actors: all start
             first = jnp.ones((n,), bool)
         else:
             first = jnp.reshape(jnp.asarray(self._first, bool), (n,))
@@ -166,6 +167,9 @@ class CoreAdapter(Learner):
             self._first = "all"
             return
         m = np.asarray(mask, bool).reshape(-1)
+        if self._first is not None and np.size(self._first) != m.size:
+            self._first = "all"               # another set of actors (e.g. an evaluation env): all start fresh
+            return
         self._first = m if self._first is None else (np.asarray(self._first, bool) | m)
 
     def buffered_steps(self) -> int:
@@ -258,6 +262,10 @@ class CoreAdapter(Learner):
         for k in mine:
             if header.get(k) != mine[k]:
                 raise ValueError(f"checkpoint {k}={header.get(k)!r} does not match this learner ({mine[k]!r})")
+        seed = json.loads(serialization.msgpack_restore(payload["core"])["header"]).get("seed")
+        if seed is not None and int(seed) != self.seed:     # adopt the checkpoint's lineage (seed of the run identity)
+            self.seed = int(seed)
+            self.core = self.make_core(self.config, self.seed)
         self.state = self.core.load(payload["core"])
         self._act_key = jnp.asarray(payload["act_key"])
         mode = int(payload["first_mode"])
