@@ -173,7 +173,7 @@ def test_observe_reads_only_the_transition_fields():
 def test_adapter_code_imports_no_world_or_evaluator_internals():
     allowed = {"crucible6.schema", "crucible6.config", "crucible6.env.capabilities", "crucible6.env.observation",
                "crucible6.learners.interface", "crucible6.learners.cam.codec", "crucible6.learners.cam.sl_import",
-               "crucible6.learners.cam.util"}
+               "crucible6.learners.cam.util", "crucible6.learners.cam.fastpath"}
     files = [SRC / "learners" / "cam_adapter.py"] + [f for f in (SRC / "learners" / "cam").glob("*.py")]
     for f in files:
         pkg = ["crucible6"] + list(f.relative_to(SRC).parent.parts)

@@ -1,0 +1,22 @@
+{
+ "workstream": "WS-PERF (CAM performance)",
+ "branch": "c6/cam-3",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "worktree": "/workspace/agentrs-wt-c6-perf",
+ "lane": "32-35,88-91",
+ "head": "see git log (updated at every push)",
+ "done": [
+  "baseline profile in the real ObjectRunner harness on Family A A-mixed (64 actors): update 71% of wall (backward 63% of it), act 12%, env 5%, checkpoint 3%",
+  "update microbenchmark from a fixed snapshot (bench/cam_perf_update.py), in-process alternating A/B",
+  "exact fast path learners/cam/fastpath.py (ExactEmbedding, ExactMHA) + act-time reference sharing, CamAdapter(impl='fast'); bit-identical checkpoints on the snapshot update and in tests",
+  "tests/test_cam_perf.py 14 passed; test_cam_adapter.py + vendor 28 passed"
+ ],
+ "in_progress": "full-harness A/B (bench/cam_perf.py) reference vs fast on Family A; thread / CPU scaling; docs/CAM_PERF.md",
+ "next_exact_step": "run bench/cam_perf.py --impl reference and --impl fast at 64 actors, 4+ updates, compare act_hashes/updates_detail/checkpoints; then scaling runs (threads 1,2,4,8 on 1,2,4 physical cores); then write docs/CAM_PERF.md",
+ "runs": [
+  {"path": "/workspace/crucible6-runs/perf/bench", "state": "development measurements (json)", "resume": "rerun the bench command recorded in each json"},
+  {"path": "/workspace/crucible6-runs/perf/snap_64a.msgpack", "state": "update snapshot (350 MB, regenerable: bench/cam_perf_update.py snapshot --worlds 32)", "resume": "-"}
+ ],
+ "disk_used": "~0.4 GB under /workspace/crucible6-runs/perf",
+ "cpu_h": 0.6
+}

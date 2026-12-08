@@ -35,6 +35,7 @@ import torch
 
 from ..env.capabilities import Action
 from ..env.observation import ObservationLayout
+from .cam.fastpath import install as install_fastpath
 from .cam.codec import FAMILY, ActionCodec, ObsCodec
 from .cam.sl_import import load as load_sl
 from .cam.util import OwnRNG, counting, pack, unpack
@@ -65,7 +66,10 @@ ADAPTER_DEFAULTS = {"rows_per_update": None,   # complete chunks needed for one 
                     # every k-th call and scales the measured per-decision / per-replayed-row-step cost by the work done
                     # in between (FLOPs are exactly linear in those units for discrete action spaces); "off" reports null
                     "flops": "calibrated", "flops_recalibrate": {"act": 64, "update": 16}}
-ACCOUNTING_KEYS = ("flops", "flops_recalibrate")      # configuration that never affects numerics (not in compatibility)
+ACCOUNTING_KEYS = ("flops", "flops_recalibrate")
+# implementations (CamAdapter(impl=...)): "reference" is the c6/cam-2 code path; "fast" is bit-identical to it
+# (learners/cam/fastpath.py + the act-time items in CAM_PERF.md), proven by tests/test_cam_perf*.py
+IMPLS = ("reference", "fast")      # configuration that never affects numerics (not in compatibility)
 
 
 class Variant(NamedTuple):
@@ -150,13 +154,16 @@ class CamAdapter(Learner):
     name = "cam"
     contract_version = CONTRACT_VERSION
 
-    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None):
+    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None, impl: str = "reference"):
+        if impl not in IMPLS:
+            raise ValueError(f"unknown implementation {impl!r}; one of {IMPLS}")
         if variant not in VARIANTS:
             raise ValueError(f"unknown CAM variant {variant!r}; one of {sorted(VARIANTS)} "
                              f"(absent mechanisms: {sorted(ABSENT_MECHANISMS)})")
         self.variant = variant
         self.overrides = copy.deepcopy(overrides or {})
         self.cfg = _merge(_merge(_merge(SL_BASE, ADAPTER_DEFAULTS), VARIANTS[variant].overrides), self.overrides)
+        self.impl = impl                 # numerics-neutral implementation choice (not configuration; CAM_PERF.md)
         self.sl = load_sl()
         self.initialized = False
 
@@ -174,6 +181,7 @@ class CamAdapter(Learner):
         with self.rng:
             self.model = sl.model.SLCore(sl.model.SLConfig(**c["model"]))
         self.model.eval()
+        self.fastpath = install_fastpath(self.model) if self.impl == "fast" else {}
         self.ppo = sl.learner.PPO(self.model, dict(c["learner"]))
         self.rc = sl.world.RewardContract(sl.world.RewardSpec(**c["reward"]))
         self.mode, self.T = c["mode"], int(c["seg_len"])
@@ -387,7 +395,12 @@ class CamAdapter(Learner):
         LABEL_IDS, MAX_CAND = sl.featurize.LABEL_IDS, sl.featurize.MAX_CAND
         m.eval()                                                  # sl collects in eval mode (train.py:427)
         n = self.n
-        raw = {k: v.clone() for k, v in self.state.items()}       # for rolling back actors that turn out inactive
+        fast = self.impl == "fast"
+        # for rolling back actors that turn out inactive. fast: references, not copies. Exact because no tensor of an
+        # actor state is ever written in place (apply_resets / reset_rows / clear replace dict entries with new
+        # tensors, step_belief returns a new dict, write_memory writes into its own clones, the rollback into its own
+        # clones); tests/test_cam_perf.py compares every action, parameter and checkpoint byte with the reference
+        raw = dict(self.state) if fast else {k: v.clone() for k, v in self.state.items()}
         flags_before = (self.pending_reset.clone(), self.pending_newep.clone())
         newtrial = self.pending_reset.clone()
         newep = self.pending_newep.clone()
@@ -397,7 +410,7 @@ class CamAdapter(Learner):
         ge = self._goal_embedding(n)
         flags = torch.stack([newep.float(), symlog(torch.tensor([float(x) for x in self.ep_steps]))], -1).to(dev)
         use_mem = torch.full((n,), uses_memory(m, self.mode), dtype=torch.bool, device=dev)
-        pre = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in st.items()}
+        pre = dict(st) if fast else {k: (v.clone() if torch.is_tensor(v) else v) for k, v in st.items()}
         st = m.step_belief(st, ob, ge, flags, use_mem)
         ctx = m.context(st, ge)
         fams_rows = [FAMILY] * n
@@ -522,7 +535,13 @@ class CamAdapter(Learner):
         inactive = np.flatnonzero(~active)
         if len(inactive):                    # dead slot: no transition happened for it; restore its state and flags
             idx = torch.as_tensor(inactive)
-            st = {k: v.clone() for k, v in st.items()}
+            if self.impl == "fast":          # write_memory's outputs are fresh tensors: restore rows in place (a
+                st = dict(st)                # tensor that shares storage with the saved state is copied first)
+                for k in st:
+                    if st[k].untyped_storage().data_ptr() == dec["raw"][k].untyped_storage().data_ptr():
+                        st[k] = st[k].clone()
+            else:
+                st = {k: v.clone() for k, v in st.items()}
             for k in st:
                 st[k][idx] = dec["raw"][k][idx]
             self.counters["inactive_rollbacks"] += len(inactive)
@@ -881,6 +900,8 @@ class CamAdapter(Learner):
                              "spaces, approximate for slot grammars)"}[self.cfg["flops"]],
             "flops_calibration": dict(self._fcal),
             "allocator": _allocator(),
+            "implementation": {"impl": self.impl, "fastpath_modules": dict(self.fastpath),
+                               "numerics": "bit-identical to impl 'reference' (tests/test_cam_perf*.py, CAM_PERF.md)"},
             "evaluation_mode": self._eval,
             "device": "cpu",
         }
