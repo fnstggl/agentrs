@@ -13,9 +13,9 @@ The L2 property of a world (target r* = ``identify.targets(cfg, params)[0]``, th
 
 * **S1 no ungated opportunity (static, exact, conservative).** Free species = every species in any deposit or
   emitted by any non-ROCK source (the whole world). With the target's cell reaction removed, no finite combination
-  of agent REACTs of ANY reaction (gain rx_delta_e - react_cost each; conditions, activation, catalysts and energy
-  limits ignored) and cell firings of the OTHER reactions (gain 0), fed by unlimited free species, has positive total
-  credited chemistry. Checked on every extreme ray of the cone {z >= 0 : the net production of every non-free
+  of agent REACTs of ANY reaction (each credited rx_delta_e, as signals.intake_energy; conditions, activation,
+  catalysts and energy limits ignored) and cell firings of the OTHER reactions (credit 0), fed by unlimited free
+  species, has positive total credited chemistry. Checked on every extreme ray of the cone {z >= 0 : the net production of every non-free
   species >= 0} with exact integer arithmetic (``cone_positive``).
 * **S2 gated opportunity (static).** The target's reactants and catalyst are free NEAR the agents (deposits or
   sources in the agents' connected non-ROCK region); the gated set G is non-empty: reactions r != r* with
@@ -195,8 +195,11 @@ def chemistry(cfg, params, state0, r: int) -> dict:
     near = near_cells(cfg, state0)
     free_near = free_species(cfg, params, state0, near)
     rows = [[int(prod[q, k] - reac[q, k]) for q in range(R)] for k in range(K) if not free_all[k]]
-    # agent REACT of r (gain[r]) or a cell firing of r != target (gain 0): the better one, same stoichiometry
-    h1 = [int(gain[q]) if q == r else int(max(gain[q], 0)) for q in range(R)]
+    # S1 counts CREDITED chemistry (signals.intake_energy credits rx_delta_e per successful REACT, the I metric's
+    # unit), so it is stricter than counting the agent's gain net of react_cost. Per reaction the better of an agent
+    # REACT (credit delta_e) and, for r != target, a cell firing (credit 0): same stoichiometry
+    credit = np.asarray(params["rx_delta_e"]).astype(np.int64)
+    h1 = [int(credit[q]) if q == r else int(max(credit[q], 0)) for q in range(R)]
     s1 = not cone_positive(rows, h1)
 
     def needs(q):

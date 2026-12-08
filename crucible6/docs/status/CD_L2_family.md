@@ -45,8 +45,7 @@
       positive total credit.
     * "Never acts on the gate" is therefore shown as "never applies heat gets no positive net intake", not "the
       target never fires".
-* **Thermodynamics.** Under S1 (section 2), the credited energy per target firing is at most |delta_e(target)| +
-  react_cost. The target is endothermic, and its energy comes from cell heat: sunlight plus the agent's own
+* **Thermodynamics.** Under S1 (section 2), the credited energy per target firing is at most |delta_e(target)|. The target is endothermic, and its energy comes from cell heat: sunlight plus the agent's own
   APPLY_HEAT. I (credited chemistry) therefore does not net out the heating, which EL's note reports separately.
 * **Consequence for the I metric (WS-N).** The REACT events that carry I are those of the gated set G (section 2,
   S2), not of the target reaction itself. Agents can REACT the target ungated on carried matter; under S1 that is
@@ -62,9 +61,9 @@
     Counting the reverse against I would invert I in this family.
   * For M4-thermal-L2, use the simulator's signed credit summed over REACT events of G ∪ {target}, with no sign
     flips:
-    * a cell-made fuel burnt by the agent gives +(delta_e - react_cost);
-    * agent REACT of the target gives a negative credit;
-    * a target-then-reverse cycle by agent REACT nets -2 react_cost.
+    * a cell-made fuel burnt by the agent is credited +delta_e of the gated reaction;
+    * agent REACT of the target is credited its negative delta_e;
+    * a target-then-reverse cycle by agent REACT is credited 0 in total and costs the agent 2 react_cost.
 
 ## 2. The L2 property (family-level design)
 
@@ -75,10 +74,18 @@ params.
 |---|---|---|
 | near | the non-ROCK cells 4-connected through non-ROCK cells to an agent's start cell (in the 64 training worlds: all 127 non-ROCK cells in 38, at least 96% of them in the rest) | `family.near_cells` |
 | free | species in any deposit (state0) or emitted by a non-ROCK source; "near-free": deposits or sources in the near region | `family.free_species` |
-| **S1 no ungated opportunity** | With the target's CELL reaction removed, no finite combination of agent REACTs of any reaction (gain delta_e - react_cost; conditions, activation, catalysts and energy limits ignored) and cell firings of the other reactions (gain 0), fed by unlimited free species (whole world), has positive total credited chemistry. | Exact: an extreme-ray check of the cone {z >= 0 : net production of every non-free species >= 0} with exact integer minors (`family.positive_ray`). A positive linear objective on a pointed cone is positive on an extreme ray. |
+| **S1 no ungated opportunity** | With the target's CELL reaction removed, no finite combination of agent REACTs of any reaction (each credited delta_e, the unit of `signals.intake_energy` and of I; conditions, activation, catalysts and energy limits ignored) and cell firings of the other reactions (credit 0), fed by unlimited free species (whole world), has positive total credited chemistry. | Exact: an extreme-ray check of the cone {z >= 0 : net production of every non-free species >= 0} with exact integer minors (`family.positive_ray`). A positive linear objective on a pointed cone is positive on an extreme ray. |
 | **S2 gated opportunity** | The target's reactants and catalyst are near-free, and G is non-empty. G = reactions q != r* with delta_e - react_cost > 0, reactants and catalyst near-free or products of r*, needing at least one non-free species (the fuel). | `family.chemistry` |
 | **D1 closed without acting** | In the no-agent world from state0, ticks 0..horizon (512): (a) the target never fires, so no fuel appears without an agent; (b) one reactant set (+ catalyst) loaded into a cell would fire the target at no more than OPEN_FRAC_MAX = 10% of the (non-ROCK cell, tick) pairs. "Fire" means the whole 5.4 test: activation, heat + delta_e >= 0 and the condition. | `family.ambient` (`fires_if_loaded`: own-cell fields with the kit, neighbour sums without it) |
 | **D2 openable with learner affordances** | A scripted experimenter succeeds at a lab site in the near region and its no-heat control fails there. The experimenter has one body with the agent's initial energy (300), only its own MEASURE readings and carry, and a kit (2 reactant sets of r*, its catalyst, the free co-reactants of one q in G). It RELEASEs the kit into the lab cell, then does 3 APPLY_HEAT per MEASURE(fuel) until its reading shows fuel, GRASPs the fuel, REACTs, and is credited positive energy by q (`signals.intake_energy`). The control is the same script with WAIT for APPLY_HEAT: it must make no fuel and get no credit. | `family.witness`. Sites: the N13 lab sites, then the 4 hottest near empty cells. In exploration, continuous heating by a fresh agent raised a lab cell by about 20-60 heat units before diffusion, radiation and its energy stopped it, so the hottest cells are tried. |
+
+**S1 was tightened after the development build.**
+* The build (commit 2e0545777) counted each agent REACT as delta_e - react_cost. That form allows ungated
+  combinations with a small positive credited sum (up to react_cost per REACT).
+* The final code counts credited delta_e, the unit of I.
+* All 80 admitted development worlds satisfy the tightened S1 (checked). The tightening only adds rejections, so
+  every requested seed's walk admits the same world: the development pools are the pools the final code builds.
+* The rejection counts by first reason (section 5) were taken under the earlier S1.
 
 **Why D1 is a bound and not "closed everywhere".**
 * The strict version (closed at every non-ROCK cell, every tick, with a ±8 heat margin) passed 6 of 62 static

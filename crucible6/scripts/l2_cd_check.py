@@ -3,9 +3,9 @@
 Nothing here calls the selection code's predicates (gen.l2.family.chemistry / ambient / witness / admit_l2). The
 property is recomputed from params and state with other methods:
 
-* S1 / chain: bounded INTEGER enumeration of process counts (agent REACT of every reaction, cell firing of every
-  reaction but the target), counts 0..COUNT_MAX, with the non-free balance (free species recomputed from state0 and
-  the sources): no positive total credited chemistry; and with the target's cell firing allowed, some positive
+* S1 / chain: bounded INTEGER enumeration of process counts (agent REACT of every reaction, credited delta_e; cell
+  firing of every reaction but the target, credited 0), counts 0..COUNT_MAX, with the non-free balance (free species
+  recomputed from state0 and the sources): no positive total credited chemistry; and with the target's cell firing allowed, some positive
   combination exists. (The selection code uses an exact extreme-ray argument instead.)
 * D1: the no-agent world stepped with crucible6.ref.step; the simulator's own condition snapshot
   (ref.conditions.snapshot) with the 5.4 activation and heat tests on every tick's state: the target never fires
@@ -74,7 +74,7 @@ def chemistry_check(cfg, params, state0, r: int) -> dict:
     free_near = _free(params, state0, _region(state0))
     net = prod - reac                                       # [R, K]
     procs = [(q, "agent") for q in range(R)] + [(q, "cell") for q in range(R)]
-    gain = np.array([de[q] - cfg.react_cost if kind == "agent" else 0 for q, kind in procs])
+    gain = np.array([de[q] if kind == "agent" else 0 for q, kind in procs])   # credited chemistry (intake_energy)
     stoich = np.array([net[q] for q, _ in procs])           # [P, K]
     counts = np.array(list(itertools.product(range(COUNT_MAX + 1), repeat=len(procs))))
     bal = counts @ stoich                                   # [N, K]
