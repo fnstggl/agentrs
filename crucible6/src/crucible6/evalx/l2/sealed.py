@@ -27,8 +27,9 @@ earlier sealed world is skipped and counted; every sealed world is checked again
 (gen.mechsplit.violations). Worlds are admitted with gen.generate_admitted (identifiability gate of the family on);
 ``generator`` names the admitted-world generator as "module:function" returning (params, state0, report, seed_used)
 (default gen.generate_admitted; the L2 variant: L2_GENERATOR with `l2_split_policy` as per-split keyword arguments);
-it, its kwargs and a hash of its package's sources are recorded and used again by `load_verified`. ``admit=False`` (tests only) uses gen.generate +
-gen.initial_state with the same seed walk on split violations only, and is recorded. `load_verified` re-checks
+it, its kwargs and a hash of its package's sources are recorded and used again by `load_verified`. ``admit=False``
+(tests only) uses gen.generate + gen.initial_state with the same seed walk on split violations only, and is
+recorded. `load_verified` re-checks
 permissions, salt -> seeds -> commitments (and registered commitments), content hashes, generator source, configs,
 split-salt commitments, and regenerates spot-checked worlds field by field.
 """

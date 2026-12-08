@@ -9,8 +9,9 @@ Declared evaluator policies (`sources`):
   reactant sets and catalyst (the N13 kit; every other slot removed), plus, in one trajectory per regulator, 2 units
   of a matter species that the target's condition or one of its identifiability alternatives reads (the N13
   regulator trials; none in a purely thermal family). Script: APPLY_HEAT x preheat (0, 8 or 20), RELEASE the kit into
-  the lab cell, then either APPLY_HEAT and WAIT alternately (ramp "alt") or WAIT only (ramp "none": the cell relaxes
-  toward ambient), T_lab ticks in all. Open loop: the script never reads the world.
+  the lab cell, then APPLY_HEAT and WAIT alternately (ramp "alt"), WAIT only (ramp "none": the cell relaxes toward
+  ambient) or, as a declared option, APPLY_HEAT every tick (ramp "fast"), T_lab ticks in all. Open loop: the script
+  never reads the world.
 * ``actor``: any object with ``act(t, obs, first) -> (actions int32[A], utter int32[A, Bw] or None)``; e.g. a
   learner's own policy (`LearnerActor`), which receives only its observations.
 
@@ -126,6 +127,7 @@ def run(cfg, params, state0, actor, T: int, source: str, label: str, query_slots
 # ------------------------------------------------------------------------------------------------ declared sources
 LAB_PREHEATS = (0, 8, 20)
 LAB_RAMPS = ("alt", "none")
+LAB_RAMPS_ALL = ("alt", "none", "fast")      # "fast": APPLY_HEAT every tick after the release (declared option)
 
 
 REGULATOR_UNITS = 2
@@ -185,7 +187,7 @@ def lab_trajectories(cfg, params, state0, r: int, T_lab: int = 64, preheats=LAB_
                     acts = [heat] * int(ph) + list(rel)
                     while len(acts) < T_lab:
                         alt = (len(acts) - int(ph) - len(rel)) % 2 == 0
-                        acts.append(heat if (ramp == "alt" and alt) else schema.A_WAIT)
+                        acts.append(heat if (ramp == "fast" or (ramp == "alt" and alt)) else schema.A_WAIT)
                     label = f"lab/site{si}/pre{ph}/{ramp}" + ("" if reg is None else f"/reg{reg}")
                     out.append(run(cfg, params, s0, ScriptActor(cfg, 0, acts[:T_lab]), T_lab, "lab", label,
                                    query_slots=(0,), noise_key=noise_key))

@@ -58,7 +58,7 @@ def serve(ctl, fd, probe_paths=()):
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "learner.json")) as fh:
         meta = json.load(fh)
-    if not hasattr(_stub, "A_WAIT"):          # the bundle's schema stub lacks the public WAIT id an action-blind head uses
+    if not hasattr(_stub, "A_WAIT"):          # the bundle's schema stub lacks the public WAIT id (action-blind head)
         _stub.A_WAIT = int(meta["wait_action"])
     PL = PopLearner(_Spec(meta["spec"]), PopulationSpec(**meta["population"]), int(meta["seed"]),
                     hp=PPOHParams(**meta["hp"]), **meta["options"])
@@ -112,7 +112,8 @@ def learner_meta(cfg, snapshot: bytes, manifest: dict | None = None) -> dict:
     if {k: [int(x) for x in v] for k, v in h["obs_shapes"].items()} != shapes or int(h["n_actions"]) != \
             int(schema.n_actions(cfg)):
         raise ValueError("the snapshot's observation layout or action count is not this configuration's")
-    options = {"predictive": True, "pred_coef": float(head["coef"]), "pred_horizons": [int(x) for x in head["horizons"]],
+    options = {"predictive": True, "pred_coef": float(head["coef"]),
+               "pred_horizons": [int(x) for x in head["horizons"]],
                "n_bins": int(head["n_bins"]), "action_blind": bool(head.get("action_blind", False)),
                "pred_stride": int(head.get("window_stride", 1))}
     if "sym_ent_coef" in h:

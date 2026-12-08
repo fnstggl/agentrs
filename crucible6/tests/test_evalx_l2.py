@@ -537,3 +537,15 @@ def test_lab_loads_the_regulators_the_candidates_read(world):
             seen += 1
         assert sum(1 for lb in labels if "/reg" not in lb) == len(labels) // (1 + len(regs))
     assert seen > 0
+
+
+def test_the_fast_lab_ramp_is_a_declared_option(world):
+    cfg, p, s0 = world
+    r = identify.targets(cfg, p)[0]
+    default = RO.lab_trajectories(cfg, p, s0, r, 16, preheats=(0,))
+    assert all(not t.label.endswith("/fast") for t in default)            # not in the default lab source
+    fast = RO.lab_trajectories(cfg, p, s0, r, 16, preheats=(0,), ramps=("fast",))
+    heat = schema.a_heat(cfg)
+    n_rel = len(RO.lab_kit(cfg, p, r)[1])
+    for t in fast:
+        assert t.label.endswith("/fast") and (t.actions[n_rel:, 0] == heat).all()
