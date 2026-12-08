@@ -2058,3 +2058,63 @@ Then the raw outputs go to a pre-release with a committed manifest, followed by 
 3. Raw runs (2.3 GB) stay in /workspace/crucible6-runs/l2v2-stage0 with MANIFEST.sha256 committed. The result rests
    on the committed curves and stage0.json. The checkpoints are not archived: they carry no claim, and the R2
    runner regenerates them byte-identically from the recorded code and seed.
+
+## D6-88 Discovery programme: directives recorded, workstreams launched; L4-T scored PASS (review pending); disk housekeeping (2026-12-08)
+
+**Directives.** The operator issued, verbatim in docs/DISCOVERY_DIRECTIVE.md:
+* Part I, the Autonomous Discovery and Superlearning Research Initiative;
+* Part II, its addendum (expressivity, early CAM integration, world inspector);
+* Part III, the Binding Implementation and Experimental Execution Directive;
+* Part IV, section 26, the Superlearning Observatory.
+
+They take priority over further expansion of the universe. MASTER_SPEC's isolation, integrity and CAM-protection
+constraints stay in force.
+
+**Plan (docs/WORKSTREAMS_D.md).** Six workstreams follow Part III section 1's dependency chain, with file ownership,
+lanes, disk caps and Phase-1 acceptance:
+* WS-LI: v5 learner interface, harness, accounting, random/frozen/PPO adapters, action-space report;
+* WS-CAM: CAM audit, baseline identification and adapter;
+* WS-DX: discovery engine D0-D5, verifier calibration, registries, dependency graph;
+* WS-FAM: discovery families A-C and learnability calibration, with the L2 case study;
+* WS-WM: model-based and curiosity alternatives;
+* WS-OBS: Observatory telemetry, G01-G15, dashboard, replay, inspector.
+
+Reserved for later phases: WS-CL, WS-SK, WS-AFF, WS-EXP and WS-REV.
+
+**Rulings:**
+1. **CAM safety boundary.** Crucible's CAM runs only inside the simulator:
+   * no live harness, executors, browser, accounts, signed authorisation or vault;
+   * the original Ornith backbone only, never a refusal-ablated checkpoint;
+   * no access to CAM Live run directories, processes or GPUs.
+   CAM code is read from a pinned commit in a dedicated read-only worktree.
+2. **GPUs.** None are authorised for Crucible work. The directive forbids consuming reserved GPU resources without
+   authorisation. If WS-CAM's audit shows that the real CAM requires its GPU backbone, the lead asks the operator
+   for GPUs 2-3 (the lent pool). Until then only CPU-feasible CAM paths are built, and any variant that replaces a
+   CAM component is named and disclosed as such (Part III section 5).
+3. **Track separation.** Learner-visible and evaluator-side data paths stay separate in code and on disk. The
+   Observatory reads records and never writes into learner paths.
+
+**L4-T scored (D6-86 commitment, scorer from the registered worktree, 09:40-10:02Z). Verdict PASS** on every gating
+condition:
+* PT-FT 45.94 against SCRATCH 0.10 (delta 45.8, CI95 [31.2, 63.4], Holm p 0.0002) and PERM-FT 0.09 (delta 45.9, CI95
+  [31.2, 63.5]);
+* 5/5 seeds positive;
+* validity clean (0 attribution mismatches in about 1.68M checks).
+Reported, not gating:
+* SHUF-FT minus SCRATCH -0.02 [-0.79, 0.81], so the transfer depends on contingent source learning;
+* zero-shot PT 17.96 against about 0 for every zero-shot control;
+* transfer ratio 1.03 against L1REF_50M (seeds 20/21).
+The evidence is archived as pre-release c6-l4t-evidence-20261208 (single asset, 401,144,566 bytes, sha256
+11bbbb77...7671a, per WS-EL; the lead's API re-check is pending because of the unauthenticated rate limit). The tag
+is on origin at e82c2a5f9. The committed score copy is evidence/raw/L4-T-20261208/score (verifies against its
+SHA256SUMS). An independent review (fresh context, read-only) is running; ACCEPTANCE_MANIFEST L4 is not updated until
+it reports.
+
+**Disk housekeeping (operator permission, 2026-12-08).** Free space was 12 GB on the disk shared with live CAM. The
+lead deleted:
+* the 341 intermediate resume checkpoints and state files of the finished L2 development pilots (12.1 GB). Every
+  path and sha256 is in the committed MANIFEST.sha256; init, final and u = 400 are archived in the pre-release; the
+  R2 runner regenerates the rest byte-identically;
+* the local copy of the verified L2 pre-release tarball (225 MB).
+Free space is now 23 GB. Further clean-up removes only what is backed up (verified pre-release plus committed
+manifest) or regenerable and claim-free, inside crucible6-runs and crucible6-work only.
