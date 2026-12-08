@@ -850,6 +850,7 @@ def cmd_score(a) -> dict:
     from crucible6.env.pool import WorldPool  # noqa: F401  (disjointness re-check over every cached set)
     assert_disjoint(*[set(man["pools"][n]["seeds_requested"]) | set(man["pools"][n]["seeds_used"]) for n in allp])
     commit = _git_head()
+    by_arm = load_runs(a.root)
     for arm in arms:
         sts = {s: json.loads((run_dir(f"{arm}-s{s}", a.root) / "state.json").read_text()) for s in seeds}
         cks = {s: kept_checkpoint(sts[s], budget) for s in seeds}
@@ -886,13 +887,22 @@ def cmd_score(a) -> dict:
             fp = DM.fingerprint(frec[0])
             learner_id = f"{EXPERIMENT_ID}/{arm}"
             claim_id = f"p2-{arm}-{budget}-{t}"
+            tl_pts = []
+            for tg, at, ok in screen_timeline(by_arm, arm, t):
+                if tg <= budget and (not tl_pts or at > tl_pts[-1][1]):
+                    tl_pts.append((tg, at, ok))
+            tl = RG.timeline([{"id": f"{arm}@{tg}", "transitions": at} for tg, at, _ in tl_pts],
+                             [ok for _, _, ok in tl_pts], [False] * len(tl_pts)) if tl_pts else None
+            if tl is not None and tl.get("first_deliberate_reproduction"):
+                tl["first_deliberate_reproduction"]["basis"] = ("phase2 screen: heldout caused rate minus random "
+                                                                "CI95 lower bound > 0.05 (no replay control)")
             ckinfo = {"budget": budget, "transitions": {s: cks[s]["agent_environment_transitions"] for s in seeds},
                       "sha256": {s: cks[s]["checkpoint_sha256"] for s in seeds}}
             cand_rec = RG.make_record(
                 discovery_id=RG.discovery_id("p2", learner_id, fp["law_key"], "D3", f"{budget}"),
                 learner_id=learner_id, architecture_commit=commit, discovery_level="D3", fingerprint=fp,
                 checkpoint_hash=",".join(cks[s]["checkpoint_sha256"] for s in seeds),
-                evaluation_seed_commitment=fresh.content_sha256(), record_type="candidate",
+                evaluation_seed_commitment=fresh.content_sha256(), record_type="candidate", timeline=tl,
                 total_training_transitions=int(max(cks[s]["agent_environment_transitions"] for s in seeds)),
                 notes=f"targeted Phase 2 claim declared in {PROTOCOL}: '{arm} reliably reproduces the Family A {t} "
                       f"mechanism' at the {budget}-transition checkpoints (development)")
@@ -921,11 +931,25 @@ def cmd_score(a) -> dict:
                 notes=f"DiscVerifier (integrated, origin/c6/integ-d692) {res['verdict']}")
             reg.append_candidate(out_rec)
             if res["verdict"] == "VERIFIED":
-                v = dict(out_rec)
-                v["extension"] = dict(out_rec["extension"], record_type="verified",
-                                      verification=dict(out_rec["extension"]["verification"],
-                                                        checks=res["checks"]))
-                reg.append_verified(v)
+                # one verified record per learner seed (learner_id = its run id, as the Observatory attributes
+                # discoveries to runs); the verdict is the arm's over all its seeds
+                for s in seeds:
+                    run_id = f"{arm}-s{s}"
+                    v = RG.make_record(
+                        discovery_id=RG.discovery_id("p2", run_id, fp["law_key"], "D3", f"{budget}"),
+                        learner_id=run_id, architecture_commit=commit, discovery_level="D3", fingerprint=fp,
+                        checkpoint_hash=cks[s]["checkpoint_sha256"], evaluation_seed_commitment=fresh.content_sha256(),
+                        record_type="verified", verification_status="verified", evidence_paths=ev_paths,
+                        total_training_transitions=int(cks[s]["agent_environment_transitions"]),
+                        verification_interval=seed_interval(sts[s], cks[s]),
+                        intervention_score=sc.get("intervention_score"),
+                        generalization_score=sc.get("generalization_score"),
+                        functional_utility=sc.get("functional_utility"),
+                        verification={"verdict": res["verdict"], "checks": res["checks"],
+                                      "protocol_sha256": res["protocol_sha256"], "arm_claim": cand_rec["discovery_id"],
+                                      "seeds_verified_together": seeds},
+                        notes=f"D3 verified for the arm {arm} over seeds {seeds}; this record is seed {s}'s run")
+                    reg.append_verified(v)
             rep = res["checks"].get("reproducibility", {})
             row = {"arm": arm, "budget": budget, "mtype": t, "verdict": res["verdict"],
                    "failed_checks": res["failed_checks"], "checks": {k: v.get("status") for k, v in
@@ -951,6 +975,15 @@ def cmd_score(a) -> dict:
             rows.append(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir))
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
     return {"rows": rows}
+
+
+def seed_interval(st: dict, ck: dict) -> dict:
+    """The checkpoint interval (after, by] of a verified checkpoint: competence is only known to lie between the
+    previous evaluated checkpoint and this one (registry section 10; never an exact step)."""
+    ats = sorted(c["agent_environment_transitions"] for c in st["checkpoints"])
+    by = int(ck["agent_environment_transitions"])
+    prev = max([x for x in ats if x < by] or [0])
+    return {"checkpoint": f"{st['run_id']}@{by}", "after_transitions": int(prev), "by_transitions": by}
 
 
 def compact_compare(rep: dict) -> dict:
@@ -1052,129 +1085,233 @@ def boot_diff(a_scores, b_scores, stream, n: int = 2000) -> dict:
     return {"delta": float(np.nanmean(a_scores) - np.nanmean(b_scores)), "ci95": [float(v) for v in bootstrap_ci(d)]}
 
 
-def cmd_summarize(a) -> dict:
-    P = paths(a.root)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    runs = {}
+TARGETS = (0, 1000, 3000, 10000, 30000, 100000, 300000, 1000000, 3000000, 10000000)
+SUMMARY_METRICS = ("return", "caused", "caused_ticks", "ep_len", "survived", "energy_end", "net_positive")
+SCREEN_MARGIN = 0.05                               # levels.margin("D3")
+
+
+def load_runs(root=None) -> dict:
+    """{arm: {seed: {"state", "start", "evs", "end", "record", "chain_ok"}}} from every run directory."""
+    P = paths(root)
+    by_arm = {}
     for d in sorted(P["runs"].iterdir()) if P["runs"].exists() else []:
         sp = d / "state.json"
         if not sp.exists() or not (d / "run_record.jsonl").exists():
             continue
         st = json.loads(sp.read_text())
         run, start, evs, end = read_evaluations(d / "run_record.jsonl")
-        runs[st["run_id"]] = {"state": st, "start": start, "evs": evs, "end": end, "record": d / "run_record.jsonl",
-                              "chain_ok": not run.chain_errors and not run.invalid_lines}
-    by_arm = {}
-    for rid, r in runs.items():
-        by_arm.setdefault(r["state"]["arm"], {})[int(r["state"]["seed"])] = r
+        if st["run_id"] != f"{st['arm']}-s{st['seed']}":
+            continue                                       # only the protocol's run ids enter the comparisons
+        by_arm.setdefault(st["arm"], {})[int(st["seed"])] = {
+            "state": st, "start": start, "evs": evs, "end": end, "record": d / "run_record.jsonl",
+            "chain_ok": not run.chain_errors and not run.invalid_lines}
+    return by_arm
+
+
+def evs_at(seeds: dict, tgt) -> dict:
+    out = {}
+    for s, r in seeds.items():
+        e = [x for x in r["evs"] if tgt in (x.get("targets") or [])]
+        if e:
+            out[s] = e[:1]
+    return out
+
+
+def compare_row(by_arm, arm, tgt, set_name, met, mt) -> dict | None:
+    """One arm at one checkpoint target: mean (CI over seeds x worlds), the difference to the random arm on the same
+    worlds (hierarchical bootstrap, worlds shared) and to the same seeds' initial checkpoint (paired by seed and
+    world). For `caused`, the screen of PROTOCOL section 8 (CI95 lower bound of the difference to random > margin)."""
+    evs = evs_at(by_arm[arm], tgt)
+    if not evs:
+        return None
+    x = per_world_matrix(evs, set_name, met, mt, 0)
+    if x.size == 0:
+        return None
+    label = f"{arm}@{tgt}/{set_name}/{met}" + (f"/{mt}" if mt else "")
+    row = {"n_seeds": len(evs), "n_worlds": int(x.shape[1]), "mean": float(np.nanmean(x)),
+           "per_seed": [float(np.nanmean(v)) for v in x],
+           "at": {str(s): evs[s][0]["at_agent_environment_transitions"] for s in evs}}
+    if len(evs) >= 2:
+        b, _ = boot({"x": x}, f"phase2/{label}")
+        row["ci95"] = b["x"]["ci95"]
+    if arm != "random" and "random" in by_arm:
+        rnd = evs_at(by_arm["random"], 0)
+        if rnd:
+            xr = per_world_matrix(rnd, set_name, met, mt, 0)
+            if xr.shape[1] == x.shape[1]:
+                row["vs_random"] = boot_diff(x, xr, f"phase2/{label}/vr")
+                row["vs_random"]["random_mean"] = float(np.nanmean(xr))
+                if met == "caused":
+                    row["screen_pass"] = bool(len(evs) >= 2 and row["vs_random"]["ci95"][0] > SCREEN_MARGIN)
+    init = evs_at(by_arm[arm], 0)
+    if tgt != 0 and set(init) >= set(evs):
+        x0 = per_world_matrix({s: init[s] for s in evs}, set_name, met, mt, 0)
+        d = x - x0                                         # paired by seed and world
+        row["vs_init_paired"] = {"delta": float(np.nanmean(d)), "per_seed": [float(np.nanmean(v)) for v in d]}
+        if len(evs) >= 2:
+            b, _ = boot({"d": d}, f"phase2/{label}/vi")
+            row["vs_init_paired"]["ci95"] = b["d"]["ci95"]
+    return row
+
+
+def gap_row(by_arm, arm, tgt, set_a, set_b, met, mt, n: int = 2000) -> dict | None:
+    """mean(set_a) - mean(set_b) for the same seeds (different worlds): seeds resampled jointly (paired), the
+    worlds of each set resampled independently."""
+    evs = evs_at(by_arm[arm], tgt)
+    if len(evs) < 1:
+        return None
+    xa = per_world_matrix(evs, set_a, met, mt, 0)
+    xb = per_world_matrix(evs, set_b, met, mt, 0)
+    if xa.size == 0 or xb.size == 0:
+        return None
+    da = np.nanmean(xa, axis=1)
+    db = np.nanmean(xb, axis=1)
+    out = {"delta": float(np.mean(da - db)), "per_seed": [float(v) for v in da - db], "a": set_a, "b": set_b}
+    if len(evs) >= 2:
+        rng = np.random.default_rng(int.from_bytes(hashlib.sha256(f"phase2/gap/{arm}/{tgt}/{set_a}/{set_b}/{met}/{mt}"
+                                                                   .encode()).digest()[:8], "little"))
+        S, Wa, Wb = xa.shape[0], xa.shape[1], xb.shape[1]
+        xa_f = np.where(np.isnan(xa), np.nanmean(xa), xa)
+        xb_f = np.where(np.isnan(xb), np.nanmean(xb), xb)
+        reps = np.empty(n)
+        for i in range(n):
+            si = rng.integers(0, S, S)
+            wa = rng.integers(0, Wa, Wa)
+            wb = rng.integers(0, Wb, Wb)
+            reps[i] = xa_f[np.ix_(si, wa)].mean() - xb_f[np.ix_(si, wb)].mean()
+        out["ci95"] = [float(v) for v in np.percentile(reps, [2.5, 97.5])]
+    return out
+
+
+def capability_row(by_arm, arm, tgt) -> dict | None:
+    """D1 (neg_mse) / D2 (discrimination) of the reward-prediction capability at a target vs the same seeds' initial
+    checkpoint (paired by seed and world) and the zero / marginal predictors."""
+    evs = evs_at(by_arm[arm], tgt)
+    init = evs_at(by_arm[arm], 0)
+    if not evs or evs[next(iter(evs))][0]["metrics"]["capability_d1_d2"].get("status") != "ok":
+        return None
+    out = {}
+    for m in ("neg_mse", "discrimination"):
+        x = np.asarray([evs[s][0]["metrics"]["capability_d1_d2"]["per_world"][m] for s in sorted(evs)], np.float64)
+        row = {"mean": float(np.nanmean(x)), "per_seed": [float(np.nanmean(v)) for v in x],
+               "controls": {c: evs[next(iter(evs))][0]["metrics"]["capability_d1_d2"][f"control_{c}"][m]
+                            for c in ("zero", "marginal")}}
+        if tgt != 0 and set(init) >= set(evs):
+            x0 = np.asarray([init[s][0]["metrics"]["capability_d1_d2"]["per_world"][m] for s in sorted(evs)],
+                            np.float64)
+            d = x - x0
+            row["vs_init_paired"] = {"delta": float(np.nanmean(d)), "per_seed": [float(np.nanmean(v)) for v in d]}
+            if len(evs) >= 2:
+                b, _ = boot({"d": d}, f"phase2/{arm}@{tgt}/cap/{m}/vi")
+                row["vs_init_paired"]["ci95"] = b["d"]["ci95"]
+        out[m] = row
+    return out
+
+
+def screen_timeline(by_arm, arm, mtype) -> list:
+    """[(target, max transitions over seeds, screen pass)] in training order (heldout caused rate vs random)."""
+    out = []
+    for tgt in TARGETS:
+        r = compare_row(by_arm, arm, tgt, "heldout", "caused", mtype) if arm in by_arm else None
+        if r is not None:
+            out.append((tgt, max(int(v) for v in r["at"].values()), bool(r.get("screen_pass"))))
+    return out
+
+
+def cmd_summarize(a) -> dict:
+    P = paths(a.root)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    by_arm = load_runs(a.root)
     out = {"schema": "crucible6/phase2-summary/v1", "experiment_id": EXPERIMENT_ID, "development": True,
            "generated_utc": utc(), "protocol": PROTOCOL, "source_commit": _git_head(), "runs": {}, "curves": {},
-           "comparisons": {}, "accounting": {}}
-    for rid, r in sorted(runs.items()):
-        st, end = r["state"], r["end"]
-        comp = st["compute"]
-        last_ck = st["checkpoints"][-1] if st["checkpoints"] else None
-        out["runs"][rid] = {
-            "arm": st["arm"], "seed": st["seed"], "status": st["status"],
-            "agent_environment_transitions": st["agent_environment_transitions"],
-            "evaluation_transitions": st["ledger"]["run"]["evaluation_transitions"],
-            "gradient_updates": st["ledger"]["run"]["gradient_updates"],
-            "replayed_transitions": st["ledger"]["run"]["replayed_transitions"],
-            "environment_ticks": st["ledger"]["run"]["environment_ticks"],
-            "inactive_slot_steps": st["ledger"]["run"]["inactive_slot_steps"],
-            "cpu_seconds": comp["cpu_seconds"], "cpu_seconds_children": comp["cpu_seconds_children"],
-            "wall_clock_seconds": comp["wall_clock_seconds"], "peak_rss_bytes": comp["peak_rss_bytes"],
-            "training_flops": comp.get("training_flops"), "inference_flops": comp.get("inference_flops"),
-            "flops_method": comp.get("flops_method"),
-            "parameter_count": (r["start"] or {}).get("architecture", {}).get("parameter_count"),
-            "source_commit": (r["start"] or {}).get("source_commit"),
-            "worktree_dirty": (r["start"] or {}).get("worktree_dirty"),
-            "steady_active_transitions_per_s": (end or {}).get("steady_active_transitions_per_s"),
-            "termination_reason": (end or {}).get("termination_reason"), "run_record": str(r["record"]),
-            "run_record_sha256": sha256_file(r["record"]), "chain_ok": r["chain_ok"],
-            "checkpoints": [{k: c.get(k) for k in ("targets", "agent_environment_transitions", "checkpoint_sha256",
-                                                   "bytes")} | {"kept": bool(c.get("path") and Path(c["path"]).exists())}
-                            for c in st["checkpoints"]],
-            "last_checkpoint": None if last_ck is None else last_ck["agent_environment_transitions"],
-            "segments": st.get("segments")}
-        out["curves"][rid] = [{"at": e["at_agent_environment_transitions"], "targets": e.get("targets"),
-                               "headline": e["metrics"]["headline"],
-                               "by_mtype": {s: {t: {k: v for k, v in e["metrics"]["sets"][s]["by_mtype"][t].items()}
-                                                for t in MTYPES} for s in e["metrics"]["sets"]},
-                               "overall": {s: e["metrics"]["sets"][s]["overall"] for s in e["metrics"]["sets"]},
-                               "capability": {k: v for k, v in e["metrics"]["capability_d1_d2"].items()
-                                              if k != "per_world"}} for e in r["evs"]]
-    # comparisons at the common checkpoints (targets) across seeds: arm vs random (same worlds), arm vs its init
-    targets = [0, 1000, 3000, 10000, 30000, 100000, 300000, 1000000, 3000000, 10000000]
-    metrics = ("return", "caused", "survived", "energy_end", "net_positive")
+           "comparisons": {}, "generalization": {}, "capability": {}, "learns_at_all": {}, "screen": {},
+           "accounting": {}}
     for arm, seeds in sorted(by_arm.items()):
-        for tgt in targets:
-            evs = {}
-            for s, r in seeds.items():
-                e = [x for x in r["evs"] if tgt in (x.get("targets") or [])]
-                if e:
-                    evs[s] = e[:1]
-            if len(evs) < 1:
+        for seed, r in sorted(seeds.items()):
+            st, end, rid = r["state"], r["end"], r["state"]["run_id"]
+            comp = st["compute"]
+            last_ck = st["checkpoints"][-1] if st["checkpoints"] else None
+            out["runs"][rid] = {
+                "arm": arm, "seed": seed, "status": st["status"],
+                "agent_environment_transitions": st["agent_environment_transitions"],
+                "evaluation_transitions": st["ledger"]["run"]["evaluation_transitions"],
+                "gradient_updates": st["ledger"]["run"]["gradient_updates"],
+                "replayed_transitions": st["ledger"]["run"]["replayed_transitions"],
+                "environment_ticks": st["ledger"]["run"]["environment_ticks"],
+                "inactive_slot_steps": st["ledger"]["run"]["inactive_slot_steps"],
+                "episodes_completed": st["ledger"]["run"]["episodes_completed"],
+                "cpu_seconds": comp["cpu_seconds"], "cpu_seconds_children": comp["cpu_seconds_children"],
+                "wall_clock_seconds": comp["wall_clock_seconds"], "peak_rss_bytes": comp["peak_rss_bytes"],
+                "training_flops": comp.get("training_flops"), "inference_flops": comp.get("inference_flops"),
+                "flops_method": comp.get("flops_method"),
+                "parameter_count": (r["start"] or {}).get("architecture", {}).get("parameter_count"),
+                "source_commit": (r["start"] or {}).get("source_commit"),
+                "steady_active_transitions_per_s": (end or {}).get("steady_active_transitions_per_s"),
+                "termination_reason": (end or {}).get("termination_reason"), "run_record": str(r["record"]),
+                "run_record_sha256": sha256_file(r["record"]), "chain_ok": r["chain_ok"],
+                "evaluation_wall_s": [round(e["evaluator"]["wall_s"], 1) for e in r["evs"]],
+                "checkpoints": [{k: c.get(k) for k in ("targets", "agent_environment_transitions",
+                                                       "checkpoint_sha256", "bytes")}
+                                | {"kept": bool(c.get("path") and Path(c["path"]).exists())}
+                                for c in st["checkpoints"]],
+                "last_checkpoint": None if last_ck is None else last_ck["agent_environment_transitions"],
+                "segments": st.get("segments")}
+            out["curves"][rid] = [{"at": e["at_agent_environment_transitions"], "targets": e.get("targets"),
+                                   "by_mtype": {sn: e["metrics"]["sets"][sn]["by_mtype"] for sn in e["metrics"]["sets"]},
+                                   "overall": {sn: e["metrics"]["sets"][sn]["overall"] for sn in e["metrics"]["sets"]},
+                                   "capability": {k: v for k, v in e["metrics"]["capability_d1_d2"].items()
+                                                  if k != "per_world"}} for e in r["evs"]]
+    for arm in sorted(by_arm):
+        for tgt in TARGETS:
+            if not evs_at(by_arm[arm], tgt):
                 continue
             key = f"{arm}@{tgt}"
-            comp = {"seeds": sorted(evs), "at": {s: evs[s][0]["at_agent_environment_transitions"] for s in evs},
-                    "sets": {}}
-            for set_name in EVAL_SETS:
-                sc = {}
-                for mt in (None,) + MTYPES:
-                    for met in metrics:
-                        x = per_world_matrix(evs, set_name, met, mt, 0)
-                        if x.size == 0:
-                            continue
-                        label = f"{met}" + (f"/{mt}" if mt else "")
-                        row = {"mean": float(np.nanmean(x)), "per_seed": [float(np.nanmean(v)) for v in x]}
-                        if len(evs) >= 2:
-                            b, _ = boot({"x": x}, f"phase2/{key}/{set_name}/{label}")
-                            row["ci95"] = b["x"]["ci95"]
-                        if arm != "random" and "random" in by_arm:
-                            rnd = {s: [y for y in by_arm["random"][s]["evs"] if 0 in (y.get("targets") or [])][:1]
-                                   for s in by_arm["random"]}
-                            rnd = {s: v for s, v in rnd.items() if v}
-                            if rnd:
-                                xr = per_world_matrix(rnd, set_name, met, mt, 0)
-                                if xr.shape[1] == x.shape[1]:
-                                    row["vs_random"] = boot_diff(x, xr, f"phase2/{key}/{set_name}/{label}/vr")
-                        init = {}
-                        for s, r in seeds.items():
-                            e0 = [y for y in r["evs"] if 0 in (y.get("targets") or [])][:1]
-                            if e0 and s in evs:
-                                init[s] = e0
-                        if tgt != 0 and len(init) == len(evs):
-                            x0 = per_world_matrix(init, set_name, met, mt, 0)
-                            d = x - x0                                         # paired by seed and world
-                            row["vs_init_paired"] = {"delta": float(np.nanmean(d)),
-                                                     "per_seed": [float(np.nanmean(v)) for v in d]}
-                            if len(evs) >= 2:
-                                b, _ = boot({"d": d}, f"phase2/{key}/{set_name}/{label}/vi")
-                                row["vs_init_paired"]["ci95"] = b["d"]["ci95"]
-                        sc[label] = row
-                comp["sets"][set_name] = sc
-            out["comparisons"][key] = comp
+            out["comparisons"][key] = {sn: {f"{met}" + (f"/{mt}" if mt else ""): compare_row(by_arm, arm, tgt, sn,
+                                                                                            met, mt)
+                                            for mt in (None,) + MTYPES for met in SUMMARY_METRICS}
+                                       for sn in EVAL_SETS}
+            out["generalization"][key] = {
+                f"{pair}/{met}" + (f"/{mt}" if mt else ""): gap_row(by_arm, arm, tgt, a_, b_, met, mt)
+                for pair, (a_, b_) in {"heldout-familiar": ("heldout", "familiar"),
+                                       "novel-heldout": ("novel", "heldout")}.items()
+                for met in ("return", "caused") for mt in (None,) + MTYPES}
+            cap = capability_row(by_arm, arm, tgt)
+            if cap:
+                out["capability"][key] = cap
+        last = [t for t in TARGETS if evs_at(by_arm[arm], t)]
+        if last:
+            row = compare_row(by_arm, arm, last[-1], "heldout", "return", None)
+            vi = (row or {}).get("vs_init_paired")
+            out["learns_at_all"][arm] = {
+                "final_target": last[-1], "return_vs_init": vi,
+                "pass": bool(vi and vi.get("ci95") and vi["ci95"][0] > 0 and all(v > 0 for v in vi["per_seed"])),
+                "ep_len_vs_init": (compare_row(by_arm, arm, last[-1], "heldout", "ep_len", None) or {}).get(
+                    "vs_init_paired"),
+                "caused_vs_init": {t: (compare_row(by_arm, arm, last[-1], "heldout", "caused", t) or {}).get(
+                    "vs_init_paired") for t in MTYPES}}
+        out["screen"][arm] = {t: [{"target": tg, "at_max": at, "pass": ok} for tg, at, ok in
+                                  screen_timeline(by_arm, arm, t)] for t in MTYPES}
     tot = {}
     for rid, r in out["runs"].items():
         t = tot.setdefault(r["arm"], {"cpu_h": 0.0, "wall_h": 0.0, "transitions": 0, "evaluation_transitions": 0,
-                                      "training_flops": 0.0, "inference_flops": 0.0, "runs": 0})
+                                      "gradient_updates": 0, "training_flops": 0.0, "inference_flops": 0.0,
+                                      "peak_rss_bytes": 0, "runs": 0})
         t["cpu_h"] += (r["cpu_seconds"] + (r["cpu_seconds_children"] or 0)) / 3600
         t["wall_h"] += r["wall_clock_seconds"] / 3600
         t["transitions"] += r["agent_environment_transitions"]
         t["evaluation_transitions"] += r["evaluation_transitions"]
+        t["gradient_updates"] += r["gradient_updates"]
+        t["peak_rss_bytes"] = max(t["peak_rss_bytes"], r["peak_rss_bytes"])
         for k in ("training_flops", "inference_flops"):
             t[k] = None if (t[k] is None or r[k] is None) else t[k] + r[k]
         t["runs"] += 1
     out["accounting"] = tot
-    scores = {}
-    for f in sorted(P["scores"].glob("d3-*.json")) if P["scores"].exists() else []:
-        scores[f.stem] = json.loads(f.read_text())
-    out["scores"] = scores
+    out["scores"] = {f.stem: json.loads(f.read_text()) for f in sorted(P["scores"].glob("d3-*.json"))} \
+        if P["scores"].exists() else {}
     from crucible6.discovery import registry as RG
     if P["registry"].exists():
         reg = RG.Registry(P["registry"])
-        out["registry"] = {"check": reg.check(), "verified": len(reg.verified()),
+        out["registry"] = {"path": str(P["registry"]), "check": reg.check(), "verified": len(reg.verified()),
                            "candidates": sum(r["extension"]["record_type"] == "candidate" for r in reg.candidates()),
                            "outcomes": sum(r["extension"]["record_type"] == "verification_outcome"
                                            for r in reg.candidates()),
@@ -1185,9 +1322,110 @@ def cmd_summarize(a) -> dict:
         m = json.loads(man.read_text())
         out["pools"] = {k: {kk: v.get(kk) for kk in ("family", "split", "n_worlds", "content_sha256",
                                                     "records_sha256", "mtype_counts")} for k, v in m["pools"].items()}
+    out["null_rates_ws_fam"] = null_rates()
     atomic_json(RESULTS / "summary.json", out)
+    (RESULTS / "tables.md").write_text(render_tables(out))
     log(f"summary: {len(out['runs'])} runs, {len(out['comparisons'])} comparisons -> {RESULTS / 'summary.json'}")
     return out
+
+
+def null_rates() -> dict:
+    try:
+        from crucible6.discovery import disc_metric as DM
+        return {t: DM.null_rate(t) for t in MTYPES}
+    except Exception as e:                                         # noqa: BLE001
+        return {"error": str(e)}
+
+
+def _f(v, d=3):
+    if v is None:
+        return "-"
+    if isinstance(v, float):
+        return f"{v:.{d}f}"
+    return str(v)
+
+
+def _e(v):
+    return "-" if v is None else f"{float(v):.2e}"
+
+
+def _ci(r, key="ci95", d=3):
+    if not r or not r.get(key):
+        return ""
+    lo, hi = r[key]
+    return f" [{lo:.{d}f}, {hi:.{d}f}]"
+
+
+def render_tables(out: dict) -> str:
+    """Markdown tables of the summary (development data)."""
+    L = ["# Phase 2 development pilot: tables (generated by `phase2_pilot.py summarize`; DEVELOPMENT DATA)", "",
+         f"generated {out['generated_utc']} at {out['source_commit']}", ""]
+    L += ["## Runs", "", "| run | status | transitions | eval transitions | updates | CPU-h | wall-h | peak RSS GB | "
+          "train FLOPs | infer FLOPs | params | steady tr/s |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for rid, r in sorted(out["runs"].items()):
+        L.append(f"| {rid} | {r['status']} | {r['agent_environment_transitions']:,} | {r['evaluation_transitions']:,} "
+                 f"| {r['gradient_updates']:,} | {(r['cpu_seconds'] + (r['cpu_seconds_children'] or 0)) / 3600:.2f} "
+                 f"| {r['wall_clock_seconds'] / 3600:.2f} | {r['peak_rss_bytes'] / 1e9:.1f} | "
+                 f"{_e(r['training_flops'])} | {_e(r['inference_flops'])} | "
+                 f"{_f(r['parameter_count'])} | {_f(r['steady_active_transitions_per_s'], 0)} |")
+    L += ["", "## Held-out learning curves (mean over seeds [CI95 seeds x worlds]; diff to random on the same worlds)",
+          "", "| arm@target | seeds | return | vs random | caused (any type) | ep_len | intake caused | thermal | "
+          "ignition | mixing | catalysis |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for key, c in out["comparisons"].items():
+        h = c["heldout"]
+        r = h.get("return") or {}
+        cells = [f"{_f(r.get('mean'))}{_ci(r)}", f"{_f((r.get('vs_random') or {}).get('delta'))}"
+                 f"{_ci(r.get('vs_random'))}", f"{_f((h.get('caused') or {}).get('mean'))}",
+                 f"{_f((h.get('ep_len') or {}).get('mean'), 1)}"]
+        for t in MTYPES:
+            x = h.get(f"caused/{t}") or {}
+            mark = " *" if x.get("screen_pass") else ""
+            cells.append(f"{_f(x.get('mean'))}{mark}")
+        L.append(f"| {key} | {r.get('n_seeds', '-')} | " + " | ".join(cells) + " |")
+    L += ["", "`*` = screen passed (caused minus random CI95 lower bound > 0.05; PROTOCOL section 8)", ""]
+    L += ["## Learns at all (heldout return, final minus initial, paired)", "", "| arm | final target | delta "
+          "[CI95] | per seed | pass |", "|---|---|---|---|---|"]
+    for arm, v in out["learns_at_all"].items():
+        vi = v.get("return_vs_init") or {}
+        L.append(f"| {arm} | {v['final_target']} | {_f(vi.get('delta'), 4)}{_ci(vi, d=4)} | "
+                 f"{', '.join(_f(x, 4) for x in vi.get('per_seed', []))} | {v['pass']} |")
+    if out["capability"]:
+        L += ["", "## CAM reward-prediction capability (A-intake lab queries; D1 neg-MSE, D2 discrimination)", "",
+              "| arm@target | neg_mse | vs init | discrimination | vs init | zero / marginal neg_mse | "
+              "zero / marginal discrimination |", "|---|---|---|---|---|---|---|"]
+        for key, c in out["capability"].items():
+            nm, ds = c["neg_mse"], c["discrimination"]
+            L.append(f"| {key} | {_f(nm['mean'], 4)} | {_f((nm.get('vs_init_paired') or {}).get('delta'), 4)}"
+                     f"{_ci(nm.get('vs_init_paired'), d=4)} | {_f(ds['mean'])} | "
+                     f"{_f((ds.get('vs_init_paired') or {}).get('delta'))}{_ci(ds.get('vs_init_paired'))} | "
+                     f"{_f(nm['controls']['zero'], 4)} / {_f(nm['controls']['marginal'], 4)} | "
+                     f"{_f(ds['controls']['zero'])} / {_f(ds['controls']['marginal'])} |")
+    if out["scores"]:
+        L += ["", "## D3 verifier (integrated; PROVISIONAL until WS-DX's Family A work lands)", "",
+              "| arm@budget | type | verdict | failed | candidate | random | frozen | wait | replay |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for k, sc in sorted(out["scores"].items()):
+            for row in sc["rows"]:
+                if row.get("kind") == "capability":
+                    for lvl, v in row["levels"].items():
+                        L.append(f"| {row['arm']}@{row['budget']} | {lvl} (reward capability) | {v['verdict']} | "
+                                 f"{','.join(v['failed_checks'])} | | | | | |")
+                    continue
+                if "mtype" not in row:
+                    continue
+                tests = (row.get("reproducibility") or {}).get("tests", {})
+                cm = next((x.get("candidate_mean") for x in tests.values()), None)
+                L.append(f"| {row['arm']}@{row['budget']} | {row['mtype']} | {row['verdict']} | "
+                         f"{','.join(row['failed_checks'])} | {_f(cm)} | " + " | ".join(
+                             f"{_f((tests.get(c) or {}).get('control_mean'))}"
+                             + (" ok" if (tests.get(c) or {}).get("pass") else "")
+                             for c in ("random", "frozen", "wait_only", "contingency_shuffled_replay")) + " |")
+    L += ["", "## Compute by arm", "", "| arm | runs | transitions | CPU-h | wall-h | training FLOPs | inference "
+          "FLOPs |", "|---|---|---|---|---|---|---|"]
+    for arm, t in out["accounting"].items():
+        L.append(f"| {arm} | {t['runs']} | {t['transitions']:,} | {t['cpu_h']:.2f} | {t['wall_h']:.2f} | "
+                 f"{_e(t['training_flops'])} | {_e(t['inference_flops'])} |")
+    return "\n".join(L) + "\n"
 
 
 # ================================================================================================ status

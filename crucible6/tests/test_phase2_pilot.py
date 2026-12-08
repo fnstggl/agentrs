@@ -304,6 +304,73 @@ def test_summarize_builds_curves_and_comparisons(P):
     P.RESULTS = P._root / "results"
     out = P.cmd_summarize(_args(root=P._root))
     assert "ppo@0" in out["comparisons"] and "random@0" in out["comparisons"]
-    c = out["comparisons"]["ppo@1000"]["sets"]["heldout"]
+    c = out["comparisons"]["ppo@1000"]["heldout"]
     assert "caused/intake" in c and "vs_random" in c["return"] and "vs_init_paired" in c["return"]
+    assert "screen_pass" in c["caused/intake"]
     assert out["runs"]["ppo-s0"]["chain_ok"] and out["accounting"]["ppo"]["transitions"] > 0
+
+
+# ------------------------------------------------------------------------------------------------ scoring
+def _ensure(P, arm, seeds=(0, 1), budget=1200):
+    for s in seeds:
+        if not (P.run_dir(f"{arm}-s{s}", P._root) / "state.json").exists():
+            _train(P, arm, seed=s, budget=budget)
+
+
+def test_score_runs_the_integrated_d3_verifier_and_writes_the_registry(P):
+    from crucible6.discovery import registry as RG
+    _ensure(P, "random")
+    _ensure(P, "ppo")
+    out = P.cmd_score(_A(root=P._root, arm="ppo", budget="1000", seeds="0,1", mtypes="intake"))
+    rows = [r for r in out["rows"] if r.get("mtype")]
+    assert len(rows) == 1 and rows[0]["verdict"] in ("VERIFIED", "REJECTED", "INCONCLUSIVE")
+    rep = rows[0]["reproducibility"]
+    assert rep["n_seeds"] == 2 and set(rep["tests"]) == {"random", "frozen", "wait_only",
+                                                          "contingency_shuffled_replay"}
+    reg = RG.Registry(P._root / "registry")
+    reg.check()
+    kinds = [r["extension"]["record_type"] for r in reg.candidates()]
+    assert kinds.count("candidate") == 1 and kinds.count("verification_outcome") == 1
+    cand = reg.candidates()[0]
+    assert cand["learner_id"].endswith("/ppo") and cand["discovery_level"] == "D3"
+    assert cand["extension"]["development"] is True
+    assert (P._root / "scores" / "d3-ppo-1000.json").exists()
+    assert (P._root / "scores").stat().st_mode & 0o077 == 0
+
+
+def test_a_verified_arm_claim_gives_one_verified_record_per_seed_run(P, monkeypatch, tmp_path):
+    from crucible6.discovery import disc_verifier as DV
+    from crucible6.discovery import registry as RG
+    _ensure(P, "random")
+
+    def fake_verify(self, claim, full=True):
+        return {"verdict": "VERIFIED", "failed_checks": [], "protocol_sha256": "0" * 64, "scores": {},
+                "checks": {c: {"status": "PASS"} for c in ("novelty", "reproducibility", "intervention",
+                                                           "generalization", "attribution", "utility")}}
+    monkeypatch.setattr(DV.DiscVerifier, "verify", fake_verify)
+    import shutil
+    root = tmp_path / "r"
+    shutil.copytree(P._root, root, symlinks=True)
+    for f in (root / "runs").glob("*/state.json"):              # re-point copied checkpoint paths
+        f.write_text(f.read_text().replace(str(P._root), str(root)))
+    P.cmd_score(_A(root=root, arm="random", budget="1000", seeds="0,1", mtypes="thermal"))
+    reg = RG.Registry(root / "registry")
+    ver = reg.verified()
+    assert sorted(r["learner_id"] for r in ver) == ["random-s0", "random-s1"]
+    for r in ver:
+        vi = r["verification_interval"]
+        assert vi["after_transitions"] < vi["by_transitions"] == r["total_training_transitions"]
+    reg.check()
+
+
+def test_summarize_writes_tables(P):
+    _ensure(P, "random")
+    _ensure(P, "ppo")
+    P.RESULTS = P._root / "results2"
+    out = P.cmd_summarize(_A(root=P._root))
+    md = (P._root / "results2" / "tables.md").read_text()
+    assert "Held-out learning curves" in md and "ppo@" in md and "Learns at all" in md
+    assert set(out["learns_at_all"]) >= {"random", "ppo"}
+    assert out["screen"]["ppo"]["intake"][0]["target"] == 0
+    g = out["generalization"]["ppo@1000"]["heldout-familiar/return"]
+    assert g is not None and "ci95" in g
