@@ -21,10 +21,11 @@ against the reference path) and by bench/cam_perf*.py on Family A, for the pinne
 2. Packed q / k / v in-projection of `nn.MultiheadAttention` (the two self-attention layers and the pooling
    attention): `ExactMHA`. torch splits the packed projection into q, k, v by a contiguous copy, three selects and
    view / transpose chains; its backward zero-fills a [3, L, B, E] tensor per select, adds the three, and copies
-   through reshapes. Here one autograd Function produces exactly the same q / k / v tensors (same copy, same views,
-   same strides, so the attention kernel is the same call) and its backward writes each incoming gradient, plus
-   +0.0 (torch's zero-filled sum maps -0.0 to +0.0; nothing else changes), straight into the packed [L, B, 3E]
-   gradient that torch's reshape would have produced. Everything else (masks, projections, scaled-dot-product
+   through reshapes. Here one autograd Function produces the same q / k / v values (for the pooling attention's
+   batched-matmul path the same copy, views and strides; for the self-attention's scaled-dot-product path strided
+   views of the projection itself, for which the CPU flash-attention kernel's outputs and gradients are bit-identical,
+   tested) and its backward writes each incoming gradient, plus +0.0 (torch's zero-filled sum maps -0.0 to +0.0;
+   nothing else changes), straight into the packed [L, B, 3E] gradient that torch's reshape would have produced. Everything else (masks, projections, scaled-dot-product
    attention, softmax path of the pooling attention, output projection) is torch's own code path, line for line.
 
 Scope and guards: the installed forward is used only with grad enabled, in training mode, for the exact call patterns
@@ -123,6 +124,13 @@ class _SplitPacked(Function):
     def forward(ctx, proj, n, E, H, four_d):
         L, B = proj.shape[0], proj.shape[1]
         hd = E // H
+        ctx.dims = (L, B, n, E, H, hd)
+        if four_d and proj.is_contiguous():
+            # scaled-dot-product path: [B, H, L, hd] views of the packed projection itself. The CPU flash-attention
+            # kernel gives bit-identical outputs and gradients for these strides and for those of torch's contiguous
+            # [n, L, B, E] copy (tests/test_cam_perf.py), so that copy is skipped
+            V = proj.view(L, B, n, H, hd)
+            return tuple(V[:, :, i].permute(1, 2, 0, 3) for i in range(n))
         P = proj.unflatten(-1, (n, E)).unsqueeze(0).transpose(0, -2).squeeze(-2).contiguous()
         outs = []
         for i in range(n):
@@ -130,7 +138,6 @@ class _SplitPacked(Function):
             if four_d:
                 x = x.view(B, H, L, hd)
             outs.append(x)
-        ctx.dims = (L, B, n, E, H, hd)
         return tuple(outs)
 
     @staticmethod

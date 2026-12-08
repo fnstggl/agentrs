@@ -218,24 +218,53 @@ def test_exact_mha_matches_torch_bitwise(pattern):
     assert torch.equal(a, b)
 
 
-def test_split_packed_backward_canonicalises_negative_zero_like_torch():
-    """torch's backward of the packed q / k / v split sums zero-filled select gradients, mapping -0.0 to +0.0."""
+@pytest.mark.parametrize("four_d", [True, False], ids=["sdpa-views", "bmm-copy"])
+def test_split_packed_backward_canonicalises_negative_zero_like_torch(four_d):
+    """torch's backward of the packed q / k / v split sums zero-filled select gradients, mapping -0.0 to +0.0. The
+    batched-matmul path gets torch's exact strides; the SDPA path gets strided views of the projection (same values)."""
     L_, B, H, hd = 3, 2, 2, 4
     E = H * hd
     proj = torch.randn(L_, B, 3 * E)
-    grads = [torch.randn(B, H, L_, hd) for _ in range(3)]
-    grads[1][0, 0, 0, :] = -0.0
+    shp = (B, H, L_, hd) if four_d else (B * H, L_, hd)
+    grads = [torch.randn(shp) for _ in range(3)]
+    grads[1].view(-1)[:hd] = -0.0
     p1 = proj.clone().requires_grad_(True)
     P = p1.unflatten(-1, (3, E)).unsqueeze(0).transpose(0, -2).squeeze(-2).contiguous()
-    outs = [P[i].view(L_, B * H, hd).transpose(0, 1).view(B, H, L_, hd) for i in range(3)]
+    outs = [P[i].view(L_, B * H, hd).transpose(0, 1) for i in range(3)]
+    outs = [o.view(B, H, L_, hd) for o in outs] if four_d else outs
     torch.autograd.backward(outs, grads)
     p2 = proj.clone().requires_grad_(True)
-    outs2 = fastpath._SplitPacked.apply(p2, 3, E, H, True)
+    outs2 = fastpath._SplitPacked.apply(p2, 3, E, H, four_d)
     for a, b in zip(outs, outs2):
-        assert torch.equal(a, b) and a.stride() == b.stride()
+        assert torch.equal(a, b) and (four_d or a.stride() == b.stride())
     torch.autograd.backward(outs2, grads)
     assert torch.equal(p1.grad.view(torch.int32), p2.grad.view(torch.int32))
     assert not torch.signbit(p2.grad).logical_and(p2.grad == 0).any()
+
+
+def test_flash_attention_is_stride_invariant_for_the_packed_views():
+    """The premise of the SDPA path: CPU flash attention (training, key padding mask) gives bit-identical outputs and
+    input gradients for torch's contiguous packed copy and for strided views of the projection."""
+    torch.manual_seed(5)
+    L_, B, H, hd = 23, 16, 4, 8
+    E = H * hd
+    proj = torch.randn(L_, B, 3 * E)
+    kpm = torch.zeros(B, L_)
+    kpm[:, 1] = float("-inf")
+    am = kpm.view(B, 1, 1, L_).expand(-1, H, -1, -1).reshape(B * H, 1, L_).view(B, H, -1, L_)
+    go = torch.randn(B, H, L_, hd)
+    res = []
+    for packed in (True, False):
+        p = proj.clone().requires_grad_(True)
+        if packed:
+            P = p.unflatten(-1, (3, E)).unsqueeze(0).transpose(0, -2).squeeze(-2).contiguous()
+            q, k, v = [P[i].view(L_, B * H, hd).transpose(0, 1).view(B, H, L_, hd) for i in range(3)]
+        else:
+            q, k, v = fastpath._SplitPacked.apply(p, 3, E, H, True)
+        o = torch.nn.functional.scaled_dot_product_attention(q, k, v, am, 0.0, False)
+        o.backward(go)
+        res.append((o.detach(), p.grad))
+    assert torch.equal(res[0][0], res[1][0]) and torch.equal(res[0][1].view(torch.int32), res[1][1].view(torch.int32))
 
 
 def test_install_keeps_parameters_and_refuses_unverified_torch(monkeypatch):
