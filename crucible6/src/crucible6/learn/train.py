@@ -75,6 +75,19 @@ def make_rollout(fe: FunctionalEnv, learner, n_steps: int, keep_obs: bool = True
     return rollout
 
 
+def shuffle_valid(reward, valid, key):
+    """Permute the entries of reward [T, N] among the valid entries (random order from `key`); invalid entries keep
+    their value (0 for agents that were not alive)."""
+    shape = reward.shape
+    r, v = reward.reshape(-1), valid.reshape(-1)
+    n = r.shape[0]
+    u = jax.random.uniform(key, (n,))
+    src = jnp.argsort(jnp.where(v, u, 2.0 + u))                                   # valid entries first, shuffled
+    pos = jnp.arange(n)
+    dst = jnp.argsort(jnp.where(v, pos, n + pos))                                 # valid positions first, in order
+    return jnp.zeros_like(r).at[dst].set(r[src]).reshape(shape)
+
+
 class FusedTrainer:
     """`n_devices` > 1 runs one copy per XLA host device (pmap; start the process with
     XLA_FLAGS=--xla_force_host_platform_device_count=n): `fe` then describes ONE device's worlds, gradients are averaged
@@ -82,8 +95,14 @@ class FusedTrainer:
     the same algorithm as one device with B worlds (up to minibatch composition and advantage normalisation, which
     are per device)."""
 
-    def __init__(self, fe: FunctionalEnv, learner, n_steps: int | None = None, chunk: int = 10, n_devices: int = 1):
+    def __init__(self, fe: FunctionalEnv, learner, n_steps: int | None = None, chunk: int = 10, n_devices: int = 1,
+                 shuffle_feedback: bool = False):
+        """shuffle_feedback (L4 SHUF control, D6-71 (c)): before every update, the environment rewards of the rollout
+        batch are permuted across agents and time, among the valid (alive) entries only, with a key drawn from the
+        rollout RNG. The experience volume and optimiser history are unchanged; the contingency between an agent's
+        action and its reward is destroyed. Off by default (no change to any other run)."""
         self.fe, self.L = fe, learner
+        self.shuffle_feedback = bool(shuffle_feedback)
         self.n_steps = int(n_steps or learner.hp.n_steps)
         self.chunk = int(chunk)
         self.n_dev = int(n_devices)
@@ -101,6 +120,8 @@ class FusedTrainer:
             # batch["reward"] is the ENVIRONMENT signal only; a learner with intrinsic motivation computes its own
             # bonus inside update_ex (from the stored next observations) and logs it under separate keys
             batch = {k: tr[k] for k in ("grid", "vec", "first", "action", "logp", "value", "reward", "done", "valid")}
+            if self.shuffle_feedback:
+                batch["reward"] = shuffle_valid(batch["reward"], batch["valid"], jax.random.fold_in(key, 0x5F5F))
             batch["init_hidden"], batch["last_value"] = h0, last_value
             batch["last_grid"], batch["last_vec"] = fo["grid"], fo["vec"]
             params, opt_state, extra, urng, metrics = L.update_ex(params, opt_state, extra, batch, urng, axis_name=axis)
