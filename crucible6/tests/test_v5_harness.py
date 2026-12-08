@@ -161,13 +161,16 @@ def test_frozen_evaluation_cannot_update_weights_or_memory(fe, fe_eval, tmp_path
     assert ev(blob)["metrics"] == out["metrics"]                      # deterministic, nothing carried over
     view = FrozenView(L)
     obs = jax.device_get(fe.reset(jax.random.PRNGKey(0))[1])
-    for call in (lambda: view.update(UpdateBudget()), lambda: view.observe(None), lambda: view.load_checkpoint(blob),
-                 lambda: view.consolidate(), lambda: view.initialize(CFG, 0)):
+    for call in (lambda: view.update(UpdateBudget()), lambda: view.load_checkpoint(blob),
+                 lambda: view.consolidate(), lambda: view.initialize(CFG, 0), lambda: view.set_evaluation_mode(False)):
         with pytest.raises(EvaluationViolation):
             call()
     with pytest.raises(EvaluationViolation):
         view.state = None
     assert view.describe_architecture()["learner"] == "recurrent_ppo"
+    view.act(obs)                                                     # episode state only: nothing buffered
+    assert L.buffered_steps() == 0 and L.save_checkpoint() != blob    # (recurrent state moved)
+    view.close()
 
     class Cheater(RecurrentPPO):                                      # tries to learn during evaluation
         def fused_core(self):

@@ -22,6 +22,9 @@ Semantics (identical on both backends; tested against each other):
   contract 3.1 (a successful REACT implies upkeep and its cost were fully paid); a reaction followed by its reverse
   nets 0, cap losses make it <= 0).
 * Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
+* `trial_episodes=k` (jax backend; default 1 = the rule above, unchanged): k-episode same-world trials. A slot whose
+  world resets restarts the same pool world from its initial state until it has run k episodes there, then takes the
+  next pool world; info adds trial_done [B] and trial_episode [B] (see _trial_slots).
 
 v3 worlds (cfg.m3; contract v3 6): `step(actions[B, A], utter[B, A, Bw])` with the factorised action space (one
 action over schema.n_actions(cfg) + Bw symbols over 0..n_symbols, 0 = silent; emit mode: Bw = 0, utter None), the
@@ -71,8 +74,38 @@ def _ramp_steps(mode: str, signal_schedule) -> int | None:
     return R
 
 
+def _check_trials(trial_episodes) -> int:
+    K = int(trial_episodes)
+    if K < 1:
+        raise ValueError("trial_episodes must be >= 1")
+    return K
+
+
+def _trial_slots(jnp, es, world_done, P: int, K: int, info: dict):
+    """k-episode same-world trials (K > 1; lead ruling to WS-LI, 2026-12-08): a world slot whose world resets restarts
+    the SAME pool world (its initial state) until it has run K episodes there, then takes the next pool world in
+    `order`. Returns (new_idx, idx, nxt, trial_ep2) as the K = 1 rule does, and adds to `info` trial_done [B] (the
+    slot's trial ended on this step: its next episode is in another world) and trial_episode [B] (index within the
+    trial of the episode this step belonged to). Harness / evaluator data, like world_done. With K = 1 this function
+    is not called and every computation is the original one."""
+    tr_ep = es["trial_ep"]
+    repeat = world_done & (tr_ep + 1 < K)
+    fresh = world_done & ~repeat
+    k = jnp.cumsum(fresh.astype(jnp.int32), dtype=jnp.int32) - 1
+    new_idx = jnp.where(repeat, es["slot_world"], es["order"][(es["next"] + k) % P]).astype(jnp.int32)
+    idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
+    nxt = ((es["next"] + jnp.sum(fresh, dtype=jnp.int32)) % P).astype(jnp.int32)
+    info["trial_done"] = fresh
+    info["trial_episode"] = tr_ep
+    trial_ep2 = jnp.where(repeat, tr_ep + 1, jnp.where(fresh, 0, tr_ep)).astype(jnp.int32)
+    return new_idx, idx, nxt, trial_ep2
+
+
+TRIAL_INFO_KEYS = ("trial_done", "trial_episode")
+
+
 def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
-                    order: str = "shuffle", signal_schedule=None) -> FunctionalEnv:
+                    order: str = "shuffle", signal_schedule=None, trial_episodes: int = 1) -> FunctionalEnv:
     from .. import jaxb                                    # enables x64
     import jax
     import jax.numpy as jnp
@@ -80,6 +113,7 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
     if mode not in MODES:
         raise ValueError(f"unknown signal mode {mode!r}")
     ramp = _ramp_steps(mode, signal_schedule)
+    K = _check_trials(trial_episodes)
     B, A, P = int(n_worlds), cfg.n_agents, len(pool)
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
@@ -105,6 +139,8 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
               "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
               "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
+        if K > 1:
+            es["trial_ep"] = jnp.zeros((B,), jnp.int32)          # episodes completed in the slot's current trial
         if ramp is not None:
             es["sig_steps"] = jnp.zeros((), jnp.int32)          # env steps since reset (the lambda schedule clock)
         return es, obs_of(p, s)
@@ -137,10 +173,13 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
                 "chem_step": chem}                                    # this tick's chemical energy (diagnostics)
         # world resets from the pool (optimistic: indexing, no generation)
-        k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
-        new_idx = es["order"][(es["next"] + k) % P]
-        idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
-        nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
+        if K > 1:
+            new_idx, idx, nxt, trial_ep2 = _trial_slots(jnp, es, world_done, P, K, info)
+        else:
+            k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
+            new_idx = es["order"][(es["next"] + k) % P]
+            idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
+            nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
         fresh_p, fresh_s = take(es["pool_p"], new_idx), take(es["pool_s"], new_idx)
 
         def sel(new, cur):
@@ -155,18 +194,21 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                    e0=jnp.where(wd, s2["agent_energy"], es["e0"]))
         if ramp is not None:
             es2["sig_steps"] = es["sig_steps"] + 1
+        if K > 1:
+            es2["trial_ep"] = trial_ep2
         return es2, obs_of(p2, s2), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
                          reset=reset, step=step, horizon=int(horizon),
-                         info_keys=("valid", "ep_done", "world_done") + EP_KEYS)
+                         info_keys=("valid", "ep_done", "world_done") + EP_KEYS + (TRIAL_INFO_KEYS if K > 1 else ()),
+                         trial_episodes=K)
 
 
 V3_INFO_KEYS = ("valid", "ep_done", "world_done", "born", "heard_count") + EP_KEYS
 
 
 def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
-                       order: str = "shuffle", deliver: str = "intact") -> FunctionalEnv:
+                       order: str = "shuffle", deliver: str = "intact", trial_episodes: int = 1) -> FunctionalEnv:
     """v3 worlds on the jax backend (contract v3 6): jaxb.batch_step with the utterance, the reference observation
     env.observe v3 traced with jnp from the simulator-side jax sensing input (env.public.sensing_v3_jax), the same
     episode semantics as _RefVecEnvV3 (respawn: the birth tick ends the dead slot's episode with done = True and
@@ -191,6 +233,7 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
     B, A, P = int(n_worlds), cfg.n_agents, len(pool)
     Bw = schema.utter_bandwidth(cfg)
     respawn = bool(cfg.m3.respawn)
+    K = _check_trials(trial_episodes)
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
@@ -232,6 +275,8 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
         es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
               "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
               "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
+        if K > 1:
+            es["trial_ep"] = jnp.zeros((B,), jnp.int32)          # episodes completed in the slot's current trial
         return es, obs_of(p, s)
 
     def step(es, actions, utter=None, frames=None):
@@ -269,10 +314,13 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
                 "chem_step": chem, "sent": sent, "reach": rch}
         acc = {kk: jnp.where(born, jnp.zeros_like(v), v) for kk, v in acc.items()}      # newborns: fresh episode
         e0 = jnp.where(born, s1["agent_energy"], es["e0"])
-        k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
-        new_idx = es["order"][(es["next"] + k) % P]
-        idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
-        nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
+        if K > 1:
+            new_idx, idx, nxt, trial_ep2 = _trial_slots(jnp, es, world_done, P, K, info)
+        else:
+            k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
+            new_idx = es["order"][(es["next"] + k) % P]
+            idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
+            nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
         fresh_p, fresh_s = take(es["pool_p"], new_idx), take(es["pool_s"], new_idx)
 
         def sel(new, cur):
@@ -285,11 +333,14 @@ def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: s
         acc = {kk: jnp.where(wd, jnp.zeros_like(v), v) for kk, v in acc.items()}
         es2 = dict(es, params=p2, state=s2, t=jnp.where(world_done, 0, t1), acc=acc, next=nxt, slot_world=idx,
                    e0=jnp.where(wd, s2["agent_energy"], e0))
+        if K > 1:
+            es2["trial_ep"] = trial_ep2
         return es2, obs_of(p2, s2, frames), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
-                         reset=reset, step=step, horizon=int(horizon), info_keys=V3_INFO_KEYS + ("sent", "reach"),
-                         utter_bandwidth=Bw, n_symbols=int(cfg.n_symbols))
+                         reset=reset, step=step, horizon=int(horizon),
+                         info_keys=V3_INFO_KEYS + ("sent", "reach") + (TRIAL_INFO_KEYS if K > 1 else ()),
+                         utter_bandwidth=Bw, n_symbols=int(cfg.n_symbols), trial_episodes=K)
 
 
 # ---------------------------------------------------------------------------------------------- reference backend
@@ -475,7 +526,7 @@ class VecEnv:
     def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
                  pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
-                 deliver_filter=None, deliver: str = "intact", signal_schedule=None):
+                 deliver_filter=None, deliver: str = "intact", signal_schedule=None, trial_episodes: int = 1):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -489,6 +540,9 @@ class VecEnv:
         self.n_actions, self.obs_shapes = schema.n_actions(cfg), obs_shapes(cfg)
         self.horizon = int(horizon if horizon is not None else cfg.horizon)
         self.order = order
+        self.trial_episodes = _check_trials(trial_episodes)   # k-episode same-world trials (jax backend)
+        if self.trial_episodes > 1 and backend != "jax":
+            raise NotImplementedError("trial_episodes > 1 is implemented on the jax backend only")
         self.v3 = getattr(cfg, "m3", None) is not None
         # factorised v3 action space (contract v3 6): one action head + utter_bandwidth symbol heads over 0..S
         self.utter_bandwidth = schema.utter_bandwidth(cfg)
@@ -512,11 +566,13 @@ class VecEnv:
                 raise ValueError("deliver_filter (evaluation controls) runs on backend='ref'")
             if getattr(cfg, "m2", None) is None:
                 raise NotImplementedError("jaxb implements v3 on a v2 base only (cfg.m2 set); use backend='ref'")
-            self._fe = make_functional_v3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver=deliver)
+            self._fe = make_functional_v3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver=deliver,
+                                          trial_episodes=self.trial_episodes)
             self._impl = ObjectEnv(self._fe)
             return
         if backend == "jax":
-            self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule)
+            self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule,
+                                       trial_episodes=self.trial_episodes)
             self._impl = ObjectEnv(self._fe)
         elif backend == "ref":
             self._fe = None

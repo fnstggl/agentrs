@@ -203,9 +203,21 @@ Jitted learners receive transitions as the batch `learn.train.FusedTrainer` buil
 ### 4.3 Evaluator side
 
 `EvaluatorRecord(info, horizon_hit)`: VecEnv's `info` (`ep_done`, `ep_return`, `ep_len`, `ep_energy_*`,
-`ep_react_ok`, `ep_chem_net`, `world_done`, `chem_step`, `born`, `heard_count`, `sent`, `reach`;
-`EVALUATOR_INFO_KEYS`) and the episode clock. It feeds accounting, metrics and discovery detection; it is never
-passed to `act`, `observe` or `update`.
+`ep_react_ok`, `ep_chem_net`, `world_done`, `chem_step`, `born`, `heard_count`, `sent`, `reach`, `trial_done`,
+`trial_episode`; `EVALUATOR_INFO_KEYS`) and the episode clock. It feeds accounting, metrics and discovery detection;
+it is never passed to `act`, `observe` or `update`.
+
+### 4.4 Trials: k episodes in the same world (lead ruling, 2026-12-08)
+
+`VecEnv(..., trial_episodes=k)` (jax backend, v1 and v3 functional paths; `FunctionalEnv.trial_episodes`): a world
+slot whose world resets restarts the SAME pool world from its initial state until it has run k episodes there, then
+takes the next pool world. k = 1 (default) is the previous rule with the identical code path (tests: equal step by
+step, and 300-step streams bit-identical to the pre-change code, `test_v5_vecenv_golden.py`). With k > 1 the info adds
+`trial_done` [B] (the slot's next episode is in another world) and `trial_episode` [B]. Episode boundaries are
+unchanged (`done`, terminated / truncated). The harness tells the learner when a trial ends with
+`reset_trial_state(mask)` (with k = 1, at every new world); what is reset at an episode end versus a trial end is the
+learner's declared policy (e.g. recurrent state every episode, cross-episode memory at trial ends). Phase 2 uses
+k = 1; Phases 4-5 and CAM's cross-episode-memory variant use k > 1. The reference backend refuses k > 1.
 
 ## 5. Learner protocol (Part III section 4)
 
@@ -219,7 +231,10 @@ passed to `act`, `observe` or `update`.
 | `update(budget) -> UpdateReport` | learns within `UpdateBudget(gradient_steps, training_flops, planning_flops, imagined_transitions, wall_seconds)` (None = the learner's own schedule; bounds are never exceeded); reports `performed`, `gradient_updates`, `consumed_transitions`, `replayed_transitions`, `imagined_transitions`, `training_flops`, `planning_flops`, metrics. An on-policy learner whose budget cannot cover one update discards that rollout and says so (`skipped_reason`, `discarded_transitions`) |
 | `save_checkpoint() -> bytes` | every persistent learner variable (weights, optimiser, recurrent state, RNG, memory); deterministic: save, load, save is byte-identical. An on-policy adapter saves only at update boundaries (no half rollout in a checkpoint) |
 | `load_checkpoint(bytes)` | validates the header (learner, version, layout, action count, hyperparameters) |
-| `reset_episode_state(mask=None)` | episode-specific state (recurrent state, episodic memory) of the masked actors; accumulated knowledge is kept |
+| `reset_episode_state(mask=None)` | the masked actors ended an episode: episode-specific state (recurrent state, episodic memory) is reset per the learner's declared policy; accumulated knowledge is kept |
+| `reset_trial_state(mask=None)` | the masked actors ended a trial (section 4.4); default: nothing beyond `reset_episode_state` |
+| `set_evaluation_mode(on)` / `evaluation_mode` | frozen evaluation (5.4): act / observe update episode state only |
+| `knowledge_state() -> bytes` | deterministic bytes of everything evaluation must not change (weights, optimiser, long-term memory, buffers; not episode state, not the action-sampling RNG). The default `save_checkpoint()` is only right for learners without episode state |
 | `describe_architecture() -> dict` | `ARCHITECTURE_KEYS`: `learner`, `contract_version`, `declared_priors`, `parameter_count`, `external_memory` {kind, bytes, ...}, `training_mechanisms`, `compute_counters` (`COMPUTE_COUNTER_KEYS`: gradient_updates, replayed_transitions, imagined_transitions, training_flops, planning_flops, inference_flops), `capabilities`, `trains` |
 
 ### 5.2 Optional capabilities
@@ -277,10 +292,25 @@ learner seed; the 1e8 budget is reachable for a few seeds only. Run records:
 
 ### 5.4 Frozen evaluation
 
-Evaluation at a checkpoint uses a fresh learner loaded from the checkpoint bytes, acting through `FrozenView`
-(`observe`, `update`, `load_checkpoint`, `consolidate`, `discover_skill`, `initialize` and attribute writes raise
-`EvaluationViolation`) or, on the fused path, a jitted rollout given only the policy params. Evaluation can therefore
-neither change weights nor feed data into memory; its transitions are counted separately (section 6).
+Lead ruling (2026-12-08): the declared reward is the learner's own training signal, so a learner that takes the
+previous reward as an input (CAM does) receives it identically in training and in frozen evaluation.
+
+* `FrozenView(learner)` switches the learner to evaluation mode and forwards `act`, `observe`, `reset_episode_state`
+  and `reset_trial_state`; under it they update episode state only (recurrent state, per-episode memory,
+  previous-reward inputs): no weight or optimiser update, no replay / buffer insertion, no long-term memory write. It
+  blocks `update`, `load_checkpoint`, `consolidate`, `discover_skill`, `initialize`, `set_evaluation_mode` and
+  attribute writes (`EvaluationViolation`); `close()` leaves evaluation mode.
+* `benchmarks.runner.FrozenEvaluator(fe_eval, make_learner, path="auto"|"fused"|"object")`: every evaluation
+  rollout uses a FRESH learner loaded from the checkpoint bytes (nothing persists across evaluation rollouts or flows
+  back into training); `knowledge_state()` must be byte-identical after the rollout (`EvaluationViolation`
+  otherwise). Object path: FrozenView act / observe / episode and trial resets every step, exactly as in training;
+  fused path: a jitted rollout given only the policy params of the fused core (a fused core keeps all episode state in
+  its recurrent state). With trials the default rollout is k x horizon steps and the metrics cover each world slot's
+  first trial, overall and per episode index. Evaluation transitions are counted separately (section 6).
+* Tests (`test_v5_trials_eval.py`): weights and optimiser state bit-identical before and after an evaluation with
+  observe forwarded, no buffer insertion, recurrent state does move; a previous-reward learner chooses identical
+  actions in training and in evaluation while its persistent log grows only in training; a learner that learns
+  during evaluation is caught.
 
 ## 6. Experience and compute accounting definitions (Part III section 11)
 
@@ -325,6 +355,8 @@ and then imports the record definition from it, keeping the hash chain and the N
 | test_v5_actions.py | ids, names, bandwidth and costs from the configuration (v1-v4); known counts (22 / 36 / 43 / 56); validation of ids and symbols; uniform sampling over exactly the valid ids; the environment accepts validated actions |
 | test_v5_isolation.py | data-flow audit with positive controls (section 2.4); canary indistinguishability of hidden params and world seed; spy learner on the unchanged FusedTrainer; no world-side or evaluator import in `crucible6.learners` |
 | test_v5_harness.py | wrapped PPO bit-identical to FusedTrainer (params, optimiser, RNG, whole carry) with frozen evaluations interleaved; chunking does not change numerics; byte-identical save / restore / save for random, frozen, PPO and identical acting after restore; every PPO update changes parameters (fused and object paths), the frozen control never does; update budgets respected; frozen evaluation cannot change weights or memory (FrozenView, serialisation check, a cheating learner caught); evaluation transitions separate; log-spaced checkpoints at the first reaching boundary; lifetime experience carried by checkpoints across worlds; throughput cut records censored budgets |
+| test_v5_trials_eval.py | lead rulings of 2026-12-08: k = 1 trials equal the old rule step by step; k = 3 trials repeat the same world (hand-checked slot worlds, trial flags, restart observation); reset_trial_state at trial ends; FrozenView forwards observe with weights / optimiser bit-identical; previous reward identical in training and evaluation; FrozenEvaluator object and fused paths, fresh learner per rollout, cheating learner caught; first-trial metrics per episode index |
+| test_v5_vecenv_golden.py | 300-step VecEnv streams (v1 and v3, resets and pool cycling) bit-identical to the pre-change code (digests from 8004e13fb), with and without `trial_episodes=1`; k = 2 changes the stream |
 | test_v5_accounting.py | exact counts equal a hand count (52 active transitions, 8 inactive slot-steps, 20 ticks, 6 episodes, 5 terminated, 1 truncated) on both paths; PPO gradient-update, replay and FLOP arithmetic; CPU / wall / RSS / GPU counters; ledger lifetime vs current world vs prior; budget schedule; run record append-only, hash-chained, tamper-evident, resumable; capabilities ok / unavailable / failed; describe_architecture of every adapter; v3 parallel random symbols |
 
 ## 9. Open questions and known limitations
