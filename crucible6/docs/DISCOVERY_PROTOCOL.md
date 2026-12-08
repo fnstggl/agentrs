@@ -226,9 +226,8 @@ when its outputs carry no scoreable readout of the type's manifestation. A decla
 Decision on CAM (R1): its `reward` (declared-reward units) and `p_episode_end` are legitimate readouts: they are its
 own world model's predictions of measurable quantities. Its `next_observation_embedding` is not: scoring it would need
 an evaluator-trained decoder, which is not the learner's prediction. In Family A the reward readout decides only
-intake (and ignition's secondary REACT), and only at first observations, where it cannot exceed species-index
-statistics. A meaningful D1 for CAM needs ON-POLICY in-context queries (its own frozen episode, queried at
-evaluator-selected decision points with forked-simulator truth); not built (open issue O9).
+intake (and ignition's secondary REACT). At first observations it cannot exceed species-index statistics, so CAM's
+D1 / D2 runs in the ON-POLICY mode of section 4.7.
 
 **In-context queries** (`demo_probe_queries`), per world and the first feasible slot:
 1. demonstration: the evaluator drives the agent's own body through the record's privileged plan (other agents
@@ -258,6 +257,22 @@ readings are beaten. Attribution: beats frozen, plus the predictor leak test: th
 world's truth and with the role twin's truth (`twin_truth`: the same history and action replayed in the twin) in the
 evaluator frame, and the outputs must be identical. Generalization: the same test on the test-novel split. Margin
 0.05; reproducibility rule as section 4.
+
+### 4.7 On-policy D1 / D2 for learners that condition on their own episode state (`onpolicy.py`, R1; CAM)
+
+The learner acts in its own FROZEN episodes on fresh A-intake worlds (object path, FrozenView, observe forwarded for
+episode state only). At every tick where an actor is at a decision point (alive and carrying the law's reactant units
+of X: REACT pays; or, with less X, as many units of a distractor: REACT does not pay), the evaluator calls
+predict_action_effect for REACT and for WAIT (all actors; side-effect free) BEFORE act(), and computes the truth by
+forking the simulator (that actor alone acts; intake signal). Each point records whether the actor had already been
+credited by its own REACT of the law (in_context). Per world: D1 `auc` of the predicted REACT reward separating paying
+from non-paying points; D2 `discrimination` = AUC of the predicted REACT reward of X points over d points. Controls:
+zero, the species-index marginal (first-observation store) and, for D2, the plan-blind reading (the WAIT prediction),
+all on the same points; the learner's own initial weights on its own on-policy episodes. Generalization: the same on
+the test-novel set. The leak test is not separate (the calls receive observations only). A learner whose episodes
+hold no decision points is INCONCLUSIVE. Opt-in in the scoring API (`onpolicy=True`): about four object-path rollouts
+per seed. Test double: `tests/test_discovery_predictive.py::test_onpolicy_mode_queries_the_learner_at_decision_points`.
+Not yet calibrated with a positive learner (open issue O9).
 
 **Calibration references** (never discoveries): `InContextReference` (observation-only, type-agnostic: it finds the
 first unexplained change in its own history, a species appearing in the front cell that the action did not put there
@@ -583,9 +598,9 @@ Proposal (not built; about 6-10 CPU-hours on this lane):
   section 8.4.
 * O8. **Observation-space predictions on v1 families**: DONE in R1 for history-conditioned point predictions
   (`predictive.py`, section 4.6; WS-WM obs_mean). Probability outputs (`probs`) on Family A are still not scored.
-* O9. **CAM D1 on Family A.** CAM's legitimate readouts (reward, episode end) are scoreable only at first
-  observations (type-level by construction). An on-policy in-context mode (its own frozen episodes, queried at
-  evaluator-selected decision points, truth from forked simulator steps) is designed, not built.
+* O9. **CAM D1 on Family A.** The on-policy mode (section 4.7) is built and unit-tested with a species-blind test
+  double; it has no calibrated positive (a learner whose reward predictions track the carried species in context) and
+  only A-intake has a mechanism-deciding reward readout.
 * O10. **C6-SCI-3 empirical size** of the D3 rule on real banks: proposed in section 12, not run.
 * O11. **Metabolic-heat passive path** in Family A thermal / ignition (section 4.4): a WS-FAM admission question
   (admission D1 removes agents); the verifier handles it with the learner-level ablation.

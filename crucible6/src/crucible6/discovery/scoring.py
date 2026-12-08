@@ -20,8 +20,9 @@ What it does, per Family A type:
   initial weights of the same seeds (paired), unless ``frozen_checkpoints`` is given.
 * D1 / D2: predictive.applicability on a learner rebuilt from the checkpoint; when APPLICABLE (a history-conditioned
   prediction with a scoreable readout for the type), predictive.verify on in-context queries of the same held-out
-  set (marginal controls from a train-split block; the learner's own initial weights as the frozen control). When
-  not, the outcome is UNAVAILABLE with its reason, never a failure.
+  set (marginal controls from a train-split block; the learner's own initial weights as the frozen control). For
+  A-intake and a learner with only predict_action_effect (CAM), ``onpolicy=True`` runs onpolicy.py (its own frozen
+  episodes queried at decision points). Otherwise the outcome is UNAVAILABLE with its reason, never a failure.
 Records: for every (type, level) a candidate record and its verification outcome go to the candidate store, and a
 VERIFIED outcome also to the verified store (unless the law is already verified for the learner: then the outcome
 is ``duplicate`` and nothing is appended). Timing is only ever the checkpoint interval (previous_transitions,
@@ -140,7 +141,7 @@ def score_checkpoints(learner_id: str, factory, checkpoints: dict, checkpoint: d
                       held_out: HeldOut | None = None, out_dir=None, architecture_commit: str = "unknown",
                       frozen_checkpoints: dict | None = None, levels=("D3", "D1", "D2"), full: bool = False,
                       object_episodes: int | None = 1, store_worlds: int = 64, registry_root=None, proto=None,
-                      log=print) -> dict:
+                      onpolicy: bool = False, log=print) -> dict:
     """See the module docstring. Returns {"checkpoint", "interval", "results": {type: {level: outcome}},
     "records": [...] (as appended), "cost"}."""
     from .disc_verifier import DiscClaim, DiscVerifier, ObjectArm
@@ -187,7 +188,7 @@ def score_checkpoints(learner_id: str, factory, checkpoints: dict, checkpoint: d
             log(f"[score {learner_id} {interval['checkpoint']}] {mt} D3 {res['verdict']} {res['failed_checks']}")
         for lvl in [x for x in levels if x in ("D1", "D2")]:
             o = _predictive(lvl, mt, learner_id, factory, checkpoints, frozen_checkpoints, cfg, held_out, fresh, frec,
-                            novel, nrec, store_worlds, out, interval, proto)
+                            novel, nrec, store_worlds, out, interval, proto, onpolicy)
             results[mt][lvl] = {k: v for k, v in o.items() if k != "result"}
             res = o.get("result")
             records += _write(reg, lvl, mt, learner_id, fp, ck_hash, architecture_commit, fresh.content_sha256(),
@@ -226,14 +227,48 @@ def _write(reg, level, mt, learner_id, fp, ck_hash, commit, seed_commit, res, ve
     return out
 
 
+def _onpolicy(lvl, learner_id, factory, checkpoints, frozen_checkpoints, cfg, held_out, fresh, frec, novel, nrec,
+              store_worlds, interval, proto, app) -> dict:
+    from ..learners.interface import FrozenView
+    from . import capability_scoring as CS
+    from . import onpolicy as OP
+    seeds = sorted(checkpoints)
+
+    def view(seed, ck):
+        L = factory(cfg, int(seed))
+        if ck is not None:
+            L.load_checkpoint(ck)
+        return FrozenView(L)
+    runs = {}
+    for name, ws, recs in (("fresh", fresh, frec), ("novel", novel, nrec)):
+        cand = {s: OP.run(cfg, view(s, checkpoints[s]), ws, recs) for s in seeds}
+        frz = {s: OP.run(cfg, view(s, None if frozen_checkpoints is None else frozen_checkpoints[s]), ws, recs)
+               for s in seeds}
+        runs[name] = (cand, frz)
+    store, srec = held_out.store("intake", store_worlds)
+    res = OP.verify(cfg, runs["fresh"], runs["novel"], CS.lab_queries(store, srec), lvl,
+                    f"{learner_id}-{interval['checkpoint']}-intake-{lvl}-onpolicy", proto=proto)
+    return {"verdict": res["verdict"], "applicability": dict(app, mode="on_policy"),
+            "failed_checks": res["failed_checks"], "checks": {c: v.get("status") for c, v in res["checks"].items()},
+            "decision_points": res["checks"]["reproducibility"].get("decision_points"), "result": res}
+
+
 def _predictive(lvl, mt, learner_id, factory, checkpoints, frozen_checkpoints, cfg, held_out, fresh, frec, novel,
-                nrec, store_worlds, out, interval, proto) -> dict:
+                nrec, store_worlds, out, interval, proto, onpolicy=False) -> dict:
     from . import predictive as PR
     seeds = sorted(checkpoints)
     L = factory(cfg, int(seeds[0]))
     L.load_checkpoint(checkpoints[seeds[0]])
     app = PR.applicability(L, lvl, mt, "in_context")
     if app["status"] != "APPLICABLE":
+        caps = set(L.capabilities())
+        if mt == "intake" and "predict_action_effect" in caps:
+            if not onpolicy:
+                return {"verdict": "UNAVAILABLE", "applicability": app,
+                        "note": "the on-policy mode (onpolicy.py) applies: pass onpolicy=True (CAM: about 4 object-path "
+                                "rollouts per seed)"}
+            return _onpolicy(lvl, learner_id, factory, checkpoints, frozen_checkpoints, cfg, held_out, fresh, frec,
+                             novel, nrec, store_worlds, interval, proto, app)
         return {"verdict": "UNAVAILABLE", "applicability": app}
     fq = PR.demo_probe_queries(fresh, frec)
     if not fq["rows"]:
@@ -295,6 +330,8 @@ def main(argv=None):
     ap.add_argument("--full", action="store_true", help="run every check (default: stop at the first failure)")
     ap.add_argument("--object-episodes", type=int, default=1)
     ap.add_argument("--registry", default=None)
+    ap.add_argument("--onpolicy", action="store_true", help="on-policy D1/D2 for A-intake when in-context is "
+                                                             "unavailable (CAM)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     ex = []
@@ -311,7 +348,8 @@ def main(argv=None):
                           types=tuple(a.types), held_out=HeldOut(start=a.start, n_worlds=a.worlds,
                                                                  exclude_seeds=tuple(int(v) for v in ex)),
                           out_dir=a.out, architecture_commit=a.architecture_commit, levels=tuple(a.levels),
-                          full=a.full, object_episodes=a.object_episodes, registry_root=a.registry)
+                          full=a.full, object_episodes=a.object_episodes, registry_root=a.registry,
+                          onpolicy=a.onpolicy)
     print(json.dumps(r["results"], indent=1, default=str))
 
 

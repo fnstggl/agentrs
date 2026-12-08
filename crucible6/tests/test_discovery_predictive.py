@@ -146,3 +146,62 @@ def test_scoring_api_end_to_end_with_random_learner(tmp_path):
     with pytest.raises(ValueError):
         SC.HeldOut(start=40, n_worlds=2, exclude_seeds=tuple(DM.family_set("A-thermal", 1, "val", start=40)[0]
                                                              .seeds)).sets("thermal")
+
+
+class _GraspyPredictor:
+    """A v5 object-path test double with predict_action_effect: GRASP-heavy random actions; predicts reward 5 for REACT
+    whenever it carries anything (a type-level, species-blind rule), 0 otherwise."""
+    name = "graspy"
+
+    def __init__(self, cfg, seed):
+        from crucible6 import schema
+        self.cfg, self.rng = cfg, np.random.default_rng(seed)
+        self.K = cfg.chemistry.n_species
+        self.react = schema.a_react(cfg)
+        self.c0 = schema.obs_vec_fields(cfg).index("carry_0")
+        self.n_act = schema.n_actions(cfg)
+
+    def capabilities(self):
+        return frozenset({"predict_action_effect"})
+
+    def act(self, observation):
+        from crucible6.env.observation import ObservationLayout
+        o = ObservationLayout(self.cfg).merge(observation)
+        n = o["grid"].shape[0]
+        a = self.rng.integers(0, self.n_act, n)
+        g = self.rng.random(n) < 0.4
+        a[g] = 4 + self.rng.integers(0, self.K, int(g.sum()))
+        return a.astype(np.int32)
+
+    def predict_action_effect(self, observation, action):
+        from crucible6.env.observation import ObservationLayout
+        o = ObservationLayout(self.cfg).merge(observation)
+        carrying = o["vec"][:, self.c0:self.c0 + self.K].sum(-1) > 0
+        a = np.asarray(getattr(action, "physical_action_id", action))
+        return {"reward": np.where((a == self.react) & carrying, 5.0, 0.0), "p_episode_end": np.zeros(len(a))}
+
+    def observe(self, transition):
+        pass
+
+    def reset_episode_state(self, mask=None):
+        pass
+
+    def set_evaluation_mode(self, on):
+        pass
+
+
+def test_onpolicy_mode_queries_the_learner_at_decision_points():
+    from crucible6.discovery import onpolicy as OP
+    from crucible6.learners.interface import FrozenView
+    ws, recs = DM.family_set("A-intake", 3, "val", start=40)
+    st, srec = DM.family_set("A-intake", 4, "train", start=40)
+    runs = {s: OP.run(ws.cfg, FrozenView(_GraspyPredictor(ws.cfg, s)), ws, recs, T=80) for s in (0, 1)}
+    rows = [r for s in runs for r in runs[s]["rows"]]
+    assert rows and all(runs[s]["calls"]["failed"] == 0 for s in runs)
+    assert all(r["truth_react"] > 0 for r in rows if r["kind"] == "X")
+    assert all(r["truth_react"] <= 0 for r in rows if r["kind"] == "d")
+    assert all(r["pred_react"] == 5.0 and r["pred_wait"] == 0.0 for r in rows)
+    m = OP.world_metrics(runs[0]["rows"], 3)
+    assert np.all(np.isnan(m["discrimination"]) | (m["discrimination"] == 0.5))     # species-blind: no D2
+    res = OP.verify(ws.cfg, (runs, runs), (runs, runs), CS.lab_queries(st, srec), "D2", "t-op", proto=FAST)
+    assert res["verdict"] != "VERIFIED" and res["mode"] == "on_policy"
