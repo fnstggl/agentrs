@@ -31,7 +31,7 @@ LEARNER_BATCH_KEYS = frozenset({"grid", "vec", "first", "action", "logp", "value
 # learner path receives, re-labelled as the `active` packing mask (it is the agent's own aliveness, not world state)
 EVALUATOR_INFO_KEYS = frozenset({"ep_done", "ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok",
                                  "ep_chem_net", "world_done", "chem_step", "born", "heard_count", "sent", "reach",
-                                 "trial_done", "trial_episode"})
+                                 "trial_done", "trial_episode", "ev"})
 
 
 class Transition(NamedTuple):
@@ -96,3 +96,122 @@ class EpisodeClock:
         hh = (self.t + 1) >= self.horizon
         self.t = np.where(np.asarray(world_done, bool), 0, self.t + 1)
         return hh
+
+
+# ================================================================================ evaluator-side event stream
+# Lead request for WS-DX / WS-FAM (2026-12-08). Field names are those of the WS-DX rollout engine
+# (crucible6.discovery.rollout REC_KEYS / WORLD_KEYS on c6/dx-1), computed world-side by env.vecenv
+# (evaluator_events=...) with the same functions; agreed with WS-DX.
+EV_REC_KEYS = ("actions", "valid", "ok", "credited", "r_star", "react_tried", "denergy", "energy", "pos", "dir",
+               "carry_units")                                    # [T, B, A] (pos [T, B, A, 2]); pre-tick state
+EV_WORLD_KEYS = ("rx_cell", "rx_agent")                          # [T, B, R] (jaxb-padded R)
+EV_SLOT_KEYS = ("slot_world", "tick")                            # [T, B]: pool world held by the slot, world tick
+EV_DISC_KEYS = ("disc_trigger", "disc_observed", "disc_stage", "disc_agents")   # [T, B] ([T, B, A] for disc_agents)
+EVENT_STREAM_SCHEMA = "crucible6/evaluator-stream/v1"
+
+
+def pool_content_sha256(pool) -> str:
+    """sha256 over the seeds actually used and every param / initial-state array of a WorldPool (pool order)."""
+    import hashlib
+    import json as _json
+    h = hashlib.sha256()
+    h.update(_json.dumps([int(x) for x in pool.seeds_used]).encode())
+    for p, s in zip(pool.params, pool.states):
+        for d in (p, s):
+            for k in sorted(d):
+                h.update(k.encode())
+                h.update(np.ascontiguousarray(d[k]).tobytes())
+    return h.hexdigest()
+
+
+class EvaluatorStreamError(ValueError):
+    pass
+
+
+class EvaluatorStream:
+    """EVALUATOR-SIDE, append-only event stream of one run, in an evaluator-private directory (mode 0700):
+
+        header.json        schema, run_id, cfg, source, development, field lists, pool provenance (seeds, content hash)
+        pool_params.npz    unpadded params of every pool world (params/<w>/<name>): fingerprinting, never a learner input
+        chunk-NNNNNN.npz   rec/<EV_REC_KEYS>, world/<EV_WORLD_KEYS>, slot_world, tick, transition_index [T, B] (the
+                           learner's exact LIFETIME active-transition count at the start of each tick), disc_* if any
+        index.jsonl        one line per chunk: file, sha256, T, transition_start, transitions, update_index
+
+    Nothing here is read by a learner; the harness writes it from VecEnv info["ev"] (never part of a learner batch)."""
+
+    def __init__(self, directory, run_id: str, cfg, pool=None, development: bool = True, source: str = "training"):
+        import json as _json
+        import os
+        from pathlib import Path
+        if source not in ("training", "evaluation"):
+            raise EvaluatorStreamError("source is 'training' or 'evaluation'")
+        self.dir = Path(directory)
+        if (self.dir / "header.json").exists():
+            raise EvaluatorStreamError(f"{self.dir} already holds a stream (append-only: use a new directory)")
+        self.dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.dir, 0o700)
+        header = {"schema": EVENT_STREAM_SCHEMA, "run_id": str(run_id), "source": source,
+                  "development": bool(development), "exact_transitions": True,
+                  "cfg": _json.loads(cfg.to_json()) if hasattr(cfg, "to_json") else None,
+                  "rec_keys": list(EV_REC_KEYS), "world_keys": list(EV_WORLD_KEYS), "slot_keys": list(EV_SLOT_KEYS),
+                  "disc_keys": list(EV_DISC_KEYS), "pool": None}
+        if pool is not None:
+            header["pool"] = {"n_worlds": len(pool), "seeds_requested": [int(x) for x in pool.seeds],
+                              "seeds_used": [int(x) for x in pool.seeds_used],
+                              "content_sha256": pool_content_sha256(pool)}
+            arrays = {f"params/{w}/{k}": np.asarray(v) for w, p in enumerate(pool.params) for k, v in p.items()}
+            np.savez_compressed(self.dir / "pool_params.npz", **arrays)
+        (self.dir / "header.json").write_text(_json.dumps(header, indent=1, sort_keys=True))
+        self.n = 0
+
+    def write(self, ev: dict, transition_start: int, update_index: int | None = None) -> dict:
+        """One stretch of T steps: ev = VecEnv info["ev"] stacked over steps ([T, B, ...] numpy)."""
+        import hashlib
+        import json as _json
+        import os
+        valid = np.asarray(ev["valid"], bool)
+        T, B = valid.shape[:2]
+        per = valid.reshape(T, -1).sum(1).astype(np.int64)
+        start = int(transition_start) + np.concatenate([[0], np.cumsum(per)[:-1]]).astype(np.int64)
+        arrays = {f"rec/{k}": np.asarray(ev[k]) for k in EV_REC_KEYS}
+        arrays.update({f"world/{k}": np.asarray(ev[k]) for k in EV_WORLD_KEYS})
+        arrays.update({k: np.asarray(ev[k]) for k in EV_SLOT_KEYS + EV_DISC_KEYS if k in ev})
+        arrays["transition_index"] = np.repeat(start[:, None], B, axis=1)
+        name = f"chunk-{self.n:06d}.npz"
+        tmp = self.dir / (name + ".tmp.npz")
+        np.savez_compressed(tmp, **arrays)
+        os.replace(tmp, self.dir / name)
+        sha = hashlib.sha256((self.dir / name).read_bytes()).hexdigest()
+        row = {"chunk": self.n, "file": name, "sha256": sha, "T": int(T), "transition_start": int(transition_start),
+               "transitions": int(per.sum()), "update_index": update_index}
+        fd = os.open(self.dir / "index.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        try:
+            os.write(fd, (_json.dumps(row, sort_keys=True) + "\n").encode())
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        self.n += 1
+        return row
+
+    @staticmethod
+    def read(directory) -> tuple[dict, list[dict]]:
+        """(header, [chunk arrays]) with every chunk's sha256 verified against index.jsonl."""
+        import hashlib
+        import json as _json
+        from pathlib import Path
+        d = Path(directory)
+        header = _json.loads((d / "header.json").read_text())
+        if header.get("schema") != EVENT_STREAM_SCHEMA:
+            raise EvaluatorStreamError(f"{d}: not a {EVENT_STREAM_SCHEMA} stream")
+        rows = [_json.loads(x) for x in (d / "index.jsonl").read_text().splitlines()] if (d / "index.jsonl").exists() \
+            else []
+        out = []
+        for i, row in enumerate(rows):
+            if row["chunk"] != i:
+                raise EvaluatorStreamError("index out of order")
+            raw = (d / row["file"]).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != row["sha256"]:
+                raise EvaluatorStreamError(f"{row['file']}: sha256 mismatch")
+            z = np.load(d / row["file"])
+            out.append({k: z[k] for k in z.files})
+        return header, out

@@ -109,7 +109,7 @@ def test_object_runner_tells_the_learner_when_a_trial_ends(pool, tmp_path, K):
     p = _energies(pool, 2)
     env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, horizon=10, order="sequential", trial_episodes=K)
     L = _TrialSpy(CFG, 0)
-    res = ObjectRunner(L, env, RunConfig(run_id=f"trials{K}", out_dir=tmp_path / f"t{K}", max_transitions=1,
+    res = ObjectRunner(L, env, RunConfig(experiment_id="test/v5", run_id=f"trials{K}", out_dir=tmp_path / f"t{K}", max_transitions=1,
                                          rollout_steps=12, budgets=(), keep_checkpoints=False)).run()
     assert len(L.trial_calls) == (6 if K == 1 else 2)                  # every new world is a trial end
     assert all(m.tolist() == [True] * 6 for m in L.trial_calls)
@@ -124,7 +124,7 @@ def trained(pool):
     import tempfile
     from pathlib import Path
     with tempfile.TemporaryDirectory() as d:
-        FusedRunner(L, fe, RunConfig(run_id="tr", out_dir=Path(d), max_transitions=100, budgets=(),
+        FusedRunner(L, fe, RunConfig(experiment_id="test/v5", run_id="tr", out_dir=Path(d), max_transitions=100, budgets=(),
                                      keep_checkpoints=False)).run()
     return L.save_checkpoint()
 

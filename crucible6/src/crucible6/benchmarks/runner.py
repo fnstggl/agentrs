@@ -12,6 +12,9 @@ runs batched:
   so the numerics are those of the existing path bit for bit); a non-training core runs a rollout-only scan built
   from learn.train.make_rollout. No per-action Python.
 * ObjectRunner (any v5 Learner): one batched act / observe / update call per environment step for all actors.
+* Optional evaluator-side event stream (WS-DX / WS-FAM; `evaluator_stream=env.experience.EvaluatorStream(...)` with
+  VecEnv(..., evaluator_events=...)): per-tick provenance leaves the environment in info["ev"] and is written to an
+  evaluator-private directory; it never enters a learner batch or input (tests/test_v5_evaluator_stream.py).
 
 Between jitted calls the harness accounts exactly (benchmarks.step_accounting): active transitions only (FusedTrainer
 reports valid_frac = n_valid / (T x N) in float32, from which n_valid is recovered exactly for T x N < 2^22;
@@ -52,8 +55,8 @@ from ..env.experience import EpisodeClock, split_step
 from ..env.observation import ObservationLayout
 from ..learners.interface import EvaluationViolation, FrozenView, UpdateBudget, validate_architecture_description
 from .compute_accounting import ComputeMeter, estimate_flops
-from .step_accounting import (LOG_BUDGETS, ExperienceLedger, RunRecordWriter, budget_schedule, cut_to_throughput,
-                              not_measured_block)
+from ..telemetry import RunRecordWriter, not_measured_block
+from .step_accounting import LOG_BUDGETS, ExperienceLedger, budget_schedule, cut_to_throughput
 
 F32 = jnp.float32
 
@@ -75,16 +78,28 @@ class RunConfig:
     signal_mode: str | None = None
     horizon: int | None = None
     development: bool = True               # development runs are labelled; confirmatory runs need a registry entry
-    experiment_id: str | None = None
+    experiment_id: str | None = None       # REQUIRED (lead, 2026-12-08): the Observatory groups runs by it
+    registry_entry: str | None = None      # EXPERIMENT_REGISTRY.json entry; required for a confirmatory run
     env_key: int = 0
     rollout_key: int = 1
     update_budget: UpdateBudget | None = None     # object path: the budget handed to learner.update each step
     extra: dict = field(default_factory=dict)
 
+    def __post_init__(self):
+        if not self.experiment_id or not isinstance(self.experiment_id, str):
+            raise ValueError("RunConfig.experiment_id is required (a string; the Observatory groups runs by it)")
+        if not self.development and not self.registry_entry:
+            raise ValueError("a confirmatory run (development=False) needs registry_entry")
+
+    @property
+    def phase(self) -> str:
+        return "development" if self.development else "confirmatory"
+
     def describe(self) -> dict:
         d = {k: getattr(self, k) for k in ("run_id", "max_transitions", "chunk", "rollout_steps", "wall_limit_s",
                                            "warmup_chunks", "keep_checkpoints", "world_id", "world_distribution",
-                                           "signal_mode", "horizon", "development", "experiment_id", "env_key",
+                                           "signal_mode", "horizon", "development", "experiment_id",
+                                           "registry_entry", "env_key",
                                            "rollout_key", "extra")}
         d["budgets"] = [int(b) for b in self.budgets]
         d["out_dir"] = str(self.out_dir)
@@ -318,7 +333,11 @@ class _Harness:
                           run_config=self.cfg.describe(), environment=env_desc, budget_targets=self.targets,
                           experience_prior=self.ledger.snapshot()["prior_environmental"],
                           pretraining=self.ledger.pretraining, not_measured=not_measured_block(),
-                          not_measured_status="NOT_MEASURED", **provenance())
+                          not_measured_status="NOT_MEASURED", experiment_id=self.cfg.experiment_id,
+                          phase=self.cfg.phase, registry_entry=self.cfg.registry_entry,
+                          world_distribution=dict(self.cfg.world_distribution, world_id=self.cfg.world_id),
+                          **({"track": arch["declared_priors"]["track"]} if arch.get("declared_priors", {}).get(
+                              "track") in ("A", "B", "C", "D") else {}), **provenance())
 
     def _snapshot(self) -> dict:
         return {"experience": self.ledger.snapshot(), "compute": dict(self.meter.snapshot(), **self.compute,
@@ -414,6 +433,7 @@ class _Harness:
         except Exception as e:
             self.writer.write("failure", error=f"{type(e).__name__}: {e}", **self._snapshot())
             self.writer.write("run_end", termination_reason="error", **self._snapshot())
+            self.writer.close()
             raise
         res = self._snapshot()
         res.update(steady_active_transitions_per_s=self.steady_rate(), first_chunk_wall_s=self.chunk_walls[0]
@@ -421,15 +441,17 @@ class _Harness:
                    budget_targets=self.targets,
                    unreached_targets=[t for t in self.targets if t not in self._done_targets])
         self.writer.write("run_end", termination_reason=reason, **res)
+        self.writer.close()
         res.update(termination_reason=reason, checkpoints=self.checkpoints, evaluations=self.evaluations,
                    record=str(self.out / "run_record.jsonl"), curve=self.curve)
         return res
 
 
 # ------------------------------------------------------------------------------------------------ fused path
-def make_rollout_chunk(fe, core, n_steps: int, chunk: int):
+def make_rollout_chunk(fe, core, n_steps: int, chunk: int, side_keys=None):
     """jit(carry) -> (carry, per-rollout stats) for a non-training core: `chunk` rollouts of n_steps over every
-    actor; stats are learn.train.episode_stats plus the exact integer count of active transitions."""
+    actor; stats are learn.train.episode_stats plus the exact integer count of active transitions. With side_keys
+    (e.g. ("ev",)), the stats are (stats, {key: info[key] per step}) for the evaluator-side stream."""
     from ..learn.train import episode_stats, make_rollout
     rollout = make_rollout(fe, core, n_steps, keep_obs=False)
 
@@ -439,16 +461,25 @@ def make_rollout_chunk(fe, core, n_steps: int, chunk: int):
         st = episode_stats(tr["info"], tr["action"], tr["valid"], tr["reward"], fe.n_actions)
         st["n_active"] = jnp.sum(tr["valid"].astype(jnp.int32))
         st["n_episodes"] = jnp.sum(tr["info"]["ep_done"].astype(jnp.int32))
+        if side_keys:
+            return (params, inner), (st, {k: tr["info"][k] for k in side_keys})
         return (params, inner), st
 
     return jax.jit(lambda carry: jax.lax.scan(one, carry, None, chunk))
 
 
 class FusedRunner(_Harness):
+    """evaluator_stream: an env.experience.EvaluatorStream; needs fe built with VecEnv(..., evaluator_events=...).
+    The per-step info["ev"] arrays leave the jitted chunk as a side output written to the stream only (evaluator
+    side); the learner's rollout, batch and update are the computation without it."""
     path_kind = "fused"
 
-    def __init__(self, learner, fe, config: RunConfig, evaluator=None):
+    def __init__(self, learner, fe, config: RunConfig, evaluator=None, evaluator_stream=None):
         super().__init__(learner, config, evaluator)
+        self.stream = evaluator_stream
+        if evaluator_stream is not None and not getattr(fe, "evaluator_events", False):
+            raise ValueError("an evaluator stream needs VecEnv(..., evaluator_events=True | {'detector': f})")
+        side = ("ev",) if evaluator_stream is not None else None
         core = learner.fused_core()
         if core is None:
             raise ValueError(f"{learner.name} has no fused core; use ObjectRunner")
@@ -469,12 +500,12 @@ class FusedRunner(_Harness):
         self._keys = (env_key, rollout_key)
         if self.trains:
             from ..learn.train import FusedTrainer
-            self.trainer = FusedTrainer(fe, core, n_steps=self.T, chunk=config.chunk)
+            self.trainer = FusedTrainer(fe, core, n_steps=self.T, chunk=config.chunk, info_sink_keys=side)
             self.carry = None
             self.grads_per_update = int(hp.update_epochs * hp.n_minibatches)
             self.extra_passes = int(hp.update_epochs - 1)
         else:
-            self._chunk_fn = make_rollout_chunk(fe, core, self.T, config.chunk)
+            self._chunk_fn = make_rollout_chunk(fe, core, self.T, config.chunk, side_keys=side)
             env_state, obs = fe.reset(env_key)
             inner = (env_state, obs, jnp.ones((self.N,), bool), core.initial_hidden(self.N), rollout_key)
             self.carry = (core.policy_params(learner.state), inner)
@@ -491,8 +522,11 @@ class FusedRunner(_Harness):
     def _advance(self) -> None:
         c, T, N, B = self.cfg.chunk, self.T, self.N, self.B
         t0 = time.monotonic()
+        side = None
         if self.trains:
             ls, self.carry, rows = self.trainer.run(self.L.state, c, *self._keys, carry=self.carry)
+            if self.stream is not None:
+                side = self.trainer.last_side
             self.L.state = ls
             actives, eps = [], []
             for r in rows:
@@ -506,10 +540,21 @@ class FusedRunner(_Harness):
         else:
             self.carry, st = self._chunk_fn(self.carry)
             st = jax.device_get(st)
+            if self.stream is not None:
+                st, side = st
             actives = [int(v) for v in st["n_active"]]
             eps = [int(v) for v in st["n_episodes"]]
             metrics = {k: float(np.asarray(v)[-1]) for k, v in st.items() if k not in ("action_hist",)}
         wall = time.monotonic() - t0
+        if side is not None:                                       # evaluator side only: written, never returned
+            n0 = self.ledger.lifetime().agent_environment_transitions
+            for u, a in enumerate(actives):
+                ev = {k: np.asarray(v[u]) for k, v in side["ev"].items()}
+                if int(ev["valid"].sum()) != a:
+                    raise RuntimeError("evaluator stream and transition accounting disagree")
+                self.stream.write(ev, transition_start=n0, update_index=self.ledger.run.learner_updates + u + 1
+                                  if self.trains else None)
+                n0 += a
         for a, e in zip(actives, eps):
             self.ledger.record_rollout(env_ticks=T * B, active=a, slot_steps=T * N, episodes=e)
             if self.trains:
@@ -536,9 +581,12 @@ class ObjectRunner(_Harness):
     `env`: object API (VecEnv or env.functional.ObjectEnv) with n_worlds, n_agents, horizon."""
     path_kind = "object"
 
-    def __init__(self, learner, env, config: RunConfig, evaluator=None):
+    def __init__(self, learner, env, config: RunConfig, evaluator=None, evaluator_stream=None):
         super().__init__(learner, config, evaluator)
         self.env = env
+        self.stream = evaluator_stream
+        if evaluator_stream is not None and not getattr(env, "evaluator_events", False):
+            raise ValueError("an evaluator stream needs VecEnv(..., evaluator_events=True | {'detector': f})")
         self.B, self.A = env.n_worlds, env.n_agents
         self.layout = ObservationLayout(learner.config)
         self.space = action_space(learner.config)
@@ -559,6 +607,8 @@ class ObjectRunner(_Harness):
         L, B, A = self.L, self.B, self.A
         active_sum = 0
         last = None
+        n0 = self.ledger.lifetime().agent_environment_transitions
+        evs = []
         for _ in range(int(self.cfg.rollout_steps or 1) * self.cfg.chunk):
             o5 = self.layout.split({k: np.asarray(v) for k, v in self.obs.items()})
             action = L.act(o5)
@@ -570,6 +620,8 @@ class ObjectRunner(_Harness):
             hh = self.clock.step(info["world_done"])
             tr, ev = split_step(self.obs, action, obs2, r, done, info, hh)
             L.observe(tr)
+            if self.stream is not None:
+                evs.append(ev.info["ev"])
             n_act = int(tr.active.sum())
             active_sum += n_act
             self.ledger.record_rollout(env_ticks=B, active=n_act, slot_steps=B * A,
@@ -587,6 +639,8 @@ class ObjectRunner(_Harness):
                     self.compute[k] = None if (v is None or self.compute[k] is None) else self.compute[k] + v
                 last = rep.metrics
             self.obs = obs2
+        if evs:
+            self.stream.write({k: np.stack([np.asarray(e[k]) for e in evs]) for k in evs[0]}, transition_start=n0)
         c = (getattr(L, "meta", None) or {}).get("counters", {})
         self.compute["inference_flops"] = c.get("inference_flops")
         self.curve.append({"agent_environment_transitions": self.ledger.run.agent_environment_transitions,
@@ -623,14 +677,8 @@ def _level_pool(level: int, n: int, workers: int, cache_dir: str):
 
 
 def _pool_sha(pool) -> str:
-    h = hashlib.sha256()
-    h.update(json.dumps(pool.manifest()["seeds_used"]).encode())
-    for p, s in zip(pool.params, pool.states):
-        for d in (p, s):
-            for k in sorted(d):
-                h.update(k.encode())
-                h.update(np.ascontiguousarray(d[k]).tobytes())
-    return h.hexdigest()
+    from ..env.experience import pool_content_sha256
+    return pool_content_sha256(pool)
 
 
 def throughput_main(argv=None) -> dict:
@@ -665,7 +713,8 @@ def throughput_main(argv=None) -> dict:
                    world_id=f"ladder-L{a.level}-train-{a.pool_size}", signal_mode="viability", horizon=cfg.horizon,
                    world_distribution={"ladder_level": a.level, "pool_size": len(pool), "pool_sha256": _pool_sha(pool),
                                        "seeds": "ladder.train_seeds (development; never sealed)"},
-                   development=True, extra={"purpose": "throughput measurement (development)"})
+                   development=True, experiment_id=f"WS-LI/throughput/{a.learner}/L{a.level}",
+                   extra={"purpose": "throughput measurement (development)"})
     res = FusedRunner(L, fe, rc).run()
     out = {"learner": a.learner, "level": a.level, "n_worlds": a.n_worlds, "n_agents": cfg.n_agents,
            "actors": a.n_worlds * cfg.n_agents, "rollout_steps": hp.n_steps, "chunk": a.chunk,

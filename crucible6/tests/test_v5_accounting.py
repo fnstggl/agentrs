@@ -59,7 +59,7 @@ def _hand_pool(pool):
 def test_fused_counts_match_the_hand_count(pool, tmp_path):
     p = _hand_pool(pool)
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, order="sequential", horizon=10).functional()
-    res = FusedRunner(ConstantLearner(CFG, 0), fe, RunConfig(run_id="hand-fused", out_dir=tmp_path / "f",
+    res = FusedRunner(ConstantLearner(CFG, 0), fe, RunConfig(experiment_id="test/v5", run_id="hand-fused", out_dir=tmp_path / "f",
                                                              max_transitions=1, rollout_steps=10, budgets=(),
                                                              keep_checkpoints=False)).run()
     run = res["experience"]["run"]
@@ -73,7 +73,7 @@ def test_fused_counts_match_the_hand_count(pool, tmp_path):
 def test_object_counts_match_the_hand_count(pool, tmp_path):
     p = _hand_pool(pool)
     env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, order="sequential", horizon=10)
-    res = ObjectRunner(ConstantLearner(CFG, 0), env, RunConfig(run_id="hand-obj", out_dir=tmp_path / "o",
+    res = ObjectRunner(ConstantLearner(CFG, 0), env, RunConfig(experiment_id="test/v5", run_id="hand-obj", out_dir=tmp_path / "o",
                                                                max_transitions=1, rollout_steps=10, budgets=(),
                                                                keep_checkpoints=False)).run()
     run = res["experience"]["run"]
@@ -93,7 +93,7 @@ def test_episode_clock_and_flags():
 def test_ppo_update_arithmetic_and_compute_counters(pool, tmp_path):
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
     L = RecurrentPPO(CFG, 0, hp=SMALL)
-    res = FusedRunner(L, fe, RunConfig(run_id="ppo-acc", out_dir=tmp_path / "p", max_transitions=150, chunk=1,
+    res = FusedRunner(L, fe, RunConfig(experiment_id="test/v5", run_id="ppo-acc", out_dir=tmp_path / "p", max_transitions=150, chunk=1,
                                        budgets=(), keep_checkpoints=False)).run()
     run, comp = res["experience"]["run"], res["compute"]
     U = run["learner_updates"]
@@ -148,31 +148,50 @@ def test_budget_schedule():
     assert cut_to_throughput(1e4, 3600, already=5) == 36_000_005 and cut_to_throughput(1e6, 1e6) == 100_000_000
 
 
-def test_run_record_is_append_only_and_tamper_evident(tmp_path):
-    p = tmp_path / "r.jsonl"
-    w = RunRecordWriter(p, "run-x")
-    w.write("run_start", a=1)
-    w.write("progress", counters={"n": np.int64(3)}, v=np.float32(0.5))
-    w.write("run_end", termination_reason="budget_reached")
+def test_run_record_is_append_only_and_tamper_evident(pool, tmp_path):
+    """The harness writes through crucible6.telemetry (the single schema, WS-OBS): records validate, carry
+    experiment_id and phase, form a hash chain; edits, removals and truncation are detected; a file is never
+    silently reopened; resume appends a `resume` record."""
+    from crucible6.telemetry import SchemaError
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
+    rc = RunConfig(experiment_id="test/v5/record", run_id="rec", out_dir=tmp_path / "rec", max_transitions=60,
+                   rollout_steps=10, budgets=(), keep_checkpoints=False)
+    FusedRunner(ConstantLearner(CFG, 0), fe, rc).run()
+    p = rc.out_dir / "run_record.jsonl"
     recs = read_run_record(p)
-    assert [r["seq"] for r in recs] == [0, 1, 2] and recs[1]["counters"]["n"] == 3
-    assert all(r["schema"] == "crucible6.run_record" and r["schema_version"] == 1 for r in recs)
+    assert recs[0]["record_type"] == "run_start" and recs[-1]["record_type"] == "run_end"
+    assert recs[0]["experiment_id"] == "test/v5/record" and recs[0]["phase"] == "development"
+    assert recs[0]["track"] == "D" and recs[0]["world_distribution"]["world_id"] == "unspecified"
+    assert all(r["schema"] == "crucible6.run_record" for r in recs) and [r["seq"] for r in recs] == list(
+        range(len(recs)))
     with pytest.raises(RunRecordError):
-        RunRecordWriter(p, "run-x")                                    # never silently reopened / overwritten
+        RunRecordWriter(p, "rec")                                      # never silently reopened / overwritten
     with pytest.raises(RunRecordError):
-        RunRecordWriter(p, "run-y", resume=True)
-    w2 = RunRecordWriter(p, "run-x", resume=True)
-    w2.write("progress", b=2)
-    recs = read_run_record(p)
-    assert [r["record_type"] for r in recs] == ["run_start", "progress", "run_end", "resume", "progress"]
+        RunRecordWriter(p, "rec", resume=True)                         # a finished run is not reopened
+    with pytest.raises(ValueError):
+        RunConfig(run_id="x", out_dir=tmp_path / "x", max_transitions=1)          # experiment_id is required
+    with pytest.raises(ValueError):
+        RunConfig(experiment_id="e", run_id="x", out_dir=tmp_path / "x", max_transitions=1, development=False)
+    # resume of an unfinished run
+    q = tmp_path / "q.jsonl"
+    start = {k: v for k, v in recs[0].items() if k not in ("schema", "schema_version", "run_id", "seq",
+                                                             "record_type", "time_utc", "prev_sha256")}
+    w = RunRecordWriter(q, "run-q")
+    w.write("run_start", **start)
+    with pytest.raises((RunRecordError, SchemaError)):
+        w.write("bogus")
     with pytest.raises(RunRecordError):
-        w2.write("bogus")
-    with pytest.raises(RunRecordError):
-        w2.write("progress", seq=7)                                     # reserved keys
+        w.write("progress", seq=7, training_metrics=None, experience={}, compute={})      # reserved keys
+    w.close()
+    w2 = RunRecordWriter(q, "run-q", resume=True)
+    w2.write("run_end", termination_reason="budget_reached", experience=recs[-1]["experience"],
+             compute=recs[-1]["compute"])
+    w2.close()
+    assert [r["record_type"] for r in read_run_record(q)] == ["run_start", "resume", "run_end"]
     raw = p.read_bytes()
     lines = raw.split(b"\n")
     edited = json.loads(lines[1])
-    edited["v"] = 0.25
+    edited["bytes"] = 1
     bad = tmp_path / "bad.jsonl"
     bad.write_bytes(b"\n".join([lines[0], json.dumps(edited, sort_keys=True).encode()] + lines[2:]))
     with pytest.raises(RunRecordError):

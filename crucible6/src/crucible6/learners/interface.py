@@ -10,6 +10,7 @@
     L.reset_trial_state(mask)                    # actors whose k-episode same-world trial ended (default: no-op)
     L.set_evaluation_mode(True)                  # frozen evaluation: act / observe update episode state only
     L.knowledge_state() -> bytes                 # weights, optimiser, long-term memory, buffers (no episode state)
+    L.knowledge_state_sha256() -> str            # its sha256 (available through FrozenView)
     d = L.describe_architecture()                # ARCHITECTURE_KEYS (priors, parameters, memory, mechanisms, compute)
     L.capabilities()                             # frozenset of OPTIONAL_CAPABILITIES the learner implements
     res = call_capability(L, "predict_future", ...)   # CapabilityResult: ok | unavailable | failed
@@ -186,6 +187,11 @@ class Learner(abc.ABC):
         RNG). Default: save_checkpoint(), which is only correct for learners without episode state; learners with
         episode state override it."""
         return self.save_checkpoint()
+
+    def knowledge_state_sha256(self) -> str:
+        """sha256 of knowledge_state(): what a verifier compares before and after a frozen evaluation (WS-DX)."""
+        import hashlib
+        return hashlib.sha256(self.knowledge_state()).hexdigest()
 
     @abc.abstractmethod
     def describe_architecture(self) -> dict:

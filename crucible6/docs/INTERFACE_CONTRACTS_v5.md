@@ -207,6 +207,22 @@ Jitted learners receive transitions as the batch `learn.train.FusedTrainer` buil
 `trial_episode`; `EVALUATOR_INFO_KEYS`) and the episode clock. It feeds accounting, metrics and discovery detection;
 it is never passed to `act`, `observe` or `update`.
 
+### 4.3.1 Evaluator-side event stream (lead request for WS-DX / WS-FAM, 2026-12-08)
+
+`VecEnv(..., evaluator_events=True | {"detector": det})` (jax backend, v1 worlds; off by default, nothing computed
+then) adds `info["ev"]`: per tick, from the pre-tick state, with the functions and dtypes of the WS-DX rollout engine
+(names agreed with WS-DX, `env.experience.EV_*`): `actions, valid, ok, credited, r_star, react_tried, denergy, energy,
+pos, dir, carry_units` [B, A] (pos [B, A, 2]); `rx_cell, rx_agent` [B, R]; `slot_world, tick` [B]; with a WS-FAM
+mechanism detector (`gen.disc.detect.jax_detector` signature, episode memory zeroed at world resets)
+`disc_trigger, disc_observed, disc_stage` [B] and, for a 5-output detector, `disc_agents` [B, A]. The harness writes
+it with `env.experience.EvaluatorStream` (an evaluator-private directory, mode 0700: header.json, pool_params.npz,
+chunk-NNNNNN.npz with `transition_index` [T, B] = the learner's exact lifetime active-transition count at the start of
+each tick, index.jsonl with a sha256 per chunk; append-only). On the fused path the arrays leave the jitted chunk as a
+side output (`FusedTrainer(info_sink_keys=("ev",))`; default None = the unchanged computation) and go only to the
+writer. Tests: learner inputs (observations, batch keys, parameters, optimiser and recurrent state, actions) are
+bit-identical with the stream on and off on the fused training, fused rollout-only and object paths; with events on,
+the 300-step world stream still equals the pre-change golden digest.
+
 ### 4.4 Trials: k episodes in the same world (lead ruling, 2026-12-08)
 
 `VecEnv(..., trial_episodes=k)` (jax backend, v1 and v3 functional paths; `FunctionalEnv.trial_episodes`): a world
@@ -234,6 +250,7 @@ k = 1; Phases 4-5 and CAM's cross-episode-memory variant use k > 1. The referenc
 | `reset_episode_state(mask=None)` | the masked actors ended an episode: episode-specific state (recurrent state, episodic memory) is reset per the learner's declared policy; accumulated knowledge is kept |
 | `reset_trial_state(mask=None)` | the masked actors ended a trial (section 4.4); default: nothing beyond `reset_episode_state` |
 | `set_evaluation_mode(on)` / `evaluation_mode` | frozen evaluation (5.4): act / observe update episode state only |
+| `knowledge_state_sha256() -> str` | sha256 of `knowledge_state()` (what a verifier compares before and after a frozen evaluation; through FrozenView too) |
 | `knowledge_state() -> bytes` | deterministic bytes of everything evaluation must not change (weights, optimiser, long-term memory, buffers; not episode state, not the action-sampling RNG). The default `save_checkpoint()` is only right for learners without episode state |
 | `describe_architecture() -> dict` | `ARCHITECTURE_KEYS`: `learner`, `contract_version`, `declared_priors`, `parameter_count`, `external_memory` {kind, bytes, ...}, `training_mechanisms`, `compute_counters` (`COMPUTE_COUNTER_KEYS`: gradient_updates, replayed_transitions, imagined_transitions, training_flops, planning_flops, inference_flops), `capabilities`, `trains` |
 
@@ -343,9 +360,12 @@ One append-only, versioned JSONL file per run (`schema: "crucible6.run_record"`,
 `run_start`, `progress`, `checkpoint`, `evaluation`, `run_end`, `failure`; fields of Part IV 26.1 that are not
 measured by a run are present as null with status `NOT_MEASURED`, never estimated. Every line carries `seq` and
 `prev_sha256` (sha256 of the previous line), so edits, removals and truncation are detected (`read_run_record`).
-Lead ruling (D6-88 follow-up): there is one telemetry schema, `crucible6.telemetry.schema` (WS-OBS), which adopts
-`crucible6.run_record` v1 field names and semantics as its base; the harness emits v1 until that module is pushed
-and then imports the record definition from it, keeping the hash chain and the NOT_MEASURED convention.
+Lead ruling (D6-88 follow-up): there is one telemetry schema, `crucible6.telemetry` (WS-OBS), whose v1 is this
+harness's original record and v2 adds optional fields. The harness writes through `crucible6.telemetry.RunRecordWriter`
+(schema_version 2, every record validated, flock, hash chain, NOT_MEASURED convention); `benchmarks.step_accounting`
+re-exports `RunRecordWriter`, `read_run_record` and the schema names. Every run declares `RunConfig.experiment_id`
+(required) and its phase (`development`, or `confirmatory` with `registry_entry`); run_start carries
+`experiment_id`, `phase`, `registry_entry`, `track` (from the declared priors) and `world_distribution`.
 
 ## 8. Tests (this contract)
 
@@ -356,6 +376,7 @@ and then imports the record definition from it, keeping the hash chain and the N
 | test_v5_isolation.py | data-flow audit with positive controls (section 2.4); canary indistinguishability of hidden params and world seed; spy learner on the unchanged FusedTrainer; no world-side or evaluator import in `crucible6.learners` |
 | test_v5_harness.py | wrapped PPO bit-identical to FusedTrainer (params, optimiser, RNG, whole carry) with frozen evaluations interleaved; chunking does not change numerics; byte-identical save / restore / save for random, frozen, PPO and identical acting after restore; every PPO update changes parameters (fused and object paths), the frozen control never does; update budgets respected; frozen evaluation cannot change weights or memory (FrozenView, serialisation check, a cheating learner caught); evaluation transitions separate; log-spaced checkpoints at the first reaching boundary; lifetime experience carried by checkpoints across worlds; throughput cut records censored budgets |
 | test_v5_trials_eval.py | lead rulings of 2026-12-08: k = 1 trials equal the old rule step by step; k = 3 trials repeat the same world (hand-checked slot worlds, trial flags, restart observation); reset_trial_state at trial ends; FrozenView forwards observe with weights / optimiser bit-identical; previous reward identical in training and evaluation; FrozenEvaluator object and fused paths, fresh learner per rollout, cheating learner caught; first-trial metrics per episode index |
+| test_v5_evaluator_stream.py | stream names equal WS-DX's; values agree with the world, the info and the learner's own observation; learner inputs bit-identical with the stream on and off (three paths); no stream key in a learner batch; exact transition indices, sha256-indexed append-only files, mode 0700; detector hook (4 and 5 outputs) and its episode memory; v1 / jax only; knowledge_state_sha256 |
 | test_v5_vecenv_golden.py | 300-step VecEnv streams (v1 and v3, resets and pool cycling) bit-identical to the pre-change code (digests from 8004e13fb), with and without `trial_episodes=1`; k = 2 changes the stream |
 | test_v5_accounting.py | exact counts equal a hand count (52 active transitions, 8 inactive slot-steps, 20 ticks, 6 episodes, 5 terminated, 1 truncated) on both paths; PPO gradient-update, replay and FLOP arithmetic; CPU / wall / RSS / GPU counters; ledger lifetime vs current world vs prior; budget schedule; run record append-only, hash-chained, tamper-evident, resumable; capabilities ok / unavailable / failed; describe_architecture of every adapter; v3 parallel random symbols |
 
