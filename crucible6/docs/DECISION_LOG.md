@@ -1486,3 +1486,47 @@ The L4-T entry registered in D6-73 (0d4f05a95) failed evalx.registry.validate_re
   recorded code trees.
 * After the correction tests/test_evalx_registry.py passes (6 passed). Together with the merged-tree suite of D6-74
   (all other tests passed), the suite is green on the pushed tree.
+
+## D6-76 L2 family variant M4-thermal-L2 merged; rulings on its admission readings (2026-12-08)
+
+Merged c6/l2-cd (WS-CD: 2e0545777 .. ad1107a12) into feat as 701cba668: src/crucible6/gen/l2/ (family, pools,
+shuffle), scripts l2_cd_check.py (independent checker), l2_cd_bitident.py, l2_cd_dev_summary.py,
+l2_cd_shuffled_dev.py, tests/test_gen_l2.py (13 tests), design record docs/status/CD_L2_family.md, development data
+under evidence/raw/L2-CD-dev-20261208 (DEVELOPMENT DATA ONLY; the .npz files holding hidden programs stay outside the
+repository). No file in config, schema, rng, gen/*.py, ref, jaxb or env changed.
+
+**Design.** Agent REACT ignores conditions (v2.1 1.3), so the gate binds intake through matter: the fuel of every
+exothermic agent reaction is a species only the target's (gated, spontaneous) cell reaction makes. Intake needs a chain:
+load the target's reactants into a cell, heat it until the hidden program lets it fire, grasp the product, REACT a
+gated reaction. Admission: S1 (no ungated opportunity; exact check on the extreme rays of the feasible cone, credited
+delta_e), S2 (a gated opportunity exists), D1 (closed without acting), D2 (openable with learner affordances; the same
+script with WAIT instead of heat makes no fuel), shuffle readiness, then gen.admit with the N13 gate (k = 4).
+
+**Lead checks.** generator_source_hash is identical on the merged tree and on the L4-T registration tree
+(5833fbb4...), so sealed L1 / L4 pools are unaffected (L2 manifests carry their own l2_source_hash). Scans 0 and 0. Full
+suite on the merged tree: 1253 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95, 33 min under load). WS-CD's evidence: independent checker 80/80; no-heat play on all 80
+development worlds (160 episodes) never gave positive net credit (max 0); existing families bit-identical to
+origin/feat on 14 configurations x 3 seeds; ref == jaxb on L2 worlds with witness replays.
+
+**Rulings on WS-CD's three questions.**
+1. **Check (c) "nondegenerate": the L2 reading is ACCEPTED for L2 families only** (flag NONDEGENERATE_L2_READING). L2
+   worlds are quiet without agents by design; (c) exists to reject chemically dead worlds, and D2 shows the target fires
+   under learner-affordance action. Without it L2 worlds are about 25 times rarer. Every world admitted under this
+   reading is recorded as such in its pool summary.
+2. **D1's 10% bound: ACCEPTED.** The strict form (closed everywhere) left worlds that heating could not open. The
+   operative property is the one tested on every development world: never applying heat yields no positive net intake.
+   The scope note says exactly that, not "the target never fires without the agent" (it fired in 42 of 156 no-heat
+   episodes, with credit still <= 0).
+3. **SHUFFLE_K = 4: ACCEPTED** (= contract 4.3's k; a 5-way program uncertainty per world).
+
+**Coordination rulings.**
+* **I** is the signed credit over the agent's REACTs of G plus the target, no sign flips (D6-74 ruling 3 as revised;
+  WS-N told).
+* **Shuffled-mechanism pool order.** VecEnv cycles one fixed permutation, so each world's 5 programs recur in a fixed
+  period-5 order. Learners in the shuffled arm must reset their recurrent state at every episode start (PPO-RNN does
+  through `first`) and receive no world identity; the L2 proposal states this, and a test in the L2 runner checks
+  that the recurrent state is reset at episode boundaries.
+* **M4-regulatory-L2** is unvalidated (the witness only heats). It must refuse to build unless an explicit
+  development flag is set, until the witness and checker load regulators. Not on the first L2 proposal's path.
+* **Pool cost:** about 49 CPU-h at registration (1,024 training, 128 SAME, 128 NOVEL-PARAM; shuffled pool from stored
+  candidates). The NOVEL-PARAM split-config admission rate is not measured yet (WS-CD, next).
