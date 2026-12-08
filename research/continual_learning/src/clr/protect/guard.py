@@ -88,15 +88,30 @@ class ProtectedComputation:
 
     # ---------------------------------------------------------------------------------------------------------------
     def _env(self) -> dict:
-        """Environment closure items. Libraries the kernel does not use are not part of its closure: unless the
-        protocol declares torch as a dependency, torch's fingerprint keys and its OpenMP pool are dropped (they
-        depend on what else the process imported, not on the kernel's bits)."""
+        """Environment closure items, scoped to the kernel's declared dependencies (protocol["deps"], default
+        ["numpy"]). Thread pools are kept only if their shared library belongs to a declared dependency (numpy's
+        BLAS lives in numpy.libs, scipy's in scipy.libs, torch's OpenMP in torch/lib): which OTHER libraries happen to
+        be loaded in the serving process is not part of the kernel's closure. (Found by the coordinator's xdist run:
+        scipy's OpenBLAS pool, loaded in the test worker but not in the fresh child, downgraded a bitwise-identical
+        result to 'tolerance' — a false downgrade, never a silent pass.)"""
         env = env_items()
-        uses_torch = "torch" in self.protocol.get("deps", ["numpy"])
+        deps = list(self.protocol.get("deps", ["numpy"]))
+        pools = {}
+        try:
+            from threadpoolctl import threadpool_info
+            for p in threadpool_info():
+                pools[f"env:pool:{p.get('internal_api')}:{os.path.basename(p.get('filepath', ''))}"] = \
+                    p.get("filepath", "")
+        except Exception:  # pragma: no cover
+            pass
         out = {}
         for k, v in env.items():
-            if not uses_torch and (k.startswith("env:torch") or k.startswith("env:pool:openmp")):
+            if "torch" not in deps and k.startswith("env:torch"):
                 continue
+            if k.startswith("env:pool:"):
+                path = pools.get(k.rstrip("+"), "")
+                if not any(f"{os.sep}{d}" in path for d in deps):
+                    continue
             if any(k == f"env:{e}" or k.startswith(f"env:{e}") for e in self.env_exclude):
                 continue
             out[k] = v
@@ -243,7 +258,8 @@ try:
     x = np.load({xpath!r})
     y, level = pc.serve(x)
     np.save({ypath!r}, y)
-    out = {{"ok": True, "level": level}}
+    out = {{"ok": True, "level": level, "changed": sorted(pc.last_verdict.changed),
+           "reasons": pc.last_verdict.reasons}}
 except Exception as e:
     out = {{"ok": False, "error": type(e).__name__ + ": " + str(e)[:500]}}
 print("RESULT " + json.dumps(out))
@@ -273,5 +289,6 @@ def verify_fresh_process(path: str, kernel_ref: str, x: np.ndarray, ref_out: np.
             return {"served": False, "error": r.get("error")}
         y = np.load(ypath)
         bit = bool(y.shape == ref_out.shape and (y.view(np.uint8) == np.asarray(ref_out).view(np.uint8)).all())
-        return {"served": True, "level": r["level"], "bitwise": bit,
+        return {"served": True, "level": r["level"], "bitwise": bit, "changed": r.get("changed"),
+                "reasons": r.get("reasons"),
                 "max_abs": float(np.max(np.abs(y - ref_out))) if y.shape == ref_out.shape else float("inf")}

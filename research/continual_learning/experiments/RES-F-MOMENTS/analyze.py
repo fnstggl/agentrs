@@ -40,8 +40,8 @@ def main():
         if not ds:
             continue
         jt = [np.diag(np.array(d["R"], float)) for d in ds]
-        drift = [d["anchor_drift"].get("max_rel") for d in ds]
-        bit = [d["anchor_drift"].get("bitwise_frac") for d in ds]
+        drift = [d["anchor_drift"].get("max_rel") for d in ds if d["anchor_drift"].get("max_rel") is not None]
+        bit = [d["anchor_drift"].get("bitwise_frac") for d in ds if d["anchor_drift"].get("bitwise_frac") is not None]
 
         def mon(task, key, site=None):
             vals = []
@@ -60,7 +60,7 @@ def main():
             return "/".join(f"{x:.2f}" for x in a)
         lines.append(f"| {v} | {ci([d['summary']['acc_final'] for d in ds])} | {ci([j.mean() for j in jt])} | "
                      f"{ci([j[:10].mean() for j in jt])} | {ci([j[10:].mean() for j in jt])} | "
-                     f"{max(drift):.1e} | {np.mean(bit):.2f} | {int(np.mean([d['rollbacks'] for d in ds]))} | "
+                     f"{(f'{max(drift):.1e}' if drift else 'n/a (no anchors)')} | {(f'{np.mean(bit):.2f}' if bit else '–')} | {int(np.mean([d['rollbacks'] for d in ds]))} | "
                      f"{mon(1, 'committed_over_proposed')} | {mon(19, 'committed_over_proposed')} | "
                      f"{mon(19, 'grad_energy_removed')} |")
         out[v] = {"acc_final": [d["summary"]["acc_final"] for d in ds], "jt": [j.tolist() for j in jt],

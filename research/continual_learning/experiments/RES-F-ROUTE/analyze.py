@@ -55,7 +55,9 @@ def main():
             ("false_novelty_recurrence", "false novelty on recurrence"), ("incorrect_reuse_first", "incorrect reuse (first 64)"),
             ("old_to_new_route_drift", "old->new route drift"), ("preq_mse", "prequential MSE"), ("savings", "savings"),
             ("current_regime_score", "current-regime R² (F)"), ("recurring_old_regime_score", "recurring-old-regime R² (F)"),
-            ("single_vs_mixed_max_abs", "single vs mixed max |d|")]
+            ("protected_probe_kept", "protected routing decisions kept"),
+            ("single_vs_mixed_max_abs", "single vs mixed max |d|"),
+            ("single_vs_mixed_bitwise_frac", "single vs mixed bitwise frac")]
     for ep in EPISODES:
         rows = [(r, cells.get((ep, r), [])) for r in ROUTER_ORDER if (ep, r) in cells]
         if not rows:
@@ -83,7 +85,10 @@ def main():
             for k in cols:
                 m, h, v = ci([d.get(k) for d in ds])
                 summary.setdefault(ep, {}).setdefault(r, {})[k] = {"mean": m, "ci95": h, "per_seed": v}
-                vals.append(fmt(m, h, 1 if k in ("n_modules",) or "latency" in k else 3))
+                if k == "single_vs_mixed_max_abs":
+                    vals.append("–" if m is None else f"{max(v):.1e}")
+                else:
+                    vals.append(fmt(m, h, 1 if k in ("n_modules",) or "latency" in k else 3))
             lines.append(f"| {r}{' (ORACLE)' if r == 'oracle' else ''} | " + " | ".join(vals) + " |")
         if ep == "E5-history":
             lines += ["", "Switch split (query from regime r, history window from another regime; every learner — "

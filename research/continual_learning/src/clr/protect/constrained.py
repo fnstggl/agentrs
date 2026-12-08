@@ -516,7 +516,12 @@ class TransactionalLearner(BaseLearner):
     def integrity_manifest(self) -> dict:
         """evalx §11 A units: every anchor bank (protected inputs + reference outputs, immutable once committed), the
         protected sites, and the learner configuration (the learning operator's closure, R2-PROT H3 O4)."""
+        from ..verify import _digest_lines, _leaf_digest, _select, flatten_tree
         units = [{"name": "cfg", "keys": ["cfg_json"]}]
         units += [{"name": f"anchor_bank_{i}", "keys": [f"anchor_banks[{i}]"]} for i in range(len(self.anchor_banks))]
         units += [{"name": f"protected_site_{l}", "keys": [f"W[{l}]"]} for l in self.cfg["protected_sites"]]
+        flat = flatten_tree(self.state_dict())
+        for u in units:                     # self-report computed exactly as the evaluator recomputes it
+            sel = _select(flat, u["keys"])
+            u["digest"] = _digest_lines({k: _leaf_digest(v) for k, v in sel.items()}) if sel else "EMPTY"
         return {"protected": units, "deterministic": True}

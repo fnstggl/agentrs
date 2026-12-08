@@ -1,0 +1,69 @@
+{
+ "code_digest": "2a37517103e235cd38e0aab67fed9222ccba09c3c4022a5a2f8ce2065d2d5de4",
+ "config": "eb3-ft",
+ "episode": {
+  "factory": "clr.bench.eb03_protected_gen:make",
+  "kwargs": {
+   "config": {}
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "eval_batch": 64,
+  "eval_every_segments": 3,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "boundaries",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "0ae50230f329e53b848f5fb68a15b5bc501e74a50d051d748624b91af8b95759",
+ "exp_id": "RES-F-EB3",
+ "git": [
+  "63ce9cd1f16f4b746cb52e45be51d11ac35975ab",
+  true
+ ],
+ "label": "eb3-ft__s1",
+ "learner": {
+  "factory": "clr.protect.learners:build",
+  "kwargs": {
+   "batch": 32,
+   "hidden": [
+    256,
+    256
+   ],
+   "key": "txn",
+   "lr": 0.003,
+   "name": "txn-ft",
+   "proj": "none",
+   "protect_n": 16,
+   "protect_rule": "none",
+   "seed": 1,
+   "steps": 8,
+   "tol": 1e-09
+  }
+ },
+ "manifest_sha256": "de428ac4e987d65509896610e361175b4f662dc23c4380ee48bb6588dccff488",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "public hash of (exp_id, cell) \u2014 no $CLR_SEALED_DIR",
+  "kind": "dev",
+  "seed": 1
+ }
+}

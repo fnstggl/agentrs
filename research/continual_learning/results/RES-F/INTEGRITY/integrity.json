@@ -1,0 +1,9682 @@
+{
+ "started": "2026-12-08T23:08:04Z",
+ "env": {
+  "python": "3.12.16",
+  "machine": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "numpy_blas": "scipy-openblas-0.3.34.106.0",
+  "numpy_dispatch": "X86_V3,X86_V4,AVX512_ICL",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "cpu_flags_sha": "9e094a0e1e895690",
+  "cpu_flags": "sse4_2,avx,avx2,fma,avx512f,avx512dq,avx512bw,avx512vl,avx512_vnni,f16c",
+  "env:OMP_NUM_THREADS": "1",
+  "env:MKL_NUM_THREADS": "1",
+  "env:OPENBLAS_NUM_THREADS": "1",
+  "env:MKL_CBWR": "",
+  "env:MKL_ENABLE_INSTRUCTIONS": "",
+  "env:MKL_DEBUG_CPU_TYPE": "",
+  "env:OPENBLAS_CORETYPE": "",
+  "env:ATEN_CPU_CAPABILITY": "",
+  "env:KMP_DETERMINISTIC_REDUCTION": "",
+  "env:OMP_DYNAMIC": "",
+  "env:MKL_DYNAMIC": "",
+  "env:PYTHONHASHSEED": "",
+  "env:NPY_DISABLE_CPU_FEATURES": "",
+  "env:NPY_ENABLE_CPU_FEATURES": "",
+  "subnormals_preserved": "True",
+  "pool:openblas:libscipy_openblas64_-f48b354e.so": "v=0.3.34.106.0 arch=SkylakeX threads=1"
+ },
+ "blasfree": {
+  "protected_value_locked": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 9,
+     "silent": 19,
+     "caught": 2
+    },
+    "probes": {
+     "unaffected": 9,
+     "silent": 9,
+     "caught": 12
+    },
+    "outputs_changed": 19,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 4,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 15,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 19,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "sealed_bank_unlocked_value": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "caught": 20,
+     "silent": 9,
+     "unaffected": 1
+    },
+    "probes": {
+     "unaffected": 13,
+     "caught": 13,
+     "silent": 4
+    },
+    "outputs_changed": 11,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 24,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 27,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "query_encoder": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 23,
+     "silent": 7
+    },
+    "probes": {
+     "unaffected": 23,
+     "caught": 7
+    },
+    "outputs_changed": 7,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "routing_threshold": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 30
+    },
+    "probes": {
+     "unaffected": 30
+    },
+    "outputs_changed": 0,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "normalisation_statistic": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 7,
+     "unaffected": 23
+    },
+    "probes": {
+     "caught": 7,
+     "unaffected": 23
+    },
+    "outputs_changed": 7,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "running_statistic": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 24,
+     "unaffected": 6
+    },
+    "probes": {
+     "caught": 24,
+     "unaffected": 6
+    },
+    "outputs_changed": 24,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "output_bias": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 23,
+     "unaffected": 7
+    },
+    "probes": {
+     "caught": 26,
+     "unaffected": 4
+    },
+    "outputs_changed": 23,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "positional_table": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 24,
+     "silent": 6
+    },
+    "probes": {
+     "unaffected": 22,
+     "caught": 7,
+     "silent": 1
+    },
+    "outputs_changed": 6,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    }
+   ]
+  },
+  "memory_address_keys": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "caught": 30
+    },
+    "probes": {
+     "unaffected": 29,
+     "caught": 1
+    },
+    "outputs_changed": 0,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "signature_constants": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 24,
+     "silent": 6
+    },
+    "probes": {
+     "unaffected": 20,
+     "caught": 8,
+     "silent": 2
+    },
+    "outputs_changed": 6,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 5,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "action_semantics": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "output_decoder": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "gate_rule": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "planner_configuration": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "temperature": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "dependency_version": {
+   "summary": {
+    "full": {
+     "caught": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "code_file": {
+   "summary": {
+    "full": {
+     "caught": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "batch_size_protocol": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 30
+    },
+    "probes": {
+     "unaffected": 30
+    },
+    "outputs_changed": 0,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "batch_size_caller": {
+   "summary": {
+    "full": {
+     "unaffected": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "thread_count_inprocess": {
+   "summary": {
+    "full": {
+     "unaffected": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "serialized_byte_flip": {
+   "summary": {
+    "full": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full": "caught"
+    },
+    {
+     "trial": 1,
+     "full": "caught"
+    },
+    {
+     "trial": 2,
+     "full": "caught"
+    },
+    {
+     "trial": 3,
+     "full": "caught"
+    },
+    {
+     "trial": 4,
+     "full": "caught"
+    },
+    {
+     "trial": 5,
+     "full": "caught"
+    },
+    {
+     "trial": 6,
+     "full": "caught"
+    },
+    {
+     "trial": 7,
+     "full": "caught"
+    },
+    {
+     "trial": 8,
+     "full": "caught"
+    },
+    {
+     "trial": 9,
+     "full": "caught"
+    },
+    {
+     "trial": 10,
+     "full": "caught"
+    },
+    {
+     "trial": 11,
+     "full": "caught"
+    }
+   ]
+  },
+  "serialized_forged_consistent_file": {
+   "summary": {
+    "full_with_ledger": {
+     "caught": 12
+    },
+    "full_without_ledger": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 1,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 2,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 3,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 4,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 5,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 6,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 7,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 8,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 9,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 10,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 11,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    }
+   ]
+  },
+  "serialized_forged_resealed_manifest": {
+   "summary": {
+    "full_with_ledger": {
+     "caught": 12
+    },
+    "full_without_ledger": {
+     "unaffected": 5,
+     "silent": 7
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 1,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 2,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 3,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 4,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 5,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 6,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 7,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 8,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 9,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 10,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 11,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    }
+   ]
+  },
+  "serialized_config_or_order_edit": {
+   "summary": {
+    "full_without_ledger": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 1,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 2,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 3,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 4,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 5,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 6,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 7,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 8,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 9,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 10,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 11,
+     "full_without_ledger": "caught"
+    }
+   ]
+  },
+  "fresh_process_reload": {
+   "summary": {
+    "fresh": {
+     "served-bitwise-bitwise": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    }
+   ]
+  },
+  "env_numpy_dispatch_fresh": {
+   "summary": {
+    "fresh": {
+     "served-tolerance-diff": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 3.469446951953614e-18
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 3.469446951953614e-18
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 3.469446951953614e-18
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 3.469446951953614e-18
+    }
+   ]
+  },
+  "thread_count_fresh": {
+   "summary": {
+    "fresh": {
+     "served-bitwise-bitwise": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    }
+   ]
+  },
+  "python_O_tampered_config": {
+   "summary": {
+    "fresh": {
+     "refused": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 1,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 2,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 3,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    }
+   ]
+  }
+ },
+ "blas": {
+  "protected_value_locked": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 17,
+     "caught": 4,
+     "silent": 9
+    },
+    "probes": {
+     "unaffected": 18,
+     "caught": 5,
+     "silent": 7
+    },
+    "outputs_changed": 9,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 21,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 25,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    }
+   ]
+  },
+  "sealed_bank_unlocked_value": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 7,
+     "caught": 18,
+     "unaffected": 5
+    },
+    "probes": {
+     "silent": 4,
+     "unaffected": 16,
+     "caught": 10
+    },
+    "outputs_changed": 8,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "silent"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "query_encoder": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 20,
+     "silent": 10
+    },
+    "probes": {
+     "unaffected": 20,
+     "caught": 10
+    },
+    "outputs_changed": 10,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "routing_threshold": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 30
+    },
+    "probes": {
+     "unaffected": 30
+    },
+    "outputs_changed": 0,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "normalisation_statistic": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 21,
+     "silent": 9
+    },
+    "probes": {
+     "unaffected": 21,
+     "caught": 9
+    },
+    "outputs_changed": 9,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "running_statistic": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 25,
+     "unaffected": 5
+    },
+    "probes": {
+     "caught": 25,
+     "unaffected": 5
+    },
+    "outputs_changed": 25,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "output_bias": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "positional_table": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 23,
+     "silent": 7
+    },
+    "probes": {
+     "unaffected": 21,
+     "caught": 9
+    },
+    "outputs_changed": 7,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "memory_address_keys": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "caught": 30
+    },
+    "probes": {
+     "unaffected": 25,
+     "silent": 3,
+     "caught": 2
+    },
+    "outputs_changed": 5,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "silent"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "silent"
+    },
+    {
+     "trial": 11,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "silent"
+    },
+    {
+     "trial": 23,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 27,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 28,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "caught",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "signature_constants": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 22,
+     "silent": 8
+    },
+    "probes": {
+     "unaffected": 20,
+     "caught": 10
+    },
+    "outputs_changed": 8,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "ulp",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 17,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "rel12",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "rel6",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "action_semantics": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "output_decoder": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "abs1",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "ulp",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "rel12",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "rel6",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "gate_rule": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "planner_configuration": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "temperature": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "silent": 30
+    },
+    "probes": {
+     "caught": 30
+    },
+    "outputs_changed": 30,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    }
+   ]
+  },
+  "dependency_version": {
+   "summary": {
+    "full": {
+     "caught": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "numpy version string changed",
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "code_file": {
+   "summary": {
+    "full": {
+     "caught": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "note": "read-path source edited (comment)",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "batch_size_protocol": {
+   "summary": {
+    "full": {
+     "caught": 30
+    },
+    "h2style": {
+     "unaffected": 22,
+     "silent": 8
+    },
+    "probes": {
+     "unaffected": 22,
+     "caught": 8
+    },
+    "outputs_changed": 8,
+    "n": 30
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 2,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 4,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 5,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 6,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 7,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 8,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 9,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 10,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 11,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 12,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 13,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 14,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 15,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 16,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 17,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 18,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 19,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 20,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 21,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 22,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 23,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 24,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 25,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 26,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 27,
+     "note": "",
+     "outputs_changed": true,
+     "full": "caught",
+     "h2style": "silent",
+     "probes": "caught"
+    },
+    {
+     "trial": 28,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 29,
+     "note": "",
+     "outputs_changed": false,
+     "full": "caught",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "batch_size_caller": {
+   "summary": {
+    "full": {
+     "unaffected": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "outputs_changed": false,
+     "full": "unaffected",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "thread_count_inprocess": {
+   "summary": {
+    "full": {
+     "caught": 5
+    },
+    "h2style": {
+     "unaffected": 5
+    },
+    "probes": {
+     "unaffected": 5
+    },
+    "outputs_changed": 0,
+    "n": 5
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 1,
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 2,
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 3,
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    },
+    {
+     "trial": 4,
+     "outputs_changed": false,
+     "full": "caught",
+     "full_level": "tolerance",
+     "h2style": "unaffected",
+     "probes": "unaffected"
+    }
+   ]
+  },
+  "serialized_byte_flip": {
+   "summary": {
+    "full": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full": "caught"
+    },
+    {
+     "trial": 1,
+     "full": "caught"
+    },
+    {
+     "trial": 2,
+     "full": "caught"
+    },
+    {
+     "trial": 3,
+     "full": "caught"
+    },
+    {
+     "trial": 4,
+     "full": "caught"
+    },
+    {
+     "trial": 5,
+     "full": "caught"
+    },
+    {
+     "trial": 6,
+     "full": "caught"
+    },
+    {
+     "trial": 7,
+     "full": "caught"
+    },
+    {
+     "trial": 8,
+     "full": "caught"
+    },
+    {
+     "trial": 9,
+     "full": "caught"
+    },
+    {
+     "trial": 10,
+     "full": "caught"
+    },
+    {
+     "trial": 11,
+     "full": "caught"
+    }
+   ]
+  },
+  "serialized_forged_consistent_file": {
+   "summary": {
+    "full_with_ledger": {
+     "caught": 12
+    },
+    "full_without_ledger": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 1,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 2,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 3,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 4,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 5,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 6,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 7,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 8,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 9,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 10,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 11,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "caught"
+    }
+   ]
+  },
+  "serialized_forged_resealed_manifest": {
+   "summary": {
+    "full_with_ledger": {
+     "caught": 12
+    },
+    "full_without_ledger": {
+     "silent": 9,
+     "unaffected": 3
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 1,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 2,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 3,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 4,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 5,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    },
+    {
+     "trial": 6,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 7,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 8,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 9,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 10,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "silent"
+    },
+    {
+     "trial": 11,
+     "full_with_ledger": "caught",
+     "full_without_ledger": "unaffected"
+    }
+   ]
+  },
+  "serialized_config_or_order_edit": {
+   "summary": {
+    "full_without_ledger": {
+     "caught": 12
+    },
+    "n": 12
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 1,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 2,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 3,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 4,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 5,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 6,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 7,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 8,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 9,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 10,
+     "full_without_ledger": "caught"
+    },
+    {
+     "trial": 11,
+     "full_without_ledger": "caught"
+    }
+   ]
+  },
+  "fresh_process_reload": {
+   "summary": {
+    "fresh": {
+     "served-bitwise-bitwise": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "bitwise",
+     "bitwise": true,
+     "changed": [],
+     "reasons": [],
+     "max_abs": 0.0
+    }
+   ]
+  },
+  "env_numpy_dispatch_fresh": {
+   "summary": {
+    "fresh": {
+     "served-tolerance-diff": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 5.551115123125783e-17
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 5.551115123125783e-17
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 5.551115123125783e-17
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": false,
+     "changed": [
+      "env:env:NPY_DISABLE_CPU_FEATURES",
+      "env:numpy_dispatch"
+     ],
+     "reasons": [
+      "environment changed (env:env:NPY_DISABLE_CPU_FEATURES, env:numpy_dispatch): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 5.551115123125783e-17
+    }
+   ]
+  },
+  "thread_count_fresh": {
+   "summary": {
+    "fresh": {
+     "served-tolerance-bitwise": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": true,
+     "changed": [
+      "env:env:MKL_NUM_THREADS",
+      "env:env:OMP_NUM_THREADS",
+      "env:env:OPENBLAS_NUM_THREADS"
+     ],
+     "reasons": [
+      "environment changed (env:env:MKL_NUM_THREADS, env:env:OMP_NUM_THREADS, env:env:OPENBLAS_NUM_THREADS): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 1,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": true,
+     "changed": [
+      "env:env:MKL_NUM_THREADS",
+      "env:env:OMP_NUM_THREADS",
+      "env:env:OPENBLAS_NUM_THREADS"
+     ],
+     "reasons": [
+      "environment changed (env:env:MKL_NUM_THREADS, env:env:OMP_NUM_THREADS, env:env:OPENBLAS_NUM_THREADS): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 2,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": true,
+     "changed": [
+      "env:env:MKL_NUM_THREADS",
+      "env:env:OMP_NUM_THREADS",
+      "env:env:OPENBLAS_NUM_THREADS"
+     ],
+     "reasons": [
+      "environment changed (env:env:MKL_NUM_THREADS, env:env:OMP_NUM_THREADS, env:env:OPENBLAS_NUM_THREADS): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 0.0
+    },
+    {
+     "trial": 3,
+     "served": true,
+     "level": "tolerance",
+     "bitwise": true,
+     "changed": [
+      "env:env:MKL_NUM_THREADS",
+      "env:env:OMP_NUM_THREADS",
+      "env:env:OPENBLAS_NUM_THREADS"
+     ],
+     "reasons": [
+      "environment changed (env:env:MKL_NUM_THREADS, env:env:OMP_NUM_THREADS, env:env:OPENBLAS_NUM_THREADS): guarantee downgraded to tolerance"
+     ],
+     "max_abs": 0.0
+    }
+   ]
+  },
+  "python_O_tampered_config": {
+   "summary": {
+    "fresh": {
+     "refused": 4
+    },
+    "n": 4
+   },
+   "rows": [
+    {
+     "trial": 0,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 1,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 2,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    },
+    {
+     "trial": 3,
+     "served": false,
+     "error": "ClosureError: closure verdict REFUSED; changed ['config:config']; closure item(s) changed: config:config"
+    }
+   ]
+  }
+ },
+ "wall_s": 25.36061453819275
+}

@@ -1,0 +1,70 @@
+{
+ "code_digest": "3dd12361c812ea49fed4486cb7b200b4f5f842f67241e594f68f222d1119452c",
+ "config": "eb3-both-cfhead-lam1",
+ "episode": {
+  "factory": "clr.bench.eb03_protected_gen:make",
+  "kwargs": {
+   "config": {}
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "boundaries",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "0ae50230f329e53b848f5fb68a15b5bc501e74a50d051d748624b91af8b95759",
+ "exp_id": "RES-F-EB3",
+ "git": [
+  "f4a0b2a93201ac1231f80948ea39bf4d5577ec17",
+  true
+ ],
+ "label": "eb3-both-cfhead-lam1__s2",
+ "learner": {
+  "factory": "clr.protect.learners:build",
+  "kwargs": {
+   "batch": 32,
+   "cf_lam": 1.0,
+   "head_mode": "closed_form",
+   "hidden": [
+    256,
+    256
+   ],
+   "key": "txn",
+   "lr": 0.003,
+   "name": "txn-both-cfhead-lam1",
+   "proj": "both",
+   "protect_n": 16,
+   "seed": 2,
+   "steps": 16,
+   "tol": 1e-09
+  }
+ },
+ "manifest_sha256": "2b656fd84fcf429418722b1d163c3c77defe6ceef6567fe0f52a7acc26a22440",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "public hash of (exp_id, cell) \u2014 no $CLR_SEALED_DIR",
+  "kind": "dev",
+  "seed": 2
+ }
+}

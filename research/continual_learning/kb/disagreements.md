@@ -182,3 +182,12 @@
   only with near-zero targets — open (research scale only)
 - [D-RESG-1] X1 §0 / G1 present exact backfill as the route to "no forgetting beyond joint training" vs RES-G E-B7: exact backfill = joint training exactly, and joint training on dense shared features is what forgets (0.46-1.74); the retention came from support locality (certified gated features), not from exactness — status: open; both statements are consistent (X1 F8 already says exactness is relative to the ledger), the disagreement is about which property the architecture should optimise.
 - [D-EA1B-1] Resolution of D-COORD-1 (THEORY §4.3 / c08 "never use the P-form in float32" vs E-A1 "chunked re-symmetrised Woodbury RLS float32 ≤ 2.3e-4"): both measurements reproduce exactly and both are correct in their own regime. The c08 failure is caused by λ = 1e-12 (ρ ≈ 1e12), amplified by the absence of re-symmetrisation; it is not a property of the inverse form. THEORY's statement "governed by 1/λ, not by κ(A_N)" is confirmed; its recommendation should be narrowed from "never use the P-form in float32" to "never use the un-symmetrised P-form in float32, and not at all when λ ≪ E‖z‖² (ρ ≳ 1e6); prefer square-root or information form there". — resolved by E-A1b [EMP-ours] (pre-registered verdict rule: E4 confirmed, E1 refuted); THEORY team to confirm wording.
+- [D-RESF-1] H3 (C-H3-4, §4.3): "without keys exact protection lost plasticity within 0–4 tasks because of the
+  plasticity–retention duality" vs RES-F (C-RESF-1, C-RESF-4, extending R2-PROT D-R2PROT-2 to the 100-task streams):
+  - the early collapse is mostly the committed-only operator: 'both' raises just-trained accuracy of nsp-probe-m2
+    from 0.07 to 0.52 (cig) and from 0.38 to 0.84 (perm) at equal exactness;
+  - the duality binds late (gradient energy kept 0.02–0.22 at the last task) and shows as forgetting.
+- [D-RESF-2] DIRECTIVE §18 hypothesis "a closed-form admissible step on the head plus projected steps below should
+  dominate projected optimisation" vs RES-F (C-RESF-11): on E-B3 it acquires equally but forgets far more on fresh
+  samples. The minimum-norm admissible update concentrates on the residual directions that old inputs share. Status:
+  open. The evidence comes from one benchmark at 16 anchors per task.

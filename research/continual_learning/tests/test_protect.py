@@ -119,7 +119,8 @@ def test_fresh_process_bitwise_and_python_O(tmp_path):
     x = make_reader_inputs(9, 25)
     ref = pc.serve(x)[0]
     r = verify_fresh_process(p, "clr.protect.demo:reader_kernel", x, ref)
-    assert r["served"] and r["level"] == "bitwise" and r["bitwise"]
+    assert r["served"] and r["bitwise"], r
+    assert r["level"] == "bitwise", r                             # env items that differ are named in r
     # tampered config inside a consistent file: refused even under python -O (no asserts)
     pc.config["gate"] = "top1_masked"
     pc2 = ProtectedComputation("reader", reader_kernel, pc.values, pc.config, pc.protocol, [DEMO])

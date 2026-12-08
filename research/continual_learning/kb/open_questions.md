@@ -248,3 +248,21 @@
 - [Q-RESG-3] Exact integer accumulation costs O(d^2) interpreter operations per row; a vectorised superaccumulator (int64 limbs per exponent bin) would make the bitwise tier usable at d ≥ 1,024 — not attempted.
 - [Q-EA1B-1] Does the ρ threshold (large float32 errors at ρ ≳ 1e6) hold at d ≫ 64 (H1/X1 scale, d = 4096–65,536) and with exponential forgetting (γ < 1, covariance wind-up)? Not tested here.
 - [Q-EA1B-2] A mechanistic bound for the symmetrised P-form error as a function of u·ρ and n (the error decays with n at small λ in our data) is not derived; THEORY-R2 could prove or refute it.
+- [Q-RESF-1] Projecting only the first moment at a constraint change (keeping v) lowered plasticity relative to
+  carrying or resetting both moments (C-RESF-4). Is a consistent second-moment treatment better? Candidates: v
+  restricted to the null space, or a preconditioner computed in a null-space basis. Or does the Adam
+  preconditioner inherently fight the projection?
+- [Q-RESF-2] 'both' makes H3-style protected learners plastic, but the extra plasticity shows up as off-probe
+  forgetting (C-RESF-2). Is there an update rule between 'both' and exact anchors that minimises the A3 / §7.5
+  leverage term on the old task's input distribution rather than on finitely many probes? Example: an old-task
+  residual covariance kept as a sufficient statistic.
+- [Q-RESF-3] E-B3 shows that a 257-dim site holds about 16 tasks at 16 anchors each (C-RESF-11). Can protection be
+  made to scale? Candidates: protect a low-rank summary (old-task residual covariance, §7.5) instead of individual
+  anchors; grow units at the rate of new constraints; route to separate protected modules (keys / routers,
+  Component D).
+- [Q-RESF-4] Versioning by visit fragments under misspecification and indistinguishable regimes (C-RESF-15). Which
+  revision test separates "statistical revision of the same mechanism" from "new version"? Candidates: a tempered or
+  robust evidence ratio, or a minimum-description-length penalty.
+- [Q-RESF-5] The routing bounds of theory/ROUTING_IMPOSSIBILITY.md were vacuous on E-B5 and E-B6 (KL 200–500 nats per
+  observation). A benchmark level with per-observation KL of about 0.01–0.1 nats is needed to test whether routers
+  approach the Thm Q3 / Q3.1 bounds.
