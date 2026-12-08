@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/exp-1",
  "base": "origin/c6/integ-d692 4ae05cd9c",
- "head": "8d6afccf9 (protocol 3f26aec7f pushed before any pilot run)",
+ "head": "9f621c477",
  "worktree": "/workspace/agentrs-wt-c6-exp",
  "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
  "experiment_id": "c6-phase2-dev-pilot-1",
@@ -12,12 +12,18 @@
   "pools built and cached (train 200, heldout 80, novel 40, familiar 40 = train subset, D3 fresh/novel 32 x 5 types each, intake-store 32); all seeds pairwise disjoint; sha256s in results/pools.json",
   "driver experiments/discovery/phase2/phase2_pilot.py (pools / train / eval / score / summarize / status)",
   "tests/test_phase2_pilot.py: 11 passed (taskset 40-47,106-111, -n 5)",
-  "smoke runs (not results) under /workspace/crucible6-runs/exp/smoke/phase2: random 8k, ppo 43k, cam 10k transitions"
+  "smoke runs (not results) under /workspace/crucible6-runs/exp/smoke/phase2: random 8k, ppo 43k, cam 10k transitions",
+  "random s0-s2 and frozen s0-s2 completed to 1e6 (2026-12-08 22:16-22:29Z)",
+  "tests/test_phase2_pilot.py: 14 passed (taskset 44-47,109-111, -n 3)",
+  "smoke runs deleted after use (sha256 of their run records kept in the WS-EXP report); they carried the pilot's experiment id"
  ],
  "in_progress": [
-  "pilot runs launched 2026-12-08T22:15Z on both sub-lanes (launch_lane.sh, nohup setsid)"
+  "L1: cam-s0 (then cam-s1)",
+  "L2: ppo-s0 (then ppo-s1, ppo-s2, cam-s2)",
+  "D3 scoring random,frozen @1e6 (log logs/score-random-frozen-1e6.log)",
+  "score queue (109-111): ppo@1e5, ppo@1e6, ppo@1e7, cam@1e5, cam@1e6, each waiting for its checkpoints (logs/score-queue.log)"
  ],
- "next_exact_step": "wait for runs; score D3 for fused arms at 1e6 (`phase2_pilot.py score --arm random,frozen,ppo --budget 1000000`) once 3 seeds exist; ppo at 1e5 and 1e7; cam at 1e5/1e6 when >= 2 seeds; then summarize + docs/PHASE2_PILOT.md",
+ "next_exact_step": "when all runs and the score queue are done: `phase2_pilot.py summarize`, copy compact scores to results/, write docs/PHASE2_PILOT.md",
  "runs": {
   "lane L1 (40-43,106-108)": {
    "jobs": [
@@ -37,7 +43,18 @@
    "log": "/workspace/crucible6-runs/exp/phase2/logs/lane-L2.log",
    "relaunch_command": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh L2 44-47,109-111 random:0:1000000:3600 random:1:1000000:3600 random:2:1000000:3600 frozen:0:1000000:3600 frozen:1:1000000:3600 frozen:2:1000000:3600 ppo:0:10000000:14400 ppo:1:10000000:14400 ppo:2:10000000:14400 cam:2:1000000:21600 >> /workspace/crucible6-runs/exp/phase2/logs/lane-L2.log 2>&1 < /dev/null &"
   },
-  "note": "the launcher skips completed runs and resumes unfinished ones (state.json); per-run state and exact single-run resume command: /workspace/crucible6-runs/exp/phase2/runs/<run>/state.json (resume_command); `phase2_pilot.py status` lists them"
+  "note": "the launcher skips completed runs and resumes unfinished ones (state.json); per-run state and exact single-run resume command: /workspace/crucible6-runs/exp/phase2/runs/<run>/state.json (resume_command); `phase2_pilot.py status` lists them",
+  "score queue (109-111)": {
+   "jobs": [
+    "ppo:100000",
+    "ppo:1000000",
+    "ppo:10000000",
+    "cam:100000",
+    "cam:1000000"
+   ],
+   "log": "/workspace/crucible6-runs/exp/phase2/logs/score-queue.log",
+   "relaunch_command": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 109-111 ppo:100000 ppo:1000000 ppo:10000000 cam:100000 cam:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue.log 2>&1 < /dev/null &  (drop jobs whose scores/d3-<arm>-<budget>.json already holds all five types)"
+  }
  },
  "paths": {
   "root": "/workspace/crucible6-runs/exp/phase2",
