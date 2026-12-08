@@ -11,11 +11,36 @@
   "admission D1 (closed without agents), D2 (privileged build-and-use from state0; construction control; no-artifact controls), D3 (artifact functional at the post-construction checkpoint)",
   "observation-only construction protocols: fuel test + fuel bed (hearth), glue + ATTACH (vessel)",
   "calibration module gen/disc/calib_def.py + driver experiments/discovery/families/calibrate_def.py",
-  "tests/test_disc_families_def.py (18) + tests/test_disc_families.py (71): 89 passed"
+  "tests/test_disc_families_def.py (18) + tests/test_disc_families.py (71): 89 passed",
+  "families E (catmix, heatmix, ignheat; matched variants c1/c2/a1/a2 sharing the seed walk) and F (chain3, hearth, vessel; evaluator-side opportunity graph + trace_opportunities)",
+  "merged origin/c6/integ-d692 71701e7fa (picks up the lead's test-fake fix for test_discovery_disc)",
+  "D-hearth calibrated once (run D-r1, 32 worlds, 2e7 transitions/policy) on 20167be6f; the D-vessel part of D-r1 was stopped (the tree was edited during it) and everything is re-run from a clean commit in DEF-r2"
  ],
- "in_progress": ["family D calibration run (32 worlds per type)"],
- "next_exact_step": "launch: cd crucible6 && nohup setsid env CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=2 taskset -c 38-39,94-95 /workspace/venvs/crucible/bin/python experiments/discovery/families/calibrate_def.py --families D-hearth D-vessel --n-worlds 32 --transitions 2e7 --workers 3 --out /workspace/crucible6-runs/fam/calib-def/D-r1 &",
- "runs": [],
+ "in_progress": [
+  "calibration run DEF-r2 (D-hearth, D-vessel, E-catmix, E-heatmix, E-ignheat, F-chain3, F-hearth, F-vessel) from a clean commit"
+ ],
+ "next_exact_step": "when DEF-r2 finishes: copy compact results (written to experiments/discovery/families/results/ by the driver), fill LEARNABILITY.md section 8 tables, commit, push",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/fam/calib-def/D-r1",
+   "state": "D-hearth done (kept for a reproducibility comparison); D-vessel stopped",
+   "resume": "none (superseded by DEF-r2)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/fam/calib-def/DEF-r2",
+   "state": "running",
+   "resume": "nohup setsid /workspace/crucible6-runs/fam/calib-def/run_DEF.sh > /workspace/crucible6-runs/fam/calib-def/run_DEF.out 2>&1 < /dev/null &  (families with an existing <family>.json are skipped)"
+  }
+ ],
  "disk_used": "~3 MB under /workspace/crucible6-runs/fam",
- "cpu_h": 0.3
+ "cpu_h": 1.2,
+ "tests": {
+  "modules": [
+   "tests/test_disc_families_def.py",
+   "tests/test_disc_families_def_ef.py",
+   "tests/test_disc_families.py",
+   "tests/test_discovery_disc.py"
+  ],
+  "result": "119 passed"
+ }
 }

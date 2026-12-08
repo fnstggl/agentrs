@@ -318,20 +318,34 @@ def build_all(cfg, seed, etype, split) -> dict:
     return {v: variant_chain(cfg, seed, chem, params, state, rec, extra, v) for v in VARIANTS}
 
 
+_ADMITTED: dict = {}          # in-process cache: (type, requested seed, split, max_tries) -> admitted variants
+
+
 def generate(cfg, family: str, seed: int, split: str = "train", max_tries: int = MAX_TRIES) -> C.DiscWorld:
     """The admitted world of an E family / variant. Every variant of a requested seed walks the SAME seed sequence and
     admits only where the composite AND all its variants admit, so E-t, E-t/c1, E-t/c2, E-t/a1 of one requested seed
     are matched worlds (same seed_used)."""
     etype, v = parse(family)
+    key = (etype, int(seed), split, int(max_tries))
+    if key in _ADMITTED:                                   # the matched variants of one requested seed share a walk
+        i, s, allv, reasons = _ADMITTED[key]
+        params, state0, rec = allv[v]
+        record = C.finish_record(rec, family, split, seed, s, cfg, params, state0)
+        return C.DiscWorld(family, split, int(seed), int(s), cfg, params, state0, record,
+                           {"tries": i + 1, "rejections": dict(reasons), "mtype": etype, "variant": v or "composite"})
     reasons = {}
     for i in range(int(max_tries)):
         s = C.seed_walk(seed, i)
         try:
-            params, state0, rec = build_all(cfg, s, etype, split)[v]    # admission needs every variant (matched)
+            allv = build_all(cfg, s, etype, split)            # admission needs every variant (matched)
         except C.GenerationReject as e:
-            key = str(e).split(":")[0]
-            reasons[key] = reasons.get(key, 0) + 1
+            key2 = str(e).split(":")[0]
+            reasons[key2] = reasons.get(key2, 0) + 1
             continue
+        if len(_ADMITTED) > 512:
+            _ADMITTED.clear()
+        _ADMITTED[key] = (i, s, allv, dict(reasons))
+        params, state0, rec = allv[v]
         record = C.finish_record(rec, family, split, seed, s, cfg, params, state0)
         return C.DiscWorld(family, split, int(seed), int(s), cfg, params, state0, record,
                            {"tries": i + 1, "rejections": reasons, "mtype": etype, "variant": v or "composite"})
