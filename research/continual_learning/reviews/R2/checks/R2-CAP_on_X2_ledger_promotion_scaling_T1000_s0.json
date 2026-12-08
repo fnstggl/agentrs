@@ -1,0 +1,1533 @@
+{
+ "check": "R2-CAP_on_X2_ledger_promotion_scaling",
+ "T": 1000,
+ "seed": 0,
+ "rows": [
+  {
+   "T": 100,
+   "stat_ints": 151950,
+   "ledger_ints": 210000,
+   "total_persistent_ints": 361950,
+   "ratio_to_lace4": 0.3804313552374346,
+   "backfill_reads_cum": 7355000,
+   "promotions": 10,
+   "sleep_cpu_cum_s": 0.37946325000000003,
+   "fast_path_cpu_cum_s": 0.5600103179999992,
+   "heldout_acc": 1.0,
+   "map_group_orders": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "wall_s": 1.2047395706176758
+  },
+  {
+   "T": 200,
+   "stat_ints": 151950,
+   "ledger_ints": 420000,
+   "total_persistent_ints": 571950,
+   "ratio_to_lace4": 0.6011540644510311,
+   "backfill_reads_cum": 28705000,
+   "promotions": 10,
+   "sleep_cpu_cum_s": 1.0595947090000002,
+   "fast_path_cpu_cum_s": 1.034303335000001,
+   "heldout_acc": 1.0,
+   "map_group_orders": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "wall_s": 2.6231305599212646
+  },
+  {
+   "T": 500,
+   "stat_ints": 151950,
+   "ledger_ints": 1050000,
+   "total_persistent_ints": 1201950,
+   "ratio_to_lace4": 1.2633221920918207,
+   "backfill_reads_cum": 176755000,
+   "promotions": 10,
+   "sleep_cpu_cum_s": 5.243522550000002,
+   "fast_path_cpu_cum_s": 2.2103415309999983,
+   "heldout_acc": 1.0,
+   "map_group_orders": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "wall_s": 8.392932891845703
+  },
+  {
+   "T": 1000,
+   "stat_ints": 151950,
+   "ledger_ints": 2100000,
+   "total_persistent_ints": 2251950,
+   "ratio_to_lace4": 2.3669357381598033,
+   "backfill_reads_cum": 703505000,
+   "promotions": 10,
+   "sleep_cpu_cum_s": 21.432565458999996,
+   "fast_path_cpu_cum_s": 4.141642444000001,
+   "heldout_acc": 1.0,
+   "map_group_orders": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "wall_s": 27.072055339813232
+  }
+ ],
+ "sleep_log": [
+  {
+   "task": 5,
+   "n": 500,
+   "reads": 40000,
+   "cpu_s": 0.013915404999999992,
+   "promotions_total": 10
+  },
+  {
+   "task": 10,
+   "n": 1000,
+   "reads": 70000,
+   "cpu_s": 0.015609344999999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 15,
+   "n": 1500,
+   "reads": 105000,
+   "cpu_s": 0.015207633999999914,
+   "promotions_total": 10
+  },
+  {
+   "task": 20,
+   "n": 2000,
+   "reads": 140000,
+   "cpu_s": 0.015186931000000015,
+   "promotions_total": 10
+  },
+  {
+   "task": 25,
+   "n": 2500,
+   "reads": 175000,
+   "cpu_s": 0.015452679999999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 30,
+   "n": 3000,
+   "reads": 210000,
+   "cpu_s": 0.015568636999999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 35,
+   "n": 3500,
+   "reads": 245000,
+   "cpu_s": 0.016107046000000014,
+   "promotions_total": 10
+  },
+  {
+   "task": 40,
+   "n": 4000,
+   "reads": 280000,
+   "cpu_s": 0.016222168999999953,
+   "promotions_total": 10
+  },
+  {
+   "task": 45,
+   "n": 4500,
+   "reads": 315000,
+   "cpu_s": 0.016463587000000057,
+   "promotions_total": 10
+  },
+  {
+   "task": 50,
+   "n": 5000,
+   "reads": 350000,
+   "cpu_s": 0.01810628999999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 55,
+   "n": 5500,
+   "reads": 385000,
+   "cpu_s": 0.017850506999999904,
+   "promotions_total": 10
+  },
+  {
+   "task": 60,
+   "n": 6000,
+   "reads": 420000,
+   "cpu_s": 0.018476090000000056,
+   "promotions_total": 10
+  },
+  {
+   "task": 65,
+   "n": 6500,
+   "reads": 455000,
+   "cpu_s": 0.02268882200000011,
+   "promotions_total": 10
+  },
+  {
+   "task": 70,
+   "n": 7000,
+   "reads": 490000,
+   "cpu_s": 0.020098587000000112,
+   "promotions_total": 10
+  },
+  {
+   "task": 75,
+   "n": 7500,
+   "reads": 525000,
+   "cpu_s": 0.021609559999999917,
+   "promotions_total": 10
+  },
+  {
+   "task": 80,
+   "n": 8000,
+   "reads": 560000,
+   "cpu_s": 0.02424400900000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 85,
+   "n": 8500,
+   "reads": 595000,
+   "cpu_s": 0.022648336000000047,
+   "promotions_total": 10
+  },
+  {
+   "task": 90,
+   "n": 9000,
+   "reads": 630000,
+   "cpu_s": 0.027289545999999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 95,
+   "n": 9500,
+   "reads": 665000,
+   "cpu_s": 0.02348141100000012,
+   "promotions_total": 10
+  },
+  {
+   "task": 100,
+   "n": 10000,
+   "reads": 700000,
+   "cpu_s": 0.023236657999999855,
+   "promotions_total": 10
+  },
+  {
+   "task": 105,
+   "n": 10500,
+   "reads": 735000,
+   "cpu_s": 0.023926364000000033,
+   "promotions_total": 10
+  },
+  {
+   "task": 110,
+   "n": 11000,
+   "reads": 770000,
+   "cpu_s": 0.02592783700000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 115,
+   "n": 11500,
+   "reads": 805000,
+   "cpu_s": 0.0272065330000002,
+   "promotions_total": 10
+  },
+  {
+   "task": 120,
+   "n": 12000,
+   "reads": 840000,
+   "cpu_s": 0.028003401999999955,
+   "promotions_total": 10
+  },
+  {
+   "task": 125,
+   "n": 12500,
+   "reads": 875000,
+   "cpu_s": 0.03004933100000029,
+   "promotions_total": 10
+  },
+  {
+   "task": 130,
+   "n": 13000,
+   "reads": 910000,
+   "cpu_s": 0.03015768399999974,
+   "promotions_total": 10
+  },
+  {
+   "task": 135,
+   "n": 13500,
+   "reads": 945000,
+   "cpu_s": 0.031118199999999874,
+   "promotions_total": 10
+  },
+  {
+   "task": 140,
+   "n": 14000,
+   "reads": 980000,
+   "cpu_s": 0.029875510000000105,
+   "promotions_total": 10
+  },
+  {
+   "task": 145,
+   "n": 14500,
+   "reads": 1015000,
+   "cpu_s": 0.0304796559999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 150,
+   "n": 15000,
+   "reads": 1050000,
+   "cpu_s": 0.03212349899999989,
+   "promotions_total": 10
+  },
+  {
+   "task": 155,
+   "n": 15500,
+   "reads": 1085000,
+   "cpu_s": 0.036015750999999874,
+   "promotions_total": 10
+  },
+  {
+   "task": 160,
+   "n": 16000,
+   "reads": 1120000,
+   "cpu_s": 0.037255059000000035,
+   "promotions_total": 10
+  },
+  {
+   "task": 165,
+   "n": 16500,
+   "reads": 1155000,
+   "cpu_s": 0.037005541000000086,
+   "promotions_total": 10
+  },
+  {
+   "task": 170,
+   "n": 17000,
+   "reads": 1190000,
+   "cpu_s": 0.03615008799999986,
+   "promotions_total": 10
+  },
+  {
+   "task": 175,
+   "n": 17500,
+   "reads": 1225000,
+   "cpu_s": 0.03675765699999989,
+   "promotions_total": 10
+  },
+  {
+   "task": 180,
+   "n": 18000,
+   "reads": 1260000,
+   "cpu_s": 0.03811063900000011,
+   "promotions_total": 10
+  },
+  {
+   "task": 185,
+   "n": 18500,
+   "reads": 1295000,
+   "cpu_s": 0.03959102399999992,
+   "promotions_total": 10
+  },
+  {
+   "task": 190,
+   "n": 19000,
+   "reads": 1330000,
+   "cpu_s": 0.041514548999999956,
+   "promotions_total": 10
+  },
+  {
+   "task": 195,
+   "n": 19500,
+   "reads": 1365000,
+   "cpu_s": 0.04411749200000026,
+   "promotions_total": 10
+  },
+  {
+   "task": 200,
+   "n": 20000,
+   "reads": 1400000,
+   "cpu_s": 0.04474564300000017,
+   "promotions_total": 10
+  },
+  {
+   "task": 205,
+   "n": 20500,
+   "reads": 1435000,
+   "cpu_s": 0.04733431700000024,
+   "promotions_total": 10
+  },
+  {
+   "task": 210,
+   "n": 21000,
+   "reads": 1470000,
+   "cpu_s": 0.04716393800000018,
+   "promotions_total": 10
+  },
+  {
+   "task": 215,
+   "n": 21500,
+   "reads": 1505000,
+   "cpu_s": 0.048455990999999976,
+   "promotions_total": 10
+  },
+  {
+   "task": 220,
+   "n": 22000,
+   "reads": 1540000,
+   "cpu_s": 0.04752537000000023,
+   "promotions_total": 10
+  },
+  {
+   "task": 225,
+   "n": 22500,
+   "reads": 1575000,
+   "cpu_s": 0.0482112029999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 230,
+   "n": 23000,
+   "reads": 1610000,
+   "cpu_s": 0.05016898999999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 235,
+   "n": 23500,
+   "reads": 1645000,
+   "cpu_s": 0.04997011099999993,
+   "promotions_total": 10
+  },
+  {
+   "task": 240,
+   "n": 24000,
+   "reads": 1680000,
+   "cpu_s": 0.051998706000000006,
+   "promotions_total": 10
+  },
+  {
+   "task": 245,
+   "n": 24500,
+   "reads": 1715000,
+   "cpu_s": 0.052349427000000226,
+   "promotions_total": 10
+  },
+  {
+   "task": 250,
+   "n": 25000,
+   "reads": 1750000,
+   "cpu_s": 0.05469201599999973,
+   "promotions_total": 10
+  },
+  {
+   "task": 255,
+   "n": 25500,
+   "reads": 1785000,
+   "cpu_s": 0.05329182599999971,
+   "promotions_total": 10
+  },
+  {
+   "task": 260,
+   "n": 26000,
+   "reads": 1820000,
+   "cpu_s": 0.054469967000000175,
+   "promotions_total": 10
+  },
+  {
+   "task": 265,
+   "n": 26500,
+   "reads": 1855000,
+   "cpu_s": 0.05529042399999984,
+   "promotions_total": 10
+  },
+  {
+   "task": 270,
+   "n": 27000,
+   "reads": 1890000,
+   "cpu_s": 0.055516618000000406,
+   "promotions_total": 10
+  },
+  {
+   "task": 275,
+   "n": 27500,
+   "reads": 1925000,
+   "cpu_s": 0.05634347700000042,
+   "promotions_total": 10
+  },
+  {
+   "task": 280,
+   "n": 28000,
+   "reads": 1960000,
+   "cpu_s": 0.05810923800000012,
+   "promotions_total": 10
+  },
+  {
+   "task": 285,
+   "n": 28500,
+   "reads": 1995000,
+   "cpu_s": 0.05818109299999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 290,
+   "n": 29000,
+   "reads": 2030000,
+   "cpu_s": 0.057763338,
+   "promotions_total": 10
+  },
+  {
+   "task": 295,
+   "n": 29500,
+   "reads": 2065000,
+   "cpu_s": 0.06026905300000074,
+   "promotions_total": 10
+  },
+  {
+   "task": 300,
+   "n": 30000,
+   "reads": 2100000,
+   "cpu_s": 0.06119255100000043,
+   "promotions_total": 10
+  },
+  {
+   "task": 305,
+   "n": 30500,
+   "reads": 2135000,
+   "cpu_s": 0.0629422470000005,
+   "promotions_total": 10
+  },
+  {
+   "task": 310,
+   "n": 31000,
+   "reads": 2170000,
+   "cpu_s": 0.0633201510000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 315,
+   "n": 31500,
+   "reads": 2205000,
+   "cpu_s": 0.06340422999999973,
+   "promotions_total": 10
+  },
+  {
+   "task": 320,
+   "n": 32000,
+   "reads": 2240000,
+   "cpu_s": 0.06503323599999966,
+   "promotions_total": 10
+  },
+  {
+   "task": 325,
+   "n": 32500,
+   "reads": 2275000,
+   "cpu_s": 0.06571188900000013,
+   "promotions_total": 10
+  },
+  {
+   "task": 330,
+   "n": 33000,
+   "reads": 2310000,
+   "cpu_s": 0.06616362799999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 335,
+   "n": 33500,
+   "reads": 2345000,
+   "cpu_s": 0.06520989099999941,
+   "promotions_total": 10
+  },
+  {
+   "task": 340,
+   "n": 34000,
+   "reads": 2380000,
+   "cpu_s": 0.06412430299999983,
+   "promotions_total": 10
+  },
+  {
+   "task": 345,
+   "n": 34500,
+   "reads": 2415000,
+   "cpu_s": 0.06399505499999947,
+   "promotions_total": 10
+  },
+  {
+   "task": 350,
+   "n": 35000,
+   "reads": 2450000,
+   "cpu_s": 0.06631695999999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 355,
+   "n": 35500,
+   "reads": 2485000,
+   "cpu_s": 0.06860029000000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 360,
+   "n": 36000,
+   "reads": 2520000,
+   "cpu_s": 0.06987200900000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 365,
+   "n": 36500,
+   "reads": 2555000,
+   "cpu_s": 0.07057052899999938,
+   "promotions_total": 10
+  },
+  {
+   "task": 370,
+   "n": 37000,
+   "reads": 2590000,
+   "cpu_s": 0.07239595099999985,
+   "promotions_total": 10
+  },
+  {
+   "task": 375,
+   "n": 37500,
+   "reads": 2625000,
+   "cpu_s": 0.07348764900000049,
+   "promotions_total": 10
+  },
+  {
+   "task": 380,
+   "n": 38000,
+   "reads": 2660000,
+   "cpu_s": 0.07516995100000035,
+   "promotions_total": 10
+  },
+  {
+   "task": 385,
+   "n": 38500,
+   "reads": 2695000,
+   "cpu_s": 0.07452511800000039,
+   "promotions_total": 10
+  },
+  {
+   "task": 390,
+   "n": 39000,
+   "reads": 2730000,
+   "cpu_s": 0.07475358000000032,
+   "promotions_total": 10
+  },
+  {
+   "task": 395,
+   "n": 39500,
+   "reads": 2765000,
+   "cpu_s": 0.0754830869999994,
+   "promotions_total": 10
+  },
+  {
+   "task": 400,
+   "n": 40000,
+   "reads": 2800000,
+   "cpu_s": 0.07726061700000031,
+   "promotions_total": 10
+  },
+  {
+   "task": 405,
+   "n": 40500,
+   "reads": 2835000,
+   "cpu_s": 0.07902604199999974,
+   "promotions_total": 10
+  },
+  {
+   "task": 410,
+   "n": 41000,
+   "reads": 2870000,
+   "cpu_s": 0.07918354899999969,
+   "promotions_total": 10
+  },
+  {
+   "task": 415,
+   "n": 41500,
+   "reads": 2905000,
+   "cpu_s": 0.0839052760000003,
+   "promotions_total": 10
+  },
+  {
+   "task": 420,
+   "n": 42000,
+   "reads": 2940000,
+   "cpu_s": 0.08240301399999961,
+   "promotions_total": 10
+  },
+  {
+   "task": 425,
+   "n": 42500,
+   "reads": 2975000,
+   "cpu_s": 0.08289314399999981,
+   "promotions_total": 10
+  },
+  {
+   "task": 430,
+   "n": 43000,
+   "reads": 3010000,
+   "cpu_s": 0.08305590400000007,
+   "promotions_total": 10
+  },
+  {
+   "task": 435,
+   "n": 43500,
+   "reads": 3045000,
+   "cpu_s": 0.08578022399999963,
+   "promotions_total": 10
+  },
+  {
+   "task": 440,
+   "n": 44000,
+   "reads": 3080000,
+   "cpu_s": 0.08436521500000005,
+   "promotions_total": 10
+  },
+  {
+   "task": 445,
+   "n": 44500,
+   "reads": 3115000,
+   "cpu_s": 0.08303537000000016,
+   "promotions_total": 10
+  },
+  {
+   "task": 450,
+   "n": 45000,
+   "reads": 3150000,
+   "cpu_s": 0.08454349899999958,
+   "promotions_total": 10
+  },
+  {
+   "task": 455,
+   "n": 45500,
+   "reads": 3185000,
+   "cpu_s": 0.08494511800000026,
+   "promotions_total": 10
+  },
+  {
+   "task": 460,
+   "n": 46000,
+   "reads": 3220000,
+   "cpu_s": 0.08611623899999987,
+   "promotions_total": 10
+  },
+  {
+   "task": 465,
+   "n": 46500,
+   "reads": 3255000,
+   "cpu_s": 0.08577715799999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 470,
+   "n": 47000,
+   "reads": 3290000,
+   "cpu_s": 0.0915135410000012,
+   "promotions_total": 10
+  },
+  {
+   "task": 475,
+   "n": 47500,
+   "reads": 3325000,
+   "cpu_s": 0.09249408900000056,
+   "promotions_total": 10
+  },
+  {
+   "task": 480,
+   "n": 48000,
+   "reads": 3360000,
+   "cpu_s": 0.09450291599999971,
+   "promotions_total": 10
+  },
+  {
+   "task": 485,
+   "n": 48500,
+   "reads": 3395000,
+   "cpu_s": 0.09281578599999918,
+   "promotions_total": 10
+  },
+  {
+   "task": 490,
+   "n": 49000,
+   "reads": 3430000,
+   "cpu_s": 0.09270320900000151,
+   "promotions_total": 10
+  },
+  {
+   "task": 495,
+   "n": 49500,
+   "reads": 3465000,
+   "cpu_s": 0.09589584000000073,
+   "promotions_total": 10
+  },
+  {
+   "task": 500,
+   "n": 50000,
+   "reads": 3500000,
+   "cpu_s": 0.09233468299999892,
+   "promotions_total": 10
+  },
+  {
+   "task": 505,
+   "n": 50500,
+   "reads": 3535000,
+   "cpu_s": 0.09581747999999912,
+   "promotions_total": 10
+  },
+  {
+   "task": 510,
+   "n": 51000,
+   "reads": 3570000,
+   "cpu_s": 0.09909238799999898,
+   "promotions_total": 10
+  },
+  {
+   "task": 515,
+   "n": 51500,
+   "reads": 3605000,
+   "cpu_s": 0.0967048970000004,
+   "promotions_total": 10
+  },
+  {
+   "task": 520,
+   "n": 52000,
+   "reads": 3640000,
+   "cpu_s": 0.10011558499999929,
+   "promotions_total": 10
+  },
+  {
+   "task": 525,
+   "n": 52500,
+   "reads": 3675000,
+   "cpu_s": 0.10251670899999965,
+   "promotions_total": 10
+  },
+  {
+   "task": 530,
+   "n": 53000,
+   "reads": 3710000,
+   "cpu_s": 0.10148893500000078,
+   "promotions_total": 10
+  },
+  {
+   "task": 535,
+   "n": 53500,
+   "reads": 3745000,
+   "cpu_s": 0.10690704399999973,
+   "promotions_total": 10
+  },
+  {
+   "task": 540,
+   "n": 54000,
+   "reads": 3780000,
+   "cpu_s": 0.10278195099999898,
+   "promotions_total": 10
+  },
+  {
+   "task": 545,
+   "n": 54500,
+   "reads": 3815000,
+   "cpu_s": 0.1063208669999991,
+   "promotions_total": 10
+  },
+  {
+   "task": 550,
+   "n": 55000,
+   "reads": 3850000,
+   "cpu_s": 0.1158230059999994,
+   "promotions_total": 10
+  },
+  {
+   "task": 555,
+   "n": 55500,
+   "reads": 3885000,
+   "cpu_s": 0.11479324500000132,
+   "promotions_total": 10
+  },
+  {
+   "task": 560,
+   "n": 56000,
+   "reads": 3920000,
+   "cpu_s": 0.11269021000000023,
+   "promotions_total": 10
+  },
+  {
+   "task": 565,
+   "n": 56500,
+   "reads": 3955000,
+   "cpu_s": 0.11656254399999888,
+   "promotions_total": 10
+  },
+  {
+   "task": 570,
+   "n": 57000,
+   "reads": 3990000,
+   "cpu_s": 0.11420561199999923,
+   "promotions_total": 10
+  },
+  {
+   "task": 575,
+   "n": 57500,
+   "reads": 4025000,
+   "cpu_s": 0.11399568799999926,
+   "promotions_total": 10
+  },
+  {
+   "task": 580,
+   "n": 58000,
+   "reads": 4060000,
+   "cpu_s": 0.11460038400000094,
+   "promotions_total": 10
+  },
+  {
+   "task": 585,
+   "n": 58500,
+   "reads": 4095000,
+   "cpu_s": 0.11973408700000121,
+   "promotions_total": 10
+  },
+  {
+   "task": 590,
+   "n": 59000,
+   "reads": 4130000,
+   "cpu_s": 0.11287566300000051,
+   "promotions_total": 10
+  },
+  {
+   "task": 595,
+   "n": 59500,
+   "reads": 4165000,
+   "cpu_s": 0.12164431700000122,
+   "promotions_total": 10
+  },
+  {
+   "task": 600,
+   "n": 60000,
+   "reads": 4200000,
+   "cpu_s": 0.11563582600000011,
+   "promotions_total": 10
+  },
+  {
+   "task": 605,
+   "n": 60500,
+   "reads": 4235000,
+   "cpu_s": 0.11800338299999957,
+   "promotions_total": 10
+  },
+  {
+   "task": 610,
+   "n": 61000,
+   "reads": 4270000,
+   "cpu_s": 0.12350963999999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 615,
+   "n": 61500,
+   "reads": 4305000,
+   "cpu_s": 0.13420068199999946,
+   "promotions_total": 10
+  },
+  {
+   "task": 620,
+   "n": 62000,
+   "reads": 4340000,
+   "cpu_s": 0.13632698600000026,
+   "promotions_total": 10
+  },
+  {
+   "task": 625,
+   "n": 62500,
+   "reads": 4375000,
+   "cpu_s": 0.13742811300000035,
+   "promotions_total": 10
+  },
+  {
+   "task": 630,
+   "n": 63000,
+   "reads": 4410000,
+   "cpu_s": 0.1306325509999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 635,
+   "n": 63500,
+   "reads": 4445000,
+   "cpu_s": 0.13116923300000138,
+   "promotions_total": 10
+  },
+  {
+   "task": 640,
+   "n": 64000,
+   "reads": 4480000,
+   "cpu_s": 0.13108994199999913,
+   "promotions_total": 10
+  },
+  {
+   "task": 645,
+   "n": 64500,
+   "reads": 4515000,
+   "cpu_s": 0.1436935849999994,
+   "promotions_total": 10
+  },
+  {
+   "task": 650,
+   "n": 65000,
+   "reads": 4550000,
+   "cpu_s": 0.14253751500000078,
+   "promotions_total": 10
+  },
+  {
+   "task": 655,
+   "n": 65500,
+   "reads": 4585000,
+   "cpu_s": 0.1517221339999999,
+   "promotions_total": 10
+  },
+  {
+   "task": 660,
+   "n": 66000,
+   "reads": 4620000,
+   "cpu_s": 0.15500739099999983,
+   "promotions_total": 10
+  },
+  {
+   "task": 665,
+   "n": 66500,
+   "reads": 4655000,
+   "cpu_s": 0.14971486700000014,
+   "promotions_total": 10
+  },
+  {
+   "task": 670,
+   "n": 67000,
+   "reads": 4690000,
+   "cpu_s": 0.13910843200000045,
+   "promotions_total": 10
+  },
+  {
+   "task": 675,
+   "n": 67500,
+   "reads": 4725000,
+   "cpu_s": 0.138500595,
+   "promotions_total": 10
+  },
+  {
+   "task": 680,
+   "n": 68000,
+   "reads": 4760000,
+   "cpu_s": 0.13028335200000107,
+   "promotions_total": 10
+  },
+  {
+   "task": 685,
+   "n": 68500,
+   "reads": 4795000,
+   "cpu_s": 0.1365936259999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 690,
+   "n": 69000,
+   "reads": 4830000,
+   "cpu_s": 0.14804512300000106,
+   "promotions_total": 10
+  },
+  {
+   "task": 695,
+   "n": 69500,
+   "reads": 4865000,
+   "cpu_s": 0.14324635600000057,
+   "promotions_total": 10
+  },
+  {
+   "task": 700,
+   "n": 70000,
+   "reads": 4900000,
+   "cpu_s": 0.15520449899999988,
+   "promotions_total": 10
+  },
+  {
+   "task": 705,
+   "n": 70500,
+   "reads": 4935000,
+   "cpu_s": 0.1475786130000003,
+   "promotions_total": 10
+  },
+  {
+   "task": 710,
+   "n": 71000,
+   "reads": 4970000,
+   "cpu_s": 0.15735664299999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 715,
+   "n": 71500,
+   "reads": 5005000,
+   "cpu_s": 0.1467562460000007,
+   "promotions_total": 10
+  },
+  {
+   "task": 720,
+   "n": 72000,
+   "reads": 5040000,
+   "cpu_s": 0.1557383080000001,
+   "promotions_total": 10
+  },
+  {
+   "task": 725,
+   "n": 72500,
+   "reads": 5075000,
+   "cpu_s": 0.1549220739999999,
+   "promotions_total": 10
+  },
+  {
+   "task": 730,
+   "n": 73000,
+   "reads": 5110000,
+   "cpu_s": 0.15931166299999866,
+   "promotions_total": 10
+  },
+  {
+   "task": 735,
+   "n": 73500,
+   "reads": 5145000,
+   "cpu_s": 0.15029435499999977,
+   "promotions_total": 10
+  },
+  {
+   "task": 740,
+   "n": 74000,
+   "reads": 5180000,
+   "cpu_s": 0.15991486700000124,
+   "promotions_total": 10
+  },
+  {
+   "task": 745,
+   "n": 74500,
+   "reads": 5215000,
+   "cpu_s": 0.1604724140000009,
+   "promotions_total": 10
+  },
+  {
+   "task": 750,
+   "n": 75000,
+   "reads": 5250000,
+   "cpu_s": 0.16790757100000064,
+   "promotions_total": 10
+  },
+  {
+   "task": 755,
+   "n": 75500,
+   "reads": 5285000,
+   "cpu_s": 0.16616980999999953,
+   "promotions_total": 10
+  },
+  {
+   "task": 760,
+   "n": 76000,
+   "reads": 5320000,
+   "cpu_s": 0.1667982969999997,
+   "promotions_total": 10
+  },
+  {
+   "task": 765,
+   "n": 76500,
+   "reads": 5355000,
+   "cpu_s": 0.16887701000000277,
+   "promotions_total": 10
+  },
+  {
+   "task": 770,
+   "n": 77000,
+   "reads": 5390000,
+   "cpu_s": 0.17007360899999924,
+   "promotions_total": 10
+  },
+  {
+   "task": 775,
+   "n": 77500,
+   "reads": 5425000,
+   "cpu_s": 0.1529578419999993,
+   "promotions_total": 10
+  },
+  {
+   "task": 780,
+   "n": 78000,
+   "reads": 5460000,
+   "cpu_s": 0.168751812,
+   "promotions_total": 10
+  },
+  {
+   "task": 785,
+   "n": 78500,
+   "reads": 5495000,
+   "cpu_s": 0.1651036810000015,
+   "promotions_total": 10
+  },
+  {
+   "task": 790,
+   "n": 79000,
+   "reads": 5530000,
+   "cpu_s": 0.1664037520000008,
+   "promotions_total": 10
+  },
+  {
+   "task": 795,
+   "n": 79500,
+   "reads": 5565000,
+   "cpu_s": 0.15939310799999973,
+   "promotions_total": 10
+  },
+  {
+   "task": 800,
+   "n": 80000,
+   "reads": 5600000,
+   "cpu_s": 0.17483455199999653,
+   "promotions_total": 10
+  },
+  {
+   "task": 805,
+   "n": 80500,
+   "reads": 5635000,
+   "cpu_s": 0.1699648329999981,
+   "promotions_total": 10
+  },
+  {
+   "task": 810,
+   "n": 81000,
+   "reads": 5670000,
+   "cpu_s": 0.18745155799999935,
+   "promotions_total": 10
+  },
+  {
+   "task": 815,
+   "n": 81500,
+   "reads": 5705000,
+   "cpu_s": 0.18001663400000112,
+   "promotions_total": 10
+  },
+  {
+   "task": 820,
+   "n": 82000,
+   "reads": 5740000,
+   "cpu_s": 0.18296260600000025,
+   "promotions_total": 10
+  },
+  {
+   "task": 825,
+   "n": 82500,
+   "reads": 5775000,
+   "cpu_s": 0.175643805,
+   "promotions_total": 10
+  },
+  {
+   "task": 830,
+   "n": 83000,
+   "reads": 5810000,
+   "cpu_s": 0.18419506599999735,
+   "promotions_total": 10
+  },
+  {
+   "task": 835,
+   "n": 83500,
+   "reads": 5845000,
+   "cpu_s": 0.177705753999998,
+   "promotions_total": 10
+  },
+  {
+   "task": 840,
+   "n": 84000,
+   "reads": 5880000,
+   "cpu_s": 0.19193621200000166,
+   "promotions_total": 10
+  },
+  {
+   "task": 845,
+   "n": 84500,
+   "reads": 5915000,
+   "cpu_s": 0.193214581000003,
+   "promotions_total": 10
+  },
+  {
+   "task": 850,
+   "n": 85000,
+   "reads": 5950000,
+   "cpu_s": 0.19495459900000256,
+   "promotions_total": 10
+  },
+  {
+   "task": 855,
+   "n": 85500,
+   "reads": 5985000,
+   "cpu_s": 0.18469289400000122,
+   "promotions_total": 10
+  },
+  {
+   "task": 860,
+   "n": 86000,
+   "reads": 6020000,
+   "cpu_s": 0.1975239860000002,
+   "promotions_total": 10
+  },
+  {
+   "task": 865,
+   "n": 86500,
+   "reads": 6055000,
+   "cpu_s": 0.18398903499999975,
+   "promotions_total": 10
+  },
+  {
+   "task": 870,
+   "n": 87000,
+   "reads": 6090000,
+   "cpu_s": 0.17881883899999806,
+   "promotions_total": 10
+  },
+  {
+   "task": 875,
+   "n": 87500,
+   "reads": 6125000,
+   "cpu_s": 0.1805052819999986,
+   "promotions_total": 10
+  },
+  {
+   "task": 880,
+   "n": 88000,
+   "reads": 6160000,
+   "cpu_s": 0.17862648199999853,
+   "promotions_total": 10
+  },
+  {
+   "task": 885,
+   "n": 88500,
+   "reads": 6195000,
+   "cpu_s": 0.18552891799999927,
+   "promotions_total": 10
+  },
+  {
+   "task": 890,
+   "n": 89000,
+   "reads": 6230000,
+   "cpu_s": 0.18810107500000228,
+   "promotions_total": 10
+  },
+  {
+   "task": 895,
+   "n": 89500,
+   "reads": 6265000,
+   "cpu_s": 0.1795355239999985,
+   "promotions_total": 10
+  },
+  {
+   "task": 900,
+   "n": 90000,
+   "reads": 6300000,
+   "cpu_s": 0.18255732499999766,
+   "promotions_total": 10
+  },
+  {
+   "task": 905,
+   "n": 90500,
+   "reads": 6335000,
+   "cpu_s": 0.18516744299999743,
+   "promotions_total": 10
+  },
+  {
+   "task": 910,
+   "n": 91000,
+   "reads": 6370000,
+   "cpu_s": 0.20539912099999924,
+   "promotions_total": 10
+  },
+  {
+   "task": 915,
+   "n": 91500,
+   "reads": 6405000,
+   "cpu_s": 0.20652409299999874,
+   "promotions_total": 10
+  },
+  {
+   "task": 920,
+   "n": 92000,
+   "reads": 6440000,
+   "cpu_s": 0.20870152999999902,
+   "promotions_total": 10
+  },
+  {
+   "task": 925,
+   "n": 92500,
+   "reads": 6475000,
+   "cpu_s": 0.2106895439999974,
+   "promotions_total": 10
+  },
+  {
+   "task": 930,
+   "n": 93000,
+   "reads": 6510000,
+   "cpu_s": 0.2046548940000008,
+   "promotions_total": 10
+  },
+  {
+   "task": 935,
+   "n": 93500,
+   "reads": 6545000,
+   "cpu_s": 0.2087896140000005,
+   "promotions_total": 10
+  },
+  {
+   "task": 940,
+   "n": 94000,
+   "reads": 6580000,
+   "cpu_s": 0.19653379600000065,
+   "promotions_total": 10
+  },
+  {
+   "task": 945,
+   "n": 94500,
+   "reads": 6615000,
+   "cpu_s": 0.22097118900000012,
+   "promotions_total": 10
+  },
+  {
+   "task": 950,
+   "n": 95000,
+   "reads": 6650000,
+   "cpu_s": 0.21034431899999717,
+   "promotions_total": 10
+  },
+  {
+   "task": 955,
+   "n": 95500,
+   "reads": 6685000,
+   "cpu_s": 0.1999551369999999,
+   "promotions_total": 10
+  },
+  {
+   "task": 960,
+   "n": 96000,
+   "reads": 6720000,
+   "cpu_s": 0.19833198599999946,
+   "promotions_total": 10
+  },
+  {
+   "task": 965,
+   "n": 96500,
+   "reads": 6755000,
+   "cpu_s": 0.2072734630000035,
+   "promotions_total": 10
+  },
+  {
+   "task": 970,
+   "n": 97000,
+   "reads": 6790000,
+   "cpu_s": 0.2357574729999996,
+   "promotions_total": 10
+  },
+  {
+   "task": 975,
+   "n": 97500,
+   "reads": 6825000,
+   "cpu_s": 0.2225040149999984,
+   "promotions_total": 10
+  },
+  {
+   "task": 980,
+   "n": 98000,
+   "reads": 6860000,
+   "cpu_s": 0.23825152899999935,
+   "promotions_total": 10
+  },
+  {
+   "task": 985,
+   "n": 98500,
+   "reads": 6895000,
+   "cpu_s": 0.236196587000002,
+   "promotions_total": 10
+  },
+  {
+   "task": 990,
+   "n": 99000,
+   "reads": 6930000,
+   "cpu_s": 0.24886605100000025,
+   "promotions_total": 10
+  },
+  {
+   "task": 995,
+   "n": 99500,
+   "reads": 6965000,
+   "cpu_s": 0.23582830900000218,
+   "promotions_total": 10
+  },
+  {
+   "task": 1000,
+   "n": 100000,
+   "reads": 7000000,
+   "cpu_s": 0.2504371379999988,
+   "promotions_total": 10
+  }
+ ],
+ "reads_per_sleep_per_history_sample": 70.0,
+ "sleep_cpu_per_history_sample_s": 2.5944337063948704e-06,
+ "crossover_tasks_vs_lace4": 380.7,
+ "extrapolation": {
+  "1000": {
+   "cum_backfill_reads": 703500000.0,
+   "cum_sleep_cpu_s": 26.07405874926845,
+   "ledger_ints": 2100000,
+   "total_ints_vs_lace4": 2.3669357381598033
+  },
+  "10000": {
+   "cum_backfill_reads": 70035000000.0,
+   "cum_sleep_cpu_s": 2595.730923248068,
+   "ledger_ints": 21000000,
+   "total_ints_vs_lace4": 22.23197956738349
+  },
+  "100000": {
+   "cum_backfill_reads": 7000350000000.0,
+   "cum_sleep_cpu_s": 259456.34280801902,
+   "ledger_ints": 210000000,
+   "total_ints_vs_lace4": 220.88241785962035
+  }
+ },
+ "wall_s": 27.07258701324463
+}

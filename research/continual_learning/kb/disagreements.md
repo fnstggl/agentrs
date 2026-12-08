@@ -86,3 +86,15 @@
 - [D-THEORYR2-4] X1 summary ("trainable hidden units cannot have a bounded exact additive state") vs THEORY-R2 (polynomial-activation networks can) — open; agreement that non-polynomial activations cannot
 - [D-THEORYR2-5] H3 A7 ("silent birth impossible when the protected span is full; growth linear in the protected count") vs THEORY-R2 / FT Prop 2.9 / ICL Q3.4 (ReLU silence is an inequality; growth per novel region) — open
 - [D-THEORYR2-6] Brief: forgetting phenomena mapped one-to-one to families A–H vs THEORY-R2: the natural structure is an incidence matrix; the bijection in TX §3.1 marks two pairs as forced (G ↔ statistical revision weak; E defines both retrieval failure and destruction) — methodological, open
+- [D-R2CAP-1] X2 §0 "LACE grows with the number of mechanisms × cells, not with experience or tasks" vs R2-CAP: true
+  for the active model and, for the candidate statistic, only on schemas whose dictionary saturates and without
+  ledger or forks; on continuous / identifier schemas the candidate statistic grows with experience and exceeds the raw
+  data 20–70× at n = 3·10^5 (up to ≈ 1,000× early), and with promotion the ledger grows linearly and sleep compute super-quadratically — open; decide
+  with the everything-counted, schema-scaled experiment of §4 (E-CAP-X2).
+- [D-R2CAP-2] H1 §8.3 "fixed-router block memory as the protected store (the only 'forgetting impossible' mechanism)"
+  vs R2-CAP: the guarantee is real but covers only frozen cells; per byte a plain / fingerprint hash map stores 4–150×
+  more facts with the same bitwise retention and no rejection of new data, unprotected facts saturate (e 0.70), and
+  task-level protection freezes the memory after ≈ 4 tasks — open; decide with E-CAP-H1 (§4).
+- [D-R2CAP-3] H1.d "sparsity k cannot raise capacity; k-of-D WTA sparsity lowered it" vs R2-CAP: sparsity neither raises
+  nor lowers the rank bound; H1's unbalanced winner selection lowered it (balanced k = 8 codes reach 1.0 D) — resolved
+  by check 3 unless H1 shows a balanced sparse code below D.

@@ -496,3 +496,64 @@
   bitwise-protected PSM configurations, while the unprotected ablations (PSM without protection, null-space PSM,
   analytic and MLP baselines) are not; the observatory counts only the former as claimed guarantees — [EMP-src H2
   proposals/H2/proto/results/facts_*.json probe_log; rendered at observatory/site/exp/R1-H2-facts.html]
+- [C-R2CAP-1] LACE's persistent candidate statistic grows with experience unless the dictionary saturates
+  (Σ_{|S|≤k} Π card ≪ n): on X2's ternary 11-variable world it is constant (149,520 counts) after 3k samples, but with 8
+  continuous variables quantised at 3 resolutions it reaches 667 M numbers at n = 3·10^5 (69× the raw data, log-log slope
+  still 0.28) and with one Zipf identifier variable 133 M (20× the raw data, slope ≈ 0.8). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_growth_vs_experience.{py,out,json}
+- [C-R2CAP-2] LACE's candidate statistics are d_out·K·Σ_{r≤k}C(V,r)c^r = Θ(V^{k+1}) when d_out ∝ V (measured slope 4.1
+  for k = 3; X2's own d = 6/10/14 table has slope 3.88, not "~d³"); the prototype's per-task update and first
+  query after an update scale as V^4.8 and V^4.9 (3.7 s per query at V = 41); V = 100 needs 1.31·10^9 counts (10.5 GB
+  int64) and 1.65·10^7 counter increments per sample while the active model is 8,019 numbers. — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_candidate_scaling.{py,out,json}
+- [C-R2CAP-3] X2's ledger-backfilled promotion (lace_p, A2 world) is history-proportional: its persistent state exceeds
+  the order-4 dictionary (lace4, 951,420 ints) after 381 tasks and is 6.8× larger at 3,000 tasks; cumulative sleep CPU
+  grows super-quadratically (357 s vs 13.7 s fast path at 3,000 tasks; ≥ 6,400 s extrapolated at 10,000); correctness
+  holds (held-out 1.000, 10 promotions, none spurious, through 3,000 tasks). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_ledger_promotion_scaling.py → *_T1000_s0, *_T3000_s0 (.out/.json)
+- [C-R2CAP-4] At X2's Exp C budget (40,960 stored numbers, 10k random facts) the additive hashed count memory recalls
+  0.476 while a plain dict and an order-invariant, mergeable bottom-m exact store recall 1.000 and a 1-label-per-slot
+  min-hash table 0.900; hashmem is dominated at every load from 2.5k to 80k facts (0.11–0.18 bits recalled per stored
+  number vs up to 1.6). Time-symmetric aliasing is not specific to additive counts. — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_hashmap_budget.{py,out,json}
+- [C-R2CAP-5] ForkLACE over 1,000 tasks (d = 6, 10% noise): a stationary stream opens 1 spurious context; 99 A/B
+  alternations end with 3/2 contexts on the affected outputs (recurrence recognised, accuracy 1.000); 99 never-recurring
+  regimes freeze the context count at 7 per affected output by task 100 and the current regime is predicted at 0.437
+  (chance 0.33) after 1,000 samples; with seeds 1–2 the current-regime accuracy falls from 0.94 to 0.37–0.63 as contexts
+  freeze at 4–8, while X2's decay baseline stays at 0.95–1.00 — the bound on contexts is obtained by losing plasticity.
+  — [EMP-ours] reviews/R2/checks/R2-CAP_on_X2_fork_growth.py → *_{stationary,recurring,fresh}_T1000_s0;
+  R2-CAP_on_X2_fork_fresh_eval.py → *_{fork_s1,fork_s2,decay_s1} (.log/.json)
+- [C-R2CAP-6] At LACE's own persistent budget (≈ 150 k numbers) on X2's Exp A world, LACE beats MLP + reservoir replay
+  (3,205-sample buffer), exact RF ridge (D = 357), reservoir kNN and a full-input hash map at every checkpoint (held-out
+  after 10 tasks 0.981 vs 0.834 / 0.742 / 0.683 / 0.333; 3 seeds). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_equal_budget_baselines.{py,out,json}
+- [C-R2CAP-7] T1's order invariance does not extend to ForkLACE: the same blocks fed forward vs reversed give different
+  context partitions in 3/3 seeds (plain LACE bitwise identical). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_X2_fork_order.{py,log,json} (independently of R2-CAUSAL §3.6)
+- [C-R2CAP-8] In H1's routed block memory (E9 configuration: D = 65,536, b = 256, 32 of 256 blocks protected, 20k
+  stored facts) protected facts stay bit-identical while 2·10^5 new facts stream in, but the unprotected old facts go
+  from relative error 0.000 to 0.70–0.71 (9.3–9.6% within 10^-2) and 12.3–13.0% of all new data is rejected; with
+  task-level protection (protect the blocks a task touched; D = 16,384, b = 64, 500 facts per task) new tasks lose
+  84–88% of their samples at task 2 and 100% from task 5 on. — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_H1_protect_capacity.{py,log,json}
+- [C-R2CAP-9] At H1's own persistent bytes, random-fact memorisation (d = 64, ε = 10^-2): a plain dict with float64 keys
+  stores 4.4–63× more facts than HDAM (dense D = 1,024 / 4,096, routed D = 4,096 b = 256), a dict with 64-bit key
+  fingerprints 143–2,048× more, and a 1-NN buffer retrieves 100% of facts under key noise σ ≤ 0.2 per coordinate where
+  HDAM retrieves ≤ 0.76 (at half load) and 0.01–0.18 (at its capacity). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_H1_hashmap_equal_bytes.{py,out,json}
+- [C-R2CAP-10] H1's capacity drop with WTA sparsity is caused by unbalanced winners (random thresholds leave 26–28% of
+  units winning < 10% of the mean rate at k = 8; rank 721–739 < N = 921), not by sparsity: balanced WTA and uniformly
+  random k-subsets reach eps-capacity 1.0 D at k = 8, 32, 128 (D = 1,024, λ = 10^-6, 3 seeds). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_H1_wta_balance.{py,out,json}
+- [C-R2CAP-11] H1's HybridExact dual form keeps non-persistent caches of size N² + N·D; measured at D = 4,096 the update
+  cost scales as N^1.9 and the restart (bit-identical replay) as N^3.0 (94 s at N = 8,192); extrapolated to 1,000 comp
+  tasks (N = 64k) the Cholesky alone is 32.8 GB and a restart ≈ 13 h, and H1's switch-to-primal rule (raw bytes >
+  primal bytes) fires only at N = 466,603 (D = 4,096) / 1.2·10^8 (D = 65,536). — [EMP-ours]
+  reviews/R2/checks/R2-CAP_on_H1_dual_growth.{py,log,json}
+- [C-R2CAP-12] At equal persistent bytes (the raw data), a tuned kNN memory scores 0.242 held-out R² on H1's
+  compositional stream vs 0.905 for H1's exact Gaussian-kernel ridge and 0.864 for RFF D = 4,096, but on H1's two
+  class-incremental streams kNN is within 0.4–0.9 points of the dense exact learners (0.995 / 0.982 vs 0.999 / 0.991)
+  and beats MLP + replay and routed blocks. — [EMP-ours] reviews/R2/checks/R2-CAP_on_H1_knn_generalization.{py,out,json}
+- [C-R2CAP-13] For discrete facts decoded by sign / argmax, H1's dense exact memory (D = 1,024) decodes all facts
+  correctly up to 1.05–1.25 D and 1.7–2.9 D facts correctly at 2–4 D load; information recalled ≈ 0.5–1 bit per float64
+  readout parameter. — [EMP-ours] reviews/R2/checks/R2-CAP_on_H1_label_capacity.{py,log,json}

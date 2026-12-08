@@ -136,3 +136,14 @@
   No legacy artefact does; BENCH generators would need a per-capability frequency field.
 - [Q-OBS-2] Should the PROTOCOL v1 `resources.json` split persistent state into raw archive / analytic statistics /
   optimizer / router / historical versions (DIRECTIVE §31 growth panel)? Only H3 records a partial breakdown today.
+- [Q-R2CAP-1] Can LACE's promotion be made history-independent by keeping incremental count tables for the
+  "MAP group + one variable" candidates (memory d_out·V·c^{k+1}·K, O(V) work per sample) instead of a raw ledger, and
+  which useful promotions fall outside that move set (derived variables, encoder releases, synergistic groups)?
+- [Q-R2CAP-2] Which context rule keeps the number of contexts bounded on never-recurring regime streams without losing
+  plasticity (retirement with decay, split–merge over blocks, hierarchical prior from the parent context), and what
+  does each cost in persistent memory per context (currently a full candidate statistic per output)?
+- [Q-R2CAP-3] Can bit-exact protection be granted per fact rather than per routing cell (e.g. an immutable fact store
+  consulted before the analytic readout) so that protecting a task does not freeze the input regions it touched, and
+  what does it cost relative to a fingerprint hash map?
+- [Q-R2CAP-4] What switching rule for exact hybrids (raw data ↔ statistic ↔ structured map) minimises persistent +
+  active memory + restart time jointly, and at what N should a dual learner be retired?

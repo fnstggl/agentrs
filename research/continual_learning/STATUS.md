@@ -21,7 +21,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 |---|---|---|---|---|---|
 | H1-FIN | A | assemble H1 PROPOSAL.md from the section drafts; merge-ready KB lines | proposals/H1/ | 51 | DONE (proposals/H1/FINAL; 26 draft-vs-data corrections, 61 spot checks; FINALIZATION.md) |
 | R2-NUM | B/C | Round 2: X1, H1 (numerical exactness, sufficient statistics, solvers) | reviews/R2/ | 48 | DONE (X1 maths holds, exactness is tolerance not bitwise; H1 theory holds, wording needs tightening) |
-| R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 49 | running |
+| R2-CAP | B/C | Round 2: H1, X2 (capacity, memory/compute complexity) | reviews/R2/ | 49 | DONE (X2 beats baselines at its budget but growth claim overstated: V^4.1, ledger 6.8x at 3,000 tasks; H1 routed store 4.4-63x less efficient than a dict) |
 | R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 50 | running |
 | R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | DONE (X3 headline numbers use oracle context-pure windows; H3 router is a boundary-trained task-id classifier; replay at true matched memory beats kns-ridge-m2) |
 | R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | DONE (H2 Thm 1 holds but digest misses closure elements; H3 A1 right, "both" projection far more plastic) |

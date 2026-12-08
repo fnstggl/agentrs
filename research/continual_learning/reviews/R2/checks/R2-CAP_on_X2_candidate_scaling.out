@@ -1,0 +1,11 @@
+V=  7 groups=    64 feats=    1156 alloc=     0.2 MB stats=      20,808 active=  486 update/100=     1.2 ms scores=     1.4 ms query(after update)=     3.3 ms query(cached)=  1.19 ms
+V= 11 groups=   232 feats=    4984 alloc=     1.2 MB stats=     149,520 active=  810 update/100=     5.5 ms scores=     9.9 ms query(after update)=    11.0 ms query(cached)=  2.96 ms
+V= 16 groups=   697 feats=   16249 alloc=     5.8 MB stats=     731,205 active= 1215 update/100=    26.6 ms scores=    55.5 ms query(after update)=    45.5 ms query(cached)=  8.37 ms
+V= 21 groups=  1562 feats=   37864 alloc=    18.2 MB stats=   2,271,840 active= 1620 update/100=    88.4 ms scores=   188.8 ms query(after update)=   139.9 ms query(cached)= 15.47 ms
+V= 26 groups=  2952 feats=   73204 alloc=    43.9 MB stats=   5,490,300 active= 2025 update/100=   356.8 ms scores=   485.7 ms query(after update)=   451.6 ms query(cached)= 28.82 ms
+V= 31 groups=  4992 feats=  125644 alloc=    90.5 MB stats=  11,307,960 active= 2430 update/100=   696.2 ms scores=  1033.1 ms query(after update)=   996.6 ms query(cached)= 48.99 ms
+V= 41 groups= 11522 feats=  295324 alloc=   283.5 MB stats=  35,438,880 active= 3240 update/100=  2314.0 ms scores=  3730.6 ms query(after update)=  3690.0 ms query(cached)=119.02 ms
+PROJECTION V=100: groups=166,751 features=4,410,751 counts=1.310e+09 = 10.5 GB int64 / 5.2 GB int32; active model 8,019; fast-path increments/sample 1.651e+07; same memory = dense float64 covariance of d=36194
+PROJECTION V=300: groups=4,500,251 features=120,692,251 counts=1.083e+11 = 866.1 GB int64 / 433.0 GB int32; active model 24,219; fast-path increments/sample 1.346e+09; same memory = dense float64 covariance of d=329030
+PROJECTION V=1000: groups=166,667,501 features=4,491,007,501 counts=1.346e+13 = 107676.4 GB int64 / 53838.2 GB int32; active model 80,919; fast-path increments/sample 1.665e+11; same memory = dense float64 covariance of d=3668726
+log-log slopes vs V (last 4 points): {"x2_stored_counts": 4.105493293471352, "update_cpu_s_per_100": 4.774469260917509, "scores_cpu_s": 4.451690033465651, "query_after_update_cpu_s": 4.853614443127322}
