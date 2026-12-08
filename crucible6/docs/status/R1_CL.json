@@ -1,0 +1,21 @@
+{
+  "workstream": "WS-CL",
+  "round": "R1 (D6-92)",
+  "branch": "c6/cl-1",
+  "head": "the commit that last changed this file, or later (git log -1 origin/c6/cl-1)",
+  "base": "origin/feat/crucible-6-universe 05f96d33a + origin/c6/li-1 60268de42 + origin/c6/dx-2 4807578cc (merged)",
+  "worktree": "/workspace/agentrs-wt-c6-cl",
+  "lane": "taskset -c 28-29,84-85 (4 logical CPUs)",
+  "disk_root": "/workspace/crucible6-runs/cl (cap 2 GB)",
+  "state": "protocol committed (docs/CONTINUAL_PROTOCOL.md) before any code; code next",
+  "done": [
+    "branch c6/cl-1 from origin/feat/crucible-6-universe 05f96d33a; merged origin/c6/li-1 60268de42 (FrozenEvaluator modes) and origin/c6/dx-2 4807578cc (discovery/scoring.py, the same commit the lead merged locally as cc28c686a)",
+    "docs/CONTINUAL_PROTOCOL.md: stream construction, CRIT-B / CRIT-D3, acquisition intervals, censoring-aware estimators, retention states, conditions, superlearning rule, isolation, records, demo declaration"
+  ],
+  "in_progress": ["src/crucible6/continual/ (spec, worlds, capability evaluator, estimators, transfer operators, stream runner, analysis)"],
+  "next_exact_step": "implement src/crucible6/continual/ and tests/test_continual_*.py",
+  "runs": [],
+  "disk_used": "0",
+  "cpu_h": "about 0.05 (throughput probe: PPO 2,830 active transitions/s fused on the lane, eval rollout 128 worlds x 256 ticks 3.5 s)",
+  "proposed_entries_for_lead": []
+}
