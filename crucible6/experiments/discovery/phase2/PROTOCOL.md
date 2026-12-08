@@ -227,3 +227,22 @@ run keeps the compute of a lost segment and restarts experience from its last ch
 
 No hyperparameter tuning, no sealed worlds, no confirmatory claim, no change to CAM, no new learner. CAM-improved-*
 variants are registered by the lead only after these numbers exist (D6-90 ruling 3).
+
+## Addendum A (2026-12-08 23:40Z, lead instruction; no criterion, arm, budget or metric changed)
+
+**CAM adapter fidelity defect C6-CAM-1 (pending).** WS-PERF (c6/cam-3, docs/CAM_PERF.md) found that after agents die
+the CAM adapter's per-actor 32-step chunks fall out of phase and carry across updates: from about update 5 on, 54-63
+of 64 chunks began before the previous update, and sl's replay mismatch rises from about 5e-8 to 0.07-0.13. CAM's PPO
+updates are therefore partly off-policy, unlike the original CAM's lock-step segments. WS-CAM fixes it on c6/cam-4
+and versions the adapter; the adapter used here is **"v5.0 (stale chunks after deaths)"**.
+
+* Every CAM number of this pilot is from adapter v5.0 with this deviation and is labelled so. The runs continue
+  unchanged (lead: keep them going).
+* Every CAM run records its adapter label, version, implementation and module sha256: in run_start
+  (`learner_version`, also in `run_config.extra`) for CAM runs started after this addendum, and in
+  `runs/<run>/annotations.json` for every CAM run (cam-s0's was written post hoc: its run_start predates the field and
+  carries adapter_version 1 and its source commit).
+* v5.0 results are never pooled with results of the fixed adapter: the driver groups runs by `--tag` (a rerun on the
+  fixed adapter uses e.g. `--tag v51`, run ids `camv51-s<seed>`), `summarize` and `score` refuse a group that mixes
+  adapter versions, and `score` refuses to verify a CAM group whose adapter differs from the checkout's.
+* A rerun of the CAM arm on the fixed adapter is expected (budget plan in docs/PHASE2_PILOT.md).

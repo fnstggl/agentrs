@@ -287,10 +287,33 @@ def make_learner(arm: str, cfg, seed: int):
     raise ValueError(f"unknown arm {arm!r}; one of {ARMS}")
 
 
+CAM_V50 = "v5.0 (stale chunks after deaths)"
+CAM_V50_DEFECT = ("C6-CAM-1 (pending; WS-PERF c6/cam-3 docs/CAM_PERF.md): after agents die the adapter's per-actor "
+                  "32-step chunks fall out of phase and carry across updates; from about update 5 on 54-63 of 64 "
+                  "chunks began before the previous update and sl's replay mismatch rises from about 5e-8 to "
+                  "0.07-0.13, so CAM's PPO updates are partly off-policy, unlike the original CAM's lock-step "
+                  "segments. WS-CAM fixes it on c6/cam-4 (versioned adapter). Never pool v5.0 results with results "
+                  "of the fixed adapter (lead, 2026-12-08)")
+
+
+def cam_adapter_identity() -> dict:
+    """The CAM adapter's version label and implementation: the adapter on this branch is v5.0 (ADAPTER_VERSION 1)
+    unless the module declares its own label (the fixed adapter of c6/cam-4 is expected to)."""
+    from crucible6.learners import cam_adapter as CA
+    label = getattr(CA, "ADAPTER_LABEL", None) or (CAM_V50 if CA.ADAPTER_VERSION == 1 else
+                                                      f"ADAPTER_VERSION {CA.ADAPTER_VERSION}")
+    impl = (CA.ADAPTER_DEFAULTS.get("impl") if hasattr(CA, "ADAPTER_DEFAULTS") else None) or \
+        "reference (vendored sl @190daabe6 with the c6/cam-2 numerics-preserving speedups; no impl option)"
+    out = {"adapter_label": label, "adapter_version": CA.ADAPTER_VERSION, "implementation": impl,
+           "module": CA.__name__, "module_sha256": sha256_file(CA.__file__)}
+    if label == CAM_V50:
+        out["defect"] = CAM_V50_DEFECT
+    return out
+
+
 def learner_version(arm: str) -> dict:
     if arm == "cam":
-        from crucible6.learners import cam_adapter as CA
-        return {"name": "CAM-baseline", "adapter_version": CA.ADAPTER_VERSION, "module": CA.__name__}
+        return dict({"name": "CAM-baseline"}, **cam_adapter_identity())
     from crucible6.learners import baselines
     return {"name": {"random": "RandomLearner", "frozen": "FrozenLearner", "ppo": "RecurrentPPO"}[arm],
             "contract": baselines.CONTRACT_VERSION, "hparams": None if arm == "random" else ppo_hp().to_dict()}
@@ -508,7 +531,8 @@ def make_harness_class(base):
         def p2_setup(self, *, arm, seed, state_path, v2, resume_state=None, keep=None, soft_wall_s=None,
                      resume_cmd=""):
             from crucible6.benchmarks.step_accounting import StepCounters
-            self.p2 = {"arm": arm, "seed": int(seed), "v2": v2, "resume_cmd": resume_cmd}
+            self.p2 = {"arm": arm, "seed": int(seed), "v2": v2, "resume_cmd": resume_cmd,
+                       "group": v2.get("run_group", arm)}
             self.state_path = Path(state_path)
             self.keep = None if keep is None else set(keep)
             self.soft_wall_s = soft_wall_s
@@ -603,6 +627,7 @@ def make_harness_class(base):
             snap = self._snapshot()
             st = {"schema": "crucible6/phase2-run-state/v1", "experiment_id": EXPERIMENT_ID,
                   "run_id": self.cfg.run_id, "arm": self.p2["arm"], "seed": self.p2["seed"], "status": status,
+                  "group": self.p2.get("group", self.p2["arm"]),
                   "updated_utc": utc(), "pid": os.getpid(), "host": socket.gethostname(),
                   "max_transitions": int(self.cfg.max_transitions), "budget_targets": self.targets,
                   "done_targets": sorted(getattr(self, "_done_targets", set()), key=str),
@@ -714,7 +739,8 @@ def cmd_train(a) -> dict:
     from crucible6.benchmarks.step_accounting import LOG_BUDGETS
     from crucible6.env.vecenv import VecEnv
     arm, seed = a.arm, int(a.seed)
-    run_id = a.run_id or f"{arm}-s{seed}"
+    group = f"{arm}{getattr(a, 'tag', '') or ''}"
+    run_id = a.run_id or f"{group}-s{seed}"
     d = run_dir(run_id, a.root)
     state_path = d / "state.json"
     resume_state = None
@@ -764,7 +790,11 @@ def cmd_train(a) -> dict:
     else:
         fe = VecEnv(cfg, "jax", n_worlds=N_SLOTS, mode=MODE, pool=pool, horizon=cfg.horizon, order="shuffle").functional()
         H = make_harness_class(FusedRunner)(L, fe, rc, evaluator=ev)
-    v2 = {"world_distribution": world_dist, "registry_entry": None}
+    v2 = {"world_distribution": world_dist, "registry_entry": None, "learner_version": learner_version(arm),
+          "run_group": group}
+    if arm == "cam":                    # the adapter identity also beside the run record (lead, 2026-12-08)
+        atomic_json(d / "annotations.json", {"run_id": run_id, "written_utc": utc(), "cam_adapter": learner_version(arm),
+                                             "note": "CAM numbers of this run are from this adapter version only"})
     resume_cmd = resume_command(arm, seed, run_id, budget, a)
     keep = KEEP_TARGETS if arm == "cam" else None
     H.p2_setup(arm=arm, seed=seed, state_path=state_path, v2=v2, resume_state=resume_state, keep=keep,
@@ -777,9 +807,10 @@ def cmd_train(a) -> dict:
 
 
 def resume_command(arm, seed, run_id, budget, a) -> str:
+    tag = getattr(a, "tag", "") or ""
     return (f"cd {C6} && {launch_prefix(a.cpus if hasattr(a, 'cpus') else None, arm)} "
             f"{shlex.quote(sys.executable)} experiments/discovery/phase2/phase2_pilot.py train --arm {arm} "
-            f"--seed {seed} --run-id {run_id} --max-transitions {budget} --resume")
+            f"--seed {seed} --run-id {run_id} --max-transitions {budget} --resume" + (f" --tag {tag}" if tag else ""))
 
 
 def launch_prefix(cpus: str | None, arm: str) -> str:
@@ -866,6 +897,16 @@ def cmd_score(a) -> dict:
         for s in seeds:
             if hashlib.sha256(blobs[s]).hexdigest() != cks[s]["checkpoint_sha256"]:
                 raise RuntimeError(f"{arm}-s{s}: checkpoint bytes differ from the recorded sha256")
+        # `arm` names a run GROUP (arm + tag); the learner is built from the runs' base arm; one adapter version only
+        base = {sts[s]["arm"] for s in seeds}
+        if len(base) != 1:
+            raise RuntimeError(f"group {arm} mixes arms {sorted(base)}")
+        base = base.pop()
+        labels = {run_adapter_label(run_dir(f"{arm}-s{s}", a.root), (by_arm.get(arm, {}).get(s) or {}).get("start"))
+                  for s in seeds}
+        if len(labels) > 1:
+            raise RuntimeError(f"group {arm} mixes CAM adapter versions {sorted(map(str, labels))}")
+        adapter = labels.pop()
         cfg = None
         for t in (a.mtypes.split(",") if a.mtypes else MTYPES):
             _, fresh, frec = load_pool(f"d3-fresh-{t}", a.root)
@@ -873,18 +914,22 @@ def cmd_score(a) -> dict:
             cfg = fresh.cfg
             V = DiscVerifier(cfg, fresh, frec, novel, nrec, out_dir=outdir / "d3" / f"{arm}-{budget}", registry=reg,
                              mode=MODE, log=log)
-            if arm == "cam":
-                cand = ObjectArm(f"cam@{budget}", lambda s: make_learner("cam", cfg, s), blobs, tag=f"cam@{budget}")
+            if base == "cam":
+                if adapter != cam_adapter_identity()["adapter_label"]:
+                    raise RuntimeError(f"{arm} was trained with CAM adapter {adapter!r}; this checkout has "
+                                       f"{cam_adapter_identity()['adapter_label']!r}")
+                cand = ObjectArm(f"{arm}@{budget}", lambda s: make_learner("cam", cfg, s), blobs,
+                                 tag=f"{arm}@{budget}")
                 init = {s: make_learner("cam", cfg, s).save_checkpoint() for s in seeds}
-                frozen = ObjectArm("cam@init", lambda s: make_learner("cam", cfg, s), init, tag="cam@init")
+                frozen = ObjectArm(f"{arm}@init", lambda s: make_learner("cam", cfg, s), init, tag=f"{arm}@init")
             else:
                 Ls = {}
                 for s in seeds:
-                    L = make_learner(arm, cfg, s)
+                    L = make_learner(base, cfg, s)
                     L.load_checkpoint(blobs[s])
                     Ls[s] = L
                 cand = arm_from_v5(f"{arm}@{budget}", Ls, tag=f"{arm}@{budget}")
-                init_arm = "frozen" if arm in ("ppo", "frozen") else "random"
+                init_arm = "frozen" if base in ("ppo", "frozen") else "random"
                 frozen = arm_from_v5(f"{arm}@init", {s: make_learner(init_arm, cfg, s) for s in seeds},
                                      tag=f"{init_arm}@init")
             fp = DM.fingerprint(frec[0])
@@ -908,7 +953,8 @@ def cmd_score(a) -> dict:
                 evaluation_seed_commitment=fresh.content_sha256(), record_type="candidate", timeline=tl,
                 total_training_transitions=int(max(cks[s]["agent_environment_transitions"] for s in seeds)),
                 notes=f"targeted Phase 2 claim declared in {PROTOCOL}: '{arm} reliably reproduces the Family A {t} "
-                      f"mechanism' at the {budget}-transition checkpoints (development)")
+                      f"mechanism' at the {budget}-transition checkpoints (development)"
+                      + (f"; CAM adapter {adapter}" if adapter else ""))
             if reg.outcome_of(cand_rec["discovery_id"]) is None and not any(
                     r["discovery_id"] == cand_rec["discovery_id"] and r["extension"]["record_type"] == "candidate"
                     for r in reg.candidates()):
@@ -954,7 +1000,8 @@ def cmd_score(a) -> dict:
                         notes=f"D3 verified for the arm {arm} over seeds {seeds}; this record is seed {s}'s run")
                     reg.append_verified(v)
             rep = res["checks"].get("reproducibility", {})
-            row = {"arm": arm, "budget": budget, "mtype": t, "verdict": res["verdict"],
+            row = {"arm": arm, "base_arm": base, "cam_adapter": adapter, "budget": budget, "mtype": t,
+                   "verdict": res["verdict"],
                    "failed_checks": res["failed_checks"], "checks": {k: v.get("status") for k, v in
                                                                       res["checks"].items()},
                    "reproducibility": compact_compare(rep),
@@ -974,8 +1021,9 @@ def cmd_score(a) -> dict:
             rows.append(row)
             log(f"D3 {arm}@{budget} {t}: {res['verdict']} failed={res['failed_checks']} ({time.time() - t0:.0f}s)")
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
-        if arm == "cam":
-            rows.append(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir))
+        if base == "cam":
+            rows.append(dict(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir, base),
+                             cam_adapter=adapter))
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
     return {"rows": rows}
 
@@ -1028,13 +1076,13 @@ def rows_for(rows, arm, budget):
                                                      budget], "written_utc": utc()}
 
 
-def score_capability(arm, budget, seeds, blobs, cfg, root, outdir) -> dict:
+def score_capability(arm, budget, seeds, blobs, cfg, root, outdir, base: str = "cam") -> dict:
     """D1 / D2 through predict_action_effect (capability_scoring.verify_reward) on A-intake lab queries."""
     from crucible6.discovery import capability_scoring as CS
     _, fresh, frec = load_pool("d3-fresh-intake", root)
     _, novel, nrec = load_pool("d3-novel-intake", root)
     _, store, srec = load_pool("intake-store", root)
-    mk = lambda s: make_learner(arm, cfg, s)                               # noqa: E731
+    mk = lambda s: make_learner(base, cfg, s)                              # noqa: E731
     init = {s: mk(s).save_checkpoint() for s in seeds}
     out = {"arm": arm, "budget": budget, "kind": "capability", "levels": {}}
     for lvl in ("D1", "D2"):
@@ -1125,12 +1173,32 @@ def load_runs(root=None) -> dict:
             continue
         st = json.loads(sp.read_text())
         run, start, evs, end = read_evaluations(d / "run_record.jsonl")
-        if st["run_id"] != f"{st['arm']}-s{st['seed']}":
+        group = st.get("group", st["arm"])
+        if st["run_id"] != f"{group}-s{st['seed']}":
             continue                                       # only the protocol's run ids enter the comparisons
-        by_arm.setdefault(st["arm"], {})[int(st["seed"])] = {
+        by_arm.setdefault(group, {})[int(st["seed"])] = {
             "state": st, "start": start, "evs": evs, "end": end, "record": d / "run_record.jsonl",
-            "chain_ok": not run.chain_errors and not run.invalid_lines}
+            "chain_ok": not run.chain_errors and not run.invalid_lines, "adapter": run_adapter_label(d, start)}
+    for group, seeds in by_arm.items():                     # never pool different CAM adapter versions
+        labels = {r["adapter"] for r in seeds.values()}
+        if len(labels) > 1:
+            raise RuntimeError(f"run group {group} mixes adapter versions {sorted(map(str, labels))}; give the "
+                               "rerun its own --tag")
     return by_arm
+
+
+def run_adapter_label(d: Path, start: dict | None):
+    """The CAM adapter label of a run (run_start learner_version, else its annotations.json); None for non-CAM."""
+    lv = (start or {}).get("learner_version") or ((start or {}).get("run_config") or {}).get("extra", {}).get(
+        "learner_version") or {}
+    if (start or {}).get("condition") != "cam" and lv.get("name") != "CAM-baseline":
+        return None
+    if lv.get("adapter_label"):
+        return lv["adapter_label"]
+    ann = d / "annotations.json"
+    if ann.exists():
+        return json.loads(ann.read_text())["cam_adapter"]["adapter_label"]
+    return CAM_V50 if lv.get("adapter_version") == 1 else f"unknown (adapter_version {lv.get('adapter_version')})"
 
 
 def evs_at(seeds: dict, tgt) -> dict:
@@ -1280,7 +1348,7 @@ def cmd_summarize(a) -> dict:
                                 | {"kept": bool(c.get("path") and Path(c["path"]).exists())}
                                 for c in st["checkpoints"]],
                 "last_checkpoint": None if last_ck is None else last_ck["agent_environment_transitions"],
-                "segments": st.get("segments")}
+                "segments": st.get("segments"), "cam_adapter": r.get("adapter")}
             out["curves"][rid] = [{"at": e["at_agent_environment_transitions"], "targets": e.get("targets"),
                                    "by_mtype": {sn: e["metrics"]["sets"][sn]["by_mtype"] for sn in e["metrics"]["sets"]},
                                    "overall": {sn: e["metrics"]["sets"][sn]["overall"] for sn in e["metrics"]["sets"]},
@@ -1385,6 +1453,10 @@ def render_tables(out: dict) -> str:
     """Markdown tables of the summary (development data)."""
     L = ["# Phase 2 development pilot: tables (generated by `phase2_pilot.py summarize`; DEVELOPMENT DATA)", "",
          f"generated {out['generated_utc']} at {out['source_commit']}", ""]
+    cams = sorted({r["cam_adapter"] for r in out["runs"].values() if r.get("cam_adapter")})
+    if cams:
+        L += [f"CAM adapter of the CAM runs: {', '.join(cams)}." + (f" {CAM_V50_DEFECT}." if CAM_V50 in cams else ""),
+              ""]
     L += ["## Runs", "", "| run | status | transitions | eval transitions | updates | CPU-h | wall-h | peak RSS GB | "
           "train FLOPs | infer FLOPs | params | steady tr/s |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for rid, r in sorted(out["runs"].items()):
@@ -1499,6 +1571,8 @@ def main(argv=None):
     p.add_argument("--resume", action="store_true")
     p.add_argument("--soft-wall-s", type=float, default=None)
     p.add_argument("--cpus", default=None, help="the taskset lane (for the recorded resume command only)")
+    p.add_argument("--tag", default="", help="run group suffix (e.g. a fixed-adapter CAM rerun: --tag v51 gives "
+                                            "run ids camv51-s<seed>, never pooled with cam-s<seed>)")
     p = sub.add_parser("eval")
     p.add_argument("--run", required=True)
     p.add_argument("--at", type=int, default=None)

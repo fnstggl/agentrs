@@ -374,3 +374,32 @@ def test_summarize_writes_tables(P):
     assert out["screen"]["ppo"]["intake"][0]["target"] == 0
     g = out["generalization"]["ppo@1000"]["heldout-familiar/return"]
     assert g is not None and "ci95" in g
+
+
+def test_cam_adapter_version_is_recorded_and_versions_are_never_pooled(P, monkeypatch, tmp_path):
+    """Lead, 2026-12-08 (C6-CAM-1): every CAM run records its adapter version and implementation; runs of different
+    adapter versions never enter one group (a fixed-adapter rerun gets its own --tag)."""
+    import shutil
+    root = tmp_path / "r"
+    root.mkdir()
+    for d in ("pools", "evaluator"):
+        (root / d).symlink_to(P._root / d)
+    P.cmd_train(_args(root=root, arm="cam", seed=8, max_transitions=40))
+    from crucible6.telemetry.loader import load_run
+    start = load_run(root / "runs" / "cam-s8" / "run_record.jsonl").lines[0]
+    lv = start["learner_version"]
+    assert lv["adapter_label"] == P.CAM_V50 and "C6-CAM-1" in lv["defect"] and lv["implementation"]
+    assert lv["module_sha256"] and start["run_config"]["extra"]["learner_version"]["adapter_label"] == P.CAM_V50
+    ann = json.loads((root / "runs" / "cam-s8" / "annotations.json").read_text())
+    assert ann["cam_adapter"]["adapter_label"] == P.CAM_V50
+    assert P.load_runs(root)["cam"][8]["adapter"] == P.CAM_V50
+    monkeypatch.setattr(P, "cam_adapter_identity", lambda: {"adapter_label": "v5.1-test", "adapter_version": 2,
+                                                            "implementation": "test"})
+    P.cmd_train(_args(root=root, arm="cam", seed=9, max_transitions=40))
+    with pytest.raises(RuntimeError, match="mixes adapter versions"):
+        P.load_runs(root)
+    shutil.rmtree(root / "runs" / "cam-s9")
+    P.cmd_train(_args(root=root, arm="cam", seed=9, max_transitions=40, tag="v51"))
+    groups = P.load_runs(root)
+    assert groups["cam"][8]["adapter"] == P.CAM_V50 and groups["camv51"][9]["adapter"] == "v5.1-test"
+    assert set(groups) == {"cam", "camv51"}
