@@ -1372,3 +1372,161 @@ near the gate, against ref.step ground truth. I: agent-credited net chemical ene
 
 **CPU lanes from now:** lead 24-27 and 40-47; WS-EL 28-39 and 80-91; WS-CD 48-55 and 96-103; WS-N 104-111. They are
 reassigned for the L4-T evidence run.
+
+## D6-73 L4-T registered; evidence run launched by the lead (2026-12-08)
+
+Merged c6/el8 (WS-EL: 587491359 build, c6f890c50 proposed entry) into feat as f9a057de4. Registered
+L4-T-L0toL1-ppo_rnn-intake-v1 in EXPERIMENT_REGISTRY at 2026-12-08T00:36:40+00:00, before any evidence run. L4 criteria set in the
+ACCEPTANCE_MANIFEST (criteria_history "registered").
+
+**What was built (D6-71 conditions).**
+* Sources: l1_run.py --shuffle-feedback (FusedTrainer(shuffle_feedback=True): each rollout batch's rewards permuted
+  among valid entries across agents and time; off by default), the init-params hash written per seed and re-checked on
+  restart, checkpoint and pool-content hashes, atomic learner.msgpack. Default L1-C behaviour unchanged.
+* scripts/l4_target.py: arms ptft, scratch, permft, shufft, l1ref; resumable; milestone snapshots; verifies each
+  source (manifest, SHA256SUMS, init hash) before writing; SCRATCH and L1REF assert the recorded init hash and a
+  regeneration; refuses on a dirty tree, a wrong target pool, a salt-like variable or an existing sealed directory.
+* scripts/l4_seal.py (mint after training, refuses while training processes live; exclusion sets), l4_score.py
+  (validity -> INVALID), l4_protocol.py (protocol hash; decide: L1-A2 statistics, 2 gating tests with margin 15 and
+  Holm, the paired 4-of-5 seed rule, every reported comparison), scripts/l4_launch.sh (two phases), 7 tests incl. a
+  toy end-to-end with kill/resume.
+* (g) Measured cost: L1-C's source runs took 16.1-20.8 CPU-h per seed at 16 CPUs (92.4 for 5); the registered
+  "about 200" overstated it about 2x. This experiment: about 170 CPU-h on 8-CPU lanes.
+
+**Lead review and checks.**
+* Reviewed shuffle_valid (permutes only valid entries; invalid keep 0; per device under pmap), the l1_run changes (no
+  behaviour change without the flag), l4_protocol.decide (gating via the reviewed L1-A2 decide; seed-paired 4-of-5;
+  SHUF reading; negative-transfer flag; l1ref transfer ratio) and l4_score's validity -> INVALID path.
+* Accepted as drafted: the gating CIs resample seeds independently per arm, as L1-C (conservative; only the 4-of-5
+  rule is paired). AUC uses each arm's zero-shot point as budget 0 (SCRATCH: the frozen init). The transfer ratio
+  uses l1ref_50m.
+* The launch script's XLA_FLAGS token `intra_op_parallelism_threads=2` has no leading `--`; the pilots ran with the
+  identical string (recorded in their meta) and L1-C used the same form, so it is kept unchanged (its effect, if any,
+  is the same as in the pilots).
+* protocol_sha256 recomputed on the merged tree: 4118f394...7fd0 = entry. training_code_trees = the merged tree's
+  src 79457650... and scripts 87420884....
+* Seeds 20-24 re-checked by the lead: 410 run manifest/meta files, no seed key in 20-24, no seed20-24 directory; not
+  in the registry.
+* Scans 0 and 0. Full suite on the merged tree (taskset 24-27,92-95): 1215 passed, 27 skipped, 8 xfailed.
+
+**Evidence run.** Launched by the lead from the dedicated worktree /workspace/agentrs-wt-c6-l4ev, detached at the
+registration commit, on CPUs 28-35, 36-39+80-83 and 84-91 (WS-EL moved to 40-47). Phase 1 = 5 sources + 5 SHUF
+sources (level 0, 50M each). Then, per the registered procedure: commit the source SHA256SUMS and init hashes (docs
+only); phase 2 targets; l4_seal.py mint; the lead records the commitment; l4_score.py; archive; independent review.
+
+## D6-74 L2 evaluator merged; rulings on its definitions; per-entry P primary; I needs a gated variant (2026-12-08)
+
+Merged c6/l2-n (WS-N: 1762f09ac, 36df010ee, 5d41d20b6, 9230850a6) into feat as 3b0cc0070: src/crucible6/evalx/l2/
+(query generator near the gate, discriminating filter, batched P scorer, I metric, baseline predictors, transition
+store format crucible6/l2-transition-store/v1), tests/test_evalx_l2.py and tests/test_evalx_l2_isolation.py (8
+in-process isolation tests; the kernel-level jail stays with E11), development outputs in
+evidence/raw/L2-N-dev-20261208 (DEVELOPMENT DATA ONLY). No simulator, generator or learner code changed. Note: commit
+36df010ee's message lists three items that are actually in 1762f09ac; history is not rewritten.
+
+**Development findings (8 + 8 M4-thermal worlds; baselines only, no trained learner).**
+* 3,584 queries, 1,670 discriminating (46.6%). Random-policy forks: 0 / 1,024 discriminating, and no near-gate
+  candidates; any unprimed fork: 0 / 1,248. Lab near-gate forks: 70%; lab primed but not near the gate: 82%.
+* P on discriminating queries: uniform -1.386, persistence -0.190, conditional marginal -0.161, marginal -0.565, k-NN
+  -0.503. Restricted to the entries the mechanism decides: persistence -0.712, conditional marginal -0.624, marginal
+  -0.758, k-NN -1.188.
+* I is 0 for random, WAIT-only and the untrained learner; a lab positive control gives 3 x delta_e (0 when cycled with
+  its reverse).
+
+**Rulings.**
+1. **I is not registrable on today's families.** Agent-initiated REACT ignores condition programs (contract v2.1
+   1.3), so agent intake from the target is not gated by the mechanism. I counts for L2 only on a variant where agent
+   intake requires the mechanism. WS-CD was told (preference: a generator-level design in which the only agent-usable
+   exothermic reaction needs a species only the gated spontaneous target produces; a simulator flag only if that is
+   unworkable, off by default, existing families bit-identical, ref == jaxb). The variant must carry a test that an
+   agent that never acts on the gate gets no target-derived intake.
+2. **near_gate requires a primed front cell: ACCEPTED.** An unprimed cell cannot react (0 / 1,248 discriminating).
+3. **I's definition (revised in this entry after WS-CD's report).** WS-N's proposal counted the target's exact
+   reverse reactions against I. In WS-CD's M4-thermal-L2 worlds the gated fuel-burning reaction IS the target's exact
+   reverse in 75 of 80 development worlds, so that rule would invert I. I is therefore the agent's signed credited
+   chemistry summed over its REACT events of the reactions in G plus the target (G = gen.l2.gated_reactions,
+   evaluator-side), with no sign flips. A target/reverse cycle nets <= 0 by the simulator's energy accounting, so
+   cycling cannot raise it. Credit from G only and from the target only are reported.
+4. **Primary P = the per-entry measure.** Discriminating queries are still mostly unchanged entries, so persistence
+   and the conditional marginal stay strong at query level. The primary P is the mean log-likelihood over the
+   registered entries (cell x channel x h) of discriminating queries where at least one identifiability alternative's
+   realised bin differs from the true program's, i.e. the entries the mechanism decides. Query-level discriminating P
+   and unfiltered P are reported. The conditional marginal is ADDED to the P gating controls (frozen, model-free
+   probe, shuffled-mechanism, persistence, marginal). This refines D6-72 (2) before any registration and before any
+   learner result; only baseline development data informed it.
+5. **Query source.** Random-policy forks never discriminate, so the primary query set is the lab source (evaluator-
+   constructed experiment states, identical for every predictor, so comparisons are paired). Forks along each arm's
+   own trajectories (LearnerActor) and random forks are reported. The scope note will say that P is measured on
+   evaluator-constructed experiment states, which differ from the learner's training distribution.
+6. The first L2 proposal is M4-thermal only (the lab does not manipulate excitation or bonds and has no neighbour
+   loading; regulatory and mixed are later).
+7. Before an L2 registration the evaluator still needs: sealed minting of the SAME / NOVEL-PARAM pools, the
+   statistics (hierarchical bootstrap, Holm, the sign criterion), integration with the iso launcher's jail process,
+   and the shuffled-mechanism and probe controls once learners exist (WS-N, next).
+8. Learner side (WS-EL): produce the transition store with StoreBuilder from training episodes only (training-pool
+   seeds in the header); optionally a PL.predict path that conditions on a history once and scores several plans,
+   tested equal to the current predict; the action-blind predictor needs no evaluator change.
+
+Scans 0 and 0. Full suite on the merged tree (taskset 24-27,92-95, 34:43 under load): 1238 passed, 2 failed, 27 skipped, 8 xfailed; both failures were in tests/test_evalx_registry.py and were caused by the lead's L4-T registry entry, not by this merge (D6-75). WS-N CPU: about 4.2 CPU-h upper bound
+(budget about 4).
+
+## D6-75 L4-T registry entry: format correction; lead process lapse (2026-12-08)
+
+The L4-T entry registered in D6-73 (0d4f05a95) failed evalx.registry.validate_registry: "missing controls" and
+"missing seeds.train_world_seeds". The content was registered under `arms` and under
+`seeds.source_train_world_seeds` / `seeds.target_train_world_seeds`.
+* **Lapse.** The lead ran the full suite on the build merge (f9a057de4) and then pushed the registry and manifest edit
+  (0d4f05a95) without re-running it. tests/test_evalx_registry.py validates the registry, so the suite on the next
+  merge (3b0cc0070) failed 2 tests. Rule from now on: the full suite also runs after any edit to EXPERIMENT_REGISTRY.json
+  or ACCEPTANCE_MANIFEST.json, before pushing.
+* **Correction (format only).** Added `controls` (restating the registered gating and reported arms) and
+  `seeds.train_world_seeds` (restating the source level-0 and target level-1 training-seed records), plus a
+  `registry_format_corrections` record. No threshold, criterion, seed, arm or procedure changed; protocol_sha256
+  (computed from scripts/l4_protocol.py, not from the registry JSON) is unchanged. The evidence run is unaffected: it
+  runs from the dedicated worktree at 0d4f05a95, and the scorer reads the entry only for the sealed commitment and the
+  recorded code trees.
+* After the correction tests/test_evalx_registry.py passes (6 passed). Together with the merged-tree suite of D6-74
+  (all other tests passed), the suite is green on the pushed tree.
+
+## D6-76 L2 family variant M4-thermal-L2 merged; rulings on its admission readings (2026-12-08)
+
+Merged c6/l2-cd (WS-CD: 2e0545777 .. ad1107a12) into feat as 701cba668: src/crucible6/gen/l2/ (family, pools,
+shuffle), scripts l2_cd_check.py (independent checker), l2_cd_bitident.py, l2_cd_dev_summary.py,
+l2_cd_shuffled_dev.py, tests/test_gen_l2.py (13 tests), design record docs/status/CD_L2_family.md, development data
+under evidence/raw/L2-CD-dev-20261208 (DEVELOPMENT DATA ONLY; the .npz files holding hidden programs stay outside the
+repository). No file in config, schema, rng, gen/*.py, ref, jaxb or env changed.
+
+**Design.** Agent REACT ignores conditions (v2.1 1.3), so the gate binds intake through matter: the fuel of every
+exothermic agent reaction is a species only the target's (gated, spontaneous) cell reaction makes. Intake needs a chain:
+load the target's reactants into a cell, heat it until the hidden program lets it fire, grasp the product, REACT a
+gated reaction. Admission: S1 (no ungated opportunity; exact check on the extreme rays of the feasible cone, credited
+delta_e), S2 (a gated opportunity exists), D1 (closed without acting), D2 (openable with learner affordances; the same
+script with WAIT instead of heat makes no fuel), shuffle readiness, then gen.admit with the N13 gate (k = 4).
+
+**Lead checks.** generator_source_hash is identical on the merged tree and on the L4-T registration tree
+(5833fbb4...), so sealed L1 / L4 pools are unaffected (L2 manifests carry their own l2_source_hash). Scans 0 and 0. Full
+suite on the merged tree: 1253 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95, 33 min under load). WS-CD's evidence: independent checker 80/80; no-heat play on all 80
+development worlds (160 episodes) never gave positive net credit (max 0); existing families bit-identical to
+origin/feat on 14 configurations x 3 seeds; ref == jaxb on L2 worlds with witness replays.
+
+**Rulings on WS-CD's three questions.**
+1. **Check (c) "nondegenerate": the L2 reading is ACCEPTED for L2 families only** (flag NONDEGENERATE_L2_READING). L2
+   worlds are quiet without agents by design; (c) exists to reject chemically dead worlds, and D2 shows the target fires
+   under learner-affordance action. Without it L2 worlds are about 25 times rarer. Every world admitted under this
+   reading is recorded as such in its pool summary.
+2. **D1's 10% bound: ACCEPTED.** The strict form (closed everywhere) left worlds that heating could not open. The
+   operative property is the one tested on every development world: never applying heat yields no positive net intake.
+   The scope note says exactly that, not "the target never fires without the agent" (it fired in 42 of 156 no-heat
+   episodes, with credit still <= 0).
+3. **SHUFFLE_K = 4: ACCEPTED** (= contract 4.3's k; a 5-way program uncertainty per world).
+
+**Coordination rulings.**
+* **I** is the signed credit over the agent's REACTs of G plus the target, no sign flips (D6-74 ruling 3 as revised;
+  WS-N told).
+* **Shuffled-mechanism pool order.** VecEnv cycles one fixed permutation, so each world's 5 programs recur in a fixed
+  period-5 order. Learners in the shuffled arm must reset their recurrent state at every episode start (PPO-RNN does
+  through `first`) and receive no world identity; the L2 proposal states this, and a test in the L2 runner checks
+  that the recurrent state is reset at episode boundaries.
+* **M4-regulatory-L2** is unvalidated (the witness only heats). It must refuse to build unless an explicit
+  development flag is set, until the witness and checker load regulators. Not on the first L2 proposal's path.
+* **Pool cost:** about 49 CPU-h at registration (1,024 training, 128 SAME, 128 NOVEL-PARAM; shuffled pool from stored
+  candidates). The NOVEL-PARAM split-config admission rate is not measured yet (WS-CD, next).
