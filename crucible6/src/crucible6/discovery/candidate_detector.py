@@ -228,6 +228,16 @@ class CandidateDetector:
                 continue                      # energy acquisition is the resource candidate (by law), not here
             fp = MF.action_effect(ac, {"carry+": "agent_carry:+", "carry-": "agent_carry:-", "moved": "position",
                                        "ok": "success"}[en])
+            # C6-SCI-3: the pooled binomial above treats actor-ticks as independent; ticks cluster by world, so it
+            # is a SCREENING statistic only. The world-level sign test (worlds where the effect rate given the
+            # action exceeds the rate otherwise, one-sided against 1/2) is reported beside it.
+            wpos = wn = 0
+            for bb in range(m.shape[1]):
+                ma, mo = m[:, bb], other[:, bb]
+                if ma.any() and mo.any():
+                    wn += 1
+                    wpos += int((ma & e[:, bb]).sum() / ma.sum() > (mo & e[:, bb]).sum() / mo.sum())
+            p_world = float(binom_sf(wpos, wn, 0.5)) if wn else 1.0
             t, b, a = _first(m & e)
             new = fp["law_key"] not in self.seen_laws
             if new:
@@ -235,7 +245,9 @@ class CandidateDetector:
             cands.append(Candidate("action_effect", fp, "D0",
                                    {"n_action": n_a, "k_effect": k_a, "rate_given_action": pa,
                                     "rate_otherwise": k_o / max(n_o, 1), "lift": lift, "p_bonferroni":
-                                    min(1.0, pval * m_tests), "worlds": worlds, "agent_episodes": agents},
+                                    min(1.0, pval * m_tests), "p_pooled_is": "screening only (C6-SCI-3)",
+                                    "worlds_tested": wn, "worlds_positive": wpos,
+                                    "p_world_sign": p_world, "worlds": worlds, "agent_episodes": agents},
                                    self._occ(tr, t, b, a), new_in_history=new))
         return cands
 

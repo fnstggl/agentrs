@@ -50,7 +50,10 @@ CASES = {
     "ptft": ("reported", None, None),
 }
 FULL = {"replicates": 2, "n_worlds": 32, "types": ("intake", "thermal", "ignition", "mixing", "catalysis"),
-        "cam_types": ("intake",), "learner_seeds": (20, 21, 22, 23, 24), "cam_seeds": (0, 1)}
+        "cam_types": ("intake",), "learner_seeds": (20, 21, 22, 23, 24), "cam_seeds": (0, 1),
+        # CAM on the object path costs about 1 s per tick at 256 actors (development timing, 2026-12-08); its
+        # episodes per world are set to 1 (64 actors) before the calibration run: a known negative needs no power
+        "cam_episodes_per_world": 1}
 
 
 def module_sha256() -> str:
@@ -66,7 +69,7 @@ def _cam_arm(cfg, seeds):
         L.initialize(cfg, int(seed))
         return L
     ck = {int(s): make(s).save_checkpoint() for s in seeds}
-    return ObjectArm("cam_untrained", make, ck, tag="cam_untrained")
+    return ObjectArm("cam_untrained", make, ck, tag="cam_untrained", episodes=FULL["cam_episodes_per_world"])
 
 
 def run(out_dir, types=FULL["types"], replicates: int = FULL["replicates"], n_worlds: int = FULL["n_worlds"],

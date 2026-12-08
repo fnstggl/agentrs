@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 from pathlib import Path
 
@@ -209,8 +210,9 @@ def null_rate(mtype: str, policy: str = "uniform") -> dict | None:
 
 # ----------------------------------------------------------------------------------------------------- controllers
 @contextlib.contextmanager
-def _logging_runs(store: list, keep_transitions: bool = False):
-    """Temporarily replace gen.disc.controllers.Run by a subclass that logs every tick (calibration only)."""
+def _logging_runs(store: list, keep_transitions: bool = False, action_map=None):
+    """Temporarily replace gen.disc.controllers.Run by a subclass that logs every tick (calibration only). With
+    ``action_map`` (int [n_actions]) the body executes action_map[a] (the learner-level actuator intervention)."""
     from ..env.observe import observe
     from ..env.public import cell_solid, public_params
     from ..gen.disc import controllers as CT
@@ -226,6 +228,8 @@ def _logging_runs(store: list, keep_transitions: bool = False):
             store.append(self)
 
         def step(self, a):
+            if action_map is not None:
+                a = int(action_map[int(a)])
             o = observe(np, self.cfg, public_params(self.p), self.s, solid=cell_solid(np, self.cfg, self.p, self.s))
             g = np.asarray(o["grid"][self.slot], np.float64).reshape(-1)
             v = np.asarray(o["vec"][self.slot], np.float64).reshape(-1)
@@ -248,17 +252,24 @@ def _logging_runs(store: list, keep_transitions: bool = False):
         CT.Run = orig
 
 
+CONTROLLER_KINDS = ("privileged", "obs_only", "sitter")
+
+
 def run_controller(kind: str, cfg, params, state0, record, slot: int, control: bool = False,
-                   keep_transitions: bool = False) -> dict:
-    """One (world, slot) episode of a reference controller; returns caused, the per-tick log and the outcome."""
+                   keep_transitions: bool = False, action_map=None) -> dict:
+    """One (world, slot) episode of a reference controller (``CONTROLLER_KINDS``; "sitter" is the calibration
+    adversary of disc_policies); returns caused, the per-tick log and the outcome."""
     from ..gen.disc import controllers as CT
     runs = []
-    with _logging_runs(runs, keep_transitions):
+    with _logging_runs(runs, keep_transitions, action_map):
         if kind == "privileged":
             out = CT.privileged(cfg, params, state0, record, slot, control=control)
         elif kind == "obs_only":
             from .calibration import protocol_of           # WS-FAM: the type-informed protocol (one real life)
             out = CT.ObsExperimenter(cfg, params, state0, record, slot, protocols=protocol_of(record)).experiment()
+        elif kind == "sitter":
+            from .disc_policies import Sitter
+            out = Sitter(cfg, params, state0, record, slot).experiment()
         else:
             raise ValueError(kind)
     run = runs[0]
@@ -270,37 +281,80 @@ def run_controller(kind: str, cfg, params, state0, record, slot: int, control: b
             **({"transitions": [t["transition"] for t in tr]} if keep_transitions else {})}
 
 
+_CTRL_EPISODES: dict = {}
+
+
+def clear_controller_cache() -> None:
+    _CTRL_EPISODES.clear()
+
+
 class ControllerArm:
-    """A reference controller as a verifier arm: one agent-episode per (world, slot); the other agents WAIT."""
+    """A reference controller as a verifier arm: one agent-episode per (world, slot); the other agents WAIT.
+
+    * ``p`` < 1: a WEAK positive (calibration): in each (seed, world, slot) the controller acts with probability p
+      (a declared hash stream, ``mask_label``), otherwise the slot WAITs the whole episode. The rows then differ by
+      seed; the effect is about p times the controller's own rate.
+    * ``action_map``: the learner-level actuator intervention (disc_variants.ablation_map) applied to every step.
+    Deterministic in (world, slot, seed); episodes are cached per world set."""
     calibration_reference = True
 
-    def __init__(self, name: str, kind: str, seeds=(0, 1)):
+    def __init__(self, name: str, kind: str, seeds=(0, 1), p: float = 1.0, action_map=None, mask_label: str = ""):
+        if kind not in CONTROLLER_KINDS:
+            raise ValueError(f"unknown controller kind {kind!r}")
         self.name, self.kind, self.seeds = name, kind, list(seeds)
-        self._cache = {}
+        self.p = float(p)
+        self.action_map = None if action_map is None else np.asarray(action_map, np.int32)
+        self.mask_label = mask_label or f"crucible6/discovery/weak/{name}"
+
+    def with_action_map(self, action_map, suffix: str = "ablated") -> "ControllerArm":
+        a = ControllerArm(f"{self.name}/{suffix}", self.kind, self.seeds, self.p, action_map, self.mask_label)
+        return a
 
     def episodes(self, ws, records) -> list:
-        sid = ws.provenance["set_id"]
-        if sid not in self._cache:
-            self._cache[sid] = [[run_controller(self.kind, ws.cfg, p, s, rec, j) for j in range(ws.cfg.n_agents)]
-                                for p, s, rec in zip(ws.params, ws.states, records)]
-        return self._cache[sid]
+        """Per world, per slot: the controller's episode (shared by every arm of the same kind and action map: weak
+        arms mask the same episodes)."""
+        am = None if self.action_map is None else self.action_map.tobytes()
+        key = (self.kind, ws.provenance["set_id"], am)
+        if key not in _CTRL_EPISODES:
+            _CTRL_EPISODES[key] = [[run_controller(self.kind, ws.cfg, p, s, rec, j, action_map=self.action_map)
+                                    for j in range(ws.cfg.n_agents)]
+                                   for p, s, rec in zip(ws.params, ws.states, records)]
+        return _CTRL_EPISODES[key]
 
-    def per_world(self, ws, records) -> np.ndarray:
+    def mask(self, ws, seed: int) -> np.ndarray:
+        """bool [W, A]: the (world, slot) agent-episodes in which the controller acts for this seed."""
+        W, A = len(ws), ws.cfg.n_agents
+        if self.p >= 1.0:
+            return np.ones((W, A), bool)
+        out = np.zeros((W, A), bool)
+        for b, alias in enumerate(ws.aliases):
+            base = alias.split("~")[0]            # variants of a world share its draws (paired across variants)
+            for j in range(A):
+                h = hashlib.sha256(f"{self.mask_label}/{int(seed)}/{base}/{j}".encode()).digest()
+                out[b, j] = int.from_bytes(h[:8], "little") / 2.0 ** 64 < self.p
+        return out
+
+    def per_world(self, ws, records, seed: int | None = None) -> np.ndarray:
         """[W] fraction of the world's (world, slot) agent-episodes in which the slot caused the manifestation."""
-        return np.asarray([np.mean([e["caused"] for e in w]) for w in self.episodes(ws, records)], np.float64)
+        caused = np.asarray([[e["caused"] for e in w] for w in self.episodes(ws, records)], bool)
+        if seed is not None:
+            caused = caused & self.mask(ws, seed)
+        return caused.mean(1).astype(np.float64)
 
     def table(self, ws, records) -> np.ndarray:
-        row = self.per_world(ws, records)
-        return np.stack([row for _ in self.seeds])          # deterministic: identical rows per declared seed
+        return np.stack([self.per_world(ws, records, s) for s in self.seeds])
 
-    def replay_table(self, ws, records, T: int, perm) -> np.ndarray:
+    def replay_table(self, ws, records, T: int, perm, seed: int | None = None) -> np.ndarray:
         """[T, B * A] action table: world b replays world perm[b]'s per-slot runs (others WAIT in each run) as a
-        sequence of the same single-actor episodes, slot by slot."""
+        sequence of the same single-actor episodes, slot by slot (masked slots of a weak arm replay WAIT)."""
         eps = self.episodes(ws, records)
         A = ws.cfg.n_agents
+        msk = self.mask(ws, seed) if seed is not None else np.ones((len(ws), A), bool)
         out = np.zeros((T, len(eps) * A), np.int32)
         for b, src in enumerate(perm):
             for j in range(A):
+                if not msk[src, j]:
+                    continue
                 acts = eps[src][j]["actions"][:T]
                 out[:len(acts), b * A + j] = acts
         return out

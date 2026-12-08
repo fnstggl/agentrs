@@ -104,9 +104,14 @@ def _per_seed_rule(cand: np.ndarray, ctrl: np.ndarray, paired: bool, frac: float
             "required": need, "pass": bool(n_pos >= need)}
 
 
-def compare(cand: np.ndarray, controls: dict, margin: float, stream: str, paired=(), proto=LV.VERIFIER) -> dict:
+def compare(cand: np.ndarray, controls: dict, margin: float, stream: str, paired=(), proto=LV.VERIFIER,
+            ties: str = "not_ahead") -> dict:
     """Candidate [S, W] against each control [S_c, W] (same world order): delta, CI95, one-sided p against the margin,
-    Holm, per-seed and per-world rules. Worlds NaN in any arm are dropped for every arm (count reported)."""
+    Holm, per-seed and per-world rules. Worlds NaN in any arm are dropped for every arm (count reported).
+    ``ties``: how the per-world rule treats a world where the candidate's and the control's means are equal:
+    "not_ahead" (the D3 rule: the world counts against the candidate) or "exclude" (the sign-test convention, declared
+    for bounded per-world predictive metrics whose controls can sit at the ceiling: the fraction is taken over the
+    worlds that are not tied; 0 if every world is tied)."""
     tab = {"candidate": np.asarray(cand, np.float64)}
     tab.update({k: np.asarray(v, np.float64) for k, v in controls.items()})
     W = {v.shape[1] for v in tab.values()}
@@ -136,7 +141,9 @@ def compare(cand: np.ndarray, controls: dict, margin: float, stream: str, paired
                            "delta": float(a.mean() - b.mean()), "ci95": [float(lo), float(hi)],
                            "ci95_lo_minus_margin": float(lo - margin), "p_one_sided": p,
                            "per_seed": _per_seed_rule(a, b, c in paired, proto["min_positive_seed_fraction"]),
-                           "world_positive_fraction": float(np.mean(wd > 0))}
+                           "world_positive_fraction": (float(np.mean(wd > 0)) if ties == "not_ahead" else
+                                                       float(np.sum(wd > 0) / max(np.sum(wd != 0), 1))),
+                           "worlds_tied": int(np.sum(wd == 0)), "world_rule_ties": ties}
     adj = holm(pv, float(proto["alpha"]))
     for c, t in out["tests"].items():
         t["p_holm"], rej = adj[c]
