@@ -469,7 +469,9 @@ class Universe:
                     ("marked_cells", ln["inscriptions"].get("marked_cells")))},
                 **{f"learner/{k}": v for k, v in ln["learners"]["metrics_mean"].items()},
                 "learner/updates": ln["learners"]["updates"]}
-            w.write("progress", training_metrics=tm, experience=self._experience(), compute=compute_block(self.t_open),
+            exp = TS.experience_block(run=ln["experience"]["cumulative"]["step_counters"],
+                                      world_id=f"universe:{self.run_id}")
+            w.write("progress", training_metrics=tm, experience=exp, compute=compute_block(self.t_open),
                     phase_id=f"epoch-{ln['epoch']}")
             self._rr_last["progress"] = ln["end_tick"]
         self.stats.outbox = []

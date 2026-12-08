@@ -240,7 +240,7 @@ class EpochStats:
             "experience": {"cumulative": {k: snap[k] for k in ("world_ticks", "slot_steps",
                                                                 "agent_environment_transitions",
                                                                 "inactive_slot_steps")} | {
-                               "population": snap["population"]},
+                               "population": snap["population"], "step_counters": accounting.step_counters()},
                            "increment": {k: inc[k] for k in ("world_ticks", "agent_environment_transitions",
                                                              "inactive_slot_steps", "population")},
                            "minds_increment": {mid: v for mid, v in inc["minds"].items() if any(v.values())}},
