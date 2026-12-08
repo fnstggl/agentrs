@@ -1,0 +1,977 @@
+[
+ {
+  "learner": "dense[rff4096,lam=0.001]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    1.0,
+    0.9622641509433962
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   0.9907407407407407,
+   1.0,
+   0.9622641509433962
+  ],
+  "acc_final": 0.9887491264849755,
+  "acc_final_min": 0.9622641509433962,
+  "learning_acc": 0.9906009783368273,
+  "forgetting_mean": 0.002314814814814825,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 50.52884244918823,
+  "resources": {
+   "n_params_total": 40960,
+   "n_fixed_feature_params": 262080,
+   "persistent_bytes": 134545408,
+   "persistent_bytes_packed": 67452928,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208,
+   "train_flops": 156880628394.66666
+  },
+  "peak_rss_gb": 0.770312,
+  "config": "rff-D4096-exact",
+  "seed": 0,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=64,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    0.9907407407407407,
+    1.0,
+    0.9814814814814815,
+    NaN,
+    NaN
+   ],
+   [
+    0.9907407407407407,
+    0.9907407407407407,
+    0.9814814814814815,
+    0.9814814814814815,
+    NaN
+   ],
+   [
+    1.0,
+    0.9814814814814815,
+    0.9722222222222222,
+    0.9722222222222222,
+    0.9056603773584906
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   0.9814814814814815,
+   0.9814814814814815,
+   0.9056603773584906
+  ],
+  "acc_final": 0.9663172606568834,
+  "acc_final_min": 0.9056603773584906,
+  "learning_acc": 0.9737246680642906,
+  "forgetting_mean": 0.009259259259259273,
+  "forgetting_max": 0.01851851851851849,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 22.389198303222656,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 2424832,
+   "fd_delta": 0.639747261782557,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.770312,
+  "config": "rff-D4096-fd64",
+  "seed": 0,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=256,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9814814814814815,
+    0.9907407407407407,
+    0.9622641509433962
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   0.9907407407407407,
+   1.0,
+   0.9622641509433962
+  ],
+  "acc_final": 0.9850454227812719,
+  "acc_final_min": 0.9622641509433962,
+  "learning_acc": 0.9906009783368273,
+  "forgetting_mean": 0.0069444444444444475,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 40.30277943611145,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 8716288,
+   "fd_delta": 0.03274559065811532,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.770312,
+  "config": "rff-D4096-fd256",
+  "seed": 0,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=1024,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    1.0,
+    0.9622641509433962
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   0.9907407407407407,
+   1.0,
+   0.9622641509433962
+  ],
+  "acc_final": 0.9887491264849755,
+  "acc_final_min": 0.9622641509433962,
+  "learning_acc": 0.9906009783368273,
+  "forgetting_mean": 0.002314814814814825,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 91.52658915519714,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 33882112,
+   "fd_delta": 0.000424073321488853,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.770312,
+  "config": "rff-D4096-fd1024",
+  "seed": 0,
+  "stream": "digits"
+ },
+ {
+  "learner": "dense[rff4096,lam=0.001]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.9622641509433962
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9622641509433962
+  ],
+  "acc_final": 0.9924528301886791,
+  "acc_final_min": 0.9622641509433962,
+  "learning_acc": 0.9924528301886791,
+  "forgetting_mean": 0.0,
+  "forgetting_max": 0.0,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 44.717692375183105,
+  "resources": {
+   "n_params_total": 40960,
+   "n_fixed_feature_params": 262080,
+   "persistent_bytes": 134545408,
+   "persistent_bytes_packed": 67452928,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208,
+   "train_flops": 156880628394.66666
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-exact",
+  "seed": 1,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=64,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    0.9907407407407407,
+    1.0,
+    1.0,
+    1.0,
+    NaN
+   ],
+   [
+    0.9907407407407407,
+    1.0,
+    1.0,
+    1.0,
+    0.8584905660377359
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.8584905660377359
+  ],
+  "acc_final": 0.9698462613556952,
+  "acc_final_min": 0.8584905660377359,
+  "learning_acc": 0.9716981132075471,
+  "forgetting_mean": 0.002314814814814825,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 10.49296236038208,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 2424832,
+   "fd_delta": 0.6276707592558957,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd64",
+  "seed": 1,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=256,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.9433962264150944
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9433962264150944
+  ],
+  "acc_final": 0.9886792452830189,
+  "acc_final_min": 0.9433962264150944,
+  "learning_acc": 0.9886792452830189,
+  "forgetting_mean": 0.0,
+  "forgetting_max": 0.0,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 28.06421685218811,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 8716288,
+   "fd_delta": 0.03179179031827962,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd256",
+  "seed": 1,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=1024,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.9622641509433962
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9622641509433962
+  ],
+  "acc_final": 0.9924528301886791,
+  "acc_final_min": 0.9622641509433962,
+  "learning_acc": 0.9924528301886791,
+  "forgetting_mean": 0.0,
+  "forgetting_max": 0.0,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 45.78349208831787,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 33882112,
+   "fd_delta": 0.00042396579870806556,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd1024",
+  "seed": 1,
+  "stream": "digits"
+ },
+ {
+  "learner": "dense[rff4096,lam=0.001]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    0.9811320754716981
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9811320754716981
+  ],
+  "acc_final": 0.9925227113906357,
+  "acc_final_min": 0.9811320754716981,
+  "learning_acc": 0.9962264150943396,
+  "forgetting_mean": 0.00462962962962965,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 48.866395473480225,
+  "resources": {
+   "n_params_total": 40960,
+   "n_fixed_feature_params": 262080,
+   "persistent_bytes": 134545408,
+   "persistent_bytes_packed": 67452928,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208,
+   "train_flops": 156880628394.66666
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-exact",
+  "seed": 2,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=64,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    0.9814814814814815,
+    1.0,
+    0.9907407407407407,
+    0.9339622641509434
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9339622641509434
+  ],
+  "acc_final": 0.981236897274633,
+  "acc_final_min": 0.9339622641509434,
+  "learning_acc": 0.9867924528301886,
+  "forgetting_mean": 0.0069444444444444475,
+  "forgetting_max": 0.01851851851851849,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 22.789090633392334,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 2424832,
+   "fd_delta": 0.6319884547523498,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd64",
+  "seed": 2,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=256,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    1.0,
+    0.9716981132075472
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9716981132075472
+  ],
+  "acc_final": 0.9924877707896576,
+  "acc_final_min": 0.9716981132075472,
+  "learning_acc": 0.9943396226415094,
+  "forgetting_mean": 0.002314814814814825,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 50.26804780960083,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 8716288,
+   "fd_delta": 0.03239887299062445,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd256",
+  "seed": 2,
+  "stream": "digits"
+ },
+ {
+  "learner": "fd[rff4096,ell=1024,lam=0.001,shift=1]",
+  "T": 5,
+  "eval_rows": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "R": [
+   [
+    1.0,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    NaN,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    1.0,
+    NaN
+   ],
+   [
+    1.0,
+    1.0,
+    0.9907407407407407,
+    0.9907407407407407,
+    0.9811320754716981
+   ]
+  ],
+  "diag": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.9811320754716981
+  ],
+  "acc_final": 0.9925227113906357,
+  "acc_final_min": 0.9811320754716981,
+  "learning_acc": 0.9962264150943396,
+  "forgetting_mean": 0.00462962962962965,
+  "forgetting_max": 0.0092592592592593,
+  "heldout_rows": [
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "heldout_final": NaN,
+  "wall_s": 100.97633624076843,
+  "resources": {
+   "D": 4096,
+   "n_params_total": 40960,
+   "persistent_bytes": 33882112,
+   "fd_delta": 0.00041717736346596275,
+   "stored_samples": 0,
+   "active_flops_per_query": 606208
+  },
+  "peak_rss_gb": 0.790364,
+  "config": "rff-D4096-fd1024",
+  "seed": 2,
+  "stream": "digits"
+ }
+]
