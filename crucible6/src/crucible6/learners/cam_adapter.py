@@ -675,7 +675,14 @@ class CamAdapter(Learner):
 
     # ------------------------------------------------------------------ episodes
     def _mask(self, mask):
-        return np.ones(self.n, bool) if mask is None else np.asarray(mask, bool).reshape(self.n)
+        if mask is None:
+            return np.ones(self.n, bool)
+        m = np.asarray(mask, bool).reshape(-1)
+        if m.size != self.n:                    # the harness resets a batch of actors CAM has not acted for yet
+            if not self._eval:
+                self.counters["dropped_open_steps"] += sum(len(c.steps) for c in self.open)
+            self._new_actors(m.size)                # fresh actors start a trial anyway
+        return m
 
     def _mark_trial_end(self, i: int) -> None:
         """A trial boundary signalled after observe(): the step just recorded ends the trial (sl's `trial_end`, which

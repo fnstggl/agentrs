@@ -378,7 +378,7 @@ All tests run on CPU.
 * modules load from the vendor directory;
 * tampered or foreign code is refused.
 
-`tests/test_cam_adapter.py` (23):
+`tests/test_cam_adapter.py` (24):
 
 * `describe_architecture` reports priors, parameter count (25,521,102 at the baseline configuration), memory, compute
   and capabilities;
@@ -403,16 +403,19 @@ All tests run on CPU.
 * trial and episode resets: harness-driven and one-episode trials, and trial-end marking;
 * FLOP modes exact / calibrated / off give identical parameters, and calibrated totals equal exact totals;
 * the goal-embedding cache is bit-identical to recomputation;
-* `knowledge_state` excludes episode state.
+* `knowledge_state` excludes episode state;
+* end to end through WS-LI's harness (c6/li-1 160cc1940). `ObjectRunner` trains CAM with log-spaced checkpoints, and
+  `FrozenEvaluator` (object path) evaluates each checkpoint with a fresh CAM. Its knowledge_state check passes and
+  the training learner is untouched.
 
 The learning tests use a small CAM configuration (d = 32) for speed. The parameter-count and FLOP tests build the
 full baseline configuration.
 
 ## 11. Open issues
 
-1. **WS-LI's object-path runner.** CAM runs on it: it is torch, so it has no `fused_core`. Two requests to WS-LI:
-   * The FrozenEvaluator should call `set_evaluation_mode(True)` and act / observe every step.
-   * Launch scripts should set the tcmalloc `LD_PRELOAD` for CAM runs (9.1).
+1. **WS-LI's object-path runner.** CAM runs on it: it is torch, so it has no `fused_core`.
+   * Tested end to end with FrozenEvaluator, including FrozenView's forwarded `observe` and trial resets.
+   * Request: launch scripts should set the tcmalloc `LD_PRELOAD` for CAM runs (9.1).
 2. **v3 parallel worlds.** The contract (9.2) has no harness path yet for factorised action + symbol heads. CAM already
    emits both.
 3. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.

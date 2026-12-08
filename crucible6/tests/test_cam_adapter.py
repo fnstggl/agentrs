@@ -508,3 +508,26 @@ def test_knowledge_state_excludes_episode_state_but_tracks_learning(pool):
     assert L.knowledge_state() == k0                            # episode state is not knowledge
     run(L, env, 1)
     assert L.knowledge_state() != k0                            # experience buffers are
+
+
+def test_cam_runs_in_the_v5_object_harness_with_frozen_evaluation(pool, tmp_path):
+    """End to end through WS-LI's harness: ObjectRunner trains CAM (act / observe / episode and trial resets / update
+    every step, run record, log-spaced checkpoints) and FrozenEvaluator evaluates each checkpoint on the object path
+    with a fresh CAM loaded from the bytes; its knowledge_state check passes and the training learner is untouched."""
+    from crucible6.benchmarks.runner import FrozenEvaluator, ObjectRunner, RunConfig
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10)
+    fe_eval = VecEnv(CFG, "jax", n_worlds=3, mode="viability", pool=pool, horizon=10, order="sequential").functional()
+    L = tiny(seed=5)
+    p0 = params_of(L)
+    ev = FrozenEvaluator(fe_eval, lambda: tiny(seed=0), n_steps=12, path="object")
+    r = ObjectRunner(L, env, RunConfig(run_id="cam", out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
+                                       keep_checkpoints=False), evaluator=ev).run()
+    run_ = r["experience"]["run"]
+    assert run_["learner_updates"] >= 1 and run_["gradient_updates"] == L.counters["gradient_updates"] > 0
+    assert not all(torch.equal(v, p0[k]) for k, v in params_of(L).items())
+    assert r["evaluations"] and all(e["knowledge_state_unchanged"] and e["evaluation_path"] == "object"
+                                    for e in r["evaluations"])
+    assert all(e["evaluation_transitions"] > 0 for e in r["evaluations"])
+    blob = L.save_checkpoint()
+    ev(blob)                                                    # evaluating again leaves the training learner as is
+    assert L.save_checkpoint() == blob
