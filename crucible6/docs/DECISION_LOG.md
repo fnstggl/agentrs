@@ -1868,3 +1868,95 @@ EL scored and training-pool worlds 0-15.
    from-state0 gather-and-heat witness like l2_diag's) or exclude worlds failing that check.
 3. WS-CD stands down. WS-EL drafts the next L2 proposal: documents only, no training or scoring, with its
    development gate to be frozen before any pilot. The lead reviews it before any CPU is spent.
+
+## D6-85 L2 v2 proposal approved (stage-0 learnability screen, then v1's gate); gate text frozen at 373ba7a41 (2026-12-08)
+
+**Proposal.** docs/status/EL_L2v2_proposal.md (WS-EL, c6/el12 373ba7a41, documents only; merged). v1's record
+(EL_L2_proposal.md) is unchanged. v2 responds to D6-84.
+
+**Learner.**
+* **Speech off** through the declared prior sym_silence_bias = 20: silence probability about 1 - 8e-9 at init,
+  utterance cost about 2e-8 per tick. It is an existing header key that the jailed rebuild accepts.
+* **Two stage-0 configurations:**
+  * C1: speech off, no bonus.
+  * C2: speech off plus D6-53's frozen episodic SimHash count bonus (beta 0.05, 12 bits). The learner computes it
+    from its own observations; it is added to the PPO reward only. With C2, I's scope label becomes "intake plus a
+    declared novelty bonus".
+
+**World.** M4-thermal-L2, with every development pool filtered by WS-CD's from-state0 witness (l2_diag Q1). A world
+is kept iff the witness gets positive credit with 300 energy and the chain needs at most 250. This filter
+addresses C6-GEN-1 for development use. It reads hidden parameters only to select worlds, never as a learner input.
+
+**Filter result (WS-CD, c6/l2-filter bc9b382e9; record evidence/raw/L2-CD-filter-20261208/filter_record.json).**
+* Kept: val 14 of 16, train 59 of 64.
+* Dropped:
+  * val 6: no credit, matter unavailable;
+  * val 10: needs 258;
+  * train 15: needs 300; train 20: needs 256;
+  * train 36, 37, 46: no credit with 300 (heating short, death); they need 306, 342 and 471.
+* The proposal had expected only val 6 and train 15 to drop. The frozen rule, not the expectation, governs, so val
+  10 is dropped.
+* The lead re-derived "kept" from every entry under the rule: 0 mismatches.
+* The script change (f6ef6608c) adds only world-range options; the witness logic is unchanged.
+* The training worlds 16-63 run cost about 1.4 CPU-h, on 96-103.
+
+**Stage-0 gate (new, frozen).** C1 and C2 each train one seed for 730 updates (about 6.0M agent-steps). A
+configuration passes iff all three hold:
+* (S0-a) at least 3% of agent-episodes end with positive credited intake (the declared signal, not the bonus) over
+  the last 100 updates;
+* (S0-b) that rate exceeds the rate over the first 100 updates;
+* (S0-c) mean training survival exceeds 145 ticks.
+
+C1 is preferred, then C2. If neither passes: STOP, with no P/I CPU spent.
+
+**Full gate.** v1's section 6 definitions and thresholds, unchanged. The stage-0 winner, seeds 1 and 2, 10M
+agent-steps, scored on the filtered validation set.
+* Shuffled-mechanism and model-free runs are reported only.
+* There is no curriculum arm and no stride arm.
+
+**Budget.** 45 CPU-h total; stage 0 is capped at 12; a run starts only if the projection stays at or below 40.
+
+**Lead review.**
+* No hidden state, program or evaluator score reaches the learner or its reward.
+* The stage-0 screen is fixed before any run and is cheap. A STOP costs about 9 CPU-h, against v1's 55.
+* S0-a counts positive per-agent totals of the declared signal. Under S1 those need a target cell firing, so a
+  positive count cannot come from chance REACTs alone.
+* S0-c's 145 comes from Q2's random survival on 32 development worlds. Random's survival on the filtered training
+  pool is reported next to it, but the frozen threshold is the gate.
+
+**Rulings.**
+1. **Approved as written.** The gate text is frozen at 373ba7a41. Any change needed by code goes into a dated
+   amendment before any pilot.
+2. **Work order:**
+   * WS-CD ran the filter (above); done.
+   * WS-EL builds the section 10 code on c6/el13, with the full suite.
+   * The lead merges both, runs the suite and gives the start.
+   * Stage 0 then runs on 40-47 and 48-55.
+3. **Dependencies:**
+   * The evaluator change for C2 (jailed.HEADER_KEYS accepting and ignoring count_bonus) is assigned to WS-N only if
+     stage 0 selects C2.
+   * The sealed-mint admission hook for the from-state0 filter is needed only at registration.
+
+**Code (WS-EL, c6/el13 26d7a9778; merged 13e3c0327, filter merged b9455056b).** No proposal amendment was needed.
+* l2_train.py: --sym-silence-bias, --count-bonus (D6-53 definition), --pool-select. The selector recomputes the rule
+  from each row (success, min_energy_needed), refuses incomplete or mismatched records and records the record sha256,
+  kept and dropped worlds in the identity.
+* learn/pop.py: telemetry stats/n_agent_ep_pos only; training unchanged.
+* scripts/l2_stage0.py: the section 5 reader and the C1 -> C2 -> STOP decision.
+* tests/test_l2_v2.py: 6 tests, including bias-20 heads silent after 200 updates.
+* Lead checks:
+  * On the real filter record the selector keeps train 59/64 (drops 15, 20, 36, 37, 46) and val 14/16 (drops 6, 10),
+    identical to the record's kept flags. The record spells the flag "kept", and the selector recomputes the rule
+    rather than reading it.
+  * Scans 0 / 0.
+  * WS-EL's suite on its branch: 1301 passed.
+
+**Suite on the merged tree (taskset 44-55, -n 11): 1299 passed, 2 failed, 27 skipped, 8 xfailed.**
+* Both failures are in tests/test_iso_channels.py: test_closed_channel[sysinfo] and
+  test_identities_and_residuals_are_recorded, which aggregates the former.
+* In each, the jail-DISABLED control did not decode (bit error 0.156) while the load average was about 22. The L4 mint
+  was running on 28-35 at the same time.
+* The jailed half held: the observation was constant ("EPERM"). This is the load-sensitive control class already
+  under C6-TEST-1 ([atime], D6-50s).
+* Re-run alone after the load fell: 11 passed. The suite is accepted on that basis. The variant is added to
+  C6-TEST-1; no code was touched by this merge in iso/.

@@ -214,6 +214,9 @@ evidence, fix commit and regression test when fixed.
     trajectory a given seed follows (sampled values differ).
   * So the test is trajectory-specific: x32, seed 0, fresh interpreter. A seed-robust version would need a
     different toy or more updates. Owner: WS-EL; low priority.
+* D6-85: test_iso_channels::test_closed_channel[sysinfo] (and the aggregate test_identities_and_residuals_are_recorded)
+  failed once under load average ~22: the jail-disabled CONTROL did not decode (bit error 0.156); the jailed side stayed
+  constant. Passed 11/11 when re-run alone. Same class as [atime]: the controls' power depends on host load.
 
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
