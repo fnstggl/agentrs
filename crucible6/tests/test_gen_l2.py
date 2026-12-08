@@ -12,6 +12,8 @@
   the property; the shuffled pool's entries share state0 and differ only in the target's program; served shuffled,
   the program changes from episode to episode;
 * ref == jaxb on the variant (admitted worlds and their shuffled variants);
+* D6-78 (design novel-param): shuffle candidates avoid only the held-out NOVEL-PARAM test region (parts recorded and
+  recomputed); sealed NOVEL-PARAM worlds need no shuffle readiness;
 * unvalidated L2 families (conditions reading more than heat) refuse to build without the development flag; the
   registration-time builder (scripts/l2_pools.py) builds, resumes, refuses changed requests, seals with 0700 / 0600
   and writes SHA256SUMS last;
@@ -386,6 +388,64 @@ def test_registration_builder_records_exhausted_walks(tmp_path):
     assert (w / "00000.failed.json").is_file() and (w / "00001.json").is_file() and (w / "00001.npz").is_file()
     assert json.loads((w / "00000.failed.json").read_text())["max_tries"] == 1
     assert not (tmp_path / "train.npz").exists() and not (tmp_path / "SHA256SUMS").exists()
+
+
+# D6-78: development worlds of the novel-param design (public salts) admitted at the first try
+NP_TRAIN_SEED = 465885706
+NP_TEST_SEED = 1883309605
+
+
+def test_shuffle_policy_per_design():
+    LP = _script("l2_pools")
+    np_test = LP.split_configs("novel-param", public=True)["NOVEL-PARAM"]
+    held = [{"salt_id": m.salt_id, "part": m.part, "level": m.level} for m in np_test.m4.mech_split]
+    assert LP.shuffle_policy("novel-param", "train", True) == {"held_out": held, "require_shuffle": True}
+    assert LP.shuffle_policy("novel-param", "SAME", True) == {"held_out": held, "require_shuffle": True}
+    assert LP.shuffle_policy("novel-param", "NOVEL-PARAM", True) == {"held_out": None, "require_shuffle": False}
+    for design in ("same", "none"):
+        for which in ("train", "SAME"):
+            assert LP.shuffle_policy(design, which) == {"held_out": None, "require_shuffle": True}
+
+
+@pytest.mark.skipif(NP_TRAIN_SEED is None, reason="set from the development measurement")
+def test_novel_param_training_world_candidates_avoid_only_the_held_out_region():
+    """D6-78 rule 1: on the novel-param design a shuffle candidate is rejected only if it lies in the held-out
+    NOVEL-PARAM test region; the parts each kept candidate met are recorded and match a recomputation from the
+    split definition (contract 4.2: part of sha256(salt || canonical form))."""
+    from crucible6.gen import mechsplit as MS
+    LP = _script("l2_pools")
+    cfgs = LP.split_configs("novel-param", public=True)
+    pol = LP.shuffle_policy("novel-param", "train", True)
+    p, s0, rep, used = l2.generate_admitted_l2(cfgs["train"], NP_TRAIN_SEED, max_tries=1, **pol)
+    progs = rep.pop("shuffle_programs")
+    assert used == NP_TRAIN_SEED and rep["admitted"] and len(progs) == F.SHUFFLE_K
+    r = rep["l2"]["target"]
+    K = cfgs["train"].chemistry.n_species
+    roles = law.roles_of(p, r, K)
+    cands = rep["shuffle"]["candidates"]
+    assert rep["shuffle"]["rule"] == "held_out_only" and len(cands) == len(progs)
+    held = cfgs["NOVEL-PARAM"].m4.mech_split
+    every = {(m.salt_id, m.level) for m in tuple(cfgs["train"].m4.mech_split) + tuple(held)}
+    for prog, c in zip(progs, cands):
+        parts = {f"{sid}/{lv}": MS.part_of(MS.salt_of(sid), law.canonical(np.asarray(prog), K, lv, roles))
+                 for sid, lv in every}
+        assert parts == c["parts"]
+        assert not all(parts[f"{m.salt_id}/{m.level}"] == m.part for m in held)          # never held out
+        assert c["in_training_parts"] == all(parts[f"{m.salt_id}/{m.level}"] == m.part
+                                             for m in cfgs["train"].m4.mech_split)
+
+
+@pytest.mark.skipif(NP_TEST_SEED is None, reason="set from the development measurement")
+def test_novel_param_test_world_needs_no_shuffle_readiness():
+    """D6-78 rule 2: sealed NOVEL-PARAM worlds are admitted without shuffle readiness (never served shuffled)."""
+    LP = _script("l2_pools")
+    cfg = LP.split_configs("novel-param", public=True)["NOVEL-PARAM"]
+    p, s0, rep, used = l2.generate_admitted_l2(cfg, NP_TEST_SEED, max_tries=1,
+                                               **LP.shuffle_policy("novel-param", "NOVEL-PARAM", True))
+    assert used == NP_TEST_SEED and rep["admitted"] and rep["shuffle"] == {"required": False}
+    assert rep.pop("shuffle_programs") == []
+    from crucible6.gen import mechsplit as MS
+    assert not MS.violations(cfg, p)                                                    # the world is in its parts
 
 
 def test_existing_families_are_bit_identical_to_origin_feat():

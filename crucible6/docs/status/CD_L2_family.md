@@ -147,6 +147,8 @@ Checks run in cost order on each walked seed (`gen.seed_walk`, as `gen.generate_
 ## 4. Shuffled-mechanism support (contract 7.1)
 
 **Mechanism (no simulator or environment change).**
+* The split rule depends on the design (D6-78, section 7b). On design `novel-param`, candidates are rejected only
+  if they lie in the held-out NOVEL-PARAM test region. Otherwise they must meet the configuration's split, as below.
 * `shuffle_candidates` draws up to 24 skeleton-matched alternatives of the target with
   `identify.alternatives(cfg, params, r*, 24)`.
   * Alternatives swap operators within their arity class and redraw leaves.
@@ -396,6 +398,67 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
   * `test_registration_split_configurations_and_salts`;
   * `test_registration_builder_records_exhausted_walks`.
 
+## 7b. D6-78: shuffle candidates on the novel-param design; re-measured sizing
+
+**Implemented** (`gen.l2.shuffle.shuffle_candidates(..., held_out=...)`, `admit_l2` / `generate_admitted_l2(...,
+held_out, require_shuffle)`, `scripts/l2_pools.shuffle_policy`).
+
+1. **Candidate rule on design `novel-param`.** A shuffle candidate is rejected only if it LIES IN the held-out
+   NOVEL-PARAM test region (shape part A under s1 and exact part B under s2), so the shuffled arm never trains on a
+   held-out mechanism. Candidates outside the training parts but not held out are allowed.
+   * Each world's summary records, per kept candidate, its part under every training and held-out constraint
+     (`shuffle.candidates[].parts`) and whether it lies in the training parts.
+   * It also records the count of held-out rejections.
+2. **Where readiness is required.**
+   * Required for the training pool and the sealed SAME set, which therefore have the same selection.
+   * NOT required for the sealed NOVEL-PARAM set, which is never served shuffled; its summaries record
+     `shuffle: {"required": false}`.
+   * For the scope note: NOVEL-PARAM's selection differs from SAME's in the parameter region and in the readiness
+     filter.
+3. **Unchanged.** SHUFFLE_K = 4 on every design. The unsplit and `same` designs keep the D6-72 rule (candidates meet
+   the configuration's split); the code path is unchanged when `held_out` is None.
+   * **Regression check.** Every one of the 80 admitted development worlds, re-admitted with the current code
+     (`scripts/l2_cd_check.py --recheck-admission`), gives the identical world, target, shuffle programs and N13
+     report (80/80).
+4. **Tests:**
+   * `test_shuffle_policy_per_design`;
+   * `test_novel_param_training_world_candidates_avoid_only_the_held_out_region`: recorded parts equal a
+     recomputation from the split definition; no kept candidate is held out;
+   * `test_novel_param_test_world_needs_no_shuffle_readiness`.
+
+**Re-measured** (development data only; public salts; the fixed walk-exhaustion handling; 16 workers).
+* Raw outputs: `/workspace/crucible6-runs/l2-cd-dev/20261208T022927Z-split2-7065be243/`. Copy:
+  `evidence/raw/L2-CD-split-dev2-20261208/`.
+
+| configuration | readiness | admitted | tries | rate | CPU s per admitted world |
+|---|---|---|---|---|---|
+| NOVEL-PARAM train (= training and sealed SAME) | required (held-out rule) | 15 of 16 requested | 40,626 in completed walks | 1 in 2,708 (completed walks); about 1 in 3,350 with the stopped walk | 428 (completed walks); **529 with the stopped walk** |
+| NOVEL-PARAM test (sealed NOVEL-PARAM) | not required | 16 of 16 | 7,634 | 1 in 477 | **50** (median 35, max 169) |
+
+* **The stopped walk.** CD stopped the 16th training walk after about 1,516 CPU s, to stay in the 4 CPU-h budget.
+  Its tries are estimated from its CPU time at the measured 0.158 CPU s per try (about 9,600).
+* **Training/SAME is still expensive.** Of the worlds that reached shuffle readiness, 29 of 225 (13%) passed. That
+  is against 25% unsplit and about 5% under the previous rule.
+* A try also costs more: 0.158 CPU s, against 0.113 unsplit.
+* Kept candidates that lie in the training parts: 0-4 per world (mean about 1.6 of 4). Held-out rejections: 0-15
+  per world.
+
+**Sizing** (one core per world; planning figure 529 CPU s per training/SAME world, 428 in brackets):
+
+| pool | CPU-h |
+|---|---|
+| training, 256 worlds | about 38 (30) |
+| training, 1,024 worlds | about 150 (122) |
+| sealed SAME, 128 | about 19 (15) |
+| sealed NOVEL-PARAM, 128 | about 1.8 |
+| shuffled | 0 (from the stored candidates) |
+| **total with 256 training** | **about 58 (47)**, about 3.6 h wall on 16 lanes |
+| **total with 1,024 training** | **about 171 (139)**, about 11 h wall on 16 lanes |
+
+* Walk lengths are roughly geometric: the longest completed training walk took 1,229 CPU s, and the stopped one
+  exceeded 1,516. Plan on totals, not on per-world times.
+* The `same` design was not measured: by ruling 4 that is for the lead to decide on these numbers.
+
 ## 8. Interfaces for WS-N (evaluator) and WS-EL (training runner)
 
 * **Worlds:**
@@ -444,3 +507,9 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
       test, 4 workers for 10 min);
     * builder smoke and tests: under 0.1 CPU-h;
     * the full suite on the merged tree comes on top.
+  * D6-78 (budget 4 CPU-h):
+    * NOVEL-PARAM train re-measurement: about 2.2 CPU-h, including the stopped walk;
+    * NOVEL-PARAM test: about 0.2 CPU-h;
+    * the 80-world admission recheck: about 0.3 CPU-h;
+    * tests: about 0.1 CPU-h;
+    * total about 2.8 CPU-h. The full suite comes on top.
