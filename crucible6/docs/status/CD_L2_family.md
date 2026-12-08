@@ -523,6 +523,7 @@ derive the rule from the configuration, so `sealed.mint` only passes `split`).
   * D6-78 (budget 4 CPU-h):
     * NOVEL-PARAM train re-measurement: about 2.2 CPU-h, including the stopped walk;
     * NOVEL-PARAM test: about 0.2 CPU-h;
-    * the 80-world admission recheck: about 0.3 CPU-h;
+    * the 80-world admission recheck, run twice (after D6-78 and after D6-79): about 0.6 CPU-h;
     * tests: about 0.1 CPU-h;
-    * total about 2.8 CPU-h. The full suite comes on top.
+    * total about 3.1 CPU-h. The full suite comes on top. A suite started before D6-79 was stopped by PID after a
+      few minutes.
