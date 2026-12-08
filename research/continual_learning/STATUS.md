@@ -36,7 +36,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | BENCH | I | E-B1…E-B12 generators + pre-registered manifests | src/clr/bench/, experiments/ | 96-97 | DONE (E-B1..E-B12 generators, 67 tests, manifests registered-design, calibration 335 cells) |
 | REHAB-A | K (Part 6) | faithful CAM research baseline, controlled tasks, measurement + ablation suite | cam_rehab/ | 96, 102 | running |
 | REHAB-B | K (Part 6) | unified learning operator, evidence-aware updates, persistent analytic head, lineage retention | cam_rehab/ | 97, 103 | running |
-| OBSERVATORY | L | Continual Learning Observatory: static report + dashboard from real artefacts only | observatory/ | 54 | running |
+| OBSERVATORY | L | Continual Learning Observatory: static report + dashboard from real artefacts only | observatory/ | 54 | DONE v1 (77 pages, provenance per number; rebuild: PYTHONPATH=src python -m observatory.build) |
 | RES-G | G | Components A (versioned feature registry), B (exact local evidence), G (sparse memory); solver study; E-B7, E-B2/E-B12 dev runs | src/clr/components/, results/RES-G/ | 48 | running |
 | RES-F | F | Components D (routing on E-B5/E-B6), E (protected computations integrity), F (constrained nonlinear learner, grad/disp/both projection) | src/clr/routing/, src/clr/protect/, results/RES-F/ | 51 | running |
 

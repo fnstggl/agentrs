@@ -7,3 +7,9 @@ results/**/*.pkl
 *.npy
 *.pt
 *.pkl
+# --- session 2 (coordinator): raw result arrays are evidence and are committed when small (coordinator checks
+# sizes, each file < 1 MB); the generated observatory site is rebuilt with `python -m observatory.build`.
+!results/**/*.npz
+!results/**/runs/
+!reviews/**/runs/
+observatory/site/

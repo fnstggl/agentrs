@@ -481,3 +481,18 @@
 - [C-THEORYR2-20] Forgetting of a valid capability decomposes exactly as reference change + capacity term (R^J_{c+} − R^J_c) + optimisation term (R^J_c − R^or, containing representation drift) + routing term (R^or − R), each split orthogonally into retrieval failure vs irreversible destruction by recoverability within a declared budget; environmental change is a validity gate, not a term — [THM-ours] TX §2.9, §4.1
 - [C-THEORYR2-21] X3 T2's end-to-end bound holds as E[loss] ≤ E[ℓ(m_v)] + L_max P(Aᶜ) for a bounded non-negative loss without conditioning on A (the intermediate E[loss | A] = loss_t1(v) is wrong in general); P(Aᶜ) is bounded below by RI Thm R1/Q3 — [THM-ours] R §7.11
 - [C-THEORYR2-22] X3 T8 (dense SF invalidation) holds only generically: a mechanism change outside the policy's visitation leaves ψ unchanged bitwise on visited states, a law-preserving change leaves it unchanged to 1.8e-15, and magnitudes decay ≈ γ^d — [EMP-ours] checks/THEORY-R2_x3_spawn_window_sf
+- [C-OBS-1] The raw per-run result files behind the IMPL-N baseline report (`results/baselines_sanity/runs/`, 165 JSON
+  files with full R matrices, learning curves and resources) are excluded from the repository by the top-level
+  `.gitignore` rule `runs/`; only `summary.json`/`TABLES.md` are committed, so the baseline numbers cannot be
+  re-derived from a clone — [CODE .gitignore:6 at HEAD of research/cam-continual-learning; `git check-ignore -v`]
+- [C-OBS-2] The observatory's independent implementation of PROTOCOL v1 metric C (forgetting from R.npz) agrees
+  exactly (max |Δ| = 0) with the evaluator's `metrics.json` on all 12 completed EVALX-VALIDATION cells (final mean,
+  mean, worst and worst-transient forgetting) — [EMP-ours tests/test_observatory.py::test_forgetting_matches_independent_evaluator;
+  results/EVALX-VALIDATION/*/metrics.json]
+- [C-OBS-3] No legacy Round-1 artefact records an intentional-revision mask; X1 stores MSE (lower is better), X2 stores
+  ragged triangular R rows, H2 fact streams store only the final R row, and the clr-based streams score not-yet-trained
+  tasks zero-shot — [CODE observatory/SOURCES.md inventory; files listed there]
+- [C-OBS-4] In H2's long fact streams, protected probes are bit-identical at every logged evaluation for the
+  bitwise-protected PSM configurations, while the unprotected ablations (PSM without protection, null-space PSM,
+  analytic and MLP baselines) are not; the observatory counts only the former as claimed guarantees — [EMP-src H2
+  proposals/H2/proto/results/facts_*.json probe_log; rendered at observatory/site/exp/R1-H2-facts.html]

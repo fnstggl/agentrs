@@ -132,3 +132,7 @@
 - [Q-THEORYR2-5] Can an evaluator estimate TV/KL between regime-conditional history laws reliably enough (classifier two-sample tests) to report RI's minimum achievable misrouting at Crucible-6 scale?
 - [Q-THEORYR2-6] For CAM-like agents, how much can active information gathering (Lemma Q2(iv)) reduce misrouting after a switch relative to passive windows, and at what action cost?
 - [Q-THEORYR2-7] Can slot memories reach the shared-slot exact capacity N with *bitwise* exactness by computing the global null-space update in exact (integer/rational) arithmetic (RG Lemma Z / Thm 2(d) suggest exactness needs exact zeros or exact arithmetic)?
+- [Q-OBS-1] Which experiment provides capability-frequency labels for "retention of rare capabilities" (DIRECTIVE §31)?
+  No legacy artefact does; BENCH generators would need a per-capability frequency field.
+- [Q-OBS-2] Should the PROTOCOL v1 `resources.json` split persistent state into raw archive / analytic statistics /
+  optimizer / router / historical versions (DIRECTIVE §31 growth panel)? Only H3 records a partial breakdown today.
