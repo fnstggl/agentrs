@@ -162,17 +162,16 @@ def law_entries(chem, steps, offset: int = 0) -> list:
 def step_plan(steps, offset: int = 0) -> list:
     """Privileged chain plan: gather every reagent (catalysts and co-reactants, one unit each), face a cell holding
     the first reactant (and none of the reagents), then run the steps there in order."""
-    plan, reag = [], []
-    for st in steps:
+    plan, need = [], {}
+    for st in steps:                                  # total units per reagent species (steps may share one)
         if st["type"] == "catalysis":
-            reag.append(st["C"])
-        elif st["type"] == "mixing" and "Y" in st and st is not steps[0]:
-            reag.append(st["Y"])
-    if steps[0]["type"] == "mixing":
-        reag.append(steps[0]["Y"])
-    for k in reag:
-        plan.append(("grasp", int(k), 1))
-    plan.append(("face", int(steps[0]["R"]), [int(k) for k in reag]))
+            need[int(st["C"])] = need.get(int(st["C"]), 0) + 1
+        elif st["type"] == "mixing":
+            Y = int(st["Y"])
+            need[Y] = need.get(Y, 0) + int(st["units"][str(Y)])
+    for k, n in need.items():
+        plan.append(("grasp", int(k), int(n)))
+    plan.append(("face", int(steps[0]["R"]), sorted(need)))
     for i, st in enumerate(steps):
         want = [int(st["I"])] if "I" in st else [int(k) for k in st["P"]]
         if st["type"] == "thermal":

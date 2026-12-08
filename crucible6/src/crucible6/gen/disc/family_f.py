@@ -40,7 +40,7 @@ from .family_a import closed_without_agents
 FTYPES = ("chain3", "hearth", "vessel")
 FAMILIES_F = tuple(f"F-{t}" for t in FTYPES)
 PROFILE = {"chain3": "v1r3", "hearth": "v1r3", "vessel": "v2"}
-MAX_TRIES = 2048
+MAX_TRIES = 8192
 
 
 def config(ftype: str):
