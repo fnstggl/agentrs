@@ -2118,3 +2118,73 @@ lead deleted:
 * the local copy of the verified L2 pre-release tarball (225 MB).
 Free space is now 23 GB. Further clean-up removes only what is backed up (verified pre-release plus committed
 manifest) or regenerable and claim-free, inside crucible6-runs and crucible6-work only.
+
+## D6-89 L4 PASSED-SCOPED after independent review; D6-86 record corrections; further disk housekeeping (2026-12-08)
+
+**Independent review of L4-T (fresh-context reviewer, read-only): ACCEPT-SCOPED, no blockers.** Report:
+docs/reviews/M4_L4T_REVIEW.md, with the reviewer's scripts and outputs in docs/reviews/m4_l4t_evidence/.
+* **Recomputation.** The registered PASS rule was reproduced from score-20261208/eval/*.npz with independent code
+  (no l4_protocol), using 10,000 bootstrap resamples with seeds resampled per arm and worlds paired:
+  * PT-FT - SCRATCH 45.840 [31.24, 63.25] and PT-FT - PERM-FT 45.852 [31.30, 63.35] (decision.json: [31.24, 63.44] and
+    [31.22, 63.46]);
+  * one-sided p 1/10,001, Holm 2.0e-4;
+  * 5/5 seeds;
+  * all arm means identical.
+  A paired-seed bootstrap and a 5-seed t-interval also clear the margin. The decide() implementations match the
+  registered rule, and protocol_sha256 recomputes.
+* **Timeline.** All required orderings hold:
+  * registration pushed 00:36:50, before the first source at 00:37:04;
+  * source hashes pushed 06:34:12, before the first target at 06:35:02;
+  * last target 08:46:43, before the mint at 08:47:22 and the sealed set at 08:47:59;
+  * commitment pushed 09:40:11, before the scorer started at 09:40:32.
+* **Integrity.**
+  * Start parameters of every arm and seed were recomputed independently, including the permutation rule.
+  * All 44 snapshots match their file and parameter hashes.
+  * The reviewer retrained PT-FT seed 20 to u = 160 from the registered code, rebuilding the level-1 pool with no
+    cache (content e43da3c6, as registered): the parameters are bit-identical (b1094a52) and all 160 curve rows match.
+* **Validity checks are real:** 0 attribution mismatches over about 1.68M REACT attempts, 69,563 of them credited,
+  computed along independent paths; 0 survival-bound violations in 71,168 agent-episodes.
+* **Remote archive.** The lead re-checked the pre-release c6-l4t-evidence-20261208 via the API: digest
+  sha256:11bbbb77...7671a, 401,144,566 bytes, tag at e82c2a5f9, matching ARCHIVE.json. The local tarball was then
+  deleted.
+
+**Ruling: L4 -> PASSED-SCOPED** (ACCEPTANCE_MANIFEST; criteria unchanged; registry results recorded). The scope adds
+the reviewer's qualifiers:
+1. The benefit is a jump-start on target samples, measured at a 5.24M-step level-1 budget at which from-scratch
+   training has not begun to learn: SCRATCH, PERM-FT and L1REF_5M are all about 0, and direct level-1 training first
+   reaches a running mean of about 15 at 14-19M steps.
+2. There is no total-compute claim: PT-FT at 55.4M total steps is at parity with L1REF at 50.1M (ratio 1.03, n = 2).
+3. About 40% of the effect is zero-shot: 17.9 [11.0, 28.3].
+4. The SHUF-FT source learned nothing (near-uniform policy), so that control shows only that a feedback-free source
+   transfers nothing.
+5. This is intake, not viability: PT-FT agents survive about 152 ticks against 300 for WAIT-only.
+It is not a D0-D5 discovery and not mechanism transfer.
+
+**Record corrections to D6-86** (review F4; no ordering or result changes):
+* t-permft finished at 08:46:43 (its manifest, run.log and SHA256SUMS), not 08:47:07, which was the lead's watcher
+  poll time.
+* The scorer ran on CPUs 28-39, not 28-35 (manifest affinity).
+
+**Process lessons (review F2, F5):**
+* Future registered runs commit the TARGET SHA256SUMS before minting, as well as the source hashes. Isolation is
+  procedural (one root user), so git order is the tamper evidence. The bit-identical retrain (F3) covers this run.
+* New defect C6-PROC-4 (minor): the L4 scorer's manifest does not record its argv or the registry path. The
+  registry_entry_sha256 matches only the e82c2a5f9 entry (the default registry at 0d4f05a95 would have refused), so
+  the record is consistent. Future scorers record argv and the registry path.
+
+**Disk housekeeping (operator permission), continued.** Free space went from 23 GB to 36 GB after removing:
+* the local tarball and parts of the verified pre-release c6-e12v2-evidence-20261207 (7.5 GB; digests checked against
+  the server in D6-6x);
+* the re-download kept from that verification (3.8 GB);
+* the 60 intermediate resume checkpoints of the L2 v2 stage-0 runs (2.2 GB; paths and hashes in the committed
+  MANIFEST.sha256; the STOP rests on committed curves; init and final kept);
+* the verified local copy of the L4-T tarball (0.4 GB).
+
+**Suite for this entry (taskset 24-27,80-83, -n 7): 1300 passed, 1 failed, 27 skipped, 8 xfailed.**
+* The failure, tests/test_iso_e11.py::test_criterion[E11.C4], is the C6-TEST-1 load class seen in D6-85. The jailed
+  side of every channel held (sysinfo jailed observation constant "EPERM"). The jail-DISABLED sysinfo control did
+  not decode (bit error 0.1875) at load average about 105: six workstreams were running suites and calibrations in
+  their lanes.
+* Re-run alone: passed (182 s). Accepted on that basis and noted under C6-TEST-1.
+* Affinity check during this run: every crucible-venv Python worker was pinned to its workstream lane. The only
+  0-111 processes were idle bash and timeout wrappers.

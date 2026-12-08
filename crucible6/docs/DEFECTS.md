@@ -221,6 +221,7 @@ evidence, fix commit and regression test when fixed.
 * D6-86: test_formal_store::test_reviewer_reproduction_capped_request_returns_at_the_cap failed once in the full suite:
   the request meant to exceed the 0.3 s CPU cap finished and was ACCEPTed at 0.347 s total (borderline, bounded); 10/10 on
   three solo re-runs. Fix (WS-H): make the capped request reliably exceed the cap (larger statement or smaller cap).
+* D6-89: test_iso_e11::test_criterion[E11.C4] failed via the same sysinfo CONTROL channel (bit error 0.1875) at load average ~105; jailed side constant; passed alone.
 ### C6-E7-1 (medium, open): E7/v2 C7 fault injection scheduled at inapplicable ticks (procedure defect)
 * area: evalx.proc_e7 checker-power phase. Faults are scheduled at a hash-chosen tick over the whole 300-tick unit and
   injected at the first applicable tick within a scan window; at full scale 5 of 10 kinds were scheduled at ticks
@@ -391,6 +392,11 @@ evidence, fix commit and regression test when fixed.
 * It did not cause the first L2 gate failure, which occurred in every world (D6-84).
 * Fix before any new L2 world pool: admit with a from-state0 gather-and-heat witness (as l2_diag Q1) with an energy
   margin, or filter the pools with it and record the filter. Owner: WS-CD.
+
+### C6-PROC-4 (minor, open): the L4-T scorer manifest does not record argv or the registry path (review R-L4T F5, D6-89)
+* score-20261208/manifest.json records registry_entry_sha256 (f92491f1..., matching only the e82c2a5f9 entry) but not the
+  command line or the --registry path used. The record is consistent; future scorers record argv and the registry path.
+* Related lesson (F2): commit target SHA256SUMS before minting a sealed set, not only the source hashes.
 
 ### C6-E12-1 (MAJOR for any future E12 version, open; owner WS-EL): proc_e12v2.kill_spec breaks the registered "mid_update ... k >= 4" (review R-E12v2 F1, D6-67)
 * kill_spec clamps k to the chunks that remain after the newest commit (evalx/proc_e12v2.py:213):
