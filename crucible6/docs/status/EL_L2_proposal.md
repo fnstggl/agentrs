@@ -261,6 +261,8 @@ curriculum, or the L4 transfer route within v4 would each need a new proposal.
   the tests, and a seed sign rule. Reported separately per split (SAME, NOVEL-PARAM); the claim names the split(s)
   that pass.
 * **I gating:** I of the candidate minus random, frozen, WAIT-only and shuffled-mechanism, with the same statistics.
+  Plus contract 7.2's learning-curve condition: I(trained) > I(init).
+* **Splits:** subject to the power precondition (section 7a).
 * **Cost at 20M per seed, stride 4:**
 
   | item | CPU-h |
@@ -272,6 +274,60 @@ curriculum, or the L4 transfer route within v4 would each need a new proposal.
   | pools | per WS-CD's re-measurement (D6-78) |
   | evaluation | about 15 |
   | **total, pools excluded** | **about 205** (about 490 at 50M) |
+
+## 7a. Power precondition per sealed split (added for D6-79, before any learner result)
+
+This section was added at the lead's request (D6-79). It was committed while the pilots were training and before any
+pilot had been scored. Sections 5 and 6 (the pilots and the gate) are unchanged.
+
+**What is measured.** On development worlds of each split design (SAME = the training configuration; NOVEL-PARAM =
+WS-CD's test configuration). At least 16 worlds per split.
+* WS-N measures it with the registered QuerySpec, ForkQuota and Sources and the evaluator's baseline predictors only:
+  no learner, before registration.
+* **D(split):** the expected number of mechanism-decided registered entries (the entries P_primary averages over) on
+  a 128-world sealed set. It is the per-world mean on the development worlds x 128.
+* **W(split):** the fraction of development worlds with at least one mechanism-decided entry.
+* **Q(split):** persistence's P_primary.
+
+**The precondition holds for a split iff all of:**
+* D(split) >= 1,000;
+* W(split) >= 0.5;
+* Q(split) <= -0.10 nats per entry, and Q(split) <= -2 x delta_P (the registration margin). Then a learner can beat
+  persistence by the margin without being near the 0-nat ceiling.
+
+For reference, WS-N's plain M4-thermal check found about 200 decided entries on NOVEL-PARAM, with persistence at
+-0.023. That would fail.
+
+**What happens:**
+* **SAME fails:** no L2 registration on this design. P cannot be tested on the training distribution's sealed worlds.
+* **SAME holds and NOVEL-PARAM fails:**
+  * (i) If WS-N's declared lab-source extension (to reach NOVEL-PARAM gates) exists before registration, it is
+    applied to both splits and the precondition is re-measured.
+  * (ii) If NOVEL-PARAM still fails, **L2 is registered on SAME only.** P and I both gate on SAME. NOVEL-PARAM is
+    evaluated with the same code and reported with its CIs, never gating.
+  * The scope note then says that generalisation to novel parameter values is not established. It also gives the
+    reason: the NOVEL-PARAM query set lacked power.
+* **Both hold:** both splits are tested. L2 passes on a split iff both halves pass on that split. The claim names
+  the split or splits.
+
+**Why SAME-only rather than blocking** (my argument, made before any learner result):
+* Contract 7.2 asks for testing on SAME and NOVEL-PARAM. Reporting NOVEL-PARAM with the registered code keeps that
+  test.
+* A gate on a split whose query set cannot separate a learner from persistence would make the L2 verdict a statement
+  about query coverage, not about the learner. A PASS there would be uninterpretable and a FAIL uninformative.
+* Blocking registration until the query source reaches NOVEL-PARAM gates would delay the SAME test, which is
+  informative now, without making NOVEL-PARAM any more informative.
+* The restriction is fixed before any learner result and depends only on baseline measurements. It cannot be chosen
+  after seeing which split a learner passes.
+
+**I's own precondition is not needed.** Its baselines are exactly 0 and its power does not depend on the query
+source. It still gates only on a split where P can also be tested, because L2 requires both halves on the same
+worlds.
+
+**The store and the head horizons (D6-79 item 1).**
+* L2 runs set TransitionStoreSpec(horizons = (1, 2, 4)) (`scripts/l2_train.py` uses the head's horizons).
+* The k-NN baseline therefore covers the registered h = 4. A1's identity records it.
+* The head's own training horizons are (1, 2, 4), as declared in section 3.
 
 ## 8. Known failure modes
 
