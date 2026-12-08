@@ -155,6 +155,12 @@ class FakeObjectLearner:
     def capabilities(self):
         return frozenset()
 
+    def set_evaluation_mode(self, on):
+        self.eval_mode = bool(on)
+
+    def knowledge_state(self):
+        return self.blob
+
 
 def test_object_path_runs_frozen_and_counts_no_learning(sets):
     from crucible6.learners.interface import EvaluationViolation, FrozenView

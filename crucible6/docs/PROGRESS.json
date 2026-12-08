@@ -1,7 +1,7 @@
 {
  "schema": "crucible6.progress/1",
- "note": "Durable orchestration state. A resumed session reads this first, then WORKSTREAMS.md, then docs/status/*.json. Update at every merge and milestone.",
- "project_status": "M1_DONE_SCOPED_M2_E5G_OPEN_M3_ACCEPTANCE_IN_PROGRESS_M4_IMPLEMENTATION_STARTED",
+ "note": "Durable orchestration state. A resumed session reads docs/RESUME.md first, then this file, then WORKSTREAMS_R.md and docs/status/R1_*.json. Update at every merge and milestone.",
+ "project_status": "R1_RECOVERY_ROUND: GATE0_DONE_GATE1_INTEGRATED_PHASE2_PILOT_LAUNCHED (D6-92)",
  "repository": {
   "remote": "https://github.com/fnstggl/agentrs",
   "recovered_branch": "feat/crucible-5-recovered",
@@ -17,7 +17,8 @@
   "CPU: cores 0-23 reserved for live CAM and CPUs 56-79 are their hyperthread siblings: run heavy jobs only on 24-55 and 80-111 (lscpu -e verified 2026-12-06)",
   "no GPU use (0-1 live CAM, 2-3 CAM pool) until the owner grants one",
   "never touch feat/cam-* branches, /workspace/agentrs main checkout, CAM venvs or runs",
-  "/workspace is NOT a persistent volume: push every coherent step"
+  "/workspace is NOT a persistent volume: push every coherent step",
+  "CPUs 48-55 and 96-103 belong to the unrelated continual-learning research session since 2026-12-08: never used by Crucible (D6-92)"
  ],
  "milestones": [
   {
@@ -299,11 +300,38 @@
  },
  "known_integration_issues": [],
  "next_priorities": [
+  "R1 (D6-92): Phase 2 pilot to Gate 2 (EXP), CAM speed (PERF), finish LI event stream and DX D3-all-types, WM readiness, Families D-F, Observatory deployment; then WS-PERSIST/WS-SK/WS-CL/WS-CAUSAL as lanes free up; preregister the confirmatory comparison after pilot numbers",
   "DISCOVERY PROGRAMME (D6-88; docs/DISCOVERY_DIRECTIVE.md, docs/WORKSTREAMS_D.md): Phase 1 integration - WS-LI v5 interface+harness+accounting, WS-CAM audit+adapter, WS-DX discovery engine, WS-FAM families A-C + learnability, WS-WM model-based/curiosity learners, WS-OBS Observatory; Phase 2 (CAM vs PPO vs random on Family A) as soon as interface+harness+Family A exist",
   "C6-SCI-3 (D6-62, merged 23ccc7d87): natural-like sources DESCRIPTIVE; mode learning yields NO verdicts (constructed only scored, N5); registered e9 unchanged with caveat; estimand N19.6. Trigger (first registered learner experiment with natural claims): build the pre-agreed layout-unit CR test + real-bank empirical size validation + independent re-review",
   "L4-T evidence run (registered D6-73): sources done + hashes committed (D6-82) -> targets (running) -> mint -> record the commitment -> score -> independent review. L2: development gate FAILED (D6-83), classified insufficient learner capability (D6-84); next L2 proposal (EL drafts, docs only; levers: silence prior, declared exploration bonus, kit-and-energy variant; must fix or filter C6-GEN-1)",
   "E10 multi-scale (M7 scope; E12 closed D6-67)",
   "L9 registration (after C6-FORM-3); M4 learning tests; then M5-M7 (M6 CAM adapter); L1-V Phase B only via a new proposal (D6-69)",
   "Low priority: C6-TEST-1 flake; E7 follow-ups (more fault kinds); E11 optional hardening (VmHWM, /var/tmp); C6-E12-1 (kill_spec k>=4) and C6-E12-2 (orchestrator checks) before any future E12 version; C6-ISO-16 (widen the MEASURE-noise PRF) and C6-ISO-17 (noise-key plumbing, E11 C18' differential, stale texts) before any experiment enables MEASURE noise; C6-ISO-18 (bundle schema stub lacks A_WAIT) before any jailed action-blind training; C6-GEN-1 (L2 admission: from-state0 reachability, matter quantity) before any new L2 world pool"
- ]
+ ],
+ "recovery_round_R1": {
+  "directive": "docs/RECOVERY_DIRECTIVE.md (2026-12-08, verbatim)",
+  "plan": "docs/WORKSTREAMS_R.md",
+  "resume": "docs/RESUME.md",
+  "gate0": "DONE 2026-12-08T21:36Z: local-only c6/cam-2, c6/dx-2, c6/wm-1 pushed; WIP preserved (li-1 dc1352f55, dx-2 2c83b3dd8, NOT validated); lead's unpushed D6-91 merges at recovery/c6-lead-20261208",
+  "gate1": "INTEGRATED (engineering): cam-2, li-1, obs-1, fam-1, dx-2, wm-1 merged clean; suite 1607 passed after a test-fake fix; WIP of LI/DX excluded until finished",
+  "gate2": "IN PROGRESS: Phase 2 development pilot (WS-EXP, c6/exp-1)",
+  "workstreams": {
+   "WS-EXP": "c6/exp-1",
+   "WS-PERF": "c6/cam-3",
+   "WS-LI": "c6/li-1",
+   "WS-DX": "c6/dx-2",
+   "WS-WM": "c6/wm-1",
+   "WS-FAM": "c6/fam-2",
+   "WS-OBS": "c6/obs-2"
+  },
+  "pending_workstreams": [
+   "WS-CL",
+   "WS-SK",
+   "WS-CAUSAL",
+   "WS-AFF",
+   "WS-PERSIST (Mode B)",
+   "WS-CIV",
+   "WS-REV"
+  ]
+ }
 }
