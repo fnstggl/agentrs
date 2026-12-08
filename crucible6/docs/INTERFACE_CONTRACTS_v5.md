@@ -271,7 +271,9 @@ jaxb.batch_step; every recorded field is re-derived and compared; detectors such
 replayed (state, next state, events), so cell-level facts not stored per tick, e.g. where a spontaneous reaction fired,
 are recovered exactly). On the fused path the arrays leave the jitted chunk as a side output (`FusedTrainer(
 info_sink_keys=...)`; default None = the unchanged computation) and go only to the writer; nothing in
-`crucible6.learners` imports the stream code. Size: about 0.2 kB per world-tick before compression at 4 agents.
+`crucible6.learners` imports the stream code. Size (development measurement, ladder level 0, 4 agents, random policy, 16 world slots, 16,384 world-ticks): 27.5 bytes per world-tick compressed (about 0.25 kB raw), i.e. about 7.4 MB per 1e6 active transitions; pool.npz 0.35 MB for 64 worlds.
+
+Throughput cost of the exact fused counting (v5.1 side output, stream off): PPO, ladder level 0, 64 worlds x 4 agents, chunk 5, lane 28-29,84-85, 240 s each: 2,871 active transitions/s (this harness) vs 2,917 (integ-d692 harness), 9 chunks each with identical transition counts (685,899), i.e. within run-to-run spread (an earlier 60 s pair: 2,822 / 2,693 vs 2,810 / 2,883).
 
 Tests (`test_v5_evaluator_stream.py`): learner inputs (observations, Transitions, batch keys, parameters, optimiser
 and recurrent state, actions) are bit-identical with the stream on and off on the fused training, fused rollout-only
