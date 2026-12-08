@@ -6,7 +6,10 @@
     L.observe(transition)                        # env.experience.Transition (active-masked, batched)
     report = L.update(UpdateBudget(...))         # UpdateReport: what the update actually spent
     blob = L.save_checkpoint() ; L.load_checkpoint(blob)
-    L.reset_episode_state(mask)                  # actors whose episode ended: fresh recurrent / episodic state
+    L.reset_episode_state(mask)                  # actors whose episode ended: episode state per the learner's policy
+    L.reset_trial_state(mask)                    # actors whose k-episode same-world trial ended (default: no-op)
+    L.set_evaluation_mode(True)                  # frozen evaluation: act / observe update episode state only
+    L.knowledge_state() -> bytes                 # weights, optimiser, long-term memory, buffers (no episode state)
     d = L.describe_architecture()                # ARCHITECTURE_KEYS (priors, parameters, memory, mechanisms, compute)
     L.capabilities()                             # frozenset of OPTIONAL_CAPABILITIES the learner implements
     res = call_capability(L, "predict_future", ...)   # CapabilityResult: ok | unavailable | failed
@@ -16,6 +19,13 @@ functional API of crucible6.learn.base.LearnerBase (FusedCore below), which benc
 rollout + update exactly as learn.train.FusedTrainer does today (no per-action Python). Its learner state dict lives
 in `learner.state` (adapters keep it in sync). Learners without one run through the object path (one batched act /
 observe / update call per environment step for all actors).
+
+Evaluation mode (lead ruling, 2026-12-08). The declared reward is the learner's own training signal, so a learner
+that takes the previous reward as an input receives it identically in training and in frozen evaluation: under
+FrozenView, act() and observe() keep working, but only for episode-state updates (recurrent state, per-episode
+memory, previous-reward inputs). No weight or optimiser update, no replay / buffer insertion, no long-term memory
+write; the harness checks that knowledge_state() is byte-identical before and after, and evaluates a fresh learner
+loaded from the checkpoint per trial, so nothing persists across evaluation trials or flows back into training.
 
 Isolation. act() receives only the v5 observation; observe() only the Transition (env.experience: o_t, a_t, o_t+1,
 declared reward, terminated, truncated, active). Nothing else is ever passed: no world params, seeds, programs,
@@ -151,8 +161,31 @@ class Learner(abc.ABC):
 
     @abc.abstractmethod
     def reset_episode_state(self, mask=None) -> None:
-        """Reset episode-specific state (recurrent state, episodic memory) of the actors in `mask` (all if None),
-        keeping accumulated knowledge (weights, optimiser state, long-term memory)."""
+        """The actors in `mask` (all if None) ended an episode: reset episode-specific state (recurrent state,
+        episodic memory) according to the learner's declared policy, keeping accumulated knowledge (weights,
+        optimiser state, long-term memory). A learner with cross-episode memory may keep it until the trial ends."""
+
+    def reset_trial_state(self, mask=None) -> None:
+        """The actors in `mask` (all if None) ended a k-episode same-world trial (the next episode is in another
+        world). Default: nothing beyond reset_episode_state, which the harness has already called for them."""
+
+    # ---------------------------------------------------------------- evaluation mode (frozen evaluation)
+    def set_evaluation_mode(self, on: bool) -> None:
+        """On: act() and observe() update episode state only (recurrent state, per-episode memory, previous-reward
+        inputs); no weight or optimiser update, no replay / buffer insertion, no long-term memory write. Learners
+        whose observe() learns must honour it; the harness verifies it with knowledge_state()."""
+        self._evaluation_mode = bool(on)
+
+    @property
+    def evaluation_mode(self) -> bool:
+        return bool(getattr(self, "_evaluation_mode", False))
+
+    def knowledge_state(self) -> bytes:
+        """Deterministic bytes of everything evaluation must not change: weights, optimiser state, long-term or
+        external memory, replay buffers (NOT episode state: recurrent state, per-episode memory, action-sampling
+        RNG). Default: save_checkpoint(), which is only correct for learners without episode state; learners with
+        episode state override it."""
+        return self.save_checkpoint()
 
     @abc.abstractmethod
     def describe_architecture(self) -> dict:
@@ -207,13 +240,21 @@ def validate_architecture_description(d: dict) -> None:
 
 
 class FrozenView:
-    """Act-only view of a learner for frozen-checkpoint evaluation: observe / update / load_checkpoint /
-    consolidate raise EvaluationViolation, so evaluation can neither change weights nor feed data into memory."""
+    """View of a learner for frozen-checkpoint evaluation. It switches the learner to evaluation mode, forwards
+    act(), observe() (episode-state updates only: recurrent state, per-episode memory, previous-reward inputs),
+    reset_episode_state() and reset_trial_state(), and blocks update, load_checkpoint, consolidate, discover_skill,
+    initialize, set_evaluation_mode and attribute writes (EvaluationViolation). `close()` leaves evaluation mode.
+    The harness wraps a FRESH learner loaded from the checkpoint and compares knowledge_state() before and after."""
 
-    _BLOCKED = frozenset({"observe", "update", "load_checkpoint", "consolidate", "discover_skill", "initialize"})
+    _BLOCKED = frozenset({"update", "load_checkpoint", "consolidate", "discover_skill", "initialize",
+                          "set_evaluation_mode"})
 
     def __init__(self, learner):
         object.__setattr__(self, "_learner", learner)
+        learner.set_evaluation_mode(True)
+
+    def close(self) -> None:
+        object.__getattribute__(self, "_learner").set_evaluation_mode(False)
 
     def __getattr__(self, name):
         if name in FrozenView._BLOCKED:
