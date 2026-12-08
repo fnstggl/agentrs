@@ -30,7 +30,8 @@ launch and milestone. Last update: 2026-12-08 (D6-92, recovery round R1 started)
 | WS-DX | c6/dx-2 | /workspace/agentrs-wt-c6-dx | 30-31,86-87 | docs/status/R1_DX.json |
 | WS-WM | c6/wm-1 | /workspace/agentrs-wt-c6-wm | 36-37,92-93 | docs/status/R1_WM.json |
 | WS-FAM | c6/fam-2 | /workspace/agentrs-wt-c6-fam2 | 38-39,94-95 | docs/status/R1_FAM.json |
-| WS-OBS | c6/obs-2 | /workspace/agentrs-wt-c6-obs2 | 104-105 | docs/status/R1_OBS.json |
+| WS-OBS | c6/obs-2 (MERGED D6-93; done) | /workspace/agentrs-wt-c6-obs2 | - | docs/status/R1_OBS.json |
+| WS-PERSIST | c6/persist-1 | /workspace/agentrs-wt-c6-persist | 104-105 | docs/status/R1_PERSIST.json |
 | lead | feat/crucible-6-universe, c6/integ-* | /workspace/agentrs-wt-c6 | 24-27,80-83 | this file |
 
 Status files live on each workstream's branch: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.json`.
@@ -60,8 +61,11 @@ Nothing was running at recovery time; the previous session's last file write was
 * GPU: none authorised.
 * Disk: about 36 GB free at D6-92 (377 GB disk, shared with live CAM); hard reserve 15 GB; caps per workstream in
   WORKSTREAMS_R.md. `/workspace` is NOT a persistent volume: everything that matters is pushed.
-* Observatory: supervisor program `crucible_observatory` on 127.0.0.1 (WS-OBS; port in R1_OBS.json); access by SSH
-  local forwarding (no free external port).
+* Observatory: supervisor program `crucible_observatory`, 127.0.0.1:17311, CPUs 104-105, token in
+  /workspace/crucible6-runs/obs/state/token (0600), code from the detached checkout /workspace/agentrs-wt-c6-obs-deploy.
+  Access: `ssh -p <instance ssh port> -L 8090:127.0.0.1:17311 root@<host>`, then http://localhost:8090/?token=<token>.
+  Snapshot: /workspace/crucible6-runs/obs/snapshot/latest.html. After an instance recycle, reinstall
+  crucible6/deploy/observatory/* (docs/OBSERVATORY.md).
 
 ## 7. Known defects and outstanding reviews
 

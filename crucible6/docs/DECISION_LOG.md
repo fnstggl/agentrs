@@ -2331,3 +2331,34 @@ are excluded. The workstreams are:
 * The fix is the test-only hunk of the preserved DX WIP 2c83b3dd8, applied alone. Re-run: 16/16 passed.
 * No code under src/ changed. feat advances to the integrated tree. Scans: secret names 0.
 
+
+## D6-93 Observatory deployed and merged; WS-PERSIST (Mode B) launched (2026-12-08)
+
+**WS-OBS (c6/obs-2 7b8861573, merged 91dc5b179).** The lead checked the deployment directly; these are not the
+report's claims:
+* `supervisorctl status crucible_observatory` shows RUNNING;
+* it listens only on 127.0.0.1:17311;
+* its affinity is 104-105;
+* a request without the token returns 401 and /healthz returns 200;
+* /status reports 1 successful generation over 6 real Phase 2 runs, with 0 verified discoveries.
+
+The diff is mostly regenerated reports/latest data. The only host paths in it are project run paths, and the secrets
+scan found 0. It was installed with `supervisorctl reread` + `add`. No other program, Caddy or portal.yaml was
+touched; every external port is in use, so access is by SSH local forwarding (docs/OBSERVATORY.md).
+
+The watcher regenerates from /workspace/crucible6-runs/exp and the DX registries. Directories named smoke or fixture
+are excluded.
+
+Still assumed, because no real records exist yet:
+* the discovery-evidence, failure and side-by-side pages have been exercised on fixtures only;
+* S02 (loss components) and S03 (update magnitudes) stay NOT MEASURED until learners record them. Follow-up: WS-LI
+  or the adapters should log update and gradient norms.
+
+**Suite on the merged tree (24-27,80-83, -n 7, 33 min): 1625 passed, 27 skipped, 8 xfailed, 0 failed.** Affinity
+check at load average about 68: every crucible-venv Python is pinned to its R1 lane. The only busy processes on
+0-23/56-79 are live CAM and the system TensorBoard server.
+
+**WS-PERSIST launched** (branch c6/persist-1, lane 104-105, shared with the light Observatory service, disk cap 2 GB).
+It builds the Mode B persistent Universe runner (directive sections 7 and 16) over the existing kernel store,
+backends, respawn and artifact machinery. The design doc comes before the code. Its bounded demo is engineering
+evidence only.
