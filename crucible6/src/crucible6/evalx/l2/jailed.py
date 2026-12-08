@@ -55,8 +55,7 @@ def serve(ctl, fd, probe_paths=()):
     PL = PopLearner(_Spec(meta["spec"]), PopulationSpec(**meta["population"]), int(meta["seed"]),
                     hp=PPOHParams(**meta["hp"]), sym_ent_coef=meta["sym_ent_coef"],
                     sym_silence_bias=float(meta["sym_silence_bias"]), predictive=True, pred_coef=float(pred["coef"]),
-                    pred_horizons=tuple(pred["horizons"]), n_bins=int(pred["n_bins"]),
-                    count_bonus=bool(meta["count_bonus"]))
+                    pred_horizons=tuple(pred["horizons"]), n_bins=int(pred["n_bins"]), **meta["extra_options"])
     with open(os.path.join(here, "snapshot.msgpack"), "rb") as fh:
         ls = PL.load(fh.read())
     sock = socket.socket(fileno=int(fd))
@@ -75,7 +74,10 @@ def serve(ctl, fd, probe_paths=()):
 '''
 
 
-def learner_meta(PL) -> dict:
+def learner_meta(PL, extra_options: dict | None = None) -> dict:
+    """The learner's description for the jailed server. ``extra_options``: further PopLearner constructor options of
+    the run, as its manifest declares them (the evaluator does not inspect training-only machinery); a mismatch with
+    the snapshot is refused by PL.load's header check inside the jail."""
     if not getattr(PL, "predictive", False):
         raise ValueError("this learner declares no prediction head (P is reported n/a)")
     from ...learn.base import spec_of
@@ -85,17 +87,17 @@ def learner_meta(PL) -> dict:
             "population": PL.spec.to_dict(), "seed": int(PL.seed), "hp": PL.hps[0].to_dict(),
             "sym_ent_coef": PL.sym_ent_coef, "sym_silence_bias": PL.sym_silence_bias,
             "prediction_head": {"coef": PL.pred[0], "horizons": list(PL.pred[1]), "n_bins": PL.pred[2]},
-            "count_bonus": PL.counter is not None}
+            "extra_options": dict(extra_options or {})}
 
 
-def predictor_tree(PL, ls_snapshot) -> str:
+def predictor_tree(PL, ls_snapshot, extra_options: dict | None = None) -> str:
     """The jailed learner's code directory (content-addressed, root-owned, read-only)."""
     from ...iso import bundle, fs
     files = dict(bundle.bundle_files())
     files["c6l2/__init__.py"] = b'"""L2 prediction server (crucible6.evalx.l2.jailed)."""\n'
     files["c6l2/serve.py"] = SERVER.encode()
     files["c6l2/snapshot.msgpack"] = PL.save(ls_snapshot)
-    files["c6l2/learner.json"] = json.dumps(learner_meta(PL), sort_keys=True).encode()
+    files["c6l2/learner.json"] = json.dumps(learner_meta(PL, extra_options), sort_keys=True).encode()
     return fs.code_tree("l2-predict", files)
 
 
@@ -103,11 +105,11 @@ class JailedPredictor:
     """PL.predict served by a jailed learner role of `cluster` (iso.launcher.Cluster)."""
 
     def __init__(self, cluster, PL, ls_snapshot, name: str = "learner", jail: bool = True, cores=None,
-                 probe_paths=(), timeout: float = 600.0):
+                 probe_paths=(), timeout: float = 600.0, extra_options: dict | None = None):
         from crucible6_client import frames
         self._frames = frames
         self.name, self.n_bins = name, int(PL.pred[2]) if getattr(PL, "pred", None) else 4
-        tree = predictor_tree(PL, ls_snapshot)
+        tree = predictor_tree(PL, ls_snapshot, extra_options)
         a, b = socket.socketpair()
         self.sock = a
         fd = b.fileno()                       # pass_fds keeps the number; the cluster closes b with the role
