@@ -25,7 +25,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | R2-GEN | B/C | Round 2: X1, H2 (generalisation, unseen combinations, baseline fairness) | reviews/R2/ | 50 | running |
 | R2-ROUTE | B/C | Round 2: X3, H3 (routing, privileged information, conflict, recurrence) | reviews/R2/ | 48 | DONE (X3 headline numbers use oracle context-pure windows; H3 router is a boundary-trained task-id classifier; replay at true matched memory beats kns-ridge-m2) |
 | R2-PROT | B/C | Round 2: H2, H3 (protection, dependency closure, integrity) | reviews/R2/ | 49 | DONE (H2 Thm 1 holds but digest misses closure elements; H3 A1 right, "both" projection far more plastic) |
-| R2-CAUSAL | B/C | Round 2: X2, X3 (mechanisms, change detection, causal identification) | reviews/R2/ | 50 | running |
+| R2-CAUSAL | B/C | Round 2: X2, X3 (mechanisms, change detection, causal identification) | reviews/R2/ | 49 (from 50) | running |
 | THEORY-R2 | B | mathematical claims of all six; routing impossibility (Part 5 §16); forgetting taxonomy (§11) | reviews/R2/, theory/ | 51 | DONE (79 theorem rows: 46 correct, 17 overbroad, 8 wrong, 6 gaps, 4 non-theorems; ROUTING_IMPOSSIBILITY.md, FORGETTING_TAXONOMY.md) |
 | E-A1b | A/G | float32 inverse-form RLS factorial (Part 5 §24) | experiments/E-A1b, results/E-A1b | 52-53 | running |
 | REPRO-1 | J | independent reproduction: ICL, layer-wise displacement projection, PSM integrity, X1 exactness, H1 claims | reviews/repro/ | 98-99 | DONE (items 1,2,3,4,9 reproduced with builder-code reruns + independent implementations; scopes narrowed) |
@@ -39,6 +39,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | OBSERVATORY | L | Continual Learning Observatory: static report + dashboard from real artefacts only | observatory/ | 54 | DONE v1 (77 pages, provenance per number; rebuild: PYTHONPATH=src python -m observatory.build) |
 | RES-G | G | Components A (versioned feature registry), B (exact local evidence), G (sparse memory); solver study; E-B7, E-B2/E-B12 dev runs | src/clr/components/, results/RES-G/ | 48 | running |
 | RES-F | F | Components D (routing on E-B5/E-B6), E (protected computations integrity), F (constrained nonlinear learner, grad/disp/both projection) | src/clr/routing/, src/clr/protect/, results/RES-F/ | 51 | running |
+| RES-E | E | label-free mechanism discovery, change detection, recurrence; E-B4/E-B6/E-B9/E-B10 levels 1-5 | src/clr/mech/, results/RES-E/ | 98-99 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.
