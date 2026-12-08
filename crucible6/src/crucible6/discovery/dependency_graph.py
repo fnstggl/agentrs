@@ -77,7 +77,10 @@ class DependencyGraph:
         for r in recs:
             g.add_node(r, (domains or {}).get(r["discovery_id"]))
         for r in recs:
-            comp = ((r["extension"].get("verification") or {}).get("composition") or {})
+            v = r["extension"].get("verification") or {}
+            comp = v.get("composition") or (v.get("checks") or {}).get("composition") or {}
+            if not isinstance(comp, dict):
+                comp = {}
             for pid, pe in (comp.get("per_parent") or {}).items():
                 if pe.get("pass"):
                     g.add_edge(pid, r["discovery_id"], {"kind": pe.get("evidence_kind", "ablation"), "status": "PASS",

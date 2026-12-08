@@ -143,3 +143,34 @@ def test_graph_metrics():
     assert m["branching_factor_parents"] == pytest.approx(4 / 3)
     assert m["compositional_discoveries"] == 2
     assert g.depth_curve() == [(1000, 1), (10000, 2), (100000, 2), (1000000, 3)]
+
+
+def test_graph_from_registry_takes_edges_from_d4_composition_evidence(tmp_path):
+    from crucible6.discovery import mechanism_fingerprint as MF
+    from crucible6.discovery import verifier as VF
+    from crucible6.discovery.registry import Registry, discovery_id, make_record
+    reg = Registry(tmp_path / "reg")
+    ids = []
+    for fp in (MF.action_effect("GRASP", "agent_carry:+"), MF.action_effect("MOVE", "position")):
+        ids.append(reg.append_verified(make_record(
+            discovery_id=discovery_id("disc", "L", fp["law_key"], "D3"), learner_id="L", architecture_commit="x",
+            discovery_level="D3", fingerprint=fp, checkpoint_hash="h", evaluation_seed_commitment="c",
+            record_type="verified", verification={"verdict": "VERIFIED", "checks": {"x": "PASS"}},
+            verification_status="verified"))["discovery_id"])
+    child = {"claim": {"fingerprint": MF.combination([MF.action_effect("GRASP", "success"),
+                                                      MF.action_effect("MOVE", "position")], "agent_energy:+")},
+             "checks": {c: {"status": "PASS"} for c in ("novelty", "reproducibility", "intervention", "generalization",
+                                                       "attribution", "utility", "retention", "composition")},
+             "verdict": "VERIFIED", "level": "D3"}
+    ev = [{"parent_id": p, "ablated": {"status": "PASS"}, "control": {"status": "FAIL"}} for p in ids]
+    res = VF.verify_composition(child, ids, reg, ev)
+    assert res["verdict"] == "VERIFIED"
+    fp = res["claim"]["fingerprint"]
+    reg.append_verified(make_record(
+        discovery_id=discovery_id("disc", "L", fp["law_key"], "D4"), learner_id="L", architecture_commit="x",
+        discovery_level="D4", fingerprint=fp, checkpoint_hash="h", evaluation_seed_commitment="c",
+        record_type="verified", verification={"verdict": "VERIFIED", "checks": res["checks"]},
+        verification_status="verified", parent_discovery_ids=ids))
+    g = DependencyGraph.from_registry(reg)
+    m = g.metrics()
+    assert m["nodes"] == 3 and m["edges"] == 2 and m["depth"] == 2 and m["compositional_discoveries"] == 1
