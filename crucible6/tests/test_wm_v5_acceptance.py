@@ -9,8 +9,9 @@ wm_dreamer, wm_mpc (learners.world_model_adapter), ppo_icm and ppo_rnd (learners
   changes and buffers nothing;
 * frozen evaluation invariance: FrozenView act / observe leave knowledge_state() (weights, optimisers, replay buffer,
   counters, pending transitions) byte-identical; the harness's FrozenEvaluator on both paths;
-* exact real / replayed / imagined accounting through benchmarks.counted_runner.CountedFusedRunner and ObjectRunner
-  (the core's own counters equal the harness's ledger; imagined and replayed never enter real experience);
+* exact real / replayed / imagined accounting through benchmarks.runner.FusedRunner (core.accounting deltas, the
+  core's real-transition count cross-checked by the harness) and ObjectRunner (UpdateReports): the core's own
+  counters equal the harness's ledger; imagined and replayed never enter real experience;
 * the predict_action_effect capability as WS-DX's capability scorer calls it (fresh learner from a checkpoint,
   FrozenView, a batch of first observations): status ok, a scoreable `reward`, knowledge unchanged.
 """
@@ -20,8 +21,7 @@ import jax
 import numpy as np
 import pytest
 
-from crucible6.benchmarks.counted_runner import CountedFusedRunner
-from crucible6.benchmarks.runner import FrozenEvaluator, ObjectRunner, RunConfig
+from crucible6.benchmarks.runner import FrozenEvaluator, FusedRunner, ObjectRunner, RunConfig
 from crucible6.config import WorldConfig
 from crucible6.env import VecEnv
 from crucible6.env.capabilities import action_space
@@ -242,14 +242,14 @@ def test_frozen_evaluator_both_paths(path, pool):
 
 # ------------------------------------------------------------------------------------------------ accounting
 @pytest.mark.parametrize("kind", ["wm_dreamer", "wm_mpc", "ppo_icm"])
-def test_counted_fused_runner_accounts_exactly(kind, pool, tmp_path):
+def test_fused_runner_accounts_exactly(kind, pool, tmp_path):
     L = MAKE[kind](9)
     fe = _env(pool).functional()
     fe_eval = _env(pool, n=3, order="sequential").functional()
     rc = RunConfig(run_id=kind, out_dir=tmp_path / kind, max_transitions=600, budgets=(100, 300), chunk=2,
-                   keep_checkpoints=False, world_id="test", experiment_id="WS-WM/test")
+                   keep_checkpoints=False, world_id="test/wm-pool", experiment_id="WS-WM/test")
     a0 = L.core.accounting(L.state)
-    res = CountedFusedRunner(L, fe, rc, evaluator=FrozenEvaluator(fe_eval, lambda: MAKE[kind](0))).run()
+    res = FusedRunner(L, fe, rc, evaluator=FrozenEvaluator(fe_eval, lambda: MAKE[kind](0))).run()
     a1 = L.core.accounting(L.state)
     run = res["experience"]["run"]
     assert run["agent_environment_transitions"] == a1["agent_environment_transitions"] - a0[
@@ -279,12 +279,12 @@ def test_counted_fused_runner_accounts_exactly(kind, pool, tmp_path):
     assert len(lines) >= 4 and all(json.loads(x)["run_id"] == kind for x in lines)
 
 
-def test_counted_fused_runner_frozen_control(pool, tmp_path):
+def test_fused_runner_frozen_control(pool, tmp_path):
     F = WorldModelLearner(WM, config=CFG, seed=10, frozen=True)
     p0 = jax.tree_util.tree_map(np.asarray, F.state["params"])
     rc = RunConfig(run_id="frozen", out_dir=tmp_path / "frozen", max_transitions=200, budgets=(100,), chunk=2,
-                   keep_checkpoints=False, world_id="test", experiment_id="WS-WM/test")
-    res = CountedFusedRunner(F, _env(pool).functional(), rc).run()
+                   keep_checkpoints=False, world_id="test/wm-pool", experiment_id="WS-WM/test")
+    res = FusedRunner(F, _env(pool).functional(), rc).run()
     run = res["experience"]["run"]
     assert run["agent_environment_transitions"] > 0 and run["gradient_updates"] == 0
     assert run["imagined_model_transitions"] == 0 and _leaves_equal(p0, F.state["params"])
@@ -293,7 +293,7 @@ def test_counted_fused_runner_frozen_control(pool, tmp_path):
 def test_object_runner_accounts_exactly(pool, tmp_path):
     L = MAKE["wm_dreamer"](11)
     rc = RunConfig(run_id="obj", out_dir=tmp_path / "obj", max_transitions=300, budgets=(100,), chunk=1,
-                   rollout_steps=8, keep_checkpoints=False, world_id="test", experiment_id="WS-WM/test")
+                   rollout_steps=8, keep_checkpoints=False, world_id="test/wm-pool", experiment_id="WS-WM/test")
     res = ObjectRunner(L, _env(pool), rc).run()
     run = res["experience"]["run"]
     acc = L.core.accounting(L.state)

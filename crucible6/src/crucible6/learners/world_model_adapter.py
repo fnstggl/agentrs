@@ -20,7 +20,6 @@ keeps in its state (learn.wm.common). Imagined and replayed transitions are neve
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import zlib
 
@@ -49,14 +48,6 @@ def _flat(x, tail):
     return x.reshape((-1,) + tuple(tail)), x.shape[: x.ndim - len(tail)]
 
 
-def _adopt_seed(core, seed) -> None:
-    """A checkpoint carries its learner's seed (core header): after loading, re-saving reproduces it byte for byte
-    whatever seed the receiving learner was built with."""
-    core.seed = int(seed)
-    if hasattr(core, "inner"):
-        core.inner.seed = int(seed)
-
-
 def _scoreable(out: dict) -> dict:
     """Prediction dicts in the evaluator-scoreable spaces (discovery.capability_scoring): `reward` (declared-reward
     units, the model's expected reward of the transition) and `next_observation` (packed observation units, the
@@ -76,6 +67,12 @@ class CoreLearner(Learner):
         self.frozen = bool(frozen)
         self.core = None
 
+    def _build_core(self, config, seed: int):
+        core = self.make_core(config, seed)
+        if self.frozen:                       # matched untrained control: this architecture at its random init
+            core.trains = False
+        return core
+
     def _maybe_initialize(self, config, seed):
         if config is not None:
             self.initialize(config, seed)
@@ -86,13 +83,11 @@ class CoreLearner(Learner):
 
     def initialize(self, config, seed: int) -> None:
         self.config, self.seed = config, int(seed)
-        self.core = self.make_core(config, self.seed)
+        self.core = self._build_core(config, self.seed)
         self.layout = ObservationLayout(config)
         self.space = action_space(config)
         if self.layout.obs_shapes != {k: tuple(v) for k, v in self.core.obs_shapes.items()}:
             raise ValueError("core observation shapes differ from the v5 layout")
-        if self.frozen:                       # matched untrained control: this architecture at its random init
-            self.core.trains = False
         self.state = self.core.init()
         self.key = jax.random.fold_in(jax.random.PRNGKey(self.seed), 0xAC7)
         self._first = None                    # [N] episode-start flags for the next act
@@ -122,7 +117,7 @@ class CoreLearner(Learner):
         if self._first is None or self._first.shape[0] != n:
             self._first = jnp.ones((n,), bool)
             self.state = dict(self.state, hidden=self.core.initial_hidden(n))
-            if self.records:
+            if self.records:                      # (WS-LI) evaluation never touches the training buffer; nor a frozen core
                 self._pending = []
         h_before = self.state["hidden"]
         self.key, k = jax.random.split(self.key)
@@ -143,6 +138,12 @@ class CoreLearner(Learner):
         n = obs["grid"].shape[0]
         active = jnp.reshape(jnp.asarray(transition.active, bool), (n,))
         done = jnp.reshape(jnp.asarray(transition.terminated, bool) | jnp.asarray(transition.truncated, bool), (n,))
+        if self.evaluation_mode:
+            # (WS-LI, contract v5 5.4 / D6-90 ruling 1) frozen evaluation: episode state only. The next act starts a
+            # fresh episode where one ended; nothing enters the rollout buffer.
+            self._first = done | ~active
+            self._last = None
+            return
         r = jnp.where(active, jnp.reshape(jnp.asarray(transition.declared_reward, jnp.float32), (n,)), 0.0)
         if self.records:                      # evaluation mode / non-training core: episode state only, no buffer
             acts = jnp.reshape(jnp.asarray(transition.action_t.physical_action_id
@@ -163,12 +164,8 @@ class CoreLearner(Learner):
         if self._first is None:
             return
         n = self._first.shape[0]
-        if mask is not None and np.size(mask) != n:       # another actor batch (e.g. an evaluation pool): all start
-            k = int(np.size(mask))
-            self._first = jnp.ones((k,), bool)
-            self.state = dict(self.state, hidden=self.core.initial_hidden(k))
-            if self.records:
-                self._pending = []
+        if mask is not None and int(np.size(mask)) != n:
+            self._first = None        # (WS-LI) another set of actors (e.g. an evaluation env): act() starts them fresh
             return
         m = jnp.ones((n,), bool) if mask is None else jnp.reshape(jnp.asarray(mask, bool), (n,))
         self._first = self._first | m
@@ -214,6 +211,16 @@ class CoreLearner(Learner):
                             training_flops=float(d["training_flops"]),
                             planning_flops=float(d["planning_flops"]), metrics=metrics)
 
+    def knowledge_state(self) -> bytes:
+        """(WS-LI, contract v5 5.4) What frozen evaluation must not change: the core state without the recurrent
+        state (weights, optimiser, update RNG and count, replay buffer / extra, exact counters) and the number of
+        pending rollout steps; not episode state (recurrent state, episode-start flags, action-sampling key)."""
+        keys = tuple(getattr(self.core, "STATE_KEYS", ()) or self.state)
+        keep = {k: self.state[k] for k in keys if k != "hidden"}
+        payload = {"core": json.dumps(self.core.header(), sort_keys=True),
+                   "state": serialization.to_state_dict(jax.device_get(keep)), "n_pending": len(self._pending)}
+        return serialization.msgpack_serialize(payload)
+
     # ---------------------------------------------------------------- checkpoints
     def buffered_steps(self) -> int:
         """Real transitions observed since the last update (they travel in the checkpoint)."""
@@ -257,8 +264,10 @@ class CoreLearner(Learner):
         for k in ("adapter", "adapter_version", "contract", "frozen"):
             if hdr.get(k) != mine[k]:
                 raise ValueError(f"checkpoint {k}={hdr.get(k)!r} does not match this learner ({mine[k]!r})")
-        _adopt_seed(self.core, hdr["core"].get("seed", self.seed))     # the learner becomes the checkpointed one
-        self.seed = int(hdr["core"].get("seed", self.seed))
+        seed = (hdr.get("core") or {}).get("seed")
+        if seed is not None and int(seed) != self.seed:     # (WS-LI) adopt the checkpoint's lineage (run identity)
+            self.seed = int(seed)
+            self.core = self._build_core(self.config, self.seed)
         self.state = self.core.load(zlib.decompress(payload["core_zlib"]))
         st = payload["adapter"]
         self.key = jnp.asarray(st["key"], jnp.uint32)
@@ -271,16 +280,6 @@ class CoreLearner(Learner):
             self._pending.append({k: jnp.asarray(v) for k, v in s.items()})
         self._last = None
         self.meta = json.loads(payload["meta"])
-
-    def knowledge_state(self) -> bytes:
-        """Everything frozen evaluation must not change: weights, optimiser states, update RNG, update count, the
-        core's long-term state (replay buffer, slow critic, normalisation statistics, exact counters) and the pending
-        real transitions. Not episode state (recurrent state, pending episode starts) nor the action-sampling key."""
-        keep = {k: v for k, v in self.state.items() if k != "hidden" and not k.startswith("last_")}
-        payload = {"core": self.core.name, "state": serialization.to_state_dict(jax.device_get(keep)),
-                   "pending": serialization.to_state_dict(self._pending_state())}
-        blob = serialization.msgpack_serialize(payload)       # (the replay buffer can be hundreds of MB: a digest)
-        return json.dumps({"sha256": hashlib.sha256(blob).hexdigest(), "bytes": len(blob)}).encode()
 
     # ---------------------------------------------------------------- declarations
     def capabilities(self) -> frozenset:

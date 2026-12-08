@@ -1,5 +1,5 @@
-"""Backward compatibility of the k-episode trial option (lead request, 2026-12-08): with the default
-trial_episodes = 1, VecEnv (jax backend, v1 and v3 functional paths) produces bit-identical observations, rewards,
+"""Backward compatibility of the k-episode trial option and the evaluator-event option (lead requests, 2026-12-08):
+with the defaults (trial_episodes = 1, no evaluator events) and with events switched on, VecEnv (jax backend, v1 and v3 functional paths) produces bit-identical observations, rewards,
 done flags and info to the code before the option existed.
 
 GOLDEN holds sha256 digests of 300-step streams computed with exactly `stream_digest` below on the pre-change source
@@ -59,7 +59,8 @@ def stream_digest(kind: str, n_steps: int = N_STEPS, **vecenv_kw) -> str:
         put(r)
         put(done)
         for k in sorted(info):
-            put(info[k])
+            if k != "ev":                        # the evaluator-side event stream is checked separately
+                put(info[k])
     return h.hexdigest()
 
 
@@ -68,6 +69,12 @@ def test_default_vecenv_stream_is_bit_identical_to_pre_trial_code(kind):
     assert stream_digest(kind) == GOLDEN[kind]
     assert stream_digest(kind, trial_episodes=1) == GOLDEN[kind]
     assert stream_digest(kind, n_steps=40, trial_episodes=2) != stream_digest(kind, n_steps=40)   # sensitive
+
+
+def test_evaluator_events_do_not_perturb_the_world_stream():
+    """Switching the evaluator-side event stream on leaves observations, rewards, done flags and info bit-identical
+    to the pre-change code (v1 worlds, the stream's scope)."""
+    assert stream_digest("v1", evaluator_events=True) == GOLDEN["v1"]
 
 
 if __name__ == "__main__":                       # python tests/test_v5_vecenv_golden.py  (prints the digests)

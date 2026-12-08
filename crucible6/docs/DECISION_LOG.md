@@ -2259,3 +2259,75 @@ hyperparameter changes.
 A jaxpr data-flow audit shows learner inputs depend on world params only through species_mass (solidity).
 
 Full suite on the merged tree (taskset 24-27,80-83): 1366 passed, 27 skipped, 8 xfailed. Scans 0 / 0.
+
+## D6-92 Master recovery directive; Gate 0 recovery; R1 integration and workstreams launched (2026-12-08)
+
+**Directive.** After the previous lead session was terminated by usage limits, the operator issued the master
+recovery, completion and open-ended superlearning directive, recorded verbatim in docs/RECOVERY_DIRECTIVE.md. It sets
+the recovery sequence and the priorities: Gates 0-9, Modes A and B, Families D-F, CAM variant research, learned
+skills, continual learning, the Observatory. All earlier directives stay in force.
+
+**Gate 0: recovery (21:29-21:36Z).**
+* Inventory covered remote and local branches, 70 worktrees, uncommitted changes, run directories and processes.
+  Nothing from Crucible was running. The previous session's last file write was at 14:04Z (Family B calibration,
+  which finished after the interruption and left its results untracked).
+* Local progress beyond the remote heads was found, and all of it was pushed before anything else changed:
+  * c6/cam-2 59d0b6fa0 was local-only. It carries the numerics-preserving adapter throughput change (about 2x) and
+    CAM in the ObjectRunner with the FrozenEvaluator.
+  * c6/dx-2 152546811 was local-only. It carries the Family A D3 verifier, the power study and the capability scorer.
+  * c6/wm-1 c0138fd20 was local-only: WS-WM's learners. The directive had not found this branch because it was
+    never pushed.
+  * c6/obs-1 had 7 unpushed commits (5b9b5de80): automatic regeneration and deploy files.
+  * c6/li-1 had 2 unpushed commits (71b48c8d8).
+  * The lead had two unpushed merges (D6-91: li-1 564596744, fam-1 0e6f507f1). They are preserved as found at
+    recovery/c6-lead-20261208.
+* Uncommitted work was preserved as WIP commits, explicitly NOT validated:
+  * c6/li-1 dc1352f55: evaluator-only event stream, 12 files;
+  * c6/dx-2 2c83b3dd8: disc verifier, calibration and rollout;
+  * c6/fam-1 a5398de89: Family B results and the L2 case study (data).
+* Older c6/* tips not in the integration are all accounted for:
+  * c6/n10 was withheld by D6-61;
+  * c6/r10 and c6/el were cherry-picked (f517d80e8);
+  * c6/o-legacy and c6/a-baseline are Crucible 5 work. They are preserved on origin and are not a prerequisite
+    (directive section 1).
+* No expensive experiment needed restarting: every completed calibration has its results on disk and in git.
+
+**Gate 1: integration (lead, `c6/integ-d692`).** The following were merged onto the D6-91 local merges. Every merge
+was clean (no conflicts):
+* cam-2 59d0b6fa0;
+* li-1 71b48c8d8;
+* obs-1 5b9b5de80;
+* fam-1 a5398de89;
+* dx-2 152546811;
+* wm-1 c0138fd20.
+The WIP commits are excluded; their owners finish them.
+
+**R1 workstreams (docs/WORKSTREAMS_R.md).** Seven subagent workstreams were launched on fresh lanes. The lanes were
+re-derived from the live topology. 48-55/96-103 now belong to the unrelated continual-learning research session and
+are excluded. The workstreams are:
+* WS-EXP: the Phase 2 development pilot (random, frozen, recurrent PPO and CAM-baseline on mixed Family A; protocol
+  committed before any run);
+* WS-PERF: CAM profiling and numerics-preserving speedups, with equivalence evidence;
+* WS-LI: finish the event stream and the frozen / memory-only / continual distinction;
+* WS-DX: D3 for all five Family A types, verifier power, D1/D2 wiring, C6-SCI-3 handling;
+* WS-WM: audit and finish the model-based and curiosity learners;
+* WS-FAM: Families D-F;
+* WS-OBS: deploy the read-only Observatory as a new supervisor program on 127.0.0.1. Every external port is in
+  use, so access is by SSH forwarding.
+
+**Rulings:**
+1. **Test policy.** Workstreams run their own and dependent test modules. The lead runs the full suite at every
+   merge. This avoids redundant full-suite runs (directive section 3).
+2. **Status files.** Each workstream keeps docs/status/R1_<WS>.json with its exact next step. docs/RESUME.md is the
+   central resume document (directive section 24).
+3. **Phase 2 is a development pilot.** The confirmatory comparison is preregistered only after its numbers exist,
+   with sealed worlds and at least 5 seeds. CAM-improved-* variants are registered only after CAM-baseline has
+   Phase 2 numbers (D6-90 ruling 3).
+4. **No GPU.** None is requested: CAM-baseline is CPU-feasible (D6-90).
+
+**Suite on the integrated tree (taskset 24-27,80-83, -n 7, 33 min): 1607 passed, 2 failed, 27 skipped, 8 xfailed.**
+* Both failures were in tests/test_discovery_disc.py. The test fake FakeObjectLearner lacked set_evaluation_mode
+  and knowledge_state, which the FrozenView of li-1 160cc1940 (D6-90 ruling 1) now calls.
+* The fix is the test-only hunk of the preserved DX WIP 2c83b3dd8, applied alone. Re-run: 16/16 passed.
+* No code under src/ changed. feat advances to the integrated tree. Scans: secret names 0.
+

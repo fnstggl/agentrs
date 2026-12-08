@@ -31,7 +31,7 @@ LEARNER_BATCH_KEYS = frozenset({"grid", "vec", "first", "action", "logp", "value
 # learner path receives, re-labelled as the `active` packing mask (it is the agent's own aliveness, not world state)
 EVALUATOR_INFO_KEYS = frozenset({"ep_done", "ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok",
                                  "ep_chem_net", "world_done", "chem_step", "born", "heard_count", "sent", "reach",
-                                 "trial_done", "trial_episode"})
+                                 "trial_done", "trial_episode", "ev"})
 
 
 class Transition(NamedTuple):
@@ -96,3 +96,22 @@ class EpisodeClock:
         hh = (self.t + 1) >= self.horizon
         self.t = np.where(np.asarray(world_done, bool), 0, self.t + 1)
         return hh
+
+
+# ================================================================================ evaluator-side event stream
+# NAMES ONLY (the stream is computed world-side by env.vecenv `evaluator_events=...` and written by
+# benchmarks.evaluator_stream; neither is imported by crucible6.learners). Lead request for WS-DX / WS-FAM
+# (2026-12-08). EV_REC_KEYS / EV_WORLD_KEYS are the names, functions and dtypes of the WS-DX rollout engine
+# (crucible6.discovery.rollout REC_KEYS without obs_proj, WORLD_KEYS); the *_EXTRA keys add the remaining physical
+# provenance of a tick (deaths, per-agent carried-matter change, external energy / matter flows of the world).
+EV_REC_KEYS = ("actions", "valid", "ok", "credited", "r_star", "react_tried", "denergy", "energy", "pos", "dir",
+               "carry_units")                                    # [T, B, A] (pos [T, B, A, 2]); pre-tick state
+EV_REC_EXTRA_KEYS = ("died", "dcarry")                          # [T, B, A], [T, B, A, K] (carry change this tick)
+EV_WORLD_KEYS = ("rx_cell", "rx_agent")                          # [T, B, R] (jaxb-padded R)
+EV_WORLD_EXTRA_KEYS = ("energy_in", "energy_out", "atoms_in")    # [T, B], [T, B], [T, B, n_elements]
+EV_SLOT_KEYS = ("slot_world", "tick")                            # [T, B]: pool world held by the slot, world tick
+EV_DISC_WORLD_KEYS = ("disc_trigger", "disc_observed", "disc_stage")   # [T, B] (mechanism detector, optional)
+EV_DISC_REC_KEYS = ("disc_agents",)                              # [T, B, A] (per-agent attribution, optional)
+EV_DISC_KEYS = EV_DISC_WORLD_KEYS + EV_DISC_REC_KEYS
+EV_KEYS = EV_REC_KEYS + EV_REC_EXTRA_KEYS + EV_WORLD_KEYS + EV_WORLD_EXTRA_KEYS + EV_SLOT_KEYS + EV_DISC_KEYS
+EVENT_STREAM_SCHEMA = "crucible6/evaluator-stream/v1"

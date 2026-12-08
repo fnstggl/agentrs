@@ -7,7 +7,7 @@
   "done": [
     "merged origin/c6/integ-d692 (fast-forward to 4ae05cd9c)",
     "audit: wm_dreamer / wm_mpc genuinely model-based; ppo_icm a real ICM learner; ppo_rnd = learn.rnd under a numerics-preserving accounting wrapper (docs/WM_LEARNERS.md section 1)",
-    "fixes WM-R1-1..7 (evaluation mode + knowledge_state, CountedFusedRunner, scoreable predictions, compressed checkpoints, meta, frozen control, one-call factories)",
+    "fixes WM-R1-1..7 (evaluation mode + knowledge_state, counter-based fused accounting (now WS-LI FusedRunner), scoreable predictions, compressed checkpoints, meta, frozen control, one-call factories)",
     "tests/test_wm_v5_acceptance.py (Phase-1 acceptance on a real small world for wm_dreamer, wm_dreamer(head both), wm_mpc, ppo_icm, ppo_rnd)",
     "L0 diagnosis: reward of a REACT set by hidden per-world chemistry (not predictable from the current observation; consistent within an episode); c0138fd20 world model predicts ~0 reward at events and tracks own energy / carry worse than persistence (docs/WM_LEARNERS.md section 2)",
     "offline world-model sweep A-D on L0 random data (/workspace/crucible6-runs/wm/diag2/fit_*.json): head_input both + vec_coef 25 brings carry tracking near persistence; no configuration predicts L0 REACT reward from the current state",
