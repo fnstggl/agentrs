@@ -40,6 +40,10 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | RES-G | G | Components A (versioned feature registry), B (exact local evidence), G (sparse memory); solver study; E-B7, E-B2/E-B12 dev runs | src/clr/components/, results/RES-G/ | 48 | running |
 | RES-F | F | Components D (routing on E-B5/E-B6), E (protected computations integrity), F (constrained nonlinear learner, grad/disp/both projection) | src/clr/routing/, src/clr/protect/, results/RES-F/ | 51 | running |
 | RES-E | E | label-free mechanism discovery, change detection, recurrence; E-B4/E-B6/E-B9/E-B10 levels 1-5 | src/clr/mech/, results/RES-E/ | 98-99 | running |
+| SYN-VCEN | H | Round 3: VCEN V0-V6 ladder made precise | reviews/R3/SYN-VCEN/ | 52 | running |
+| SYN-MECH | H | Round 3: mechanism-first world model, learned parents/versions, online regime inference | reviews/R3/SYN-MECH/ | 53 | running |
+| SYN-SIMPLE | H | Round 3: strongest minimal (replay-based) design at matched memory | reviews/R3/SYN-SIMPLE/ | 54 | running |
+| SYN-WILD | H | Round 3: fundamentally different operator/representation | reviews/R3/SYN-WILD/ | 49 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.

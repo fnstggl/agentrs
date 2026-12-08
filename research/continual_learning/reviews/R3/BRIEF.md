@@ -27,3 +27,16 @@ Each team writes reviews/R3/<TEAM>/DESIGN.md:
 6. A minimal implementation plan on src/clr/evalx + src/clr/bench (components, order, tests, compute budget).
 7. CAM integration path (Part 5 §30, Part 6).
 Round 4: two adversarial reviewers per design, neither an author of any design; counterexamples required.
+
+## Launch notes (coordinator, ~23:00 UTC)
+- Start with reviews/R2/SUMMARY.md (digest), then the reviews themselves. R2-GEN's reviews (X1, H2) are being
+  finalised: read them last and re-check them before you finalise your DESIGN.md.
+- Also read: results/E-A1b/RESULTS.md, results/bench_calibration/CALIBRATION.md (dev-seed calibration of E-B1…E-B12
+  with RF ridge and MLP+replay — several findings constrain designs: E-B1 late low-energy directions lost by ridge,
+  E-B7 capacity interference, E-B9 negative transfer of cumulative ridge, E-B12 replay ≥ dense-statistics ridge),
+  reviews/repro/*, lit/CONSOLIDATED_REVIEW.md, and the in-progress workstreams' PROGRESS.md files
+  (src/clr/components — RES-G, src/clr/routing — RES-F, src/clr/mech — RES-E, cam_rehab/A and B).
+- Feasibility checks are allowed (≤ 30 CPU-min each, your CPU only, scripts in reviews/R3/<TEAM>/checks/ with outputs);
+  pre-registered predictions must be written BEFORE any such check touches the benchmark families they are about.
+- Write only in reviews/R3/<TEAM>/. Keep reviews/R3/<TEAM>/PROGRESS.md current. KB entries in reviews/R3/<TEAM>/KB_ENTRIES.md
+  (ids C-/Q-/D-<TEAM without hyphen>-n).
