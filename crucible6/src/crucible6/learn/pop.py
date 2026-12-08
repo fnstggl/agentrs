@@ -165,7 +165,10 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
     pred = (coef, horizons, n_bins) for a PredictiveFactorisedActorCriticGRU: an auxiliary loss coef x the mean
     cross-entropy of the prediction head's bin distributions for obs[t + k] given the core state after obs[t] and the
     agent's own actions a[t .. t + k - 1], over k in horizons, on windows where every step is valid and no episode
-    starts inside (contract v4 7.2 prediction head; trained on the agent's own experience only)."""
+    starts inside (contract v4 7.2 prediction head; trained on the agent's own experience only). An optional 4th
+    element, a tuple of (option, value) pairs: ("blind", action id) makes the head ACTION-BLIND (every planned action
+    it is given is replaced by that id, WAIT); ("stride", s) uses only the windows starting at t = 0, s, 2s, ... of
+    each sequence (an s-fold cheaper auxiliary loss)."""
     c_sym = hp.ent_coef if sym_ent_coef is None else float(sym_ent_coef)
     ps = (lambda x: jax.lax.psum(x, axis_name)) if axis_name is not None else (lambda x: x)  # noqa: E731
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
@@ -199,7 +202,10 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
         aux = {"loss": total, "pg_loss": pg, "v_loss": vl, "entropy": e_a + e_s, "entropy_sym": e_s,
                "approx_kl": mean((ratio - 1.0) - lr)}
         if pred is not None:
-            coef, horizons, nb = pred
+            coef, horizons, nb = pred[:3]
+            opts = dict(pred[3]) if len(pred) > 3 else {}
+            blind = opts.get("blind")                          # action-blind baseline: the plan is always WAIT
+            s = int(opts.get("stride", 1))                     # windows starting at t = 0, s, 2s, ... only
             T = zc.shape[0]
             tgt_all = nets.obs_bins(mb["grid"], nb)
             vmask, fst = mb["valid"].astype(bool), mb["first"].astype(bool)
@@ -207,16 +213,18 @@ def fppo_update(params, opt_state, batch, rng, *, net, tx, hp: PPOHParams, sym_e
             for k in horizons:
                 if k >= T:
                     continue
-                acts = jnp.stack([mb["action"][i:T - k + i] for i in range(k)], axis=-1)           # [T-k, n, k]
-                lg = net.apply(p, zc[:T - k].reshape((-1, zc.shape[-1])), acts.reshape((-1, k)).astype(jnp.int32),
+                acts = jnp.stack([mb["action"][i:T - k + i] for i in range(k)], axis=-1)[::s]      # [T-k, n, k]
+                if blind is not None:
+                    acts = jnp.full_like(acts, blind)
+                lg = net.apply(p, zc[:T - k:s].reshape((-1, zc.shape[-1])), acts.reshape((-1, k)).astype(jnp.int32),
                                method=net.predict_logits)
-                tgt = tgt_all[k:].reshape((-1,) + tgt_all.shape[2:])
+                tgt = tgt_all[k::s].reshape((-1,) + tgt_all.shape[2:])
                 ce = -jnp.take_along_axis(jax.nn.log_softmax(lg, -1), tgt[..., None], -1)[..., 0]
                 ce = ce.reshape(ce.shape[0], -1).mean(axis=1)
                 ok = vmask[:T - k]
                 for i in range(1, k + 1):
                     ok = ok & vmask[i:T - k + i] & ~fst[i:T - k + i]
-                okf = ok.reshape(-1).astype(F32)
+                okf = ok[::s].reshape(-1).astype(F32)
                 pls.append(jnp.sum(ce * okf) / jnp.maximum(ps(jnp.sum(okf)), 1.0))
             if pls:
                 pl = sum(pls) / len(pls)
@@ -273,7 +281,8 @@ class PopLearner:
 
     def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
                  sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0, predictive: bool = False,
-                 pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4, count_bonus: bool = False):
+                 pred_coef: float = 0.5, pred_horizons: tuple = (1, 2), n_bins: int = 4, count_bonus: bool = False,
+                 action_blind: bool = False, pred_stride: int = 1):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
         self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
         self.sym_silence_bias = float(sym_silence_bias)
@@ -298,7 +307,20 @@ class PopLearner:
             names = (schema.obs_grid_channels(cfg), schema.obs_vec_fields(cfg)) if isinstance(cfg, _WC) else (None, None)
             self.counter = SimHashCounter(self.obs_shapes, names[0], names[1], seed=self.seed)
         self.predictive = bool(predictive)
+        self.action_blind = bool(action_blind)
+        if self.action_blind and not self.predictive:
+            raise ValueError("action_blind is a variant of the prediction head: it needs predictive=True")
+        self.pred_stride = int(pred_stride)
+        if self.pred_stride < 1 or (self.pred_stride != 1 and not self.predictive):
+            raise ValueError("pred_stride is a positive option of the prediction head (predictive=True)")
         self.pred = (float(pred_coef), tuple(int(k) for k in pred_horizons), int(n_bins)) if predictive else None
+        opts = {}
+        if self.action_blind:          # memory-only P baseline (EL_L2_design 5a): the head never sees the plan
+            opts["blind"] = int(schema.A_WAIT)
+        if self.pred_stride != 1:
+            opts["stride"] = self.pred_stride
+        if opts:
+            self.pred = self.pred + (tuple(sorted(opts.items())),)
         if predictive:
             self.nets = [nets.PredictiveFactorisedActorCriticGRU(
                 n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
@@ -445,6 +467,8 @@ class PopLearner:
         plan = jnp.asarray(actions_plan, jnp.int32)
         if plan.shape != (B, self.A, int(h)):
             raise ValueError(f"actions_plan must be int[{B}, {self.A}, {h}]")
+        if self.action_blind:                     # the action-blind head is queried with WAIT whatever the plan
+            plan = jnp.full_like(plan, schema.A_WAIT)
         fst = np.zeros((T, B, self.A), bool) if first is None else np.asarray(first, bool).reshape(T, B, self.A)
         out = [None] * len(self.groups)
         for g, slots in enumerate(self.groups):
@@ -540,7 +564,15 @@ class PopLearner:
                                                        "train_horizons": list(self.pred[1]), "n_bins": self.pred[2],
                                                        "targets": "the learner's own coarse observation bins "
                                                                   "(nets.obs_bins) of every window cell and grid "
-                                                                  "channel"} if self.predictive else
+                                                                  "channel",
+                                                       **({"action_blind": "every planned action given to the head "
+                                                                           "(training and predict) is replaced by "
+                                                                           "WAIT: a memory-only baseline"}
+                                                          if self.action_blind else {}),
+                                                       **({"window_stride": f"the auxiliary loss uses the windows "
+                                                                            f"starting at every {self.pred_stride}th "
+                                                                            "step of each sequence"}
+                                                          if self.pred_stride != 1 else {})} if self.predictive else
                                                       {"declared": False}),
                                   "agent_id_input": self.id_input},
                     rewards="the environment signal mode declared by the experiment (e.g. team_intake, D6-25); no "
@@ -557,6 +589,10 @@ class PopLearner:
             h["sym_silence_bias"] = self.sym_silence_bias
         if self.predictive:
             h["prediction_head"] = {"coef": self.pred[0], "horizons": list(self.pred[1]), "n_bins": self.pred[2]}
+            if self.action_blind:
+                h["prediction_head"]["action_blind"] = True
+            if self.pred_stride != 1:
+                h["prediction_head"]["window_stride"] = self.pred_stride
         if self.counter is not None:
             h["count_bonus"] = self.counter.declaration()
         return h
@@ -645,7 +681,53 @@ def make_pop_act(PL: PopLearner, B: int):
     return act, values
 
 
-def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, debug: bool = False):
+@dataclass(frozen=True)
+class TransitionStoreSpec:
+    """Learner-side transition store (for an evaluator-side episodic k-NN predictor, EL_L2_design 5b; D6-72).
+
+    Every update, `k` windows of the update's own rollout are sampled (per device) uniformly without replacement
+    among the windows (t, world slot, agent slot) whose steps t .. t + max(horizons) are all valid with no episode
+    start inside (the prediction head's training windows), with the key fold_in(the update's rollout key, 0x57A3):
+    the training computation and its RNG stream are unchanged. Per sampled window the trainer emits, as metrics
+    "_store/<field>" [n_updates, k, ...]: bins (obs_bins of the agent's grid at t, uint8), vec (its vector at t),
+    actions (its own actions t .. t + max(h) - 1), target_h<h> (obs_bins of its grid at t + h, uint8), t, slot,
+    agent, update (1-based index of the update the rollout feeds) and ok (False for padding when fewer than k
+    windows exist). The runner writes them to durable files; nothing here is evaluator code."""
+    k: int = 16
+    horizons: tuple = (1, 2)
+    n_bins: int = 4
+
+    def to_dict(self) -> dict:
+        return {"k_per_update_per_device": int(self.k), "horizons": [int(h) for h in self.horizons],
+                "n_bins": int(self.n_bins), "sample_key": "fold_in(update rollout key, 0x57A3)",
+                "window_rule": "steps t .. t + max(h) valid, no episode start in t + 1 .. t + max(h)"}
+
+
+def store_samples(batch, key, spec: TransitionStoreSpec, update_index):
+    """The TransitionStoreSpec sample of one rollout batch (grid/vec [T, B, A, ...], action/valid/first [T, B, A])."""
+    hmax = max(int(h) for h in spec.horizons)
+    T = batch["valid"].shape[0]
+    if hmax >= T:
+        raise ValueError(f"store horizons {spec.horizons} need rollouts longer than {T} steps")
+    ok = batch["valid"][:T - hmax].astype(bool)
+    for i in range(1, hmax + 1):
+        ok = ok & batch["valid"][i:T - hmax + i].astype(bool) & ~batch["first"][i:T - hmax + i].astype(bool)
+    shape = ok.shape                                               # [T - hmax, B, A]
+    score = jnp.where(ok, jax.random.uniform(key, shape), -1.0).reshape(-1)
+    top, idx = jax.lax.top_k(score, int(spec.k))
+    t, b, a = jnp.unravel_index(idx, shape)
+    nb = int(spec.n_bins)
+    out = {"bins": nets.obs_bins(batch["grid"][t, b, a], nb).astype(jnp.uint8), "vec": batch["vec"][t, b, a],
+           "actions": jnp.stack([batch["action"][t + i, b, a] for i in range(hmax)], axis=-1).astype(jnp.int32),
+           "t": t.astype(jnp.int32), "slot": b.astype(jnp.int32), "agent": a.astype(jnp.int32),
+           "update": jnp.full(t.shape, update_index, jnp.int32), "ok": top >= 0.0}
+    for h in spec.horizons:
+        out[f"target_h{int(h)}"] = nets.obs_bins(batch["grid"][t + int(h), b, a], nb).astype(jnp.uint8)
+    return out
+
+
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, debug: bool = False,
+                   store: TransitionStoreSpec | None = None):
     """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
     same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
     `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
@@ -665,7 +747,10 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
     uses the GLOBAL batch through fppo_update(axis_name="dev") (global masked means, global advantage normalisation,
     summed gradients). `carry["ls"]` and the metrics then carry a leading device axis; `unreplicate(carry)` gives the
     PopLearner state (every replica identical: checked). With n_devices == 1 the trainer is unchanged (bit-identical
-    to the single-device code: tests/test_learn_pop.py::test_fused_trainer_equals_python_loop)."""
+    to the single-device code: tests/test_learn_pop.py::test_fused_trainer_equals_python_loop).
+
+    store (TransitionStoreSpec): adds the "_store/*" sample of every update's rollout to the metrics (per device
+    under data parallelism); training is unchanged (tests/test_l2_learner.py)."""
     B, A, Bw, G = fe.n_worlds, fe.n_agents, PL.Bw, len(PL.groups)
     if (fe.n_agents, int(getattr(fe, "utter_bandwidth", 0))) != (PL.A, Bw):
         raise ValueError("the environment and the population disagree on n_agents or utter_bandwidth")
@@ -723,6 +808,11 @@ def make_pop_train(fe, PL: PopLearner, n_steps: int = 16, n_devices: int = 1, de
             mets["bonus_mean"] = red(jnp.sum((batch["reward"] - batch["reward_ext"]) * vm)) / nv
         for kk, vv in batch.get("_stats", {}).items():
             mets["stats/" + kk] = jnp.sum(vv) if axis is None else jax.lax.psum(jnp.sum(vv), axis)
+        if store is not None:                         # learner-side transition store (per device, never reduced)
+            tg = [g for g in range(G) if PL.train_mask[list(PL.groups[g])].any()]
+            u_idx = ls["groups"][tg[0] if tg else 0]["n_updates"] + 1
+            for kk, vv in store_samples(batch, jax.random.fold_in(carry["key"], 0x57A3), store, u_idx).items():
+                mets["_store/" + kk] = vv
         if debug:                                     # per-device (NOT reduced) rollout data, for trainer tests only
             mets["_dbg/action"] = batch["action"]
             mets["_dbg/reward"] = batch["reward"]
