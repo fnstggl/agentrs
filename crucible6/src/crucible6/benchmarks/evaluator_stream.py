@@ -299,7 +299,7 @@ def world_episodes(stream: Stream, arrays: dict | None = None) -> list[dict]:
     Ttot, B = tick.shape
     out = []
     for b in range(B):
-        starts = [0] + [t for t in range(1, Ttot) if tick[t, b] == 0]
+        starts = [0] + [int(t) for t in np.flatnonzero(tick[1:, b] == 0) + 1]
         ends = starts[1:] + [Ttot]
         for i, (s, e) in enumerate(zip(starts, ends)):
             if not np.all(np.diff(tick[s:e, b]) == 1) or not np.all(sw[s:e, b] == sw[s, b]):
@@ -313,6 +313,9 @@ def world_episodes(stream: Stream, arrays: dict | None = None) -> list[dict]:
                         "checkpoint_before": stream.interval[c0][0], "checkpoint_after": stream.interval[c1][1]})
     out.sort(key=lambda r: (r["step_start"], r["slot"]))
     return out
+
+
+_REPLAY: dict = {}                     # cfg json -> jitted replay tick
 
 
 def replay_episode(stream: Stream, ep: dict, arrays: dict | None = None) -> dict:
@@ -336,20 +339,22 @@ def replay_episode(stream: Stream, ep: dict, arrays: dict | None = None) -> dict
     p = {k[len("padded/"):]: jnp.asarray(v[w:w + 1]) for k, v in pool.items() if k.startswith("padded/")}
     s = {k[len("states/"):]: jnp.asarray(v[w:w + 1]) for k, v in pool.items() if k.startswith("states/")}
     unpadded = {k.split("/", 2)[2]: v for k, v in pool.items() if k.startswith(f"params/{w}/")}
-
-    @jax.jit
-    def tick(p, s, act, t):
-        s1, events = jaxb.batch_step(cfg, p, s, act)
-        es = {"slot_world": jnp.full((1,), w, jnp.int32), "t": jnp.reshape(t, (1,)).astype(jnp.int32)}
-        ev, _ = _evaluator_events(jnp, cfg, p, s, s1, events, act, es, None, None)
-        return s1, events, ev
+    key = cfg.to_json()
+    if key not in _REPLAY:
+        def tick(p, s, act, t, wi):
+            s1, events = jaxb.batch_step(cfg, p, s, act)
+            es = {"slot_world": jnp.reshape(wi, (1,)).astype(jnp.int32), "t": jnp.reshape(t, (1,)).astype(jnp.int32)}
+            ev, _ = _evaluator_events(jnp, cfg, p, s, s1, events, act, es, None, None)
+            return s1, events, ev
+        _REPLAY[key] = jax.jit(tick)
+    tick = _REPLAY[key]
 
     states, events, mism = [jax.device_get(s)], [], {}
     keys = [k for k in REC + WORLD + EV_SLOT_KEYS if (f"rec/{k}" in a or f"world/{k}" in a or k in a)
             and not k.startswith("disc_")]
     for t in range(ep["step_start"], ep["step_end"]):
         act = jnp.asarray(a["rec/actions"][t, b][None], jnp.int32)
-        s, e, ev = tick(p, s, act, jnp.asarray(a["tick"][t, b]))
+        s, e, ev = tick(p, s, act, jnp.asarray(a["tick"][t, b]), jnp.asarray(w))
         ev = jax.device_get(ev)
         for k in keys:
             rec = a[f"rec/{k}"] if f"rec/{k}" in a else (a[f"world/{k}"] if f"world/{k}" in a else a[k])

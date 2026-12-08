@@ -168,6 +168,11 @@ def test_run_record_is_append_only_and_tamper_evident(pool, tmp_path):
     assert len(ident["source_commit"]) == 40 and ident["development"] is True and ident["phase"] == "development"
     assert recs[0]["architecture"]["version"] == ident["learner_version"] and recs[0]["learner_trains"] is False
     assert recs[0]["evaluation_protocol"] is None and recs[-1]["status"] == "completed"
+    from crucible6.telemetry import load_run                           # the Observatory's normalised view
+    view = load_run(p)
+    assert not view.chain_errors and not view.invalid_lines and view.experiment_id == "test/v5/record"
+    assert view.header["architecture"]["version"] == ident["learner_version"]
+    assert view.header["learner_seed"] == 0 and view.header["source"]["commit"] == ident["source_commit"]
     assert all(r["schema"] == "crucible6.run_record" for r in recs) and [r["seq"] for r in recs] == list(
         range(len(recs)))
     with pytest.raises(RunRecordError):
