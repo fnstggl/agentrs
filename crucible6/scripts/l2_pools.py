@@ -146,10 +146,18 @@ def _write_world(wdir: Path, i: int, params, state0, summary, programs) -> None:
                   json.dumps({"index": i, "npz_sha256": _sha(z), "summary": summary}, default=int).encode())
 
 
+MAX_TRIES = 65536       # registration builds: per requested seed (the family default, 8192, can be exhausted on
+#                         split configurations: one NOVEL-PARAM-train development walk was)
+
+
 def _job(args):
-    i, cfg_json, seed, development, files = args
+    i, cfg_json, seed, development, files, max_tries = args
     from crucible6.gen.l2.pools import _build_one
-    return (i,) + _build_one((cfg_json, seed, development, files))
+    try:
+        return (i,) + _build_one((cfg_json, seed, development, files, max_tries))
+    except RuntimeError as e:                         # walk exhausted: recorded, the build goes on
+        return (i, None, None, {"seed_requested": int(seed), "max_tries": int(max_tries), "error": str(e)[:2000]},
+                None)
 
 
 def header(cfg, seeds, design: str, kind: str) -> dict:
@@ -161,8 +169,10 @@ def header(cfg, seeds, design: str, kind: str) -> dict:
 
 
 def build_worlds(cfg, seeds, work: Path, workers: int, head: dict, files=(), development: bool = False,
-                 log=print) -> dict:
-    """Admit one L2 world per requested seed into work/worlds/, skipping complete worlds. Returns counts."""
+                 log=print, max_tries: int = MAX_TRIES) -> dict:
+    """Admit one L2 world per requested seed into work/worlds/, skipping complete worlds. A walk that exhausts
+    max_tries is recorded as worlds/<index>.failed.json (counts of rejections) and the build goes on; it is retried
+    on the next run. Returns counts."""
     work.mkdir(parents=True, exist_ok=True)
     wdir = work / "worlds"
     wdir.mkdir(exist_ok=True)
@@ -176,19 +186,28 @@ def build_worlds(cfg, seeds, work: Path, workers: int, head: dict, files=(), dev
         _atomic_bytes(hf, json.dumps(head, indent=1).encode())
     todo = [i for i in range(len(seeds)) if not _world_ok(wdir, i)]
     done0 = len(seeds) - len(todo)
-    jobs = [(i, cfg.to_json(), int(seeds[i]), development, tuple(files)) for i in todo]
+    jobs = [(i, cfg.to_json(), int(seeds[i]), development, tuple(files), int(max_tries)) for i in todo]
+    failed = []
+
+    def keep(k, res):
+        i, params, state0, summary, programs = res
+        if params is None:
+            failed.append(i)
+            _atomic_bytes(wdir / f"{i:05d}.failed.json", json.dumps(summary).encode())
+            log(f"world {i}: walk exhausted ({max_tries} tries); recorded, retried on the next run")
+            return
+        (wdir / f"{i:05d}.failed.json").unlink(missing_ok=True)
+        _write_world(wdir, i, params, state0, summary, programs)
+        log(f"{done0 + k + 1 - len(failed)}/{len(seeds)} worlds ({summary['cpu_seconds']:.0f} CPU s)")
     if jobs:
         if workers > 1 and len(jobs) > 1:
             with mp.get_context("spawn").Pool(min(workers, len(jobs))) as p:
-                for k, (i, params, state0, summary, programs) in enumerate(p.imap_unordered(_job, jobs)):
-                    _write_world(wdir, i, params, state0, summary, programs)
-                    log(f"{done0 + k + 1}/{len(seeds)} worlds ({summary['cpu_seconds']:.0f} CPU s)")
+                for k, res in enumerate(p.imap_unordered(_job, jobs)):
+                    keep(k, res)
         else:
             for k, j in enumerate(jobs):
-                i, params, state0, summary, programs = _job(j)
-                _write_world(wdir, i, params, state0, summary, programs)
-                log(f"{done0 + k + 1}/{len(seeds)} worlds ({summary['cpu_seconds']:.0f} CPU s)")
-    return {"worlds": len(seeds), "resumed": done0, "built": len(todo)}
+                keep(k, _job(j))
+    return {"worlds": len(seeds), "resumed": done0, "built": len(todo) - len(failed), "failed": sorted(failed)}
 
 
 def assemble(cfg, seeds, work: Path):
@@ -238,7 +257,7 @@ def _save(d: Path, name: str, pool, rec, extra: dict) -> dict:
 
 # ---------------------------------------------------------------- commands
 def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = "novel-param",
-          public: bool = False, tag: str = TRAIN_TAG, seeds=None, log=print) -> dict:
+          public: bool = False, tag: str = TRAIN_TAG, seeds=None, log=print, max_tries: int = MAX_TRIES) -> dict:
     """The training pool and the shuffled-mechanism pool built from its stored candidates. ``seeds`` overrides the
     public training seeds (tests only; recorded)."""
     from crucible6.gen.l2 import dev_seeds_l2, shuffled_pool
@@ -251,7 +270,9 @@ def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = 
     if any(s >= 2 ** 31 for s in seeds):
         raise BuildError("training seeds must have the top bit clear (sealed seeds have it set)")
     head = header(cfg, seeds, design, "train") | {"public_salts": public, "seeds_override": override}
-    counts = build_worlds(cfg, seeds, out / "train", workers, head, files, log=log)
+    counts = build_worlds(cfg, seeds, out / "train", workers, head, files, log=log, max_tries=max_tries)
+    if counts["failed"]:
+        raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
     pool, rec = assemble(cfg, seeds, out / "train")
     extra = {"design": design, "public_salts": public, "seed_tag": tag, "code_commit": _commit(),
              "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
@@ -268,7 +289,7 @@ def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = 
 
 
 def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = "novel-param",
-         public: bool = False, seeds=None, train_dir=None, log=print) -> dict:
+         public: bool = False, seeds=None, train_dir=None, log=print, max_tries: int = MAX_TRIES) -> dict:
     """A sealed evaluation pool (evaluator role) in ROOT/<which>/. ``train_dir``: the training pool's output
     directory, whose requested and used seeds the sealed set must avoid (in addition to the public training seed
     stream). ``seeds`` overrides the salt-derived seeds (tests only; the receipt records test_config)."""
@@ -312,7 +333,9 @@ def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = 
         if any(overlap.values()):
             raise BuildError(f"sealed seeds overlap (counts only): {overlap}")
         head = header(cfg, seeds, design, f"sealed-{which}") | {"public_salts": public, "test_config": test}
-        counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log)
+        counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries)
+        if counts["failed"]:
+            raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
         pool, rec = assemble(cfg, seeds, d / "build")
         used = {int(s["seed_used"]) for s in rec["summaries"]}
         if used & (train_seeds | others):
@@ -336,7 +359,7 @@ def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = 
 
 
 def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-param", public: bool = True,
-        sealed_root=None, log=print) -> dict:
+        sealed_root=None, log=print, max_tries: int = MAX_TRIES) -> dict:
     """Development measurement on a split configuration ("train", "SAME" or "NOVEL-PARAM" of ``design``): n worlds
     from development seeds (dev_seeds_l2 tag "l2-split-dev/v1/<design>/<which>"), the same resumable build, a manifest
     and SHA256SUMS last in out/<design>-<which>/. Admission rate and CPU s per admitted world are in the summary."""
@@ -348,7 +371,9 @@ def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-par
     d = Path(out) / f"{design}-{which}"
     seeds = dev_seeds_l2(FAMILY, n, f"l2-split-dev/v1/{design}/{which}")
     head = header(cfg, seeds, design, f"dev-{which}") | {"public_salts": public}
-    counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log)
+    counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries)
+    if counts["failed"]:
+        raise BuildError(f"{len(counts['failed'])} walks exhausted (see build/worlds/*.failed.json)")
     pool, rec = assemble(cfg, seeds, d / "build")
     man = _save(d, "pool", pool, rec, {"design": design, "which": which, "public_salts": public,
                                        "code_commit": _commit()})
@@ -381,18 +406,22 @@ def main():
     ap.add_argument("--design", default="novel-param", choices=DESIGNS)
     ap.add_argument("--public-salts", action="store_true", help="published salts (development measurements only)")
     ap.add_argument("--tag", default=TRAIN_TAG)
+    ap.add_argument("--max-tries", type=int, default=MAX_TRIES)
     ap.add_argument("--train-dir", default=None, help="seal: the training pool directory (its seeds are avoided)")
     a = ap.parse_args()
     if a.action == "salts":
         print(json.dumps({"salt_ids": make_salts(a.sealed_root)}))
     elif a.action == "train":
-        r = train(a.out, a.sealed_root, a.n or 1024, a.workers, a.design, a.public_salts, a.tag)
+        r = train(a.out, a.sealed_root, a.n or 1024, a.workers, a.design, a.public_salts, a.tag,
+                  max_tries=a.max_tries)
         print(json.dumps(r))
     elif a.action == "seal":
-        r = seal(a.sealed_root, a.which, a.n or 128, a.workers, a.design, a.public_salts, train_dir=a.train_dir)
+        r = seal(a.sealed_root, a.which, a.n or 128, a.workers, a.design, a.public_salts, train_dir=a.train_dir,
+                 max_tries=a.max_tries)
         print(json.dumps(r))
     else:
-        r = dev(a.out, a.which, a.n or 12, a.workers, a.design, a.public_salts, a.sealed_root)
+        r = dev(a.out, a.which, a.n or 12, a.workers, a.design, a.public_salts, a.sealed_root,
+                max_tries=a.max_tries)
         print(json.dumps(r))
 
 

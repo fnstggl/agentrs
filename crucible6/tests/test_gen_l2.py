@@ -12,6 +12,9 @@
   the property; the shuffled pool's entries share state0 and differ only in the target's program; served shuffled,
   the program changes from episode to episode;
 * ref == jaxb on the variant (admitted worlds and their shuffled variants);
+* unvalidated L2 families (conditions reading more than heat) refuse to build without the development flag; the
+  registration-time builder (scripts/l2_pools.py) builds, resumes, refuses changed requests, seals with 0700 / 0600
+  and writes SHA256SUMS last;
 * every existing family (v1-v3 configs, M3 families and levels, M4-thermal / regulatory / mixed) is bit-identical to
   origin/feat c2b458610: params, initial state and a 48-tick reference trajectory per (config, seed), and the
   generator source hash (tests/data/l2_cd_bitident_golden.json, computed on a pristine export of origin/feat).
@@ -272,6 +275,117 @@ def test_intake_needs_the_gate(seed):
         play = check.no_gate_play(CFG, params, state0, r, gated, sd)
         assert play["heat_actions"] == 0 and play["agent_reacts"][r] > 0
         assert play["credited_total"] <= 0, play
+
+
+def test_unvalidated_l2_families_refuse_without_the_development_flag():
+    """D6-76: the witness and the checker only heat, so an L2 configuration whose conditions read more than heat
+    (M4-regulatory-L2: regulator species) refuses to build unless development=True is passed explicitly."""
+    from crucible6.gen.l2.pools import build_pool
+    with pytest.raises(F.UnvalidatedFamily):
+        l2.family_config_l2("M4-regulatory-L2")
+    reg = l2.family_config_l2("M4-regulatory-L2", development=True)
+    assert F.heat_only(CFG) and not F.heat_only(reg)
+    p = gen.generate(reg, 7)
+    s0 = gen.initial_state(reg, p, 7)
+    with pytest.raises(F.UnvalidatedFamily):
+        F.admit_l2(reg, p, s0)
+    with pytest.raises(F.UnvalidatedFamily):
+        l2.generate_admitted_l2(reg, 7, max_tries=1)
+    with pytest.raises(F.UnvalidatedFamily):
+        build_pool(reg, [7], workers=1)
+    rep = F.admit_l2(reg, p, s0, development=True)                  # runs with the flag (development only)
+    assert set(rep) >= {"admitted", "reasons"}
+    with pytest.raises(F.UnvalidatedFamily):                        # a base-family config is guarded too
+        F.admit_l2(family_config("M4-regulatory"), p, s0)
+
+
+def test_registration_split_configurations_and_salts(tmp_path):
+    from crucible6.gen import mechsplit as MS
+    LP = _script("l2_pools")
+
+    def ms(cfg):
+        return [(m.salt_id, m.part, m.level) for m in cfg.m4.mech_split]
+    c = LP.split_configs("novel-param", public=True)
+    assert ms(c["train"]) == [("public:l2:s1", "A", "shape"), ("public:l2:s2", "A", "exact")]
+    assert c["SAME"] == c["train"]
+    assert ms(c["NOVEL-PARAM"]) == [("public:l2:s1", "A", "shape"), ("public:l2:s2", "B", "exact")]
+    assert ms(LP.split_configs("same", public=True)["SAME"]) == [("public:l2:s1", "A", "skeleton")]
+    assert LP.split_configs("same")["NOVEL-PARAM"] is None and ms(LP.split_configs("none")["train"]) == []
+    root = tmp_path / "root"
+    with pytest.raises(LP.BuildError):
+        LP.salt_files(root, "novel-param", False)                     # sealed salts must exist first
+    assert LP.make_salts(root) == list(LP.SALT_IDS)
+    assert oct(root.stat().st_mode & 0o777) == "0o700"
+    assert oct((root / LP.SPLIT_SALTS_FILE).stat().st_mode & 0o777) == "0o600"
+    with pytest.raises(LP.BuildError):
+        LP.make_salts(root)                                           # minted once
+    assert LP.salt_files(root, "novel-param", False) == [str(root / LP.SPLIT_SALTS_FILE)]
+    assert len(MS.salt_of("l2:s1")) == 32                             # registered in this process (never printed)
+
+
+def test_registration_pool_builder_end_to_end_and_resumable(tmp_path):
+    """scripts/l2_pools.py at tiny size (design "none", seeds overridden so that each world is admitted at the first
+    try): training pool + shuffled pool, a resumed build, a refused changed request, a sealed SAME set (0700 / 0600,
+    receipt, never re-minted), SHA256SUMS written last and matching."""
+    import hashlib
+    LP = _script("l2_pools")
+    out, root = tmp_path / "out", tmp_path / "sealed"
+    seeds = list(ADMITTED[:2])
+    quiet = lambda m: None                                            # noqa: E731
+    r = LP.train(out, None, design="none", workers=1, seeds=seeds, log=quiet)
+    assert r["built"] == 2 and r["resumed"] == 0 and r["shuffled_entries"] == 2 * (1 + F.SHUFFLE_K)
+
+    def check_sums(d):
+        files = {ln.split("  ")[1]: ln.split("  ")[0] for ln in (d / "SHA256SUMS").read_text().splitlines()}
+        regular = {f.name for f in d.iterdir() if f.is_file() and f.name != "SHA256SUMS"}
+        assert set(files) == regular
+        for name, h in files.items():
+            assert hashlib.sha256((d / name).read_bytes()).hexdigest() == h
+            assert (d / name).stat().st_mtime_ns <= (d / "SHA256SUMS").stat().st_mtime_ns
+    check_sums(out)
+    man = json.loads((out / "train.json").read_text())
+    assert man["l2_source_hash"] == l2.l2_source_hash() and man["seeds_requested"] == seeds
+    for sm in man["summaries"]:
+        assert {"rejection_counts", "gen_admit_reasons", "nondegenerate_l2_reading", "identifiability", "l2",
+                "shuffle", "tries"} <= set(sm)
+    shuf = json.loads((out / "shuffled.json").read_text())
+    assert shuf["entries"] == 10 and sorted(map(tuple, shuf["entries_index"])) == [(i, j) for i in range(2)
+                                                                                       for j in range(5)]
+    before = np.load(out / "train.npz")
+    before = {k: before[k] for k in before.files}
+    w0 = (out / "train" / "worlds" / "00000.npz").stat().st_mtime_ns
+    (out / "train" / "worlds" / "00001.json").unlink()                # an interrupted build
+    r2 = LP.train(out, None, design="none", workers=1, seeds=seeds, log=quiet)
+    assert r2["resumed"] == 1 and r2["built"] == 1
+    assert (out / "train" / "worlds" / "00000.npz").stat().st_mtime_ns == w0
+    after = np.load(out / "train.npz")
+    assert set(after.files) == set(before) and all(np.array_equal(after[k], before[k]) for k in before)
+    check_sums(out)
+    with pytest.raises(LP.BuildError):
+        LP.train(out, None, design="none", workers=1, seeds=seeds[::-1], log=quiet)   # another request: refused
+    rs = LP.seal(root, "SAME", design="none", workers=1, seeds=[ADMITTED[2]], train_dir=out, log=quiet)
+    d = root / "same"
+    assert rs["built"] == 1 and oct(d.stat().st_mode & 0o777) == "0o700"
+    assert all(oct(f.stat().st_mode & 0o777) == "0o600" for f in d.iterdir() if f.is_file())
+    rec = json.loads((d / "receipt.json").read_text())
+    assert rec["test_config"] and rec["l2_source_hash"] == l2.l2_source_hash() and rec["n_worlds"] == 1
+    check_sums(d)
+    with pytest.raises(LP.BuildError):
+        LP.seal(root, "SAME", design="none", workers=1, seeds=[ADMITTED[2]], train_dir=out, log=quiet)
+    with pytest.raises(LP.BuildError):
+        LP.seal(root, "NOVEL-PARAM", design="none", workers=1, seeds=[ADMITTED[2]], log=quiet)
+
+
+def test_registration_builder_records_exhausted_walks(tmp_path):
+    """A walk that exhausts max_tries is recorded (worlds/<i>.failed.json) while the other worlds are built; the
+    pool is not assembled until every world exists."""
+    LP = _script("l2_pools")
+    with pytest.raises(LP.BuildError):
+        LP.train(tmp_path, None, design="none", workers=1, seeds=[7, ADMITTED[0]], log=lambda m: None, max_tries=1)
+    w = tmp_path / "train" / "worlds"
+    assert (w / "00000.failed.json").is_file() and (w / "00001.json").is_file() and (w / "00001.npz").is_file()
+    assert json.loads((w / "00000.failed.json").read_text())["max_tries"] == 1
+    assert not (tmp_path / "train.npz").exists() and not (tmp_path / "SHA256SUMS").exists()
 
 
 def test_existing_families_are_bit_identical_to_origin_feat():

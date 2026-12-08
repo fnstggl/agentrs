@@ -1,0 +1,38 @@
+1/12 worlds (164 CPU s)
+2/12 worlds (272 CPU s)
+3/12 worlds (461 CPU s)
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 152, in _job
+    return (i,) + _build_one((cfg_json, seed, development, files))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/src/crucible6/gen/l2/pools.py", line 40, in _build_one
+    params, state0, rep, used = generate_admitted_l2(cfg, int(seed), development=development)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/src/crucible6/gen/l2/family.py", line 586, in generate_admitted_l2
+    raise RuntimeError(f"no admitted L2 world in {max_tries} seeds from {seed}: {counts}")
+RuntimeError: no admitted L2 world in 8192 seeds from 2111078000: {'l2_ungated_opportunity': 6746, 'no_conditioned_reaction': 227, 'l2_no_gated_opportunity': 864, 'l2_gate_not_openable': 70, 'l2_gate_open_without_acting': 169, 'identifiable': 1, 'l2_control_succeeds': 15, 'l2_spontaneous_fuel': 72, 'l2_shuffle_unready': 28, 'l2_shuffle_unready_kept0': 15, 'l2_shuffle_unready_kept1': 11, 'l2_shuffle_unready_kept3': 1, 'l2_shuffle_unready_kept2': 1}
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 400, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 395, in main
+    r = dev(a.out, a.which, a.n or 12, a.workers, a.design, a.public_salts, a.sealed_root)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 351, in dev
+    counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-l2cd/crucible6/scripts/l2_pools.py", line 183, in build_worlds
+    for k, (i, params, state0, summary, programs) in enumerate(p.imap_unordered(_job, jobs)):
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/pool.py", line 873, in next
+    raise value
+RuntimeError: no admitted L2 world in 8192 seeds from 2111078000: {'l2_ungated_opportunity': 6746, 'no_conditioned_reaction': 227, 'l2_no_gated_opportunity': 864, 'l2_gate_not_openable': 70, 'l2_gate_open_without_acting': 169, 'identifiable': 1, 'l2_control_succeeds': 15, 'l2_spontaneous_fuel': 72, 'l2_shuffle_unready': 28, 'l2_shuffle_unready_kept0': 15, 'l2_shuffle_unready_kept1': 11, 'l2_shuffle_unready_kept3': 1, 'l2_shuffle_unready_kept2': 1}

@@ -319,6 +319,83 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
   150 ticks of random play.
 
 
+## 7a. After D6-76: guard, split configurations, registration-time builder
+
+**(a) Unvalidated families refuse to build.**
+* `M4-regulatory-L2`, and any configuration whose conditions read more than heat, raises `UnvalidatedFamily`
+  unless `development=True` is passed (section 9).
+* The test is `test_unvalidated_l2_families_refuse_without_the_development_flag`.
+
+**(b) Split configurations (development data only; public salt ids `public:l2:s1`, `public:l2:s2`; design
+`novel-param`).**
+* Raw outputs: `/workspace/crucible6-runs/l2-cd-dev/20261208T012831Z-split-5aa999257/`. Copy:
+  `evidence/raw/L2-CD-split-dev-20261208/`.
+* Both runs ended early. Each hit one seed walk that exhausted the family default of 8,192 tries, which then aborted
+  the run (fixed since: see (c)). The other walks in progress were lost. Development compute was then at the
+  3 CPU-h budget, so nothing was re-run and the `same` design was not measured.
+
+| configuration | completed walks | tries in them | CPU s | exhausted walks |
+|---|---|---|---|---|
+| NOVEL-PARAM train (shape A s1, exact A s2) = sealed SAME under this design | 3 worlds | 10,161 | 897 (299 per world) | 1 of 8,192 tries |
+| NOVEL-PARAM test (shape A s1, exact B s2) | 0 | | | 1 of 8,192 tries |
+
+* **Rough rates.**
+  * NOVEL-PARAM train: 3 admitted in 18,353 tries counted, about 1 in 6,000. A 3-event estimate is very uncertain
+    (roughly 1 in 2,000 to 1 in 30,000). The unsplit rate is 1 in 1,209.
+  * NOVEL-PARAM test: no world in 8,192 tries, so below about 1 in 2,700 (95% bound).
+  * At the measured 0.088 CPU s per try: about 540 CPU s per admitted world on the training/SAME configuration,
+    against 137 unsplit. That is **about 150 CPU-h for 1,024 training worlds and about 19 for 128 SAME**.
+    NOVEL-PARAM is at least as expensive per world; no estimate is better than that.
+* **Why: shuffle readiness collapses under the split.**
+  * Of the worlds that passed the L2 property and reached the shuffle check:
+
+    | | passed shuffle readiness |
+    |---|---|
+    | unsplit | 149 of 587 (25%) |
+    | NOVEL-PARAM train | 4 of 82 (5%) |
+    | NOVEL-PARAM test | 1 of 16 |
+
+  * Candidates must meet the configuration's split (section 4) at both the shape and the exact level. Alternatives
+    redraw constants and swap operators, so each lands in the required parts only about a quarter of the time.
+  * The L2 property itself also passed somewhat less often on split configurations: 16-29 per 8,192 seeds, against
+    about 50 unsplit.
+* **Options for the lead.** None is implemented; current behaviour is as ruled.
+  1. Check shuffle candidates only against the held-out constraint: for NOVEL-PARAM, exact part A under s2. Shape
+     part B is held out from both arms, so a control training on it sees no test material. This roughly doubles
+     the candidates that pass.
+  2. Require shuffle readiness only of the training pool. Sealed pools are never served shuffled. Sealed SAME would
+     then differ from training by that selection.
+  3. SHUFFLE_K = 2 on split designs.
+  4. The `same` design (skeleton part A under s1, no NOVEL-PARAM set). Alternatives are skeleton-matched, so they
+     always meet a skeleton split: shuffle readiness should be unaffected. This is reasoning, not measured.
+
+**(c) Registration-time builder `scripts/l2_pools.py`** (not run at full size).
+* `salts` mints the evaluator's MechSplit salts. They go to `ROOT/split_salts.json`, 0600 in a 0700 root, are
+  minted once and are never printed.
+* `train` builds the training pool (public seeds, top bit clear) and the shuffled pool from the stored candidates.
+* `seal --which SAME|NOVEL-PARAM` mints a sealed set in `ROOT/<which>/`:
+  * a fresh 256-bit seed salt;
+  * seeds derived from it (top bit set);
+  * disjointness from the public training seed stream, the training pool's requested and used seeds, and the
+    other sealed sets;
+  * a receipt with the seed commitment and content hashes;
+  * never re-minted.
+* `dev` runs a development measurement.
+* **Resumable.**
+  * Each world is written as soon as it is admitted, atomically, with its npz hash.
+  * A rerun skips complete worlds and refuses a changed configuration, seed list or gen/l2 source.
+  * A walk exhausting `--max-tries` (default 65,536) is recorded as `worlds/<i>.failed.json` and the build goes
+    on. The pool is not assembled until every world exists.
+* Manifests record `l2_source_hash`, `generator_source_hash`, the design, the code commit, and every world's
+  summary (walk rejection counts, `gen_admit_reasons`, `nondegenerate_l2_reading`, N13 report, L2 and shuffle
+  reports). SHA256SUMS is written last.
+* Tests (seeds overridden so each world is admitted at the first try; about 1 min):
+  * `test_registration_pool_builder_end_to_end_and_resumable`: training and shuffled pools, a resumed build, a
+    refused changed request, a sealed SAME set with 0700 / 0600 permissions and a receipt, refused re-mint,
+    SHA256SUMS checked;
+  * `test_registration_split_configurations_and_salts`;
+  * `test_registration_builder_records_exhausted_walks`.
+
 ## 8. Interfaces for WS-N (evaluator) and WS-EL (training runner)
 
 * **Worlds:**
@@ -343,8 +420,11 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
 * **M4-regulatory-L2: not built.**
   * The witness only heats. A regulatory gate reads a regulator species, so the witness would need regulator
     loading (own cell and neighbour), and the independent checker would need it too.
-  * Given the thermal rates (section 5) and the regulatory N13 rate (22/48 vs 28/48), it is not cheap. The
-    `"M4-regulatory-L2"` entry builds worlds whose gate opens by heating only, and is not validated.
+  * Given the thermal rates (section 5) and the regulatory N13 rate (22/48 vs 28/48), it is not cheap.
+  * Since D6-76 it **refuses to build**. `family_config_l2("M4-regulatory-L2")` raises `UnvalidatedFamily`, and
+    so do `admit_l2`, `generate_admitted_l2` and `build_pool` for any configuration whose conditions read more than
+    heat (law family weights other than (w, 0, 0, 0)). The exception is an explicit `development=True`
+    (`--development` on the CLI). Tested.
 * **Lead rulings needed:**
   * the (c) reading (section 3);
   * the I event set (section 1);
