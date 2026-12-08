@@ -512,7 +512,35 @@ def l2_property(cfg, params, state0, r: int | None = None) -> dict:
     return rep
 
 
-def admit_l2(cfg, params, state0, development: bool = False, held_out=None, require_shuffle: bool = True) -> dict:
+SPLITS = ("train", "SAME", "NOVEL-PARAM")
+
+
+def held_out_region(cfg):
+    """D6-78: the held-out NOVEL-PARAM test region of a NOVEL-PARAM TRAINING configuration (shape part A + exact
+    part A: the layout of gen.mechsplit.split_pair(cfg, "NOVEL-PARAM", ...) and of evalx.l2.sealed.split_configs):
+    its MechSplit constraints with the exact-level part flipped. None when the configuration has no exact-level
+    constraint (unsplit configurations)."""
+    import dataclasses as _dc
+    ms = tuple(cfg.m4.mech_split)
+    if not any(m.level == "exact" for m in ms):
+        return None
+    return tuple(_dc.replace(m, part="B" if m.part == "A" else "A") if m.level == "exact" else m for m in ms)
+
+
+def shuffle_rule(cfg, split: str) -> dict:
+    """D6-78 shuffle readiness of a pool, {"held_out", "require_shuffle"}: "train" and "SAME" (identical selection)
+    require readiness, with candidates rejected only if they lie in the held-out region (held_out_region(cfg));
+    "NOVEL-PARAM" (cfg = the NOVEL-PARAM test configuration; never served shuffled) does not require it. On an
+    unsplit configuration "train" / "SAME" keep the D6-72 rule (held_out None)."""
+    if split == "NOVEL-PARAM":
+        return {"held_out": None, "require_shuffle": False}
+    if split in ("train", "SAME"):
+        return {"held_out": held_out_region(cfg), "require_shuffle": True}
+    raise ValueError(f"split must be one of {SPLITS}")
+
+
+def admit_l2(cfg, params, state0, development: bool = False, held_out=None, require_shuffle: bool = True,
+             split: str | None = None) -> dict:
     """L2 admission: the L2 property, shuffle readiness, then the base family admission (gen.admit, N13 gate on the
     same target) with one reading of check (c) "nondegenerate" (NONDEGENERATE_L2_READING): an L2 world is quiet
     without agents by design (D1: the target never fires; its fuel reaction cannot fire without fuel), so (c)'s
@@ -523,7 +551,10 @@ def admit_l2(cfg, params, state0, development: bool = False, held_out=None, requ
 
     D6-78 (design "novel-param"): ``held_out`` = the held-out region's MechSplits, passed to shuffle_candidates (the
     candidate split rule); ``require_shuffle`` False skips shuffle readiness (sealed NOVEL-PARAM sets, which are never
-    served shuffled). The defaults are the D6-72 behaviour."""
+    served shuffled). ``split`` ("train", "SAME" or "NOVEL-PARAM"), when given, sets both from the configuration by
+    ``shuffle_rule`` (what evalx.l2.sealed.mint passes per split). The defaults are the D6-72 behaviour."""
+    if split is not None:
+        held_out, require_shuffle = shuffle_rule(cfg, split)["held_out"], shuffle_rule(cfg, split)["require_shuffle"]
     from .. import admission
     from .shuffle import shuffle_candidates
     require_validated(cfg, development)
@@ -567,9 +598,15 @@ def admit_l2(cfg, params, state0, development: bool = False, held_out=None, requ
 
 
 def generate_admitted_l2(cfg, seed: int, max_tries: int = MAX_TRIES, development: bool = False, held_out=None,
-                         require_shuffle: bool = True):
+                         require_shuffle: bool = True, split: str | None = None):
     """Walk seeds (gen.seed_walk) until an L2 world is admitted. Returns (params, state0, report, seed_used); the
-    report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted."""
+    report counts rejections by first reason. Raises RuntimeError if none of max_tries seeds is admitted.
+    ``held_out`` / ``require_shuffle`` / ``split``: the D6-78 shuffle-readiness rule (see admit_l2); the sealing
+    authority (evalx.l2.sealed.mint, generator "crucible6.gen.l2:generate_admitted_l2") passes ``split`` per sealed
+    split."""
+    if split is not None:
+        rule = shuffle_rule(cfg, split)
+        held_out, require_shuffle = rule["held_out"], rule["require_shuffle"]
     from .. import admission, world
     require_validated(cfg, development)
     counts: dict = {}

@@ -302,8 +302,13 @@ def test_unvalidated_l2_families_refuse_without_the_development_flag():
 
 
 def test_registration_split_configurations_and_salts(tmp_path):
+    """The builder uses the sealing authority's layout and split salts (evalx.l2.sealed, D6-79): train = SAME =
+    shape A + exact A, NOVEL-PARAM = shape A + exact B; development runs may use the same layout under public salt
+    ids. The builder mints no salt itself."""
+    from crucible6.evalx.l2 import sealed
     from crucible6.gen import mechsplit as MS
     LP = _script("l2_pools")
+    assert not hasattr(LP, "seal") and not hasattr(LP, "make_salts")
 
     def ms(cfg):
         return [(m.salt_id, m.part, m.level) for m in cfg.m4.mech_split]
@@ -311,30 +316,35 @@ def test_registration_split_configurations_and_salts(tmp_path):
     assert ms(c["train"]) == [("public:l2:s1", "A", "shape"), ("public:l2:s2", "A", "exact")]
     assert c["SAME"] == c["train"]
     assert ms(c["NOVEL-PARAM"]) == [("public:l2:s1", "A", "shape"), ("public:l2:s2", "B", "exact")]
-    assert ms(LP.split_configs("same", public=True)["SAME"]) == [("public:l2:s1", "A", "skeleton")]
-    assert LP.split_configs("same")["NOVEL-PARAM"] is None and ms(LP.split_configs("none")["train"]) == []
-    root = tmp_path / "root"
+    assert ms(LP.split_configs("none")["train"]) == [] and LP.split_configs("none")["NOVEL-PARAM"] is None
+    root = tmp_path / "sealed"
     with pytest.raises(LP.BuildError):
-        LP.salt_files(root, "novel-param", False)                     # sealed salts must exist first
-    assert LP.make_salts(root) == list(LP.SALT_IDS)
-    assert oct(root.stat().st_mode & 0o777) == "0o700"
-    assert oct((root / LP.SPLIT_SALTS_FILE).stat().st_mode & 0o777) == "0o600"
-    with pytest.raises(LP.BuildError):
-        LP.make_salts(root)                                           # minted once
-    assert LP.salt_files(root, "novel-param", False) == [str(root / LP.SPLIT_SALTS_FILE)]
-    assert len(MS.salt_of("l2:s1")) == 32                             # registered in this process (never printed)
+        LP.salt_files("novel-param", False, "exp1", root)                          # init_splits must come first
+    sealed.init_splits("exp1", root)
+    sh, ex = sealed.split_salt_ids("exp1")
+    c = LP.split_configs("novel-param", experiment="exp1")
+    assert c == sealed.split_configs(l2.family_config_l2("M4-thermal-L2"), "exp1")
+    assert ms(c["train"]) == [(sh, "A", "shape"), (ex, "A", "exact")] and ms(c["NOVEL-PARAM"]) == [
+        (sh, "A", "shape"), (ex, "B", "exact")]
+    files = LP.salt_files("novel-param", False, "exp1", root)
+    assert files == [str(sealed.experiment_dir("exp1", root) / sealed.SPLIT_SALTS_FILE)]
+    assert len(MS.salt_of(sh)) == 32                                                 # registered (never printed)
+    # the sealing authority's generator hook resolves to gen.l2 and records this package's source hash
+    spec = "crucible6.gen.l2:generate_admitted_l2"
+    assert sealed._generator(spec) is l2.generate_admitted_l2
+    assert sealed.generator_hash(spec) == l2.l2_source_hash()
 
 
 def test_registration_pool_builder_end_to_end_and_resumable(tmp_path):
     """scripts/l2_pools.py at tiny size (design "none", seeds overridden so that each world is admitted at the first
-    try): training pool + shuffled pool, a resumed build, a refused changed request, a sealed SAME set (0700 / 0600,
-    receipt, never re-minted), SHA256SUMS written last and matching."""
+    try): training pool + shuffled pool, a resumed build, a refused changed request, SHA256SUMS written last and
+    matching. (Sealed sets are minted by evalx.l2.sealed, D6-79.)"""
     import hashlib
     LP = _script("l2_pools")
-    out, root = tmp_path / "out", tmp_path / "sealed"
+    out = tmp_path / "out"
     seeds = list(ADMITTED[:2])
     quiet = lambda m: None                                            # noqa: E731
-    r = LP.train(out, None, design="none", workers=1, seeds=seeds, log=quiet)
+    r = LP.train(out, design="none", workers=1, seeds=seeds, log=quiet)
     assert r["built"] == 2 and r["resumed"] == 0 and r["shuffled_entries"] == 2 * (1 + F.SHUFFLE_K)
 
     def check_sums(d):
@@ -357,25 +367,14 @@ def test_registration_pool_builder_end_to_end_and_resumable(tmp_path):
     before = {k: before[k] for k in before.files}
     w0 = (out / "train" / "worlds" / "00000.npz").stat().st_mtime_ns
     (out / "train" / "worlds" / "00001.json").unlink()                # an interrupted build
-    r2 = LP.train(out, None, design="none", workers=1, seeds=seeds, log=quiet)
+    r2 = LP.train(out, design="none", workers=1, seeds=seeds, log=quiet)
     assert r2["resumed"] == 1 and r2["built"] == 1
     assert (out / "train" / "worlds" / "00000.npz").stat().st_mtime_ns == w0
     after = np.load(out / "train.npz")
     assert set(after.files) == set(before) and all(np.array_equal(after[k], before[k]) for k in before)
     check_sums(out)
     with pytest.raises(LP.BuildError):
-        LP.train(out, None, design="none", workers=1, seeds=seeds[::-1], log=quiet)   # another request: refused
-    rs = LP.seal(root, "SAME", design="none", workers=1, seeds=[ADMITTED[2]], train_dir=out, log=quiet)
-    d = root / "same"
-    assert rs["built"] == 1 and oct(d.stat().st_mode & 0o777) == "0o700"
-    assert all(oct(f.stat().st_mode & 0o777) == "0o600" for f in d.iterdir() if f.is_file())
-    rec = json.loads((d / "receipt.json").read_text())
-    assert rec["test_config"] and rec["l2_source_hash"] == l2.l2_source_hash() and rec["n_worlds"] == 1
-    check_sums(d)
-    with pytest.raises(LP.BuildError):
-        LP.seal(root, "SAME", design="none", workers=1, seeds=[ADMITTED[2]], train_dir=out, log=quiet)
-    with pytest.raises(LP.BuildError):
-        LP.seal(root, "NOVEL-PARAM", design="none", workers=1, seeds=[ADMITTED[2]], log=quiet)
+        LP.train(out, design="none", workers=1, seeds=seeds[::-1], log=quiet)   # another request: refused
 
 
 def test_registration_builder_records_exhausted_walks(tmp_path):
@@ -383,7 +382,7 @@ def test_registration_builder_records_exhausted_walks(tmp_path):
     pool is not assembled until every world exists."""
     LP = _script("l2_pools")
     with pytest.raises(LP.BuildError):
-        LP.train(tmp_path, None, design="none", workers=1, seeds=[7, ADMITTED[0]], log=lambda m: None, max_tries=1)
+        LP.train(tmp_path, design="none", workers=1, seeds=[7, ADMITTED[0]], log=lambda m: None, max_tries=1)
     w = tmp_path / "train" / "worlds"
     assert (w / "00000.failed.json").is_file() and (w / "00001.json").is_file() and (w / "00001.npz").is_file()
     assert json.loads((w / "00000.failed.json").read_text())["max_tries"] == 1
@@ -395,16 +394,22 @@ NP_TRAIN_SEED = 465885706
 NP_TEST_SEED = 1883309605
 
 
-def test_shuffle_policy_per_design():
+def test_shuffle_rule_per_split():
+    """D6-78 via gen.l2.shuffle_rule (what the builder and evalx.l2.sealed.mint pass per split): train and SAME
+    require readiness with the held-out NOVEL-PARAM region; NOVEL-PARAM does not; unsplit keeps the D6-72 rule."""
     LP = _script("l2_pools")
-    np_test = LP.split_configs("novel-param", public=True)["NOVEL-PARAM"]
-    held = [{"salt_id": m.salt_id, "part": m.part, "level": m.level} for m in np_test.m4.mech_split]
-    assert LP.shuffle_policy("novel-param", "train", True) == {"held_out": held, "require_shuffle": True}
-    assert LP.shuffle_policy("novel-param", "SAME", True) == {"held_out": held, "require_shuffle": True}
-    assert LP.shuffle_policy("novel-param", "NOVEL-PARAM", True) == {"held_out": None, "require_shuffle": False}
-    for design in ("same", "none"):
-        for which in ("train", "SAME"):
-            assert LP.shuffle_policy(design, which) == {"held_out": None, "require_shuffle": True}
+    c = LP.split_configs("novel-param", public=True)
+    held = tuple(c["NOVEL-PARAM"].m4.mech_split)
+    assert l2.held_out_region(c["train"]) == held
+    for sp in ("train", "SAME"):
+        assert l2.shuffle_rule(c[sp], sp) == {"held_out": held, "require_shuffle": True}
+    assert l2.shuffle_rule(c["NOVEL-PARAM"], "NOVEL-PARAM") == {"held_out": None, "require_shuffle": False}
+    assert l2.shuffle_rule(CFG, "train") == {"held_out": None, "require_shuffle": True}
+    pol = LP.shuffle_policy(c, "train")
+    assert pol["require_shuffle"] and [tuple(sorted(d.items())) for d in pol["held_out"]] == [
+        tuple(sorted({"salt_id": m.salt_id, "part": m.part, "level": m.level}.items())) for m in held]
+    with pytest.raises(ValueError):
+        l2.shuffle_rule(CFG, "OOD")
 
 
 @pytest.mark.skipif(NP_TRAIN_SEED is None, reason="set from the development measurement")
@@ -415,8 +420,7 @@ def test_novel_param_training_world_candidates_avoid_only_the_held_out_region():
     from crucible6.gen import mechsplit as MS
     LP = _script("l2_pools")
     cfgs = LP.split_configs("novel-param", public=True)
-    pol = LP.shuffle_policy("novel-param", "train", True)
-    p, s0, rep, used = l2.generate_admitted_l2(cfgs["train"], NP_TRAIN_SEED, max_tries=1, **pol)
+    p, s0, rep, used = l2.generate_admitted_l2(cfgs["train"], NP_TRAIN_SEED, max_tries=1, split="train")
     progs = rep.pop("shuffle_programs")
     assert used == NP_TRAIN_SEED and rep["admitted"] and len(progs) == F.SHUFFLE_K
     r = rep["l2"]["target"]
@@ -440,8 +444,7 @@ def test_novel_param_test_world_needs_no_shuffle_readiness():
     """D6-78 rule 2: sealed NOVEL-PARAM worlds are admitted without shuffle readiness (never served shuffled)."""
     LP = _script("l2_pools")
     cfg = LP.split_configs("novel-param", public=True)["NOVEL-PARAM"]
-    p, s0, rep, used = l2.generate_admitted_l2(cfg, NP_TEST_SEED, max_tries=1,
-                                               **LP.shuffle_policy("novel-param", "NOVEL-PARAM", True))
+    p, s0, rep, used = l2.generate_admitted_l2(cfg, NP_TEST_SEED, max_tries=1, split="NOVEL-PARAM")
     assert used == NP_TEST_SEED and rep["admitted"] and rep["shuffle"] == {"required": False}
     assert rep.pop("shuffle_programs") == []
     from crucible6.gen import mechsplit as MS

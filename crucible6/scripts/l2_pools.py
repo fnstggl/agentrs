@@ -1,37 +1,33 @@
 #!/usr/bin/env python
-"""L2 pools at registration time (WS-CD; D6-72, D6-76): the M4-thermal-L2 training pool and its shuffled-mechanism
-pool, and the sealed SAME and NOVEL-PARAM evaluation pools. NOT run at full size by CD; a registration runs it.
+"""L2 training pools at registration time (WS-CD; D6-72, D6-76, D6-78, D6-79): the M4-thermal-L2 training pool and
+its shuffled-mechanism pool. NOT run at full size by CD; a registration runs it.
 
-    # evaluator, once: fresh MechSplit salts in a 0700 sealed root (split_salts.json, 0600; never printed)
-    python crucible6/scripts/l2_pools.py salts --sealed-root ROOT
-    # training pool (public seeds) + shuffled pool from the stored candidates
-    python crucible6/scripts/l2_pools.py train --out DIR --sealed-root ROOT [--n 1024] [--workers 16]
-    # sealed evaluation pools (evaluator role): fresh seed salt per set, seeds derived from it
-    python crucible6/scripts/l2_pools.py seal --sealed-root ROOT --which SAME --train-dir DIR [--n 128]
-    python crucible6/scripts/l2_pools.py seal --sealed-root ROOT --which NOVEL-PARAM --train-dir DIR [--n 128]
+The sealed SAME and NOVEL-PARAM pools are NOT built here: the single sealing authority is crucible6.evalx.l2.sealed
+(WS-N, D6-79). Its order: `sealed.init_splits(experiment)` mints the split salts BEFORE any training pool; this script
+builds the training pool under `sealed.split_configs(...)["train"]` with those salts; after training, `sealed.mint`
+mints SAME and NOVEL-PARAM with generator "crucible6.gen.l2:generate_admitted_l2", passing ``split=`` per sealed split
+(D6-78 via gen.l2.shuffle_rule: shuffle readiness required for SAME, not for NOVEL-PARAM).
+
+    # training pool + shuffled pool (split salts from the sealing authority; never printed)
+    python crucible6/scripts/l2_pools.py train --out DIR --experiment EXP --sealed-root ROOT [--n 256] [--workers 16]
     # development measurement of a split configuration (public salts, development seeds)
-    python crucible6/scripts/l2_pools.py dev --out DIR --which NOVEL-PARAM --public-salts [--n 12]
+    python crucible6/scripts/l2_pools.py dev --out DIR --which train|NOVEL-PARAM --public-salts [--n 16]
 
-Split design (contract v4 4.2; ``--design``):
-* ``novel-param`` (default): MechSplit salts s1, s2 = "l2:s1", "l2:s2" (sealed). Training = the NOVEL-PARAM TRAIN
-  configuration (shape part A under s1, exact part A under s2). Sealed SAME = that same configuration with sealed
-  seeds (new seeds of the training family and parts). Sealed NOVEL-PARAM = the NOVEL-PARAM TEST configuration (shape
-  part A, exact part B: same skeletons and shapes, constants and thresholds redrawn). Shuffle readiness (D6-78):
-  required for training and SAME, with candidates rejected only if they lie in the held-out NOVEL-PARAM test region
-  (the parts each kept candidate met are recorded per world); NOT required for sealed NOVEL-PARAM.
-* ``same``: training and sealed SAME = split_pair(cfg, "SAME") (skeleton part A under s1); no NOVEL-PARAM set.
+Designs (``--design``):
+* ``novel-param`` (default): sealed.split_configs' layout: train = SAME = shape part A + exact part A, NOVEL-PARAM =
+  shape part A + exact part B (gen.mechsplit.split_pair(cfg, "NOVEL-PARAM", salt ids)); salt ids
+  sealed.split_salt_ids(experiment), or ``public:l2:s1`` / ``public:l2:s2`` with ``--public-salts`` (development only).
+  Shuffle readiness on the training pool: candidates rejected only if they lie in the held-out NOVEL-PARAM region
+  (gen.l2.shuffle_rule; the parts of each kept candidate are recorded per world).
 * ``none``: no MechSplit (development and tests only).
-``--public-salts`` uses the published "public:" salt ids (development measurements only; no sealed root needed for
-salts).
 
 Resumable: every world is written as worlds/<index>.npz + worlds/<index>.json (atomic replace; the JSON carries the
 npz sha256) as soon as it is admitted; a rerun with the same arguments skips every complete world and refuses if the
-configuration, seeds or gen/l2 source differ from the recorded build header (build.json). Outputs are assembled when
-every world exists: the pool (npz + manifest with every world's admission reasons, l2_source_hash,
-generator_source_hash, the design and the code commit), for training also the shuffled pool, and SHA256SUMS LAST.
-Sealed sets live in ROOT/<which>/ (0700; files 0600 via umask 077): a fresh 256-bit seed salt minted once, seeds
-derived from it (top bit set, so disjoint from the public training seeds, which have it clear; checked), a receipt
-with the seed commitment and content hashes. A completed sealed set is never re-minted. Only counts are printed.
+configuration, seeds, shuffle rule or gen/l2 source differ from the recorded build header (build.json). A walk that
+exhausts --max-tries is recorded (worlds/<index>.failed.json) and the build goes on; the pool is assembled only when
+every world exists: the pool (npz + manifest with every world's admission record, l2_source_hash,
+generator_source_hash, the design and the code commit), the shuffled pool, and SHA256SUMS LAST. Only counts are
+printed.
 """
 from __future__ import annotations
 
@@ -41,7 +37,6 @@ import hashlib
 import json
 import multiprocessing as mp
 import os
-import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -49,81 +44,58 @@ from pathlib import Path
 import numpy as np
 
 FAMILY = "M4-thermal-L2"
-SALT_IDS = ("l2:s1", "l2:s2")
 PUBLIC_SALT_IDS = ("public:l2:s1", "public:l2:s2")
-SPLIT_SALTS_FILE = "split_salts.json"
 TRAIN_TAG = "l2-train/v1"
-DESIGNS = ("novel-param", "same", "none")
+DESIGNS = ("novel-param", "none")
 
 
 class BuildError(RuntimeError):
     pass
 
 
-# ---------------------------------------------------------------- configurations and salts
-def split_configs(design: str = "novel-param", public: bool = False, family: str = FAMILY) -> dict:
-    """{"train": cfg, "SAME": cfg, "NOVEL-PARAM": cfg or None} for a split design (see the module docstring)."""
+# ---------------------------------------------------------------- configurations, salts, shuffle rule
+def split_configs(design: str = "novel-param", public: bool = False, experiment: str | None = None,
+                  family: str = FAMILY) -> dict:
+    """{"train", "SAME", "NOVEL-PARAM"}: the sealing authority's layout (evalx.l2.sealed.split_configs) for an
+    experiment, or the same layout under the published development salt ids; design "none": no split."""
     from crucible6.gen import mechsplit
     from crucible6.gen.l2 import family_config_l2
     base = family_config_l2(family)
-    ids = PUBLIC_SALT_IDS if public else SALT_IDS
-    if design == "novel-param":
-        tr, te = mechsplit.split_pair(base, "NOVEL-PARAM", ids)
-        return {"train": tr, "SAME": tr, "NOVEL-PARAM": te}
-    if design == "same":
-        tr, te = mechsplit.split_pair(base, "SAME", ids)
-        return {"train": tr, "SAME": te, "NOVEL-PARAM": None}
     if design == "none":
         return {"train": base, "SAME": base, "NOVEL-PARAM": None}
-    raise BuildError(f"design must be one of {DESIGNS}")
+    if design != "novel-param":
+        raise BuildError(f"design must be one of {DESIGNS}")
+    if public:
+        tr, te = mechsplit.split_pair(base, "NOVEL-PARAM", PUBLIC_SALT_IDS)
+        return {"train": tr, "SAME": tr, "NOVEL-PARAM": te}
+    if not experiment:
+        raise BuildError("sealed split salts need --experiment (evalx.l2.sealed.init_splits)")
+    from crucible6.evalx.l2 import sealed
+    return sealed.split_configs(base, experiment)
 
 
-def shuffle_policy(design: str, which: str, public: bool = False) -> dict:
-    """D6-78: the shuffle-readiness rule of a pool. Design "novel-param": training and sealed SAME require readiness
-    with candidates checked only against the held-out NOVEL-PARAM test region; sealed NOVEL-PARAM does not require
-    readiness (never served shuffled). Other designs: readiness required, candidates meet the configuration's split
-    (the D6-72 rule)."""
+def shuffle_policy(cfgs: dict, which: str) -> dict:
+    """The D6-78 rule of a pool (gen.l2.shuffle_rule), in picklable / JSON form."""
     import dataclasses as _dc
-    if design == "novel-param":
-        held = [_dc.asdict(sp) for sp in split_configs(design, public)["NOVEL-PARAM"].m4.mech_split]
-        if which == "NOVEL-PARAM":
-            return {"held_out": None, "require_shuffle": False}
-        return {"held_out": held, "require_shuffle": True}
-    return {"held_out": None, "require_shuffle": True}
+    from crucible6.gen.l2 import shuffle_rule
+    cfg = cfgs[which if which != "SAME" else "SAME"]
+    rule = shuffle_rule(cfg, which)
+    held = None if rule["held_out"] is None else [_dc.asdict(m) for m in rule["held_out"]]
+    return {"held_out": held, "require_shuffle": bool(rule["require_shuffle"])}
 
 
-def make_salts(sealed_root) -> list[str]:
-    """Evaluator: write fresh MechSplit salts for SALT_IDS to ROOT/split_salts.json (0600, root 0700). Refuses to
-    overwrite. Returns the ids (never the salts)."""
-    root = Path(sealed_root)
-    old = os.umask(0o077)
-    try:
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        os.chmod(root, 0o700)
-        f = root / SPLIT_SALTS_FILE
-        if f.exists():
-            raise BuildError(f"{f} exists (salts are minted once)")
-        data = json.dumps({i: secrets.token_hex(32) for i in SALT_IDS}).encode()
-        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        try:
-            os.write(fd, data)
-        finally:
-            os.close(fd)
-        return list(SALT_IDS)
-    finally:
-        os.umask(old)
-
-
-def salt_files(sealed_root, design: str, public: bool) -> list[str]:
-    """The salt store(s) workers must load (none for public salts or design "none")."""
+def salt_files(design: str, public: bool, experiment: str | None, sealed_root) -> list[str]:
+    """The split-salt store workers load: the sealing authority's split_salts.json (registered in this process too);
+    none for public salts or design "none"."""
     if public or design == "none":
         return []
-    f = Path(sealed_root) / SPLIT_SALTS_FILE
-    if not f.is_file():
-        raise BuildError(f"{f} missing: run `salts` first (evaluator)")
-    from crucible6.gen import mechsplit
-    mechsplit.load_salts(str(f))                          # this process too (verification, shuffled pool checks)
-    return [str(f)]
+    from crucible6.evalx.l2 import sealed
+    root = sealed_root or sealed.SEALED_ROOT
+    try:
+        sealed.register_splits(experiment, root)
+    except sealed.SealError as e:
+        raise BuildError(str(e)) from None
+    return [str(sealed.experiment_dir(experiment, root) / sealed.SPLIT_SALTS_FILE)]
 
 
 # ---------------------------------------------------------------- resumable per-world build
@@ -274,28 +246,30 @@ def _save(d: Path, name: str, pool, rec, extra: dict) -> dict:
 
 
 # ---------------------------------------------------------------- commands
-def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = "novel-param",
-          public: bool = False, tag: str = TRAIN_TAG, seeds=None, log=print, max_tries: int = MAX_TRIES) -> dict:
+def train(out, experiment: str | None = None, sealed_root=None, n: int = 256, workers: int = 8,
+          design: str = "novel-param", public: bool = False, tag: str = TRAIN_TAG, seeds=None, log=print,
+          max_tries: int = MAX_TRIES) -> dict:
     """The training pool and the shuffled-mechanism pool built from its stored candidates. ``seeds`` overrides the
     public training seeds (tests only; recorded)."""
     from crucible6.gen.l2 import dev_seeds_l2, shuffled_pool
     out = Path(out)
-    cfgs = split_configs(design, public)
-    files = salt_files(sealed_root, design, public)
+    cfgs = split_configs(design, public, experiment)
+    files = salt_files(design, public, experiment, sealed_root)
     cfg = cfgs["train"]
     override = seeds is not None
     seeds = [int(s) for s in (seeds if override else dev_seeds_l2(FAMILY, n, tag))]
     if any(s >= 2 ** 31 for s in seeds):
         raise BuildError("training seeds must have the top bit clear (sealed seeds have it set)")
-    pol = shuffle_policy(design, "train", public)
+    pol = shuffle_policy(cfgs, "train")
     head = header(cfg, seeds, design, "train") | {"public_salts": public, "seeds_override": override,
-                                                   "shuffle_policy": pol}
+                                                   "experiment": experiment, "shuffle_policy": pol}
     counts = build_worlds(cfg, seeds, out / "train", workers, head, files, log=log, max_tries=max_tries, policy=pol)
     if counts["failed"]:
         raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
     pool, rec = assemble(cfg, seeds, out / "train")
-    extra = {"design": design, "public_salts": public, "seed_tag": tag, "code_commit": _commit(),
-             "shuffle_policy": pol, "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
+    extra = {"design": design, "public_salts": public, "experiment": experiment, "seed_tag": tag,
+             "code_commit": _commit(), "shuffle_policy": pol,
+             "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
     man = _save(out, "train", pool, rec, extra)
     shuf = shuffled_pool(pool, rec["targets"], rec["programs"])
     smeta = {"entries": len(shuf), "base_worlds": len(pool), "programs_per_world": len(shuf) // max(1, len(pool)),
@@ -308,100 +282,27 @@ def train(out, sealed_root=None, n: int = 1024, workers: int = 8, design: str = 
     return counts | {"admission": man["admission"], "shuffled_entries": len(shuf)}
 
 
-def seal(sealed_root, which: str, n: int = 128, workers: int = 8, design: str = "novel-param",
-         public: bool = False, seeds=None, train_dir=None, log=print, max_tries: int = MAX_TRIES) -> dict:
-    """A sealed evaluation pool (evaluator role) in ROOT/<which>/. ``train_dir``: the training pool's output
-    directory, whose requested and used seeds the sealed set must avoid (in addition to the public training seed
-    stream). ``seeds`` overrides the salt-derived seeds (tests only; the receipt records test_config)."""
-    from crucible6.evalx import l1a2_sealed as S
+def dev(out, which: str, n: int = 16, workers: int = 8, design: str = "novel-param", public: bool = True,
+        experiment: str | None = None, sealed_root=None, log=print, max_tries: int = MAX_TRIES) -> dict:
+    """Development measurement on a split configuration ("train", "SAME" or "NOVEL-PARAM" of ``design``) under its
+    D6-78 rule: n worlds from development seeds (dev_seeds_l2 tag "l2-split-dev/v1/<design>/<which>"), the same
+    resumable build, a manifest, summary.json and SHA256SUMS last in out/<design>-<which>/."""
     from crucible6.gen.l2 import dev_seeds_l2
-    if which not in ("SAME", "NOVEL-PARAM"):
-        raise BuildError("which must be SAME or NOVEL-PARAM")
-    if S.salt_env_vars():
-        raise BuildError(f"refusing to seal: salt-like environment variables present {S.salt_env_vars()}")
-    cfgs = split_configs(design, public)
-    if cfgs[which] is None:
-        raise BuildError(f"design {design!r} has no {which} set")
-    files = salt_files(sealed_root, design, public)
+    cfgs = split_configs(design, public, experiment)
     cfg = cfgs[which]
-    d = Path(sealed_root) / which.lower()
-    old = os.umask(0o077)
-    try:
-        d.mkdir(mode=0o700, parents=True, exist_ok=True)
-        os.chmod(d, 0o700)
-        if (d / "receipt.json").exists():
-            raise BuildError(f"{d} holds a completed sealed set (never re-minted)")
-        sf = d / "salt"
-        if not sf.exists():
-            S._write_private(sf, secrets.token_hex(32).encode())
-        salt = sf.read_bytes().decode()
-        test = seeds is not None
-        seeds = [int(s) for s in (seeds if test else S.derive_seeds(salt, n, f"L2/{FAMILY}/{which}"))]
-        if not test and not all(s >= 2 ** 31 for s in seeds):
-            raise BuildError("sealed seeds must have the top bit set")
-        train_seeds = set(dev_seeds_l2(FAMILY, 4 * 1024, TRAIN_TAG))
-        if train_dir is not None:
-            tm = json.loads((Path(train_dir) / "train.json").read_text())
-            train_seeds |= {int(x) for x in tm["seeds_requested"] + tm["seeds_used"]}
-        others = set()
-        for sub in Path(sealed_root).iterdir():
-            m = sub / f"{sub.name}.json"
-            if sub.is_dir() and sub.resolve() != d.resolve() and m.is_file():
-                mm = json.loads(m.read_text())
-                others |= {int(x) for x in mm.get("seeds_requested", []) + mm.get("seeds_used", [])}
-        overlap = {"training_seeds": sum(s in train_seeds for s in seeds), "other_sealed": sum(s in others for s in seeds)}
-        if any(overlap.values()):
-            raise BuildError(f"sealed seeds overlap (counts only): {overlap}")
-        pol = shuffle_policy(design, which, public)
-        head = header(cfg, seeds, design, f"sealed-{which}") | {"public_salts": public, "test_config": test,
-                                                                  "shuffle_policy": pol}
-        counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries,
-                              policy=pol)
-        if counts["failed"]:
-            raise BuildError(f"{len(counts['failed'])} walks exhausted; rerun (resumes) or raise max_tries")
-        pool, rec = assemble(cfg, seeds, d / "build")
-        used = {int(s["seed_used"]) for s in rec["summaries"]}
-        if used & (train_seeds | others):
-            raise BuildError("a sealed world's seed_used meets the training or another sealed set")
-        extra = {"design": design, "which": which, "public_salts": public, "code_commit": _commit(),
-                 "shuffle_policy": pol, "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")}
-        man = _save(d, d.name, pool, rec, extra)
-        receipt = {"family": FAMILY, "which": which, "design": design, "n_worlds": len(seeds), "test_config": test,
-                   "public_salts": public, "sha256_commitment": S.seed_commitment(seeds),
-                   "pool_sha256": _sha(d / f"{d.name}.npz"), "pool_manifest_sha256": _sha(d / f"{d.name}.json"),
-                   "l2_source_hash": man["l2_source_hash"], "generator_source_hash": man["generator_source_hash"],
-                   "admission": man["admission"], "disjoint_from": overlap, "code_commit": extra["code_commit"],
-                   "shuffle_policy": pol,
-                   "created_at": extra["created_at"],
-                   "salt": "fresh secrets.token_hex(32), stored only in this directory (0600)"}
-        S._write_private(d / "receipt.json", json.dumps(receipt, indent=1).encode())
-        _sums(d)
-        return counts | {"which": which, "sha256_commitment": receipt["sha256_commitment"],
-                         "admission": man["admission"]}
-    finally:
-        os.umask(old)
-
-
-def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-param", public: bool = True,
-        sealed_root=None, log=print, max_tries: int = MAX_TRIES) -> dict:
-    """Development measurement on a split configuration ("train", "SAME" or "NOVEL-PARAM" of ``design``): n worlds
-    from development seeds (dev_seeds_l2 tag "l2-split-dev/v1/<design>/<which>"), the same resumable build, a manifest
-    and SHA256SUMS last in out/<design>-<which>/. Admission rate and CPU s per admitted world are in the summary."""
-    from crucible6.gen.l2 import dev_seeds_l2
-    cfg = split_configs(design, public)[which if which != "train" else "train"]
     if cfg is None:
         raise BuildError(f"design {design!r} has no {which} configuration")
-    files = salt_files(sealed_root, design, public)
+    files = salt_files(design, public, experiment, sealed_root)
     d = Path(out) / f"{design}-{which}"
     seeds = dev_seeds_l2(FAMILY, n, f"l2-split-dev/v1/{design}/{which}")
-    pol = shuffle_policy(design, which, public)
+    pol = shuffle_policy(cfgs, which)
     head = header(cfg, seeds, design, f"dev-{which}") | {"public_salts": public, "shuffle_policy": pol}
     counts = build_worlds(cfg, seeds, d / "build", workers, head, files, log=log, max_tries=max_tries, policy=pol)
     if counts["failed"]:
         raise BuildError(f"{len(counts['failed'])} walks exhausted (see build/worlds/*.failed.json)")
     pool, rec = assemble(cfg, seeds, d / "build")
     man = _save(d, "pool", pool, rec, {"design": design, "which": which, "public_salts": public,
-                                       "code_commit": _commit()})
+                                       "code_commit": _commit(), "shuffle_policy": pol})
     sm = rec["summaries"]
     cpu = np.array([float(x["cpu_seconds"]) for x in sm])
     tries = sum(int(x["tries"]) for x in sm)
@@ -424,32 +325,25 @@ def dev(out, which: str, n: int = 12, workers: int = 8, design: str = "novel-par
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=("salts", "train", "seal", "dev"))
-    ap.add_argument("--sealed-root", default=None)
-    ap.add_argument("--out", default=None)
-    ap.add_argument("--which", default=None, choices=("SAME", "NOVEL-PARAM", "train"))
+    ap.add_argument("action", choices=("train", "dev"))
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--experiment", default=None, help="the sealing authority's experiment id (split salts)")
+    ap.add_argument("--sealed-root", default=None, help="evalx.l2.sealed root (default its SEALED_ROOT)")
+    ap.add_argument("--which", default="train", choices=("train", "SAME", "NOVEL-PARAM"))
     ap.add_argument("--n", type=int, default=None)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--design", default="novel-param", choices=DESIGNS)
     ap.add_argument("--public-salts", action="store_true", help="published salts (development measurements only)")
     ap.add_argument("--tag", default=TRAIN_TAG)
     ap.add_argument("--max-tries", type=int, default=MAX_TRIES)
-    ap.add_argument("--train-dir", default=None, help="seal: the training pool directory (its seeds are avoided)")
     a = ap.parse_args()
-    if a.action == "salts":
-        print(json.dumps({"salt_ids": make_salts(a.sealed_root)}))
-    elif a.action == "train":
-        r = train(a.out, a.sealed_root, a.n or 1024, a.workers, a.design, a.public_salts, a.tag,
+    if a.action == "train":
+        r = train(a.out, a.experiment, a.sealed_root, a.n or 256, a.workers, a.design, a.public_salts, a.tag,
                   max_tries=a.max_tries)
-        print(json.dumps(r))
-    elif a.action == "seal":
-        r = seal(a.sealed_root, a.which, a.n or 128, a.workers, a.design, a.public_salts, train_dir=a.train_dir,
-                 max_tries=a.max_tries)
-        print(json.dumps(r))
     else:
-        r = dev(a.out, a.which, a.n or 12, a.workers, a.design, a.public_salts, a.sealed_root,
+        r = dev(a.out, a.which, a.n or 16, a.workers, a.design, a.public_salts, a.experiment, a.sealed_root,
                 max_tries=a.max_tries)
-        print(json.dumps(r))
+    print(json.dumps(r))
 
 
 if __name__ == "__main__":

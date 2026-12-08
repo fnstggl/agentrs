@@ -371,37 +371,42 @@ worlds. It does not call the selection predicates. Output: `M4-thermal-L2-indepe
   4. The `same` design (skeleton part A under s1, no NOVEL-PARAM set). Alternatives are skeleton-matched, so they
      always meet a skeleton split: shuffle readiness should be unaffected. This is reasoning, not measured.
 
-**(c) Registration-time builder `scripts/l2_pools.py`** (not run at full size).
-* `salts` mints the evaluator's MechSplit salts. They go to `ROOT/split_salts.json`, 0600 in a 0700 root, are
-  minted once and are never printed.
-* `train` builds the training pool (public seeds, top bit clear) and the shuffled pool from the stored candidates.
-* `seal --which SAME|NOVEL-PARAM` mints a sealed set in `ROOT/<which>/`:
-  * a fresh 256-bit seed salt;
-  * seeds derived from it (top bit set);
-  * disjointness from the public training seed stream, the training pool's requested and used seeds, and the
-    other sealed sets;
-  * a receipt with the seed commitment and content hashes;
-  * never re-minted.
-* `dev` runs a development measurement.
+**(c) Registration-time builder `scripts/l2_pools.py`** (not run at full size). It covers the TRAINING and
+SHUFFLED pools only (D6-79).
+* **One sealing authority.** Sealed SAME and NOVEL-PARAM sets are minted only by WS-N's `crucible6.evalx.l2.sealed`.
+  The builder's former `salts` and `seal` subcommands were removed.
+* **Order of operations:**
+  1. `sealed.init_splits(experiment)` mints the split salts, before any training pool.
+  2. `l2_pools.py train --experiment EXP` builds the training pool under `sealed.split_configs(...)["train"]` (shape
+     A + exact A). The salts are taken from the sealing authority (`sealed.register_splits`; workers load its
+     `split_salts.json`). Seeds are public, with the top bit clear. The shuffled pool is built from the stored
+     candidates.
+  3. After training, `sealed.mint` mints SAME (= the training configuration) and NOVEL-PARAM (shape A + exact B)
+     with generator `"crucible6.gen.l2:generate_admitted_l2"`. It passes `split="SAME"` or `split="NOVEL-PARAM"`
+     (`gen.l2.shuffle_rule`, the D6-78 rule: readiness required for SAME, not for NOVEL-PARAM). WS-N is making
+     mint resumable and is passing `split`.
+  * `sealed.generator_hash` of that generator equals `gen.l2.l2_source_hash()` (tested).
+* `dev` runs a development measurement under public salt ids with the same layout.
 * **Resumable.**
   * Each world is written as soon as it is admitted, atomically, with its npz hash.
-  * A rerun skips complete worlds and refuses a changed configuration, seed list or gen/l2 source.
+  * A rerun skips complete worlds and refuses a changed configuration, seed list, shuffle rule or gen/l2 source.
   * A walk exhausting `--max-tries` (default 65,536) is recorded as `worlds/<i>.failed.json` and the build goes
     on. The pool is not assembled until every world exists.
-* Manifests record `l2_source_hash`, `generator_source_hash`, the design, the code commit, and every world's
-  summary (walk rejection counts, `gen_admit_reasons`, `nondegenerate_l2_reading`, N13 report, L2 and shuffle
-  reports). SHA256SUMS is written last.
+* Manifests record `l2_source_hash`, `generator_source_hash`, the design, the experiment, the code commit, the
+  shuffle rule, and every world's summary (walk rejection counts, `gen_admit_reasons`, `nondegenerate_l2_reading`,
+  N13 report, L2 and shuffle reports with the parts of each candidate). SHA256SUMS is written last.
 * Tests (seeds overridden so each world is admitted at the first try; about 1 min):
   * `test_registration_pool_builder_end_to_end_and_resumable`: training and shuffled pools, a resumed build, a
-    refused changed request, a sealed SAME set with 0700 / 0600 permissions and a receipt, refused re-mint,
-    SHA256SUMS checked;
-  * `test_registration_split_configurations_and_salts`;
+    refused changed request, SHA256SUMS checked;
+  * `test_registration_split_configurations_and_salts`: the sealing authority's layout and salts, no salt minted by
+    the builder, the generator hook and its hash;
   * `test_registration_builder_records_exhausted_walks`.
 
 ## 7b. D6-78: shuffle candidates on the novel-param design; re-measured sizing
 
-**Implemented** (`gen.l2.shuffle.shuffle_candidates(..., held_out=...)`, `admit_l2` / `generate_admitted_l2(...,
-held_out, require_shuffle)`, `scripts/l2_pools.shuffle_policy`).
+**Implemented** (`gen.l2.shuffle.shuffle_candidates(..., held_out=...)`; `admit_l2` / `generate_admitted_l2(...,
+held_out, require_shuffle, split)`; `gen.l2.shuffle_rule(cfg, split)` and `gen.l2.held_out_region(cfg)`, which
+derive the rule from the configuration, so `sealed.mint` only passes `split`).
 
 1. **Candidate rule on design `novel-param`.** A shuffle candidate is rejected only if it LIES IN the held-out
    NOVEL-PARAM test region (shape part A under s1 and exact part B under s2), so the shuffled arm never trains on a
@@ -415,13 +420,14 @@ held_out, require_shuffle)`, `scripts/l2_pools.shuffle_policy`).
      `shuffle: {"required": false}`.
    * For the scope note: NOVEL-PARAM's selection differs from SAME's in the parameter region and in the readiness
      filter.
-3. **Unchanged.** SHUFFLE_K = 4 on every design. The unsplit and `same` designs keep the D6-72 rule (candidates meet
-   the configuration's split); the code path is unchanged when `held_out` is None.
+3. **Unchanged.** SHUFFLE_K = 4 on every design. Unsplit configurations keep the D6-72 rule (candidates meet the
+   configuration's split); the code path is unchanged when `held_out` is None. (The builder's `same` design was
+   removed with D6-79: the sealing authority's layout is the NOVEL-PARAM one.)
    * **Regression check.** Every one of the 80 admitted development worlds, re-admitted with the current code
      (`scripts/l2_cd_check.py --recheck-admission`), gives the identical world, target, shuffle programs and N13
      report (80/80).
 4. **Tests:**
-   * `test_shuffle_policy_per_design`;
+   * `test_shuffle_rule_per_split`;
    * `test_novel_param_training_world_candidates_avoid_only_the_held_out_region`: recorded parts equal a
      recomputation from the split definition; no kept candidate is held out;
    * `test_novel_param_test_world_needs_no_shuffle_readiness`.
@@ -457,7 +463,11 @@ held_out, require_shuffle)`, `scripts/l2_pools.shuffle_policy`).
 
 * Walk lengths are roughly geometric: the longest completed training walk took 1,229 CPU s, and the stopped one
   exceeded 1,516. Plan on totals, not on per-world times.
-* The `same` design was not measured: by ruling 4 that is for the lead to decide on these numbers.
+* The `same` design was not measured: by ruling 4 that is for the lead to decide on these numbers. It is no longer
+  a builder design (D6-79).
+* The measurement ran on commit 7065be243's builder, which had its own split ids (`public:l2:s1`, `public:l2:s2`)
+  in the same layout. The D6-79 refactor changes where sealed salts come from, not the rule or the layout. The
+  re-run of a measured world under `split="train"` in the tests admits it with the same rule.
 
 ## 8. Interfaces for WS-N (evaluator) and WS-EL (training runner)
 
@@ -467,9 +477,10 @@ held_out, require_shuffle)`, `scripts/l2_pools.shuffle_policy`).
   * `pools.build_pool(cfg, seeds, workers)` returns (WorldPool, records with targets, shuffle programs and
     summaries);
   * `pools.save` / `pools.load`.
-* **Splits.** Sealed SAME / NOVEL-PARAM configurations come from `mechsplit.split_pair(cfg, ...)` and are generated
-  with the same `generate_admitted_l2`. Split constraints are honoured by the condition generator and, for shuffle
-  candidates, by `mechsplit.violations`. Admission rates on split configurations were not measured.
+* **Splits.** The sealed SAME / NOVEL-PARAM configurations and pools belong to `evalx.l2.sealed`
+  (`split_configs`, `mint` with generator `"crucible6.gen.l2:generate_admitted_l2"` and `split=` per split; D6-79).
+  Split constraints are honoured by the condition generator. Shuffle candidates follow `gen.l2.shuffle_rule`
+  (D6-78). Admission rates on the split configurations are in section 7b.
 * **Evaluator-side helpers:**
   * `gated_reactions` (the I metric's events, section 1);
   * `family.witness_sites` (hot lab cells near the gate, for "forks near the gate");

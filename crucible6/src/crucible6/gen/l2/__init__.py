@@ -15,9 +15,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from .family import (L2_FAMILIES, L2_OVERRIDES, SHUFFLE_K, admit_l2, chemistry, cone_positive, config_summary,
-                     family_config_l2, free_species, gated_reactions, generate_admitted_l2, l2_property, near_cells,
-                     program_dependent)
+from .family import (L2_FAMILIES, L2_OVERRIDES, SHUFFLE_K, SPLITS, UnvalidatedFamily, admit_l2, chemistry,
+                     cone_positive, config_summary, family_config_l2, free_species, gated_reactions,
+                     generate_admitted_l2, held_out_region, l2_property, near_cells, program_dependent, shuffle_rule)
 from .shuffle import shuffle_candidates, shuffled_pool, variants
 from .pools import build_pool, dev_seeds_l2
 
@@ -33,7 +33,8 @@ def l2_source_hash() -> str:
     return h.hexdigest()
 
 
-__all__ = ["L2_FAMILIES", "L2_OVERRIDES", "SHUFFLE_K", "admit_l2", "chemistry", "cone_positive", "config_summary",
+__all__ = ["L2_FAMILIES", "L2_OVERRIDES", "SHUFFLE_K", "SPLITS", "UnvalidatedFamily", "held_out_region",
+           "shuffle_rule", "admit_l2", "chemistry", "cone_positive", "config_summary",
            "family_config_l2", "free_species", "gated_reactions", "generate_admitted_l2", "l2_property",
            "near_cells", "program_dependent", "shuffle_candidates", "shuffled_pool", "variants", "build_pool",
            "dev_seeds_l2", "l2_source_hash"]
