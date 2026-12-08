@@ -1486,3 +1486,108 @@ The L4-T entry registered in D6-73 (0d4f05a95) failed evalx.registry.validate_re
   recorded code trees.
 * After the correction tests/test_evalx_registry.py passes (6 passed). Together with the merged-tree suite of D6-74
   (all other tests passed), the suite is green on the pushed tree.
+
+## D6-76 L2 family variant M4-thermal-L2 merged; rulings on its admission readings (2026-12-08)
+
+Merged c6/l2-cd (WS-CD: 2e0545777 .. ad1107a12) into feat as 701cba668: src/crucible6/gen/l2/ (family, pools,
+shuffle), scripts l2_cd_check.py (independent checker), l2_cd_bitident.py, l2_cd_dev_summary.py,
+l2_cd_shuffled_dev.py, tests/test_gen_l2.py (13 tests), design record docs/status/CD_L2_family.md, development data
+under evidence/raw/L2-CD-dev-20261208 (DEVELOPMENT DATA ONLY; the .npz files holding hidden programs stay outside the
+repository). No file in config, schema, rng, gen/*.py, ref, jaxb or env changed.
+
+**Design.** Agent REACT ignores conditions (v2.1 1.3), so the gate binds intake through matter: the fuel of every
+exothermic agent reaction is a species only the target's (gated, spontaneous) cell reaction makes. Intake needs a chain:
+load the target's reactants into a cell, heat it until the hidden program lets it fire, grasp the product, REACT a
+gated reaction. Admission: S1 (no ungated opportunity; exact check on the extreme rays of the feasible cone, credited
+delta_e), S2 (a gated opportunity exists), D1 (closed without acting), D2 (openable with learner affordances; the same
+script with WAIT instead of heat makes no fuel), shuffle readiness, then gen.admit with the N13 gate (k = 4).
+
+**Lead checks.** generator_source_hash is identical on the merged tree and on the L4-T registration tree
+(5833fbb4...), so sealed L1 / L4 pools are unaffected (L2 manifests carry their own l2_source_hash). Scans 0 and 0. Full
+suite on the merged tree: 1253 passed, 27 skipped, 8 xfailed (taskset 24-27,92-95, 33 min under load). WS-CD's evidence: independent checker 80/80; no-heat play on all 80
+development worlds (160 episodes) never gave positive net credit (max 0); existing families bit-identical to
+origin/feat on 14 configurations x 3 seeds; ref == jaxb on L2 worlds with witness replays.
+
+**Rulings on WS-CD's three questions.**
+1. **Check (c) "nondegenerate": the L2 reading is ACCEPTED for L2 families only** (flag NONDEGENERATE_L2_READING). L2
+   worlds are quiet without agents by design; (c) exists to reject chemically dead worlds, and D2 shows the target fires
+   under learner-affordance action. Without it L2 worlds are about 25 times rarer. Every world admitted under this
+   reading is recorded as such in its pool summary.
+2. **D1's 10% bound: ACCEPTED.** The strict form (closed everywhere) left worlds that heating could not open. The
+   operative property is the one tested on every development world: never applying heat yields no positive net intake.
+   The scope note says exactly that, not "the target never fires without the agent" (it fired in 42 of 156 no-heat
+   episodes, with credit still <= 0).
+3. **SHUFFLE_K = 4: ACCEPTED** (= contract 4.3's k; a 5-way program uncertainty per world).
+
+**Coordination rulings.**
+* **I** is the signed credit over the agent's REACTs of G plus the target, no sign flips (D6-74 ruling 3 as revised;
+  WS-N told).
+* **Shuffled-mechanism pool order.** VecEnv cycles one fixed permutation, so each world's 5 programs recur in a fixed
+  period-5 order. Learners in the shuffled arm must reset their recurrent state at every episode start (PPO-RNN does
+  through `first`) and receive no world identity; the L2 proposal states this, and a test in the L2 runner checks
+  that the recurrent state is reset at episode boundaries.
+* **M4-regulatory-L2** is unvalidated (the witness only heats). It must refuse to build unless an explicit
+  development flag is set, until the witness and checker load regulators. Not on the first L2 proposal's path.
+* **Pool cost:** about 49 CPU-h at registration (1,024 training, 128 SAME, 128 NOVEL-PARAM; shuffled pool from stored
+  candidates). The NOVEL-PARAM split-config admission rate is not measured yet (WS-CD, next).
+
+## D6-77 L2 learner side merged; rulings on head cost, population, pools and the action-blind arm (2026-12-08)
+
+Merged c6/el9 (WS-EL: b4549c029, 5dd9564b8, 26c29da5d) into feat as 92e4d0a2d: scripts/l2_train.py (training-only
+runner for PopLearner on M4 family worlds, arms predictive / action_blind / modelfree, R2 resume), PopLearner
+action_blind (the head always gets WAIT as the plan, in training and in predict; declared in the header; a blind
+checkpoint is refused by a sighted learner) and pred_stride (the auxiliary loss uses windows starting every s-th step),
+the learner-side transition store (TransitionStoreSpec; training bit-identical with it on), tests/test_l2_learner.py
+(4 tests), docs/status/EL_L2_learner.md, throughput records (DEVELOPMENT DATA; raw run directories, 882 MB, stay in
+/workspace/crucible6-runs/l2-throughput with their manifest committed). Defaults unchanged: non-blind, stride-1
+learners are byte-for-byte as before. Lead review of the pop.py diff: the stride slices of the core states, the
+planned actions, the targets and the validity mask are aligned (all start at t = 0 with step s, length
+ceil((T - k) / s)). Full suite on the merged tree (taskset 24-27,92-95): 1257 passed, 27 skipped, 8 xfailed; scans 0 / 0.
+
+**Measured v4 throughput (development; 40-47, 4 devices x 2 threads; M4-thermal).** predictive 1.82k agent-steps/s
+(1.22 CPU-h per 1M); predictive with the store 1.80k; predictive with stride 4 3.94k (0.56); model-free 6.29k (0.35).
+The prediction decoder dominates. The L2 design note's CPU estimate was too low: full run about 150-370 CPU-h at
+stride 4 (280-700 at stride 1), plus about 49 CPU-h of pools.
+
+**Rulings.**
+1. **Head cost: a declared pred_stride = 4** for the predictive and action-blind arms. Training targets are NOT
+   restricted to the evaluator's registered cells: training stays generic (every window cell and grid channel) and is
+   not shaped around the query set. The frozen development gate decides whether stride 4 is kept.
+2. **Population: shared** (the runner default and the L1 convention).
+3. **Training pools: M4-thermal-L2** (merged in D6-76), built with gen.l2's development pool builder for pilots; full
+   pools only at registration. M4-thermal (non-L2) pools are for smoke tests only.
+4. **Action-blind: a REPORTED trained arm on 2 seeds** at stride 4 (about 25-55 CPU-h), not gating. The memory-only
+   P baselines of the evaluator (persistence, marginals, k-NN) stay.
+5. **Shuffled-mechanism arm (D6-76):** a test in the L2 runner must show that recurrent state resets at every episode
+   start and that no world identity reaches the learner.
+6. **Next (WS-EL): the L2 proposal** with a frozen development gate committed before any pilot: arms (predictive,
+   model-free, shuffled-mechanism; action-blind reported), a from-scratch arm and at most one declared within-M4
+   curriculum arm, I and per-entry P on the lab query source (D6-74), the controls, and a development-pilot CPU cap
+   stated in the proposal.
+
+## D6-78 L2 split designs: shuffle readiness checked against the held-out region only; not required on NOVEL-PARAM (2026-12-08)
+
+WS-CD's follow-up (c6/l2-cd 5aa999257, 382bc451f, 46f457515; merged later with its next iteration): M4-regulatory-L2
+now refuses to build without development=True (UnvalidatedFamily); scripts/l2_pools.py (registration-time builder:
+split salts, training and shuffled pools, sealed SAME / NOVEL-PARAM with fresh 256-bit seed salts, resumable,
+exhausted walks recorded, SHA256SUMS last); 4 new tests; suite 1257 passed on its merged tree; scans 0 / 0.
+
+**Finding (development data, public salts, novel-param design).** Split configurations are far more expensive than
+sized: NOVEL-PARAM train (= sealed SAME) about 1 admitted per 6,000 tries (3 in 18,353, about 540 CPU-s per world,
+i.e. about 150 CPU-h for 1,024 training worlds); NOVEL-PARAM test: 0 in 8,192 tries. Cause: shuffle readiness
+collapses when every candidate must satisfy the split (L2-property survivors that are also shuffle-ready: unsplit 25%,
+NOVEL-PARAM train 5%, NOVEL-PARAM test 1 of 16).
+
+**Rulings.**
+1. Shuffle candidates are checked only against the held-out constraint: no candidate may fall in the held-out
+   (NOVEL-PARAM test) region, so the shuffled-mechanism arm never trains on a held-out mechanism. Candidates outside
+   part A but not held out are allowed (the arm's job is to destroy a stable mechanism, not to match part A exactly).
+   Which constraint each candidate met is recorded per world.
+2. Shuffle readiness stays required on the training pool and on the sealed SAME set (identical selection, so SAME is
+   the training distribution) and is NOT required on the sealed NOVEL-PARAM set (never served shuffled). The
+   NOVEL-PARAM selection then differs from SAME in the parameter region and in the readiness filter; the scope note
+   says so. Gating compares trained vs controls within each sealed set, never SAME vs NOVEL-PARAM, so it is unaffected.
+3. SHUFFLE_K stays 4 on every design.
+4. The `same` design is measured only if 1 and 2 still leave the cost unworkable.
+5. The training-pool size is set by the L2 proposal's frozen development gate; 1,024 is not assumed (256 suggested).
+WS-CD implements 1-2 with tests (unsplit behaviour unchanged) and re-measures both split configurations.
