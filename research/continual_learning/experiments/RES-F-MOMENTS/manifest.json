@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "git_commit": "1304f0e49",
+ "status": "registered",
+ "deviations": [],
+ "environment": {
+  "cpu": "51 (taskset)",
+  "threads": 1,
+  "python": "/workspace/venvs/clr/bin/python",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.5.4"
+ },
+ "dependencies": {
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "torch": "2.14.1+cpu",
+  "clr": "src/clr (code digest recorded in the registry)"
+ },
+ "question": "Q-IMPLN-1 / Q-B-2: under exact null-space projection with Adam, how should the optimiser moments be handled (projected gradient into the moments, moments carried / reset / projected at constraint changes), and what does each choice cost in plasticity and exactness?",
+ "hypothesis": "(a) 'both' (project gradient AND committed displacement) is as exact as 'disp' (anchor max rel drift <= 1e-12) and has higher just-trained accuracy; (b) carrying moments across constraint changes under 'both' costs little because the commit projection removes stale components (committed/proposed ratio drops only transiently); (c) 'grad' alone with Adam is inexact (drift > 1e-9) and a transactional validator turns that into rollbacks.",
+ "refutation": "(a) refuted if both/reset learning_acc <= disp/reset learning_acc in >= 2 of 3 seeds or both drift > 1e-12; (b) refuted if both/carry final ACC is lower than both/reset by > 0.05 averaged over seeds; (c) refuted if grad/reset drift <= 1e-9.",
+ "architecture": {
+  "learner": "clr.protect.constrained.TransactionalLearner",
+  "hidden": [
+   256,
+   256
+  ],
+  "lr": 0.001,
+  "optimiser": "Adam",
+  "anchors_per_task": 10,
+  "variants": [
+   "disp/reset",
+   "disp/carry",
+   "both/reset",
+   "both/carry",
+   "both/project",
+   "grad/reset",
+   "grad/txn",
+   "none/reset"
+  ]
+ },
+ "seeds": {
+  "dev": [
+   0,
+   1,
+   2
+  ],
+  "sealed": 0
+ },
+ "budget": {
+  "cpu_hours": 0.25
+ },
+ "train_command": "PYTHONPATH=src taskset -c 51 env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /workspace/venvs/clr/bin/python experiments/RES-F-MOMENTS/run.py",
+ "eval_command": "(metrics computed in-run with clr.metrics.summarize; summary by experiments/RES-F-MOMENTS/analyze.py)",
+ "expected_outputs": [
+  "results/RES-F/MOMENTS/<variant>__<seed>.json"
+ ],
+ "setting_note": "clr.streams.gaussian_class_incremental(20, 2, 32), clr.core.run_stream BOUNDARIES (labelled boundary-aware)",
+ "exp_id": "RES-F-MOMENTS"
+}

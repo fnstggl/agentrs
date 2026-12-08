@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "git_commit": "1304f0e49",
+ "status": "registered",
+ "deviations": [],
+ "environment": {
+  "cpu": "51 (taskset)",
+  "threads": 1,
+  "python": "/workspace/venvs/clr/bin/python",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.5.4"
+ },
+ "dependencies": {
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "torch": "2.14.1+cpu",
+  "clr": "src/clr (code digest recorded in the registry)"
+ },
+ "question": "DIRECTIVE \u00a716: how do fixed, sparse learned (x-only), contextual Bayesian, prediction-error-driven, history-conditioned learned, compositional, uncertainty-aware, versioned and protected routers compare on E-B5 (observable -> noisy -> missing -> history -> indistinguishable) and E-B6 (ABCAB full and sparse shifts) without task labels, boundaries or mechanism ids, against the oracle upper bound and the bounds of theory/ROUTING_IMPOSSIBILITY.md; does any router trip the RI \u00a76.3 leak detector?",
+ "hypothesis": "(a) history-using routers (bayes, history, unc, versioned, protected, comp, prederr) reach routing accuracy >= 0.9 and a final score within 0.05 of the oracle on E5-history, while x-only routers (fixed, sparse, global) stay near chance routing; (b) on E5-indistinguishable no router exceeds the Bayes predictor's score (upper 95% CI); (c) no non-oracle router is flagged by the leak detector and the oracle is; (d) the compositional router beats non-factored routers on E6-sparse current-regime prequential error.",
+ "refutation": "(a) refuted if bayes final score on E5-history < oracle - 0.05 (mean over seeds); (b) refuted if any router's mean score exceeds the Bayes score by more than its 95% CI half-width; (c) refuted if an honest router is flagged or the oracle is not; (d) refuted if comp preq MSE on E6-sparse >= bayes preq MSE in >= 2 of 3 seeds.",
+ "architecture": {
+  "learner": "clr.routing.routers.RoutedLearner",
+  "routers": [
+   "oracle (diagnostic)",
+   "global",
+   "fixed",
+   "sparse",
+   "prederr",
+   "bayes",
+   "history",
+   "comp",
+   "unc",
+   "versioned",
+   "protected"
+  ],
+  "modules": "NIG linear on RFF(256) of the mechanism input",
+  "harness": "clr.routing.harness (prequential, mixed + single-example queries)"
+ },
+ "seeds": {
+  "dev": [
+   0,
+   1,
+   2
+  ],
+  "sealed": 0
+ },
+ "budget": {
+  "cpu_hours": 1.5
+ },
+ "train_command": "PYTHONPATH=src taskset -c 51 env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /workspace/venvs/clr/bin/python experiments/RES-F-ROUTE/run.py all",
+ "eval_command": "PYTHONPATH=src /workspace/venvs/clr/bin/python experiments/RES-F-ROUTE/analyze.py",
+ "expected_outputs": [
+  "results/RES-F/ROUTE/<episode>__<router>__<seed>.json (+ .raw.npz)",
+  "results/RES-F/ROUTE/LEAK__*.json",
+  "results/RES-F/ROUTE/NOVELTY__*.json",
+  "results/RES-F/ROUTE/SUMMARY.md"
+ ],
+ "setting_note": "E-B5 n_train 4000, n_regimes 3; E-B6 defaults (ABCAB, phase_len 960) and sparse (out_dim 3). Public layout declared per level (which columns are x, cue, cue mask, history pairs; query mode). Novelty: E5-history with regime 2 withheld from training.",
+ "exp_id": "RES-F-ROUTE"
+}

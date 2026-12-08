@@ -1,0 +1,518 @@
+{
+ "exp_id": "RES-F-ROUTE-EVALX",
+ "version": 1,
+ "question": "Do the RES-F-ROUTE findings (history-conditioned Bayesian routing >> x-only routing on E-B5 history; revision/recurrence behaviour on E-B6) hold under the independent separate-process evaluator (task-free setting: no end_task, mixed-context and single-sample queries, canaries, purity probe, kill-and-restart persistence, fresh-learner references, \u00a711 A-H metrics)?",
+ "hypothesis": "(a) evalx final sealed means agree with the in-process harness within 0.02 for the same router/seed; (b) no leak/canary/purity/persistence flag fires for these honest routers; (c) kill-and-restart outputs are bitwise identical.",
+ "refutation": "(a) a difference > 0.02 in the final mean sealed score between evalx and the in-process harness for bayes on E5-history; (b) any canary_leak / eval_impurity / persistence flag; (c) any non-bitwise restart.",
+ "git_commit": "1304f0e49",
+ "architecture": {
+  "learner": "clr.routing.learners:build",
+  "routers": [
+   "global",
+   "bayes",
+   "unc",
+   "prederr",
+   "protected"
+  ]
+ },
+ "environment": {
+  "cpu": "51 (taskset)",
+  "threads": 1,
+  "python": "/workspace/venvs/clr/bin/python"
+ },
+ "seeds": {
+  "dev": [
+   0,
+   1
+  ],
+  "sealed": 0
+ },
+ "budget": {
+  "cpu_hours": 0.5
+ },
+ "dependencies": {
+  "clr.evalx": "v1.2",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1"
+ },
+ "train_command": "PYTHONPATH=src taskset -c 51 env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 /workspace/venvs/clr/bin/python -m clr.evalx.runner run experiments/RES-F-ROUTE-EVALX/manifest.json --results results/RES-F/ROUTE-EVALX",
+ "eval_command": "PYTHONPATH=src /workspace/venvs/clr/bin/python -m clr.evalx.runner summarize experiments/RES-F-ROUTE-EVALX/manifest.json --results results/RES-F/ROUTE-EVALX",
+ "expected_outputs": [
+  "results/RES-F/ROUTE-EVALX/<config>__s<seed>/..."
+ ],
+ "status": "registered",
+ "deviations": [],
+ "setting_note": "task_free: the evaluator never calls end_task. Layout declared public as in RES-F-ROUTE.",
+ "cells": [
+  {
+   "config": "e5hist-global",
+   "episode": {
+    "factory": "clr.bench.eb05_context_conflict:make",
+    "kwargs": {
+     "config": {
+      "level": "history",
+      "n_regimes": 3,
+      "n_train": 4000
+     }
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "global",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "hist": {
+       "start": 4,
+       "H": 4
+      },
+      "query_mode": "independent"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e5hist-bayes",
+   "episode": {
+    "factory": "clr.bench.eb05_context_conflict:make",
+    "kwargs": {
+     "config": {
+      "level": "history",
+      "n_regimes": 3,
+      "n_train": 4000
+     }
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "bayes",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "hist": {
+       "start": 4,
+       "H": 4
+      },
+      "query_mode": "independent"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e5hist-unc",
+   "episode": {
+    "factory": "clr.bench.eb05_context_conflict:make",
+    "kwargs": {
+     "config": {
+      "level": "history",
+      "n_regimes": 3,
+      "n_train": 4000
+     }
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "unc",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "hist": {
+       "start": 4,
+       "H": 4
+      },
+      "query_mode": "independent"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e5hist-prederr",
+   "episode": {
+    "factory": "clr.bench.eb05_context_conflict:make",
+    "kwargs": {
+     "config": {
+      "level": "history",
+      "n_regimes": 3,
+      "n_train": 4000
+     }
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "prederr",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "hist": {
+       "start": 4,
+       "H": 4
+      },
+      "query_mode": "independent"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e5hist-protected",
+   "episode": {
+    "factory": "clr.bench.eb05_context_conflict:make",
+    "kwargs": {
+     "config": {
+      "level": "history",
+      "n_regimes": 3,
+      "n_train": 4000
+     }
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "protected",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "hist": {
+       "start": 4,
+       "H": 4
+      },
+      "query_mode": "independent"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e6abcab-global",
+   "episode": {
+    "factory": "clr.bench.eb06_revision:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "global",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "query_mode": "current"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e6abcab-bayes",
+   "episode": {
+    "factory": "clr.bench.eb06_revision:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "bayes",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "query_mode": "current"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e6abcab-unc",
+   "episode": {
+    "factory": "clr.bench.eb06_revision:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "unc",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "query_mode": "current"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e6abcab-prederr",
+   "episode": {
+    "factory": "clr.bench.eb06_revision:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "prederr",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "query_mode": "current"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "e6abcab-protected",
+   "episode": {
+    "factory": "clr.bench.eb06_revision:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.routing.learners:build",
+    "kwargs": {
+     "router": "protected",
+     "layout": {
+      "x": [
+       0,
+       4
+      ],
+      "query_mode": "current"
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1
+    ],
+    "sealed": 0
+   }
+  }
+ ]
+}

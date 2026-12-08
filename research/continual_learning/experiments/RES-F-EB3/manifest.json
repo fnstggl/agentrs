@@ -1,0 +1,474 @@
+{
+ "exp_id": "RES-F-EB3",
+ "version": 1,
+ "question": "DIRECTIVE \u00a718 / E-B3: does a closed-form admissible step on the head plus projected ('both') Adam steps below beat all-layer projected Adam ('disp', 'both') on E-B3, and how large is the gap between exact preservation of the protected samples and retention of the capability on fresh old-task samples, boundary regions, unseen regions and novel compositions?",
+ "hypothesis": "(a) all protected learners keep the protected split's outputs within 1e-9 relative (anchor drift) while their sealed (fresh-sample) forgetting is > 0.05; (b) both-cfhead has higher acquisition (just-trained sealed score) than disp and both, and higher final sealed score than both; (c) the protected-to-sealed, sealed-to-boundary and sealed-to-unseen gaps are positive for every learner; (d) the unprotected analytic RF ridge (exact joint ridge, no protection) has the best final sealed score.",
+ "refutation": "(a) refuted if any protected learner's anchor drift > 1e-9 or its mean sealed forgetting <= 0.05 at matched acquisition; (b) refuted if both-cfhead mean acquisition <= both mean acquisition (3 seeds); (c) refuted if any mean gap is <= 0; (d) refuted if a protected learner's final sealed score exceeds analytic's by more than the seed CI.",
+ "git_commit": "1304f0e49",
+ "architecture": {
+  "learners": {
+   "ft": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "none",
+    "protect_rule": "none",
+    "name": "txn-ft"
+   },
+   "disp": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "disp",
+    "name": "txn-disp"
+   },
+   "both": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "both",
+    "name": "txn-both"
+   },
+   "both-cfhead": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "both",
+    "head_mode": "closed_form",
+    "cf_lam": 0.001,
+    "name": "txn-both-cfhead"
+   },
+   "cfhead-frozen-trunk": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "both",
+    "head_mode": "frozen_trunk_cf",
+    "cf_lam": 0.001,
+    "name": "txn-cfhead-frozen"
+   },
+   "both-cfhead-grow": {
+    "hidden": [
+     256,
+     256
+    ],
+    "lr": 0.003,
+    "steps": 8,
+    "batch": 32,
+    "protect_n": 16,
+    "tol": 1e-09,
+    "key": "txn",
+    "proj": "both",
+    "head_mode": "closed_form",
+    "cf_lam": 0.001,
+    "grow": 8,
+    "name": "txn-both-cfhead-grow8"
+   },
+   "analytic-rf1024": {
+    "key": "analytic",
+    "width": 1024,
+    "lam": 0.1
+   }
+  },
+  "notes": "protect_n = 16 = E-B3's designated protected samples (first 16 samples of each segment); protection committed at end_task"
+ },
+ "environment": {
+  "cpu": "51 (taskset)",
+  "threads": 1,
+  "python": "/workspace/venvs/clr/bin/python",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.5.4"
+ },
+ "seeds": {
+  "dev": [
+   0,
+   1,
+   2
+  ],
+  "sealed": 0
+ },
+ "budget": {
+  "cpu_hours": 0.6
+ },
+ "dependencies": {
+  "numpy": "2.5.4",
+  "torch": "2.14.1+cpu",
+  "clr.evalx": "v1.2",
+  "clr.bench E-B3": "version 1"
+ },
+ "train_command": "PYTHONPATH=src taskset -c 51 env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 /workspace/venvs/clr/bin/python -m clr.evalx.runner run experiments/RES-F-EB3/manifest.json --results results/RES-F/EB3",
+ "eval_command": "PYTHONPATH=src /workspace/venvs/clr/bin/python experiments/RES-F-EB3/analyze.py",
+ "expected_outputs": [
+  "results/RES-F/EB3/<config>__<seed>/{R.npz,metrics.json,DONE.json,...}",
+  "results/RES-F/EB3/SUMMARY.md"
+ ],
+ "status": "registered",
+ "deviations": [],
+ "setting_note": "BOUNDARIES setting (evaluator calls end_task at hidden segment ends): an explicitly labelled boundary-aware condition used only to decide WHEN protection is committed; task ids are never given. E-B3 defaults (30 tasks x 64 samples, 16 protected, descriptor embedded).",
+ "cells": [
+  {
+   "config": "eb3-ft",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "none",
+     "protect_rule": "none",
+     "name": "txn-ft"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-disp",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "disp",
+     "name": "txn-disp"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-both",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "both",
+     "name": "txn-both"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-both-cfhead",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "both",
+     "head_mode": "closed_form",
+     "cf_lam": 0.001,
+     "name": "txn-both-cfhead"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-cfhead-frozen-trunk",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "both",
+     "head_mode": "frozen_trunk_cf",
+     "cf_lam": 0.001,
+     "name": "txn-cfhead-frozen"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-both-cfhead-grow",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.protect.learners:build",
+    "kwargs": {
+     "hidden": [
+      256,
+      256
+     ],
+     "lr": 0.003,
+     "steps": 8,
+     "batch": 32,
+     "protect_n": 16,
+     "tol": 1e-09,
+     "key": "txn",
+     "proj": "both",
+     "head_mode": "closed_form",
+     "cf_lam": 0.001,
+     "grow": 8,
+     "name": "txn-both-cfhead-grow8"
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  },
+  {
+   "config": "eb3-analytic-rf1024",
+   "episode": {
+    "factory": "clr.bench.eb03_protected_gen:make",
+    "kwargs": {
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.evalx.learners:build",
+    "kwargs": {
+     "key": "analytic",
+     "kind": "relu",
+     "width": 1024,
+     "lam": 0.1
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "boundaries",
+    "eval_every_segments": 3,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "final"
+    ],
+    "fresh_reference": true,
+    "recovery_budget_events": 0,
+    "curve_points": 4
+   },
+   "seeds": {
+    "dev": [
+     0,
+     1,
+     2
+    ],
+    "sealed": 0
+   }
+  }
+ ]
+}
