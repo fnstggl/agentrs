@@ -114,13 +114,18 @@ def seed_rule(S: int) -> int:
 
 
 def load_tables(tabdir, arm: str, mtype: str, grid, role: str = "primary") -> dict | None:
-    """{"y": [K, S, W] candidate tables, "y0": [S, W], "yr": [S, W], "seeds"} or None when any is missing."""
-    ys, y0, yr, seeds = [], None, None, None
+    """{"y": [K, S, W] candidate tables, "y0": [S, W], "yr": [S, W], "seeds"} or None when any is missing; for an arm
+    scored descriptively only (an INCOMPLETE run, D6-111) {"descriptive_only": True, "seeds_by_checkpoint"}."""
+    zs = []
     for g in grid:
         f = Path(tabdir) / f"{arm}-{role}-{mtype}-{g}.npz"
         if not f.exists():
             return None
-        z = np.load(f)
+        zs.append(np.load(f))
+    if any(bool(z["descriptive_only"]) for z in zs if "descriptive_only" in z.files):
+        return {"descriptive_only": True, "seeds_by_checkpoint": [[int(x) for x in z["seeds"]] for z in zs]}
+    ys, y0, yr, seeds = [], None, None, None
+    for z in zs:
         ys.append(np.asarray(z["y_k"], np.float64))
         if y0 is None:
             y0, yr, seeds = np.asarray(z["y_0"], np.float64), np.asarray(z["y_random"], np.float64), z["seeds"]
@@ -498,11 +503,16 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
             if x is None:
                 missing.append(f"{X}/{t}")
                 continue
-            if cam["seeds"] != list(seeds) or x["seeds"] != list(seeds):
+            why = None
+            if cam.get("descriptive_only") or x.get("descriptive_only"):
+                why = "an arm has an INCOMPLETE run: scored descriptively only (lead D6-111)"
+            elif cam["seeds"] != list(seeds) or x["seeds"] != list(seeds):
+                why = "a contrast needs every declared seed of both arms (draft 6.4)"
+            if why:
                 res[(t, X)] = {"status": "INCOMPLETE", "verdict": "INCOMPLETE",
-                               "claim_type": PR.CLAIM_TYPE["INCOMPLETE"],
-                               "reason": "a contrast needs every declared seed of both arms (draft 6.4)",
-                               "seeds": {"cam": cam["seeds"], "x": x["seeds"], "declared": list(seeds)}}
+                               "claim_type": PR.CLAIM_TYPE["INCOMPLETE"], "reason": why,
+                               "seeds": {a: v.get("seeds", v.get("seeds_by_checkpoint")) for a, v in
+                                         (("cam", cam), ("x", x))} | {"declared": list(seeds)}}
                 continue
             st = PR.contrast_stream(experiment_id, t, X)
             ms = PR.m_star(t, m_star)

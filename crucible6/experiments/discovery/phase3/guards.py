@@ -16,9 +16,18 @@ the minted block decides: a held training lock (each training process holds an e
 WS-REV (REV_PHASE3_BUILD) fixes, each with a test that reproduces the bypass: a registered run refuses any sealed
 root other than the real one; `is_real_root` resolves symlinks; the process scan reads `--role=`, and training locks
 back it; the mint writes its MINTING marker (which closes training) before it reads a salt.
+
+INCOMPLETE runs (lead ruling D6-111, round 4): a run is declared INCOMPLETE by the lead (`phase3_driver.py
+mark-incomplete`) after an unrecoverable error or after THREE failed resume attempts from its last kept checkpoint
+(host / infrastructure failures, i.e. signals or a process that vanished without a failure record, do not count).
+The declaration is a line of the append-only, hash-chained ledger <runs root>/plans/incomplete-runs.jsonl. An
+INCOMPLETE run is never resumed or replaced; the mint accepts it as ended; its kept checkpoints are scored
+descriptively only; its contrasts are INCOMPLETE (p = 1 in Holm).
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -207,3 +216,59 @@ def mint_refusals(mint_role: str, smoke: bool, runs_root=None) -> list:
         out.append(f"{train_role} training is alive ({', '.join(live)}): the {mint_role} block is minted only "
                    "after every such run has ended")
     return out
+
+
+# ------------------------------------------------------------------------------------------------ INCOMPLETE runs
+INCOMPLETE_LEDGER = "plans/incomplete-runs.jsonl"
+MAX_FAILED_RESUMES = PR.MAX_FAILED_RESUMES   # failed resume attempts from the last kept checkpoint (D6-111)
+COUNTED_FAILURE = "crash"             # an exception in the run; "timeout" / "killed" (signals) and "interrupted"
+                                      # (no failure record: the process or host vanished) are infrastructure
+
+
+def _ledger_lines(runs_root) -> list:
+    p = Path(runs_root) / INCOMPLETE_LEDGER
+    return [ln for ln in p.read_bytes().splitlines() if ln.strip()] if p.exists() else []
+
+
+def incomplete_runs(runs_root) -> dict:
+    """{run id: record} of the INCOMPLETE ledger. Every line carries the sha256 of the line before (prev_sha256); a
+    broken chain or a run declared twice refuses (the ledger is append-only)."""
+    out, prev = {}, None
+    for ln in _ledger_lines(runs_root):
+        rec = json.loads(ln)
+        if rec.get("prev_sha256") != prev:
+            raise RefusedError(f"the INCOMPLETE ledger {INCOMPLETE_LEDGER} is not an unbroken hash chain")
+        if rec["run_id"] in out:
+            raise RefusedError(f"the INCOMPLETE ledger declares {rec['run_id']} twice")
+        prev = hashlib.sha256(ln).hexdigest()
+        out[rec["run_id"]] = dict(rec, line_sha256=prev)
+    return out
+
+
+def append_incomplete(runs_root, rec: dict) -> dict:
+    """Append one declaration (under an exclusive flock of the ledger), chained to the line before."""
+    import fcntl
+    p = Path(runs_root) / INCOMPLETE_LEDGER
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        have = incomplete_runs(runs_root)
+        if rec["run_id"] in have:
+            raise RefusedError(f"{rec['run_id']} is INCOMPLETE already (declared once, never changed)")
+        lines = _ledger_lines(runs_root)
+        rec = dict(rec, prev_sha256=hashlib.sha256(lines[-1]).hexdigest() if lines else None)
+        line = json.dumps(rec, sort_keys=True, separators=(",", ":")).encode()
+        os.write(fd, line + b"\n")
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return dict(rec, line_sha256=hashlib.sha256(line).hexdigest())
+
+
+def failed_resumes_from_last_checkpoint(state: dict) -> int:
+    """Counted failed resume attempts (outcome failed:crash) that started from the run's latest checkpoint."""
+    last = (state.get("latest_checkpoint") or {}).get("agent_environment_transitions")
+    return sum(1 for a in state.get("resume_attempts", [])
+               if a.get("counts") and a.get("from_transitions") == last)
+

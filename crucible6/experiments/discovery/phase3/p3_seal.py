@@ -36,6 +36,8 @@ receipt; the checkpoint manifest of that role's runs not committed in git (track
 checkpoint whose bytes differ from the manifest; registered: no registry entry, an unfilled salt-commitment slot or
 a receipt / salt that differs from the registered commitment (checked on the public receipt before the MINTING marker,
 and on the salt itself after it). Control arms (random / frozen) never train and are no expected runs (D6-111 R7).
+A run the lead declared INCOMPLETE (guards.incomplete_runs; D6-111) counts as ended. `mint --role confirm` also
+refuses unless the eval receipt exists and verifies and the manifest's arms are exactly the confirm plan's (REV2 D5).
 Only counts and public digests are ever printed.
 """
 from __future__ import annotations
@@ -435,10 +437,15 @@ def check_checkpoint_manifest(manifest_file, repo, mint_role: str, runs_root, ex
     missing = [r for r in want if r not in man["runs"]]
     if missing:
         raise SealError(f"the manifest lacks runs {missing}")
+    try:
+        incomplete = G.incomplete_runs(runs_root)        # declared by the lead (D6-111): ended, never resumed
+    except G.RefusedError as e:
+        raise SealError(str(e)) from None
     for rid in want:
         m = man["runs"][rid]
         st = json.loads((Path(runs_root) / "runs" / rid / "state.json").read_bytes())
-        if st["status"] not in ("completed",) or m["status"] != st["status"]:
+        ended = st["status"] == "completed" or (st["status"] == "incomplete" and rid in incomplete)
+        if not ended or m["status"] != st["status"]:
             raise SealError(f"run {rid} has not ended ({st['status']})")
         if [c["checkpoint_sha256"] for c in st["checkpoints"]] != [c["sha256"] for c in m["checkpoints"]]:
             raise SealError(f"run {rid}: the run's checkpoints differ from the committed manifest")
@@ -449,7 +456,44 @@ def check_checkpoint_manifest(manifest_file, repo, mint_role: str, runs_root, ex
         rr = Path(st["run_record"])
         if hashlib.sha256(rr.read_bytes()).hexdigest() != m["run_record_sha256"]:
             raise SealError(f"run {rid}: the run record changed after the manifest")
-    return {"manifest_sha256": sha256_bytes(raw), "git": git, "runs": len(want)}
+    return {"manifest_sha256": sha256_bytes(raw), "git": git, "runs": len(want),
+            "incomplete_runs": sorted(r for r in want if r in incomplete), "arms": arms or list(PR.LEARNING_ARMS)}
+
+
+def confirm_preconditions(root, runs_root, manifest: dict, ck: dict, experiment_id: str, smoke: bool,
+                          log=None) -> dict:
+    """`mint --role confirm` (REV_PHASE3_FINAL D5; lead, round 4): the EVAL receipt exists and verifies
+    (load_verified: permissions, salt against receipt and, registered, the registry; seeds, hashes, a regenerated
+    world per set, the copied checkpoint manifest), and the confirmation arms are EXACTLY the confirm plan's: its
+    training arms equal the manifest's, and the plan's arms equal the manifest's arms plus the controls it did not
+    train. The plan is the driver's <runs root>/plans/confirm-plan.json, for this experiment and the declared
+    confirmation seeds. Any failure refuses (nothing is written)."""
+    sdir = _sdir(root, experiment_id)
+    if not (sdir / "eval" / "receipt.json").exists():
+        raise SealError("refusing the confirm mint: no eval mint receipt (confirmation follows the primary scoring)")
+    try:
+        _, rep = load_verified(root, "eval", experiment_id, spot_check=1, allow_test=smoke, log=log)
+    except (SealError, OSError, ValueError, KeyError) as e:
+        raise SealError(f"refusing the confirm mint: the eval receipt does not verify ({type(e).__name__}: {e})") \
+            from None
+    pf = Path(runs_root) / "plans" / "confirm-plan.json"
+    if not pf.exists():
+        raise SealError("refusing the confirm mint: no confirm plan (phase3_driver.py confirm-plan)")
+    plan = json.loads(pf.read_bytes())
+    if plan.get("experiment_id") != experiment_id or list(plan.get("seeds", [])) != \
+            list(PR.seeds_for("confirm", smoke)):
+        raise SealError("refusing the confirm mint: the confirm plan is for another experiment or other seeds")
+    trains = PR.LEARNING_ARMS + tuple(PR.OPTIONAL_ARMS)
+    plan_train = sorted(a for a, e in plan.get("arms", {}).items() if a in trains and e.get("training", True))
+    if not plan_train:
+        raise SealError("refusing the confirm mint: the confirm plan names no training arm")
+    man_all = set(manifest.get("arms", [])) | set(manifest.get("controls_not_trained", []))
+    if sorted(ck["arms"]) != plan_train or man_all != set(plan.get("arms", {})):
+        raise SealError(f"refusing the confirm mint: the manifest's arms {sorted(man_all)} (training "
+                        f"{sorted(ck['arms'])}) are not exactly the confirm plan's {sorted(plan.get('arms', {}))} "
+                        f"(training {plan_train})")
+    return {"eval_receipt_verified": True, "eval_sets": sorted(rep["sets"]), "plan_arms": sorted(plan["arms"]),
+            "plan_training_arms": plan_train, "plan_sha256": sha256_bytes(pf.read_bytes())}
 
 
 # ================================================================================================ mint
@@ -476,6 +520,9 @@ def mint(root, mint_role: str, runs_root, manifest_file, repo, experiment_id: st
         rec = json.loads((sdir / "salts-receipt.json").read_bytes())
         if rec["commitments"].get(mint_role) != registered:
             raise SealError(f"the {mint_role} salt receipt does not match the registered commitment")
+    if mint_role == "confirm":        # REV2 D5 (lead, round 4): fail-closed BEFORE the marker
+        confirm_preconditions(root, runs_root, json.loads(Path(manifest_file).read_bytes()), ck, experiment_id,
+                              smoke, log)
     # O1: the marker closes the role's training BEFORE any salt is read; a training process re-checks it after taking
     # its lock, and the mint checks the locks after writing the marker, so one of the two always sees the other
     _mkdir_private(sdir)

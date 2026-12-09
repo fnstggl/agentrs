@@ -1192,6 +1192,200 @@ def test_o2_equivalence_records_its_provenance_and_stays_outside_the_pinned_tree
     assert not OE.summary(out)["registration_grade"]                    # evidence of two commits never qualifies
 
 
+def test_resume_attempts_are_counted_and_an_incomplete_run_is_never_resumed_and_scored_descriptively(run, monkeypatch):
+    """Lead ruling D6-111 (round 4): resume attempts are counted in the run state (a crash counts; a signal or a
+    vanished process is infrastructure and does not); `mark-incomplete` refuses below three failed resumes from the
+    last kept checkpoint (unless the reason declares an unrecoverable error) and while the run's lock is held; the
+    declaration is an append-only, hash-chained ledger line; the run is never resumed or replaced; its kept
+    checkpoints are scored descriptively only (no registry record, never a first VERIFIED claim, flagged tables)."""
+    import shutil
+    root = Path(run).parent / "p3incomplete"
+    root.mkdir(exist_ok=True)
+    for d in ("pools", "evaluator"):
+        shutil.copytree(Path(run) / d, root / d, dirs_exist_ok=True)
+    shutil.copytree(Path(run) / "runs" / "ppo-s950", root / "runs" / "ppo-s950", dirs_exist_ok=True)
+    for d in ("registry", "scores", "tables"):                         # nothing scored in this root yet
+        shutil.rmtree(root / "evaluator" / d, ignore_errors=True)
+    rid = "ppo-s951"
+    _main(root, "train", "--arm", "ppo", "--seed", "951", "--role", "primary", "--soft-wall-s", "0")
+    H = D.make_harness_class
+
+    def failing(exc):
+        def make(base):
+            cls = H(base)
+
+            def adv(self):
+                raise exc
+            cls._advance = adv
+            return cls
+        return make
+    resume = ("train", "--arm", "ppo", "--seed", "951", "--role", "primary", "--resume")
+    monkeypatch.setattr(D, "make_harness_class", failing(SystemExit("SIGTERM (host)")))
+    with pytest.raises(SystemExit):
+        _main(root, *resume)
+    st = _state(root, rid)
+    assert st["resume_attempts"][-1]["outcome"] == "failed:timeout" and not st["resume_attempts"][-1]["counts"]
+    assert st["failed_resumes_from_last_checkpoint"] == 0
+    monkeypatch.setattr(D, "make_harness_class", failing(RuntimeError("injected crash")))
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="injected"):
+            _main(root, *resume)
+    st = _state(root, rid)
+    assert [a["outcome"] for a in st["resume_attempts"]] == ["failed:timeout", "failed:crash", "failed:crash"]
+    assert st["failed_resumes_from_last_checkpoint"] == 2 and all(
+        a["from_transitions"] == st["latest_checkpoint"]["agent_environment_transitions"] for a in st["resume_attempts"])
+    mark = ("mark-incomplete", "--run", rid, "--reason", "keeps crashing in the learner update")
+    with pytest.raises(G.RefusedError, match="2 counted failed resume"):
+        _main(root, *mark)
+    # a process that vanished without a failure record (host): closed as interrupted, not counted
+    stf = root / "runs" / rid / "state.json"
+    s2 = json.loads(stf.read_text())
+    s2["resume_attempts"].append({"attempt": 4, "pid": 1, "outcome": "running", "counts": False,
+                                  "from_transitions": s2["latest_checkpoint"]["agent_environment_transitions"]})
+    stf.write_text(json.dumps(s2))
+    with pytest.raises(RuntimeError, match="injected"):
+        _main(root, *resume)
+    st = _state(root, rid)
+    assert [a["outcome"] for a in st["resume_attempts"]][-2:] == ["interrupted", "failed:crash"]
+    assert st["failed_resumes_from_last_checkpoint"] == 3
+    monkeypatch.setattr(D, "make_harness_class", H)
+    fd = G.hold_training_lock(root / "runs" / rid, "primary", True)      # still training: refused
+    try:
+        with pytest.raises(G.RefusedError, match="training lock is held"):
+            _main(root, *mark)
+    finally:
+        G.release_training_lock(fd)
+    assert not (root / G.INCOMPLETE_LEDGER).exists()
+    rec = _main(root, *mark)
+    assert rec["grounds"].startswith("3 failed resume") and rec["prev_sha256"] is None and rec["commit"]
+    assert rec["reason"] == "keeps crashing in the learner update" and len(rec["resume_attempts"]) == 5
+    assert _state(root, rid)["status"] == "incomplete" and set(G.incomplete_runs(root)) == {rid}
+    with pytest.raises(G.RefusedError, match="INCOMPLETE"):
+        _main(root, *resume)                                             # never resumed
+    with pytest.raises(G.RefusedError, match="INCOMPLETE"):
+        _main(root, "train", "--arm", "ppo", "--seed", "951", "--role", "primary")   # never replaced
+    with pytest.raises(G.RefusedError, match="INCOMPLETE"):
+        _main(root, *mark)                                               # declared once
+    led = root / G.INCOMPLETE_LEDGER                                    # append-only and hash-chained
+    second = G.append_incomplete(root, {"run_id": "wm_dreamer-s950", "reason": "unrecoverable: test"})
+    assert second["prev_sha256"] == G.incomplete_runs(root)[rid]["line_sha256"]
+    raw = led.read_bytes()
+    led.write_bytes(raw.replace(b"keeps crashing", b"keeps crashinG"))
+    with pytest.raises(G.RefusedError, match="hash chain"):
+        G.incomplete_runs(root)
+    led.write_bytes(raw)
+    # scored descriptively only: ppo-s951 kept only its initial checkpoint, so each claim uses seed 950
+    out = _main(root, "score", "--arm", "ppo", "--role", "primary", "--dev", "--types", "intake")
+    for r in out["rows"]:
+        assert r["descriptive_only"] and r["incomplete_runs"] == [rid] and r["seeds_scored"] == [950]
+        assert r["registry"]["written"] is False
+        z = np.load(root / "evaluator" / "tables" / f"ppo-primary-intake-{r['g']}.npz")
+        assert bool(z["descriptive_only"]) and list(z["seeds"]) == [950]
+    assert D.registry(D.Ctx(True, root)).candidates() == []
+    f = root / "evaluator" / "scores" / "d3-ppo-primary-intake.json"
+    sc = json.loads(f.read_text())
+    sc["rows"][0]["verdict"] = "VERIFIED"
+    f.write_text(json.dumps(sc))
+    assert D.first_verified(D.Ctx(True, root)) == {}                    # never a first VERIFIED claim
+    assert CT.load_tables(root / "evaluator" / "tables", "ppo", "intake", D.SMOKE["grid"])["descriptive_only"]
+
+
+def test_mark_incomplete_for_an_unrecoverable_error_and_the_mint_accepts_the_declared_run(tmp_path):
+    """D6-111: an unrecoverable error is declared by the lead's reason ('unrecoverable: ...'); a finished run cannot
+    be declared; the mint's manifest check accepts a declared INCOMPLETE run as ended and refuses an 'incomplete'
+    state that the ledger does not declare."""
+    root = tmp_path / "p3"
+    ctx = D.Ctx(True, root, root / "sealed-standin")
+    _fake_runs(root, "primary")
+    rid = PR.run_id("cam", PR.SMOKE_PRIMARY_SEEDS[1], "primary")
+    stf = root / "runs" / rid / "state.json"
+    st = json.loads(stf.read_text())
+    st.update(status="failed", role="primary", arm="cam", seed=PR.SMOKE_PRIMARY_SEEDS[1],
+              latest_checkpoint={"agent_environment_transitions": 1000, **st["checkpoints"][0]})
+    stf.write_text(json.dumps(st))
+    A = type("A", (), {})
+    a = A()
+    a.run, a.reason = rid, "learner update diverges"
+    with pytest.raises(G.RefusedError, match="unrecoverable"):
+        D.cmd_mark_incomplete(ctx, a)
+    a.reason = "unrecoverable: the checkpoint at 1e3 is corrupt on disk and cannot be reproduced"
+    rec = D.cmd_mark_incomplete(ctx, a)
+    assert rec["grounds"].startswith("an unrecoverable error") and rec["failed_resumes_from_last_checkpoint"] == 0
+    done = A()
+    done.run, done.reason = PR.run_id("ppo", PR.SMOKE_PRIMARY_SEEDS[0], "primary"), "unrecoverable: x"
+    s0 = root / "runs" / done.run / "state.json"
+    s0.write_text(json.dumps(dict(json.loads(s0.read_text()), role="primary", arm="ppo", seed=950)))
+    with pytest.raises(G.RefusedError, match="has ended"):
+        D.cmd_mark_incomplete(ctx, done)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for c in (("init", "-q"), ("config", "user.email", "t@example.invalid"), ("config", "user.name", "t")):
+        _git(repo, *c)
+    mf = repo / "checkpoints-primary.json"
+    man = D.cmd_sums(ctx, type("S", (), {"role": "primary", "out": str(mf)})())
+    assert man["incomplete"] == [rid] and man["runs"][rid]["status"] == "incomplete"
+    _git(repo, "add", mf.name)
+    _git(repo, "commit", "-qm", "m")
+    ck = SEAL.check_checkpoint_manifest(mf, repo, "eval", root, ctx.experiment_id, True)
+    assert ck["incomplete_runs"] == [rid] and ck["runs"] == len(PR.LEARNING_ARMS) * 2
+    (root / G.INCOMPLETE_LEDGER).unlink()                               # an 'incomplete' state nobody declared
+    with pytest.raises(SEAL.SealError, match="has not ended"):
+        SEAL.check_checkpoint_manifest(mf, repo, "eval", root, ctx.experiment_id, True)
+
+
+def test_the_confirm_mint_needs_a_verified_eval_receipt_and_exactly_the_plans_arms(tmp_path):
+    """REV_PHASE3_FINAL D5 (lead, round 4): `mint --role confirm` refuses, before anything is written, without the
+    eval receipt, when the eval blocks do not verify, without a confirm plan, with a plan for other seeds, and when
+    the manifest's arms are not exactly the plan's; with all of them it mints."""
+    root, runs, exp = tmp_path / "sealed-standin", tmp_path / "runs-root", PR.SMOKE_EXPERIMENT_ID
+    SEAL.init_salts(root, exp)
+    sd = G.sealed_dir(root, exp)
+    SEAL.build_train_pool(root, runs, exp, n=5)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for c in (("init", "-q"), ("config", "user.email", "t@example.invalid"), ("config", "user.name", "t")):
+        _git(repo, *c)
+    ctx = D.Ctx(True, runs, root)
+    _fake_runs(runs, "primary")
+    mp = repo / "checkpoints-primary.json"
+    D.cmd_sums(ctx, type("S", (), {"role": "primary", "out": str(mp)})())
+    plan = {"schema": "crucible6/phase3-confirm-plan/v1", "experiment_id": exp, "seeds": list(PR.SMOKE_CONFIRM_SEEDS),
+            "arms": {"ppo": {"types": {"intake": 1000}, "checkpoints": [1000], "budget": 1000, "training": True},
+                     "random": {"types": {"intake": 0}, "checkpoints": [0], "budget": 0, "training": False}}}
+    pf = runs / "plans" / "confirm-plan.json"
+    pf.parent.mkdir(parents=True, exist_ok=True)
+    pf.write_text(json.dumps(plan))
+    _fake_runs(runs, "confirm", arms=("ppo",))
+    mc = repo / "checkpoints-confirm.json"
+    D.cmd_sums(ctx, type("S", (), {"role": "confirm", "out": str(mc)})())
+    _git(repo, "add", mp.name, mc.name)
+    _git(repo, "commit", "-qm", "manifests")
+    kw = dict(experiment_id=exp, n=2, types=("intake",), smoke=True)
+
+    def refused(match):
+        with pytest.raises(SEAL.SealError, match=match):
+            SEAL.mint(root, "confirm", runs, mc, repo, **kw)
+        assert not (sd / "confirm").exists() or not any((sd / "confirm").iterdir())
+    refused("no eval mint receipt")
+    SEAL.mint(root, "eval", runs, mp, repo, **kw)
+    f = sd / "eval" / "sets" / "F-intake.npz"
+    good = f.read_bytes()
+    f.write_bytes(good[:-1] + bytes([good[-1] ^ 1]))
+    refused("eval receipt does not verify")
+    f.write_bytes(good)
+    pf.unlink()
+    refused("no confirm plan")
+    pf.write_text(json.dumps(dict(plan, seeds=list(PR.CONFIRM_SEEDS))))
+    refused("other seeds")
+    pf.write_text(json.dumps(dict(plan, arms=dict(plan["arms"], cam=dict(plan["arms"]["ppo"])))))
+    refused("not exactly the confirm plan")
+    pf.write_text(json.dumps(dict(plan, arms={"ppo": plan["arms"]["ppo"]})))
+    refused("not exactly the confirm plan")                    # the manifest records a control the plan lacks
+    pf.write_text(json.dumps(plan))
+    rec = SEAL.mint(root, "confirm", runs, mc, repo, **kw)
+    assert set(rec["sets"]) == {"Fc-intake", "Nc-intake"} and (sd / "confirm" / "receipt.json").exists()
+
+
 def test_d1_d2_are_cut_and_never_invoked():
     src = (P3 / "phase3_driver.py").read_text()
     assert "capability_scoring" not in src and "predictive" not in src and "predict_action_effect" not in src
@@ -1404,4 +1598,6 @@ def test_protocol_declaration_carries_no_withdrawn_rule():
         assert not hasattr(PR, name)
     assert d["holm_missing_member_p"] == 1.0 and d["claim_type"]["FASTER"].startswith("distributional")
     assert d["tau"].startswith("descriptive") and d["cam_resume_every"] == PR.CAM_RESUME_EVERY
+    assert d["max_failed_resumes"] == G.MAX_FAILED_RESUMES == 3 and "never resumed or replaced" in d["incomplete_run"]
+    assert "exactly the confirm plan" in d["confirm_mint"]
     assert "revision 4" in PR.__doc__

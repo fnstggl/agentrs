@@ -1,4 +1,4 @@
-# Phase 3 build (WS-P3B, rounds R1, R2 and R3)
+# Phase 3 build (WS-P3B, rounds R1 to R4)
 
 **Status: engineering only. Phase 3 is NOT registered and was not run.** No real salt was generated or committed,
 the sealed root `/root/.crucible6_sealed` was never opened, created or listed, and nothing was trained, minted or
@@ -389,4 +389,45 @@ times are not comparable this round (the lane was shared with the test runs). Te
 `test_phase3_contrast_cross.py` 35 (82 passed), `test_o2_learner_process.py` 24 passed. The cross-test also passes in
 a trial merge of this branch with `origin/c6/stat-1` f19154b95 (merge-tree, extracted to scratch): 35 passed with the
 object store; without it (in-tree fallback) 26 passed and the 9 v1 tests skip, as designed (no v1 in that tree).
+
+## 11. Round 4: runs that can never complete, and the confirm mint (lead, D6-111 / REV2 D5)
+
+* **Resume attempts are counted in the run state** (`state.json` `resume_attempts`, `failed_resumes_from_last_checkpoint`).
+  Every `train --resume` opens an attempt under the run's training lock (number, pid, host, start, the checkpoint it
+  resumes from) and closes it: completed / budget_exhausted / paused, or `failed:<kind>`. Only `failed:crash` (an
+  exception in the run) counts; `failed:timeout` (SIGTERM / SystemExit) and `failed:killed` are signals, and an
+  attempt whose process vanished without a failure record is closed as `interrupted` by the next attempt: host or
+  infrastructure, never counted. The count is of counted failures that started from the run's CURRENT latest checkpoint
+  (a resume that writes a new checkpoint starts a new count).
+* **`phase3_driver.py mark-incomplete --run ID --reason TEXT` (lead only).** Grounds: three counted failed resumes from
+  the last kept checkpoint (`protocol.MAX_FAILED_RESUMES`), or an unrecoverable error declared by a reason that starts
+  with "unrecoverable"; otherwise it refuses. It also refuses a run that is still training (it takes the run's training
+  lock itself, non-blocking, and holds it while it writes), a run that has ended, a run of a role whose mint has
+  started (receipt or MINTING marker), a missing run and a second declaration. It appends one line to
+  `<runs root>/plans/incomplete-runs.jsonl` (append-only, flock, each line chained by `prev_sha256`; a broken chain or
+  a duplicate refuses every reader): time, commit and dirty flag, reason, grounds, status before, every resume
+  attempt, the count, the latest and the kept checkpoints. The run state becomes `incomplete` (with the line's sha256).
+* **From then on:** `train` refuses it with or without `--resume` (never resumed or replaced; checked before and
+  after taking the lock); `sums` lists it (`incomplete`); the mint's manifest check accepts a declared INCOMPLETE run
+  as ended (and refuses an `incomplete` state the ledger does not declare); `evaluate` reports its kept checkpoints
+  with `descriptive_only`; `score` scores each claim checkpoint with the seeds that kept it (the frozen control
+  restricted to the same seeds, same tag and cache), writes no registry record, flags the rows and tables
+  (`descriptive_only`, `incomplete_runs`, `seeds_scored`), and `first_verified` ignores such rows (never a
+  confirmation trigger); `contrast.load_tables` returns the arm as descriptive and every contrast of that arm is
+  INCOMPLETE, entering Holm with p = 1 (section 10, R6). The rule is in the hashed declaration (`incomplete_run`,
+  `max_failed_resumes`).
+* **`mint --role confirm` (REV2 D5)** refuses, before the MINTING marker and before any confirm salt is read, unless
+  the eval receipt exists and verifies (`load_verified`: permissions, salt against receipt and registry, seeds,
+  hashes, one regenerated world per set, the copied checkpoint manifest) and the confirmation arms are exactly the
+  confirm plan's (`<runs root>/plans/confirm-plan.json`, this experiment and the declared confirmation seeds): the
+  plan's training arms equal the manifest's, and the plan's arms equal the manifest's arms plus its
+  `controls_not_trained`. Declared as `confirm_mint`.
+
+Tests: `test_resume_attempts_are_counted_and_an_incomplete_run_is_never_resumed_and_scored_descriptively` (a real
+smoke PPO run: a SIGTERM-like failure not counted, crashes counted, a vanished process closed as interrupted, refusal
+below three and under a held lock, the declaration, the ledger chain and its tamper check, refusals to resume or
+replace, descriptive scoring with no registry record and no first VERIFIED claim),
+`test_mark_incomplete_for_an_unrecoverable_error_and_the_mint_accepts_the_declared_run`,
+`test_the_confirm_mint_needs_a_verified_eval_receipt_and_exactly_the_plans_arms` (no receipt, a tampered eval block,
+no plan, other seeds, an extra planned arm, a control missing from the plan; then the mint), and the declaration test.
 
