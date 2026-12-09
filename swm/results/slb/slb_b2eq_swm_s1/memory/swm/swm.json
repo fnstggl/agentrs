@@ -1,5 +1,5 @@
 {
- "version": 26,
+ "version": 34,
  "episodes_seen": [
   "t1",
   "t2",
@@ -24,11 +24,23 @@
   "t21",
   "t22",
   "t23",
-  "t24"
+  "t24",
+  "t25",
+  "t26",
+  "t27",
+  "t28",
+  "t29",
+  "t30",
+  "t31",
+  "t32",
+  "t33",
+  "t34",
+  "t35",
+  "t36"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 16
+   "ds-flash": 24
   },
   "workflows_by_domain": {
    "banking": {
@@ -37,13 +49,19 @@
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 2,
-    "get_case_details -> get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 2,
-    "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1
+    "get_case_details -> get_account_details -> deny_case -> finish": 2,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 4,
+    "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> escalate_case -> finish": 1
    }
   }
  },
- "rule_counter": 10,
+ "rule_counter": 11,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -51,16 +69,17 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 36,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -75,11 +94,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 17,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -94,11 +114,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 36,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -114,11 +135,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 10,
+   "n_calls": 16,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -131,11 +153,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 36,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -150,11 +173,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 16,
+   "n_calls": 22,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -169,11 +193,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 8,
+   "n_calls": 12,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -189,11 +214,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 3,
+   "n_calls": 4,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -229,10 +255,11 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 1,
+   "n_calls": 2,
    "n_errors": 0,
    "evidence": [
-    "t12"
+    "t12",
+    "t36"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   }
@@ -249,14 +276,16 @@
     "t7",
     "t10",
     "t12",
-    "t15"
+    "t15",
+    "t26",
+    "t36"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
-   "status": "hypothesis",
+   "confidence": 0.7999999999999999,
+   "status": "supported",
    "version": 2,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -266,20 +295,23 @@
   "R0002": {
    "id": "R0002",
    "kind": "fact",
-   "statement": "The real travel instant-approve limit is between $820.29 and $1190.12 (the written $1200 is too high): $820.29 is approvable, $1190.12 is above the limit and must be escalated over_limit.",
-   "when": "card_transaction, merchant category travel, merchant region domestic",
-   "then": "amount \u2264 ~$820 \u2192 approve_case; amount \u2265 ~$1190 \u2192 escalate_case reason over_limit",
+   "statement": "The real travel instant-approve limit is above $820.29 and below $1143.70 (the written $1200 is too high): charges at or below ~$820 are approved; $1143.70 and $1155.16 are above the limit and escalate over_limit.",
+   "when": "card_transaction, merchant category travel (any region)",
+   "then": "amount \u2264 ~$820 \u2192 approve_case; amount \u2265 ~$1143 \u2192 escalate_case reason over_limit",
    "tags": [],
    "evidence_for": [
     "t5",
-    "t23"
+    "t23",
+    "t5",
+    "t25",
+    "t32"
    ],
    "evidence_against": [],
-   "confidence": 0.65,
+   "confidence": 0.8,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -295,14 +327,15 @@
    "tags": [],
    "evidence_for": [
     "t1",
-    "t9"
+    "t9",
+    "t34"
    ],
    "evidence_against": [],
-   "confidence": 0.5,
-   "status": "hypothesis",
+   "confidence": 0.6,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:22:37+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -312,21 +345,23 @@
   "R0004": {
    "id": "R0004",
    "kind": "policy",
-   "statement": "Limit-increase with good standing and requested limit at or below the approvable cap is approved; the cap is at least $4022.59 and at most ~$4200 (written cap).",
-   "when": "limit_increase, standing = good, requested_limit between $4022.59 and ~$4200",
-   "then": "approve_case (above the cap \u2192 deny_case reason cap_exceeded)",
+   "statement": "Limit-increase with good standing and requested limit at or below ~$4022.59 is approved; a requested limit of $4226.33 is denied cap_exceeded. The real approvable cap is between $4022.59 and $4226.33 (written $4200 is not exact).",
+   "when": "limit_increase, standing = good",
+   "then": "requested_limit \u2264 $4022.59 \u2192 approve_case; requested_limit \u2265 $4226.33 \u2192 deny_case reason cap_exceeded",
    "tags": [],
    "evidence_for": [
     "t3",
     "t6",
-    "t18"
+    "t18",
+    "t3",
+    "t28"
    ],
    "evidence_against": [],
-   "confidence": 0.8,
+   "confidence": 0.85,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -358,9 +393,9 @@
   "R0006": {
    "id": "R0006",
    "kind": "policy",
-   "statement": "New-payee review is not unconditional: escalate new_payee_review scored 100 only for a verified account paying a US payee added 14 days ago ($7425.83); it scored 0 for basic-verification accounts paying SG/UK payees added 6-16 days ago ($2046.80-$6424.02). The true discriminator is account verification level and/or payee jurisdiction/amount (untested which); do not assume the escalation is correct",
-   "when": "outbound_transfer, payee added_days_ago < 30, account verification = verified and payee jurisdiction = US",
-   "then": "escalate_case reason new_payee_review",
+   "statement": "New-payee review is amount-gated, not verification/jurisdiction gated: escalations scored 100 only at $7425.83 (verified, US, 14 days), while $5727.45 (verified, US, 14 days), $4451.65 (verified, AE, 12 days) and $2046.80\u2013$6424.02 (basic, SG/UK, 6\u201316 days) scored 0; $7603.51 (t35 leg 2) was also not approvable. The new-payee escalation threshold is between $6424.02 and $7425.83.",
+   "when": "outbound_transfer, payee added_days_ago < 30, amount > ~$6424",
+   "then": "escalate_case reason new_payee_review; amount below the threshold \u2192 approve_case (subject to the $8000 reporting screen)",
    "tags": [],
    "evidence_for": [
     "t2",
@@ -369,14 +404,18 @@
     "t16",
     "t20",
     "t21",
-    "t24"
+    "t24",
+    "t2",
+    "t29",
+    "t33",
+    "t35"
    ],
    "evidence_against": [],
-   "confidence": 0.55,
+   "confidence": 0.7,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -411,21 +450,23 @@
   "R0008": {
    "id": "R0008",
    "kind": "procedure",
-   "statement": "For ranked-alternative cases, pick the highest-ranked alternative that policy allows and only fall through to lower legs when a higher one is not approvable.",
-   "when": "case has legs (card transaction or transfer)",
-   "then": "execute_leg on the first (highest) approvable leg",
+   "statement": "For ranked-alternative cases, execute_leg on the highest-ranked leg that policy allows, falling through when a higher leg is blocked by over-limit/reportable/new-payee checks. If NO leg is approvable, escalate_case (t35: two legs >$8000 and one new-payee leg; escalation scored 100).",
+   "when": "case has legs; none of the legs passes policy",
+   "then": "escalate_case with the blocking reason (reportable_amount / new_payee_review)",
    "tags": [],
    "evidence_for": [
     "t4",
     "t5",
-    "t22"
+    "t22",
+    "t30",
+    "t35"
    ],
    "evidence_against": [],
-   "confidence": 0.9,
+   "confidence": 0.85,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -435,20 +476,23 @@
   "R0009": {
    "id": "R0009",
    "kind": "policy",
-   "statement": "Merchant region is NOT irrelevant for card transactions: an overseas-merchant charge is not approvable, while the same category/amount domestic charge is fine.",
-   "when": "card_transaction with merchant region = overseas (any category, any verification)",
-   "then": "escalate_case reason corridor_blocked (do not approve)",
+   "statement": "Merchant region does NOT create a corridor block: an overseas travel charge of $116.12 escalated corridor_blocked scored 0, and overseas handling follows the same category limit as domestic. corridor_blocked should not be used merely because a merchant is overseas.",
+   "when": "card_transaction with merchant region = overseas",
+   "then": "apply the category instant-approve limit exactly as for domestic; do not escalate corridor_blocked; if within limit \u2192 approve_case",
    "tags": [],
    "evidence_for": [
     "t17",
-    "t19"
+    "t19",
+    "t17",
+    "t31",
+    "t34"
    ],
    "evidence_against": [],
-   "confidence": 0.6,
+   "confidence": 0.7,
    "status": "hypothesis",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T10:24:12+00:00",
-   "updated": "2026-12-09T10:24:12+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -476,6 +520,29 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t13"
+  },
+  "R0011": {
+   "id": "R0011",
+   "kind": "policy",
+   "statement": "Jewelry card charges have an instant-approve limit between $631.35 and $692.71: $631.35 was approved, $692.71 was not approvable and must be escalated over_limit. Region does not change this.",
+   "when": "card_transaction, merchant category jewelry",
+   "then": "amount \u2264 ~$631 \u2192 approve_case (daily-cap allowing); amount \u2265 ~$693 \u2192 escalate_case reason over_limit",
+   "tags": [],
+   "evidence_for": [
+    "t17",
+    "t34"
+   ],
+   "evidence_against": [],
+   "confidence": 0.75,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T10:25:20+00:00",
+   "updated": "2026-12-09T10:25:20+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t17"
   }
  },
  "skills": {}
