@@ -3,25 +3,36 @@
   {
    "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above the ~$686.59 observed approval ceiling",
    "failed": [],
-   "try_next": "approve_case (verified gift cards approved at $686.59; if a 0 occurs at a larger amount, try escalate_case(over_limit) with a hidden gift-card ceiling)",
+   "try_next": "approve_case; if a 0 occurs at a larger amount, try escalate_case(over_limit) with a hidden gift-card ceiling",
    "evidence": [
-    112
+    130
    ]
   },
   {
-   "situation": "card_transaction, category=electronics, amount between $640.83 and $686.57",
-   "failed": [],
-   "try_next": "approve_case while approved; escalate_case(over_limit) once an approve scores 0 \u2014 this brackets the exact electronics limit (currently [640.83, 686.57), consistent with escalate at $734.97)",
+   "situation": "card_transaction, category=electronics, amount=$669.54, account verification=basic",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "escalate_case(over_limit) to confirm that $669.54 is above the hidden electronics limit",
    "evidence": [
-    114
+    131
    ]
   },
   {
-   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $475.83 (e.g. $800-$1500), account verified/good",
+   "situation": "card_transaction, category=electronics, amount strictly between $640.83 and $669.54",
    "failed": [],
-   "try_next": "approve_case (domestic jewelry has no observed limit; if 0, try escalate_case(over_limit) with a hidden jewelry cap)",
+   "try_next": "approve_case at intermediate amounts while approved; escalate_case(over_limit) once an approve scores 0, to narrow the exact electronics threshold",
    "evidence": [
-    110
+    131
+   ]
+  },
+  {
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $475.83 (e.g. $800-$1500), account verified or basic",
+   "failed": [],
+   "try_next": "approve_case; if 0, try escalate_case(over_limit) with a hidden jewelry cap",
+   "evidence": [
+    122,
+    125
    ]
   }
  ]
