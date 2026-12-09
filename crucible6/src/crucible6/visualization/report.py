@@ -30,12 +30,17 @@ from pathlib import Path
 from . import discovery_replay
 from . import engineering as ENG
 from . import figures as G
+from . import phase2 as P2
+from . import skills as SK
 from .dataset import ObservatoryData
 from .discovery_dashboard import finite, render_index
 from .figspec import FigureSpec, render_plotly, render_static
 
 REPORT_FILES = ("index.html", "summary.md", "metrics.json", "benchmark_curves.csv", "discovery_registry.jsonl",
                 "retention_matrix.csv", "architecture_comparison.csv", "architecture_coverage.csv")
+PHASE2_COLS = ["figure", "experiment", "panel", "arm", "arm_label", "status", "target", "set", "metric", "mtype",
+               "gap", "mean", "lo", "hi", "n_seeds", "n_worlds", "per_seed", "vs_init", "vs_init_lo", "vs_init_hi",
+               "vs_random", "vs_random_lo", "vs_random_hi", "screen_pass", "delta"]
 COVERAGE_COLS = ["experiment", "architecture", "family", "conditions", "runs", "seeds", "planned_budget",
                  "completed_min", "completed_max", "status", "in_progress", "evaluations", "verified_discoveries",
                  "measured"]
@@ -221,6 +226,8 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
                         "caption": f.caption, "notes": f.notes, "rows": f.rows} for f in figs],
            "runs": runs, "historical": hist, "architecture_coverage": G.coverage(D),
            "engineering": ENG.summary(getattr(D, "engineering", None)),
+           "phase2": P2.summary(D),
+           "skills": SK.summary(getattr(D, "skills", None)),
            "universes": [{k: u.get(k) for k in ("path", "run_id", "experiment_id", "universe", "epochs",
                                                 "evidence_class", "root_kind")} for u in getattr(D, "universes", [])],
            "honesty": {"not_measured": "null / NOT MEASURED", "in_progress": "IN PROGRESS until run_end",
@@ -351,7 +358,7 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
         if plotly_rel is not None and any(not p.empty for p in f.panels):
             fragments[f.gid] = render_plotly(f, f"plot-{f.gid}")
     links = _copy_replays(replay_dirs, d / "replays")
-    rx = discovery_replay.build(D, d / "replays")
+    rx = discovery_replay.build(D, d / "replays", extra_roots=replay_dirs)
     tag = f'<script src="{plotly_rel}"></script>' if plotly_rel else ""
     (d / "index.html").write_text(render_index(D, figs, fragments, fig_files, tag, links, replay_index=rx))
     doc = metrics_doc(D, figs)
@@ -370,6 +377,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
         _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "matched_budget", "mean", "lo",
                                  "hi", "n_seeds", "n_worlds", "method", "completed"]))
     (d / "architecture_coverage.csv").write_bytes(_csv(G.coverage(D), COVERAGE_COLS))
+    p2rows = [r for f in figs if f.gid.startswith("P2-") for r in f.rows]
+    if p2rows:
+        (d / "phase2_comparisons.csv").write_bytes(_csv(p2rows, PHASE2_COLS))
     write_manifest(d)
     return doc
 
@@ -395,10 +405,11 @@ def subset(D: ObservatoryData, experiment_id: str) -> ObservatoryData:
     runs = D.runs_for(experiment_id)
     ids = {r.run_id for r in runs}
     import dataclasses
-    keep = lambda st: dataclasses.replace(st, records=[x for x in st.records if x.get("learner_id") in ids])  # noqa
+    mine = lambda x: x.get("learner_id") in ids or str(x.get("learner_id") or "").startswith(experiment_id + "/")  # noqa
+    keep = lambda st: dataclasses.replace(st, records=[x for x in st.records if mine(x)])  # noqa
     return dataclasses.replace(D, runs=runs, historical=[], candidates=keep(D.candidates), verified=keep(D.verified),
                                universes=[u for u in D.universes if u.get("experiment_id") == experiment_id],
-                               engineering=None)
+                               engineering=None, skills=None)
 
 
 def _tree_bytes(d: Path) -> int:
