@@ -201,7 +201,8 @@ def world_checks_d(world, identify: bool = True) -> dict:
 
 # ------------------------------------------------------------------------------------------------ random events
 def aux_d(world) -> dict:
-    rec = world.record
+    """Per-world aux arrays of the D events (a DiscWorld or its record)."""
+    rec = world.record if hasattr(world, "record") else world
     r = rec["roles"]
     hp = rec["hidden_parameters"]
     if rec.get("artifact", {}).get("removal_test") == "placed":            # a fuel bed (D-hearth, E-ignheat, F-hearth)
@@ -614,8 +615,8 @@ def calibrate_family_ef(family: str, n_worlds: int = 24, split: str = "train", t
     names = None
     direct = {}
     pools_all = {"composite": (pool, records, aux)}
-    for v, (vp, vr) in vpools.items():
-        pools_all[v] = (vp, vr, None)
+    for v, (vp, vr) in vpools.items():               # variant records keep the composite's roles (aux) when it
+        pools_all[v] = (vp, vr, CAL.stack_aux([aux_d(r) for r in vr]) if vr[0].get("artifact") else None)
     for vname, (vp, vr, vaux) in pools_all.items():
         direct[vname] = {}
         for i, pol in enumerate(("uniform", "random_survival")):

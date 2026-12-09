@@ -155,10 +155,13 @@ class Run:
                               "energy_spent": self.e0 - int(self.s["agent_energy"][self.slot])}
         if d["trigger"]:
             self.manifest.append((self.t, self.rec["detector"]["kind"]))
-        if self.rec.get("family_letter") in ("D", "E", "F"):    # multi-law worlds: every law's cell firing counts
-            for r, n in enumerate(np.asarray(ev["rx_cell_count"])):     # as a manifestation (claims confirmed by
-                if int(n) > 0:                                            # any hidden law are not false positives)
-                    self.manifest.append((self.t, f"law{r}"))
+        if self.rec.get("family_letter") in ("D", "E", "F"):    # multi-law worlds: every law's cell firing and
+            for r, n in enumerate(np.asarray(ev["rx_cell_count"])):     # every agent REACT of a law counts as a
+                if int(n) > 0:                                            # manifestation (claims confirmed by any
+                    self.manifest.append((self.t, f"law{r}"))             # hidden law are not false positives)
+            for r, n in enumerate(np.asarray(ev["rx_agent_count"])):
+                if int(n) > 0:
+                    self.manifest.append((self.t, f"law{r}_react"))
         if self.slot in d["react_agents"]:
             self.react_agent = True
             if not (d["trigger"] and self.rec["detector"]["kind"] == "agent_react"):
