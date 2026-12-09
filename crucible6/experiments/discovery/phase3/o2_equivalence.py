@@ -31,7 +31,8 @@ THE ORDER (registration): (1) the final code commit C is pushed; (2) from a clea
 (every configuration below: the five fused, the three CAM, the registered DreamerHParams() wm_dreamer and the
 VERIFIED scripted path, then the two registered-size timing units; about 3 CPU-h); (3) the registration commit adds
 only the registry entry (with C's tree hashes, and the evidence slot: path, the sha256 of SHA256SUMS, the commit C,
-all_bit_equivalent) and, if it is committed at all, the evidence under docs/ (never under src/ or experiments/).
+all_bit_equivalent) and, if it is committed at all, the evidence under crucible6/evidence/raw/ (draft 6.7; never
+under src/ or experiments/).
 """
 from __future__ import annotations
 
