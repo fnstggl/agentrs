@@ -1,63 +1,88 @@
 {
  "banking": [
   {
-   "situation": "Electronics instant-approve limit: $505.14 approved (t89 escalate wrong), $464.01 approved (t96), $654.20 approve wrong (t77), $717.50 escalate over_limit correct (t99); bracket [$505.14, $654.20).",
+   "situation": "Electronics instant-approve limit: $156.01 approved (t105); $462.38 approve and $501.52 leg wrong; $506.92, $632.21, $646.63, $659.79 and $486.20 over_limit correct. Bracket [156.01,462.38).",
    "failed": [
-    "approve at $654.20 (t77)",
-    "escalate over_limit at $505.14 (t89)"
+    "approve at $462.38 (t103)",
+    "execute $501.52 leg (t112)"
    ],
-   "try_next": "test a single electronics charge ~$560-$640 with a low same-day total to pin the limit",
+   "try_next": "single electronics charge ~$300-$420 with low same-day total, then ~$430-$460 to pin the limit",
    "evidence": [
-    77,
-    89,
-    96,
-    99
+    103,
+    105,
+    112,
+    114,
+    126,
+    138,
+    139,
+    141
    ]
   },
   {
-   "situation": "Travel instant-approve limit: $833.63 approved (t87); $943.17+, $1181.85, $1275.28 not approvable; bracket [$846.35, $943.17).",
+   "situation": "Travel instant-approve limit: $850.08 (t104) and $839.94 (t111) approved; $943.17, $1161.17 and $1189.94 not approvable. Bracket [$850.08,$943.17).",
    "failed": [
     "approve at $943.17"
    ],
-   "try_next": "test travel charge ~$870-$920 with low same-day total",
+   "try_next": "travel ~$870-$920 with low same-day total",
    "evidence": [
-    87
+    104,
+    111,
+    144,
+    147
    ]
   },
   {
-   "situation": "New-payee (<30 days) transfer review threshold: $6205.90 approved, $7283.28 escalated new_payee_review; bracket ($6205.90, $7283.28].",
+   "situation": "New-payee (<30 days) transfer review threshold: $6205.90, $6203.82 and $1516.16 approved; $7283.28, $7405.02, $7887.15 and $8276.44 escalated new_payee_review. Bracket (6205.90,7283.28].",
    "failed": [
     "approve at $7405.35",
     "escalate at $6205.90"
    ],
-   "try_next": "test new-payee transfer ~$6500-$7100 to pin threshold",
-   "evidence": []
+   "try_next": "new-payee transfer ~$6500-$7100",
+   "evidence": [
+    113,
+    118,
+    142,
+    146
+   ]
   },
   {
-   "situation": "Old-payee (>=30 days) reporting threshold: $7961.99 approved; $8029.68, $8301.38, $8624.74, $9102.29 escalated reportable_amount; written $8000 boundary unconfirmed.",
+   "situation": "Old-payee (>=30 days) reporting threshold: $7961.99, $7903.09, $1105.48 and batch lines $2506.42-$3102.41 approved; $8029.68/$8301.35/$8605.63 escalated reportable_amount. Bracket [7961.99,8029.68).",
    "failed": [
-    "approve at $8306.05 (earlier)"
+    "approve at $8306.05"
    ],
-   "try_next": "test exactly $8000.00 and $8001.00 to confirm inclusive/exclusive boundary",
-   "evidence": []
+   "try_next": "old-payee transfer at exactly $8000.00 and $8001.00",
+   "evidence": [
+    148
+   ]
   },
   {
-   "situation": "Daily-cap boundary for limited categories (travel/electronics): cumulative $1984.33 approved, $2081.85 escalated daily_cap; bracket [$1984.33, $2081.85). Jewelry/groceries are exempt from daily_cap.",
-   "failed": [],
-   "try_next": "test cumulative totals ~$2000-$2075 on travel/electronics to pin the cap",
-   "evidence": []
-  },
-  {
-   "situation": "Jewelry card transactions: approve wrong at $345.18 overseas / same-day $750 (t100) and escalate daily_cap wrong at cumulative $2101.90 (t91); no correct code yet identified.",
+   "situation": "Universal daily-cap threshold: cum $1984.33 and $1989.50 approved (t108); cum $2035.11 should escalate daily_cap (t134 approve wrong); $2047.02, $2081.85, $2088.65, $2109.71, $2122.10 and $2109.95 escalated. Bracket (1989.50,2035.11].",
    "failed": [
-    "approve at $345.18, same-day $750 (t100)",
-    "escalate daily_cap at cumulative $2101.90 (t91)",
-    "approve (?)"
+    "approve groceries at cum $2035.11 (t134)"
    ],
-   "try_next": "on a jewelry charge try escalate_case(over_limit) first, then deny_case(corridor_blocked); also test a domestic-region jewelry charge to see whether the restriction is region-dependent",
+   "try_next": "any-category charge with cumulative ~$1995-$2030 and a below-limit amount",
+   "evidence": [
+    108,
+    134,
+    143
+   ]
+  },
+  {
+   "situation": "Jewelry: approve correct for modest domestic amounts ($400.18 t125, $255.14 t133); over_limit wrong domestic (t107); overseas approve (t100) and corridor_blocked (t120) wrong; daily_cap wrong (t91). Upper amount limit and overseas handling unknown.",
+   "failed": [
+    "approve overseas (t100)",
+    "escalate over_limit domestic (t107)",
+    "escalate daily_cap (t91)",
+    "escalate corridor_blocked overseas (t120)"
+   ],
+   "try_next": "jewelry domestic charge ~$600-$1200 on low same-day total to test for an over_limit ceiling; separately a jewelry charge with cumulative ~$2000 to test whether daily_cap applies",
    "evidence": [
     91,
-    100
+    100,
+    107,
+    120,
+    125,
+    133
    ]
   }
  ]

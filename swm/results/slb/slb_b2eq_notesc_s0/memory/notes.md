@@ -14,3 +14,5 @@
 
 ## Payment batches
 - Decide each line independently; $8000 reporting threshold per line, not batch total. $11224.22 batch with four old-payee lines each under $8000 approved all; old payees within threshold approve. t=36 overrides t=12 blanket rule: recent payees escalate `new_payee_review` only when amount-gated threshold met, not solely <30 days or below $8000.
+<!-- after t=100 -->
+- **Overseas jewelry:** t=100 Stonebright (MER-500) $345.18 with same-day $750 was approved but scored 0. Do not approve small overseas-jewelry charges based on the old ~$692 cap or domestic Stonebright examples; escalate `over_limit` instead. The overseas jewelry instant-approve limit is below $345.18, and this is not a `daily_cap` or `corridor_blocked` pattern for Stonebright.
