@@ -176,6 +176,14 @@ DIRECTIONAL_CLAIM = ("the exact permutation test rejects that the two arms' per-
                      "additionally assumes similar seed-distribution shapes")
 HOLM_MISSING = 1.0                      # an INCOMPLETE or missing family member enters its family's Holm with p = 1
 TAU = "descriptive only (draft 1.5): per arm and per seed, no inferential verdict"
+# a run that can never complete (lead D6-111, round 4): guards.incomplete_runs / phase3_driver.py mark-incomplete
+MAX_FAILED_RESUMES = 3
+INCOMPLETE_RUN = ("declared INCOMPLETE by the lead after an unrecoverable error or after 3 failed resume attempts from "
+                  "its last kept checkpoint (a crash counts; signals and vanished processes are infrastructure and do "
+                  "not); append-only ledger; never resumed or replaced; the mint accepts it as ended; its kept "
+                  "checkpoints are scored descriptively only (no registry record, no first VERIFIED claim); every "
+                  "contrast of its arm is INCOMPLETE and enters Holm with p = 1")
+CONFIRM_MINT = "requires the eval receipt to exist and verify, and the manifest's arms to be exactly the confirm plan's"
 FAMILIES = {"F1": {"types": ("intake",), "competitors": COMPETITORS, "confirmatory": True},
             "F2": {"types": ("thermal", "ignition", "mixing", "catalysis"), "competitors": COMPETITORS,
                    "confirmatory": False}}
@@ -201,6 +209,7 @@ def declaration() -> dict:
             "m_star_by_type": M_STAR_BY_TYPE, "checkpoint_sums": "math.fsum, ascending checkpoints",
             "claim_type": CLAIM_TYPE, "directional_claim": DIRECTIONAL_CLAIM,
             "holm_missing_member_p": HOLM_MISSING, "tau": TAU, "cam_resume_every": CAM_RESUME_EVERY,
+            "max_failed_resumes": MAX_FAILED_RESUMES, "incomplete_run": INCOMPLETE_RUN, "confirm_mint": CONFIRM_MINT,
             "families": FAMILIES,
             "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV, "d1_d2": D1_D2,
             "labels": {"salt_commitment": salt_commitment_label("<exp>", "<role>"),

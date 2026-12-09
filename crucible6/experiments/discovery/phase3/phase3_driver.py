@@ -12,6 +12,7 @@ the smoke directory) have been run with it.
       contrast                                       # primary contrast, floor, verdicts, tau (contrast.py)
       compute-view                                   # CPU-h, wall, FLOPs per kept checkpoint (draft 1.6 item 5)
       confirm-plan                                   # (arm, type) pairs whose first VERIFIED claim needs confirming
+      mark-incomplete --run ID --reason TEXT         # LEAD ONLY (D6-111): declare a run INCOMPLETE (append-only)
       status
 
 Model: the Phase 2 pilot driver (experiments/discovery/phase2/phase2_pilot.py), with the Phase 3 changes:
@@ -411,6 +412,7 @@ def make_harness_class(base):
             self._offsets, self._prune_next, self._deleted, self._segments = {}, None, [], []
             self.resume_marks = tuple(sorted(int(m) for m in resume_marks))
             self._marks_done = set()
+            self._attempts = [dict(x) for x in (resume_state or {}).get("resume_attempts", [])]
             if resume_state:
                 self.ledger.prior = StepCounters()
                 self.ledger.prior_worlds = []
@@ -521,8 +523,18 @@ def make_harness_class(base):
                   "resume_marks": list(self.resume_marks),
                   "prune_next": self._prune_next, "deleted_checkpoints": self._deleted, "segments": self._segments,
                   "run_record": str(self.out / "run_record.jsonl"), "resume_command": self.p3["resume_cmd"]}
+            st["resume_attempts"] = self._attempts
+            st["failed_resumes_from_last_checkpoint"] = G.failed_resumes_from_last_checkpoint(st)
             st.update(extra)
             atomic_json(self.state_path, st)
+
+        def _close_attempt(self, outcome: str, err: str | None = None) -> None:
+            """This process's resume attempt ends: completed / budget_exhausted / paused, or failed:<kind>; only a
+            failed:crash counts toward the three failed resumes (D6-111)."""
+            if self._attempts and self._attempts[-1].get("pid") == os.getpid() and \
+                    self._attempts[-1].get("outcome") == "running":
+                self._attempts[-1].update(outcome=outcome, ended_utc=utc(), counts=outcome == f"failed:{G.COUNTED_FAILURE}",
+                                          **({"error": err} if err else {}))
 
         def _mark_failed(self, kind: str, err: str) -> None:
             """Keep the last CONSISTENT state (written after the last checkpoint): only the status, the failure and
@@ -535,9 +547,12 @@ def make_harness_class(base):
             seg = dict(self._segments[-1] if self._segments else {}, ended_utc=utc(), reason=kind, error=err,
                        compute_at_failure={k: snap[k] for k in ("cpu_seconds", "cpu_seconds_children",
                                                                  "wall_clock_seconds")})
+            self._close_attempt(f"failed:{kind}", err)
             if st is None:
                 self._write_state("failed", failure=err)
                 return
+            st["resume_attempts"] = self._attempts
+            st["failed_resumes_from_last_checkpoint"] = G.failed_resumes_from_last_checkpoint(st)
             st["segments"] = st.get("segments", [])[:-1] + [seg] if st.get("segments") else [seg]
             st["compute_offsets"] = seg["compute_at_failure"]
             st.update(status="failed", failure=err, updated_utc=utc(), pid=os.getpid())
@@ -588,12 +603,14 @@ def make_harness_class(base):
                                       end_transitions=self.ledger.run.agent_environment_transitions)
             if reason == "soft_wall_limit":
                 self.writer.write("progress", training_metrics={"paused": reason}, phase_id="paused", **res)
+                self._close_attempt("paused")
                 self._write_state("paused")
             else:
                 status = "completed" if reason == "budget_reached" else "budget_exhausted"
                 self.writer.write("run_end", termination_reason=reason, status=status, **res)
                 if self._prune_next and self.checkpoints and self._prune_next == self.checkpoints[-1]["path"]:
                     self._prune_next = None                       # the final checkpoint of a finished run is kept
+                self._close_attempt(status)
                 self._write_state(status)
             self.writer.close()
             res.update(termination_reason=reason, checkpoints=self.checkpoints)
@@ -627,6 +644,7 @@ def cmd_train(ctx: Ctx, a) -> dict:
         budget = int(plan["budget"])
         keep = tuple(sorted(set(plan["checkpoints"])))
     rid = PR.run_id(arm, seed, role)
+    refuse_incomplete(ctx, rid)
     d = run_dir(ctx, rid)
     state_path = d / "state.json"
     resume_state = None
@@ -642,7 +660,117 @@ def cmd_train(ctx: Ctx, a) -> dict:
     lock = G.hold_training_lock(d, role, ctx.smoke)
     try:
         G.check_training_allowed(ctx.sealed_root, ctx.experiment_id, role, seed, ctx.smoke)
-        return _train_locked(ctx, a, arm, seed, role, rid, d, state_path, resume_state, budget, keep)
+        refuse_incomplete(ctx, rid)
+        if resume_state is not None:        # counted in the run state (D6-111: three failed resumes -> INCOMPLETE)
+            resume_state = open_resume_attempt(state_path)
+        try:
+            return _train_locked(ctx, a, arm, seed, role, rid, d, state_path, resume_state, budget, keep)
+        except BaseException as e:          # a failure before the harness took over closes the attempt here
+            if resume_state is not None:
+                close_resume_attempt(state_path, failure_kind(e), f"{type(e).__name__}: {e}")
+            raise
+    finally:
+        G.release_training_lock(lock)
+
+
+def refuse_incomplete(ctx: Ctx, rid: str) -> None:
+    rec = G.incomplete_runs(ctx.root).get(rid)
+    if rec is not None:
+        raise G.RefusedError(f"{rid} is INCOMPLETE (declared {rec['marked_utc']}: {rec['reason']}); an INCOMPLETE run "
+                             "is never resumed or replaced (lead D6-111)")
+
+
+def failure_kind(e: BaseException) -> str:
+    """As the harness classifies a failure: SystemExit (SIGTERM, timeout) -> timeout, KeyboardInterrupt -> killed,
+    anything else -> crash. Only crash counts toward the three failed resumes."""
+    return "timeout" if isinstance(e, SystemExit) else ("killed" if isinstance(e, KeyboardInterrupt) else "crash")
+
+
+def open_resume_attempt(state_path: Path) -> dict:
+    """Record a resume attempt in the run state (under the training lock): attempt number, pid, start, the checkpoint
+    it resumes from. An earlier attempt still 'running' (its process vanished without a failure record: host or
+    infrastructure) is closed as 'interrupted' and does not count. Returns the updated state."""
+    st = json.loads(state_path.read_text())
+    att = st.setdefault("resume_attempts", [])
+    for x in att:
+        if x.get("outcome") == "running":
+            x.update(outcome="interrupted", counts=False, closed_utc=utc(),
+                     note="no failure record (process or host vanished): infrastructure, not counted")
+    ck = st.get("latest_checkpoint") or {}
+    att.append({"attempt": len(att) + 1, "started_utc": utc(), "pid": os.getpid(), "host": socket.gethostname(),
+                "from_transitions": ck.get("agent_environment_transitions"),
+                "from_checkpoint_sha256": ck.get("checkpoint_sha256"), "outcome": "running", "counts": False})
+    st["failed_resumes_from_last_checkpoint"] = G.failed_resumes_from_last_checkpoint(st)
+    atomic_json(state_path, st)
+    return st
+
+
+def close_resume_attempt(state_path: Path, kind: str, err: str) -> None:
+    """Close this process's attempt if the harness did not (a failure while loading the resume state)."""
+    try:
+        st = json.loads(state_path.read_text())
+    except (OSError, ValueError):
+        return
+    att = st.get("resume_attempts") or []
+    if att and att[-1].get("pid") == os.getpid() and att[-1].get("outcome") == "running":
+        att[-1].update(outcome=f"failed:{kind}", counts=kind == G.COUNTED_FAILURE, ended_utc=utc(), error=err)
+        st["failed_resumes_from_last_checkpoint"] = G.failed_resumes_from_last_checkpoint(st)
+        atomic_json(state_path, st)
+
+
+def cmd_mark_incomplete(ctx: Ctx, a) -> dict:
+    """LEAD ONLY (D6-111): declare a run INCOMPLETE after an unrecoverable error (`--reason` starting with
+    'unrecoverable') or after three counted failed resume attempts from its last kept checkpoint. Refuses a run that
+    is still training (its lock is held; the declaration itself holds the lock while it writes), a finished run, a run
+    of a role whose mint has started, a run declared already, and other grounds. Appends one record (time, commit,
+    resume attempts, reason, kept checkpoints) to the hash-chained ledger and marks the run state 'incomplete'.
+    From then on the run is never resumed or replaced; its kept checkpoints are scored descriptively only and its
+    contrasts enter Holm with p = 1."""
+    rid, reason = a.run, (a.reason or "").strip()
+    if not reason:
+        raise G.RefusedError("mark-incomplete needs --reason")
+    d = run_dir(ctx, rid)
+    state_path = d / "state.json"
+    if not state_path.exists():
+        raise G.RefusedError(f"{rid}: no run state ({state_path})")
+    refuse_incomplete(ctx, rid)
+    st = json.loads(state_path.read_text())
+    role = st["role"]
+    sdir = G.sealed_dir(ctx.sealed_root, ctx.experiment_id)
+    mint_role = PR.TRAIN_ROLE_MINT[role]
+    if G.receipt_path(sdir, mint_role).exists() or G.marker_path(sdir, mint_role).exists():
+        raise G.RefusedError(f"the {mint_role} mint has started: the role's runs are sealed as they are")
+    lock = G.hold_training_lock(d, role, ctx.smoke)        # refuses while a training process holds it
+    try:
+        st = json.loads(state_path.read_text())
+        if st["status"] in ("completed", "budget_exhausted"):
+            raise G.RefusedError(f"{rid} has ended ({st['status']}): nothing to declare")
+        n = G.failed_resumes_from_last_checkpoint(st)
+        if n >= G.MAX_FAILED_RESUMES:
+            grounds = f"{n} failed resume attempts from the last kept checkpoint"
+        elif reason.lower().startswith("unrecoverable"):
+            grounds = "an unrecoverable error (the lead's declaration)"
+        else:
+            raise G.RefusedError(f"{rid}: {n} counted failed resume attempts from its last kept checkpoint (needs "
+                                 f"{G.MAX_FAILED_RESUMES}); declare an unrecoverable error with a --reason that starts "
+                                 "with 'unrecoverable'")
+        kept = [{"transitions": c["agent_environment_transitions"], "targets": c["targets"],
+                 "sha256": c["checkpoint_sha256"]} for c in st["checkpoints"]
+                if c.get("path") and Path(c["path"]).exists()]
+        rec = {"schema": "crucible6/phase3-incomplete/v1", "run_id": rid, "arm": st["arm"], "seed": st["seed"],
+               "role": role, "experiment_id": ctx.experiment_id, "marked_utc": utc(),
+               "commit": _git_head(), "worktree_dirty": _git_dirty(), "reason": reason, "grounds": grounds,
+               "status_before": st["status"], "resume_attempts": st.get("resume_attempts", []),
+               "failed_resumes_from_last_checkpoint": n, "latest_checkpoint": st.get("latest_checkpoint"),
+               "kept_checkpoints": kept, "agent_environment_transitions": st["agent_environment_transitions"],
+               "ruling": "D6-111: never resumed or replaced; kept checkpoints scored descriptively only; its "
+                         "contrasts enter Holm with p = 1"}
+        out = G.append_incomplete(ctx.root, rec)
+        st.update(status="incomplete", updated_utc=utc(),
+                  incomplete={"ledger": G.INCOMPLETE_LEDGER, "line_sha256": out["line_sha256"], "reason": reason})
+        atomic_json(state_path, st)
+        log(f"{rid}: declared INCOMPLETE ({grounds})")
+        return out
     finally:
         G.release_training_lock(lock)
 
@@ -747,7 +875,8 @@ def cmd_sums(ctx: Ctx, a) -> dict:
                          "agent_environment_transitions": st["agent_environment_transitions"]}
             lines += [f"{c['sha256']}  {c['path']}" for c in cks if c["path"]]
     man = {"schema": "crucible6/phase3-checkpoint-manifest/v1", "experiment_id": ctx.experiment_id, "role": role,
-           "arms": list(arms), "controls_not_trained": list(controls), "runs": runs, "created_utc": utc(),
+           "arms": list(arms), "controls_not_trained": list(controls), "runs": runs,
+           "incomplete": sorted(r for r in G.incomplete_runs(ctx.root) if r in runs), "created_utc": utc(),
            "protocol_sha256": PR.protocol_sha256()}
     out = Path(a.out)
     atomic_json(out, man)
@@ -850,6 +979,9 @@ def cmd_evaluate(ctx: Ctx, a) -> dict:
            "role": role, "episodes_per_world": E, "sets": {n: {"set_id": p[0].provenance["set_id"],
                                                                 "n_worlds": len(p[0])} for n, p in prepared.items()},
            "transport": o2.TRANSPORT, "runs": {}}
+    inc = sorted(r for r in G.incomplete_runs(ctx.root) if r in {PR.run_id(arm, s, role) for s in seeds})
+    out["incomplete_runs"] = inc                  # D6-111: their kept checkpoints are reported descriptively only
+    out["descriptive_only"] = bool(inc)
     t0, c0 = time.time(), time.process_time()
     with learner_process(ctx, cfg, arm) as proc:
         for s in seeds:
@@ -944,6 +1076,11 @@ def cmd_score(ctx: Ctx, a) -> dict:
     rows = []
     t0, c0 = time.time(), time.process_time()
     commit = _git_head()
+    # D6-111: an arm with an INCOMPLETE run is scored descriptively only: each checkpoint with the seeds that kept it,
+    # no registry record, never a first VERIFIED claim, tables flagged (its contrasts are INCOMPLETE: p = 1 in Holm)
+    declared_incomplete = G.incomplete_runs(ctx.root)
+    inc = [PR.run_id(arm, s, role) for s in seeds if PR.run_id(arm, s, role) in declared_incomplete] \
+        if arm in PR.LEARNING_ARMS + tuple(PR.OPTIONAL_ARMS) else []
     for t in types:
         F, frec = blocks[PR.set_name("F", t, mint_role)]
         N, nrec = blocks[PR.set_name("N", t, mint_role)]
@@ -965,28 +1102,41 @@ def cmd_score(ctx: Ctx, a) -> dict:
                                                     "sha256": hashlib.sha256(b).hexdigest()}
                                                 for s, b in init_blobs.items()}
                 else:
-                    got = {s: kept_blob(ctx, PR.run_id(arm, s, role), g, arm, s, cfg, proc, ck_manifest)
-                           for s in seeds}
+                    got = {}
+                    for s in seeds:
+                        try:
+                            got[s] = kept_blob(ctx, PR.run_id(arm, s, role), g, arm, s, cfg, proc, ck_manifest)
+                        except FileNotFoundError:
+                            if PR.run_id(arm, s, role) not in inc:
+                                raise
+                            log(f"{PR.run_id(arm, s, role)} (INCOMPLETE) kept no checkpoint at {g}")
+                    if not got:
+                        continue
                     blobs, infos = {s: v[0] for s, v in got.items()}, {s: v[1] for s, v in got.items()}
+                seeds_g = sorted(blobs)
+                fz = frozen if seeds_g == sorted(seeds) else o2.remote_arm(
+                    PR.init_tag(arm, conf), proc, {s: init_blobs[s] for s in seeds_g}, tag=PR.init_tag(arm, conf),
+                    episodes=PR.EPISODES_D3)             # the same tag: the same cached frozen-control rollouts
                 tag = PR.candidate_tag(arm, g, conf)
                 cand = o2.remote_arm(tag, proc, blobs, tag=tag, episodes=PR.EPISODES_D3)
                 fp = DM.fingerprint(frec[0])
                 cid = PR.claim_id(arm, g, t, conf)
                 tc = time.time()
-                res = V.verify(DiscClaim(cid, f"{ctx.experiment_id}/{arm}{'-conf' if conf else ''}", fp, cand, frozen,
+                res = V.verify(DiscClaim(cid, f"{ctx.experiment_id}/{arm}{'-conf' if conf else ''}", fp, cand, fz,
                                          architecture_commit=commit, checkpoint={"target": g, "seeds": infos},
                                          notes=f"phase3 {'confirmation' if conf else 'primary'} claim"), full=False)
                 y_k = V.table(cand, V.fresh)
-                y_0 = V.table(frozen, V.fresh)
-                rnd = Arm("random", V._rnd, {s: {} for s in seeds}, tag="random")
+                y_0 = V.table(fz, V.fresh)
+                rnd = Arm("random", V._rnd, {s: {} for s in seeds_g}, tag="random")
                 y_r = V.table(rnd, V.fresh)
-                ret = {k: V.table(x, V.fresh, "net_chem") / 16.0 for k, x in (("r_k", cand), ("r_0", frozen),
+                ret = {k: V.table(x, V.fresh, "net_chem") / 16.0 for k, x in (("r_k", cand), ("r_0", fz),
                                                                                ("r_random", rnd))}
                 ledger = check_ledger(ledger, f"{PR.init_tag(arm, conf)}|{V.fresh.provenance['set_id']}|seeds="
-                                      f"{','.join(map(str, seeds))}|E{PR.EPISODES_D3}|{PR.DISC_D3_V3_SHA256[:16]}",
+                                      f"{','.join(map(str, seeds_g))}|E{PR.EPISODES_D3}|{PR.DISC_D3_V3_SHA256[:16]}",
                                       y_0)
                 np.savez(tabdir / f"{arm}-{role}-{t}-{g}.npz", y_k=y_k, y_0=y_0, y_random=y_r,
-                         seeds=np.asarray(seeds), **ret)          # r_*: declared intake return (secondary 1.6.1)
+                         seeds=np.asarray(seeds_g), descriptive_only=np.asarray(bool(inc)),
+                         **ret)                          # r_*: declared intake return (secondary 1.6.1)
                 rows.append({"arm": arm, "role": role, "mtype": t, "g": g, "claim_id": cid, "verdict": res["verdict"],
                              "failed_checks": res["failed_checks"],
                              "checks": {k: v.get("status") for k, v in res["checks"].items()},
@@ -994,9 +1144,14 @@ def cmd_score(ctx: Ctx, a) -> dict:
                                         "random": float(np.nanmean(y_r))},
                              "tables_sha256": {"y_k": table_sha(y_k), "y_0": table_sha(y_0), "y_random": table_sha(y_r)},
                              "evidence_path": res.get("evidence_path"), "wall_s": time.time() - tc,
-                             "checkpoints": infos, "transport": res["transport"]["engine"]})
-                rows[-1]["registry"] = register_claim(ctx, arm, role, t, g, res, infos, V.fresh, fp, commit,
-                                                      max(int(i["transitions"]) for i in infos.values()))
+                             "checkpoints": infos, "transport": res["transport"]["engine"],
+                             "seeds_scored": seeds_g, "descriptive_only": bool(inc), "incomplete_runs": inc})
+                if inc:                          # D6-111: never a registry record, never a first VERIFIED claim
+                    rows[-1]["registry"] = {"written": False, "reason": "descriptive only: INCOMPLETE run(s) "
+                                            + ", ".join(inc)}
+                else:
+                    rows[-1]["registry"] = register_claim(ctx, arm, role, t, g, res, infos, V.fresh, fp, commit,
+                                                          max(int(i["transitions"]) for i in infos.values()))
                 log(f"D3 {cid}: {res['verdict']} failed={res['failed_checks']} ({time.time() - tc:.0f}s)")
                 V.evict((tag,))
                 rows[-1]["knowledge_state_after"] = o2.release_arm(cand)
@@ -1175,6 +1330,8 @@ def first_verified(ctx: Ctx, role: str = "primary") -> dict:
     out = {}
     for f in sorted(ctx.paths()["scores"].glob(f"d3-*-{role}-*.json")):
         for r in json.loads(f.read_text())["rows"]:
+            if r.get("descriptive_only"):                    # an arm with an INCOMPLETE run (D6-111)
+                continue
             if r["verdict"] == "VERIFIED" and (r["g"] == 0 or r["g"] in ctx.grid):   # never an extension checkpoint
                 k = (r["arm"], r["mtype"])
                 out[k] = min(out.get(k, r["g"]), r["g"])
@@ -1293,6 +1450,9 @@ def main(argv=None):
     p.add_argument("--force", default=None, help="smoke only: arm:type:g,... (exercises the confirmation path)")
     p = sub.add_parser("contrast")
     p.add_argument("--m-star", type=float, default=None, help="smoke only")
+    p = sub.add_parser("mark-incomplete", help="LEAD ONLY (D6-111): declare a run INCOMPLETE")
+    p.add_argument("--run", required=True)
+    p.add_argument("--reason", required=True)
     sub.add_parser("status")
     sub.add_parser("compute-view")
     a = ap.parse_args(argv)
@@ -1300,7 +1460,7 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, _sigterm)
     fn = {"pools": cmd_pools, "train": cmd_train, "sums": cmd_sums, "evaluate": cmd_evaluate, "score": cmd_score,
           "confirm-plan": cmd_confirm_plan, "contrast": cmd_contrast, "status": cmd_status,
-          "compute-view": cmd_compute_view}[a.cmd]
+          "compute-view": cmd_compute_view, "mark-incomplete": cmd_mark_incomplete}[a.cmd]
     return fn(ctx, a)
 
 
