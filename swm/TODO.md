@@ -1,18 +1,22 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (since 04:01 UTC; check `results/slb/*/stdout.log`, `results/slb/wave*.log`, `results/slb_chain/*/stdout.log`):
-- DeepSeek, off-peak: banking_l1 ×7 (`suite_banking_l1_wave1.txt`), banking_l2 held-out ×6 (`suite_banking_l2_ds.txt`),
-  transplants ×3 (`suite_banking_l1_transplant.txt`), retention chains ×2 (`suite_chain_b1r1_ds.txt`),
-  swm_v2 on banking_l2 ×2 (`suite_banking_l2_v2.txt`, post-hoc variant).
-- GLM: banking_l2 swm + notes_c (`suite_banking_l2_glm.txt`, OpenRouter guard $5.50).
+Running now (check `results/slb/*/stdout.log`, `results/slb_chain/*/stdout.log`):
+- banking_l2 DS swm s0/s1 (restored at 05:39 after the third container restart). notes_c s0/s1 finished.
+- Waiting for 10:00 UTC (DeepSeek off-peak), launched by `slb_resume.py --restore --not-before 10:00`: banking_l2
+  swm_v2 s0/s1, banking_l1 swm_pro_s0 (DS-Pro builder), both DS retention chains (cap $0.45 each).
+- If the container restarts again: `PYTHONPATH=src <servelearn python> experiments/slb_resume.py --tag <HHMM> --restore
+  [--not-before 10:00] --launch <run dirs>`. Run `scripts/slb_restore_check.py <dirs>` first (free dry run).
+
+Done since 04:00: DS banking_l1 (7 runs + 3 transplants), stats (test + serving), figures (DS + GLM), exam on DS
+banking_l1 memories, failure analysis (`results/analysis/slb_b1_ds_failures.md`), report draft with F1–F12 table.
 
 Next:
-1. When waves finish: `slb_compress.py`; `slb_figures.py --scenario banking_l1` and `--scenario banking_l2`;
-   `slb_stats.py` paired CIs (swm vs notes_consolidated, pooled seeds); record every run in EXPERIMENTS.md.
-2. Exam on every memory: banking_l1 (`run_slb_exam.py --runs ...`), banking_l2 (`--scenario banking_l2`).
-3. Transplants (test-only, F2 builder vs executor): GLM-built SWM → DS-Flash exec; DS-built → GLM exec.
-5. AutomationBench pilot (off-peak; skills = System 2 → System 1, F8): one domain, small n; budget permitting.
-6. Final report (`report/REPORT.md` F1–F12 table), browsable report, STATUS / spec v0.4.
+1. When banking_l2 swm finishes: `slb_stats.py --scenario banking_l2 --exec ds-flash --pairs
+   swm@ds-flash:notes_consolidated@ds-flash` (test = primary; `--phase serving` = secondary); figures
+   `--scenario banking_l2`; exam `--scenario banking_l2` on the 4 l2 memories; fill report §0 / §4.2 / F1.
+2. After 10:00 runs: chains → retention (F5), swm_v2 vs swm (exploratory), pro builder (F2 proxy); exam on them.
+3. AutomationBench pilot: only if budget remains after (2). DeepSeek at $12.7 + l2 remainder; cap $20.
+4. Rebuild the site (`scripts/build_site.py`), STATUS, spec, PR description.
 
 Known issues / decisions:
 - banking_l1 is at ceiling for GLM (SWM and notes both 80/84 adapt test tasks); banking_l2 is the held-out test.
