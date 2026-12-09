@@ -26,24 +26,38 @@
   "intL-e01-s0/s1 (ent 0.01) + evals: entropy falls to 2.3-2.6, training-stream intake rate up to ~1.6x, held-out intake caused unchanged",
   "mixL-e01-s0 (ent 0.01, mixed) + eval: first learns to avoid punished REACTs, no held-out gain",
   "bcrl-mixL-s0 (PPO from the BC clone, 2e6) + eval: heating unlearned within 1e5 (APPLY_HEAT 13.9% -> 1.7%), thermal/ignition caused fall to ~chance, intake return doubles then decays as entropy rises 0.40 -> 2.86",
-  "random arm on d3-fresh-intake (evals/pilot-d3)"
+  "random arm on d3-fresh-intake (evals/pilot-d3)",
+  "eq-intL-e01-s0, eq-mixL-s0 (+ evals, eq-mixL also on d3-fresh-intake): equivariant prior not confirmed at 3e6",
+  "bcrl-e01-mixL-s0 (BC clone -> PPO ent 0.01, 2e6): heating unlearned within 1e5, held-out intake caused 0.52 -> 0.84, return 1.11 -> 6.3",
+  "bcrl-mixL-s1 (second RL seed, ent 0.05): same heating loss; intake erodes as entropy rises",
+  "analyze.py all -> results/summary-{all,pilot,fixes}.json (pilot re-analysis, runs, fixes, references)",
+  "docs/DIAGNOSIS_PHASE2.md complete (summary, method, pilot evidence, experiments 4.1-4.7, hypothesis table, ranked diagnosis, proposals, trajectories, verified vs assumed, resources)",
+  "tests/test_diag_phase2.py: 2 passed on the final code (taskset 29,85, 151 s)"
  ],
- "in_progress": [
-  "queue A (28,84): eq-intL-e01-s0 (ppo_eq, ent 0.01, 3e6) -> eval",
-  "queue B (29,85): eq-mixL-s0 (ppo_eq, ent 0.05, 3e6) -> eval",
-  "docs/DIAGNOSIS_PHASE2.md: section 4.7 and the H7 / L-result cells pending these two runs"
- ],
- "next_exact_step": "when the queues finish: analyze.py runs; fill DIAGNOSIS_PHASE2.md placeholders ([[FIXES]], [[H7*]], [[L1*]], [[L2*]], [[L3*]], [[INT200ROW]], [[SUMMARY]], [[RANKED]], [[VERIFIED]]); commit; push",
+ "in_progress": [],
+ "next_exact_step": "none: report delivered; the lead decides on registrations / follow-ups (proposals E1-E3, O1-O3, L1-L4 in DIAGNOSIS_PHASE2.md section 6)",
  "runs": {
-  "queues": {
-   "A": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 28,84 /workspace/crucible6-runs/diag/jobs-A.txt >> logs/queue-A.log 2>&1 < /dev/null &",
-   "B": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 29,85 /workspace/crucible6-runs/diag/jobs-B.txt >> logs/queue-B.log 2>&1 < /dev/null &",
-   "note": "a queue skips job lines listed in <jobfile>.done; a train job resumes from its run's latest checkpoint (runs/<run>/state.json resume_command); a job killed mid-run is re-run from the top of its line"
-  },
-  "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)",
-  "note_resume": "nothing died at the 05:2xZ termination: both queues and their train jobs kept running (detached)"
+  "root": "/workspace/crucible6-runs/diag",
+  "state": "all runs completed; both queues empty (jobs-A.txt / jobs-B.txt and their .done files)",
+  "runs": [
+   "tiny8-s0",
+   "p200-s0",
+   "intL-s0",
+   "mixL-s0",
+   "intL-e01-s0",
+   "intL-e01-s1",
+   "mixL-e01-s0",
+   "eq-intL-s0",
+   "eq-intL-e01-s0",
+   "eq-mixL-s0",
+   "bcrl-mixL-s0",
+   "bcrl-mixL-s1",
+   "bcrl-e01-mixL-s0"
+  ],
+  "resume": "runs/<run>/state.json resume_command (all completed)"
  },
- "disk_used": "about 0.15 GB",
- "cpu_h": "about 12 by 05:45Z",
- "head_note": "resumed 05:40Z after an API 403 termination (~05:2xZ); WIP commit fe08ca722 by the lead (NOT validated) continued, not amended"
+ "disk_used": "316 MB under /workspace/crucible6-runs/diag (cap 2 GB)",
+ "cpu_h": "about 16 logical-CPU-h in all (training runs 10.2 process CPU-h); lane 28-29,84-85 only",
+ "head_note": "resumed 05:40Z after an API 403 termination (~05:2xZ); WIP commit fe08ca722 by the lead (NOT validated) continued, not amended",
+ "wall": "02:20-06:50Z (terminated by API 403 about 05:2xZ, resumed 05:40Z; no run died)"
 }

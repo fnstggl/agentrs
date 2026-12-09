@@ -199,6 +199,42 @@ def cmd_fixes() -> dict:
     return out
 
 
+def _compact(ev_sets: dict) -> dict:
+    return {nm: {"overall": v["overall"], "by_mtype": v["by_mtype"], "n_worlds": v.get("n_worlds"),
+                 "episodes": v.get("episodes")} for nm, v in ev_sets.items()}
+
+
+def cmd_refs() -> dict:
+    """Compact copies of the feasibility references, the BC check, the delays probe and the variant evaluations."""
+    out = {"label": "feasibility references and diagnostics (development); per-world data stay in "
+                    "/workspace/crucible6-runs/diag"}
+    a = ROOT / "bc" / "attain.json"
+    if a.exists():
+        out["attain_type_blind_experimenter"] = json.loads(a.read_text())
+    r = ROOT / "evals" / "reflex.json"
+    if r.exists():
+        d = json.loads(r.read_text())
+        out["reflex"] = {"label": d["label"], "sets": _compact(d["sets"])}
+    b = ROOT / "bc" / "runs" / "bc-mix-s0"
+    if b.exists():
+        out["bc_clone"] = {"train": json.loads((b / "train.json").read_text()),
+                           "eval": {f.name: _compact(json.loads(f.read_text())["sets"]) for f in sorted(
+                               b.glob("eval*.json"))}}
+    dl = ROOT / "evals" / "delays.json"
+    if dl.exists():
+        out["delays_and_in_context_probe"] = json.loads(dl.read_text())
+    var = ROOT / "evals" / "pilot-var"
+    if var.exists():
+        out["layout_variants"] = {p.name: [{"transitions": e["transitions"], "sets": {
+            nm: {"return": v["overall"]["return"], "caused": v["overall"]["caused"],
+                 "by_mtype_return": {t: v["by_mtype"][t]["return"] for t in MTYPES_}}
+            for nm, v in e["sets"].items()}} for e in load_evals(p)] for p in sorted(var.glob("*"))}
+    return out
+
+
+MTYPES_ = ("intake", "thermal", "ignition", "mixing", "catalysis")
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     res = {}
@@ -208,6 +244,8 @@ def main():
         res["runs"] = cmd_runs()
     if what in ("fixes", "all"):
         res["fixes"] = cmd_fixes()
+    if what in ("refs", "all"):
+        res["refs"] = cmd_refs()
     RESULTS.mkdir(exist_ok=True)
     D.atomic_json(RESULTS / f"summary-{what}.json", res)
     print(json.dumps(res, default=D._jd)[:2000])

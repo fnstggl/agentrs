@@ -379,8 +379,12 @@ def cmd_train(a) -> dict:
     else:
         if a.init:                                  # start from given weights (e.g. the BC clone); fresh optimiser
             blob0 = Path(a.init).read_bytes()
-            L0 = make_learner(a.arm, cfg, a.seed, hp=hp)
-            L0.load_checkpoint(blob0)
+            try:
+                L0 = make_learner(a.arm, cfg, a.seed, hp=hp)
+                L0.load_checkpoint(blob0)
+            except ValueError:                      # weights saved under other hyperparameters (e.g. the BC clone
+                L0 = make_learner(a.arm, cfg, a.seed)  # under L1_PPO); only the network params are taken
+                L0.load_checkpoint(blob0)
             L.state = dict(L.state, params=L0.state["params"])
         st = {"schema": "crucible6/diag-run/v1", "run": a.run, "development": True, "pool": a.pool, "arm": a.arm,
               "init_from": (None if not a.init else {"path": a.init, "sha256": sha256_file(a.init)}),
