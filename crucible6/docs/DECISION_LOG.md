@@ -2475,3 +2475,15 @@ does not learn L0 intake.
 * WS-CL (continual-learning evaluation protocol, c6/cl-1): 28-29,84-85.
 * WS-SK (skill instrument and hierarchical comparison learner, c6/sk-1): 32-35,88-91.
 * WS-EXP's model-based and curiosity arms: 36-37,92-93.
+
+## D6-96 CAM adapter 6.0 and WS-WM learners merged (2026-12-09)
+
+* Merged c6/cam-4 18c430878. CAM adapter 6.0 is now the default and C6-CAM-1 is fixed. Adapter 5.0 is kept only to
+  reproduce the pilot.
+* Merged c6/wm-1 72bead1bc: wm_dreamer (PHASE2_HP), wm_mpc, ppo_icm and ppo_rnd adapters, plus WS-LI's checkpoint
+  and lifetime-experience fixes.
+* Suite (24-27,80-83, -n 7, MKL_DYNAMIC=FALSE, 43 min): 1752 passed, 27 skipped, 8 xfailed, 0 failed.
+* Phase 2 development status (WS-EXP status file, not yet reviewed): recurrent PPO 3 seeds to 1e7 is REJECTED at
+  1e5, 1e6 and 1e7 (15/15); random and frozen are REJECTED at 1e6 (10/10). CAM, the WM and curiosity arms, and
+  cam60 are still training.
+* WS-DIAG (c6/diag-1, lane 28-29,84-85) was launched to diagnose the failure under directive section 23.
