@@ -735,3 +735,67 @@ def _staged_ef(world) -> tuple:
             snaps["built"] = {k: np.array(v, copy=True) for k, v in run.s.items()}
     order = ["start"] + (["built"] if "built" in snaps else []) + sorted(k for k in snaps if k.startswith("after_law"))
     return {k: snaps[k] for k in order}, run.first is not None
+
+
+# ================================================================================================ family A v2
+def events_a2(cfg, record):
+    """A v2 thermal / ignition staged events: ``faces_x`` (an alive agent's front cell holds at least the law's units of
+    X: the precondition of deliberate heating) and ``trigger`` (the law fires in a cell; the family's jax detector)."""
+    import jax.numpy as jnp
+    from ... import schema
+    from .detect import jax_detector
+    det = jax_detector(cfg, record)
+    H, W = cfg.height, cfg.width
+    D = jnp.asarray(schema.DIRS)
+
+    def f(p, s0, s1, ev, x, mem):
+        trig, seen, mem2, _ = det(p, s0, s1, ev, mem)
+        pos = s1["agent_pos"].astype(jnp.int32)
+        dd = D[s1["agent_dir"].astype(jnp.int32)]
+        fy, fx = pos[..., 0] + dd[..., 0], pos[..., 1] + dd[..., 1]
+        inb = (fy >= 0) & (fy < H) & (fx >= 0) & (fx < W)
+        m = s1["cell_matter"].astype(jnp.int64)
+        Xm = jnp.take_along_axis(m, x["X"].astype(jnp.int32).reshape(-1, 1, 1, 1), axis=-1)[..., 0]   # [B, H, W]
+        b = jnp.arange(m.shape[0])[:, None]
+        held = Xm[b, jnp.clip(fy, 0, H - 1), jnp.clip(fx, 0, W - 1)]
+        faces = jnp.any(inb & (held >= x["cX"].astype(jnp.int64)[:, None]) & (s1["agent_alive"] > 0), -1)
+        return {"faces_x": faces, "trigger": trig, "trigger_observed": seen}, mem2
+    return f
+
+
+def staged_a2(family: str, n_worlds: int = 32, split: str = "train", total_transitions: float = 2e7,
+              staged_transitions: float = 2e6, n_slots: int = 1024, seed: int = 0, log=None) -> dict:
+    """Observed (from state0) and OPTIMISTIC staged estimates for A v2 thermal / ignition: P(faces_x | start) x
+    P(trigger | the privileged plan's state after it faced the deposit)."""
+    from ...env.pool import WorldPool
+    from .. import disc
+    from . import controllers as CT
+    pool, records = disc.build_pool(family, n_worlds, split)
+    worlds = [disc.generate(family, s, split) for s in pool.seeds]
+    cfg = pool.cfg
+    aux = CAL.stack_aux([{"X": np.int32(w.record["roles"]["X"]), "cX": np.int32(w.record["hidden_parameters"]["reactant_units"])}
+                         for w in worlds])
+    names = ("faces_x", "trigger", "trigger_observed")
+    direct, staged = {}, {}
+    snaps = []
+    for w in worlds:
+        run = CT.Run(cfg, w.params, w.state0, w.record, int(w.record["feasibility"]["best"]["slot"]))
+        CT.run_plan(run, [tuple(w.record["plan"][0])])                 # ("face", X)
+        snaps.append({k: np.array(v, copy=True) for k, v in run.s.items()})
+    sub = WorldPool(cfg, [w.seed_requested for w in worlds], [w.params for w in worlds], snaps, [{} for _ in worlds])
+    for i, pol in enumerate(("uniform", "random_survival")):
+        ro = CAL.event_rollouts(cfg, pool, events_a2(cfg, records[0]), pol, total_transitions, n_slots, seed + i, aux=aux)
+        direct[pol] = CAL.summarise_events(ro, names)
+        ro2 = CAL.event_rollouts(cfg, sub, events_a2(cfg, records[0]), pol, staged_transitions, n_slots, seed + 10 + i,
+                                 aux=aux)
+        staged[pol] = CAL.summarise_events(ro2, names)
+        if log:
+            log(f"{family} {pol}: direct trigger {direct[pol]['trigger']['q']:.3e}, faces_x {direct[pol]['faces_x']['q']:.3f};"
+                f" from faced: trigger {staged[pol]['trigger']['q']:.3f}")
+    chain = {}
+    for pol in ("uniform", "random_survival"):
+        ce = CAL.chain_estimate({pol: direct[pol]}, {"faced": staged}, pol, [("faces_x", "start"), ("trigger", "faced")])
+        ce["label"] = "OPTIMISTIC chained estimate (the privileged agent's staged state after facing the deposit)"
+        ce["observed_direct_q"] = direct[pol]["trigger"]
+        chain[pol] = ce
+    return {"direct_events": direct, "staged_from_faced": staged, "chain": chain}
