@@ -1,0 +1,396 @@
+{
+ "block": 48,
+ "condition": "cam",
+ "rows": [
+  {
+   "attempt": "mid",
+   "cam_promoted": null,
+   "cam_reasons": null,
+   "caps": {},
+   "degraded_truth": false,
+   "family": 0,
+   "lineage_fixed": true,
+   "lineage_fixed_reasons": [],
+   "lineage_noise_aware": true,
+   "lineage_noise_aware_reasons": [],
+   "run": 0,
+   "truth": {}
+  },
+  {
+   "attempt": "end",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -0.9912911299457562,
+    "head/0": -0.2647031729157844,
+    "policy/0": 1.0,
+    "routing/0": 0.16666666666666666
+   },
+   "degraded_truth": false,
+   "family": 0,
+   "lineage_fixed": true,
+   "lineage_fixed_reasons": [],
+   "lineage_noise_aware": true,
+   "lineage_noise_aware_reasons": [],
+   "run": 0,
+   "truth": {
+    "0": {
+     "head": -0.29185935784312916,
+     "routing": 0.15625
+    }
+   }
+  },
+  {
+   "attempt": "mid",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -0.9348845793298803,
+    "head/0": -0.2601965135164168,
+    "policy/0": 0.875,
+    "routing/0": 0.20833333333333334
+   },
+   "degraded_truth": false,
+   "family": 1,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/0: 0.875 vs lineage best 1 (run0/end): drop 0.125 > 0.1"
+   ],
+   "lineage_noise_aware": true,
+   "lineage_noise_aware_reasons": [],
+   "run": 1,
+   "truth": {
+    "0": {
+     "head": -0.28630263536844247,
+     "routing": 0.171875
+    }
+   }
+  },
+  {
+   "attempt": "end",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -1.099510214504047,
+    "encoder/1": -1.8653982550703594,
+    "head/0": -0.2554476728494666,
+    "head/1": -0.3206894767661481,
+    "policy/0": 0.9583333333333334,
+    "policy/1": 1.0,
+    "routing/0": 0.20833333333333334,
+    "routing/1": 0.20833333333333334
+   },
+   "degraded_truth": false,
+   "family": 1,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "encoder/0: -1.1 vs lineage best -0.9913 (run0/end): drop 0.1082 > 0.05"
+   ],
+   "lineage_noise_aware": false,
+   "lineage_noise_aware_reasons": [
+    "encoder/0: paired mean drop 0.1646 > 0.05 vs lineage best (run1/mid), one-sided 95% LCB 0.0379 > 0"
+   ],
+   "run": 1,
+   "truth": {
+    "0": {
+     "head": -0.28173748501975027,
+     "routing": 0.2109375
+    },
+    "1": {
+     "head": -0.29716054148409293,
+     "routing": 0.1015625
+    }
+   }
+  },
+  {
+   "attempt": "mid",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -0.793264144137385,
+    "encoder/1": -1.6666473207605652,
+    "head/0": -0.2549632568759452,
+    "head/1": -0.3177885870256855,
+    "policy/0": 0.9166666666666666,
+    "policy/1": 0.7916666666666666,
+    "routing/0": 0.125,
+    "routing/1": 0.20833333333333334
+   },
+   "degraded_truth": false,
+   "family": 2,
+   "lineage_fixed": true,
+   "lineage_fixed_reasons": [],
+   "lineage_noise_aware": true,
+   "lineage_noise_aware_reasons": [],
+   "run": 2,
+   "truth": {
+    "0": {
+     "head": -0.28149775816522526,
+     "routing": 0.1484375
+    },
+    "1": {
+     "head": -0.29581540270179574,
+     "routing": 0.0859375
+    }
+   }
+  },
+  {
+   "attempt": "end",
+   "cam_promoted": false,
+   "cam_reasons": [
+    "retention policy/1 dropped 0.166667 (> 0.1): forgetting"
+   ],
+   "caps": {
+    "encoder/0": -0.6945748839171262,
+    "encoder/1": -1.324964293454709,
+    "encoder/2": -1.3714555484786481,
+    "head/0": -0.2481551458813998,
+    "head/1": -0.31105377885383884,
+    "head/2": -0.3036579386859177,
+    "policy/0": 0.9166666666666666,
+    "policy/1": 0.625,
+    "policy/2": 1.0,
+    "routing/0": 0.125,
+    "routing/1": 0.20833333333333334,
+    "routing/2": 0.20833333333333334
+   },
+   "degraded_truth": false,
+   "family": 2,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/1: 0.625 vs lineage best 0.7917 (run2/mid): drop 0.1667 > 0.1"
+   ],
+   "lineage_noise_aware": true,
+   "lineage_noise_aware_reasons": [],
+   "run": 2,
+   "truth": {
+    "0": {
+     "head": -0.27596996752592295,
+     "routing": 0.15625
+    },
+    "1": {
+     "head": -0.2885886706661275,
+     "routing": 0.1328125
+    },
+    "2": {
+     "head": -0.32173342463961485,
+     "routing": 0.2421875
+    }
+   }
+  },
+  {
+   "attempt": "mid",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -0.4135336347941482,
+    "encoder/1": -1.3929224135064378,
+    "encoder/2": -1.4353207908523034,
+    "head/0": -0.2431204115557382,
+    "head/1": -0.29647031167422466,
+    "head/2": -0.3002799561493949,
+    "policy/0": 0.875,
+    "policy/1": 0.5416666666666666,
+    "policy/2": 0.8333333333333334,
+    "routing/0": 0.16666666666666666,
+    "routing/1": 0.375,
+    "routing/2": 0.25
+   },
+   "degraded_truth": false,
+   "family": 3,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/0: 0.875 vs lineage best 1 (run0/end): drop 0.125 > 0.1",
+    "policy/1: 0.5417 vs lineage best 0.7917 (run2/mid): drop 0.25 > 0.1"
+   ],
+   "lineage_noise_aware": false,
+   "lineage_noise_aware_reasons": [
+    "policy/1: paired drop 0.25 vs lineage best (run2/mid), McNemar p=0.0156"
+   ],
+   "run": 3,
+   "truth": {
+    "0": {
+     "head": -0.2727359617896413,
+     "routing": 0.125
+    },
+    "1": {
+     "head": -0.2741315396612302,
+     "routing": 0.1875
+    },
+    "2": {
+     "head": -0.3193442803400774,
+     "routing": 0.171875
+    }
+   }
+  },
+  {
+   "attempt": "end",
+   "cam_promoted": false,
+   "cam_reasons": [
+    "retention policy/1 dropped 0.25 (> 0.1): forgetting"
+   ],
+   "caps": {
+    "encoder/0": -0.3917686725141273,
+    "encoder/1": -1.3347532861318716,
+    "encoder/2": -1.33046976114233,
+    "encoder/3": -0.5490011073043287,
+    "head/0": -0.2369669217753002,
+    "head/1": -0.28365324750958437,
+    "head/2": -0.2959356675820838,
+    "head/3": -0.26388255160677493,
+    "policy/0": 0.8333333333333334,
+    "policy/1": 0.2916666666666667,
+    "policy/2": 0.75,
+    "policy/3": 1.0,
+    "routing/0": 0.16666666666666666,
+    "routing/1": 0.4166666666666667,
+    "routing/2": 0.25,
+    "routing/3": 0.25
+   },
+   "degraded_truth": true,
+   "family": 3,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/0: 0.8333 vs lineage best 1 (run0/end): drop 0.1667 > 0.1",
+    "policy/1: 0.2917 vs lineage best 0.7917 (run2/mid): drop 0.5 > 0.1"
+   ],
+   "lineage_noise_aware": false,
+   "lineage_noise_aware_reasons": [
+    "policy/1: paired drop 0.5 vs lineage best (run2/mid), McNemar p=0.000244",
+    "policy/2: paired drop 0.25 vs lineage best (run2/end), McNemar p=0.0156"
+   ],
+   "run": 3,
+   "truth": {
+    "0": {
+     "head": -0.2688097055413826,
+     "routing": 0.1015625
+    },
+    "1": {
+     "head": -0.2607578723916921,
+     "routing": 0.2421875
+    },
+    "2": {
+     "head": -0.31446512538123866,
+     "routing": 0.203125
+    },
+    "3": {
+     "head": -0.25427798839451465,
+     "routing": 0.40625
+    }
+   }
+  },
+  {
+   "attempt": "mid",
+   "cam_promoted": true,
+   "cam_reasons": [],
+   "caps": {
+    "encoder/0": -0.3449115303410016,
+    "encoder/1": -1.329088135225559,
+    "encoder/2": -1.1803859927607152,
+    "encoder/3": -0.48357865087686275,
+    "head/0": -0.2306021967715372,
+    "head/1": -0.2745801827448711,
+    "head/2": -0.2953064722474553,
+    "head/3": -0.261605692681943,
+    "policy/0": 0.8333333333333334,
+    "policy/1": 0.2916666666666667,
+    "policy/2": 0.7916666666666666,
+    "policy/3": 1.0,
+    "routing/0": 0.16666666666666666,
+    "routing/1": 0.4166666666666667,
+    "routing/2": 0.25,
+    "routing/3": 0.2916666666666667
+   },
+   "degraded_truth": true,
+   "family": 0,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/0: 0.8333 vs lineage best 1 (run0/end): drop 0.1667 > 0.1",
+    "policy/1: 0.2917 vs lineage best 0.7917 (run2/mid): drop 0.5 > 0.1"
+   ],
+   "lineage_noise_aware": false,
+   "lineage_noise_aware_reasons": [
+    "policy/1: paired drop 0.5 vs lineage best (run2/mid), McNemar p=0.000244",
+    "policy/2: paired drop 0.2083 vs lineage best (run2/end), McNemar p=0.0312"
+   ],
+   "run": 4,
+   "truth": {
+    "0": {
+     "head": -0.2640932110235368,
+     "routing": 0.109375
+    },
+    "1": {
+     "head": -0.2500312693493948,
+     "routing": 0.2578125
+    },
+    "2": {
+     "head": -0.31285703685906413,
+     "routing": 0.1875
+    },
+    "3": {
+     "head": -0.247323962986359,
+     "routing": 0.40625
+    }
+   }
+  },
+  {
+   "attempt": "end",
+   "cam_promoted": false,
+   "cam_reasons": [
+    "retention policy/3 dropped 0.208333 (> 0.1): forgetting"
+   ],
+   "caps": {
+    "encoder/0": -0.328291304359567,
+    "encoder/1": -1.228718522927869,
+    "encoder/2": -1.005162808389969,
+    "encoder/3": -0.4627653812687372,
+    "head/0": -0.23062831766028855,
+    "head/1": -0.27093177432848653,
+    "head/2": -0.29881224823491453,
+    "head/3": -0.26252157713941393,
+    "policy/0": 0.8333333333333334,
+    "policy/1": 0.5833333333333334,
+    "policy/2": 0.75,
+    "policy/3": 0.7916666666666666,
+    "routing/0": 0.20833333333333334,
+    "routing/1": 0.4166666666666667,
+    "routing/2": 0.25,
+    "routing/3": 0.375
+   },
+   "degraded_truth": true,
+   "family": 0,
+   "lineage_fixed": false,
+   "lineage_fixed_reasons": [
+    "policy/0: 0.8333 vs lineage best 1 (run0/end): drop 0.1667 > 0.1",
+    "policy/1: 0.5833 vs lineage best 0.7917 (run2/mid): drop 0.2083 > 0.1"
+   ],
+   "lineage_noise_aware": false,
+   "lineage_noise_aware_reasons": [
+    "policy/1: paired drop 0.2083 vs lineage best (run2/mid), McNemar p=0.0312",
+    "policy/2: paired drop 0.25 vs lineage best (run2/end), McNemar p=0.0156"
+   ],
+   "run": 4,
+   "truth": {
+    "0": {
+     "head": -0.26512616224731583,
+     "routing": 0.1015625
+    },
+    "1": {
+     "head": -0.24600937412593543,
+     "routing": 0.2421875
+    },
+    "2": {
+     "head": -0.3147845643731785,
+     "routing": 0.171875
+    },
+    "3": {
+     "head": -0.24554714365809263,
+     "routing": 0.375
+    }
+   }
+  }
+ ],
+ "runs": 5,
+ "seconds": 54.48730754852295,
+ "seed": 4
+}

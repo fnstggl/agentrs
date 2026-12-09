@@ -1,0 +1,84 @@
+{
+ "cam_checkpoint_would_drop": {
+  "aux_not_checkpointed": [
+   "counters",
+   "anchors",
+   "evidence"
+  ],
+  "aux_reset_at_warm_start": [
+   "fast"
+  ],
+  "non_persistent_buffers": [
+   "buffer:model.base.trunk.b_mean",
+   "buffer:model.base.trunk.b_mean_n",
+   "buffer:model.base.fast_prior._tril"
+  ],
+  "optimisers_not_checkpointed": [
+   "refresh"
+  ],
+  "rng_not_checkpointed": [
+   "learner_rng",
+   "anchor_gen",
+   "torch",
+   "python",
+   "numpy"
+  ]
+ },
+ "census": {
+  "anchor_add": {
+   "detections": 4,
+   "entries": [
+    "aux:anchors"
+   ]
+  },
+  "consequence_refresh": {
+   "detections": 110,
+   "entries": [
+    "aux:counters",
+    "opt:refresh",
+    "param:model.consequence",
+    "rng:learner_rng"
+   ]
+  },
+  "ema": {
+   "detections": 27,
+   "entries": [
+    "aux:counters",
+    "buffer:ema.normaliser.scale",
+    "buffer:ema.normaliser.seen",
+    "param:ema.base",
+    "param:ema.consequence",
+    "param:ema.policy",
+    "param:ema.world"
+   ]
+  },
+  "fast": {
+   "detections": 125,
+   "entries": [
+    "aux:counters",
+    "aux:fast"
+   ]
+  },
+  "meta_policy": {
+   "detections": 27,
+   "entries": [
+    "aux:counters",
+    "param:model.base",
+    "param:model.policy"
+   ]
+  },
+  "validation loss with gradients (side effect)": {
+   "detections": 15,
+   "entries": [
+    "buffer:model.normaliser.scale"
+   ]
+  }
+ },
+ "governed_transactions": {
+  "bypass_detected": 308,
+  "committed": 411,
+  "committed:frequent": 27,
+  "committed:per_decision": 384
+ },
+ "seconds": 95.53941631317139
+}

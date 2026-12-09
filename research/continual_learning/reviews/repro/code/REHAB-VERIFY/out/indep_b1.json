@@ -1,0 +1,53 @@
+{
+ "equal_seed3": {
+  "seconds_raw": 28.238376203924417,
+  "seconds_governed": 68.7192819789052,
+  "op_stats": {
+   "committed": 704,
+   "committed:per_decision": 384,
+   "committed:fast": 125,
+   "committed:consequence_refresh": 110,
+   "committed:frequent": 27,
+   "committed:meta_policy": 27,
+   "committed:ema": 27,
+   "committed:anchor_add": 4
+  },
+  "n_leaves": 3667,
+  "n_leaves_governed": 3667,
+  "n_differ": 0,
+  "differ": [],
+  "n_tensor_leaves": 809,
+  "wall_s": 103.54775428771973
+ },
+ "adversarial": {
+  "bypass_detection": {
+   "param .data write": "detected (104)",
+   "param in-place under no_grad": "detected (102)",
+   "optimizer.step outside operator": "detected (260)",
+   "AdamW exp_avg tamper": "detected (104)",
+   "AdamW step-count tamper": "detected (104)",
+   "lr hyper-parameter change": "detected (97)",
+   "persistent buffer side effect (BN forward in train mode)": "detected (179)",
+   "non-persistent buffer write": "detected (101)",
+   "aux state write": "detected (93)",
+   "sealed torch RNG consumption": "detected (95)",
+   "unsealed python RNG consumption": "NOT detected",
+   "module flag flip (train->eval), no tensor change": "NOT detected"
+  },
+  "rollback": {
+   "first step (moments created lazily)": {
+    "deep_equal": true,
+    "differ": []
+   },
+   "after 3 committed steps": {
+    "deep_equal": true,
+    "differ": []
+   },
+   "undeclared aux write inside tx": {
+    "raised": true,
+    "deep_equal_after_rollback": true,
+    "differ": []
+   }
+  }
+ }
+}

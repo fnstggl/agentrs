@@ -1,0 +1,295 @@
+{
+ "census": {
+  "anchor_add": {
+   "detections_per_seed": [
+    4,
+    4,
+    4
+   ],
+   "entries": [
+    "aux:anchors"
+   ]
+  },
+  "consequence_refresh": {
+   "detections_per_seed": [
+    110,
+    110,
+    110
+   ],
+   "entries": [
+    "aux:counters",
+    "opt:refresh",
+    "param:model.consequence",
+    "rng:learner_rng"
+   ]
+  },
+  "ema": {
+   "detections_per_seed": [
+    27,
+    27,
+    27
+   ],
+   "entries": [
+    "aux:counters",
+    "buffer:ema.normaliser.scale",
+    "buffer:ema.normaliser.seen",
+    "param:ema.base",
+    "param:ema.consequence",
+    "param:ema.policy",
+    "param:ema.world"
+   ]
+  },
+  "fast": {
+   "detections_per_seed": [
+    125,
+    125,
+    125
+   ],
+   "entries": [
+    "aux:counters",
+    "aux:fast"
+   ]
+  },
+  "meta_policy": {
+   "detections_per_seed": [
+    27,
+    27,
+    27
+   ],
+   "entries": [
+    "aux:counters",
+    "param:model.base",
+    "param:model.policy"
+   ]
+  },
+  "validation loss with gradients (side effect)": {
+   "detections_per_seed": [
+    15,
+    15,
+    15
+   ],
+   "entries": [
+    "buffer:model.normaliser.scale"
+   ]
+  }
+ },
+ "center_belief": {
+  "3": {
+   "decisions_before_detection": 1,
+   "message": "per_decision: undeclared writes: ['buffer:model.base.trunk.b_mean', 'buffer:model.base.trunk.b_mean_n'] (+0)",
+   "non_persistent_buffers_dropped_by_cam_checkpoint": [
+    "buffer:model.base.trunk.b_mean",
+    "buffer:model.base.trunk.b_mean_n",
+    "buffer:model.base.fast_prior._tril"
+   ],
+   "seconds": 0.14519953727722168,
+   "undeclared_write_caught": true
+  },
+  "4": {
+   "decisions_before_detection": 1,
+   "message": "per_decision: undeclared writes: ['buffer:model.base.trunk.b_mean', 'buffer:model.base.trunk.b_mean_n'] (+0)",
+   "non_persistent_buffers_dropped_by_cam_checkpoint": [
+    "buffer:model.base.trunk.b_mean",
+    "buffer:model.base.trunk.b_mean_n",
+    "buffer:model.base.fast_prior._tril"
+   ],
+   "seconds": 0.1520545482635498,
+   "undeclared_write_caught": true
+  },
+  "5": {
+   "decisions_before_detection": 1,
+   "message": "per_decision: undeclared writes: ['buffer:model.base.trunk.b_mean', 'buffer:model.base.trunk.b_mean_n'] (+0)",
+   "non_persistent_buffers_dropped_by_cam_checkpoint": [
+    "buffer:model.base.trunk.b_mean",
+    "buffer:model.base.trunk.b_mean_n",
+    "buffer:model.base.fast_prior._tril"
+   ],
+   "seconds": 0.12198138236999512,
+   "undeclared_write_caught": true
+  }
+ },
+ "governed": {
+  "3": {
+   "bitwise_equal_to_raw": true,
+   "bypass_detected": 0,
+   "log_chain_ok": true,
+   "log_entries": 704,
+   "n_state_entries": 334,
+   "overhead_ratio": 2.477975765089399,
+   "stats": {
+    "committed": 704,
+    "committed:anchor_add": 4,
+    "committed:consequence_refresh": 110,
+    "committed:ema": 27,
+    "committed:fast": 125,
+    "committed:frequent": 27,
+    "committed:meta_policy": 27,
+    "committed:per_decision": 384
+   }
+  },
+  "4": {
+   "bitwise_equal_to_raw": true,
+   "bypass_detected": 0,
+   "log_chain_ok": true,
+   "log_entries": 704,
+   "n_state_entries": 334,
+   "overhead_ratio": 2.371858768370198,
+   "stats": {
+    "committed": 704,
+    "committed:anchor_add": 4,
+    "committed:consequence_refresh": 110,
+    "committed:ema": 27,
+    "committed:fast": 125,
+    "committed:frequent": 27,
+    "committed:meta_policy": 27,
+    "committed:per_decision": 384
+   }
+  },
+  "5": {
+   "bitwise_equal_to_raw": true,
+   "bypass_detected": 0,
+   "log_chain_ok": true,
+   "log_entries": 704,
+   "n_state_entries": 334,
+   "overhead_ratio": 2.551119282157853,
+   "stats": {
+    "committed": 704,
+    "committed:anchor_add": 4,
+    "committed:consequence_refresh": 110,
+    "committed:ema": 27,
+    "committed:fast": 125,
+    "committed:frequent": 27,
+    "committed:meta_policy": 27,
+    "committed:per_decision": 384
+   }
+  }
+ },
+ "stress": {
+  "3": {
+   "by_pathway": {
+    "anchor_add": {
+     "bitwise": 1,
+     "changed_before_rollback": 1,
+     "rejected": 1
+    },
+    "consequence_refresh": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "ema": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "fast": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "frequent": {
+     "bitwise": 11,
+     "changed_before_rollback": 11,
+     "rejected": 11
+    },
+    "meta_policy": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "per_decision": {
+     "bitwise": 116,
+     "changed_before_rollback": 116,
+     "rejected": 116
+    }
+   },
+   "failures": [],
+   "n_bitwise_restored": 206,
+   "n_rejected": 206
+  },
+  "4": {
+   "by_pathway": {
+    "anchor_add": {
+     "bitwise": 1,
+     "changed_before_rollback": 1,
+     "rejected": 1
+    },
+    "consequence_refresh": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "ema": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "fast": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "frequent": {
+     "bitwise": 11,
+     "changed_before_rollback": 11,
+     "rejected": 11
+    },
+    "meta_policy": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "per_decision": {
+     "bitwise": 116,
+     "changed_before_rollback": 116,
+     "rejected": 116
+    }
+   },
+   "failures": [],
+   "n_bitwise_restored": 206,
+   "n_rejected": 206
+  },
+  "5": {
+   "by_pathway": {
+    "anchor_add": {
+     "bitwise": 1,
+     "changed_before_rollback": 1,
+     "rejected": 1
+    },
+    "consequence_refresh": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "ema": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "fast": {
+     "bitwise": 32,
+     "changed_before_rollback": 32,
+     "rejected": 32
+    },
+    "frequent": {
+     "bitwise": 11,
+     "changed_before_rollback": 11,
+     "rejected": 11
+    },
+    "meta_policy": {
+     "bitwise": 7,
+     "changed_before_rollback": 7,
+     "rejected": 7
+    },
+    "per_decision": {
+     "bitwise": 116,
+     "changed_before_rollback": 116,
+     "rejected": 116
+    }
+   },
+   "failures": [],
+   "n_bitwise_restored": 206,
+   "n_rejected": 206
+  }
+ }
+}

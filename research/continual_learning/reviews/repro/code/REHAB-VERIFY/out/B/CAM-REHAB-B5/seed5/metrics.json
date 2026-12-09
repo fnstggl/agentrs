@@ -1,0 +1,142 @@
+{
+ "ablations": {
+  "analytic_stats_reset": {
+   "analytic_mse": 2.1785913685463782,
+   "fast_mse": 1.6583140653322304,
+   "world_kl": 0.2896592005073014,
+   "world_regret": 0.3871939613063177
+  },
+  "cam_warm_start_fast_reset": {
+   "analytic_mse": 1.7350859713420443,
+   "fast_mse": 2.173503814442644,
+   "world_kl": 0.2896592005073014,
+   "world_regret": 0.3871939613063177
+  },
+  "experiential_reset": {
+   "analytic_mse": 1.7350859713420443,
+   "fast_mse": 1.7741500028058033,
+   "world_kl": 0.29750717968233303,
+   "world_regret": 0.32928637703240665
+  },
+  "initial_parameters": {
+   "analytic_mse": 2.1785913685463782,
+   "fast_mse": 2.1785913685463782,
+   "world_kl": 0.32828223810448615,
+   "world_regret": 0.42932620278571026
+  },
+  "world_head_reset": {
+   "analytic_mse": 1.7350859713420443,
+   "fast_mse": 1.6583140653322304,
+   "world_kl": 0.30543827988318706,
+   "world_regret": 0.4496548065597374
+  }
+ },
+ "all_bitwise": true,
+ "before_training": {
+  "analytic_mse": 2.1785913685463782,
+  "fast_mse": 2.1785913685463782,
+  "world_kl": 0.32828223810448615,
+  "world_regret": 0.42932620278571026
+ },
+ "bitwise_equal_predictions": {
+  "analytic_mean": true,
+  "fast_mean": true,
+  "policy_logits": true,
+  "value_q": true,
+  "world_p": true
+ },
+ "continuation_cam": {
+  "bitwise_equal_to_twin": false,
+  "entries_differ": [
+   "aux:anchors",
+   "aux:fast",
+   "buffer:model.normaliser.scale",
+   "opt:experiential:model.base.act_proj.bias",
+   "opt:experiential:model.base.act_proj.weight",
+   "opt:experiential:model.base.attend.k.weight",
+   "opt:experiential:model.base.attend.nk.bias",
+   "opt:experiential:model.base.attend.nk.weight",
+   "opt:experiential:model.base.attend.nq.bias",
+   "opt:experiential:model.base.attend.nq.weight",
+   "opt:experiential:model.base.attend.o.weight",
+   "opt:experiential:model.base.attend.q.weight",
+   "opt:experiential:model.base.attend.v.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.out.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.qkv.weight",
+   "opt:experiential:model.base.core.blocks.0.attn.time_bias.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w1.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w2.weight",
+   "opt:experiential:model.base.core.blocks.0.ff.w3.weight",
+   "opt:experiential:model.base.core.blocks.0.n1.weight",
+   "opt:experiential:model.base.core.blocks.0.n2.weight",
+   "opt:experiential:model.base.core.blocks.0.nx.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.k.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.out.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.q.weight",
+   "opt:experiential:model.base.core.blocks.0.xattn.v.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.out.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.qkv.weight",
+   "opt:experiential:model.base.core.blocks.1.attn.time_bias.weight",
+   "opt:experiential:model.base.core.blocks.1.ff.w1.weight"
+  ],
+  "fast_mse_minus_twin": 0.8558053649055539,
+  "n_entries_differ": 209,
+  "scores": {
+   "analytic_mse": 1.832869388265677,
+   "fast_mse": 2.4069089013611733,
+   "world_kl": 0.2917262109302658,
+   "world_regret": 0.3705857389605948
+  },
+  "world_kl_minus_twin": -0.00046422369688930987
+ },
+ "continuation_restart": {
+  "bitwise_equal_to_twin": false,
+  "entries_differ": [
+   "rng:torch"
+  ],
+  "fast_mse_minus_twin": 0.0,
+  "n_entries_differ": 1,
+  "scores": {
+   "analytic_mse": 1.832869388265677,
+   "fast_mse": 1.5511035364556194,
+   "world_kl": 0.2921904346271551,
+   "world_regret": 0.38477494696878506
+  },
+  "world_kl_minus_twin": 0.0
+ },
+ "continuation_twin_scores": {
+  "analytic_mse": 1.832869388265677,
+  "fast_mse": 1.5511035364556194,
+  "world_kl": 0.2921904346271551,
+  "world_regret": 0.38477494696878506
+ },
+ "fresh_init_before_load": {
+  "analytic_mse": 2.1785913685463782,
+  "fast_mse": 2.1785913685463782,
+  "world_kl": 0.3167607492099813,
+  "world_regret": 0.48820760472434915
+ },
+ "full_digest_equal": true,
+ "negative_control_ulp": {
+  "error": "StateCorruptionError: /workspace/agentrs-wt-clr/research/continual_learning/reviews/repro/code/REHAB-VERIFY/out/B/CAM-REHAB-B5/seed5/state_ulp.npz: file sha256 does not match its .sh",
+  "ulp_corruption_detected": true
+ },
+ "process1": {
+  "analytic_mse": 1.7350859713420443,
+  "fast_mse": 1.6583140653322304,
+  "world_kl": 0.2896592005073014,
+  "world_regret": 0.3871939613063177
+ },
+ "restore_logged": true,
+ "restored": {
+  "analytic_mse": 1.7350859713420443,
+  "fast_mse": 1.6583140653322304,
+  "world_kl": 0.2896592005073014,
+  "world_regret": 0.3871939613063177
+ },
+ "saved_log_head": "39e798f093f3c901f67d5890fe624bbce3530f98745c07e15a7a52c58f581d16",
+ "seconds": 358.7101447582245,
+ "seed": 5,
+ "store_records_in_eval_process": 0,
+ "train_returncode": -9
+}

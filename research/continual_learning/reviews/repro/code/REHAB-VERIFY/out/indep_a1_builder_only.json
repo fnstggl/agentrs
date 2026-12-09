@@ -1,0 +1,999 @@
+{
+ "cells": {
+  "builder/sparse/seed0": {
+   "seed": 0,
+   "n_updates_applied": 3716,
+   "n_lcl": 3456,
+   "n_matured": 260,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.866451357289962,
+   "lcl_share_core": 0.8756042686959727,
+   "n_learning_decisions": 1152,
+   "alpha_zero_frac": 1.0,
+   "alpha_max": 0.0,
+   "n_eval_decisions": 12385,
+   "lcl_target_mean": 0.0004991673297424916,
+   "lcl_batches_with_verified_pos": 0.0,
+   "stable_rank_init_mean_zero_as_0": 17.028459397471583,
+   "stable_rank_final_mean": 5.311492208604875,
+   "stable_rank_ratio_of_means": 0.3119185408747861,
+   "stable_rank_ratio_of_means_nonzero_init": 0.30425821653680535,
+   "stable_rank_median_per_matrix_ratio": 0.30722503718957,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.026,
+    1.061
+   ],
+   "builder_logged_init_stable_rank": 17.028459397471583,
+   "builder_logged_final_stable_rank": 5.311492208604876,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 5,
+   "granted_with_no_baseline": 5,
+   "granted_refused_builder_rule": 5,
+   "granted_refused_cam_literal": 5,
+   "granted_refused_only_on_agreement": 2,
+   "granted_refused_world_loss": 3,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run5",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    }
+   ]
+  },
+  "builder/sparse/seed1": {
+   "seed": 1,
+   "n_updates_applied": 3716,
+   "n_lcl": 3456,
+   "n_matured": 260,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.8648493849507183,
+   "lcl_share_core": 0.8746918125414326,
+   "n_learning_decisions": 1152,
+   "alpha_zero_frac": 1.0,
+   "alpha_max": 0.0,
+   "n_eval_decisions": 12352,
+   "lcl_target_mean": 0.000524362718581714,
+   "lcl_batches_with_verified_pos": 0.0,
+   "stable_rank_init_mean_zero_as_0": 17.08789448607135,
+   "stable_rank_final_mean": 5.816976318813393,
+   "stable_rank_ratio_of_means": 0.3404150419792746,
+   "stable_rank_ratio_of_means_nonzero_init": 0.3316432658239177,
+   "stable_rank_median_per_matrix_ratio": 0.2861176445318073,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.035,
+    1.363
+   ],
+   "builder_logged_init_stable_rank": 17.08789448607135,
+   "builder_logged_final_stable_rank": 5.816976318813393,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 5,
+   "granted_with_no_baseline": 5,
+   "granted_refused_builder_rule": 5,
+   "granted_refused_cam_literal": 5,
+   "granted_refused_only_on_agreement": 2,
+   "granted_refused_world_loss": 3,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run5",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    }
+   ]
+  },
+  "builder/sparse/seed2": {
+   "seed": 2,
+   "n_updates_applied": 3716,
+   "n_lcl": 3456,
+   "n_matured": 260,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.8666297116449312,
+   "lcl_share_core": 0.8747017121641321,
+   "n_learning_decisions": 1152,
+   "alpha_zero_frac": 1.0,
+   "alpha_max": 0.0,
+   "n_eval_decisions": 12587,
+   "lcl_target_mean": 0.00048163710403322646,
+   "lcl_batches_with_verified_pos": 0.0,
+   "stable_rank_init_mean_zero_as_0": 17.093628420581318,
+   "stable_rank_final_mean": 5.000189473953098,
+   "stable_rank_ratio_of_means": 0.2925177353178391,
+   "stable_rank_ratio_of_means_nonzero_init": 0.2851219771547094,
+   "stable_rank_median_per_matrix_ratio": 0.2951345373953243,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.008,
+    1.015
+   ],
+   "builder_logged_init_stable_rank": 17.093628420581318,
+   "builder_logged_final_stable_rank": 5.000189473953098,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 5,
+   "granted_with_no_baseline": 5,
+   "granted_refused_builder_rule": 5,
+   "granted_refused_cam_literal": 5,
+   "granted_refused_only_on_agreement": 3,
+   "granted_refused_world_loss": 2,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": false,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run5",
+     "granted": false,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    }
+   ]
+  },
+  "builder/informative/seed0": {
+   "seed": 0,
+   "n_updates_applied": 5476,
+   "n_lcl": 5118,
+   "n_matured": 358,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.9278602454034852,
+   "lcl_share_core": 0.9348271599483668,
+   "n_learning_decisions": 1706,
+   "alpha_zero_frac": 0.8370457209847597,
+   "alpha_max": 0.7468944373890987,
+   "n_eval_decisions": 12303,
+   "lcl_target_mean": 0.20547727167199634,
+   "lcl_batches_with_verified_pos": 0.9548651817116061,
+   "stable_rank_init_mean_zero_as_0": 17.028459397471583,
+   "stable_rank_final_mean": 6.164908576899773,
+   "stable_rank_ratio_of_means": 0.362035603632772,
+   "stable_rank_ratio_of_means_nonzero_init": 0.3516075698391306,
+   "stable_rank_median_per_matrix_ratio": 0.29970401258758006,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.284,
+    1.557
+   ],
+   "builder_logged_init_stable_rank": 17.028459397471583,
+   "builder_logged_final_stable_rank": 6.164908576899773,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 7,
+   "granted_with_no_baseline": 7,
+   "granted_refused_builder_rule": 7,
+   "granted_refused_cam_literal": 7,
+   "granted_refused_only_on_agreement": 5,
+   "granted_refused_world_loss": 0,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "heldout/neg_lcl"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run5",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "heldout/neg_lcl"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    }
+   ]
+  },
+  "builder/informative/seed1": {
+   "seed": 1,
+   "n_updates_applied": 5373,
+   "n_lcl": 5022,
+   "n_matured": 351,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.9285325864752342,
+   "lcl_share_core": 0.9346305159859769,
+   "n_learning_decisions": 1674,
+   "alpha_zero_frac": 0.34587813620071683,
+   "alpha_max": 2.885860729536451,
+   "n_eval_decisions": 12359,
+   "lcl_target_mean": 0.19339642100454643,
+   "lcl_batches_with_verified_pos": 0.9663480684986061,
+   "stable_rank_init_mean_zero_as_0": 17.08789448607135,
+   "stable_rank_final_mean": 6.110138232174161,
+   "stable_rank_ratio_of_means": 0.35757115876122975,
+   "stable_rank_ratio_of_means_nonzero_init": 0.3477757883512687,
+   "stable_rank_median_per_matrix_ratio": 0.32673052146859544,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.052,
+    1.626
+   ],
+   "builder_logged_init_stable_rank": 17.08789448607135,
+   "builder_logged_final_stable_rank": 6.11013823217416,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 7,
+   "granted_with_no_baseline": 7,
+   "granted_refused_builder_rule": 7,
+   "granted_refused_cam_literal": 7,
+   "granted_refused_only_on_agreement": 4,
+   "granted_refused_world_loss": 1,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "heldout/neg_lcl"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run5",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "heldout/neg_lcl"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "world_loss"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    }
+   ]
+  },
+  "builder/informative/seed2": {
+   "seed": 2,
+   "n_updates_applied": 5517,
+   "n_lcl": 5157,
+   "n_matured": 360,
+   "other_applied_triggers": [],
+   "lcl_share_exp": 0.9285218009416533,
+   "lcl_share_core": 0.9347541015288736,
+   "n_learning_decisions": 1719,
+   "alpha_zero_frac": 0.6934264107038977,
+   "alpha_max": 4.0,
+   "n_eval_decisions": 12736,
+   "lcl_target_mean": 0.1548119631755958,
+   "lcl_batches_with_verified_pos": 0.9389179755671903,
+   "stable_rank_init_mean_zero_as_0": 17.093628420581318,
+   "stable_rank_final_mean": 5.876682390649613,
+   "stable_rank_ratio_of_means": 0.3437937368273365,
+   "stable_rank_ratio_of_means_nonzero_init": 0.3334706725400838,
+   "stable_rank_median_per_matrix_ratio": 0.3308396933251768,
+   "n_core_matrices": 16,
+   "zero_init_matrices": [
+    "core.blocks.0.attn.time_bias.weight",
+    "core.blocks.1.attn.time_bias.weight"
+   ],
+   "final_stable_rank_of_zero_init_matrices": [
+    1.593,
+    1.23
+   ],
+   "builder_logged_init_stable_rank": 17.093628420581318,
+   "builder_logged_final_stable_rank": 5.876682390649614,
+   "final_optimizer_state_entries": {
+    "experiential": 0,
+    "heads": 0
+   },
+   "warm_start_first_attempts": 7,
+   "warm_start_first_granted": 7,
+   "granted_with_no_baseline": 7,
+   "granted_refused_builder_rule": 7,
+   "granted_refused_cam_literal": 7,
+   "granted_refused_only_on_agreement": 6,
+   "granted_refused_world_loss": 0,
+   "counterfactual": [
+    {
+     "run": "run1",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run2",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run3",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run4",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run5",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement",
+      "heldout/neg_lcl"
+     ],
+     "refuse_only_on_agreement": false
+    },
+    {
+     "run": "run6",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    },
+    {
+     "run": "run7",
+     "granted": true,
+     "had_baseline": false,
+     "refuse_builder_rule": true,
+     "refuse_cam_literal": true,
+     "refuse_drop_types": [
+      "agreement"
+     ],
+     "refuse_only_on_agreement": true
+    }
+   ]
+  }
+ },
+ "aggregate": {
+  "builder/sparse": {
+   "lcl_share_exp": {
+    "n": 3,
+    "mean": 0.8659768179618705,
+    "lo": 0.8635412460767258,
+    "hi": 0.8684123898470153,
+    "values": [
+     0.866451357289962,
+     0.8648493849507183,
+     0.8666297116449312
+    ]
+   },
+   "lcl_share_core": {
+    "n": 3,
+    "mean": 0.8749992644671791,
+    "lo": 0.8736976448392321,
+    "hi": 0.8763008840951262,
+    "values": [
+     0.8756042686959727,
+     0.8746918125414326,
+     0.8747017121641321
+    ]
+   },
+   "alpha_zero_frac": {
+    "n": 3,
+    "mean": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "values": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "stable_rank_ratio_of_means": {
+    "n": 3,
+    "mean": 0.3149504393906332,
+    "lo": 0.25510218950863445,
+    "hi": 0.374798689272632,
+    "values": [
+     0.3119185408747861,
+     0.3404150419792746,
+     0.2925177353178391
+    ]
+   },
+   "stable_rank_ratio_of_means_nonzero_init": {
+    "n": 3,
+    "mean": 0.3070078198384774,
+    "lo": 0.24892318652204415,
+    "hi": 0.3650924531549107,
+    "values": [
+     0.30425821653680535,
+     0.3316432658239177,
+     0.2851219771547094
+    ]
+   },
+   "stable_rank_median_per_matrix_ratio": {
+    "n": 3,
+    "mean": 0.29615907303890054,
+    "lo": 0.26984974877423235,
+    "hi": 0.32246839730356874,
+    "values": [
+     0.30722503718957,
+     0.2861176445318073,
+     0.2951345373953243
+    ]
+   },
+   "lcl_target_mean": {
+    "n": 3,
+    "mean": 0.0005017223841191441,
+    "lo": 0.00044837031369172696,
+    "hi": 0.0005550744545465612,
+    "values": [
+     0.0004991673297424916,
+     0.000524362718581714,
+     0.00048163710403322646
+    ]
+   },
+   "lcl_batches_with_verified_pos": {
+    "n": 3,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "values": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "promotion_counts": {
+    "warm_start_first_attempts": [
+     7,
+     7,
+     7
+    ],
+    "warm_start_first_granted": [
+     5,
+     5,
+     5
+    ],
+    "granted_with_no_baseline": [
+     5,
+     5,
+     5
+    ],
+    "granted_refused_builder_rule": [
+     5,
+     5,
+     5
+    ],
+    "granted_refused_cam_literal": [
+     5,
+     5,
+     5
+    ],
+    "granted_refused_only_on_agreement": [
+     2,
+     2,
+     3
+    ],
+    "granted_refused_world_loss": [
+     3,
+     3,
+     2
+    ]
+   }
+  },
+  "builder/informative": {
+   "lcl_share_exp": {
+    "n": 3,
+    "mean": 0.9283048776067909,
+    "lo": 0.9273482348222801,
+    "hi": 0.9292615203913017,
+    "values": [
+     0.9278602454034852,
+     0.9285325864752342,
+     0.9285218009416533
+    ]
+   },
+   "lcl_share_core": {
+    "n": 3,
+    "mean": 0.9347372591544058,
+    "lo": 0.9344903408495607,
+    "hi": 0.9349841774592508,
+    "values": [
+     0.9348271599483668,
+     0.9346305159859769,
+     0.9347541015288736
+    ]
+   },
+   "alpha_zero_frac": {
+    "n": 3,
+    "mean": 0.6254500892964581,
+    "lo": -0.0018966683542137597,
+    "hi": 1.2527968469471298,
+    "values": [
+     0.8370457209847597,
+     0.34587813620071683,
+     0.6934264107038977
+    ]
+   },
+   "stable_rank_ratio_of_means": {
+    "n": 3,
+    "mean": 0.3544668330737794,
+    "lo": 0.33084543226105634,
+    "hi": 0.3780882338865025,
+    "values": [
+     0.362035603632772,
+     0.35757115876122975,
+     0.3437937368273365
+    ]
+   },
+   "stable_rank_ratio_of_means_nonzero_init": {
+    "n": 3,
+    "mean": 0.344284676910161,
+    "lo": 0.32053839207687845,
+    "hi": 0.3680309617434436,
+    "values": [
+     0.3516075698391306,
+     0.3477757883512687,
+     0.3334706725400838
+    ]
+   },
+   "stable_rank_median_per_matrix_ratio": {
+    "n": 3,
+    "mean": 0.3190914091271174,
+    "lo": 0.27707167218543133,
+    "hi": 0.3611111460688035,
+    "values": [
+     0.29970401258758006,
+     0.32673052146859544,
+     0.3308396933251768
+    ]
+   },
+   "lcl_target_mean": {
+    "n": 3,
+    "mean": 0.18456188528404618,
+    "lo": 0.11882462925509486,
+    "hi": 0.2502991413129975,
+    "values": [
+     0.20547727167199634,
+     0.19339642100454643,
+     0.1548119631755958
+    ]
+   },
+   "lcl_batches_with_verified_pos": {
+    "n": 3,
+    "mean": 0.9533770752591342,
+    "lo": 0.9191569313426823,
+    "hi": 0.9875972191755861,
+    "values": [
+     0.9548651817116061,
+     0.9663480684986061,
+     0.9389179755671903
+    ]
+   },
+   "promotion_counts": {
+    "warm_start_first_attempts": [
+     7,
+     7,
+     7
+    ],
+    "warm_start_first_granted": [
+     7,
+     7,
+     7
+    ],
+    "granted_with_no_baseline": [
+     7,
+     7,
+     7
+    ],
+    "granted_refused_builder_rule": [
+     7,
+     7,
+     7
+    ],
+    "granted_refused_cam_literal": [
+     7,
+     7,
+     7
+    ],
+    "granted_refused_only_on_agreement": [
+     5,
+     4,
+     6
+    ],
+    "granted_refused_world_loss": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
+ }
+}

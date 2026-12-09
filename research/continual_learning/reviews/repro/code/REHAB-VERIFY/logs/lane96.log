@@ -1,0 +1,79 @@
+=== 2026-12-08T23:45:08Z reviews/repro/code/REHAB-VERIFY/run_b.py reviews/repro/code/REHAB-VERIFY/out/B cam_rehab/B/scripts/exp_b1_operator.py --seeds 3 4 5 --block 32
+[CAM-REHAB-B1] census seed3: ok
+[CAM-REHAB-B1] governed seed3: ok
+[CAM-REHAB-B1] stress seed3: ok
+[CAM-REHAB-B1] center_belief seed3: ok
+[CAM-REHAB-B1] census seed4: ok
+[CAM-REHAB-B1] governed seed4: ok
+[CAM-REHAB-B1] stress seed4: ok
+[CAM-REHAB-B1] center_belief seed4: ok
+[CAM-REHAB-B1] census seed5: ok
+[CAM-REHAB-B1] governed seed5: ok
+[CAM-REHAB-B1] stress seed5: ok
+[CAM-REHAB-B1] center_belief seed5: ok
+=== rc=0 2026-12-08T23:59:59Z
+=== 2026-12-08T23:59:59Z reviews/repro/code/REHAB-VERIFY/run_b.py reviews/repro/code/REHAB-VERIFY/out/B cam_rehab/B/scripts/exp_b2_evidence.py --regime sparse --strategies cam gate_info gate_gradnorm --seeds 5 6 7
+[CAM-REHAB-B2] sparse cam seed5: final kl 0.2637 (init 0.3108) skip 0.00 (85s)
+[CAM-REHAB-B2] sparse gate_info seed5: final kl 0.2640 (init 0.3108) skip 0.85 (48s)
+[CAM-REHAB-B2] sparse gate_gradnorm seed5: final kl 0.2645 (init 0.3108) skip 0.87 (61s)
+[CAM-REHAB-B2] sparse cam seed6: final kl 0.2556 (init 0.3085) skip 0.00 (81s)
+[CAM-REHAB-B2] sparse gate_info seed6: final kl 0.2600 (init 0.3085) skip 0.62 (54s)
+[CAM-REHAB-B2] sparse gate_gradnorm seed6: final kl 0.2606 (init 0.3085) skip 0.46 (67s)
+[CAM-REHAB-B2] sparse cam seed7: final kl 0.2522 (init 0.3094) skip 0.00 (79s)
+[CAM-REHAB-B2] sparse gate_info seed7: final kl 0.2598 (init 0.3094) skip 0.83 (46s)
+[CAM-REHAB-B2] sparse gate_gradnorm seed7: final kl 0.2654 (init 0.3094) skip 0.86 (57s)
+=== rc=0 2026-12-09T00:09:38Z
+=== 2026-12-09T00:09:38Z reviews/repro/code/REHAB-VERIFY/run_b.py reviews/repro/code/REHAB-VERIFY/out/B cam_rehab/B/scripts/exp_b4_lineage.py --seeds 3 4 5
+[CAM-REHAB-B4] cam seed3: attempts 9 degraded 3 cam promoted degraded 3 lineage(noise) promoted degraded 0 lineage false blocks 3
+[CAM-REHAB-B4] frozen seed3: attempts 9 degraded 0 cam promoted degraded 0 lineage(noise) promoted degraded 0 lineage false blocks 0
+[CAM-REHAB-B4] destructive seed3: attempts 9 degraded 6 cam promoted degraded 6 lineage(noise) promoted degraded 0 lineage false blocks 0
+[CAM-REHAB-B4] cam seed4: attempts 9 degraded 3 cam promoted degraded 1 lineage(noise) promoted degraded 0 lineage false blocks 2
+[CAM-REHAB-B4] frozen seed4: attempts 9 degraded 0 cam promoted degraded 0 lineage(noise) promoted degraded 0 lineage false blocks 0
+[CAM-REHAB-B4] destructive seed4: attempts 9 degraded 0 cam promoted degraded 0 lineage(noise) promoted degraded 0 lineage false blocks 5
+[CAM-REHAB-B4] cam seed5: attempts 9 degraded 0 cam promoted degraded 0 lineage(noise) promoted degraded 0 lineage false blocks 7
+[CAM-REHAB-B4] frozen seed5: attempts 9 degraded 0 cam promoted degraded 0 lineage(noise) promoted degraded 0 lineage false blocks 0
+[CAM-REHAB-B4] destructive seed5: attempts 9 degraded 4 cam promoted degraded 3 lineage(noise) promoted degraded 0 lineage false blocks 3
+=== rc=0 2026-12-09T00:18:38Z
+=== 2026-12-09T00:18:39Z reviews/repro/code/REHAB-VERIFY/run_b.py reviews/repro/code/REHAB-VERIFY/out/B cam_rehab/B/scripts/exp_b4_lineage.py --seeds 3 4 5 --conditions aggressive
+[CAM-REHAB-B4] aggressive seed3: attempts 9 degraded 7 cam promoted degraded 6 lineage(noise) promoted degraded 0 lineage false blocks 1
+[CAM-REHAB-B4] aggressive seed4: attempts 9 degraded 7 cam promoted degraded 6 lineage(noise) promoted degraded 0 lineage false blocks 1
+[CAM-REHAB-B4] aggressive seed5: attempts 9 degraded 8 cam promoted degraded 4 lineage(noise) promoted degraded 0 lineage false blocks 0
+=== rc=0 2026-12-09T00:21:48Z
+=== 2026-12-09T00:21:48Z reviews/repro/code/REHAB-VERIFY/run_b.py reviews/repro/code/REHAB-VERIFY/out/B cam_rehab/B/scripts/exp_b5_fresh.py --seeds 3 4 5
+[CAM-REHAB-B5] seed3: bitwise True digest True restart==twin False cam==twin False kl init 0.2622 restored 0.2059
+[CAM-REHAB-B5] seed4: bitwise True digest True restart==twin False cam==twin False kl init 0.3098 restored 0.2689
+[CAM-REHAB-B5] seed5: bitwise True digest True restart==twin False cam==twin False kl init 0.3283 restored 0.2897
+=== rc=0 2026-12-09T00:40:24Z
+=== 2026-12-09T00:40:24Z cam_rehab/A/scripts/a4_ablation.py --seeds 3,4,5 --cells full,remove:trunk,freeze:trunk,freeze:core_blocks,remove:core_blocks,freeze:tokenizer,freeze:feature_map,remove:world,remove:transition,remove:fast_prior
+[done] CAM-REHAB-A4 full seed3 199s
+[done] CAM-REHAB-A4 remove:trunk seed3 111s
+[done] CAM-REHAB-A4 freeze:trunk seed3 109s
+[done] CAM-REHAB-A4 freeze:core_blocks seed3 103s
+[done] CAM-REHAB-A4 remove:core_blocks seed3 83s
+[done] CAM-REHAB-A4 freeze:tokenizer seed3 118s
+[done] CAM-REHAB-A4 freeze:feature_map seed3 116s
+[done] CAM-REHAB-A4 remove:world seed3 114s
+[done] CAM-REHAB-A4 remove:transition seed3 115s
+[done] CAM-REHAB-A4 remove:fast_prior seed3 109s
+[done] CAM-REHAB-A4 full seed4 128s
+[done] CAM-REHAB-A4 remove:trunk seed4 100s
+[done] CAM-REHAB-A4 freeze:trunk seed4 93s
+[done] CAM-REHAB-A4 freeze:core_blocks seed4 85s
+[done] CAM-REHAB-A4 remove:core_blocks seed4 65s
+[busy] CAM-REHAB-A4 freeze:tokenizer seed4 (pid 2273095)
+[done] CAM-REHAB-A4 freeze:feature_map seed4 97s
+[busy] CAM-REHAB-A4 remove:world seed4 (pid 2273095)
+[done] CAM-REHAB-A4 remove:transition seed4 92s
+[busy] CAM-REHAB-A4 remove:fast_prior seed4 (pid 2273095)
+[done] CAM-REHAB-A4 full seed5 148s
+[busy] CAM-REHAB-A4 remove:trunk seed5 (pid 2273095)
+[done] CAM-REHAB-A4 freeze:trunk seed5 112s
+[busy] CAM-REHAB-A4 freeze:core_blocks seed5 (pid 2273095)
+[done] CAM-REHAB-A4 remove:core_blocks seed5 81s
+[busy] CAM-REHAB-A4 freeze:tokenizer seed5 (pid 2273095)
+[done] CAM-REHAB-A4 freeze:feature_map seed5 114s
+[busy] CAM-REHAB-A4 remove:world seed5 (pid 2273095)
+[done] CAM-REHAB-A4 remove:transition seed5 115s
+[busy] CAM-REHAB-A4 remove:fast_prior seed5 (pid 2273095)
+=== rc=0 2026-12-09T01:20:34Z
+LANE96_DONE 2026-12-09T01:20:34Z

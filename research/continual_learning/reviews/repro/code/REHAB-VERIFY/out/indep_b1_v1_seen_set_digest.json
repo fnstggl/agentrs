@@ -1,0 +1,111 @@
+{
+ "adversarial": {
+  "bypass_detection": {
+   "param .data write": "detected (104)",
+   "param in-place under no_grad": "detected (102)",
+   "optimizer.step outside operator": "detected (260)",
+   "AdamW exp_avg tamper": "detected (104)",
+   "AdamW step-count tamper": "detected (104)",
+   "lr hyper-parameter change": "detected (97)",
+   "persistent buffer side effect (BN forward in train mode)": "detected (179)",
+   "non-persistent buffer write": "detected (101)",
+   "aux state write": "detected (93)",
+   "sealed torch RNG consumption": "detected (95)",
+   "unsealed python RNG consumption": "NOT detected",
+   "module flag flip (train->eval), no tensor change": "NOT detected"
+  },
+  "rollback": {
+   "first step (moments created lazily)": {
+    "deep_equal": true,
+    "differ": []
+   },
+   "after 3 committed steps": {
+    "deep_equal": true,
+    "differ": []
+   },
+   "undeclared aux write inside tx": {
+    "raised": true,
+    "deep_equal_after_rollback": true,
+    "differ": []
+   }
+  }
+ },
+ "equal_seed3": {
+  "seconds_raw": 29.641392808407545,
+  "seconds_governed": 69.96808248385787,
+  "op_stats": {
+   "committed": 704,
+   "committed:per_decision": 384,
+   "committed:fast": 125,
+   "committed:consequence_refresh": 110,
+   "committed:frequent": 27,
+   "committed:meta_policy": 27,
+   "committed:ema": 27,
+   "committed:anchor_add": 4
+  },
+  "n_leaves": 3177,
+  "n_leaves_governed": 3177,
+  "n_differ": 0,
+  "differ": [],
+  "n_tensor_leaves": 608,
+  "wall_s": 105.68317770957947
+ },
+ "stress_seed3": {
+  "rejected": 191,
+  "deep_equal": 190,
+  "changed_before_rollback": 191,
+  "by_pathway": {
+   "per_decision": [
+    102,
+    101
+   ],
+   "consequence_refresh": [
+    27,
+    27
+   ],
+   "fast": [
+    32,
+    32
+   ],
+   "frequent": [
+    8,
+    8
+   ],
+   "meta_policy": [
+    10,
+    10
+   ],
+   "ema": [
+    12,
+    12
+   ]
+  },
+  "failures": [
+   {
+    "pathway": "per_decision",
+    "paths": [
+     "L.optimizers['experiential'].opt['param_groups'][1]['betas'][0]",
+     "L.optimizers['experiential'].opt['param_groups'][1]['betas'][1]"
+    ]
+   }
+  ],
+  "op_stats": {
+   "rolled_back": 191,
+   "rolled_back:per_decision__vrej": 102,
+   "committed": 513,
+   "committed:per_decision": 282,
+   "committed:fast": 93,
+   "rolled_back:consequence_refresh__vrej": 27,
+   "committed:consequence_refresh": 83,
+   "rolled_back:fast__vrej": 32,
+   "rolled_back:frequent__vrej": 8,
+   "committed:meta_policy": 17,
+   "committed:ema": 15,
+   "committed:frequent": 19,
+   "rolled_back:meta_policy__vrej": 10,
+   "rolled_back:ema__vrej": 12,
+   "committed:anchor_add": 4
+  },
+  "wall_s": 103.88386511802673
+ }
+}

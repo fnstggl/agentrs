@@ -1,0 +1,95 @@
+{
+ "block": 64,
+ "by_class": {
+  "bootstrapped": {
+   "d_kl_mean": -1.2258145291930422e-05,
+   "d_kl_median": -1.2741912140429301e-05,
+   "d_kl_sum": -0.0024516290583860845,
+   "frac_improve": 0.61,
+   "frac_worsen": 0.39,
+   "n": 415,
+   "n_applied": 200,
+   "step_share_exp": 0.4377493016327466
+  },
+  "near_zero": {
+   "d_kl_mean": null,
+   "d_kl_median": null,
+   "d_kl_sum": 0.0,
+   "frac_improve": null,
+   "frac_worsen": null,
+   "n": 0,
+   "n_applied": 0,
+   "step_share_exp": 0.0
+  },
+  "other": {
+   "d_kl_mean": -5.7792790538988765e-06,
+   "d_kl_median": -1.3303852103296876e-07,
+   "d_kl_sum": -0.0003178603479644382,
+   "frac_improve": 0.6,
+   "frac_worsen": 0.4,
+   "n": 277,
+   "n_applied": 277,
+   "step_share_exp": 0.0
+  },
+  "verified": {
+   "d_kl_mean": -0.00018256866823863124,
+   "d_kl_median": -3.0812799952484315e-05,
+   "d_kl_sum": -0.045094461054941914,
+   "frac_improve": 0.6639676113360324,
+   "frac_worsen": 0.3360323886639676,
+   "n": 408,
+   "n_applied": 247,
+   "step_share_exp": 0.5622506983672534
+  }
+ },
+ "class_counts": {
+  "bootstrapped": 415,
+  "near_zero": 0,
+  "verified": 408
+ },
+ "final": {
+  "brier": 0.10501740591739606,
+  "kl": 0.26062593654719596,
+  "kl_by_family": {
+   "0": 0.2813863566165146,
+   "1": 0.2170011201353463,
+   "2": 0.27998482010666387,
+   "3": 0.2641314493302589
+  },
+  "regret": 0.3937579084581151,
+  "value_top1_agree": 0.22916666666666666
+ },
+ "gate_quantile": 0.6196840826245443,
+ "initial": {
+  "brier": 0.1286538491027566,
+  "kl": 0.3084898870084884,
+  "kl_by_family": {
+   "0": 0.3360327831463954,
+   "1": 0.2447543850034909,
+   "2": 0.31321423821814426,
+   "3": 0.339958141665923
+  },
+  "regret": 0.3589757223460828,
+  "value_top1_agree": 0.10416666666666667
+ },
+ "lcl_y_mean": 0.06752408976944935,
+ "n_learning_updates": 823,
+ "n_skipped": 376,
+ "regime": "sparse",
+ "seconds": 66.8174192905426,
+ "seed": 6,
+ "sgd_lr": null,
+ "skip_fraction": 0.456865127582017,
+ "stable_rank_core": [
+  15.299151718937644,
+  11.915120641349501
+ ],
+ "step_len_exp_by_class": {
+  "bootstrapped": 2.616148645231415,
+  "near_zero": 0.0,
+  "verified": 3.360214162141501
+ },
+ "strategy": "gate_gradnorm",
+ "tau": 0.001,
+ "train_seconds": 66.70776176452637
+}

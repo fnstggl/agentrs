@@ -1,0 +1,7 @@
+=== 2026-12-09T01:20:38Z indep_b1.py out/indep_b1.json equal 3
+equal_seed3 {'seconds_raw': 29.641392808407545, 'seconds_governed': 69.96808248385787, 'op_stats': {'committed': 704, 'committed:per_decision': 384, 'committed:fast': 125, 'committed:consequence_refresh': 110, 'committed:frequent': 27, 'committed:meta_policy': 27, 'committed:ema': 27, 'committed:anchor_add': 4}, 'n_leaves': 3177, 'n_leaves_governed': 3177, 'n_differ': 0, 'n_tensor_leaves': 608, 'wall_s': 105.68317770957947}
+=== rc=0 2026-12-09T01:22:27Z
+=== 2026-12-09T01:22:27Z indep_b1.py out/indep_b1.json stress 3
+stress_seed3 {'rejected': 191, 'deep_equal': 190, 'changed_before_rollback': 191, 'by_pathway': {'per_decision': [102, 101], 'consequence_refresh': [27, 27], 'fast': [32, 32], 'frequent': [8, 8], 'meta_policy': [10, 10], 'ema': [12, 12]}, 'failures': [{'pathway': 'per_decision', 'paths': ["L.optimizers['experiential'].opt['param_groups'][1]['betas'][0]", "L.optimizers['experiential'].opt['param_groups'][1]['betas'][1]"]}], 'op_stats': {'rolled_back': 191, 'rolled_back:per_decision__vrej': 102, 'committed': 513, 'committed:per_decision': 282, 'committed:fast': 93, 'rolled_back:consequence_refresh__vrej': 27, 'committed:consequence_refresh': 83, 'rolled_back:fast__vrej': 32, 'rolled_back:frequent__vrej': 8, 'committed:meta_policy': 17, 'committed:ema': 15, 'committed:frequent': 19, 'rolled_back:meta_policy__vrej': 10, 'rolled_back:ema__vrej': 12, 'committed:anchor_add': 4}, 'wall_s': 103.88386511802673}
+=== rc=0 2026-12-09T01:24:14Z
+FINAL_b1_DONE 2026-12-09T01:24:14Z
