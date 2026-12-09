@@ -151,7 +151,7 @@
   96.8) vs consolidated notes 95.2, 95.2 (scoped). Retention (F5) moves to DeepSeek: SWM vs unscoped consolidated notes,
   with a shorter interference phase. OpenRouter spend $3.50 at 03:32; remaining committed: GLM RAG (≈$0.4) and the
   GLM-executor half of the DS-Pro builder run (≈$0.3).
-- 2026-12-09 03:40 UTC — **Post-hoc finding on banking_l1 (GLM builds and executes), and a pre-registered secondary
+- 2026-12-09 03:38 UTC — **Post-hoc finding on banking_l1 (GLM builds and executes), and a pre-registered secondary
   metric.** Test scores tie (SWM 96.8 over 3 runs vs consolidated notes 95.2 over 2; paired Hidden diff +1.6, 95% CI
   [−4.0, 7.1]). Performance *while serving* differs: mean reward over the 114 hidden-dependent served episodes is
   SWM 89.5 vs notes 78.5, paired per served episode (the same stream for every method): +11.0 [4.5, 18.4]. On the 222
