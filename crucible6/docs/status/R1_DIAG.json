@@ -21,12 +21,17 @@
   "layout perturbation of pilot checkpoints (~redraw kills the training-world gain; ~relabel keeps about 70%)",
   "BC clone of the type-blind experimenter with the pilot's network: heldout caused .43/.56/.62/.06/.04; D3 fresh sets .48/.61/.58/.07/.02",
   "trajectory records under /workspace/crucible6-runs/diag/trajectories (pilot ppo-s0@1e7, random-s0, tiny8 familiar/heldout, BC clone)",
-  "delays / in-context probe (evals/delays.json)"
+  "delays / in-context probe (evals/delays.json)",
+  "eq-intL-s0 (species-equivariant PPO, ent 0.05, 3e6) + eval: no learning",
+  "intL-e01-s0/s1 (ent 0.01) + evals: entropy falls to 2.3-2.6, training-stream intake rate up to ~1.6x, held-out intake caused unchanged",
+  "mixL-e01-s0 (ent 0.01, mixed) + eval: first learns to avoid punished REACTs, no held-out gain",
+  "bcrl-mixL-s0 (PPO from the BC clone, 2e6) + eval: heating unlearned within 1e5 (APPLY_HEAT 13.9% -> 1.7%), thermal/ignition caused fall to ~chance, intake return doubles then decays as entropy rises 0.40 -> 2.86",
+  "random arm on d3-fresh-intake (evals/pilot-d3)"
  ],
  "in_progress": [
-  "queue A (28,84): eq-intL-s0 (species-equivariant PPO, 3e6) -> eval -> intL-s1 -> eval",
-  "queue B (29,85): intL-e01-s0 -> eval -> bcrl-mixL-s0 (PPO from BC clone, 2e6) -> eval -> eq-mixL-s0 -> eval -> int200-s0 -> mixL-e01-s0",
-  "docs/DIAGNOSIS_PHASE2.md: sections 1-4.6, hypotheses, proposals, trajectories drafted; 4.7 (fix tests), summary, ranking, verified pending"
+  "queue A (28,84): eq-intL-e01-s0 (ppo_eq, ent 0.01, 3e6) -> eval",
+  "queue B (29,85): eq-mixL-s0 (ppo_eq, ent 0.05, 3e6) -> eval",
+  "docs/DIAGNOSIS_PHASE2.md: section 4.7 and the H7 / L-result cells pending these two runs"
  ],
  "next_exact_step": "when the queues finish: analyze.py runs; fill DIAGNOSIS_PHASE2.md placeholders ([[FIXES]], [[H7*]], [[L1*]], [[L2*]], [[L3*]], [[INT200ROW]], [[SUMMARY]], [[RANKED]], [[VERIFIED]]); commit; push",
  "runs": {
@@ -35,8 +40,10 @@
    "B": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 29,85 /workspace/crucible6-runs/diag/jobs-B.txt >> logs/queue-B.log 2>&1 < /dev/null &",
    "note": "a queue skips job lines listed in <jobfile>.done; a train job resumes from its run's latest checkpoint (runs/<run>/state.json resume_command); a job killed mid-run is re-run from the top of its line"
   },
-  "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)"
+  "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)",
+  "note_resume": "nothing died at the 05:2xZ termination: both queues and their train jobs kept running (detached)"
  },
  "disk_used": "about 0.15 GB",
- "cpu_h": "about 6.5 by 04:10Z"
+ "cpu_h": "about 12 by 05:45Z",
+ "head_note": "resumed 05:40Z after an API 403 termination (~05:2xZ); WIP commit fe08ca722 by the lead (NOT validated) continued, not amended"
 }
