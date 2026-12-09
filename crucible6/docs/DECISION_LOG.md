@@ -2717,3 +2717,78 @@ One environment defect, metric only (H11): body heat lets WAIT-only "cause" heat
    versioned separately: CAM-baseline stays immutable.
 
 **Suite for D6-101 merges (diag-1 b3612b6fa, sk-1 c1d0fa259; 24-27,80-83, -n 7, 49 min): 1924 passed, 27 skipped, 8 xfailed, 0 failed.** WS-CAMV (c6/camv-1, lane 32-33,38-39,88-89,94-95) launched for CAM-improved variant #1; E1 queued with WS-DX after its power phase.
+
+## D6-102 WS-DX R1/E1 merged: D3 power on A v1, in-context D1/D2 calibrations, DISC_D3 v2 adopted; E2 assigned (2026-12-09)
+
+**Merged:** c6/dx-2 f867fe9a9, as merge e3565c00f. **All of it is development data.** Compact evidence is in
+`evidence/raw/DX-r1-20261209` (SHA256SUMS; MANIFEST with run-tree hashes); protocol sections 8.7-8.9 are filled.
+
+**Order checked by the lead:**
+* The power and D3 labels are caa0026bd (22:24Z); the calibration study ran from 22:25Z.
+* The pred/v2 scorer is a71d32d9b (23:20Z), and its run was declared in 2bc6e0ed3 (23:21Z); the run started at 23:36Z
+  on new blocks 4100-4131 / 5200-5327.
+* The E1 code, labels and the four predictions are b2ca59db4 (07:16Z); the first E1 output file is from 07:55Z.
+* Nit: the MANIFEST gives the E1 window as 08:00-08:59Z, but its verify files start at 07:55Z. WS-DX corrects it
+  in E2.
+
+**Incident:** both power shards died at 00:22Z with LLVM "unable to allocate section memory" after 10/20 units. The
+other units were resumed from a frozen copy of 4807578cc (byte-identical disc_study.py), one process per type;
+finished units were not re-run. Every unit records the same label-module sha 1f01cff7.
+
+**D3 power, DISC_D3 v1 on Family A v1** (independent blocks 3000-3127; 4 world sets of 32 per type):
+* Pooled obs-only FNR 0/20 [0, .17]; FPR 0/220 [0, .017]; adversaries caught by target 136/136;
+  observation-equivalence false alarms 0/116; privileged leak caught 20/20.
+* Weak positives (out of 4):
+
+  | weak positive | intake | thermal | ignition | mixing | catalysis |
+  |---|---|---|---|---|---|
+  | p50 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
+  | p30 | 4/4 | 4/4 | 3/4 | 4/4 | 4/4 |
+  | p15 | 0/4 | 0/4 | 0/4 | 0/4 | 4/4 |
+
+* The minimum detectable effect (power ≥ 0.8; the first point on the grid of multiples of the chance margin) is 0.15
+  above chance for a learner (E=4) on every type.
+* Reading: the verdict reliably detects effects of about 0.15 or more above chance. It misses effects of 0.03-0.14,
+  except on catalysis.
+
+**In-context D1/D2:**
+* pred/v1: the reference verified only 6/20 (a ceiling-tie artefact with one query pair per world).
+* pred/v2: the reference verified 16/20 (D2 10/10, D1 6/10).
+* Weak positives: pred/v1 p50 0/20, p30 0/20; pred/v2 p50 1/20, p30 0/20.
+* Both versions: false positives 0/120, adversaries caught by target 120/120, leaks caught 20/20.
+* At 16 worlds the scorer cannot detect weak positives.
+
+**E1, DISC_D3 v2 heat attribution** (a thermal or ignition firing counts only at a cell that agent APPLY_HEATed
+within 16 ticks; body heat never counts). It is paired by world with the R1 blocks.
+* WAIT-only heat-type chance falls to 0 everywhere. On A v1, random falls from .075/.056 to .020/.016 (thermal/
+  ignition).
+* Positives' rates are unchanged.
+* Power at 2× margin on A v1 heat types roughly doubles: thermal .37 → .65, ignition .23 → .52.
+* On A v2, v1 and v2 agree: A v2 already removed the passive heat path.
+* Predictions:
+  * **P1 NOT met as declared.** Random's v2 rate (.020/.016) exceeds the declared 0.01, because random play sometimes
+    heats a deposit itself. Under v2 that is real causation, not body heat.
+  * **P2-P4 met.** Positives are kept; the passive sitter is still rejected; no negative or adversary is verified
+    (A2: 34/34 adversaries caught by target).
+
+**Rulings:**
+1. **DISC_D3 v2 is adopted.** It is the D3 version for all new D3 scoring, including every Phase 3 claim.
+   * DISC_D3 v1 stays available only to reproduce earlier outputs.
+   * The miss on P1 does not block adoption. v2's purpose was to remove non-agent (body-heat) firings, and the
+     WAIT-only arm shows it did, exactly (0). Random's residual is agent-caused by construction of the rule, and
+     chance controls are subtracted in every verdict.
+   * The miss is reported as declared, not reinterpreted.
+2. **Phase 3 cannot be preregistered yet.** Two verifier items block it, both assigned to WS-DX as round E2 (lane
+   30-31,86-87, about 10 CPU-h):
+   * (a) the obs-only reference fails generalization on A2-thermal (rate .36). WS-DX writes and commits a
+     diagnosis (controller vs world) before any fix; validation uses fresh blocks only; Family A v2 world
+     generation is frozen (a world-level cause returns to the lead for a ruling);
+   * (b) DISC_D3 v2 power and FPR on Family A v2 for all five types, on fresh disjoint blocks, with labels and
+     predictions committed before the runs.
+3. **In-context D1/D2 stay descriptive in Phase 3** unless a calibration with a detectable minimum effect, at the
+   registered world count, precedes the registration.
+
+**Suite for D6-102 (merge e3565c00f; 24-27,80-83, -n 7): 1928 passed, 27 skipped, 8 xfailed, 0 failed (49 min).**
+
+**Hygiene:** RESUME.md section 8 named the host directory that holds credentials (no entry names; that path was already
+public from the E11 isolation evidence, C6-SEC-1). It now points to the lead's private notes instead.
