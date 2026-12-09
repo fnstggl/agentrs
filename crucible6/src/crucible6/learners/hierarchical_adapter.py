@@ -458,6 +458,11 @@ class _OptionAdapter(CoreAdapter):
         x = self._last(2)
         return None if x is None else x > 0.5
 
+    def skill_started(self):
+        """Evaluator accessor: True where the actor began a new option execution at its last act (= b_t; a re-chosen
+        option starts a new execution)."""
+        return self.skill_terminated()
+
     def set_skill_mask(self, mask=None) -> None:
         """Evaluator selection suppression: the high-level policy may choose only options with mask True (None: all).
         Episode-level control, outside knowledge_state and checkpoints."""

@@ -28,9 +28,11 @@ cases only, never evidence that any learner acquired anything.
 ## 2. Consequences: the effect vocabulary (evaluator side, never a reward)
 
 A skill's predicted consequence is a physical event, computed by the evaluator from the simulator state before and
-after each tick (`skills/effects.py`), never from the learner's reward signal and never shown to a learner. Each
-predicate is evaluated on a segment's **effect window** `[t0, t1 + L]` (clipped to the agent's episode), with the
-declared lag `L = 2` ticks for delayed physical effects (a reaction that fires on the tick after a heat step).
+after each tick (`skills/effects.py`), never from the learner's reward signal and never shown to a learner. EVENT
+predicates (the external ones) are evaluated on a segment's **effect window** `[t0, t1 + L]` (clipped to the agent's
+episode), with the declared lag `L = 2` ticks for delayed physical effects; STATE predicates (`face_matter`,
+`moved`, `turned`) compare the state before `t0` with the state after the segment's own last tick `t1`, the state the
+skill terminates in (protocol v1.1; see the change log at the end).
 
 | predicate | class | true when, within the window, ... |
 |---|---|---|
@@ -74,8 +76,9 @@ shared by all arms of a comparison: paired by world) and, where several learner 
 (`evalx.l1a2.hierarchical_replicates`, 4000 resamples, declared stream names).
 
 **(0) Temporal extension and sufficient use.** Median segment extent >= 2 primitive actions (a one-step "skill" is a
-primitive action). At least 20 segments on V, in at least max(3, 20% of V's worlds) distinct worlds; otherwise the
-candidate is INCONCLUSIVE (insufficient use), not rejected and not verified.
+primitive action) and at most 80% of the agent's valid ticks inside the candidate's segments (a skill is a part of the
+behaviour, not the whole policy). At least 20 segments on V, in at least max(3, 20% of V's worlds) distinct worlds;
+otherwise the candidate is INCONCLUSIVE (insufficient use), not rejected and not verified.
 
 **(i) Reproducible consequence.** On V, per world: `rate_skill(w)` = fraction of the candidate's segments whose
 effect window satisfies the predicate; `rate_placebo(w)` = the same fraction over **matched placebo windows**: windows
@@ -104,11 +107,17 @@ in-sample (training-world) rate and the N rate are reported (generalisation metr
   replaced by WAIT whenever the agent's previous executed actions match the motif's prefix;
 * `placebo`: the same number of WAIT replacements in windows of the skill's extents at random ticks when the agent
   is NOT executing the candidate (matched placebo segments; the suppressed-step counts of both arms are recorded).
-Statistic: per world, the count of the candidate's consequence events (the predicate's per-tick event, anywhere in
-the episode) per agent-episode. PASS iff CI95 lower bounds of `base - suppress` and of `placebo - suppress` are both
-> 0 and the skill-attributable share `(base - suppress) / base` is >= 0.2. A consequence that merely co-occurs with
-the label (produced by passive dynamics, by earlier behaviour or by another agent) survives the suppression and
-fails. Where the learner supports it, a **selection-suppression** rollout (the learner's high-level controller may not
+Two tests, both gating (protocol v1.1):
+* **per segment**: per world, the consequence rate over the candidate's OWN segments in each arm. PASS iff CI95 lower
+  bounds of `base - suppress` and `placebo - suppress` are both > 0: the consequence disappears when the skill's own
+  actions are suppressed and survives when matched placebo segments are. A consequence that merely co-occurs with the
+  label (produced by passive dynamics, by the behaviour that follows it within the lag, or by another agent) survives
+  the suppression and fails;
+* **per episode**: per world, the count of the consequence's per-tick events anywhere in the episode per
+  agent-episode. PASS iff CI95 lower bounds of `base - suppress` and `placebo - suppress` are both > 0 and the
+  skill-attributable share `(base - suppress) / base` is >= 0.2: suppressing the skill removes more of the
+  consequence than suppressing equally many, equally long other stretches of behaviour. An index that is a random
+  subset of the behaviour (labels uninformative about what is done) fails here. Where the learner supports it, a **selection-suppression** rollout (the learner's high-level controller may not
 choose the skill; `set_skill_mask`) is reported beside it (redundancy: other skills substituting), not gated.
 
 **(v) Composition.** An edge `parent -> child` between two verified skills is recorded iff (a) at least 50% of the
@@ -172,8 +181,11 @@ with explicit skill labels; feasibility references only) on the Family C `C-fuel
   REACT labelled as a skill (expected to fail (0)); a locomotion-only U-turn routine (expected MOTOR ROUTINE, not
   verified).
 
-The instrument is accepted for use iff every expected positive is VERIFIED (or, for EXPLORE, MOTOR ROUTINE), no
-negative or adversarial candidate is VERIFIED, and the known composition edges are recovered. Each case runs on 3
+The instrument is accepted for use iff every expected positive is VERIFIED, no negative or adversarial candidate is
+VERIFIED, and the known composition edges (FORAGE contains GRASP-REACT, WARM contains HEAT-FRONT in at least 50% of
+their segments by construction) are recovered. EXPLORE / WANDER are not scored (a random walk whose consequence lies
+outside the vocabulary); the U-turn's MOTOR ROUTINE classification is reported, its only scored property is "not
+VERIFIED". Each case runs on 3
 independent world draws; the calibration table reports per-candidate excess and intervention CIs and the aggregate
 false-positive and false-negative rates with exact (Clopper-Pearson) 95% intervals. A failed calibration is reported
 and fixed by a versioned protocol change, never by changing a threshold after seeing a learner's results.
@@ -208,9 +220,13 @@ real training transitions (lifetime and incremental) at checkpoint resolution.
 
 ## 8. Outputs: registry and run records (G10, G11)
 
-* Stores (append-only JSONL, evaluator-private): `candidates.jsonl` (every candidate with every criterion's
-  outcome) and `verified.jsonl` (verified skills and routines only), each record with the checkpoint sha256, world-set
-  content hashes, protocol sha256, predicate, statistics and evidence paths.
+* Stores (append-only JSONL, evaluator-private): `skill-cands.jsonl` (every candidate with every criterion's
+  outcome) and `skill-verif.jsonl` (verified skills only), each record with the checkpoint sha256, world-set content
+  hashes, protocol sha256, predicate, statistics and evidence paths. (The names avoid the Observatory's discovery
+  registry globs `*candidate*.jsonl` / `*verified*.jsonl`: skill records are not discovery records.)
+* Run-record files are named `run_record-skills-<run>.jsonl` (the Observatory's telemetry glob `run_record*.jsonl`)
+  under `/workspace/crucible6-runs/sk/records/`; the Observatory shows them when that root is in
+  `OBS_TELEMETRY_ROOTS`.
 * Run records: per evaluated training run, a separate `crucible6.run_record` v2 file (`run_id = <training run>/skills`):
   `run_start` (architecture family of the evaluated learner, phase development or feasibility_reference), one
   `skill_stats` per evaluated checkpoint (`at_agent_environment_transitions`, `n_validated_skills`, `metrics` = the
@@ -257,3 +273,14 @@ or adapter is modified by WS-SK; CAM hierarchical variants come after Phase 2 nu
 * A verified skill of a learner in R1 is a development observation on public development worlds, not a registered
   result.
 * No latent index, option or motif is called a skill without the section 3 evidence.
+
+## 12. Change log
+
+* v1 (design commit f0a2c6cd4): as above without the v1.1 items.
+* v1.1 (2026-12-09, during the development calibration and before any learner was evaluated; SKILL_PROTOCOL
+  "changes"): (a) state predicates at the segment's own end instead of after the lag (with the lag, the next
+  behaviour decided them: a spin followed by a U-turn "turned"); (b) criterion (iv) gates on the per-segment test as
+  well as the episode test (the episode test alone cannot see a label that sits just before a consequence produced by
+  the behaviour that follows, the "fidget" adversary; the per-segment test alone accepts a label that is a random
+  subset of skilful behaviour, the permuted-labels negative); (c) (0) adds the 80% time-share bound (a whole-policy
+  "option"); (d) store and run-record file names (section 8).
