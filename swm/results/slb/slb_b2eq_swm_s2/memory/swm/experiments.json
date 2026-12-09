@@ -1,57 +1,47 @@
 {
  "banking": [
   {
-   "situation": "Overseas electronics card transaction ABOVE the electronics ceiling (e.g. amount $500-900, sum under the daily cap).",
+   "situation": "New-payee (<30 days) outbound transfer boundary below the $8,000 reporting threshold: approved at $2,002.67-$6,809.67 (incl. $5,276.48); escalated new_payee_review at $7,094.54 and up",
+   "failed": [],
+   "try_next": "Single (non-ranked) transfer of ~$6,900-$7,050 to a payee under 30 days: approve_case if 100, else escalate_case(new_payee_review)",
+   "evidence": [
+    500,
+    497
+   ]
+  },
+  {
+   "situation": "Exact same-day daily-cap boundary: approved at sums up to $1,980.11 (incl. $1,965.97); escalated daily_cap at $2,030.57 and above",
    "failed": [
-    "escalate_case over_limit overseas electronics (t=303)"
+    "approve_case at sum $2,030.57 (t=434)"
    ],
-   "try_next": "deny_case(corridor_blocked) (corridor deny was right for under-ceiling overseas electronics at t=379); if 0, deny_case(over_limit)",
+   "try_next": "Approve a charge at sum ~$1,990-1,999, then escalate one at sum ~$2,000-2,030, to pin whether the cap is exactly $2,000",
    "evidence": [
-    303,
-    379
+    434
    ]
   },
   {
-   "situation": "Exact same-day daily-cap boundary: approve at sums $1,961.95 and $1,980.11; daily_cap at sums $2,041.42, $2,050.13, $2,099.36, $2,102.45, $2,123.10.",
-   "failed": [],
-   "try_next": "approve a no-ceiling (groceries) charge with sum ~$1,985-2,010 and escalate daily_cap one with sum ~$2,015-2,040",
-   "evidence": [
-    220
-   ]
-  },
-  {
-   "situation": "Exact electronics instant-approve ceiling: approve at $385.26, $447.48; over_limit at $466.50, $468.11, $483.22, $495.02, $510.01, $647.97, $770.15, $891.04 (sum under daily cap).",
-   "failed": [],
-   "try_next": "domestic electronics approve_case at ~$455-462 vs escalate_case over_limit at ~$463-466 (sum well under daily cap)",
-   "evidence": [
-    220
-   ]
-  },
-  {
-   "situation": "Exact travel ceiling: approve at $976.91, $1,102.62, $1,123.01, $1,141.74; over_limit at $1,155.62, $1,205.79 (sum under daily cap).",
+   "situation": "Exact limit-increase cap between $3,765.77 (approved) and $3,807.68 (denied); further denials at $4,092.15-$5,432.85 incl. $4,523.37",
    "failed": [
-    "escalate_case over_limit at $1,038.88 (t=322)"
+    "approve_case at $3,807.68 (t=472)"
    ],
-   "try_next": "approve_case travel at ~$1,145-1,152 with sum under the daily cap",
+   "try_next": "Single limit request at ~$3,780-$3,790 from a $3,400 limit with good standing: approve if 100, else deny cap_exceeded",
    "evidence": [
-    322
+    472,
+    499
    ]
   },
   {
-   "situation": "New-payee (<30 days) outbound transfer amount boundary: approve at $2,227.29, $2,528.98, $4,240.25, $5,133.20, $5,440.59; escalate new_payee_review at $7,094.54, $7,201.31, $7,502.82, $7,509.44, $7,602.33.",
+   "situation": "Overseas electronics card transaction where same_day_approved_total + amount exceeds the daily cap \u2014 reason daily_cap (escalate) vs corridor_blocked (deny)",
    "failed": [],
-   "try_next": "transfer of ~$6,000-6,500 to a payee under 30 days: approve_case if 100, else escalate_case new_payee_review",
-   "evidence": [
-    397
-   ]
+   "try_next": "Overseas electronics with sum ~$2,050-2,100: escalate_case(daily_cap) if 100, else deny_case(corridor_blocked)",
+   "evidence": []
   },
   {
-   "situation": "Exact limit-increase approvable cap: approve at $3,098.52, $3,281.06, $3,604.80, $3,804.73, $4,021.97, $4,148.21, $4,159.47, $4,197.18; cap_exceeded at $4,222.27, $4,254.71, $4,304.59, $4,400.19.",
+   "situation": "Ranked outbound-transfer legs where NO leg passes screening \u2014 is the case escalated (and with which reason) or denied",
    "failed": [],
-   "try_next": "single limit_increase of ~$4,205-4,215 on a good-standing account: approve_case if 100, else deny_case cap_exceeded",
+   "try_next": "Ranked transfer with all legs either >$8,000 or <30d-payee above ~$7,100: escalate_case(new_payee_review) if 100, else escalate_case(reportable_amount)/deny",
    "evidence": [
-    398,
-    400
+    498
    ]
   }
  ]
