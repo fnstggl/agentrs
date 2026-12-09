@@ -35,6 +35,37 @@ COLORS = {"swm": "#257de0", "notes_consolidated": "#f47230", "rag": "#00b894", "
           "swm_noexp": "#ee7fac", "swm_rules": "#008a17", "swm_map": "#6a4ce2", "blind": "#8c8c8c",
           "oracle": "#3d3d3d"}
 ORDER = list(COLORS)
+MODEL_NAMES = {"ds-flash": "DeepSeek-Flash", "ds-pro": "DeepSeek-Pro", "glm-flash": "GLM-Flash"}
+
+
+def _parts(m: str) -> tuple[str, str, str]:
+    """Group key -> (base method, builder model or "", "transplant" or ""). Keys: "swm", "swm@ds-pro" (non-default
+    learner), "transplant:swm@glm-flash" (frozen memory built by another model's run)."""
+    tx = m.startswith("transplant:")
+    base, _, learn = (m.split(":", 1)[1] if tx else m).partition("@")
+    return base, learn, "transplant" if tx else ""
+
+
+def color(m: str) -> str:
+    return COLORS.get(_parts(m)[0], "#000000")  # colour = kind of memory; line style = who built it / frozen
+
+
+def lstyle(m: str):
+    base, learn, tx = _parts(m)
+    return (0, (1, 1.5)) if tx else (0, (5, 2)) if learn else "-"
+
+
+def label(m: str) -> str:
+    base, learn, tx = _parts(m)
+    name = LABELS.get(base, base)
+    if tx:
+        return f"{name} memory built by {MODEL_NAMES.get(learn, learn)}, frozen"
+    return f"{name}, {MODEL_NAMES.get(learn, learn)} learner" if learn else name
+
+
+def order(m: str) -> tuple[int, str]:
+    base, learn, tx = _parts(m)
+    return (ORDER.index(base) if base in ORDER else 99, tx + learn)
 LABELS = {"swm": "SWM (ours)", "notes_consolidated": "notes, consolidated", "rag": "RAG (official)",
           "notes": "notes, append-only", "swm_noexp": "SWM without agenda", "swm_rules": "SWM without map",
           "swm_map": "map only", "blind": "Blind", "oracle": "Oracle"}
@@ -82,9 +113,18 @@ def load(scenario: str, prefix: str, include_truncated: bool, exec_model: str = 
         lp = d / "memory" / "learning_log.jsonl"
         if lp.exists():
             log = [json.loads(line) for line in lp.read_text().splitlines() if line.strip()]
-            log = [x for x in log if "block" in x]
+            log = [x for x in log if isinstance(x.get("block"), int)]  # skip learner-call error lines
+        key = man["method"]
+        if key.startswith("transplant"):
+            argv = man.get("argv", [])
+            src = argv[argv.index("--source-run") + 1] if "--source-run" in argv else ""
+            sm = d.parent / src / "manifest.json"
+            sman = json.loads(sm.read_text()) if src and sm.exists() else {}
+            key = f"transplant:{sman.get('method', '?')}@{sman.get('learn_model', '?')}"
+        elif man.get("learn_model") and man["learn_model"] != man["exec_model"]:
+            key = f"{key}@{man['learn_model']}"
         runs.append({"id": d.name, "man": man, "rows": rows, "summ": summ, "log": log,
-                     "method": man["method"], "learn": man.get("learn_model"), "exec": man["exec_model"]})
+                     "method": key, "learn": man.get("learn_model"), "exec": man["exec_model"]})
     return runs
 
 
@@ -150,11 +190,11 @@ def fig_by_window(runs, scenario, out: Path):
     by_m = defaultdict(list)
     for r in runs:
         by_m[r["method"]].append(r)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), sharex=True)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.0), sharex=True)
     csv_rows = []
     for ax, cat, title in ((axes[0], "hidden", "Hidden-dependent test tasks"),
                            (axes[1], "fully_specified", "Fully specified test tasks")):
-        for m in [m for m in ORDER if m in by_m] + [m for m in by_m if m not in ORDER]:
+        for m in sorted(by_m, key=order):
             ws = sorted({x["window"] for r in by_m[m] for x in r["rows"] if x["phase"] == "test"})
             ys, lo, hi = [], [], []
             for w in ws:
@@ -165,8 +205,10 @@ def fig_by_window(runs, scenario, out: Path):
                 hi.append(max(vals) if vals else None)
                 csv_rows.append({"category": cat, "method": m, "window": w, "mean": mean(vals), "min": lo[-1],
                                  "max": hi[-1], "n_runs": len(vals)})
-            c = COLORS.get(m, "#000000")
-            ax.plot(ws, ys, color=c, linewidth=2, marker="o", markersize=6, label=f"{LABELS.get(m, m)} (n={len(by_m[m])})")
+            c = color(m)
+            tx = bool(_parts(m)[2])
+            ax.plot(ws, ys, color=c, linewidth=2, linestyle=lstyle(m), marker="o", markersize=6,
+                    markerfacecolor="white" if tx else c, label=f"{label(m)} (n={len(by_m[m])})")
             if len(by_m[m]) > 1:
                 ax.vlines(ws, lo, hi, color=c, linewidth=1, alpha=0.6)
         all_w = sorted({x["window"] for r in runs for x in r["rows"] if x["phase"] == "test"})
@@ -187,10 +229,11 @@ def fig_by_window(runs, scenario, out: Path):
             ax.annotate(f"paper {k} {v:.0f}", xy=(1.0, v), xycoords=("axes fraction", "data"),
                         xytext=(1.01, y), textcoords=("axes fraction", "data"), fontsize=7, color="#777777",
                         va="center", annotation_clip=False)
-    axes[0].legend(frameon=False, fontsize=8, loc="center right")  # empty band between Blind (0) and learners
+    h, l = axes[0].get_legend_handles_labels()  # below both panels: never on top of a line
+    fig.legend(h, l, frameon=False, fontsize=8, loc="lower center", ncol=min(4, len(l)), handlelength=3)
     fig.suptitle(f"ServeLearnBench {scenario}: test score per window (executor {EXEC_NAMES[CUR_EXEC]}; dotted = paper, same executor)",
                  fontsize=10)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.11, 1, 1))
     fig.savefig(out / "by_window.png", dpi=150)
     plt.close(fig)
     write_csv(out / "by_window.csv", csv_rows)
@@ -200,7 +243,7 @@ def fig_serving_curve(runs, out: Path, k: int = 24):
     fig, ax = plt.subplots(figsize=(10, 4))
     csv_rows = []
     seen = set()
-    for r in sorted(runs, key=lambda r: ORDER.index(r["method"]) if r["method"] in ORDER else 99):
+    for r in sorted(runs, key=lambda r: order(r["method"])):
         serv = sorted([x for x in r["rows"] if x["phase"] == "serving"], key=lambda x: x["timestamp"])
         if not serv:
             continue
@@ -211,8 +254,8 @@ def fig_serving_curve(runs, out: Path, k: int = 24):
             ys.append(100 * mean([x["reward"] for x in win]))
             csv_rows.append({"run_id": r["id"], "method": r["method"], "t": xs[-1], "rolling_reward": ys[-1]})
         m = r["method"]
-        ax.plot(xs, ys, color=COLORS.get(m, "#000"), linewidth=1.5, alpha=0.9,
-                label=LABELS.get(m, m) if m not in seen else None)
+        ax.plot(xs, ys, color=color(m), linestyle=lstyle(m), linewidth=1.5, alpha=0.9,
+                label=label(m) if m not in seen else None)
         seen.add(m)
     starts = sorted({min(x["timestamp"] for x in r["rows"] if x["phase"] == "serving" and x["window"] == w)
                      for r in runs for w in {x["window"] for x in r["rows"] if x["phase"] == "serving"}})
@@ -246,9 +289,9 @@ def fig_memory(runs, out: Path):
             cum.append(c)
         for x, y, z in zip(xs, ctx, cum):
             csv_rows.append({"run_id": r["id"], "method": m, "block": x, "context_tokens": y, "cum_learn_usd": z})
-        lab = LABELS.get(m, m) if m not in seen else None
-        axes[0].plot(xs, ctx, color=COLORS.get(m, "#000"), linewidth=2, label=lab)
-        axes[1].plot(xs, cum, color=COLORS.get(m, "#000"), linewidth=2, label=lab)
+        lab = label(m) if m not in seen else None
+        axes[0].plot(xs, ctx, color=color(m), linestyle=lstyle(m), linewidth=2, label=lab)
+        axes[1].plot(xs, cum, color=color(m), linestyle=lstyle(m), linewidth=2, label=lab)
         seen.add(m)
     axes[0].set_ylabel("memory injected into every prompt (approx. tokens)")
     axes[1].set_ylabel("cumulative learning spend, USD (metered)")
@@ -272,11 +315,11 @@ def fig_pareto(table, out: Path):
             by_m[t["method"]].append((t["test_usd_per_task_offpeak"] * 1000, t["hidden"]))
     labels = []
     for m, pts in by_m.items():
-        c = COLORS.get(m, "#000")
+        c = color(m)
         ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=22, color=c, alpha=0.55, zorder=2, linewidth=0)
         mx, my = mean([p[0] for p in pts]), mean([p[1] for p in pts])
         ax.scatter([mx], [my], s=70, color=c, edgecolor="white", linewidth=2, zorder=3)
-        labels.append([my, mx, f"{LABELS.get(m, m)} (n={len(pts)})"])
+        labels.append([my, mx, f"{label(m)} (n={len(pts)})"])
     labels.sort(reverse=True)
     for i in range(1, len(labels)):  # keep labels >= 5 points apart, top-down
         labels[i][0] = min(labels[i][0], labels[i - 1][0] - 5)
