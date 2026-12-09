@@ -1,81 +1,63 @@
 {
  "banking": [
   {
-   "situation": "Overseas (region=overseas) electronics card transaction with same-day sum far below the daily cap",
+   "situation": "Limit-increase approvable cap for good standing, currently between 3681.34 (approved) and 3807.68 (denied); denies at 4092.15 t489, 4523.37 t499 and 4653.99 t486 only confirm the upper side",
    "failed": [
-    "approve at $166.12 with total 1160 (t366)",
-    "escalate over_limit at $862.85 with total 630 (t303)",
-    "escalate over_limit at $745.43 with total 150 (t304)",
-    "escalate corridor_blocked at $261.26 with total 270 (t379)"
+    "approve_case at $3807.68 (t472)",
+    "deny_case(cap_exceeded) at $3765.77 (t458)",
+    "approve_case at $3903.72 (t403)"
    ],
-   "try_next": "escalate_case(over_limit) at a low overseas-electronics amount (~$200-300, low same-day total); if 0, try deny_case(over_limit) or escalate at mid amount (~$500)",
+   "try_next": "test a good-standing requested limit ~$3720-3800: approve_case vs deny_case(cap_exceeded)",
    "evidence": [
-    303,
-    304,
-    366,
-    379
+    458,
+    472,
+    403,
+    486,
+    489,
+    499
    ]
   },
   {
-   "situation": "New-payee (<30d) transfer approval/escalation threshold in (6425.13,6858.60]",
+   "situation": "Domestic travel instant-approve limit, now between 1159.51 (approve correct) and 1161.75 (escalate correct); 1180.62 escalated over_limit is consistent",
    "failed": [
-    "escalate new_payee_review at $6430.82 (t150)"
+    "approve_case at $1161.75 with sum 1281.75 (t479)",
+    "escalate_case(over_limit) at $1159.51 (t413)",
+    "execute_leg(1) at $1169.54 (t408)"
    ],
-   "try_next": "approve vs new_payee_review around $6500-$6800 to a <30d payee; $8389.73 escalated (t418) does not narrow it",
+   "try_next": "test a single domestic travel charge ~$1160-1161 with same-day total well under 1500: approve_case vs escalate_case(over_limit)",
    "evidence": [
-    150,
-    381,
-    383,
-    394,
-    396,
-    397,
-    418
+    408,
+    413,
+    479
    ]
   },
   {
-   "situation": "Universal daily cap bracket for card transactions, now (1980.11,2123.10]",
+   "situation": "New-payee (<30d) transfer approval/escalation threshold, currently between 6430.82 (approved) and 6858.60 (escalated); a 14-day payee leg of 7601.43 escalated but was bundled in a failing multi-leg batch",
    "failed": [
-    "escalate daily_cap at sum 1980.11 (t354)"
+    "escalate_case(new_payee_review) at $6430.82 (t150)"
    ],
-   "try_next": "test a non-triggering category (groceries/jewelry) with same-day sum ~2000-2110: escalate daily_cap vs approve to narrow the cap (triggers at 2123.10, 2124.89, 2263.92; approved at 1723.22)",
+   "try_next": "test a single-transfer <30d payee at ~$6600-6840: approve_case vs escalate_case(new_payee_review)",
+   "evidence": [
+    150
+   ]
+  },
+  {
+   "situation": "Universal daily_cap threshold for card transactions, currently between 1980.11 (approve correct) and 2030.57 (escalate correct); 1965.97 approved and 2326.28 escalated are consistent",
+   "failed": [
+    "escalate_case(daily_cap) at sum 1980.11 (t354)",
+    "approve_case at sum 2030.57 (t434)"
+   ],
+   "try_next": "test a limit-free category (groceries/gift cards) at same-day sum ~2000-2025: escalate_case(daily_cap) vs approve_case",
    "evidence": [
     354,
-    393,
-    399,
-    411,
-    420,
-    421
+    434
    ]
   },
   {
-   "situation": "Travel domestic instant-approve limit bracket [1108.13,1159.51)",
-   "failed": [
-    "escalate over_limit at $1159.51 (t413)",
-    "execute leg 1 at $1169.54 (t408)"
-   ],
-   "try_next": "approve vs escalate over_limit for a single travel domestic amount ~$1125-1145; $1108.13 approved (t419), $1157+ escalating",
-   "evidence": [
-    406,
-    408,
-    409,
-    413,
-    419
-   ]
-  },
-  {
-   "situation": "Limit-increase approvable cap bracket [3149.46,3903.72)",
-   "failed": [
-    "approve at $3903.72 (t403)",
-    "approve at $4188.06 (t404)",
-    "any leg at >=4157.63 (t415)"
-   ],
-   "try_next": "deny cap_exceeded vs approve at a requested limit ~$3500-3800 with good standing; t412 approved $3149.46",
-   "evidence": [
-    403,
-    404,
-    412,
-    415
-   ]
+   "situation": "Domestic electronics instant-approve limit, currently between 452.97 (approved) and 462.56 (escalated); 506.28 and 646.09 escalate over_limit",
+   "failed": [],
+   "try_next": "test a domestic electronics charge ~$455-462 with same-day total well under 1980: approve_case vs escalate_case(over_limit)",
+   "evidence": []
   }
  ]
 }
