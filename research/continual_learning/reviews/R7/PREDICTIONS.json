@@ -1,0 +1,310 @@
+{
+ "frozen_by": "R7-EB4 (coordinator)",
+ "frozen_at_utc": "2026-12-09 22:13 UTC",
+ "seen_before_freezing": [
+  "reviews/R6/REPORT.md and reviews/R5/REPORT.md (all sealed R5 / R6 results)",
+  "experiments/R7-PLAN/logs/probe_dev7_{calib,long_rest,long_mech,hard_cue}.txt (unregistered dev-seed-7 in-process probes; no sealed R7 data existed)"
+ ],
+ "categories": {
+  "advantage": "lo > 0",
+  "reversed": "hi < 0",
+  "tie-equivalent": "-0.02 <= lo and hi <= 0.02",
+  "tie-inconclusive": "neither of the above",
+  "tie": "tie-equivalent or tie-inconclusive"
+ },
+ "notation": "a - b: paired difference of manifest config a minus config b over the family's sealed seeds (primary score C.final_mean); bytes_all_seeds: the measured max state bytes (famx bytes_max) of config a compared with budget_bytes in every seed",
+ "judging": "held iff the observed category equals the predicted one ('tie' matches either tie subtype); point forecasts are informational only; 'primary' predictions enter the Holm adjustment (two-sided paired t, reported as an extra column)",
+ "predictions": [
+  {
+   "id": "P-R7-C1",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.028,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayL: advantage (point forecast +0.028); replication of R6's +0.028 [0.016, 0.040] on 20 new seeds"
+  },
+  {
+   "id": "P-R7-C2",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-knnL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.037,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-knnL: advantage (point forecast +0.037)"
+  },
+  {
+   "id": "P-R7-C3",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-derppL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.045,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-derppL: advantage (point forecast +0.045)"
+  },
+  {
+   "id": "P-R7-C4",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayLx",
+   "predicted_category": "tie",
+   "predicted_mean": 0.015,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayLx: tie (point forecast +0.015); more optimisation for the layout-given replay closes about half the gap"
+  },
+  {
+   "id": "P-R7-C5",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-pooledL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.95,
+   "primary": true,
+   "statement": "2M-routeL - 2M-pooledL: advantage (point forecast +0.950); separate statistics per cue-discovered route are what makes exact ridge work on E-B4"
+  },
+  {
+   "id": "P-R7-C6",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "2M-routeL - cand-mech-layout: advantage (point forecast +0.020); cue-routed exact ridge reaches the mechanism learner without change detection, versions from outcomes, merges or an archive (dev-seed-7 probe: +0.033 at tau 0.8)"
+  },
+  {
+   "id": "P-R7-C7",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.05,
+   "primary": true,
+   "statement": "2M-routeL - 2M-replayL: advantage (point forecast +0.050)"
+  },
+  {
+   "id": "P-R7-C8",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "diag-mech-norefit",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": 0.0,
+   "primary": false,
+   "statement": "diag-mech-norefit - cand-mech-layout: tie-equivalent (point forecast +0.000); the archive-backed refits (parent-set backfill, re-split, merge rounds) do not matter on E-B4"
+  },
+  {
+   "id": "P-R7-C9",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-replayLx",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.01,
+   "primary": false,
+   "statement": "2M-replayLx - 2M-replayL: tie (point forecast +0.010)"
+  },
+  {
+   "id": "P-R7-C10",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-derppL",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.015,
+   "primary": false,
+   "statement": "2M-derppL - 2M-replayL: tie (point forecast -0.015)"
+  },
+  {
+   "id": "P-R7-C11",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replay",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.2,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replay: advantage (point forecast +0.200); replication of R6's +0.202"
+  },
+  {
+   "id": "P-R7-C12",
+   "family": "EB4",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 2 MiB in all 20 seeds"
+  },
+  {
+   "id": "P-R7-C13",
+   "family": "EB4",
+   "type": "bytes_all_seeds",
+   "a": "2M-routeL",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "routeL max measured bytes <= 2 MiB in all 20 seeds"
+  },
+  {
+   "id": "P-R7-H1",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayL: tie (point forecast +0.005); with a weak cue every routed learner is limited by the cue's routing error"
+  },
+  {
+   "id": "P-R7-H2",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "2M-routeL - cand-mech-layout: tie (point forecast +0.000); versions discovered from outcomes do not beat versions discovered from the cue alone"
+  },
+  {
+   "id": "P-R7-H3",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-pooledL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.8,
+   "primary": false,
+   "statement": "2M-routeL - 2M-pooledL: advantage (point forecast +0.800)"
+  },
+  {
+   "id": "P-R7-H4",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replay",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.15,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replay: advantage (point forecast +0.150)"
+  },
+  {
+   "id": "P-R7-H5",
+   "family": "EB4H",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 2 MiB in all 10 seeds"
+  },
+  {
+   "id": "P-R7-L1",
+   "family": "EB4LONG",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": ">",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes > 2 MiB in every seed (its raw archive grows with the stream)"
+  },
+  {
+   "id": "P-R7-L2",
+   "family": "EB4LONG",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 16777216,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 16 MiB in all 10 seeds"
+  },
+  {
+   "id": "P-R7-L3",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "16M-replayL",
+   "predicted_category": "reversed",
+   "predicted_mean": -0.02,
+   "primary": true,
+   "statement": "cand-mech-layout - 16M-replayL: reversed (point forecast -0.020); with 12x more data the layout-given replay reaches the ceiling and passes the mechanism learner (dev-seed-7 probe: 0.947 vs 0.969)"
+  },
+  {
+   "id": "P-R7-L4",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL",
+   "b": "1M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "1M-routeL - 1M-replayL: tie (point forecast +0.000); at a budget that binds the replay buffer (about a quarter of the stream) both stay near the ceiling"
+  },
+  {
+   "id": "P-R7-L5",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "1M-routeL - cand-mech-layout: advantage (point forecast +0.020); constant-memory exact statistics at 1 MiB beat the archive-based learner at up to 16 MiB"
+  },
+  {
+   "id": "P-R7-L6",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-replayL",
+   "b": "16M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.005,
+   "primary": false,
+   "statement": "1M-replayL - 16M-replayL: tie (point forecast -0.005)"
+  },
+  {
+   "id": "P-R7-L7",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-knnL",
+   "b": "16M-knnL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": false,
+   "statement": "1M-knnL - 16M-knnL: tie (point forecast -0.010)"
+  },
+  {
+   "id": "P-R7-L8",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "16M-routeL",
+   "b": "1M-routeL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": false,
+   "statement": "16M-routeL - 1M-routeL: tie (point forecast +0.005)"
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "frozen_by": "R7-EB4 (coordinator), POST HOC R7-DEC-1",
+ "frozen_at_utc": "2026-12-09 22:20 UTC",
+ "seen_before_freezing": [
+  "partial R7-CONF-EB4 sealed results (about 140 of 180 cells)",
+  "experiments/R7-PLAN/logs/diag_routes_dev.txt (exploratory, dev seeds 2000-2010)"
+ ],
+ "categories": {
+  "advantage": "lo > 0",
+  "reversed": "hi < 0",
+  "tie-equivalent": "-0.02 <= lo and hi <= 0.02",
+  "tie-inconclusive": "neither of the above",
+  "tie": "tie-equivalent or tie-inconclusive"
+ },
+ "notation": "as reviews/R7/PREDICTIONS.json; family EB4PH = R7-CONF-EB4PH",
+ "judging": "as reviews/R7/PREDICTIONS.json; Holm over the 3 primary predictions of this file",
+ "predictions": [
+  {
+   "id": "P-R7PH-1",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.017,
+   "primary": true,
+   "statement": "2M-routeL-ph - cand-mech-layout: advantage (point forecast +0.017); re-tuned on 10 dev seeds, routeL no longer merges mechanisms and beats the mechanism learner (diagnostic, dev seeds 2000-2010, tau 0.8: +0.017, sd 0.007, 11/11 seeds)"
+  },
+  {
+   "id": "P-R7PH-2",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-replayLx2-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": true,
+   "statement": "2M-replayLx2-ph - cand-mech-layout: tie (point forecast +0.005); a layout-given replay with enough optimisation reaches the mechanism learner"
+  },
+  {
+   "id": "P-R7PH-3",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.035,
+   "primary": true,
+   "statement": "2M-routeL-ph - 2M-replayL: advantage (point forecast +0.035)"
+  },
+  {
+   "id": "P-R7PH-4",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replayL: advantage (point forecast +0.020); third replication of the R6 margin"
+  },
+  {
+   "id": "P-R7PH-5",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-replayLx2-ph",
+   "predicted_category": "tie",
+   "predicted_mean": 0.01,
+   "primary": false,
+   "statement": "2M-routeL-ph - 2M-replayLx2-ph: tie (point forecast +0.010)"
+  },
+  {
+   "id": "P-R7PH-6",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-replayLx2-ph",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.03,
+   "primary": false,
+   "statement": "2M-replayLx2-ph - 2M-replayL: advantage (point forecast +0.030)"
+  }
+ ]
+}
