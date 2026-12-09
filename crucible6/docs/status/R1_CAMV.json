@@ -24,7 +24,7 @@
    "38,94": "experiments/camv/queue.sh 38,94 train:A2:cam60:0 train:A2:ppo_icm:0 train:A2:ppo_icm:1 score:A2:ppo_icm:0,1 score:A2:camed:0,1 exteval:ppo_icm:0 exteval:ppo_icm:1 exteval:ppo_icm:2 score:A1:camed:0,1",
    "39,95": "experiments/camv/queue.sh 39,95 train:A2:cam60:1 score:A2:cam60:0,1 exteval:cam60:2 exteval:cam60:0 exteval:cam60:1 score:A1:cam60:0,1,2 score:A1:ppo_icm:0,1,2"
   },
-  "relaunch": "cd /workspace/agentrs-wt-c6-camv/crucible6 && nohup setsid experiments/camv/queue.sh <cpus> <jobs...> >> /workspace/crucible6-runs/camv/pilot/logs/queue-<cpu>.log 2>&1 < /dev/null &  (completed jobs are skipped via logs/done-* markers; unfinished training runs resume from state.json)",
+  "relaunch": "cd /workspace/agentrs-wt-c6-camv/crucible6 && taskset -c <cpus> nohup setsid experiments/camv/queue.sh <cpus> <jobs...> >> /workspace/crucible6-runs/camv/pilot/logs/queue-<cpu>.log 2>&1 < /dev/null &  (taskset OUTSIDE every wrapper, lead rule 2026-12-09; completed jobs are skipped via logs/done-* markers; unfinished training runs resume from state.json)",
   "per_run_state": "/workspace/crucible6-runs/camv/pilot/runs/<FAM>/<arm>-<FAM>-s<seed>/state.json (resume_command inside)"
  },
  "disk_used": "~0.1 GB at 07:40Z (pools; CAM checkpoints ~0.32 GB each, at most latest + final kept per run)",
@@ -33,5 +33,6 @@
   "08:45Z, A2 at 1e5 (2 seeds each; nothing scored): camed-s0's policy collapsed onto one EMIT id (eval EMIT share 0.94, entropy 0.25 in training; no mechanism interaction, return 0); camed-s1 stays near uniform (entropy 3.12) with a tiny drive (mean |r_int| 0.12); cam60 s0/s1 near uniform, as CAM-baseline in WS-EXP's pilot",
   "P1 lift (positive r_int share on mechanism-relevant decisions / their decision share), window 1e4-1e5: s0 0.56 [0.25, 0.90], s1 0.83 [0.71, 1.05]: NOT above 1 so far. APPLY_HEAT receives strongly negative r_int in both seeds (-1.6 to -4.1 mean early): the ensemble is LESS uncertain about heating than about the average action",
   "the controllable part u is about 0.5 % of the disagreement d (sigma 1-5e-5 vs d 4e-4..6e-3): after normalisation the drive is dominated by action-identity differences of the (initially random) ensemble rather than by state-dependent uncertainty"
- ]
+ ],
+ "pinning_note": "2026-12-09 ~09:45Z the lead found the queue.sh wrappers (queue shells, timeout) unpinned (taskset was inside timeout) and re-pinned the 12 running wrapper processes to the lane in place; queue.sh now puts taskset outside timeout and queues are launched as `taskset -c <lane> nohup setsid queue.sh ...` (fixed by atomic replace, so the running queues were not disturbed)"
 }

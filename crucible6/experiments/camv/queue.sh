@@ -7,6 +7,8 @@
 #   score:<FAM>:<ARM>:<SEEDS>         D3 at the final checkpoint once every seed's run is completed
 #   wait:<path>                       wait until a file exists (e.g. another queue's marker)
 # A marker /workspace/crucible6-runs/camv/pilot/logs/done-<job> is written after every finished job.
+# Launch PINNED (lead rule, 2026-12-09): taskset outside every wrapper, so the queue, its shells and every timeout
+# process stay on the lane:  taskset -c <lane> nohup setsid experiments/camv/queue.sh <cpus> <jobs...>
 set -u
 CPUS="$1"; shift
 C6="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -31,7 +33,7 @@ for job in "$@"; do
         s=$(state_of "$st"); [ "$s" = completed ] && break
         r=""; [ "$s" != none ] && r="--resume"
         log "train $rid ($s) $r"
-        env $pre timeout 43200 taskset -c "$CPUS" $PY experiments/camv/camv_pilot.py train --family "$fam" --arm "$arm" \
+        taskset -c "$CPUS" env $pre timeout 43200 $PY experiments/camv/camv_pilot.py train --family "$fam" --arm "$arm" \
           --seed "$seed" --cpus "$CPUS" --wall 43200 $r >> "$LOGS/train-$rid.log" 2>&1 < /dev/null
         log "train $rid exit $?"
       done ;;
@@ -40,7 +42,7 @@ for job in "$@"; do
       until [ "$(state_of "$st")" = completed ]; do sleep 300; done
       pre=""; [ "$arm" = cam60 ] && pre="LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
       log "exteval $arm s$seed"
-      env $pre timeout 21600 taskset -c "$CPUS" $PY experiments/camv/camv_pilot.py exteval --arm "$arm" --seed "$seed" \
+      taskset -c "$CPUS" env $pre timeout 21600 $PY experiments/camv/camv_pilot.py exteval --arm "$arm" --seed "$seed" \
         >> "$LOGS/exteval-$arm-s$seed.log" 2>&1 < /dev/null
       log "exteval $arm s$seed exit $?" ;;
     score)
@@ -52,7 +54,7 @@ for job in "$@"; do
       done
       pre=""; [ "$arm" != ppo_icm ] && pre="LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
       log "score $fam $arm $seeds"
-      env $pre timeout 28800 taskset -c "$CPUS" $PY experiments/camv/camv_pilot.py score --family "$fam" --arm "$arm" \
+      taskset -c "$CPUS" env $pre timeout 28800 $PY experiments/camv/camv_pilot.py score --family "$fam" --arm "$arm" \
         --seeds "$seeds" >> "$LOGS/score-$fam-$arm.log" 2>&1 < /dev/null
       log "score $fam $arm exit $?" ;;
     wait)

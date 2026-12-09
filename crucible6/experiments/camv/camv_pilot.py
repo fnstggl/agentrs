@@ -761,7 +761,7 @@ def cmd_train(a) -> dict:
         fe = VecEnv(cfg, "jax", n_worlds=N_SLOTS, mode=MODE, pool=pool, horizon=cfg.horizon,
                     order="shuffle").functional()
         H = make_harness_class(FusedRunner)(L, fe, rc, evaluator=ev)
-    resume_cmd = (f"cd {C6} && nohup setsid timeout {int(a.wall)} env {launch_env(a.cpus, arm)} "
+    resume_cmd = (f"cd {C6} && taskset -c {a.cpus} nohup setsid timeout {int(a.wall)} env {launch_env(a.cpus, arm)} "
                   f"{shlex.quote(sys.executable)} experiments/camv/camv_pilot.py train --family {fam} --arm {arm} "
                   f"--seed {seed} --max-transitions {budget} --cpus {a.cpus} --wall {int(a.wall)} --resume "
                   f">> {d}/train.log 2>&1 < /dev/null &")
