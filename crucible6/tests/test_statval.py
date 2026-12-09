@@ -248,3 +248,19 @@ def test_evaluate_is_resumable_and_deterministic(tmp_path, monkeypatch):
     g = res["types"]["thermal"]["cells"]["G-P4_random"]
     assert g["n"] == 8 and "test-novel" in g["quantity"] and g["primary"]["n"] == 8
     assert (tmp_path / "report" / "results.md").exists()
+
+
+def test_short_cut_preserves_the_verdict(tmp_path, monkeypatch):
+    """From FULL_COMPONENTS on, a reproducibility FAIL stops the subsample; the verdict must equal the full rule's."""
+    b = _fake_bank(tmp_path / "bank" / "bank_thermal.npz", N=40)
+    cell = M.Cell("sc", "M1", n=40, k=1.0)
+    sol = M.solve(b, cell)
+    monkeypatch.setattr(EV, "FULL_COMPONENTS", 20)
+    monkeypatch.setattr(EV, "CHUNK", 40)
+    f = EV.run_unit(tmp_path, b, cell, 0, sol, None, None)
+    z = np.load(f)
+    monkeypatch.setattr(EV, "FULL_COMPONENTS", 10 ** 9)
+    g = np.load(EV.run_unit(tmp_path / "full", b, cell, 0, sol, None, None))
+    assert np.array_equal(z["verdict"], g["verdict"]) and np.array_equal(z["verdict_exact"], g["verdict_exact"])
+    assert np.array_equal(z["rep"], g["rep"])
+    assert z["short_circuit"][:20].sum() == 0 and z["short_circuit"][20:].sum() > 0

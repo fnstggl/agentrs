@@ -18,6 +18,8 @@ from . import models as M
 from .bank import TYPES, check_declarations
 
 CHUNK = 250
+FULL_COMPONENTS = 500          # every check is computed for subsamples i < 500 (unconditional component rates); from
+#                                i = 500 on, a reproducibility FAIL stops the subsample (its verdict is REJECTED anyway)
 PREFIX = "crucible6/discovery/verify"          # = LV.VERIFIER["bootstrap_stream_prefix"] (asserted)
 VERSION = "statval-v1"
 CONTROLS = ("random", "frozen", "wait_only", "contingency_shuffled_replay")
@@ -111,12 +113,24 @@ def run_unit(out: Path, bank: M.Bank, cell: M.Cell, chunk: int, sol: dict, q, qv
         d = M.draw(bank, cell, sol["x"], rng, q, qv)
         stream = f"{PREFIX}/disc/{VERSION}-{bank.type}-{cell.name}-{i}/cand"
         ctrl = cell.model in ("M1", "M3")
-        res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto,
-                       repro_only=(cell.rule == "repro"), gen_novel_only=(cell.rule == "gen_novel"))
-        rec = _record(res, proto)
+        short = False
+        if cell.rule == "full" and i >= FULL_COMPONENTS:
+            # verdict-preserving short cut: reproducibility is gating, so a FAIL there makes the verdict REJECTED
+            # whatever the other checks say (DiscVerifier's full=False stop); the same stream gives the same test
+            res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto, repro_only=True)
+            short = res["checks"]["reproducibility"]["status"] == "FAIL"
+        if short:
+            rec = _record(res, proto)
+            rec["verdict"] = VERDICT_CODE["REJECTED"]
+            rec["verdict_exact"] = VERDICT_CODE["REJECTED"]
+        else:
+            res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto,
+                           repro_only=(cell.rule == "repro"), gen_novel_only=(cell.rule == "gen_novel"))
+            rec = _record(res, proto)
+        rec["short_circuit"] = int(short)
         rec["i"] = i
         rec["cand_mean"] = float(d["tables"]["cand"].mean())
-        if cell.rule == "full":
+        if cell.rule == "full" and not short:
             # the exact rule: the world-level lab computed on the subsample's worlds (only the verdict can change)
             ch = res["checks"]
             from ..discovery.verifier import _intervention_summary

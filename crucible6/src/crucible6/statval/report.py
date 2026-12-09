@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .bank import TYPES
-from .evaluate import cells_for
+from .evaluate import FULL_COMPONENTS, cells_for
 
 BAR_NULL, BAR_BOUNDARY, BAR_SECONDARY = 0.01, 0.05, 0.0375
 
@@ -79,11 +79,18 @@ def summarise_cell(cell, sol, cols) -> dict:
         out["primary"] = _rate(cols["verdict"] == 2)
         out["verdict_exact_with_lab"] = _rate(cols["verdict_exact"] == 2)
         out["inconclusive"] = _rate(cols["verdict"] == 1)
-        out["components"] = {"reproducibility": _rate(cols["rep"] == 2),
-                             "intervention": _rate(cols["intervention"] == 2),
-                             "ablation_vanish": _rate(cols["abl"] == 2), "knockout_vanish": _rate(cols["ko"] == 2),
-                             "generalization": _rate(cols["gen"] == 2), "gen_novel": _rate(cols["gen_novel"] == 2),
-                             "gen_nuisance": _rate(cols["gen_nuis"] == 2), "lab_exact": _rate(cols["lab_exact"] == 2)}
+        # component rates over the subsamples where every check was computed (i < FULL_COMPONENTS: unconditional)
+        full = cols["i"] < FULL_COMPONENTS
+        out["components_scope"] = f"subsamples i < {FULL_COMPONENTS} (every check computed)"
+        out["components"] = {"reproducibility": _rate(cols["rep"][full] == 2),
+                             "intervention": _rate(cols["intervention"][full] == 2),
+                             "ablation_vanish": _rate(cols["abl"][full] == 2),
+                             "knockout_vanish": _rate(cols["ko"][full] == 2),
+                             "generalization": _rate(cols["gen"][full] == 2),
+                             "gen_novel": _rate(cols["gen_novel"][full] == 2),
+                             "gen_nuisance": _rate(cols["gen_nuis"][full] == 2),
+                             "lab_exact": _rate(cols["lab_exact"][full] == 2)}
+        out["reproducibility_all"] = _rate(cols["rep"] == 2)
         tgt = None
     out["per_control"] = {c: {"pass": _rate(cols[f"{c}:pass"] == 1), "lfc": _rate(cols[f"{c}:lfc"] == 1),
                               "bootstrap_only": _rate(cols[f"{c}:boot"] == 1),
