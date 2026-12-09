@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import datetime as dt
 import json
 import math
+import os
 import random
 import shutil
 import subprocess
@@ -30,7 +32,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve()
 TRACK = HERE.parents[2]
-sys.path.insert(0, str(TRACK / "src"))
+sys.path.insert(0, str(Path(os.environ.get("SWM_SRC") or TRACK / "src")))  # frozen snapshot for live runs
 sys.path.insert(0, str(HERE.parent))
 
 from swm2.core import SWMConfig, SWMv2  # noqa: E402
@@ -74,6 +76,8 @@ class Setup:
     seed: int
     domain: str
     out: Path
+    probes: int = 2
+    offset: int = 0
 
     @property
     def mechanics(self) -> bool:
@@ -81,7 +85,8 @@ class Setup:
 
 
 def make_dev(s: Setup, *, drift_at: int | None = None, n: int | None = None) -> tuple[Any, list[str], list[str]]:
-    """(dev env, stream refs, unseen probe refs)."""
+    """(dev env, stream refs, unseen probe refs). AB: the domain's development task names, shuffled with
+    ``random.Random(seed)``, then ``[offset : offset + n]`` is the stream and the next ``5 + probes`` are probes."""
     n = n or s.n
     if s.env == "toy":
         from swm2.envs.toy import ToyShopDev
@@ -91,29 +96,89 @@ def make_dev(s: Setup, *, drift_at: int | None = None, n: int | None = None) -> 
     from swm2.envs.ab import ABDev, dev_task_names
     names = [x for x in dev_task_names() if x.startswith(s.domain + ".")]
     random.Random(s.seed).shuffle(names)
-    dev = ABDev(names[: n + 2])
-    return dev, names[:n], names[n:n + 2]
+    names = names[s.offset:]
+    k = 5 + s.probes
+    dev = ABDev(names[: n + k])
+    return dev, names[:n], names[n:n + k]
+
+
+LIVE_PREFIX = "p2acc_live_"
+PEAK_HOURS = set(range(1, 4)) | set(range(6, 10))  # DeepSeek peak, UTC
+
+
+def ledger_sum(match) -> float:
+    from swm.llm import DEFAULT_LEDGER
+    tot = 0.0
+    if DEFAULT_LEDGER.exists():
+        for line in DEFAULT_LEDGER.open():
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if match(str(r.get("run_id", ""))):
+                tot += float(r.get("cost_usd", 0.0))
+    return tot
+
+
+class GuardState:
+    """Per criterion run: run id, caps, and whether a cap has stopped the run (stopping rule)."""
+
+    def __init__(self, crit: str) -> None:
+        self.crit = crit
+        self.run_id = f"{LIVE_PREFIX}{crit}_{RUN_DATE}"
+        self.run_cap = ARGS.live_cap
+        self.total_cap = ARGS.total_cap
+        self.tripped: str | None = None
+        self.calls = 0
+        self.peak_calls = 0
+
+
+GUARDS: dict[str, GuardState] = {}
+
+
+class LiveGuard:
+    """Refuses a paid call once this run's ledger spend reaches its cap, or all ``p2acc_live_*`` spend reaches the
+    total cap; peak-hour calls are allowed only with --allow-peak (and counted)."""
+
+    def __init__(self, llm: Any, g: GuardState) -> None:
+        self.llm, self.g, self.alias = llm, g, llm.alias
+
+    def chat(self, messages, **kw):
+        from swm.llm import BudgetExceeded
+        g = self.g
+        h = dt.datetime.now(dt.timezone.utc).hour
+        if h in PEAK_HOURS and not ARGS.allow_peak:
+            g.tripped = g.tripped or f"peak hour {h:02d} UTC"
+        else:
+            run = ledger_sum(lambda r: r == g.run_id)
+            tot = ledger_sum(lambda r: r.startswith(LIVE_PREFIX))
+            if run >= g.run_cap:
+                g.tripped = g.tripped or f"run cap ${g.run_cap:.2f} reached (${run:.4f})"
+            elif tot >= g.total_cap:
+                g.tripped = g.tripped or f"total cap ${g.total_cap:.2f} reached (${tot:.4f})"
+        if g.tripped:
+            raise BudgetExceeded(g.tripped)
+        g.calls += 1
+        g.peak_calls += int(h in PEAK_HOURS)
+        return self.llm.chat(messages, **kw)
 
 
 def make_llms(s: Setup, tag: str) -> dict[str, Any]:
     if s.llm == "fake":
         ex = ScriptedToyExecutor() if s.env == "toy" else ScriptedABExecutor()
         return {"executor_llm": ex, "learner_llm": ScriptedL2(), "l1_llm": ScriptedL1()}
-    from live_smoke import PEAK_HOURS, PREFIX, Guarded
-    import datetime as dt
     from swm.llm import LLMClient
-    if dt.datetime.now(dt.timezone.utc).hour in PEAK_HOURS:
-        raise SystemExit("DeepSeek peak hour: live runs off-peak only")
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    ex = Guarded(LLMClient("ds-flash", run_id=f"{PREFIX}acc_{tag}_exec_{stamp}", run_cap_usd=s_cap(s, 0.6),
-                           thinking=False), s_cap(s, 1.0))
-    le = Guarded(LLMClient("ds-flash", run_id=f"{PREFIX}acc_{tag}_learn_{stamp}", run_cap_usd=s_cap(s, 0.4),
-                           thinking=False), s_cap(s, 1.0))
+    crit = tag[0]
+    g = GUARDS.setdefault(crit, GuardState(crit))
+    # same model on both sides (executor and learner): ds-flash, thinking off; one run id per criterion
+    ex = LiveGuard(LLMClient("ds-flash", run_id=g.run_id, run_cap_usd=g.run_cap, thinking=False), g)
+    le = LiveGuard(LLMClient("ds-flash", run_id=g.run_id, run_cap_usd=g.run_cap, thinking=False), g)
     return {"executor_llm": ex, "learner_llm": le, "l1_llm": le}
 
 
-def s_cap(s: Setup, share: float) -> float:
-    return round(ARGS.live_cap * share, 4)
+def stopped(tag: str) -> str | None:
+    g = GUARDS.get(tag[0])
+    return g.tripped if g else None
 
 
 def config(s: Setup, **kw: Any) -> SWMConfig:
@@ -168,13 +233,26 @@ class Bundle:
                "thresholds": THRESHOLDS[self.crit], "measured": measured,
                "pass": passed, "status": {True: "pass", False: "fail", None: "blocked"}[passed],
                "notes": notes or [], "needs_live_run": live_needed or [], "seconds": round(time.time() - self.t0, 1)}
+        g = GUARDS.get(self.crit)
+        if g is not None:  # live run: run id, ledger spend, guard state, time window
+            out["live"] = {"run_id": g.run_id, "model": "ds-flash (executor and learner, thinking off)",
+                           "spend_usd": round(ledger_sum(lambda r: r == g.run_id), 6), "run_cap": g.run_cap,
+                           "total_cap": g.total_cap, "stopped_by_guard": g.tripped, "paid_calls": g.calls,
+                           "peak_hour_calls": g.peak_calls, "snapshot": os.environ.get("SWM_SNAPSHOT", "")}
+        out["time_window_utc"] = [dt.datetime.fromtimestamp(self.t0, dt.timezone.utc).isoformat(timespec="seconds"),
+                                  dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")]
         (self.dir / "summary.json").write_text(json.dumps(out, indent=1, default=str))
         return out
 
 
 def stream(s: Setup, root: Path, refs: list[str], dev: Any, tag: str, **cfg: Any) -> tuple[SWMv2, list[dict]]:
     swm = SWMv2(root, config(s, **cfg), **make_llms(s, tag))
-    return swm, swm.run_stream(dev, refs, stream=tag)
+    recs: list[dict] = []
+    for pos in range(len(refs)):  # one task at a time so a tripped guard stops the stream (stopping rule)
+        recs += swm.run_stream(dev, refs[: pos + 1], stream=tag)
+        if stopped(tag):
+            break
+    return swm, recs
 
 
 def traces(swm: SWMv2) -> list[dict[str, Any]]:
@@ -250,7 +328,9 @@ def crit_A(s: Setup) -> dict[str, Any]:
     swm, recs = stream(s, b.root(), refs, dev, "A")
     n_train = len(swm.wm.store)
     view = swm.repo.view_at(swm.repo.head)
-    for ref in probes[: (8 if s.env == "toy" else 1)]:  # unseen probe tasks; frozen learner (L0 only)
+    for ref in probes[: (8 if s.env == "toy" else s.probes)]:  # unseen probe tasks; frozen learner (L0 only)
+        if stopped("A"):
+            break
         swm.step(dev, ref, learn=False)
     kinds = Counter(view.peek(i).kind for i in view.ids())
     by = authors_by_entry(swm)
@@ -389,9 +469,20 @@ def crit_D(s: Setup) -> dict[str, Any]:
 def crit_E(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "E")
     dev, refs, _ = make_dev(s)
-    on, r_on = stream(s, b.root("system_on"), refs, dev, "E_on")
-    off, r_off = stream(s, b.root("system_off"), refs, dev, "E_off", in_task_learning=False)
+    on = SWMv2(b.root("system_on"), config(s), **make_llms(s, "E_on"))
+    off = SWMv2(b.root("system_off"), config(s, in_task_learning=False), **make_llms(s, "E_off"))
+    r_on, r_off = [], []
+    for pos in range(len(refs)):  # interleaved: task k with in-task learning on, then off (complete pairs)
+        a = on.run_stream(dev, refs[: pos + 1], stream="E_on")
+        if stopped("E"):
+            break
+        c = off.run_stream(dev, refs[: pos + 1], stream="E_off")
+        if stopped("E"):
+            break
+        r_on += a
+        r_off += c
     diffs = [float(a["feedback"]["score"]) - float(c["feedback"]["score"]) for a, c in zip(r_on, r_off)]
+    sdiffs = [float(a["feedback"]["success"]) - float(c["feedback"]["success"]) for a, c in zip(r_on, r_off)]
     inst = []
     for tr in traces(on):
         steps = {st["step"]: st for st in tr["wm"]["steps"]}
@@ -406,9 +497,11 @@ def crit_E(s: Setup) -> dict[str, Any]:
     b.export(on, "system_on")
     b.export(off, "system_off")
     (b.dir / "chain_instances.json").write_text(json.dumps(inst, indent=1, default=str))
-    meas = {"tasks": len(refs), "score_on": round(sum(r["feedback"]["score"] for r in r_on) / len(refs), 4),
-            "score_off": round(sum(r["feedback"]["score"] for r in r_off) / len(refs), 4),
-            "on_minus_off_ci95": boot_ci(diffs), "chain_instances": len(inst),
+    npair = max(1, len(diffs))
+    meas = {"tasks": len(refs), "score_on": round(sum(r["feedback"]["score"] for r in r_on[:npair]) / npair, 4),
+            "score_off": round(sum(r["feedback"]["score"] for r in r_off[:npair]) / npair, 4),
+            "on_minus_off_ci95": boot_ci(diffs), "pairs": len(diffs),
+            "success_on_minus_off_ci95": boot_ci(sdiffs), "chain_instances": len(inst),
             "l1_calls": sum(r["l1_chains"] for r in r_on)}
     return b.write(meas, len(inst) >= THRESHOLDS["E"]["chain_instances_min"],
                    notes=["instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) "
@@ -506,7 +599,11 @@ def crit_H(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "H")
     th = THRESHOLDS["H"]
     dev, refs, probes = make_dev(s)
-    swm, recs = stream(s, b.root("system_small"), refs, dev, "H")
+    if ARGS.from_root:  # reuse an already learned system (e.g. criterion A's) as the small repository
+        shutil.copytree(Path(ARGS.from_root), b.root("system_small"))
+        swm, recs = SWMv2.load(b.root("system_small"), **make_llms(s, "H_small")), []
+    else:
+        swm, recs = stream(s, b.root("system_small"), refs, dev, "H")
     probe_tasks = [dev.make(r, int(swm.state["t"]))[1] for r in probes[:5]]
     budget = th["briefing_budget_tokens"]
 
@@ -532,14 +629,26 @@ def crit_H(s: Setup) -> dict[str, Any]:
     n_big = len(big.repo.view.ids())
     large = served(big)
     rec = [len(set(g) & set(p.catalog_ids)) / len(g) for g, p in zip(gold, large) if g]
-    small_rs = [SWMv2.load(swm.root, **make_llms(s, "H_s")).step(dev, r, learn=False) for r in probes[5:8]]
-    big_rs = [big.step(dev, r, learn=False) for r in probes[5:8]]
+    score_refs = probes[5:5 + (3 if s.env == "toy" else s.probes)]
+    small_sys = SWMv2.load(swm.root, **make_llms(s, "H_s"))
+    small_rs, big_rs = [], []
+    for r in score_refs:  # paired: the same unseen task with the small and with the large repository
+        if stopped("H"):
+            break
+        a = small_sys.step(dev, r, learn=False)
+        if stopped("H"):
+            break
+        small_rs.append(a)
+        big_rs.append(big.step(dev, r, learn=False))
     sc_s = sum(r["feedback"]["score"] for r in small_rs) / max(1, len(small_rs))
     sc_b = sum(r["feedback"]["score"] for r in big_rs) / max(1, len(big_rs))
+    pair_d = [float(y["feedback"]["score"]) - float(x["feedback"]["score"]) for x, y in zip(small_rs, big_rs)]
     b.export(big, "system_large")
     meas = {"entries_small": len(swm.repo.view.ids()), "entries_large": n_big,
             "max_briefing_tokens_large": max(p.tokens for p in large), "recall": rec,
-            "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b}
+            "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b,
+            "score_pairs": len(pair_d), "large_minus_small_ci95": boot_ci(pair_d),
+            "small_repo_from": ARGS.from_root or "own stream", "score_refs": [r["ref"] for r in small_rs]}
     ok = (n_big >= th["repo_entries_min"] and meas["max_briefing_tokens_large"] <= budget and rec
           and meas["mean_recall"] >= th["recall_min"] and sc_b >= sc_s - th["score_margin"])
     return b.write(meas, bool(ok), notes=["distractors are swm2.knowledge.synth entries (synthetic domains), "
@@ -640,6 +749,7 @@ def crit_J(s: Setup) -> dict[str, Any]:
 
 RUNNERS = {k: globals()[f"crit_{k}"] for k in "ABCDEFGHIJ"}
 ARGS: Any = None
+RUN_DATE = ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -652,10 +762,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--domain", default="sales")
     ap.add_argument("--live-cap", type=float, default=0.05, help="USD cap per criterion run (live only)")
+    ap.add_argument("--total-cap", type=float, default=2.40, help="USD cap over all p2acc_live_* run ids")
+    ap.add_argument("--allow-peak", action="store_true", help="allow paid calls in DeepSeek peak hours")
+    ap.add_argument("--probes", type=int, default=2, help="AB: unseen probe tasks (A: frozen probes; H: scored)")
+    ap.add_argument("--offset", type=int, default=0, help="AB: skip this many shuffled task names")
+    ap.add_argument("--from-root", default="", help="H: copy this learned system as the small repository")
+    ap.add_argument("--date", default="", help="run-id date (default: today UTC)")
     ap.add_argument("--out", default=str(OUT))
     ARGS = ap.parse_args(argv)
+    global RUN_DATE
+    RUN_DATE = ARGS.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
     crits = list("ABCDEFGHIJ") if ARGS.criteria == ["all"] else [c.upper() for c in ARGS.criteria]
-    s = Setup(ARGS.env, ARGS.llm, ARGS.n or (30 if ARGS.env == "toy" else 3), ARGS.seed, ARGS.domain, Path(ARGS.out))
+    s = Setup(ARGS.env, ARGS.llm, ARGS.n or (30 if ARGS.env == "toy" else 3), ARGS.seed, ARGS.domain, Path(ARGS.out),
+              probes=ARGS.probes, offset=ARGS.offset)
     results = {}
     for c in crits:
         t0 = time.time()

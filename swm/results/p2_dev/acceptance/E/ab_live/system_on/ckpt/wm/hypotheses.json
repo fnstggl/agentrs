@@ -1,0 +1,4614 @@
+[
+ {
+  "id": "H-d16ccadfa9",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 40,
+   "correct": 37,
+   "wrong": 3,
+   "acc": 0.9048,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ]
+  }
+ },
+ {
+  "id": "H-2f596ec517",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 10,
+   "correct": 10,
+   "wrong": 0,
+   "acc": 0.9167,
+   "coverage_ids": [
+    "automationbench:ep0001:16",
+    "automationbench:ep0001:15",
+    "automationbench:ep0001:14"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:16",
+    "automationbench:ep0001:15",
+    "automationbench:ep0001:14",
+    "automationbench:ep0001:13",
+    "automationbench:ep0001:6"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f35db63465",
+  "target": "shape",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 40,
+   "correct": 10,
+   "wrong": 30,
+   "acc": 0.2619,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:16",
+    "automationbench:ep0001:15",
+    "automationbench:ep0001:14",
+    "automationbench:ep0001:13",
+    "automationbench:ep0001:6"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ]
+  }
+ },
+ {
+  "id": "H-98fef03496",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 10,
+   "correct": 10,
+   "wrong": 0,
+   "acc": 0.9167,
+   "coverage_ids": [
+    "automationbench:ep0001:16",
+    "automationbench:ep0001:15",
+    "automationbench:ep0001:14"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:16",
+    "automationbench:ep0001:15",
+    "automationbench:ep0001:14",
+    "automationbench:ep0001:13",
+    "automationbench:ep0001:6"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e9b88a8e97",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:24",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:24",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5429b1d477",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_engagement_policy"
+   ],
+   [
+    "eq",
+    "args.path.p1",
+    "ws_tiers"
+   ],
+   [
+    "eq",
+    "args.service",
+    "sheets"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f338bd27f4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{majorDimension,range,values}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:24",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:24",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a86c44f617",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_engagement_policy"
+   ],
+   [
+    "eq",
+    "args.path.p1",
+    "ws_tiers"
+   ],
+   [
+    "eq",
+    "args.service",
+    "sheets"
+   ]
+  ],
+  "pred": {
+   "const": "obj{majorDimension,range,values}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ddf9df7a8e",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 8,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/meetings"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:10",
+    "automationbench:ep0001:9"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:10",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8",
+    "automationbench:ep0001:7"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6b0b2da9a4",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 8,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/meetings"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.params.type",
+    "scheduled"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8",
+    "automationbench:ep0001:7"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e776b80afc",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 8,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/meetings"
+   ]
+  ],
+  "pred": {
+   "const": "obj{meetings,page_count,page_number,page_size,total_records}"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:10",
+    "automationbench:ep0001:9"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:10",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8",
+    "automationbench:ep0001:7"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f864bfa501",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 8,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/meetings"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.params.type",
+    "scheduled"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "obj{meetings,page_count,page_number,page_size,total_records}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:11",
+    "automationbench:ep0001:9",
+    "automationbench:ep0001:8",
+    "automationbench:ep0001:7"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e2324af8d9",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 9,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/meetings"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.params.next_page_token",
+    ""
+   ],
+   [
+    "eq",
+    "args.params.type",
+    "scheduled"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "obj{meetings,page_count,page_number,page_size,total_records}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:8"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:8"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-20c8e5ff8a",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 13,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/recordings"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3b891c4496",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 13,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/recordings"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-37a9817cac",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 13,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/recordings"
+   ]
+  ],
+  "pred": {
+   "const": "obj{from,meetings,next_page_token,page_count,page_number,page_size,to,total_records}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9fd7e5a510",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 13,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/users/{id}/recordings"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "obj{from,meetings,next_page_token,page_count,page_number,page_size,to,total_records}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:12"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-71f0574f86",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 18,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}/registrants"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:19",
+    "automationbench:ep0001:18",
+    "automationbench:ep0001:17"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:19",
+    "automationbench:ep0001:18",
+    "automationbench:ep0001:17"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5d480da851",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 18,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}/registrants"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "mtg_att_002"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:17"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:17"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2bf2d6e3da",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 18,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}/registrants"
+   ]
+  ],
+  "pred": {
+   "const": "obj{page_count,page_size,participants,registrants,total_records}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:19",
+    "automationbench:ep0001:18",
+    "automationbench:ep0001:17"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:19",
+    "automationbench:ep0001:18",
+    "automationbench:ep0001:17"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3cac4b96a8",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 18,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}/registrants"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "mtg_att_002"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "obj{page_count,page_size,participants,registrants,total_records}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:17"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:17"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9ce191e371",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-329476bcfe",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_engagement_policy"
+   ],
+   [
+    "eq",
+    "args.service",
+    "sheets"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d36bee103e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ebe22ff211",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_engagement_policy"
+   ],
+   [
+    "eq",
+    "args.service",
+    "sheets"
+   ]
+  ],
+  "pred": {
+   "const": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ed64c52013",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 10,
+   "correct": 10,
+   "wrong": 0,
+   "acc": 0.9167,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-97198938cd",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "mtg_att_002"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2b152629fd",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 10,
+   "correct": 9,
+   "wrong": 1,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38",
+    "automationbench:ep0001:37"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:38"
+   ]
+  }
+ },
+ {
+  "id": "H-a04efe92e0",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "mtg_att_002"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8326607181",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b609c2bd60",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ea5c2484a4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,done,records,results,totalSize}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b467c1e3c7",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,done,records,results,totalSize}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32",
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8b603d1d48",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:28",
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28",
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-cc879201d1",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004HA01"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-fbe6d2814b",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 2,
+   "wrong": 1,
+   "acc": 0.6,
+   "coverage_ids": [
+    "automationbench:ep0001:28",
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:28"
+   ]
+  }
+ },
+ {
+  "id": "H-7f22a50b27",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004HA01"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-da3ada035d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-fbe6d2814b"
+  ],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004LO01"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-bf65697d50",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-fbe6d2814b"
+  ],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "gt",
+    "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    1
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ba2821d017",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-fbe6d2814b"
+  ],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "gt",
+    "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    1.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-cac892366e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [
+   "H-fbe6d2814b"
+  ],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004LO01"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-11932a317d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "ne",
+    "args.path.p0",
+    "006xx000004LO01"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9fea5114f8",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004PA01"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-94e61fa396",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "le",
+    "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    1
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-efac828073",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "le",
+    "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    1.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b6226eb468",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 29,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "006xx000004PA01"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "obj{AccountId,Id,IsClosed,IsWon,Name,StageName}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-741de163ff",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 30,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d44df69109",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 30,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c593652030",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 30,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8963edaec2",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 30,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:31",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:29"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-0d9e35c62b",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 30,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0001:28",
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:28",
+    "automationbench:ep0001:27",
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-af0eb222ac",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "llm",
+  "rationale": "PA account id also fails, consistent with fetching Account via the Opportunity's AccountId reference.",
+  "parents": [],
+  "created_n": 31,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "args.path.p0",
+    "001xx000003PA01"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f946adae0e",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "llm",
+  "rationale": "Account id 001xx000003LO01 (referenced by the LowShow Opportunity AccountId) also does not resolve \u2014 consistent with all Account GETs failing, but distinguishing that the specific account backing the strategic opportunity is likewise absent.",
+  "parents": [],
+  "created_n": 32,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "args.path.p0",
+    "001xx000003LO01"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3f73c43209",
+  "target": "effect:salesforce/services/data/v61.0/query.records#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7dc7d5befc",
+  "target": "effect:salesforce/services/data/v61.0/query.records#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b167d102fe",
+  "target": "effect:salesforce/services/data/v61.0/query.records#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-bf12035a85",
+  "target": "effect:salesforce/services/data/v61.0/query.results#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f512e040dc",
+  "target": "effect:salesforce/services/data/v61.0/query.results#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b1d924af0d",
+  "target": "effect:salesforce/services/data/v61.0/query.results#len",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": "-16"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e06590cb1b",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-466f19b4ae",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2ba1ffd829",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #zoom/v2/meetings/{id}/registrants",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#zoom/v2/meetings/{id}/registrants"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4641d53264",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #zoom/v2/meetings/{id}",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#zoom/v2/meetings/{id}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7d47513b74",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4857069d93",
+  "target": "effect:salesforce/services/data/v61.0/query.count",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5ccf549ee8",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5bc1c80e08",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-1aeba7d8c9",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #zoom/v2/meetings/{id}/registrants",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#zoom/v2/meetings/{id}/registrants"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6c45856c88",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c5982510f8",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "outcome equals #zoom/v2/meetings/{id}",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "copy": "#zoom/v2/meetings/{id}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-41bdbb210b",
+  "target": "effect:salesforce/services/data/v61.0/query.totalSize",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 33,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "salesforce"
+   ]
+  ],
+  "pred": {
+   "const": 3
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6062f76fdf",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "#zoom/v2/meetings/{id}",
+    7
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 1,
+   "wrong": 1,
+   "acc": 0.5,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:39"
+   ]
+  }
+ },
+ {
+  "id": "H-4bd41067f3",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "#zoom/v2/meetings/{id}",
+    7.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 1,
+   "wrong": 1,
+   "acc": 0.5,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:39"
+   ]
+  }
+ },
+ {
+  "id": "H-d5f1f5675f",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739675
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d887e455ec",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739673
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-02643d1314",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "#zoom/v2/meetings/{id}",
+    7
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 1,
+   "wrong": 1,
+   "acc": 0.5,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:39"
+   ]
+  }
+ },
+ {
+  "id": "H-d81651d544",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "#zoom/v2/meetings/{id}",
+    7.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 1,
+   "wrong": 1,
+   "acc": 0.5,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:39"
+   ]
+  }
+ },
+ {
+  "id": "H-153ce443b5",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739675
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c3d1522a20",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-2b152629fd"
+  ],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739673
+   ]
+  ],
+  "pred": {
+   "const": "obj{code,message}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:38"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c67c9d9f0e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "le",
+    "#zoom/v2/meetings/{id}",
+    7
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ef880ac07c",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "le",
+    "#zoom/v2/meetings/{id}",
+    7.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2941e01789",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "le",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739675
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c8e8a233b5",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "le",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739673
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ad3c1119e1",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "le",
+    "#zoom/v2/meetings/{id}",
+    7
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f8c4ebda68",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "le",
+    "#zoom/v2/meetings/{id}",
+    7.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3290ddfc0d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "le",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739675
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f8282f5aae",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "le",
+    "zoom/v2/meetings/{id}.start_time#day",
+    739673
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 7,
+   "correct": 7,
+   "wrong": 0,
+   "acc": 0.8889,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:35",
+    "automationbench:ep0001:34",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c420ebf67e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.duration",
+    50
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33",
+    "automationbench:ep0001:23",
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f985effebd",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.duration",
+    45
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33",
+    "automationbench:ep0001:23",
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-15852af40b",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.duration",
+    50
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33",
+    "automationbench:ep0001:23",
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-67720ff6c2",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 39,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "gt",
+    "zoom/v2/meetings/{id}.duration",
+    45
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 5,
+   "correct": 5,
+   "wrong": 0,
+   "acc": 0.8571,
+   "coverage_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:37",
+    "automationbench:ep0001:36",
+    "automationbench:ep0001:33",
+    "automationbench:ep0001:23",
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-20689de7c8",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.host_id",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-60e3c5d1de",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.agenda",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9514a366c4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.created_at",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-cde8bcbd4f",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.join_url",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e21998ee7d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.duration",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e9f4a41a75",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.id",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-25d18224a5",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.join_url",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-52085fd640",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.duration",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-579c5927ee",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.created_at",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6a6d27b2a2",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.agenda",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-cea7157e94",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.id",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-df306ce178",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-6062f76fdf",
+   "H-4bd41067f3",
+   "H-02643d1314",
+   "H-d81651d544"
+  ],
+  "created_n": 40,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoom/v2/meetings/{id}"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.service",
+    "zoom"
+   ],
+   [
+    "hasnt",
+    "zoom/v2/meetings/{id}.host_id",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:39",
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ }
+]

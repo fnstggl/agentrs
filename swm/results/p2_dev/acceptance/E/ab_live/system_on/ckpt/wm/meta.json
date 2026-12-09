@@ -1,0 +1,244 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 40,
+  "hypotheses": 103,
+  "status": {
+   "supported": 29,
+   "refuted": 1,
+   "live": 73
+  },
+  "events": {
+   "novel": 24,
+   "drift_suspected": 2,
+   "hypothesis_refuted": 2,
+   "mispredicted": 3
+  },
+  "proposals": {
+   "calls": 44,
+   "proposed": 173,
+   "accepted": 103
+  }
+ },
+ "calibration": {
+  "effect:salesforce/services/data/v61.0/query.count|get_salesforce/services/data/v61.0/query": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "effect:salesforce/services/data/v61.0/query.records#len|get_salesforce/services/data/v61.0/query": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "effect:salesforce/services/data/v61.0/query.results#len|get_salesforce/services/data/v61.0/query": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "effect:salesforce/services/data/v61.0/query.totalSize|get_salesforce/services/data/v61.0/query": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|get_salesforce/services/data/v61.0/sobjects/Account/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "shape|get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 0.5,
+   "logloss": 2.950324045608177,
+   "brier": 0.2402880502929726,
+   "ece": 0.17091943539312227
+  },
+  "shape|get_sheets/v4/spreadsheets/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|get_zoom/v2/meetings/{id}": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 0.7777777777777778,
+   "logloss": 1.1611655002976313,
+   "brier": 0.13824760988940693,
+   "ece": 0.22071418002841225
+  },
+  "shape|get_zoom/v2/meetings/{id}/registrants": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "shape|get_zoom/v2/users/{id}/meetings": {
+   "n": 5,
+   "coverage": 0.8,
+   "acc_covered": 1.0,
+   "logloss": 1.5537988986478042,
+   "brier": 0.03229052089432562,
+   "ece": 0.15304522701644047
+  },
+  "shape|get_zoom/v2/users/{id}/recordings": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|search_api": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 1.0,
+   "logloss": 0.7979843158128233,
+   "brier": 0.01392312572115873,
+   "ece": 0.09931710537097756
+  },
+  "status|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.5710329755691426,
+   "brier": 0.021816176005285397,
+   "ece": 0.1044417924139695
+  },
+  "status|get_salesforce/services/data/v61.0/sobjects/Account/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "status|get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.3162642135432425,
+   "brier": 0.00028214752792968034,
+   "ece": 0.013535783673498539
+  },
+  "status|get_sheets/v4/spreadsheets/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.4683711873395078,
+   "brier": 0.0004081548188772449,
+   "ece": 0.014285566472444222
+  },
+  "status|get_zoom/v2/meetings/{id}": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 1.0,
+   "logloss": 0.7436117009761873,
+   "brier": 0.003411231240170627,
+   "ece": 0.05103874560186433
+  },
+  "status|get_zoom/v2/meetings/{id}/registrants": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.3326560504749962,
+   "brier": 0.0013542467819988092,
+   "ece": 0.029371226957395802
+  },
+  "status|get_zoom/v2/users/{id}/meetings": {
+   "n": 5,
+   "coverage": 0.8,
+   "acc_covered": 1.0,
+   "logloss": 1.447544952295348,
+   "brier": 0.005737904332479012,
+   "ece": 0.0629095722395741
+  },
+  "status|get_zoom/v2/users/{id}/recordings": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|search_api": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 1.0,
+   "logloss": 0.7628542876358199,
+   "brier": 0.009095579070226371,
+   "ece": 0.06686898144386566
+  }
+ }
+}
