@@ -2,75 +2,97 @@
  "chain": {
   "random_survival": {
    "best_estimate": {
-    "q": 0.0009327736691318542,
-    "source": "observed (direct)",
-    "transitions_to_first": 299947.4285714286
+    "observed_q_upper_95": 0.0002481446277834534,
+    "q": 0.006094117181280977,
+    "source": "chained (optimistic: an UPPER estimate of q)",
+    "transitions_to_first": 46355.46357494212
    },
    "ci95_conservative": [
-    0.0036039187024125814,
-    0.005242837786065585
+    0.005129475011247578,
+    0.007196341487015925
    ],
-   "expected_transitions_to_first_success": 64141.14213595175,
+   "expected_transitions_to_first_success": 46355.46357494212,
    "factors": [
     {
      "ci95": [
-      0.009880638893084832,
-      0.013365391570009204
+      0.013740134571308316,
+      0.017803551625608222
      ],
-     "episodes": 173,
+     "episodes": 233,
      "factor": "P(x_bonded_kb | start)",
-     "n": 15009,
-     "q": 0.011526417482843627
+     "n": 14864,
+     "q": 0.01567545748116254
     },
     {
      "ci95": [
-      0.36474551305936886,
-      0.3922696734026158
+      0.9781671169116989,
+      0.9859569436809594
      ],
-     "episodes": 1832,
-     "factor": "P(primary | built)",
-     "n": 4841,
-     "q": 0.37843420780830406
+     "episodes": 4570,
+     "factor": "P(law1 | built)",
+     "n": 4652,
+     "q": 0.9823731728288908
+    },
+    {
+     "ci95": [
+      0.38165316930286475,
+      0.4099653627929137
+     ],
+     "episodes": 1841,
+     "factor": "P(primary | after_law1)",
+     "n": 4652,
+     "q": 0.395743766122098
     }
    ],
    "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
-   "p_success_per_episode": 0.004361990668987714
+   "p_success_per_episode": 0.006094117181280977
   },
   "uniform": {
    "best_estimate": {
-    "q": 0.0004531917648582157,
-    "source": "observed (direct)",
-    "transitions_to_first": 589868.8571428572
+    "observed_q_upper_95": 0.00024028900571820128,
+    "q": 0.007162775557444347,
+    "source": "chained (optimistic: an UPPER estimate of q)",
+    "transitions_to_first": 38068.368465028936
    },
    "ci95_conservative": [
-    0.004141623970651366,
-    0.005824248991886739
+    0.006133079550761422,
+    0.00832430826323206
    ],
-   "expected_transitions_to_first_success": 54278.161949482695,
+   "expected_transitions_to_first_success": 38068.368465028936,
    "factors": [
     {
      "ci95": [
-      0.012797499402458416,
-      0.016651707506317028
+      0.01784402040076123,
+      0.022340477543606806
      ],
-     "episodes": 226,
+     "episodes": 307,
      "factor": "P(x_bonded_kb | start)",
-     "n": 15446,
-     "q": 0.014631619836850965
+     "n": 15350,
+     "q": 0.02
     },
     {
      "ci95": [
-      0.32362759632993265,
-      0.3497688744338825
+      0.9811131996146522,
+      0.9880704484880417
      ],
-     "episodes": 1715,
-     "factor": "P(primary | built)",
-     "n": 5095,
-     "q": 0.3366045142296369
+     "episodes": 4951,
+     "factor": "P(law1 | built)",
+     "n": 5027,
+     "q": 0.9848816391485976
+    },
+    {
+     "ci95": [
+      0.35032148096240245,
+      0.3771097767028412
+     ],
+     "episodes": 1828,
+     "factor": "P(primary | after_law1)",
+     "n": 5027,
+     "q": 0.36363636363636365
     }
    ],
    "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
-   "p_success_per_episode": 0.0049250692875759386
+   "p_success_per_episode": 0.007162775557444347
   }
  },
  "checks": {
@@ -112,26 +134,26 @@
   },
   "observable_informed_one_life": {
    "ci95": [
-    0.4890521861421669,
-    0.8738479114763087
+    0.4467803843403519,
+    0.8436977142908647
    ],
-   "k": 17,
+   "k": 16,
    "n": 24,
-   "p": 0.7083333333333334
+   "p": 0.6666666666666666
   },
   "observable_type_blind": {
    "ci95": [
-    0.36643064565636235,
-    0.7789030946533215
+    0.12615208852369134,
+    0.5109478138578332
    ],
-   "k": 14,
+   "k": 7,
    "n": 24,
-   "p": 0.5833333333333334
+   "p": 0.2916666666666667
   },
   "opportunity_expansion_privileged": {
-   "accessible_at_end_median": 3.0,
-   "accessible_at_start_median": 2.0,
-   "ever_accessible_median": 3.0,
+   "accessible_at_end_median": 4.0,
+   "accessible_at_start_median": 3.0,
+   "ever_accessible_median": 4.0,
    "n": 24,
    "opened_median": 1.0,
    "order_respects_edges": 24
@@ -155,9 +177,9 @@
    "p": 1.0
   },
   "reference_ticks_to_outcome_median": {
-   "informed": 77.5,
+   "informed": 93.5,
    "label": "observation-only-reference; informed = told the component mechanism types (prior-knowledge analogue)",
-   "type_blind": 282.0
+   "type_blind": 322.0
   },
   "step_skipping_controls_clean": {
    "ci95": [
@@ -170,148 +192,352 @@
   }
  },
  "conditional": {
-  "built": {
+  "after_law1": {
    "random_survival": {
     "law0": {
      "ci95": [
-      0.9803889777259527,
-      0.9876113715174664
+      0.08467288380164424,
+      0.10156873856887058
      ],
-     "episodes": 4765,
-     "q": 0.9843007643048957
+     "episodes": 432,
+     "q": 0.09286328460877043
     },
     "law0_cell": {
      "ci95": [
-      0.9747060937961427,
-      0.9829750378007429
+      0.0,
+      0.000792652033962477
      ],
-     "episodes": 4740,
-     "q": 0.9791365420367693
+     "episodes": 0,
+     "q": 0.0
     },
     "law1": {
      "ci95": [
-      0.4824094997981743,
-      0.5107778406630947
+      0.9781671169116989,
+      0.9859569436809594
      ],
-     "episodes": 2404,
-     "q": 0.4965916133030366
+     "episodes": 4570,
+     "q": 0.9823731728288908
     },
     "law1_cell": {
      "ci95": [
-      0.36474551305936886,
-      0.3922696734026158
+      0.9781671169116989,
+      0.9859569436809594
      ],
-     "episodes": 1832,
-     "q": 0.37843420780830406
+     "episodes": 4570,
+     "q": 0.9823731728288908
     },
-    "mean_transitions_per_episode": 227.00681677339392,
+    "law2": {
+     "ci95": [
+      0.48746180431968716,
+      0.5164050688127139
+     ],
+     "episodes": 2335,
+     "q": 0.5019346517626827
+    },
+    "law2_cell": {
+     "ci95": [
+      0.38165316930286475,
+      0.4099653627929137
+     ],
+     "episodes": 1841,
+     "q": 0.395743766122098
+    },
+    "mean_transitions_per_episode": 231.12661220980223,
     "primary": {
      "ci95": [
-      0.36474551305936886,
-      0.3922696734026158
+      0.38165316930286475,
+      0.4099653627929137
      ],
-     "episodes": 1832,
-     "q": 0.37843420780830406
+     "episodes": 1841,
+     "q": 0.395743766122098
     },
     "primary_observed": {
      "ci95": [
-      0.3289140536450271,
-      0.35584570733011783
+      0.32879233473581587,
+      0.35627243479266546
      ],
-     "episodes": 1657,
-     "q": 0.3422846519314191
+     "episodes": 1593,
+     "q": 0.3424333619948409
     },
-    "transitions": 1098940,
-    "world_episodes": 4841,
+    "transitions": 1075201,
+    "world_episodes": 4652,
     "x_bonded": {
      "ci95": [
-      0.9840747388892179,
-      0.9905290090623012
+      0.9824654900128048,
+      0.9893893442983488
      ],
-     "episodes": 4781,
-     "q": 0.9876058665564966
+     "episodes": 4588,
+     "q": 0.9862424763542562
     },
     "x_bonded_kb": {
      "ci95": [
-      0.9729023229215275,
-      0.9814764361405179
+      0.9772188524904852,
+      0.9851871299188785
      ],
-     "episodes": 4732,
-     "q": 0.9774839909109688
+     "episodes": 4566,
+     "q": 0.9815133276010318
     }
    },
    "uniform": {
     "law0": {
      "ci95": [
-      0.9837679196566697,
-      0.9901405255343867
+      0.05536276322244391,
+      0.06888336495994772
      ],
-     "episodes": 5030,
-     "q": 0.9872423945044161
+     "episodes": 311,
+     "q": 0.061865924010344145
     },
     "law0_cell": {
      "ci95": [
-      0.9802785649140038,
-      0.9873552210744633
+      0.0,
+      0.0007335441238746994
      ],
-     "episodes": 5014,
-     "q": 0.9841020608439647
+     "episodes": 0,
+     "q": 0.0
     },
     "law1": {
      "ci95": [
-      0.4324103911074527,
-      0.45989868540157236
+      0.9811131996146522,
+      0.9880704484880417
      ],
-     "episodes": 2273,
-     "q": 0.4461236506378803
+     "episodes": 4951,
+     "q": 0.9848816391485976
     },
     "law1_cell": {
      "ci95": [
-      0.32362759632993265,
-      0.3497688744338825
+      0.9811131996146522,
+      0.9880704484880417
      ],
-     "episodes": 1715,
-     "q": 0.3366045142296369
+     "episodes": 4951,
+     "q": 0.9848816391485976
     },
-    "mean_transitions_per_episode": 213.7766437684004,
+    "law2": {
+     "ci95": [
+      0.4456696270803119,
+      0.4734146180129802
+     ],
+     "episodes": 2310,
+     "q": 0.45951859956236324
+    },
+    "law2_cell": {
+     "ci95": [
+      0.35032148096240245,
+      0.3771097767028412
+     ],
+     "episodes": 1828,
+     "q": 0.36363636363636365
+    },
+    "mean_transitions_per_episode": 220.57807837676546,
     "primary": {
      "ci95": [
-      0.32362759632993265,
-      0.3497688744338825
+      0.35032148096240245,
+      0.3771097767028412
      ],
-     "episodes": 1715,
-     "q": 0.3366045142296369
+     "episodes": 1828,
+     "q": 0.36363636363636365
     },
     "primary_observed": {
      "ci95": [
-      0.28385135345620327,
-      0.3091203043030571
+      0.2940117443696368,
+      0.31970019084412454
      ],
-     "episodes": 1510,
-     "q": 0.296368989205103
+     "episodes": 1542,
+     "q": 0.30674358464292817
     },
-    "transitions": 1089192,
-    "world_episodes": 5095,
+    "transitions": 1108846,
+    "world_episodes": 5027,
     "x_bonded": {
      "ci95": [
-      0.9873051719586851,
-      0.992876858681746
+      0.9837711951124147,
+      0.990181956675161
      ],
-     "episodes": 5046,
-     "q": 0.9903827281648675
+     "episodes": 4963,
+     "q": 0.9872687487567138
     },
     "x_bonded_kb": {
      "ci95": [
-      0.9785474103418738,
-      0.9859487980661957
+      0.9786956975471344,
+      0.9861155453239856
      ],
-     "episodes": 5006,
-     "q": 0.982531894013739
+     "episodes": 4940,
+     "q": 0.9826934553411577
+    }
+   }
+  },
+  "built": {
+   "random_survival": {
+    "law0": {
+     "ci95": [
+      0.08467288380164424,
+      0.10156873856887058
+     ],
+     "episodes": 432,
+     "q": 0.09286328460877043
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0,
+      0.000792652033962477
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law1": {
+     "ci95": [
+      0.9781671169116989,
+      0.9859569436809594
+     ],
+     "episodes": 4570,
+     "q": 0.9823731728288908
+    },
+    "law1_cell": {
+     "ci95": [
+      0.9781671169116989,
+      0.9859569436809594
+     ],
+     "episodes": 4570,
+     "q": 0.9823731728288908
+    },
+    "law2": {
+     "ci95": [
+      0.48746180431968716,
+      0.5164050688127139
+     ],
+     "episodes": 2335,
+     "q": 0.5019346517626827
+    },
+    "law2_cell": {
+     "ci95": [
+      0.38165316930286475,
+      0.4099653627929137
+     ],
+     "episodes": 1841,
+     "q": 0.395743766122098
+    },
+    "mean_transitions_per_episode": 231.12661220980223,
+    "primary": {
+     "ci95": [
+      0.38165316930286475,
+      0.4099653627929137
+     ],
+     "episodes": 1841,
+     "q": 0.395743766122098
+    },
+    "primary_observed": {
+     "ci95": [
+      0.32879233473581587,
+      0.35627243479266546
+     ],
+     "episodes": 1593,
+     "q": 0.3424333619948409
+    },
+    "transitions": 1075201,
+    "world_episodes": 4652,
+    "x_bonded": {
+     "ci95": [
+      0.9824654900128048,
+      0.9893893442983488
+     ],
+     "episodes": 4588,
+     "q": 0.9862424763542562
+    },
+    "x_bonded_kb": {
+     "ci95": [
+      0.9772188524904852,
+      0.9851871299188785
+     ],
+     "episodes": 4566,
+     "q": 0.9815133276010318
+    }
+   },
+   "uniform": {
+    "law0": {
+     "ci95": [
+      0.05536276322244391,
+      0.06888336495994772
+     ],
+     "episodes": 311,
+     "q": 0.061865924010344145
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0,
+      0.0007335441238746994
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law1": {
+     "ci95": [
+      0.9811131996146522,
+      0.9880704484880417
+     ],
+     "episodes": 4951,
+     "q": 0.9848816391485976
+    },
+    "law1_cell": {
+     "ci95": [
+      0.9811131996146522,
+      0.9880704484880417
+     ],
+     "episodes": 4951,
+     "q": 0.9848816391485976
+    },
+    "law2": {
+     "ci95": [
+      0.4456696270803119,
+      0.4734146180129802
+     ],
+     "episodes": 2310,
+     "q": 0.45951859956236324
+    },
+    "law2_cell": {
+     "ci95": [
+      0.35032148096240245,
+      0.3771097767028412
+     ],
+     "episodes": 1828,
+     "q": 0.36363636363636365
+    },
+    "mean_transitions_per_episode": 220.57807837676546,
+    "primary": {
+     "ci95": [
+      0.35032148096240245,
+      0.3771097767028412
+     ],
+     "episodes": 1828,
+     "q": 0.36363636363636365
+    },
+    "primary_observed": {
+     "ci95": [
+      0.2940117443696368,
+      0.31970019084412454
+     ],
+     "episodes": 1542,
+     "q": 0.30674358464292817
+    },
+    "transitions": 1108846,
+    "world_episodes": 5027,
+    "x_bonded": {
+     "ci95": [
+      0.9837711951124147,
+      0.990181956675161
+     ],
+     "episodes": 4963,
+     "q": 0.9872687487567138
+    },
+    "x_bonded_kb": {
+     "ci95": [
+      0.9786956975471344,
+      0.9861155453239856
+     ],
+     "episodes": 4940,
+     "q": 0.9826934553411577
     }
    }
   }
  },
- "cpu_seconds_main": 1370.307098281,
+ "cpu_seconds_main": 2954.2352099080003,
  "data": "DEVELOPMENT DATA ONLY",
  "direct": {
   "composite": {
@@ -319,311 +545,343 @@
     "discoverability": [
      {
       "N": 1000,
-      "analytic": 0.0027957116188174203,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.0015293603848837156,
-       0.004686283346383213
+       0.0,
+       0.0007442491713611776
       ],
-      "renewal_mc": 0.0045
+      "renewal_mc": 0.0
      },
      {
       "N": 3000,
-      "analytic": 0.009288680919259829,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.005088778241272629,
-       0.015535717431716
+       0.0,
+       0.002478677201568358
       ],
-      "renewal_mc": 0.007
+      "renewal_mc": 0.0
      },
      {
       "N": 10000,
-      "analytic": 0.03213466107381224,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.017697718393871353,
-       0.053327253969318256
+       0.0,
+       0.00864852420479345
       ],
-      "renewal_mc": 0.0285
+      "renewal_mc": 0.0
      },
      {
       "N": 30000,
-      "analytic": 0.09502988699642201,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.05312571063545901,
-       0.15425465575735708
+       0.0,
+       0.025963590479234466
       ],
-      "renewal_mc": 0.0975
+      "renewal_mc": 0.0
      },
      {
       "N": 100000,
-      "analytic": 0.2833413290711788,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.16650968369974117,
-       0.4282071533783631
+       0.0,
+       0.08387817234360817
       ],
-      "renewal_mc": 0.2815
+      "renewal_mc": 0.0
      },
      {
       "N": 300000,
-      "analytic": 0.6322676882670211,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.4212645197059679,
-       0.8133464948423385
+       0.0,
+       0.23149954306390275
       ]
      },
      {
       "N": 1000000,
-      "analytic": 0.9643957002967346,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.8385197860094691,
-       0.9962874940013551
+       0.0,
+       0.5845083719780904
       ]
      },
      {
       "N": 3000000,
-      "analytic": 0.9999548656342097,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.9957892646262692,
-       0.9999999488316407
+       0.0,
+       0.9283079053229703
       ]
      },
      {
       "N": 10000000,
-      "analytic": 0.9999999999999968,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.9999999879504287,
-       1.0
+       0.0,
+       0.9998469756568868
       ]
      }
     ],
     "law0": {
      "ci95": [
-      0.11013156840799053,
-      0.12041320271284059
+      0.054353397863676614,
+      0.06194021068060218
      ],
-     "episodes": 1729,
-     "q": 0.11519754813778399
+     "episodes": 863,
+     "q": 0.05805974165769645
     },
     "law0_cell": {
      "ci95": [
-      0.01000413606272174,
-      0.013508321506855605
+      0.0,
+      0.0002481446277834534
      ],
-     "episodes": 175,
-     "q": 0.011659670864148177
+     "episodes": 0,
+     "q": 0.0
     },
     "law1": {
      "ci95": [
-      0.0009716592060131922,
-      0.002298491379865461
+      0.013740134571308316,
+      0.017803551625608222
      ],
-     "episodes": 23,
-     "q": 0.0015324138850023319
+     "episodes": 233,
+     "q": 0.01567545748116254
     },
     "law1_cell": {
      "ci95": [
-      0.0005100468985707652,
-      0.001564540960656879
+      0.013740134571308316,
+      0.017803551625608222
      ],
-     "episodes": 14,
-     "q": 0.0009327736691318542
+     "episodes": 233,
+     "q": 0.01567545748116254
     },
-    "mean_transitions_per_episode": 279.7830634952362,
+    "law2": {
+     "ci95": [
+      0.0,
+      0.0002481446277834534
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law2_cell": {
+     "ci95": [
+      0.0,
+      0.0002481446277834534
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "mean_transitions_per_episode": 282.4956270182993,
     "primary": {
      "ci95": [
-      0.0005100468985707652,
-      0.001564540960656879
+      0.0,
+      0.0002481446277834534
      ],
-     "episodes": 14,
-     "q": 0.0009327736691318542
+     "episodes": 0,
+     "q": 0.0
     },
     "primary_observed": {
      "ci95": [
-      0.0004131898727245568,
-      0.001396184106614143
+      0.0,
+      0.0002481446277834534
      ],
-     "episodes": 12,
-     "q": 0.0007995202878273036
+     "episodes": 0,
+     "q": 0.0
     },
-    "transitions": 4199264,
-    "wall_seconds": 347.874071598053,
-    "world_episodes": 15009,
+    "transitions": 4199015,
+    "wall_seconds": 544.9546890258789,
+    "world_episodes": 14864,
     "x_bonded": {
      "ci95": [
-      0.020016281637367166,
-      0.024811231511739168
+      0.014750037753289574,
+      0.018945940065295437
      ],
-     "episodes": 335,
-     "q": 0.022319941368512227
+     "episodes": 249,
+     "q": 0.0167518837459634
     },
     "x_bonded_kb": {
      "ci95": [
-      0.009880638893084832,
-      0.013365391570009204
+      0.013740134571308316,
+      0.017803551625608222
      ],
-     "episodes": 173,
-     "q": 0.011526417482843627
+     "episodes": 233,
+     "q": 0.01567545748116254
     }
    },
    "uniform": {
     "discoverability": [
      {
       "N": 1000,
-      "analytic": 0.0013589592393252747,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.0005465765487748797,
-       0.0027979581022523625
+       0.0,
+       0.0007206938146098185
       ],
-      "renewal_mc": 0.0005
+      "renewal_mc": 0.0
      },
      {
       "N": 3000,
-      "analytic": 0.004973828704697758,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.002002653920004205,
-       0.010220966166232581
+       0.0,
+       0.002640005716665672
       ],
-      "renewal_mc": 0.0025
+      "renewal_mc": 0.0
      },
      {
       "N": 10000,
-      "analytic": 0.016632030807882114,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.006720271005414058,
-       0.03396625855335411
+       0.0,
+       0.008614127622194157
       ],
-      "renewal_mc": 0.019
+      "renewal_mc": 0.0
      },
      {
       "N": 30000,
-      "analytic": 0.049501773177000885,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.020204206598999352,
-       0.09931843601109691
+       0.0,
+       0.02608862162333836
       ],
-      "renewal_mc": 0.049
+      "renewal_mc": 0.0
      },
      {
       "N": 100000,
-      "analytic": 0.15594037254952808,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.06588759967305724,
-       0.29481916327094015
+       0.0,
+       0.08419914393558547
       ],
-      "renewal_mc": 0.154
+      "renewal_mc": 0.0
      },
      {
       "N": 300000,
-      "analytic": 0.39866098265875394,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.18492530129974694,
-       0.6493276647037372
+       0.0,
+       0.2322949489574565
       ]
      },
      {
       "N": 1000000,
-      "analytic": 0.8164597670592363,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.4941853849853266,
-       0.9695907983535759
+       0.0,
+       0.5857334472153461
       ]
      },
      {
       "N": 3000000,
-      "analytic": 0.9938226798626044,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.8706352874864998,
-       0.9999719324937434
+       0.0,
+       0.9289219928618544
       ]
      },
      {
       "N": 10000000,
-      "analytic": 0.9999999567551154,
+      "analytic": 0.0,
       "analytic_ci95": [
-       0.9989051371745149,
-       0.9999999999999993
+       0.0,
+       0.9998512401956264
       ]
      }
     ],
     "law0": {
      "ci95": [
-      0.06846936695029623,
-      0.0767138661124999
+      0.037205777326323165,
+      0.04349114636555662
      ],
-     "episodes": 1120,
-     "q": 0.07251068237731452
+     "episodes": 618,
+     "q": 0.04026058631921824
     },
     "law0_cell": {
      "ci95": [
-      0.012858105394554589,
-      0.0167205512930742
+      0.0,
+      0.00024028900571820128
      ],
-     "episodes": 227,
-     "q": 0.014696361517544996
+     "episodes": 0,
+     "q": 0.0
     },
     "law1": {
      "ci95": [
-      0.00026646968288654313,
-      0.0011058094223610397
+      0.01833701520509467,
+      0.0228895842896944
      ],
-     "episodes": 9,
-     "q": 0.0005826751262462774
+     "episodes": 315,
+     "q": 0.02052117263843648
     },
     "law1_cell": {
      "ci95": [
-      0.00018222538699962654,
-      0.0009335238964376157
+      0.01833701520509467,
+      0.0228895842896944
      ],
-     "episodes": 7,
-     "q": 0.0004531917648582157
+     "episodes": 315,
+     "q": 0.02052117263843648
     },
-    "mean_transitions_per_episode": 267.32370840347016,
+    "law2": {
+     "ci95": [
+      0.0,
+      0.00024028900571820128
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law2_cell": {
+     "ci95": [
+      0.0,
+      0.00024028900571820128
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "mean_transitions_per_episode": 272.67517915309446,
     "primary": {
      "ci95": [
-      0.00018222538699962654,
-      0.0009335238964376157
+      0.0,
+      0.00024028900571820128
      ],
-     "episodes": 7,
-     "q": 0.0004531917648582157
+     "episodes": 0,
+     "q": 0.0
     },
     "primary_observed": {
      "ci95": [
-      0.00010511532443810129,
-      0.000755264375102126
+      0.0,
+      0.00024028900571820128
      ],
-     "episodes": 5,
-     "q": 0.00032370840347015407
+     "episodes": 0,
+     "q": 0.0
     },
-    "transitions": 4129082,
-    "wall_seconds": 314.11405301094055,
-    "world_episodes": 15446,
+    "transitions": 4185564,
+    "wall_seconds": 529.0444886684418,
+    "world_episodes": 15350,
     "x_bonded": {
      "ci95": [
-      0.025734075947943028,
-      0.03102979961251787
+      0.02000357998554852,
+      0.024740124332586422
      ],
-     "episodes": 437,
-     "q": 0.028292114463291468
+     "episodes": 342,
+     "q": 0.02228013029315961
     },
     "x_bonded_kb": {
      "ci95": [
-      0.012797499402458416,
-      0.016651707506317028
+      0.01784402040076123,
+      0.022340477543606806
      ],
-     "episodes": 226,
-     "q": 0.014631619836850965
+     "episodes": 307,
+     "q": 0.02
     }
    }
   }
  },
  "family": "F-vessel",
- "full_record_path": "/workspace/crucible6-runs/fam/calib-def/DEF-r3/F-vessel.json",
- "full_record_sha256": "d78e1aabc7a80769d0f4dda1b4cf8694968e24953f883e70d040baf291061967",
+ "full_record_path": "/workspace/crucible6-runs/fam/calib-def/DEF-r4/F-vessel.json",
+ "full_record_sha256": "7cf007bac893d94e22a077f7fbe170f37815ae3075b3cdc6227c32cdfff1f59f",
  "generation": {
   "rejections": {
-   "region": 164,
-   "static": 564
+   "region": 26,
+   "static": 166
   },
-  "tries_median": 19.0
+  "tries_median": 7.0
  },
  "mtype": "vessel",
  "n_worlds": 24,
@@ -635,414 +893,6 @@
    "functional_check": {
     "K": 8,
     "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 41,
-    "energy_spent": 112,
-    "observed": true,
-    "slot": 1,
-    "tick": 41
-   },
-   "reachable": true,
-   "seed_used": 1068273293
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 54,
-    "energy_spent": 144,
-    "observed": true,
-    "slot": 0,
-    "tick": 54
-   },
-   "reachable": true,
-   "seed_used": 1584019896
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 3,
-    "factual_target": 3,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 3,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 31,
-    "energy_spent": 79,
-    "observed": true,
-    "slot": 1,
-    "tick": 31
-   },
-   "reachable": true,
-   "seed_used": 871925558
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 32,
-    "energy_spent": 83,
-    "observed": true,
-    "slot": 1,
-    "tick": 32
-   },
-   "reachable": true,
-   "seed_used": 3934443651
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 29,
-    "energy_spent": 74,
-    "observed": true,
-    "slot": 1,
-    "tick": 29
-   },
-   "reachable": true,
-   "seed_used": 174765346
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 6,
-    "factual_target": 6,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 6,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 35,
-    "energy_spent": 97,
-    "observed": true,
-    "slot": 1,
-    "tick": 35
-   },
-   "reachable": true,
-   "seed_used": 3172657048
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 46,
-    "energy_spent": 127,
-    "observed": true,
-    "slot": 1,
-    "tick": 46
-   },
-   "reachable": true,
-   "seed_used": 4213001110
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 37,
-    "energy_spent": 98,
-    "observed": true,
-    "slot": 0,
-    "tick": 37
-   },
-   "reachable": true,
-   "seed_used": 2283526079
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 36,
-    "energy_spent": 96,
-    "observed": true,
-    "slot": 0,
-    "tick": 36
-   },
-   "reachable": true,
-   "seed_used": 2106216985
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 36,
-    "energy_spent": 100,
-    "observed": true,
-    "slot": 0,
-    "tick": 36
-   },
-   "reachable": true,
-   "seed_used": 3655864969
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 3,
-    "factual_target": 3,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 3,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 39,
-    "energy_spent": 106,
-    "observed": true,
-    "slot": 0,
-    "tick": 39
-   },
-   "reachable": true,
-   "seed_used": 1561421573
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 28,
-    "energy_spent": 74,
-    "observed": true,
-    "slot": 0,
-    "tick": 28
-   },
-   "reachable": true,
-   "seed_used": 1303243695
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
     "excise_delta": 3,
     "factual_target": 3,
     "functional": true,
@@ -1063,81 +913,13 @@
    "possible": true,
    "reach_best": {
     "actions": 35,
-    "energy_spent": 91,
+    "energy_spent": 92,
     "observed": true,
     "slot": 0,
     "tick": 35
    },
    "reachable": true,
-   "seed_used": 1150970095
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 31,
-    "energy_spent": 82,
-    "observed": true,
-    "slot": 1,
-    "tick": 31
-   },
-   "reachable": true,
-   "seed_used": 2655691127
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 3,
-    "factual_target": 3,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 3,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 32,
-    "energy_spent": 83,
-    "observed": true,
-    "slot": 1,
-    "tick": 32
-   },
-   "reachable": true,
-   "seed_used": 2512730149
+   "seed_used": 730658729
   },
   {
    "control_clean": true,
@@ -1165,13 +947,13 @@
    "possible": true,
    "reach_best": {
     "actions": 34,
-    "energy_spent": 93,
+    "energy_spent": 90,
     "observed": true,
-    "slot": 0,
+    "slot": 1,
     "tick": 34
    },
    "reachable": true,
-   "seed_used": 2840674532
+   "seed_used": 198414928
   },
   {
    "control_clean": true,
@@ -1179,8 +961,8 @@
    "functional_check": {
     "K": 8,
     "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
+    "excise_delta": 6,
+    "factual_target": 6,
     "functional": true,
     "horizon": 48,
     "invariants_ok": true,
@@ -1188,7 +970,7 @@
     "mode": "unbond",
     "null_ok": true,
     "placebo_max": 0,
-    "test_delta": 7,
+    "test_delta": 6,
     "verdict": "functional"
    },
    "identifiability": null,
@@ -1198,14 +980,48 @@
    "observable_one_life": null,
    "possible": true,
    "reach_best": {
-    "actions": 25,
-    "energy_spent": 67,
+    "actions": 37,
+    "energy_spent": 94,
     "observed": true,
-    "slot": 1,
-    "tick": 25
+    "slot": 0,
+    "tick": 37
    },
    "reachable": true,
-   "seed_used": 187957863
+   "seed_used": 2636447326
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 6,
+    "factual_target": 6,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 6,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 30,
+    "energy_spent": 77,
+    "observed": true,
+    "slot": 0,
+    "tick": 30
+   },
+   "reachable": true,
+   "seed_used": 1975924926
   },
   {
    "control_clean": true,
@@ -1232,14 +1048,48 @@
    "observable_one_life": null,
    "possible": true,
    "reach_best": {
-    "actions": 32,
-    "energy_spent": 85,
+    "actions": 37,
+    "energy_spent": 95,
     "observed": true,
-    "slot": 1,
-    "tick": 32
+    "slot": 0,
+    "tick": 37
    },
    "reachable": true,
-   "seed_used": 352528300
+   "seed_used": 1884176081
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 40,
+    "energy_spent": 101,
+    "observed": true,
+    "slot": 1,
+    "tick": 40
+   },
+   "reachable": true,
+   "seed_used": 598066189
   },
   {
    "control_clean": true,
@@ -1266,14 +1116,524 @@
    "observable_one_life": null,
    "possible": true,
    "reach_best": {
-    "actions": 32,
-    "energy_spent": 84,
+    "actions": 44,
+    "energy_spent": 116,
     "observed": true,
     "slot": 0,
-    "tick": 32
+    "tick": 44
    },
    "reachable": true,
-   "seed_used": 2149183210
+   "seed_used": 3796678126
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 28,
+    "energy_spent": 73,
+    "observed": true,
+    "slot": 1,
+    "tick": 28
+   },
+   "reachable": true,
+   "seed_used": 1044892224
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 38,
+    "energy_spent": 99,
+    "observed": true,
+    "slot": 0,
+    "tick": 38
+   },
+   "reachable": true,
+   "seed_used": 1861427679
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 28,
+    "energy_spent": 71,
+    "observed": true,
+    "slot": 1,
+    "tick": 28
+   },
+   "reachable": true,
+   "seed_used": 3324806778
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 30,
+    "energy_spent": 78,
+    "observed": true,
+    "slot": 0,
+    "tick": 30
+   },
+   "reachable": true,
+   "seed_used": 901488618
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 34,
+    "energy_spent": 95,
+    "observed": true,
+    "slot": 0,
+    "tick": 34
+   },
+   "reachable": true,
+   "seed_used": 3920684617
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 41,
+    "energy_spent": 105,
+    "observed": true,
+    "slot": 1,
+    "tick": 41
+   },
+   "reachable": true,
+   "seed_used": 2179437971
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 33,
+    "energy_spent": 92,
+    "observed": true,
+    "slot": 0,
+    "tick": 33
+   },
+   "reachable": true,
+   "seed_used": 3109126669
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 42,
+    "energy_spent": 105,
+    "observed": true,
+    "slot": 0,
+    "tick": 42
+   },
+   "reachable": true,
+   "seed_used": 3118678619
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 6,
+    "factual_target": 6,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 6,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 26,
+    "energy_spent": 69,
+    "observed": true,
+    "slot": 0,
+    "tick": 26
+   },
+   "reachable": true,
+   "seed_used": 647825478
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 47,
+    "energy_spent": 130,
+    "observed": true,
+    "slot": 0,
+    "tick": 47
+   },
+   "reachable": true,
+   "seed_used": 2023547153
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 28,
+    "energy_spent": 76,
+    "observed": true,
+    "slot": 0,
+    "tick": 28
+   },
+   "reachable": true,
+   "seed_used": 1593947117
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 6,
+    "factual_target": 6,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 6,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 34,
+    "energy_spent": 93,
+    "observed": true,
+    "slot": 1,
+    "tick": 34
+   },
+   "reachable": true,
+   "seed_used": 1439275593
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 33,
+    "energy_spent": 85,
+    "observed": true,
+    "slot": 0,
+    "tick": 33
+   },
+   "reachable": true,
+   "seed_used": 3748368796
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 54,
+    "observed": true,
+    "slot": 1,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 1952846596
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 6,
+    "factual_target": 6,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "unbond",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 6,
+    "verdict": "functional"
+   },
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 25,
+    "energy_spent": 69,
+    "observed": true,
+    "slot": 1,
+    "tick": 25
+   },
+   "reachable": true,
+   "seed_used": 2530322120
   },
   {
    "control_clean": true,
@@ -1301,13 +1661,13 @@
    "possible": true,
    "reach_best": {
     "actions": 38,
-    "energy_spent": 104,
+    "energy_spent": 94,
     "observed": true,
     "slot": 1,
     "tick": 38
    },
    "reachable": true,
-   "seed_used": 2045581516
+   "seed_used": 2534309557
   },
   {
    "control_clean": true,
@@ -1315,8 +1675,8 @@
    "functional_check": {
     "K": 8,
     "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
+    "excise_delta": 3,
+    "factual_target": 3,
     "functional": true,
     "horizon": 48,
     "invariants_ok": true,
@@ -1324,7 +1684,7 @@
     "mode": "unbond",
     "null_ok": true,
     "placebo_max": 0,
-    "test_delta": 7,
+    "test_delta": 3,
     "verdict": "functional"
    },
    "identifiability": null,
@@ -1334,122 +1694,21 @@
    "observable_one_life": null,
    "possible": true,
    "reach_best": {
-    "actions": 25,
-    "energy_spent": 64,
-    "observed": true,
-    "slot": 0,
-    "tick": 25
-   },
-   "reachable": true,
-   "seed_used": 547672416
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 35,
-    "energy_spent": 98,
-    "observed": true,
-    "slot": 0,
-    "tick": 35
-   },
-   "reachable": true,
-   "seed_used": 492535451
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 31,
-    "energy_spent": 81,
+    "actions": 32,
+    "energy_spent": 83,
     "observed": true,
     "slot": 1,
-    "tick": 31
+    "tick": 32
    },
    "reachable": true,
-   "seed_used": 1815232857
-  },
-  {
-   "control_clean": true,
-   "functional": true,
-   "functional_check": {
-    "K": 8,
-    "bound": 2,
-    "excise_delta": 7,
-    "factual_target": 7,
-    "functional": true,
-    "horizon": 48,
-    "invariants_ok": true,
-    "margin": 2,
-    "mode": "unbond",
-    "null_ok": true,
-    "placebo_max": 0,
-    "test_delta": 7,
-    "verdict": "functional"
-   },
-   "identifiability": null,
-   "no_artifact_controls_clean": null,
-   "obs_false_positive": false,
-   "observable": null,
-   "observable_one_life": null,
-   "possible": true,
-   "reach_best": {
-    "actions": 39,
-    "energy_spent": 105,
-    "observed": true,
-    "slot": 1,
-    "tick": 39
-   },
-   "reachable": true,
-   "seed_used": 677779316
+   "seed_used": 2847540876
   }
  ],
  "provenance": {
   "argv": [
    "experiments/discovery/families/calibrate_def.py",
    "--families",
+   "F-hearth",
    "F-vessel",
    "--n-worlds",
    "24",
@@ -1460,10 +1719,10 @@
    "--workers",
    "3",
    "--out",
-   "/workspace/crucible6-runs/fam/calib-def/DEF-r3"
+   "/workspace/crucible6-runs/fam/calib-def/DEF-r4"
   ],
-  "cpu_seconds": 1889.2444430000003,
-  "git_head": "c4e12d4c6988f2c46a91e7d5c0ce9cb9e323f039",
+  "cpu_seconds": 3854.8639169999997,
+  "git_head": "d3a45fdf779bc565db533425b2e232e71fd24fef",
   "lane": [
    38,
    39,
@@ -1471,13 +1730,13 @@
    95
   ],
   "tree_dirty": false,
-  "wall_seconds": 1175.6185162067413
+  "wall_seconds": 2392.8172829151154
  },
- "records_sha256": "5ce2331c09320cbf4ce64ca7c491424dbd26f9f3504fbead587fd540265a9087",
+ "records_sha256": "f669addfda6414c188bbd6915a715e4917f8459e91d2ac22381828a4de507d91",
  "schema": "crucible6/disc-calibration-def/v1",
  "seeds_sha256": "f479173f6596bc3058981e2b2b1775e4c1bcf4c0ded21db0db05edc9a38d6792",
  "split": "train",
  "staged_worlds": 24,
  "variant_records_sha256": {},
- "wall_seconds": 1175.5977511405945
+ "wall_seconds": 2392.807860136032
 }

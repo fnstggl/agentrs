@@ -36,6 +36,14 @@ def _registry() -> dict:
                   "mtypes": list(family_a.MTYPES) if f == "A-mixed" else [f.split("-", 1)[1]],
                   "generator": "crucible6.gen.disc.family_a"}
     try:
+        from . import family_a2
+        for f in family_a2.FAMILIES_A2:
+            reg[f] = {"letter": "A", "version": "A2", "status": "built", "profile": "v1",
+                      "mtypes": list(family_a2.MTYPES) if f == "A2-mixed" else [f.split("-", 1)[1]],
+                      "generator": "crucible6.gen.disc.family_a2"}
+    except ImportError:
+        pass
+    try:
         from . import family_c
         for f in family_c.FAMILIES_C:
             reg[f] = {"letter": "C", "status": "built", "profile": "v1", "mtypes": [f.split("-", 1)[1]],
@@ -107,6 +115,9 @@ def generate(family: str, seed: int, split: str = "train", max_tries: int | None
     cfg = family_config(family)
     kw = {} if max_tries is None else {"max_tries": max_tries}
     letter = reg[family]["letter"]
+    if letter == "A" and family.startswith("A2-"):
+        from . import family_a2
+        return family_a2.generate(cfg, family, seed, split, **kw)
     if letter == "A":
         return family_a.generate(cfg, family, seed, split, **kw)
     if letter == "C":
