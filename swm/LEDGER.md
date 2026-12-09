@@ -432,3 +432,43 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
 - Not done: re-asking a batch that returns no answers. It would be a sensible exam fix, but it was not registered,
   so it is not applied to this result.
 
+## 20:06 — DeepSeek limit raised to \$31 (user approval); PRE-REGISTRATION of the equal-budget banking_l1 rerun
+- The user approved raising the DeepSeek limit from \$26 to \$31 and rerunning banking_l1 ("yes raise deepseek limit
+  and rerun banking l1"). DeepSeek spend now \$24.76 by the ledger.
+- **The account holds less than the new limit.** DeepSeek's balance endpoint reports \$4.07. The account started
+  with \$28.95, and the ledger shows \$4.19 left, so the ledger under-counts real spend by about \$0.12 (3%).
+  - `PROVIDER_CAPS["deepseek"]` is therefore 28.95, the account's total, not 31. With provider margin 0.4 the global
+    stop is at a ledger total of \$28.55, which is ≈ \$3.9 of real spend, under the \$4.07 balance.
+  - The design below was sized to this, before any run, from 3 + 3 runs to 2 + 2.
+- Why: every DeepSeek banking_l1 SWM-vs-notes number (+42.3 on test Hidden) is confounded by unequal learner
+  budgets (12,000 vs 6,000; notes made no update in 54–57% of blocks; LEDGER 09:10). This rerun gives the development
+  scenario a valid comparison.
+- **Pre-registered design (fixed before any run):**
+  - Runs: `slb_b1eq_swm_s0/_s1` and `slb_b1eq_notesc_s0/_s1`: 2 + 2, as in the primary banking_l2 replication.
+    3 + 3 (F12's minimum, ≈ \$4.0) does not fit the balance.
+  - Setup: banking_l1 full official stream (336 served / 178 test). DeepSeek-Flash builds and executes. Executor
+    effort high; learner thinking on, effort high. `--learn-max-tokens 32000` for both methods, `--learn-retries 0`.
+    Seeds 0, 1. Everything is as in the banking_l2 replication (10:21) except the scenario.
+  - Code: the commit that carries this entry. Since the banking_l2 replication's commit (35145c1), the learner code
+    changed only by the opt-in retry (7b1e40c), which is off here.
+  - **Primary:** test Hidden, SWM − consolidated notes, paired bootstrap over tasks × runs (`scripts/slb_stats.py
+    --only slb_b1eq_ slb_b1_blind slb_b1_oracle`, unchanged). Two-sided; a claim needs a 95% CI that excludes 0.
+  - **Secondary:** served Hidden (same rule). The test FS difference is reported; harm is claimed if its CI lies
+    below 0.
+  - **Validity:** every run must have ≤ 10% blocks without an update (`scripts/slb_learner_truncation.py`).
+    Otherwise the comparison is reported as invalid, not dropped.
+  - Reference arms: the existing DS banking_l1 Blind (0.0 / 95.7) and Oracle (100 / 100) are reused. Same executor
+    and stream.
+  - Caveats, stated now:
+    - banking_l1 is the development scenario. I built and debugged the learners on it and analysed its failures,
+      so this is not held-out evidence.
+    - Under GLM both methods were near ceiling there (95.2 / 95.2), so a small difference is expected to be hard
+      to detect.
+  - **Budget:** cap \$0.80 per SWM run and \$1.05 per notes run, provider margin 0.4, so the global stop is at
+    \$28.55. Expected ≈ \$2.65 (SWM ≈ \$0.57, notes ≈ \$0.75 per run, scaled from the banking_l2 runs by
+    episodes and blocks). Worst case \$3.70 → \$28.46.
+    - If a run stops on its cap, only the windows completed by all four runs are compared, and that is stated.
+  - Timing: off-peak (DeepSeek peak is 01–04 and 06–10 UTC). All four runs start together now.
+  - Not planned: an exam on these memories. OpenRouter has \$0.10 left, which is less than the ≈ \$0.15 an exam of
+    six memories costs. A third seed per method would need a DeepSeek top-up.
+
