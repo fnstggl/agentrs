@@ -602,3 +602,64 @@ def test_fused_arms_receive_only_learner_batch_keys_in_training_and_evaluation(r
         o2.run_split_episode(ws.cfg, pol, ws, RO.policy_key("spy"), T=8)
     sent = {a["name"] for d, h in frames if d == "to_learner" for a in h["arrays"]}
     assert sent <= LEARNER_BATCH_KEYS | {"key"} and {"grid", "vec", "first", "key"} <= sent
+
+
+# ------------------------------------------------------------------------------------------------ contrast: pinned
+def test_contrast_definitions_pinned_on_hand_made_replicates():
+    """Draft 1.4.2 definitions on hand-made replicate vectors (this transcription, independent of WS-STAT's)."""
+    rep = np.array([-0.10, -0.04, 0.0, 0.02, 0.06])
+    assert CT.p_le(rep, 0.0) == 4 / 6 and CT.p_ge(rep, 0.0) == 4 / 6
+    assert CT.p_le(rep, -0.05) == 2 / 6 and CT.p_ge(rep, 0.05) == 2 / 6
+    assert CT.p_tost(rep, 0.05) == 2 / 6
+    assert CT.ci(np.arange(101.0), 2.5, 97.5) == [2.5, 97.5] and CT.ci(np.arange(101.0), 5, 95) == [5.0, 95.0]
+    assert CT.seed_rule(5) == 4 and CT.seed_rule(2) == 2
+    lam = PR.trapezoid_log_weights()
+    w = np.diff(np.log10(PR.CLAIM_GRID))
+    exact = np.array([w[0], w[0] + w[1], w[1] + w[2], w[2]]) / 2
+    assert np.allclose(lam, exact / exact.sum(), rtol=0, atol=1e-15)
+
+
+def _c(delta_ci95, p_two, p_nd, cam_above=5, x_above=0, at_floor=False, S=5):
+    return {"delta_ci95": delta_ci95, "p_two": p_two, "p_nd": p_nd, "floor": {"at_floor": at_floor},
+            "seed_rule": {"cam_seeds_above_x": cam_above, "x_seeds_above_cam": x_above,
+                          "required_cam": CT.seed_rule(S), "required_x": CT.seed_rule(S)}}
+
+
+def test_contrast_verdict_rule_pinned_on_hand_made_cases():
+    """Draft 1.4.4 table row by row."""
+    assert CT.verdict(_c([0.1, 0.2], 0.001, 0.9, at_floor=True), 0.001, 0.9) == "NOT ANSWERED (floor)"
+    assert CT.verdict(_c([0.1, 0.2], 0.001, 0.001, at_floor=True), 0.001, 0.001) == "NOT ANSWERED (floor)"
+    assert CT.verdict(_c([0.1, 0.2], 0.001, 0.9), 0.001, 0.9) == "FASTER"
+    assert CT.verdict(_c([0.1, 0.2], 0.001, 0.9, cam_above=3), 0.001, 0.9) == "INCONCLUSIVE"     # 4-of-5 rule
+    assert CT.verdict(_c([0.1, 0.2], 0.001, 0.9), 0.06, 0.9) == "INCONCLUSIVE"                  # Holm p
+    assert CT.verdict(_c([-0.01, 0.2], 0.001, 0.9), 0.001, 0.9) == "INCONCLUSIVE"               # CI side
+    assert CT.verdict(_c([-0.2, -0.1], 0.001, 0.9, cam_above=0, x_above=4), 0.001, 0.9) == "SLOWER"
+    assert CT.verdict(_c([0.01, 0.02], 0.001, 0.01), 0.001, 0.01) == "FASTER (within the equivalence margin)"
+    assert CT.verdict(_c([-0.01, 0.01], 0.5, 0.01, cam_above=2), 0.5, 0.01) == "NO DIFFERENT"
+    assert CT.verdict(_c([-0.01, 0.01], 0.5, 0.2, cam_above=2), 0.5, 0.2) == "INCONCLUSIVE"
+
+
+def test_tau_interpolation_and_censoring_pinned():
+    import math
+    g = PR.CLAIM_GRID
+    L, c = CT.tau_log10(np.array([0.1, 0.2, 0.3, 0.4]), g, 0.15, 3e6)
+    assert not c and abs(L - (5 + 0.5 * (math.log10(3e5) - 5))) < 1e-12
+    L, c = CT.tau_log10(np.array([0.2, 0.0, 0.0, 0.0]), g, 0.15, 3e6)
+    assert not c and L == 5.0                                                          # left-censored at g1
+    L, c = CT.tau_log10(np.array([0.0, 0.0, 0.0, 0.1]), g, 0.15, 3e6)
+    assert c and abs(L - math.log10(3e6)) < 1e-12                                     # right-censored
+
+
+def test_fixture_runner_equals_the_driver_analysis(tmp_path):
+    """run_fixture (the cross-implementation entry point) gives the driver's numbers and verdicts."""
+    _tables(tmp_path, "cam", "intake", (0.0, 0.05, 0.2, 0.3), seed=11)
+    _tables(tmp_path, "ppo", "intake", (0.0, 0.0, 0.05, 0.1), seed=12)
+    full = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=("intake",), seeds=tuple(range(50, 55)), n_boot=1000,
+                      competitors=("ppo",))
+    t = {a: CT.load_tables(tmp_path, a, "intake", PR.CLAIM_GRID) for a in ("cam", "ppo")}
+    fx = {"m_star": PR.M_STAR_PROVISIONAL, "n_boot": 1000,
+          "cases": {"intake|ppo": {"stream": PR.contrast_stream(PR.SMOKE_EXPERIMENT_ID, "intake", "ppo"),
+                                   **{k: {"y": t[a]["y"].tolist(), "y0": t[a]["y0"].tolist(), "yr": t[a]["yr"].tolist()}
+                                      for k, a in (("cam", "cam"), ("x", "ppo"))}}}}
+    got = CT.run_fixture(json.loads(json.dumps(fx)))
+    assert got["intake|ppo"] == CT.canonical(full["contrasts"]["intake|ppo"])

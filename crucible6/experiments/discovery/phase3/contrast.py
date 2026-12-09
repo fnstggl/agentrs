@@ -19,6 +19,19 @@ initial weights, keyed '<arm>@init', identical at every k) and y_random [S, W].
     tau (1.5): excess over random e[a,k] reaches m* (log-linear interpolation on the grid; left-censored at g1,
                right-censored at B_common); rho = L[CAM] - L[X]; stream + '/tau'; NOT ESTIMABLE if both censored
 The seed rule is ceil(0.8 S) seeds (4 of 5 at the registered S = 5).
+
+Independence (lead, via the coordinator, 2026-12-09): this is the Phase 3 driver's OWN transcription of draft
+1.4.2-1.4.4, written from the draft text; it does not import WS-STAT's `statval/p3_contrast.py`. `canonical()` and
+`run_fixture()` give the numbers and verdicts in one flat form so that tests/test_phase3_contrast_cross.py can run
+both implementations on WS-STAT's shared fixtures and require identical results. Readings of the draft that a
+second transcription could take differently (each is a candidate if the two disagree):
+* lambda: the EXACT trapezoid weights on log10 n (normalised); the draft prints them rounded to 4 decimals;
+* "the arm's own CI95 lower bound of G_hat[a, k]" (floor): the arm's own replicates of the SAME contrast bootstrap
+  (the stream of that (type, X)), so CAM's floor status is computed per contrast;
+* percentiles: numpy's default (linear interpolation) on the B replicates;
+* "at least 4 of 5 seeds": ceil(0.8 S) seeds whose mean over worlds of A exceeds the OTHER arm's point estimate;
+* Holm: evalx.l1a2.holm within F1 (3) and within F2 (12), separately for p_two and p_ND; a family with missing
+  members is adjusted over the members present.
 """
 from __future__ import annotations
 
@@ -260,3 +273,43 @@ def discovery_readout(primary_rows: list, confirm_rows: list, grid=PR.CLAIM_GRID
                                "pending", "first_verified_at": g, "censored_at": max(grid),
                                "confirmation_verdict": c}
     return out
+
+
+# ------------------------------------------------------------------------------------------------ cross-checks
+CANONICAL_FIELDS = ("delta", "delta_ci95", "delta_ci90", "delta_k", "delta_k_ci95", "delta_k_ci90", "p_two", "p_tost",
+                    "p_nd", "p_two_holm", "p_nd_holm", "verdict")
+
+
+def canonical(contrast: dict) -> dict:
+    """One contrast's numbers and verdict in the flat form compared with another implementation."""
+    c = contrast
+    out = {k: c[k] for k in CANONICAL_FIELDS if k in c}
+    out["at_floor"] = c["floor"]["at_floor"]
+    out["learns_detectably"] = {a: c["floor"]["arms"][a]["learns_detectably"] for a in ("cam", "x")}
+    out["G_hat"] = {a: c["floor"]["arms"][a]["G_hat"] for a in ("cam", "x")}
+    out["G_ci95_lo"] = {a: c["floor"]["arms"][a]["G_ci95_lo"] for a in ("cam", "x")}
+    out["seeds_above"] = {"cam": c["seed_rule"]["cam_seeds_above_x"], "x": c["seed_rule"]["x_seeds_above_cam"]}
+    return out
+
+
+def run_fixture(fx: dict) -> dict:
+    """Run the decision on a fixture: {"cases": {"<type>|<X>": {"cam": {"y": [K][S][W], "y0": [S][W],
+    "yr": [S][W]}, "x": {...}, "stream": str}}, "m_star": float, "n_boot": int, "grid": [...] (optional),
+    "lambda": [...] (optional: overrides the exact weights; recorded)}. Holm over the cases of each declared family
+    present. Returns {"<type>|<X>": canonical(...)}."""
+    from crucible6.evalx.l1a2 import holm
+    grid = tuple(fx.get("grid", PR.CLAIM_GRID))
+    lam = tuple(fx["lambda"]) if fx.get("lambda") is not None else PR.trapezoid_log_weights(grid)
+    res = {}
+    for key, case in fx["cases"].items():
+        arms = {a: {"y": np.asarray(case[a]["y"], np.float64), "y0": np.asarray(case[a]["y0"], np.float64),
+                    "yr": np.asarray(case[a].get("yr", case[a]["y0"]), np.float64)} for a in ("cam", "x")}
+        res[key] = contrast_one(arms["cam"], arms["x"], case["stream"], int(fx["n_boot"]), float(fx["m_star"]), lam)
+    for fam in PR.FAMILIES.values():
+        keys = [k for k in res if k.split("|")[0] in fam["types"]]
+        h2 = holm({k: res[k]["p_two"] for k in keys}, PR.ALPHA)
+        hn = holm({k: res[k]["p_nd"] for k in keys}, PR.ALPHA)
+        for k in keys:
+            res[k]["p_two_holm"], res[k]["p_nd_holm"] = h2[k][0], hn[k][0]
+            res[k]["verdict"] = verdict(res[k], res[k]["p_two_holm"], res[k]["p_nd_holm"])
+    return {k: canonical(v) for k, v in res.items()}

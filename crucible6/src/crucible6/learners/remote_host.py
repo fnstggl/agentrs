@@ -176,6 +176,16 @@ class Host:
         gc.collect()
         return {"args": {"slot": int(args["slot"]), "knowledge_sha256": ks1}}
 
+    def op_make_initial(self, args, arrays, blobs):
+        """The arm's initial checkpoint for a seed, regenerated here (arm_factory.make + save_checkpoint): the
+        evaluator checks its sha256 against the one the training run recorded at start."""
+        from crucible6.learners import arm_factory as AF
+        blob = AF.make(self.spec, self.cfg, int(args["seed"])).save_checkpoint()
+        sha = hashlib.sha256(blob).hexdigest()
+        self.blobs[sha] = blob
+        gc.collect()
+        return {"args": {"sha256": sha}, "blobs": {"checkpoint": blob}}
+
     def op_drop(self, args, arrays, blobs):
         """Forget checkpoint bytes no later slot will name (the evaluator's memory bound)."""
         self.blobs.pop(args["sha256"], None)
@@ -277,7 +287,8 @@ def serve(fd_in: int, fd_out: int, landlock_abi: int) -> None:
         host.n_frames += 1
         try:
             out = getattr(host, "op_" + op)(args, arrays, blobs)
-            RP.send(fd_out, "from_learner", "ok", args=out.get("args"), arrays=out.get("arrays"))
+            RP.send(fd_out, "from_learner", "ok", args=out.get("args"), arrays=out.get("arrays"),
+                    blobs=out.get("blobs"))
         except Exception as e:  # noqa: BLE001 - every failure is returned to the evaluator, typed
             RP.send(fd_out, "from_learner", "error", {"type": type(e).__name__, "message": str(e)[:4000]})
         if op == "close":

@@ -343,3 +343,19 @@ def test_checkpoint_bytes_cross_once_are_dropped_on_release_and_slots_recheck_th
         assert set(third.params) == set(SEEDS) and set(again.params) == set(SEEDS)
         with pytest.raises(RP.RemoteError):
             proc.unload(arm.params[SEEDS[0]].slot)                                     # a released slot is gone
+
+
+@pytest.mark.parametrize("spec_name", ["ppo", "cam"])
+def test_initial_checkpoints_are_regenerated_in_the_learner_process(sets, spec_name):
+    """No learner code runs in the evaluator even to regenerate an initial checkpoint: the learner process builds it
+    (bytes equal to a local regeneration), keeps it, and later loads name it by sha256 only."""
+    spec = PPO_SPEC if spec_name == "ppo" else CAM_SPEC
+    cfg = sets["A2-intake"][0].cfg
+    with o2.LearnerProcess(cfg, spec) as proc:
+        b = proc.initial_checkpoint(53)
+        assert b == AF.make(spec, cfg, 53).save_checkpoint()
+        o2.remote_arm("x@init", proc, {53: b}, tag="x@init")
+        if spec_name == "cam":
+            o2.RemoteObjectLearner(proc, 53, b).close()
+        loads = [s for s in proc.transport()["frame_signatures"] if s["op"] == "load"]
+        assert loads and not any(s["blobs"] for s in loads)

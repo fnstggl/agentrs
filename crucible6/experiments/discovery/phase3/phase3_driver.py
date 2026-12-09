@@ -688,12 +688,13 @@ def cmd_sums(ctx: Ctx, a) -> dict:
 
 
 # ================================================================================================ O2 evaluation helpers
-def kept_blob(ctx: Ctx, rid: str, target, arm: str, seed: int, cfg) -> tuple:
+def kept_blob(ctx: Ctx, rid: str, target, arm: str, seed: int, cfg, proc=None) -> tuple:
     """(bytes, info) of a run's checkpoint serving `target` (0 = the initial checkpoint, regenerated from the seed
-    and checked against the sha256 recorded at run start)."""
+    - in the learner process `proc` when given, so no learner code runs in the evaluator - and checked against the
+    sha256 recorded at run start)."""
     st = json.loads((run_dir(ctx, rid) / "state.json").read_text())
     if target in (0, "init"):
-        blob = make_learner(arm, cfg, seed).save_checkpoint()
+        blob = proc.initial_checkpoint(seed) if proc is not None else make_learner(arm, cfg, seed).save_checkpoint()
         sha = hashlib.sha256(blob).hexdigest()
         if sha != st["initial_checkpoint_sha256"]:
             raise RuntimeError(f"{rid}: the regenerated initial checkpoint differs from the one recorded at run start")
@@ -766,7 +767,7 @@ def cmd_evaluate(ctx: Ctx, a) -> dict:
             rows = {}
             for g in targets:
                 try:
-                    blob, info = kept_blob(ctx, rid, g, arm, s, cfg)
+                    blob, info = kept_blob(ctx, rid, g, arm, s, cfg, proc)
                 except FileNotFoundError:
                     continue
                 row = {"checkpoint": info, "sets": {}}
@@ -861,8 +862,8 @@ def cmd_score(ctx: Ctx, a) -> dict:
         lp = table_ledger_path(ctx, arm, t, role)
         ledger = json.loads(lp.read_text()) if lp.exists() else {}
         with o2.LearnerProcess(cfg, arm_spec(arm)) as proc:
-            init_blobs = {s: kept_blob(ctx, PR.run_id(arm, s, role), 0, arm, s, cfg)[0] if arm in PR.LEARNING_ARMS
-                          else make_learner(arm, cfg, s).save_checkpoint() for s in seeds}
+            init_blobs = {s: kept_blob(ctx, PR.run_id(arm, s, role), 0, arm, s, cfg, proc)[0]
+                          if arm in PR.LEARNING_ARMS else proc.initial_checkpoint(s) for s in seeds}
             frozen = o2.remote_arm(PR.init_tag(arm, conf), proc, init_blobs, tag=PR.init_tag(arm, conf),
                                    episodes=PR.EPISODES_D3)
             for g in grid_by_type[t]:

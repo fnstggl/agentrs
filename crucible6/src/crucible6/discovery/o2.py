@@ -123,7 +123,7 @@ class LearnerProcess:
         t0 = time.perf_counter()
         try:
             RP.send(self.w, "to_learner", op, args, arrays, blobs, audit=self._audit)
-            rop, rargs, rarrays, _ = RP.recv(self.r, "from_learner", audit=self._audit)
+            rop, rargs, rarrays, self._last_blobs = RP.recv(self.r, "from_learner", audit=self._audit)
         except (EOFError, BrokenPipeError, OSError) as e:
             raise LearnerProcessError(f"learner process died during {op}: {e}; log tail: {self.log_tail()}") from e
         finally:
@@ -166,6 +166,16 @@ class LearnerProcess:
             from ..learners.interface import EvaluationViolation
             raise EvaluationViolation(f"slot {slot}: the learner's knowledge state changed during evaluation")
         return after
+
+    def initial_checkpoint(self, seed: int) -> bytes:
+        """The arm's initial checkpoint for `seed`, regenerated in the learner process (which keeps the bytes)."""
+        import hashlib
+        a, _ = self.request("make_initial", {"seed": int(seed)})
+        blob = self._last_blobs["checkpoint"]
+        if hashlib.sha256(blob).hexdigest() != a["sha256"]:
+            raise LearnerProcessError("initial checkpoint bytes differ from their sha256")
+        self._sent.add(a["sha256"])
+        return blob
 
     def drop(self, blob: bytes) -> None:
         """The learner process forgets these checkpoint bytes (they are sent again if ever loaded later)."""

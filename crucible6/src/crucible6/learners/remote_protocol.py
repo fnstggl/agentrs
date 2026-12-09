@@ -21,7 +21,8 @@ What may reach a learner (evaluator -> learner frames):
 Never: world parameters or states, mechanism records, detector outputs, set ids, key labels, verdicts or paths.
 
 What returns (learner -> evaluator): actions (and the fused policy's logp / value: its own outputs, LEARNER_BATCH_KEYS),
-sha256 digests and small status scalars.
+sha256 digests, small status scalars and, for `make_initial`, the learner's own initial checkpoint bytes (so that no
+learner code runs in the evaluator even to regenerate an initial checkpoint).
 """
 from __future__ import annotations
 
@@ -54,6 +55,7 @@ _TO_LEARNER = {
     "load": ({"slot": "int", "seed": "int", "kind": "str", "sha256": "str"}, {}, ("checkpoint?",)),
     "unload": ({"slot": "int"}, {}, ()),
     "drop": ({"sha256": "str"}, {}, ()),
+    "make_initial": ({"seed": "int"}, {}, ()),
     "fused_begin": ({"slot": "int", "n": "int"}, {}, ()),
     "fused_step": ({"slot": "int"}, {"grid": ("f", True), "vec": ("f", True), "first": ("b", True),
                                      "key": ("u", True)}, ()),
@@ -72,7 +74,7 @@ _FROM_LEARNER = {
             "pid": "int|none", "protocol": "str|none", "core": "str|none", "action_kind": "str|none",
             "landlock_abi": "int|none", "n": "int|none", "stats": "json|none"},
            {"action": ("iu", False), "logp": ("f", False), "value": ("f", False),
-            "communication_symbols": ("iu", False)}, ()),
+            "communication_symbols": ("iu", False)}, ("checkpoint?",)),
     "error": ({"type": "str", "message": "str"}, {}, ()),
 }
 SCHEMA = {"to_learner": _TO_LEARNER, "from_learner": _FROM_LEARNER}
