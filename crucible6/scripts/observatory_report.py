@@ -35,7 +35,24 @@ def registry_files(a) -> list:
                       + [Path(p) for p in a.candidates + a.verified]))
 
 
+def phase2_replays(a) -> dict | None:
+    """Regenerate missing Phase 2 replay records first (idempotent; visualization.phase2_replays)."""
+    if not a.phase2_replays_out:
+        return None
+    from crucible6.visualization import phase2_replays as PR
+    out, runs_root = Path(a.phase2_replays_out).resolve(), Path(a.phase2_runs_root).resolve()
+    if not runs_root.is_dir():
+        return {"skipped": f"{runs_root} not found"}
+    if out == runs_root or runs_root in out.parents:
+        raise SystemExit(f"refusing to write {out} inside the pilot's run tree {runs_root}")
+    res = PR.generate(runs_root, out, cam_min_free_gb=a.phase2_cam_min_free_gb, source_commit=None,
+                      log=lambda s: print(s, file=sys.stderr, flush=True))
+    return {"planned": res["planned"], "skipped_existing": res["skipped_existing"],
+            "generated": len(res["generated"]), "failed": res["failed"]}
+
+
 def once(a) -> dict:
+    p2 = phase2_replays(a)
     gen = a.generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     D = collect(telemetry_roots=a.telemetry_root, registry_roots=a.registry_root, candidate_paths=a.candidates,
                 verified_paths=a.verified, include_historical=not a.no_historical, generated_at=gen)
@@ -48,6 +65,8 @@ def once(a) -> dict:
         res["standalone"] = a.standalone
         res["standalone_bytes"] = p.stat().st_size
     res["generated_at"] = gen
+    if p2 is not None:
+        res["phase2_replays"] = p2
     res["runs"] = len(D.runs)
     res["verified_discoveries"] = len(D.verified_discoveries)
     return res
@@ -61,7 +80,14 @@ def main(argv=None) -> int:
     ap.add_argument("--registry-root", action="append", default=[], help="[kind=]path, repeatable")
     ap.add_argument("--candidates", action="append", default=[])
     ap.add_argument("--verified", action="append", default=[])
-    ap.add_argument("--replays", action="append", default=[], help="directories with replay *.html (+ index.json)")
+    ap.add_argument("--replays", action="append", default=[], help="directories with replay *.html (+ index.json) "
+                    "and evaluator-side trajectory records (searched recursively)")
+    ap.add_argument("--phase2-replays-out", default=None,
+                    help="first generate missing Phase 2 replay records here (idempotent; must lie under a --replays "
+                         "directory to be shown); default: off")
+    ap.add_argument("--phase2-runs-root", default="/workspace/crucible6-runs/exp/phase2",
+                    help="the Phase 2 pilot's run tree (read-only)")
+    ap.add_argument("--phase2-cam-min-free-gb", type=float, default=16.0)
     ap.add_argument("--generated-at", default=None, help="fixed timestamp (deterministic output)")
     ap.add_argument("--snapshot", action="store_true", help="also write immutable per-experiment versions")
     ap.add_argument("--snapshot-min-interval", type=float, default=0.0,

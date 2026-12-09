@@ -100,11 +100,14 @@ def target_label(t: int) -> str:
 
 # ------------------------------------------------------------------------------------------------ detection
 def nested_eval(e: dict) -> bool:
-    """An evaluation view with WS-EXP's nested set metrics and `<set>|<world>` per-world records."""
+    """An evaluation view with WS-EXP's nested set metrics (`sets.<set>.overall`) and `<set>|<world>` per-world
+    records that carry the world's mechanism type."""
     raw = (e.get("raw") or {}).get("metrics")
     pw = e.get("per_world") or []
-    return isinstance(raw, dict) and isinstance(raw.get("sets"), dict) and bool(pw) and \
-        all(isinstance(w, dict) and "|" in str(w.get("world_id", "")) for w in pw)
+    sets = raw.get("sets") if isinstance(raw, dict) else None
+    return isinstance(sets, dict) and bool(sets) and all(isinstance(v, dict) and isinstance(v.get("overall"), dict)
+                                                         for v in sets.values()) and bool(pw) and \
+        all(isinstance(w, dict) and "|" in str(w.get("world_id", "")) and w.get("mtype") for w in pw)
 
 
 def is_phase2_run(r) -> bool:
