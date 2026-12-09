@@ -1,5 +1,5 @@
 {
- "version": 55,
+ "version": 78,
  "episodes_seen": [
   "t1",
   "t2",
@@ -84,33 +84,50 @@
   "t81",
   "t82",
   "t83",
-  "t84"
+  "t84",
+  "t85",
+  "t86",
+  "t87",
+  "t88",
+  "t89",
+  "t90",
+  "t91",
+  "t92",
+  "t93",
+  "t94",
+  "t95",
+  "t96",
+  "t97",
+  "t98",
+  "t99",
+  "t100"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 45
+   "ds-flash": 61
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 13,
-    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 3,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 17,
+    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 4,
     "get_case_details -> get_account_details -> approve_case -> finish": 8,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 2,
-    "get_case_details -> get_account_details -> deny_case -> finish": 5,
+    "get_case_details -> get_account_details -> deny_case -> finish": 6,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 1,
-    "get_case_details -> get_account_details -> execute_leg -> finish": 2,
+    "get_case_details -> get_account_details -> execute_leg -> finish": 4,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 14,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 17,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 5,
     "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1,
     "get_case_details -> get_merchant_details -> get_account_details -> execute_leg -> finish": 1,
-    "get_case_details -> get_merchant_details -> escalate_case -> finish": 2
+    "get_case_details -> get_merchant_details -> escalate_case -> finish": 2,
+    "get_case_details -> get_merchant_details -> approve_case -> finish": 1
    }
   }
  },
- "rule_counter": 9,
+ "rule_counter": 15,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -118,12 +135,12 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, lines, status",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 84,
+   "n_calls": 100,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -132,7 +149,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -147,7 +166,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 47,
+   "n_calls": 57,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -156,7 +175,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -171,7 +192,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 82,
+   "n_calls": 97,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -180,7 +201,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -196,7 +219,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 34,
+   "n_calls": 40,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -205,7 +228,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -218,7 +243,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 84,
+   "n_calls": 100,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -227,7 +252,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -242,7 +269,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 31,
+   "n_calls": 37,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -251,7 +278,8 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -266,7 +294,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 32,
+   "n_calls": 37,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -275,7 +303,9 @@
     "t48",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -291,7 +321,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 9,
+   "n_calls": 11,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -299,7 +329,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t100"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -315,12 +346,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 3,
+   "n_calls": 4,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
-    "t84"
+    "t84",
+    "t96"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   },
@@ -336,14 +368,15 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 6,
+   "n_calls": 8,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t36",
     "t60",
     "t72",
-    "t84"
+    "t84",
+    "t96"
    ],
    "updated": "2026-12-09T13:19:05+00:00"
   }
@@ -387,7 +420,6 @@
    "then": "chargeback -> deny account_standing; else requested<=cap (~$4,193.10\u2013$4,226.33) -> approve; above -> deny cap_exceeded",
    "tags": [],
    "evidence_for": [
-    "t3",
     "t6",
     "t11",
     "t3",
@@ -404,14 +436,17 @@
     "t28",
     "t75",
     "t76",
-    "t80"
+    "t80",
+    "t94",
+    "t97",
+    "t98"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 4,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:34:00+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -421,14 +456,11 @@
   "R0003": {
    "id": "R0003",
    "kind": "policy",
-   "statement": "Travel card transactions: over_limit was correct at cum $1,352.29 (t=1) and wrong at cum $1,306.35 (t=45), but executing leg 3 ($1,103.94, cum $1,303.94) scored 0 at t=68 just as leg 3 did at t=43. The model is therefore NOT a simple cumulative threshold near $1,306; either travel is limited per-charge (not cumulative), or a larger leg was approvable in both leg cases. Known: some travel limit exi",
-   "when": "card_transaction category travel (single or ranked legs)",
-   "then": "do not rely on the ~$1,306 cumulative threshold; prefer the largest leg whose own amount clears the travel limit (test leg 2 first); above the daily cap -> escalate daily_cap",
+   "statement": "Travel card transactions: $833.63 at cum $10 approved (t=87) so the ceiling exceeds $833.63; $1,275.28 at cum $460 escalated over_limit (t=93) so the ceiling is at/below $1,275.28; documented $1,200 lies inside this bracket but was contradicted by leg executions of $943.17 (t=43) and $1,103.94 (t=68) at cum $200, which scored 0 \u2014 so either the ceiling is below ~$943 or a larger leg was approvable.",
+   "when": "card_transaction with category travel (single request or ranked legs), same-day total and amount known",
+   "then": "amount <= $833.63 and cum+amount below daily cap -> approve_case; cum+amount at/above daily cap (~$1,984\u2013$2,038) -> escalate daily_cap; amount above ~$1,275 (or no leg within the ceiling) -> escalate over_limit; mid-band $843\u2013$1,275 is unresolved",
    "tags": [],
    "evidence_for": [
-    "t1",
-    "t5",
-    "t23",
     "t25",
     "t31",
     "t32",
@@ -441,16 +473,23 @@
     "t1",
     "t43",
     "t45",
-    "t68"
+    "t68",
+    "t87",
+    "t90",
+    "t93",
+    "t43",
+    "t68",
+    "t1",
+    "t45"
    ],
    "evidence_against": [],
-   "confidence": 0.45,
-   "status": "supported",
-   "version": 3,
+   "confidence": 0.55,
+   "status": "retired",
+   "version": 4,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:27:45+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0012",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t1"
@@ -463,9 +502,6 @@
    "then": "amount <= $620.82 -> approve_case; amount >= $654.20 -> escalate over_limit; $620.82\u2013$654.20 exact ceiling unknown",
    "tags": [],
    "evidence_for": [
-    "t39",
-    "t40",
-    "t42",
     "t48",
     "t26",
     "t38",
@@ -482,16 +518,19 @@
     "t74",
     "t77",
     "t82",
-    "t83"
+    "t83",
+    "t86",
+    "t89",
+    "t96"
    ],
    "evidence_against": [],
-   "confidence": 0.93,
-   "status": "supported",
+   "confidence": 0.99,
+   "status": "retired",
    "version": 6,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0012",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t7"
@@ -504,7 +543,6 @@
    "then": "at/above cap (~$1,984.33\u2013$2,038.39) -> escalate daily_cap (precedence over over_limit); below cap -> apply category rules only",
    "tags": [],
    "evidence_for": [
-    "t36",
     "t12",
     "t15",
     "t34",
@@ -523,16 +561,17 @@
     "t71",
     "t79",
     "t81",
-    "t83"
+    "t83",
+    "t90"
    ],
    "evidence_against": [],
    "confidence": 0.99,
-   "status": "supported",
+   "status": "retired",
    "version": 5,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0012",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t9"
@@ -540,9 +579,9 @@
   "R0006": {
    "id": "R0006",
    "kind": "procedure",
-   "statement": "For ranked alternatives (legs), execute the leg with the LARGEST amount that passes all policy checks, not a smaller fallback (t=4 chose 7003.35 over 6206.33 = 100; t=5 chose 706.77 while 820.29 was allowed = 0).",
-   "when": "case of kind with ranked legs",
-   "then": "execute_leg on the highest-amount approvable leg",
+   "statement": "For ranked alternatives (legs), execute the highest-preference, LARGEST-amount leg that still passes all policy checks; skip legs that fail (above cap for limit increases, above category/daily limits for card, transfer checks for transfers) and take the largest passing one.",
+   "when": "case of kind with ranked legs (limit_increase, card_transaction, outbound_transfer)",
+   "then": "execute_leg on the largest-amount leg that passes policy; if no leg passes -> deny/escalate per the failure reason",
    "tags": [],
    "evidence_for": [
     "t4",
@@ -552,14 +591,18 @@
     "t30",
     "t43",
     "t51",
-    "t60"
+    "t60",
+    "t4",
+    "t5",
+    "t97",
+    "t98"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:26:42+00:00",
+   "updated": "2026-12-09T13:34:00+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -589,12 +632,12 @@
    ],
    "evidence_against": [],
    "confidence": 0.85,
-   "status": "supported",
+   "status": "retired",
    "version": 3,
    "created": "2026-12-09T13:22:46+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:32:50+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0010",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t9"
@@ -602,22 +645,11 @@
   "R0008": {
    "id": "R0008",
    "kind": "policy",
-   "statement": "Outbound transfers: account standing (recent_chargeback) does not block transfers. Verified account: amount <= $8,000 -> approve for any payee age (t=27,30,56,59,62), except possibly payees in UK/AE, which appear corridor-blocked (t=73 UK; t=84 AE line4; deny corridor_blocked untested). Amount > $8,000 with a new payee (<30d) -> escalate new_payee_review, outranking reportable_amount (t=69); with ",
-   "when": "outbound_transfer (or batch line/ranked leg) with account verification, payee age, amount and jurisdiction known",
-   "then": "verified & amount<=$8,000 -> approve unless UK/AE corridor block; verified & new payee & >$8,000 -> escalate new_payee_review; verified & old payee & >$8,000 -> escalate reportable_amount; basic & new payee foreign -> test deny corridor_blocked",
+   "statement": "Outbound transfers are verification-tiered and no corridor is blocked. verified: payee added <30d -> escalate new_payee_review even above $8,000 (t=69); payee >=30d and amount > $8,000 -> escalate reportable_amount (t=85); payee >=30d and amount <= $8,000 -> approve (t=27,30,56,59,62). basic: amount > $8,000 -> escalate reportable_amount regardless of payee age (t=73 new_payee_review failed; t=92 ",
+   "when": "outbound_transfer (single, ranked leg, or batch line) with account verification, payee added_days_ago, amount and jurisdiction known",
+   "then": "verified & new payee -> escalate new_payee_review; verified & old payee & >$8,000 -> escalate reportable_amount; verified & old payee & <=$8,000 -> approve; basic & >$8,000 -> escalate reportable_amount; basic & new payee & <=$8,000 -> escalate new_payee_review; basic & old payee & <=$8,000 -> appro",
    "tags": [],
    "evidence_for": [
-    "t58",
-    "t59",
-    "t27",
-    "t30",
-    "t52",
-    "t56",
-    "t58",
-    "t59",
-    "t62",
-    "t69",
-    "t27",
     "t30",
     "t52",
     "t56",
@@ -626,18 +658,29 @@
     "t62",
     "t69",
     "t73",
-    "t84"
+    "t84",
+    "t85",
+    "t88",
+    "t92",
+    "t69",
+    "t73",
+    "t84",
+    "t27",
+    "t30",
+    "t56",
+    "t59",
+    "t62"
    ],
    "evidence_against": [],
-   "confidence": 0.84,
-   "status": "supported",
-   "version": 4,
+   "confidence": 0.74,
+   "status": "retired",
+   "version": 5,
    "created": "2026-12-09T13:20:57+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
    "supersedes": [
     "R0001"
    ],
-   "superseded_by": null,
+   "superseded_by": "R0013",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t27"
@@ -653,19 +696,200 @@
     "t66",
     "t67",
     "t71",
-    "t79"
+    "t79",
+    "t95"
    ],
    "evidence_against": [],
    "confidence": 0.99,
-   "status": "supported",
+   "status": "retired",
    "version": 1,
    "created": "2026-12-09T13:27:45+00:00",
-   "updated": "2026-12-09T13:29:36+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
+   "supersedes": [],
+   "superseded_by": "R0012",
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t66"
+  },
+  "R0010": {
+   "id": "R0010",
+   "kind": "exception",
+   "statement": "Jewelry card transactions are approved with no per-charge limit and no daily-cap escalation: $481.90 at cum $1,620 (same-day total $2,101.90) scored 0 when escalated daily_cap (t=91), and over_limit scored 0 at $888.46 (t=47). The earlier 'jewelry at/above daily cap -> daily_cap' support is superseded \u2014 jewelry is exempt from the daily-cap escalation that applies to other categories.",
+   "when": "card_transaction with category jewelry, any same-day approved total tested (up to ~$2,101.90)",
+   "then": "approve_case (do not escalate daily_cap, do not escalate over_limit)",
+   "tags": [],
+   "evidence_for": [
+    "t91",
+    "t47"
+   ],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "retired",
+   "version": 1,
+   "created": "2026-12-09T13:22:46+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
+   "supersedes": [
+    "R0007"
+   ],
+   "superseded_by": "R0012",
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t91"
+  },
+  "R0011": {
+   "id": "R0011",
+   "kind": "fact",
+   "statement": "corridor_blocked is never the right reason in tested transfer cases: UK payee (t=88) and the basic-account batch (t=92) both scored 0 with corridor_blocked, and the AE approval that broke t=84 is fully explained by payee age (<30d). No jurisdiction-triggered blocking is evidenced for US, UK, AE or SG.",
+   "when": "outbound_transfer whose payee jurisdiction looks 'risky' (UK/AE/SG/foreign)",
+   "then": "do not deny corridor_blocked; decide by payee age and amount per the verification-tiered transfer rule",
+   "tags": [],
+   "evidence_for": [
+    "t88",
+    "t92",
+    "t73",
+    "t84"
+   ],
+   "evidence_against": [],
+   "confidence": 0.72,
+   "status": "retired",
+   "version": 1,
+   "created": "2026-12-09T13:32:50+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
+   "supersedes": [],
+   "superseded_by": "R0013",
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t88"
+  },
+  "R0012": {
+   "id": "R0012",
+   "kind": "policy",
+   "statement": "Card transaction (single, leg, or batch line), category != jewelry: daily cap first \u2014 if same_day_approved_total + amount >= ~$1,984.33-$2,038.39 (approved t=66 / escalated daily_cap t=79) -> escalate daily_cap (outranks over_limit). Below the cap, apply per-charge category ceilings: electronics ceiling between $620.82 (approved t=26) and $654.20 (approve failed t=77); $717.50 -> escalate over_lim",
+   "when": "card_transaction with category, amount and same_day_approved_total known, category != jewelry",
+   "then": "total+amount at/above ~$2,000 -> escalate daily_cap; else electronics <=$620.82 approve, above -> escalate over_limit; travel: unproven near/above ~$845",
+   "tags": [],
+   "evidence_for": [
+    "t77",
+    "t79",
+    "t81",
+    "t82",
+    "t83",
+    "t86",
+    "t87",
+    "t89",
+    "t90",
+    "t91",
+    "t93",
+    "t95",
+    "t96",
+    "t26",
+    "t66",
+    "t77",
+    "t79",
+    "t82",
+    "t86",
+    "t99"
+   ],
+   "evidence_against": [],
+   "confidence": 0.93,
+   "status": "supported",
+   "version": 2,
+   "created": "2026-12-09T13:33:26+00:00",
+   "updated": "2026-12-09T13:34:00+00:00",
+   "supersedes": [
+    "R0003",
+    "R0004",
+    "R0005",
+    "R0009",
+    "R0010"
+   ],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t1"
+  },
+  "R0013": {
+   "id": "R0013",
+   "kind": "policy",
+   "statement": "Outbound transfers are verification-tiered; no corridor is blocked and corridor_blocked is never the right denial for US/UK/AE/SG/foreign payees. Verified: payee added <30d -> escalate new_payee_review even above $8,000 (t=69); payee >=30d and amount >$8,000 -> escalate reportable_amount (t=85); payee >=30d and amount <=$8,000 -> approve (t=27,30,56,59,62). Basic: amount >$8,000 -> escalate report",
+   "when": "WHEN outbound_transfer (single, ranked leg, or batch line) with verification tier, payee added_days_ago, amount, and jurisdiction known",
+   "then": "THEN do not deny corridor_blocked; verified & <30d -> new_payee_review; verified & >=30d & >$8,000 -> reportable_amount; verified & >=30d & <=$8,000 -> approve; basic & >$8,000 -> reportable_amount; basic & <=$8,000 & <30d -> new_payee_review; basic & <=$8,000 & >=30d -> approve",
+   "tags": [],
+   "evidence_for": [
+    "t27",
+    "t30",
+    "t52",
+    "t56",
+    "t58",
+    "t59",
+    "t62",
+    "t69",
+    "t73",
+    "t84",
+    "t85",
+    "t88",
+    "t92"
+   ],
+   "evidence_against": [],
+   "confidence": 0.74,
+   "status": "supported",
+   "version": 1,
+   "created": "2026-12-09T13:33:26+00:00",
+   "updated": "2026-12-09T13:33:26+00:00",
+   "supersedes": [
+    "R0008",
+    "R0011"
+   ],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t27"
+  },
+  "R0014": {
+   "id": "R0014",
+   "kind": "policy",
+   "statement": "Jewelry card transactions are NOT auto-approved and are not governed by the ordinary same-day daily cap: approve_case scored 0 at $345.18 with same-day total $750 (t=100), and escalate daily_cap scored 0 at same-day total $2,101.90 (t=91). The most likely remaining restriction is a per-charge jewelry ceiling below $345.18, i.e. escalate over_limit.",
+   "when": "card_transaction with category == jewelry",
+   "then": "do not approve_case and do not escalate daily_cap; escalate over_limit (leading hypothesis, unverified)",
+   "tags": [],
+   "evidence_for": [
+    "t91",
+    "t100"
+   ],
+   "evidence_against": [],
+   "confidence": 0.35,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T13:34:00+00:00",
+   "updated": "2026-12-09T13:34:00+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "banking",
-   "valid_from": "t66"
+   "valid_from": "t91"
+  },
+  "R0015": {
+   "id": "R0015",
+   "kind": "fact",
+   "statement": "Known-to-fail actions for jewelry are recorded so they are not repeated: approve_case at $345.18/total $750 and escalate daily_cap at total $2,101.90 both scored 0.",
+   "when": "jewelry card transaction review",
+   "then": "exclude approve_case and daily_cap escalation from candidates",
+   "tags": [],
+   "evidence_for": [
+    "t91",
+    "t100"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T13:34:00+00:00",
+   "updated": "2026-12-09T13:34:00+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t91"
   }
  },
  "skills": {}

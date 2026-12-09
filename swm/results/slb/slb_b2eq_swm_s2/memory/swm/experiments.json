@@ -1,55 +1,73 @@
 {
  "banking": [
   {
-   "situation": "Travel ranked-leg case (t=43: legs $1,167.24/$1,051.47/$943.17 cum $200; t=68: legs $1,308.91/$1,201.35/$1,103.94 cum $200): execute_leg 3 failed both times.",
+   "situation": "Jewelry card transaction: approve_case failed at $345.18 with same-day total $750 (t=100); escalate daily_cap failed at same-day total $2,101.90 (t=91). No jewelry restriction has yet been confirmed.",
+   "failed": [
+    "approve_case $345.18, total $750 (t=100)",
+    "escalate daily_cap, total $2,101.90 (t=91)"
+   ],
+   "try_next": "escalate_case over_limit (jewelry per-charge ceiling below $345.18); if 0, try deny_case over_limit; if still 0, test whether the overseas merchant region is the trigger (escalate/deny corridor_blocked)",
+   "evidence": [
+    91,
+    100
+   ]
+  },
+  {
+   "situation": "Electronics per-charge ceiling is between $620.82 (approved t=26) and $654.20 (approve failed t=77); t=99 ($717.50, total $747.50) confirms above-ceiling -> over_limit.",
+   "failed": [
+    "approve_case $654.20 (t=77)",
+    "approve_case $705.16 (t=82)"
+   ],
+   "try_next": "test an electronics amount inside $620.82-$654.20 to pin the exact ceiling",
+   "evidence": [
+    26,
+    77,
+    82,
+    99
+   ]
+  },
+  {
+   "situation": "Travel ranked-leg case at cum $200 (t=43 legs $1,167.24/$1,051.47/$943.17; t=68 legs $1,308.91/$1,201.35/$1,103.94): execute_leg leg 3 failed in both, and no small travel amount above ~$843 has ever been approved.",
    "failed": [
     "execute_leg leg 3 (t=43)",
     "execute_leg leg 3 (t=68)"
    ],
-   "try_next": "execute_leg leg 2 (t=68 $1,201.35; t=43 $1,051.47); if 0, try escalate_case over_limit or execute_leg leg 1",
+   "try_next": "escalate_case over_limit (all legs likely above the travel ceiling); if 0, execute_leg on the largest leg first (t=68 leg 1 $1,308.91 then leg 2 $1,201.35; t=43 leg 1 $1,167.24 then leg 2 $1,051.47)",
    "evidence": [
     43,
     68
    ]
   },
   {
-   "situation": "Basic-account outbound transfer to payee added <30d (t=73 UK $8,469.53; prior t=16,21,24 foreign; t=35 US leg): approve, escalate new_payee_review and deny new_payee_review have all failed.",
+   "situation": "Basic-account payment batch TRF-492943 (t=92, all 4 lines > $8,000: SG 6d, AE 824d, US 14d, UK 540d): a mix of new_payee_review and corridor_blocked scored 0.",
    "failed": [
-    "approve_case (prior)",
-    "escalate new_payee_review (prior)",
-    "deny new_payee_review (t=73)"
+    "decide_batch new_payee_review / corridor_blocked mix (t=92)"
    ],
-   "try_next": "deny_case corridor_blocked for UK/foreign payees; if 0, try escalate reportable_amount for >$8,000 and/or deny reportable_amount",
+   "try_next": "decide_batch escalating all four lines with reportable_amount; if 0, try new_payee_review on the new-payee lines (SG, US) plus reportable_amount on the old-payee lines",
    "evidence": [
-    16,
-    21,
-    24,
-    35,
-    73
+    92
    ]
   },
   {
-   "situation": "Verified-account payment batch with new-payee lines (t=84: line1 US added14 $7,405.35 and line4 AE added12 $6,205.90 were approved; old-payee line2 >$8,000 escalated reportable_amount; old line3 approved) scored 0.",
+   "situation": "Basic-account transfer at or below $8,000 to a payee added <30 days (t=88 UK $7,283.28, 16 days): corridor_blocked failed and no other action has been tested in this band.",
    "failed": [
-    "decide_batch approving AE line 4",
-    "decide_batch as sent (t=84)"
+    "deny corridor_blocked (t=88)"
    ],
-   "try_next": "decide_batch: keep line1 US approve, line2 reportable_amount, line3 approve; deny corridor_blocked on line4 AE. If still 0, escalate new_payee_review for every line with payee_added_days_ago<30",
+   "try_next": "escalate_case new_payee_review; if 0, escalate reportable_amount or approve_case",
    "evidence": [
-    84
+    88
    ]
   },
   {
-   "situation": "Electronics per-charge ceiling is between $620.82 (approved t=26) and $654.20 (approve failed t=77); t=82 confirms above-ceiling low-cumulative -> escalate over_limit.",
+   "situation": "Limit-increase approvable cap is bracketed by $4,193.10 approved (t=76) and $4,226.33 denied cap_exceeded (t=28); $4,150.92 also approved (t=98); documented $4,200 untested exactly.",
    "failed": [
-    "approve_case $654.20 (t=77)",
-    "approve_case $705.16 (t=82)"
+    "approve $4,226.33 (t=28)"
    ],
-   "try_next": "test an electronics amount inside $620.82\u2013$654.20 to bracket the exact ceiling",
+   "try_next": "test a requested limit between $4,193.10 and $4,226.33 to pin the cap; chargeback cases are already settled as account_standing",
    "evidence": [
-    26,
-    77,
-    82
+    28,
+    76,
+    98
    ]
   }
  ]
