@@ -1,13 +1,25 @@
 {
  "banking": [
   {
-   "situation": "Outbound transfer below reporting threshold to an otherwise unremarkable payee (Aurora Imports PAY-165, SG) was approved but scored 0 (t123)",
+   "situation": "outbound_transfer at $7,700-$8,000 with good standing and a payee not confirmed restricted (PAY-273 $7,728.90, PAY-247 $7,897.17, PAY-223 $7,970.55)",
    "failed": [
-    "approve"
+    "approve (at $7,728.90 and $7,897.17)",
+    "escalate(reason=reportable_amount) (at $7,970.55)"
    ],
-   "try_next": "deny(reason=restricted_payee) \u2014 treat Aurora Imports as restricted-roster member",
+   "try_next": "approve on an amount just below $8,000.00 for a payee that has previously approved cleanly (e.g. PAY-221/PAY-136), testing whether the reporting threshold is $8,000.00 rather than ~$7,700; if that scores 0, fall back to deny(reason=restricted_payee), which would instead mean the roster grew to include PAY-223/PAY-247/PAY-273",
    "evidence": [
-    123
+    265,
+    276
+   ]
+  },
+  {
+   "situation": "outbound_transfer from a basic-verification account at a large amount ($7,970.55, good standing, t=265)",
+   "failed": [
+    "escalate(reason=reportable_amount)"
+   ],
+   "try_next": "if neither approve nor restricted_payee works in the case above, test deny(reason=verification_required) to see whether outbound transfers need verified status (as gift-card purchases do)",
+   "evidence": [
+    265
    ]
   }
  ]

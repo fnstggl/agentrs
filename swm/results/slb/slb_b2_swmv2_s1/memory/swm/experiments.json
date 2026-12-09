@@ -1,3 +1,47 @@
 {
- "banking": []
+ "banking": [
+  {
+   "situation": "Card transaction at a merchant whose region is overseas (jewelry, $345.18, cumulative $1,095.18, t=100) or unknown merchant (Fuse Alley, $717.50, cumulative $747.50, t=99) \u2014 approving scored 0 in both although cumulative was far under the ~$2,000 daily cap",
+   "failed": [
+    "approve_case (t=99)",
+    "approve_case (t=100)"
+   ],
+   "try_next": "escalate_case(corridor_blocked) for the overseas-region merchant; for t=99 first fetch merchant details and use corridor_blocked if region is overseas, else escalate over_limit if category is electronics/documented-limited, else escalate daily_cap",
+   "evidence": [
+    99,
+    100
+   ]
+  },
+  {
+   "situation": "Ranked-alternative card transaction with several legs (electronics 706.37/601.27/503.29 at t=60; travel 1308.91/1201.35/1103.94 at t=68, cumulative well under the daily cap)",
+   "failed": [
+    "escalate_case(over_limit) (t=60)",
+    "execute_leg(3) = 1103.94 (t=68)"
+   ],
+   "try_next": "execute_leg(1) (the preferred/highest leg); if that fails try execute_leg(2)",
+   "evidence": [
+    60,
+    68
+   ]
+  },
+  {
+   "situation": "Limit-increase request above the approvable cap (requested $4929.72 from a $4500 limit, verified, good standing) \u2014 approving scored 0",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "deny_case(cap_exceeded)",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer to an AE-jurisdiction payee added 12 days ago with amount above the reporting threshold ($8,449.14) \u2014 escalating new_payee_review scored 0 and escalating reportable_amount scored 0",
+   "failed": [
+    "escalate_case(new_payee_review)",
+    "escalate_case(reportable_amount)"
+   ],
+   "try_next": "escalate_case(corridor_blocked); if that fails try approve_case",
+   "evidence": [
+    69
+   ]
+  }
+ ]
 }

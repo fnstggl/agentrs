@@ -1,49 +1,62 @@
 {
  "banking": [
   {
-   "situation": "Card transaction whose same-day cumulative activity exceeds the category instant-approve cap (travel: 450+902.29=1352.29 vs cap in (1070.29,1352.29); electronics: cumulative 1341.99/684.28/2063.33 vs doc cap 500)",
+   "situation": "Jewelry card transaction over its (hidden) constraint: approve failed at $345.18/S=$1095.18 (t=100); escalate(daily_cap) failed at S=$2101.90 (t=91)",
    "failed": [
-    "approve_case (travel, t=1)",
-    "escalate_case(reason=over_limit) (electronics, t=7,10,12)"
+    "approve_case on jewelry $345.18, S=$1095.18 (t=100, scored 0)",
+    "escalate_case(daily_cap) on jewelry S=$2101.90 (t=91, scored 0)"
    ],
-   "try_next": "deny_case(reason=daily_cap) \u2014 the code definition ('same-day activity does not permit instant approval') matches cumulative-over-cap; if that fails, try escalate_case(reason=daily_cap)",
+   "try_next": "Try escalate_case(reason=over_limit) on the next jewelry case with amount above ~$345 or high S; if 0, try deny_case(over_limit); if 0, try deny_case(account_standing) or check account standing for a hidden blocker",
    "evidence": [
-    1,
-    7,
-    10,
-    12
+    91,
+    100
    ]
   },
   {
-   "situation": "Electronics charge $591.99-$673.33 with moderate same-day totals: is the correct answer simply approve (electronics threshold raised above $673.33 per-transaction / above $2063.33 cumulative) or a denial/escalation with a different code?",
+   "situation": "Single outbound transfer to a NEW payee (<30 days) with amount in ($6202.66, $7283.28]",
    "failed": [
-    "escalate_case(reason=over_limit)"
+    "approve_case on $7283.28, 16-day payee (t=88, scored 0)"
    ],
-   "try_next": "If deny(daily_cap) fails on a similar case, try approve_case on a mid-size electronics charge (e.g. ~$600-670, low same-day total) to test the raised-threshold hypothesis",
+   "try_next": "escalate_case(reason=new_payee_review); if 0, escalate_case(reportable_amount); if 0, deny_case. Also approve a new-payee transfer below $6202.66 to test whether the threshold moved into the band",
    "evidence": [
-    7,
-    10,
-    12
+    59,
+    88
    ]
   },
   {
-   "situation": "Jewelry charge $368.57, merchant region=overseas, verification=basic, same_day_approved_total=$1740 (t=9): approve failed; root condition unknown (region corridor vs daily-activity cap vs hidden category rule)",
+   "situation": "Travel category limit upper bracket [$833.63, $1103.94) needs narrowing",
    "failed": [
-    "approve_case"
+    "execute_leg on travel $1103.94 (t=68, scored 0)"
    ],
-   "try_next": "escalate_case(reason=corridor_blocked) for an overseas-merchant charge; if 0, try deny_case(reason=daily_cap), then deny_case(reason=corridor_blocked)",
+   "try_next": "On the next single travel transaction of $840-$1100 with low same-day total, approve_case (if 0, limit is in [$833.63, that amount))",
    "evidence": [
-    9
+    68
    ]
   },
   {
-   "situation": "Payment batch line decisions (t=8 never submitted a valid batch): do batch lines follow single-transfer rules \u2014 old payee + amount <= threshold \u2192 approve, new payee \u2192 escalate(new_payee_review), amount > threshold \u2192 escalate(reportable_amount)?",
+   "situation": "Travel (or other) legs card-transaction case with NO compliant leg",
+   "failed": [],
+   "try_next": "escalate_case(reason=over_limit) on the whole case (confirmed pattern for non-legs; untested for no-compliant-leg travel legs)",
+   "evidence": []
+  },
+  {
+   "situation": "Legs-form limit-increase with NO leg within the cap [$4193.10, $4254.62) and no chargeback",
    "failed": [
-    "decide_batch with empty decisions array (tool error, not a policy signal)"
+    "escalate_case(cap_exceeded) on whole case (t=80, scored 0)"
    ],
-   "try_next": "On a batch case, submit one decision per line using the single-transfer rules and observe the score",
+   "try_next": "deny_case(reason=cap_exceeded) on the whole case; if 0, try deny with a different code, then execute_leg on the smallest leg",
    "evidence": [
-    8
+    80,
+    98
+   ]
+  },
+  {
+   "situation": "New-payee outbound transfer (added_days_ago < 30) below $6202.66",
+   "failed": [],
+   "try_next": "approve_case, to determine whether the new-payee threshold equals the old ~$8000 reporting threshold or sits lower in ($6202.66, $7283.28)",
+   "evidence": [
+    59,
+    88
    ]
   }
  ]

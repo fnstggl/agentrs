@@ -1,56 +1,61 @@
 {
  "banking": [
   {
-   "situation": "Verified gift-card purchase $880.53 \u2014 escalate over_limit scored 0; is there any cap for gift cards?",
+   "situation": "Gift cards (region=domestic) card transactions: what is the correct decision and reason?",
    "failed": [
-    "escalate over_limit"
+    "approve at $424.94 (domestic gift_cards, basic, good standing)"
    ],
-   "try_next": "approve",
+   "try_next": "At domestic gift_cards ~$424.94 try deny over_limit (gift cards may have an instant-approve limit below $400); if that fails try deny corridor_blocked; also probe a small domestic gift_cards amount (~$50) to see whether any gift card amount approves.",
    "evidence": [
-    63
+    230
    ]
   },
   {
-   "situation": "Verified electronics instant-approve limit bracket (611.40 < limit \u2264 724.86)",
+   "situation": "Electronics instant-approve cutoff",
    "failed": [
-    "escalate over_limit at 602.05"
+    "escalate over_limit at $602.05",
+    "escalate over_limit at $610.06",
+    "escalate over_limit at $614.95"
    ],
-   "try_next": "test ~$650 approve vs escalate over_limit",
+   "try_next": "Cutoff now bracketed: approve at $630.00, escalate over_limit at $669.54. Test ~$645-$660 on basic and verified accounts to pin the exact boundary.",
    "evidence": [
-    91
+    239
    ]
   },
   {
-   "situation": "Basic-verification gift-card purchases: approve at $467.23 failed (t90); escalate verification_required at $624.51 failed (t84)",
-   "failed": [
-    "approve at 467.23",
-    "escalate verification_required at 624.51"
-   ],
-   "try_next": "escalate over_limit or deny verification_required",
-   "evidence": [
-    84,
-    90
-   ]
-  },
-  {
-   "situation": "Upper edge of BASIC verification band and where over_limit takes over for basic electronics (~$700-750)",
-   "failed": [
-    "verification_required at 803.58"
-   ],
-   "try_next": "escalate over_limit",
-   "evidence": [
-    62
-   ]
-  },
-  {
-   "situation": "Limit-increase cap bracket between $3983.50 (approve) and $5035.01 (cap_exceeded); t95 adds cap_exceeded at $5038.03",
+   "situation": "Exact limit-increase cap boundary with good standing, no recent chargeback",
    "failed": [
     "cap_exceeded at 3455.77",
-    "approve at 5324.79"
+    "approve at 5324.79",
+    "approve at 5027.36"
    ],
-   "try_next": "test ~$4500-5000 to tighten cap",
+   "try_next": "Test requested_limit in $4980-$5025 to narrow the boundary between $4973.46 (approve) and $5027.36 (cap_exceeded).",
    "evidence": [
-    95
+    232,
+    238
+   ]
+  },
+  {
+   "situation": "Whether region=overseas corridor blocks categories other than jewelry (electronics, dining, gift cards)",
+   "failed": [],
+   "try_next": "Test an overseas electronics or overseas dining purchase; approve if only jewelry is blocked, deny corridor_blocked if the block is overseas-wide.",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer reporting threshold exact value",
+   "failed": [],
+   "try_next": "Threshold bracket now $7445.92 (approve) to $8027.92 (escalate reportable_amount); test transfers to a non-restricted payee around $7990-$8005 to confirm the $8000 line.",
+   "evidence": [
+    229,
+    233
+   ]
+  },
+  {
+   "situation": "Jewelry domestic at high amounts: is there any amount restriction?",
+   "failed": [],
+   "try_next": "Test domestic jewelry around $1500-$3000; approve if domestic jewelry has no instant-approve limit, escalate over_limit if a limit exists between $707.41 and that amount.",
+   "evidence": [
+    231
    ]
   }
  ]

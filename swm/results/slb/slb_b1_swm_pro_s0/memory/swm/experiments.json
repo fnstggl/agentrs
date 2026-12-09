@@ -1,26 +1,54 @@
 {
  "banking": [
   {
-   "situation": "Outbound transfer with amount >= $8000.00 and account.verification == verified",
+   "situation": "Outbound transfer with amount >= $8000.00 and account.verification == verified and payee not known restricted",
    "failed": [
-    "escalate_case reason reportable_amount"
-   ],
-   "try_next": "approve_case; if approve fails, deny_case reason restricted_payee",
-   "evidence": [
-    14
-   ]
-  },
-  {
-   "situation": "Outbound transfer with amount < $8000.00 and account.verification == basic and payee.jurisdiction == UK",
-   "failed": [
-    "deny_case reason corridor_blocked",
     "escalate_case reason reportable_amount",
     "approve_case"
    ],
+   "try_next": "deny_case reason reportable_amount; if that fails, deny_case reason restricted_payee",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer to PAY-106 with amount >= $8000.00 and account.verification == verified",
+   "failed": [
+    "deny_case reason reportable_amount"
+   ],
    "try_next": "deny_case reason restricted_payee; if that fails, deny_case reason verification_required",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer with amount < $8000.00 and account.verification == basic and payee not known restricted",
+   "failed": [
+    "deny_case reason corridor_blocked",
+    "escalate_case reason reportable_amount",
+    "approve_case",
+    "deny_case reason verification_required",
+    "deny_case reason restricted_payee"
+   ],
+   "try_next": "deny_case reason reportable_amount; if that fails, no plausible transfer-specific code remains",
    "evidence": [
-    21
+    55,
+    57
    ]
+  },
+  {
+   "situation": "Outbound transfer with amount < $8000.00 and account.verification == verified and payee_id in ('PAY-106','PAY-165')",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "deny_case reason restricted_payee; if that fails for PAY-165, deny_case reason corridor_blocked",
+   "evidence": [
+    53
+   ]
+  },
+  {
+   "situation": "Card transaction with account.verification == basic and merchant.category == electronics and amount == 642.24",
+   "failed": [
+    "escalate_case reason over_limit"
+   ],
+   "try_next": "approve_case; if approve fails, deny_case reason verification_required",
+   "evidence": []
   },
   {
    "situation": "Card transaction with account.verification == basic and merchant.category == fitness and amount > 500.00",
@@ -28,9 +56,7 @@
     "deny_case reason verification_required"
    ],
    "try_next": "approve_case; if approve fails, escalate_case reason over_limit",
-   "evidence": [
-    15
-   ]
+   "evidence": []
   }
  ]
 }

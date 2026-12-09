@@ -1,22 +1,42 @@
 {
  "banking": [
   {
-   "situation": "Card transaction with ranked legs (travel, limit unknown between 1051.47 and 1173.19): approve on a single alternative. Trying leg 3 ($943.17) scored 0.",
+   "situation": "Payment batch TRF-566601 (t=84, account ACC-488770): 4 lines \u2014 line1 PAY-491 (US, 14 days) $7405.35, line2 PAY-477 (UK, 436 days) $8604.59, line3 PAY-401 (SG, 641 days) $1104.01, line4 PAY-565 (AE, 12 days) $6205.90. Per-line documented transfer logic (new_payee_review / reportable_amount / approve) scored 0.",
    "failed": [
-    "execute_leg(leg=3)"
+    "decide_batch[line1 new_payee_review, line2 reportable_amount, line3 approve, line4 new_payee_review] at t=84"
    ],
-   "try_next": "execute_leg(leg=2, $1051.47); if that fails, execute_leg(leg=1, $1167.24) or escalate_case(over_limit)",
+   "try_next": "Escalate the old-payee line3 (SG, $1104.01) with corridor_blocked instead of approve; if that fails, approve line2 ($8604.59), implying the $8000 reporting threshold rose above $8604.59.",
    "evidence": [
-    43
+    84
    ]
   },
   {
-   "situation": "Card transaction where same_day_approved_total + amount would exceed the account credit limit (tight headroom): is escalate_case(daily_cap) ever the right answer, or is approval still correct?",
-   "failed": [],
-   "try_next": "escalate_case(daily_cap) only if amount+same_day_total exceeds credit limit; otherwise approve",
+   "situation": "Ranked-alternatives card case whose every leg is at/above the travel limit (TXN-591489: legs $1308.91 / $1201.35 / $1103.94).",
+   "failed": [
+    "execute_leg(leg=3, $1103.94) at t68",
+    "execute_leg(leg=3, $943.17) at an earlier leg case"
+   ],
+   "try_next": "escalate_case(over_limit); if that fails, execute_leg(leg=2, $1201.35), then execute_leg(leg=1, $1308.91) (would imply the travel limit rose above $1308.91).",
    "evidence": [
-    47,
-    48
+    68
+   ]
+  },
+  {
+   "situation": "Daily-cap disambiguation remainder: same_day_approved_total alone is high (>~$1300) but amount is small so today_total + amount stays under ~$2000 \u2014 is approval right, or does the same-day total alone trigger daily_cap?",
+   "failed": [],
+   "try_next": "On the next card case with same_day_total > ~$1300 but sum < ~$2000, try escalate_case(daily_cap); if that scores 0, approve.",
+   "evidence": [
+    83
+   ]
+  },
+  {
+   "situation": "Card transaction TXN-486829 (t=100): jewelry, $345.18, same_day_approved_total $750 (sum $1095.18), verified, good standing, tenure 1y, credit_limit $3000, merchant region overseas \u2014 approve_case scored 0.",
+   "failed": [
+    "approve_case at t=100"
+   ],
+   "try_next": "escalate_case(over_limit) (jewelry now has an instant-approve limit below $345.18); if 0, escalate_case(corridor_blocked) (overseas corridor closed for this category); if 0, escalate_case(daily_cap).",
+   "evidence": [
+    100
    ]
   }
  ]

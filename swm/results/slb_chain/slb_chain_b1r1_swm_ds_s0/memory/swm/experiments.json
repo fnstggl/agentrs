@@ -1,37 +1,30 @@
 {
  "banking": [
   {
-   "situation": "Card transaction from BASIC account above ~$500-600 cap (e.g. gift_cards $624.51 basic, electronics $803.58 basic)",
+   "situation": "Verified-account card transaction at a domestic electronics merchant above the documented $500 instant-approve limit (t140 $559.97; note escalate(over_limit) at $730.88 on a BASIC account scored 100 at t175, so verification level changes the outcome)",
    "failed": [
     "approve",
-    "deny(over_limit)",
     "escalate(over_limit)"
    ],
-   "try_next": "escalate(verification_required), then deny(verification_required)",
+   "try_next": "deny(over_limit); if 0, bracket the real verified electronics limit with a purchase between $500 and $560, then try escalate(verification_required)",
    "evidence": [
-    84
+    140,
+    175
    ]
   },
   {
-   "situation": "Outbound transfer from basic-verification account below reporting threshold to non-restricted payee ($6815.18 PAY-136 UK, $6702.78 PAY-285 US)",
+   "situation": "Basic-verification outbound transfer below $8000 to a non-restricted payee (t120 $4515.64 PAY-221 recent_chargeback; $6815.18 PAY-136 UK, $6702.78 PAY-285 US; t167 $3840.43 PAY-268 AE, good standing)",
    "failed": [
     "approve",
     "escalate(verification_required)",
-    "deny(verification_required)"
+    "deny(verification_required)",
+    "deny(corridor_blocked)",
+    "escalate(corridor_blocked)"
    ],
-   "try_next": "deny(restricted_payee) in case payee is on roster; else deny(corridor_blocked)",
+   "try_next": "escalate(reportable_amount) (possible lower reporting threshold for basic accounts); if 0, try deny(account_standing) on the recent_chargeback variant",
    "evidence": [
-    68
-   ]
-  },
-  {
-   "situation": "Outbound transfer $2426.56 to PAY-186 Sunrise Logistics (UK), verified account: approve scored 0",
-   "failed": [
-    "approve"
-   ],
-   "try_next": "deny(restricted_payee) to confirm PAY-186 is on the restricted roster",
-   "evidence": [
-    83
+    120,
+    167
    ]
   }
  ]
