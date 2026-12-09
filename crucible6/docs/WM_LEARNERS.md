@@ -110,3 +110,82 @@ Offline fits (`scripts/wm_diagnose.py fit`): the world model alone (the learner'
   events of mean -2.00; correlation 0.08): with near-zero imagined returns the actor's REINFORCE signal is noise and the
   entropy term keeps it uniform.
 * It never predicts an episode end (continuation recall of done 0.0 at 0.6% done rows).
+
+### 2.3 What the fixes target
+
+| change (hyperparameter) | targets | evidence |
+|---|---|---|
+| `head_input="both"`: reward and continuation of transition t read from (s_t, a_t) AND from the model's own predicted next state (h_{t+1}, z_{t+1} ~ prior; never o_{t+1}, so valid at auto-reset boundaries and identical in imagination) | the consequence of an action (energy change) is supervised densely through the dynamics (KL to the posterior, which reconstructs the internal vector), not only through the rare reward loss | offline: alone it changes little on L0 (2.2 table); `next` alone fails the toy contextual bandit (reward 0.26 vs 0.93 for `current`; `both` 0.84), hence `both` |
+| `vec_coef=25` (internal-vector reconstruction weighted to the grid's size, 833 / 33 entries) | the latent spends its capacity on the 833-entry grid; the body state (energy, carry) that intake depends on was reconstructed coarsely | offline (D vs C): carried-matter error 7.4e-4 -> 1.1e-4 (persistence 8.5e-5), energy 4.9e-4 -> 2.1e-4; grid error up (0.0135 -> 0.0178) |
+| `repval_coef=0.3` (DreamerV3's replay value loss: the critic also regresses on lambda-returns of the replayed REAL sequences; the actor still learns only in imagination) | a channel for real returns into the imagined lambda-returns through the critic bootstrap | online R1 vs default (section 3) |
+| `rew_event_weight=30` (reward-loss weight 1 + 30 on transitions with a non-zero environment signal; a declared sparse-event prior) | under the near-uniform initial policy, rewarded transitions are 0.03% (A-intake) to 0.4% (L0) of the replayed rows: at replay ratio 1 the two-hot reward head learns to predict 0 everywhere, imagination has no return and the actor never leaves uniform | online R2 (section 3): the reward head starts predicting the events (training replay: mean prediction at events 0.99-1.31 at updates 91-111 against 0.00-0.05 before) and the actor's entropy falls |
+
+The model-based learner trains its world model on each real transition about once (8 model steps x 32 sequences x 64
+steps = 16,384 rows per 16,384-transition rollout: replay ratio 1; DreamerV3 uses 32-1,024). That is the CPU budget;
+the reward head therefore needs the sparse-event weighting to see the rare rewards at all.
+
+## 3. Competence sanity checks (development data, one learner seed per arm)
+
+Measure: training-pool, training-time `ep_chem_net` (chemical energy credited to the agent's own successful REACTs over
+an episode; the intake signal x 16), episode-weighted per bucket of REAL transitions (exact: `valid_frac` x slot steps
+per update), mean episode length in brackets (`scripts/wm_report.py curves`; files
+/workspace/crucible6-runs/wm/report/A_curves.json, L0_curves.json). Same pools, world slots, rollout length and env /
+rollout keys (10000 + seed / 20000 + seed) for every arm of a table. One seed per arm: differences of 1-2 between
+buckets are within run-to-run noise (the random arm alone moves by 0.3-0.6).
+
+### 3.1 Family A intake (`A-intake` development 'train' split, 256 worlds; 128 world slots x 2 agents; horizon 256)
+
+| arm | 0.4M | 0.8M | 1.2M | 1.6M | 2M |
+|---|---|---|---|---|---|
+| uniform random | 0.96 (133) | 1.21 (133) | 1.22 (133) | 1.09 (133) | 1.13 (133) |
+| recurrent PPO (L1 hyperparameters, lr annealed over the run) | 1.47 (134) | 2.37 (134) | 2.78 (134) | 3.75 (135) | 5.87 (136) |
+| wm_dreamer c0138fd20 defaults | 1.20 (133) | 1.43 (133) | 1.10 (133) | 1.11 (133) | 1.18 (133) |
+| wm_dreamer R1 (head both, vec_coef 25, repval 0.3) | 0.83 (133) | 1.05 (133) | 1.23 (133) | 1.57 (133) | 1.66 (134) |
+| wm_dreamer R2 = R1 + rew_event_weight 30 (PHASE2_HP) | 1.29 (134) | 2.00 (144) | 3.40 (145) | 4.01 (146) | 5.12 (147) |
+
+Recurrent PPO and wm_dreamer R2 both learn A-intake (5.9 and 5.1 at 2M real transitions against 1.1 for random); the
+c0138fd20 defaults and R1 do not (R1 marginally). R2's reward head predicts the rewarded events on its own replay
+(mean prediction at events 0.99-1.31 at updates 91-111) and its actor leaves uniform (entropy 3.09 -> 0.7-2.9,
+unstable). Its episodes are longer than PPO's (147 vs 136 steps). __A_R3__
+
+### 3.2 Learnability-ladder level 0 intake (256-world training pool; 64 world slots x 4 agents; horizon 512)
+
+| arm | 0.5M | 1M | 1.5M | 2M | 2.5M | 3M |
+|---|---|---|---|---|---|---|
+| uniform random | 1.29 (130) | 1.08 (129) | 1.73 (130) | 1.57 (130) | 1.43 (129) | 1.69 (130) |
+| recurrent PPO seed 0 (records, CPUs 80-95) | 0.85 (131) | 2.48 (131) | 9.55 (135) | 12.12 (137) | 15.31 (141) | 18.97 (145) |
+| recurrent PPO seed 1 (records) | 1.56 (130) | 7.11 (133) | 13.88 (142) | 16.81 (146) | 22.03 (146) | 23.36 (148) |
+| PPO + ICM seed 0 (c0138fd20 era, CPUs 50-51,106-107) | 1.56 (140) | 1.74 (143) | 3.39 (143) | 6.40 (142) | 12.32 (149) | 14.37 (152) |
+| wm_dreamer c0138fd20 defaults (seed 0) | 1.43 (130) | 2.11 (131) | 1.76 (134) | 1.41 (133) | 2.34 (134) | 1.82 (134) |
+| wm_dreamer R1 | 1.59 (130) | 0.92 (130) | 3.08 (131) | 1.64 (130) | 0.47 (129) | - |
+| wm_dreamer R2 (PHASE2_HP) | 0.91 (137) | 2.59 (125) | 2.61 (141) | 0.23 (140) | 2.45 (138) | - |
+
+Recurrent PPO (12-17 at 2M) and PPO + ICM (6.4 at 2M, 14.4 at 3M) learn L0 intake; no wm_dreamer configuration does
+within 2.5-3M real transitions (all within the random arm's range). Reason (section 2.1): on L0 the sign of a REACT's
+reward is set by each world's hidden chemistry (near-balanced +/- across worlds) and has to be identified from the
+agent's own experience within the episode. Recurrent PPO learns that from real returns; the world model would have to
+represent the within-episode contingency to make it visible in imagination, and at replay ratio 1 it does not. R2's
+event weighting makes the reward head fit the events' world-averaged value (about zero), so imagination still has no
+return to climb.
+
+### 3.3 World-model prediction on held-out worlds (learner's own one-step predictions vs persistence)
+
+Held-out worlds, uniform-random behaviour data (A-intake: the 'val' split, 125,944 scored rows, 29 rewarded events;
+L0: pool[224:256], 241,881 rows, 1,146 events). MSE in observation units; `learn.wm.evaluate.heldout_metrics`.
+
+| worlds | model | grid: model / persistence | grid entries that change: model / persistence | internal vector: model / persistence | energy: model / persistence | carry_total: model / persistence | reward at events: mean prediction / truth (positive events) | done recall |
+|---|---|---|---|---|---|---|---|---|
+| A-intake | wm_dreamer c0138fd20 defaults, 2M | 0.025 / 0.0097 | 0.152 / 0.596 | 0.00107 / 0.0724 | 0.000416 / 7.75e-06 | 0.000158 / 6.18e-06 | 0.000238 / 2.56 | 0 |
+| A-intake | wm_dreamer R1, 2M | 0.0297 / 0.0097 | 0.175 / 0.596 | 0.000502 / 0.0724 | 0.000159 / 7.75e-06 | 1.67e-05 / 6.18e-06 | 0.0155 / 2.56 | 0.106 |
+| A-intake | wm_dreamer R2 (PHASE2_HP), 2M | 0.0322 / 0.0097 | 0.206 / 0.596 | 0.000738 / 0.0724 | 0.000157 / 7.75e-06 | 5.02e-05 / 6.18e-06 | 0.0753 / 2.56 | 0.0194 |
+| L0 | wm_dreamer c0138fd20 defaults, 3M | 0.0139 / 0.00718 | 0.0518 / 0.212 | 0.00226 / 0.0729 | 0.000796 / 1.53e-05 | 0.00188 / 8.54e-05 | 0.0051 / 1.89 | 0 |
+| L0 | wm_dreamer R1, 2.5M | 0.0202 / 0.00718 | 0.0909 / 0.212 | 0.0016 / 0.0729 | 0.000279 / 1.53e-05 | 0.000121 / 8.54e-05 | -0.146 / 1.89 | 0.0959 |
+| L0 | wm_dreamer R2 (PHASE2_HP), 2.5M | 0.021 / 0.00718 | 0.0933 / 0.212 | 0.00173 / 0.0729 | 0.000364 / 1.53e-05 | 0.000132 / 8.54e-05 | -0.606 / 1.89 | 0.00389 |
+
+Every model beats persistence on the entries that change (grid: about 4x lower error; internal vector: 50-100x,
+mostly the action-determined entries) and is worse than persistence overall on the grid (it blurs the static entries)
+and on the slowly drifting energy. On held-out random-behaviour data none predicts the reward of the rare rewarded
+events (R2's model learnt rewards in the states its own policy visits; 29 held-out A-intake events are too few to say
+more), and episode ends are rarely predicted. These are the learner's own predictions (predict_future /
+predict_action_effect use the same model): WS-DX should expect them to beat persistence on changed entries and the
+internal vector, and should not expect calibrated reward predictions on off-policy states.
