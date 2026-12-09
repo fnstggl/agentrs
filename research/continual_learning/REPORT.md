@@ -6,7 +6,7 @@ running, and the sections that depend on them say so:
 - the Round 6 byte-matched 10-seed confirmation (`reviews/R6/`);
 - the final REHAB-C analysis (`results/cam_rehab/C/REPORT.md`, currently interim: rehab arms at n = 5 seeds while
   groups 8/10/4/11 finish);
-- its independent check, REHAB-C-VERIFY.
+- its independent check, REHAB-C-VERIFY (done; folded into §4).
 
 Evidence tags follow README rule 5. "Sealed" means seeds drawn from a salt outside the repository, never seen by any
 learner or tuner and recorded only as commitments. "Byte-matched" means within the same evaluator-measured state
@@ -43,8 +43,12 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
 4. **CAM Live learning (research copy, never deployed):**
    - CAM-type neural learning improves verified returns over its own initial parameters on the informative task, but
      never beats a kNN memory of the same verified experience.
-   - The only arms that beat both are the mechanism-library arms. Their planner is given the goal's reward function
-     by a hand-coded parse; whether the advantage survives a matched control is being checked (REHAB-C-VERIFY).
+   - The mechanism-library arms beat both, but an independent check (REHAB-C-VERIFY, 20 fresh seeds) narrows why.
+     - On the delayed task the gain comes from the planner's hand-coded goal parse: the same planner with a global
+       ridge model matches it, and with a memory-only kNN transition store it passes the same test.
+     - Only on the recurring task are the versioned mechanism statistics needed, and there all of the margin is on
+       the older regime.
+     - On markov, mech loses to kNN.
    - See §4.
 
 **Classification (v2):** "Exact cumulative learning in restricted model classes" and "Exact protected-computation
@@ -150,8 +154,19 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
     fresh-process reload bitwise in 61/61 cells.
   - *Mechanism-library arms (RES-E MechLearner + a planner):* beat both their reset state and kNN on recurring
     (+0.18 [0.04, 0.32]) and delayed (+0.31 [0.22, 0.41]). The planner is handed the goal's reward function by
-    parsing the public goal vector, which CAM's learners must learn from outcomes. REHAB-C-VERIFY is testing a
-    matched control.
+    parsing the public goal vector, which CAM's learners must learn from outcomes.
+    - *REHAB-C-VERIFY's independent check* (registered CAM-REHAB-VC1/VC2, 20 fresh seeds) reproduced the numbers:
+      mech − kNN +0.25 [0.13, 0.37] / +0.40 [0.23, 0.57]. It narrowed what they mean, using mech's own planner with
+      only the world model swapped. Note also that "mech_reset" is a uniform-random policy.
+    - *Delayed:* a global linear ridge matches mech, +0.01 [−0.06, 0.08]. A memory-only kNN transition store passes
+      REHAB-C's Level-6 test itself. The gain is the goal parse plus planner.
+    - *Recurring:* pooled models gain nothing over kNN (+0.01), so the versioned statistics are needed. Exploratory
+      VC3 puts all of the margin on the older regime: +0.39 [0.25, 0.53] over a recency-window ridge.
+    - *Markov:* mech − kNN is −0.16 [−0.24, −0.07].
+    - *Leaks:* evaluation episode ids encode the hidden regime, and the training regime is decodable from the episode
+      counter. No arm reads them, but REHAB-C's leak test missed them.
+    - *Operator gaps:* the operator does not seal the context or retrieval memories, the store records, the archive
+      or the model_init flag.
   - *Warm-start drift:* existing CAM's parameter drift across warm starts is directed, not a random walk.
 
 ## 5. Answers to the fourteen verdict questions (DIRECTIVE Part 5 §35)
@@ -208,8 +223,12 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
    - Mixed.
 10. **Does knowledge survive complete restarts?** Yes, bitwise, for every arm (§2).
 11. **Does it improve CAM's actual decisions?** Not established for neural parametric learning: it beats the initial
-    parameters on one task, but never beats verified-experience retrieval. Mechanism-library learning beats both on
-    history-dependent tasks, with a known confound under test (§4). Nothing was deployed.
+    parameters on one task, but never beats verified-experience retrieval. This was re-derived independently, and REX
+    fails on 20 fresh seeds.
+    - A mechanism library plus planner beats retrieval on history-dependent tasks.
+    - Independent controls show that on the delayed task this is the hand-coded goal parse, not learning.
+    - Learned versioned mechanism statistics are needed only where old regimes recur (§4).
+    - Nothing was deployed.
 12. **Does it outperform strong matched baselines?** Only on E-B1, the exact-compatible family. Elsewhere it ties or
     loses at matched bytes; the unmatched wins are under Round 6 confirmation (§2-3).
 13. **Fundamental limitations remaining:**
@@ -232,7 +251,7 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
 - **Post-hoc choices.** R5-DEC-8 (trend tolerance) and the CRISP post-hoc 100-nat rule are labelled wherever used.
 - **Builder and evaluator separation.** The evaluator was written by a team that also wrote baselines (EVAL-P5);
   candidates were implemented by non-designers. Reproductions REPRO-1, REPRO-2 and REHAB-VERIFY were independent.
-  REHAB-C's results await REHAB-C-VERIFY.
+  REHAB-C's claims were independently reviewed (REHAB-C-VERIFY: 2 reproduced, 6 with narrower scope).
 
 ## 7. Where to look
 
