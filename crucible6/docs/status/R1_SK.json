@@ -11,13 +11,16 @@
   "docs/SKILLS.md design committed before code (f0a2c6cd4); v1.1 changes logged in its section 12",
   "learners/hierarchical_adapter.py: Option-PPO (call-and-return options trained with PPO, deliberation cost) + FrozenOptionLearner control; tests/test_hierarchical_adapter.py 6 passed",
   "src/crucible6/skills/: protocol (v1.1), effects, rollout (frozen policies, skill-conditional interventions), segments (explicit, motif miner, matched placebo), verifier ((0)-(vi), composition / dependency edges, metrics), registry + G10/G11 run records, calibration controllers; tests/test_skills_instrument.py + test_skills_isolation.py 13 passed",
-  "experiments/skills/sk_sanity.py (sanity training driver), sk_calibrate.py, sk_evaluate.py, sk_cam_audit.py"
+  "experiments/skills/sk_sanity.py (sanity training driver), sk_calibrate.py, sk_evaluate.py, sk_cam_audit.py",
+  "instrument calibration (protocol v1.1, 3 replicates x 10 cases): 42/42 expected skills verified, 0/180 negative + 0/15 adversarial targets verified; results/calibration.json",
+  "CAM 8-skills audit (code + measurement on WS-EXP cam-s0 checkpoints 0 and 301,776): 0 verified, collapse to one whole-episode skill at 3e5; results/cam_audit.json",
+  "isolation tests: test_discovery_isolation, test_evalx_l2_isolation, test_skills_isolation 18 passed"
  ],
  "in_progress": [
-  "sanity training queue (option_ppo vs ppo, C-fuel then A-mixed, seeds 0-1, 2e6 transitions each; L1_PPO settings) on 32-34,88-90",
-  "instrument calibration, 3 replicates x 10 cases, on 35,91"
+  "sanity training queue (option_ppo vs ppo; C-fuel s0-s1 done; A-mixed s0-s1 running), then declared variants option_ppo+ent01 / ppo+ent01 / option_ppo+nodc on C-fuel s0 (chain_variants.sh)",
+  "skill evaluation of every sanity run (eval_queue.sh x2) and of WS-EXP ppo-s0 at 0 / 1e6 / 3e6 / 1e7 (read only)"
  ],
- "next_exact_step": "when calibration finishes: `python experiments/skills/sk_calibrate.py table`; when sanity runs finish: `python experiments/skills/sk_evaluate.py run <run>` for each run, then `summary`; then CAM audit (sk_cam_audit.py on WS-EXP cam-s0 checkpoints 0 and latest)",
+ "next_exact_step": "when every run in /workspace/crucible6-runs/sk/skills/<run>/ has DONE: `python experiments/skills/sk_evaluate.py summary`, then fill SKILLS.md 13.2 from `sk_report.py learners` and commit results/learners.json",
  "runs": {
   "sanity": {
    "path": "/workspace/crucible6-runs/sk/runs/<arm>-<family>-s<seed>",
@@ -28,8 +31,17 @@
    "path": "/workspace/crucible6-runs/sk/calibration/rep<r>/<case>.json",
    "log": "/workspace/crucible6-runs/sk/logs/calibration.log",
    "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 nohup setsid taskset -c 35,91 /workspace/venvs/crucible/bin/python experiments/skills/sk_calibrate.py run --reps 0,1,2 >> /workspace/crucible6-runs/sk/logs/calibration.log 2>&1 &  (finished cases are skipped)"
+  },
+  "variants": {
+   "script": "/workspace/crucible6-runs/sk/logs/chain_variants.sh",
+   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=6 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=6' nohup setsid taskset -c 32-34,88-90 /workspace/venvs/crucible/bin/python experiments/skills/sk_sanity.py queue option_ppo+ent01:C-fuel:0 ppo+ent01:C-fuel:0 option_ppo+nodc:C-fuel:0 --budget 2e6 >> /workspace/crucible6-runs/sk/logs/sanity.log 2>&1 &"
+  },
+  "skill_evaluation": {
+   "path": "/workspace/crucible6-runs/sk/skills/<run>/skills-<transitions>.json (DONE marker when complete); records /workspace/crucible6-runs/sk/records/run_record-skills-<run>.jsonl; registry /workspace/crucible6-runs/sk/skills/registry/",
+   "log": "/workspace/crucible6-runs/sk/logs/eval.log",
+   "resume_command": "/workspace/crucible6-runs/sk/logs/eval_queue.sh <run>:<at> ...  (a run with DONE is skipped; an interrupted run is re-evaluated from scratch; its record file is rewritten)"
   }
  },
- "disk_used": "about 0.05 GB",
- "cpu_h": "about 1.5"
+ "disk_used": "about 0.15 GB",
+ "cpu_h": "about 4 (sanity training ~3, calibration ~0.6, evaluations so far ~0.4)"
 }
