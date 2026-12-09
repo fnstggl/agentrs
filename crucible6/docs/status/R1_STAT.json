@@ -1,12 +1,12 @@
 {
  "workstream": "WS-STAT",
- "round": "R1 (C6-SCI-3 empirical size validation of the Family A D3 rule)",
+ "round": "5 (end-to-end validation at S 6, D6-109) DONE",
  "branch": "c6/stat-1",
  "base": "origin/feat/crucible-6-universe 07375c725",
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T14:55Z",
+ "updated": "2026-12-09T19:50Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -17,7 +17,7 @@
   "evidence/raw/STAT-C6SCI3-20261209 (3.2 MB, SHA256SUMS) and docs/STAT_C6SCI3.md sections 11-13 (results, verdict, reproduction)"
  ],
  "in_progress": [],
- "next_exact_step": "independent re-review (lead arranges) of docs/STAT_C6SCI3.md, src/crucible6/statval, tests/test_statval.py and the evidence; then lead rulings on the proposals below",
+ "next_exact_step": "lead: register with the round-5 table (STAT_PHASE3_R5 9.4) and the S 6 scope statement (section 10); WS-P3B cross-test against fixtures API v3",
  "runs": [
   {
    "path": "/workspace/crucible6-runs/stat/run",
@@ -66,10 +66,114 @@
    "12:18Z WS-REV processes still on the lane at the GO; gone/re-pinned by 12:21Z before my runs",
    "dependence redraw used the reference-v1 draw for checkpoints > 0 (crash on thermal, mixed references on mixing/ignition): fixed 237b59bfb with a regression test; outputs discarded and re-run; no evaluation cell affected",
    "one launcher queued with an empty wait-pid, caught and relaunched"
+  ],
+  "deviation": "compute cap broken: about 16.5 vs 14.3 CPU-h approved; R10 launched knowing the projection exceeded it (STAT_C6SCI3_A2 11.5)"
+ },
+ "round3": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_CONTRASTS.md",
+  "prespec_commit": "ca6dee20d",
+  "run_code": "e43ed56cc (diagnostic 59b39cce5)",
+  "evidence": "crucible6/evidence/raw/STAT-P3-CONTRASTS-20261209 (2.09 MB, SHA256SUMS)",
+  "verdict": "NOT VALIDATED: 11 of 28 primary cells VIOLATED (directional size 11.5-18.1% per family under kappa 4; TOST false equivalence without the floor under late learning 35.4/6.7/5.87%); HOLDS: kappa inf, floor cells, equivalence at the margin",
+  "lead_ruling": "drafted contrast NOT fit for registration; redesign around seed-level inference; round 4 re-validates",
+  "recommendation": "exact seed-level permutation test (252 splits): size 4.2-5.6% per family incl. FH; power 69-100% vs non-learner at 2x (Welch 18-56%), 29.6/67.4% both-learn intake at 2x/4x; min p 2/252, Holm 3 ok (0.024), Holm 12 (F2) impossible at S 5 -> per-type Holm, Welch, or S>=6; seed-level TOST and floor definition to validate in round 4",
+  "m_star_W64": {
+   "intake": 0.243,
+   "thermal": 0.183,
+   "ignition": 0.184,
+   "mixing": 0.247,
+   "catalysis": 0.228
+  },
+  "W_sensitivity": "W 96/128 adds 0-7 points of confirmed-discovery power at 4x margin (<=18% at 2x), +43/+86 CPU-h expected: keep W 64; seeds are the lever",
+  "fh_family": "per-type fresh-seed confirmation per arm: full v3 rule 1.2% [0.6, 2.1] (12/1000); frozen-LFC 2.5% [1.6, 3.7]; 6 arms upper 7.0% (full)",
+  "rev_items": "closure condition 1 done (records_ext.npz); equivalence test extended + vanish-INCONCLUSIVE asserted; code commit in chunk meta; FH family measured",
+  "rulings_applied": [
+   "tie handling: fsum AUC, p tolerance 1e-12 (fixtures v1 at e43ed56cc)",
+   "lambda: exact trapezoid weights (fixtures v2 at 5aeeea2e0; round-3 cells stand)"
+  ],
+  "cross_test": "crucible6.statval.p3_contrast.evaluate_family + tests/data/statval_p3_contrast_fixtures.json.gz (API statval-p3-contrast/v2)",
+  "cpu_h": "about 4.6 (runs 4.10 + discarded 0.06 + tests/dev ~0.4) against estimate 6.2 and HARD stop 7.0",
+  "incidents": [
+   "pgrep -f matched own shell while stopping the pre-ruling runs (no lane effect; explicit PIDs only now)",
+   "about 15 min of unpinned sleep-waiter loops (negligible CPU; replaced by pinned waiters)"
+  ],
+  "deviations": [
+   "restart under the tie ruling (0.057 CPU-h discarded)",
+   "evidence 2.09 MB vs pre-spec <1 MB",
+   "classification reading (no floor) fixed in code before (b)/(c) results; both readings reported"
   ]
  },
- "round3_queued": {
-  "what": "size check of the Phase 3 primary contrast estimator: hierarchical_replicates bootstrap of the CAM-minus-competitor mean gain (worlds shared across arms, seeds resampled per arm) with TOST +-0.05 (PHASE3_PREREG_DRAFT section 1.4)",
-  "when": "a short round 3 after round 2 reports (lead, 2026-12-09); NOT part of round 2"
+ "round4": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_R4.md",
+  "prespec_commit": "b94fab119",
+  "run_code": "6b6044cca (diagnostic 56853bf31)",
+  "evidence": "crucible6/evidence/raw/STAT-P3-R4-20261209 (2.62 MB, SHA256SUMS)",
+  "verdict": "NOT VALIDATED as a whole: directional size HOLDS in every equal-shape cell incl. FH on either side (3.5-5.0%); VIOLATED under unequal seed-distribution shape (a9 intake/mixing/catalysis 7.0-7.9%, a10 10.4%; also at S 6/8 7.2-7.3%); permutation-inverted CI never binds but under-covers in non-shift cells (6-21%); seed-level TOST alone fails under skewed late learning (L3-0.05 30.6%), 0% with the d3 floor",
+  "floor_selected": "d3 (seed floor fails L3-0.05 at 6.35%); cost: FASTER vs a non-learner at 2x 1.7-4.3%",
+  "post_hoc_diagnostic": "studentized permutation = identical decisions to D6-108 in every cell (no fix at S 5); Welch keeps size near 5% but power 3.4% vs 46% at 2x vs non-learner",
+  "seed_table": {
+   "S5": {
+    "size_a3": 4.4,
+    "size_a9": 7.4,
+    "faster_vs_nonlearner_2x": [
+     46.1,
+     "d3 2.1"
+    ],
+    "both_learn_4x_d3": 46.2,
+    "f2_holm12": "unattainable"
+   },
+   "S6": {
+    "size_a3": 4.3,
+    "size_a9": 7.3,
+    "faster_vs_nonlearner_2x": [
+     64.9,
+     "d3 1.9"
+    ],
+    "both_learn_4x_d3": 56.9,
+    "f2_holm12_null_any": 1.3,
+    "f2_holm12_power_2x": 87.0
+   },
+   "S8": {
+    "size_a3": 4.5,
+    "size_a9": 7.2,
+    "faster_vs_nonlearner_2x": [
+     85.6,
+     "d3 0.9"
+    ],
+    "both_learn_4x_d3": 71.4,
+    "f2_holm12_null_any": 4.0,
+    "f2_holm12_power_2x": 98.6
+   }
+  },
+  "recommendation": "keep the D6-108 permutation test (do not adopt the studentized test); floor d3; name the unequal-shape limitation in the registration; CI as agreement condition only; S 6 if compute allows",
+  "extensions": "6 UNRESOLVED cells extended to n 12,000 (amendment 4b): 5 HOLD, P1L3-0.10 miscoverage VIOLATED",
+  "cpu_h": "about 1.5 (runs 1.26 + diagnostic 0.06 + tests/dev ~0.15) against estimate 2.5 and HARD cap 3.5",
+  "deviations": [
+   "evidence 2.62 MB vs 2.5 MB target",
+   "report flag bug (extended quantity shown at n 4,000) fixed before the final export"
+  ],
+  "operations": "all waiters pinned from the first line; explicit PIDs only; one read-only ps listing with an empty pattern listed other workstreams' processes (nothing signalled)"
+ },
+ "round5": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_R5.md",
+  "prespec_commit": "bd6469ec8",
+  "run_code": "3a2bd4fb9 (D3), 1bd7f8d32 (contrast)",
+  "evidence": "crucible6/evidence/raw/STAT-P3-R5-20261209 (2.08 MB, SHA256SUMS)",
+  "a_d3_size_S6": "VALIDATED on all 5 types (boundary 0.32-0.72%, LFC repro 0.3-2.2, gen 0.2-2.5, FH k4 1.9-3.4 (mixing 3.23 at n 8,000), vanish 0.95-1.10)",
+  "m_star_S6": {
+   "intake": 0.233,
+   "thermal": 0.162,
+   "ignition": 0.165,
+   "mixing": 0.225,
+   "catalysis": 0.216
+  },
+  "c_confirmation_S6": "per-arm FWER A4 0/250 [0, 1.46]; FH full rule 0.60% [0.22, 1.30] (6 arms 3.55%); power 2x 3.5-15.5%, 4x 66.5-98.5%",
+  "d_final_rule_S6": "size HOLDS on every equal-shape cell (F1 3.6-4.2%, F2 Holm-12 2.7%); unequal shape F1 a9 6.02 / a10 6.20 VIOLATED with d3 (F2 a9 4.95 HOLDS); false ND 0% in every cell; power F1 vs non-learner 2.4 / 34.3% at 2x / 4x, both learn 13.0 / 57.8%; CI agreement never binds",
+  "e_api": "p3_contrast.evaluate_family = final rule, API v3, fixtures v3 (801785793)",
+  "cpu_h": "about 2.0 against estimate 3.3 and HARD cap 4.0",
+  "deviations": "none from the pre-specification"
  }
 }
