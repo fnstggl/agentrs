@@ -1,7 +1,10 @@
-"""Characterise the 100 AutomationBench DEVELOPMENT tasks (seed-0 learn split only) for skill learning.
+"""Characterise the AutomationBench DEVELOPMENT tasks of the seed-0 learn split for skill learning.
 
-Analyst-side only: reads task metadata and the grader's assertion specs (never shown to a learner). The held-out
-half of the split and the 400 unsplit public tasks are NOT opened (P2 brief: held-out data).
+Analyst-side only: reads task metadata and the grader's assertion specs (never shown to a learner).
+Since the P2 environments reservation (archaeology/P2_environments.md §4.2, raw/P2_env/ab_reservation.json) the
+13 seed-0 learn tasks that fall in AB-HO-APPS are RESERVED; they are dropped by NAME before any analysis (87 tasks
+remain). Stream positions still refer to the original seed-0 learn order. (An earlier version of this script,
+run before the reservation existed, analysed all 100; only aggregates were printed.)
 
 Run in the AutomationBench venv:
     /home/user/swm_ext/venvs/automationbench/bin/python archaeology/raw/P2_skills/ab_dev_families.py \
@@ -24,7 +27,11 @@ from automationbench.domains import DOMAINS  # noqa: E402
 import automationbench.tools.api.fetch as F  # noqa: E402
 
 split = json.loads((ROOT / "archaeology/raw/F2/automationbench_split_seed0.json").read_text())
-learn = [t["task_name"] for t in split["learn"]]
+_res = json.loads((ROOT / "archaeology/raw/P2_env/ab_reservation.json").read_text())
+RESERVED = set(_res["AB_HO_APPS"]) | set(_res["AB_HO_ID"])
+stream = [t["task_name"] for t in split["learn"]]  # original seed-0 learn order
+learn = [t for t in stream if t not in RESERVED]
+print(f"seed-0 learn tasks: {len(stream)}; reserved (dropped by name): {len(stream) - len(learn)}; analysed: {len(learn)}")
 rows = {}
 for dom in sorted({t.split(".")[0] for t in learn}):
     for row in DOMAINS[dom]():
@@ -41,7 +48,8 @@ sig = {}
 unit = collections.Counter()
 unit_pos = collections.defaultdict(list)
 n_ass = []
-for i, name in enumerate(learn):
+for name in learn:
+    i = stream.index(name)
     a = rows[name]["assertions"]
     n_ass.append(len(a))
     pos = sorted({x["type"] for x in a if not is_neg(x["type"])})
@@ -50,7 +58,7 @@ for i, name in enumerate(learn):
         unit[t] += 1
         unit_pos[t].append(i)
 
-print(f"dev tasks: {len(learn)}; assertions per task: min {min(n_ass)} median {sorted(n_ass)[50]} max {max(n_ass)}")
+print(f"dev tasks: {len(learn)}; assertions per task: min {min(n_ass)} median {sorted(n_ass)[len(n_ass) // 2]} max {max(n_ass)}")
 print(f"distinct positive assertion types (unit effects) across dev tasks: {len(unit)}")
 print("\nunit write effects recurring in >= 3 dev tasks (type: n tasks; first stream positions):")
 for t, c in unit.most_common():
@@ -65,7 +73,7 @@ same = {s: v for s, v in by_sig.items() if len(v) >= 2}
 print(f"\nexact effect-signature families with >= 2 dev tasks: {len(same)} covering "
       f"{sum(len(v) for v in same.values())} tasks")
 for s, v in sorted(same.items(), key=lambda kv: -len(kv[1])):
-    print(f"  {len(v)} tasks  {list(s)}  {[learn.index(x) for x in v]}")
+    print(f"  {len(v)} tasks  {list(s)}  {sorted(stream.index(x) for x in v)}")
 
 
 def jac(a, b):
@@ -75,7 +83,7 @@ def jac(a, b):
 
 # near families: Jaccard >= 0.6 on positive types AND same non-generic service set
 GENERIC = {"gmail", "google_drive", "google_sheets", "slack"}
-svc = {t["task_name"]: set(t["services"]) for t in split["learn"]}
+svc = {t["task_name"]: set(t["services"]) for t in split["learn"] if t["task_name"] in learn}
 pairs = []
 for i, a in enumerate(learn):
     for b in learn[i + 1:]:
@@ -88,15 +96,18 @@ for p in pairs[:40]:
 # how many dev tasks have a near-family partner EARLIER in the stream (a skill learned before could apply)?
 earlier = 0
 first12 = 0
-for j, b in enumerate(learn):
-    if any(jac(sig[a], sig[b]) >= 0.6 and (svc[a] - GENERIC) == (svc[b] - GENERIC) for a in learn[:j]):
+for b in learn:
+    j = stream.index(b)
+    if any(jac(sig[a], sig[b]) >= 0.6 and (svc[a] - GENERIC) == (svc[b] - GENERIC)
+           for a in learn if stream.index(a) < j):
         earlier += 1
         if j < 12:
             first12 += 1
-print(f"dev tasks with an earlier near-family partner in stream order: {earlier}/100 (within the first 12: {first12})")
+print(f"dev tasks with an earlier near-family partner in stream order: {earlier}/{len(learn)} "
+      f"(within the first 12 stream positions: {first12})")
 
 # domain-app recurrence (non-generic services)
-apps = collections.Counter(s for t in split["learn"] for s in set(t["services"]) - GENERIC)
+apps = collections.Counter(s for t in split["learn"] if t["task_name"] in learn for s in set(t["services"]) - GENERIC)
 print("\nnon-generic apps in dev tasks:", dict(apps.most_common()))
 
 # GET-route coverage per service (agent-observable read-back of effects)

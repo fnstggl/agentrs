@@ -1,30 +1,29 @@
-dev tasks: 100; assertions per task: min 3 median 12 max 45
-distinct positive assertion types (unit effects) across dev tasks: 86
+seed-0 learn tasks: 100; reserved (dropped by name): 13; analysed: 87
+dev tasks: 87; assertions per task: min 3 median 11 max 45
+distinct positive assertion types (unit effects) across dev tasks: 72
 
 unit write effects recurring in >= 3 dev tasks (type: n tasks; first stream positions):
-  gmail_message_sent_to_with_body_contains                 44  [3, 5, 10, 13, 14, 15, 16, 18]
-  gmail_message_sent_to                                    36  [0, 3, 9, 10, 14, 16, 19, 20]
-  gmail_message_sent                                       21  [1, 21, 23, 24, 42, 50, 58, 59]
-  google_sheets_row_exists                                 18  [12, 14, 17, 32, 41, 44, 47, 49]
-  slack_message_exists                                     15  [2, 5, 7, 37, 47, 62, 64, 67]
-  slack_message_in_channel                                 12  [17, 25, 32, 39, 44, 50, 52, 59]
+  gmail_message_sent_to_with_body_contains                 41  [3, 5, 10, 13, 14, 15, 16, 18]
+  gmail_message_sent_to                                    32  [0, 3, 9, 10, 14, 16, 19, 20]
+  gmail_message_sent                                       19  [1, 23, 24, 42, 50, 58, 59, 64]
+  slack_message_exists                                     13  [2, 5, 7, 37, 62, 64, 67, 72]
+  google_sheets_row_exists                                 12  [14, 17, 32, 41, 52, 54, 60, 71]
   google_sheets_row_updated                                10  [18, 19, 22, 40, 45, 62, 69, 77]
-  gmail_message_body_contains                               8  [23, 44, 49, 59, 68, 73, 74, 75]
-  slack_message_sent_to_channel                             6  [6, 12, 41, 49, 68, 71]
+  slack_message_in_channel                                  9  [17, 32, 39, 50, 52, 59, 74, 75]
+  gmail_message_body_contains                               5  [23, 59, 68, 74, 75]
   google_sheets_row_count                                   4  [3, 14, 41, 78]
-  gmail_email_body_contains                                 3  [0, 35, 47]
+  slack_message_sent_to_channel                             4  [6, 41, 68, 71]
   jira_action_exists                                        3  [1, 26, 90]
   asana_action_exists                                       3  [2, 66, 70]
   hubspot_contact_exists                                    3  [3, 15, 38]
   gmail_draft_exists_with_body_contains                     3  [11, 63, 86]
   salesforce_collection_count_equals                        3  [28, 29, 93]
-  freshdesk_ticket_has_note                                 3  [32, 35, 68]
   google_calendar_event_exists                              3  [32, 64, 82]
   salesforce_field_contains                                 3  [50, 72, 81]
 
-exact effect-signature families with >= 2 dev tasks: 10 covering 32 tasks
+exact effect-signature families with >= 2 dev tasks: 10 covering 31 tasks
   9 tasks  ['gmail_message_sent_to', 'gmail_message_sent_to_with_body_contains']  [16, 20, 30, 31, 33, 36, 65, 79, 84]
-  6 tasks  ['gmail_message_sent_to_with_body_contains']  [27, 34, 57, 61, 88, 94]
+  5 tasks  ['gmail_message_sent_to_with_body_contains']  [27, 34, 61, 88, 94]
   3 tasks  ['gmail_message_sent_to_with_body_contains', 'google_sheets_row_updated']  [18, 69, 77]
   2 tasks  ['google_sheets_row_exists', 'slack_message_in_channel']  [17, 52]
   2 tasks  ['gmail_message_sent_to', 'google_sheets_row_updated']  [19, 45]
@@ -75,9 +74,9 @@ near-family pairs (positive-type Jaccard >= 0.6, same domain-app set): 109
    ('finance.sales_tax_remittance', 'hr.recruitment_channel_roi', 1.0)
    ('finance.sales_tax_remittance', 'marketing.campaign_attribution', 1.0)
    ('finance.sales_tax_remittance', 'marketing.partner_content_approval', 1.0)
-dev tasks with an earlier near-family partner in stream order: 25/100 (within the first 12: 0)
+dev tasks with an earlier near-family partner in stream order: 25/87 (within the first 12 stream positions: 0)
 
-non-generic apps in dev tasks: {'salesforce': 16, 'hubspot': 7, 'jira': 5, 'freshdesk': 4, 'reamaze': 4, 'calendly': 4, 'google_calendar': 4, 'asana': 3, 'xero': 3, 'intercom': 3, 'docusign': 3, 'zoom': 3, 'zendesk': 2, 'wave': 2, 'mailchimp': 2, 'notion': 2, 'twilio': 2, 'zoho_desk': 2, 'helpscout': 2, 'monday': 2, 'quickbooks': 2, 'linkedin': 2, 'chatgpt': 2, 'google_ads': 1, 'hiver': 1, 'gorgias': 1, 'facebook_pages': 1, 'airtable': 1}
+non-generic apps in dev tasks: {'salesforce': 16, 'hubspot': 7, 'jira': 4, 'calendly': 4, 'google_calendar': 4, 'freshdesk': 3, 'asana': 3, 'xero': 3, 'docusign': 3, 'zoom': 3, 'zendesk': 2, 'wave': 2, 'mailchimp': 2, 'zoho_desk': 2, 'linkedin': 2, 'chatgpt': 2, 'google_ads': 1, 'intercom': 1, 'twilio': 1, 'facebook_pages': 1, 'airtable': 1}
 
 per-service route counts (GET / write) for services written in dev tasks; (assertion-type prefix: n positive-type uses)
   airtable         GET   3  write   3
@@ -92,18 +91,11 @@ per-service route counts (GET / write) for services written in dev tasks; (asser
   google_calendar  GET   4  write   6
   google_drive     GET   2  write   4
   google_sheets    GET   4  write   7
-  gorgias          GET   1  write   3
-  helpscout        GET   6  write   7
-  hiver            GET   5  write   1
   hubspot          GET   5  write  11
   intercom         GET   3  write  16
   jira             GET   1  write   2
   linkedin         GET   9  write   4
   mailchimp        GET   4  write  10
-  monday           GET   0  write   3
-  notion           GET   0  write   2
-  quickbooks       GET  11  write  11
-  reamaze          GET   2  write   5
   salesforce       GET  17  write  53
   slack            GET  13  write  10
   twilio           GET   0  write   2
@@ -113,4 +105,4 @@ per-service route counts (GET / write) for services written in dev tasks; (asser
   zoho_desk        GET   4  write   6
   zoom             GET   6  write   4
 
-positive assertion instances in dev tasks: 951; on services with < 2 GET routes or no route table: 60 (6.3%): {'jira': 18, 'asana': 10, 'google_ads': 3, 'wave': 8, 'notion': 2, 'twilio': 9, 'monday': 5, 'gorgias': 2, 'facebook': 2, 'chatgpt': 1}
+positive assertion instances in dev tasks: 765; on services with < 2 GET routes or no route table: 42 (5.5%): {'jira': 14, 'asana': 10, 'google_ads': 3, 'wave': 8, 'twilio': 4, 'facebook': 2, 'chatgpt': 1}

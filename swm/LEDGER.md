@@ -549,3 +549,25 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   deleted it at once, and I verified it is gone. Consequence for the sandbox design: the host filesystem must be
   remounted read-only inside the sandbox, with only a private tmpfs writable.
 - Spend: $0 (the audit made no LLM calls).
+
+## 22:58 — Phase II wave 1: environments and skills-diagnosis reports in
+- `archaeology/P2_environments.md`.
+  - ServeLearnBench episodes are single decisions: 836 of 836 banking dev tasks have one reference write. Skills
+    (criteria C and D) must therefore be shown on AppWorld or AutomationBench.
+  - tau-bench is safe as a development environment but not as a held-out one, because it shares design but no
+    data with SLB retail.
+  - Reserved held-out sets are fixed in §4 of the report. The AutomationBench reservation is in
+    `raw/P2_env/ab_reservation.json` (sha256 a33aabc5…).
+  - Matched human learning data exists only for ARC-AGI-3.
+  - The full final matrix would cost about $150–250.
+- `archaeology/P2_skills_diagnosis.md`.
+  - Zero skills were admitted because the gate was off. Offline, the Phase I gate would have admitted 5 of the 6
+    skills, but it is too weak.
+  - The diagnosis lists 14 defects in 6 categories.
+  - A namespace + rlimit capability broker (proof of concept) runs all 6 skills unchanged, allowing only the
+    endpoints each skill declares.
+- **Reservation amendment 1.** Before the reservation was committed, the skills team analysed assertion statistics,
+  as aggregate counts only, for 13 seed-0 learn tasks. Those tasks ended up in AB-HO-APPS. I removed them from the
+  held-out set: AB-HO-APPS now has 77 tasks (`raw/P2_env/ab_reservation_amendment_1.json`), and the 13 are
+  development tasks.
+- Spend: $0.

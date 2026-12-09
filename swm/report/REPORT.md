@@ -494,6 +494,16 @@ held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (
     entered the store ungated and were exposed to the agent as tools, which the prompt described as "tested
     procedures". Correct reading: 6 skills stored without a gate, 0 validated by use, 1 executed (in a failed
     task). The gate itself has never run on a benchmark.*
+  - *Further findings (P2 skills diagnosis, `archaeology/P2_skills_diagnosis.md`). These were established by
+    offline replay of the pilot's own artefacts, at no cost.*
+    - *Run offline, the Phase I gate would have admitted 5 of the 6 skills. The sixth failed only because `next`
+      is not available to skill code.*
+    - *The gate cannot detect values hard-coded from the source task (3 of 6 skills), JSON assembled from
+      strings (HTTP 400 when an argument contains a quote or newline), or request bodies that differ from the
+      episode's.*
+    - *The skill-tool schema typed `list[str]` and `bool` parameters as strings (agent.py:133-136).*
+    - *The episode-10 rule-consolidation call also hit its 8,000-token cap.*
+    - *The pilot's skill results are therefore uninformative about skill learning as such.*
   - The agent called a skill once in 12 test tasks.
 - **The budget problem (§4.0) recurs here.**
   - The skill learner ran on the 7 successful learning episodes. 4 of its 7 calls hit the 8,000-token budget, and 3
