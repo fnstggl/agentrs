@@ -625,3 +625,33 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - a skills learning stream plus a skills on/off comparison on AB dev: ≈ $11–13.
 - The evaluation campaign (≈ $150–250, P2_environments §8) is **not** covered and needs separate approval.
   OpenRouter is unchanged ($5.89 of $6). The Vast.ai cap is unchanged: no answer yet on repurposing it.
+
+## 23:49 — integration (wave 2) finished; wave 3 launched; live acceptance E, A, H approved
+- `swm2.core.SWMv2`: one system with a knowledge repository, the world model, a skills slot, a journal and
+  per-episode traces. The learning loop runs at four levels:
+  - L0: world-model observation and the docket;
+  - L1: in-task learning, one cheap call when surprise or an error streak triggers it;
+  - L2: post-task learning with the E1, E2 or E4 engines, where every write cites logged evidence;
+  - L3: consolidation.
+  Environments: a toy env with a drift switch, and AB dev. The acceptance harness covers A–J. Tests: 69 pass,
+  2 skipped (swm venv); AB tests 2 pass.
+- **Toy mechanics runs with scripted fakes (not evidence), thresholds fixed in code first:**
+  - pass: E (5 complete surprise → hypothesis → note → changed-action chains), G (entries −52%, tokens −65%,
+    accuracy unchanged, 28/28 removed items recoverable), H (2,826 entries, briefing ≤ 1,486 tokens, recall 0.89),
+    I (kill and restart give identical content digests);
+  - fail: A (ablation CI lower bound is 0), B (log-loss worse than the frequency baseline), F (the fake L2 never
+    superseded an entry), J (C and D did not fire);
+  - blocked: C and D (skills not wired into the slot).
+- Live smoke on 5 AB dev runs: /bin/bash.048. Run 2 showed L1 firing live: the note reached the executor and its next
+  action changed, but that action also failed. Fixes were applied between the two smoke runs (lenient rule
+  parsing, an error-streak trigger); this was development, not a registered run.
+- **Approved now: live acceptance E, A and H on AB dev.** Cap .50. ds-flash is both executor and learner. The
+  code is frozen in a snapshot. Thresholds are as committed in 51b3429. A pre-registration file
+  (`results/p2_dev/acceptance/PREREG_live_E_A_H.md`) is written before the first call.
+- Wave 3 launched:
+  - skills integration (C, D, J; smoke ≤ $0.50);
+  - world-model fixes (sandboxed program hypotheses, calibration on load, the toy log-loss failure, the
+    LLM-without-WM baseline for B; ≤ $0.60);
+  - SLB v2 block adapter (push-only, equal learner budgets, F on drift windows; W0 pilot ≤ $1.00);
+  - knowledge fixes (per-transaction git author, head-preserving crash recovery, docket overflow policy,
+    content digest; $0).
