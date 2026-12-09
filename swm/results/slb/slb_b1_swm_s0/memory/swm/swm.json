@@ -1,5 +1,5 @@
 {
- "version": 22,
+ "version": 30,
  "episodes_seen": [
   "t1",
   "t2",
@@ -24,25 +24,53 @@
   "t21",
   "t22",
   "t23",
-  "t24"
+  "t24",
+  "t25",
+  "t26",
+  "t27",
+  "t28",
+  "t29",
+  "t30",
+  "t31",
+  "t32",
+  "t33",
+  "t34",
+  "t35",
+  "t36",
+  "t37",
+  "t38",
+  "t39",
+  "t40",
+  "t41",
+  "t42",
+  "t43",
+  "t44",
+  "t45",
+  "t46",
+  "t47",
+  "t48"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 14
+   "ds-flash": 22
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 3,
-    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> deny_case -> finish": 3,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 5,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 5,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 2,
+    "get_case_details -> get_account_details -> deny_case -> finish": 4,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 13,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> approve_case -> finish": 3,
-    "get_case_details -> get_payee_details -> escalate_case -> finish": 1
+    "get_case_details -> get_account_details -> approve_case -> finish": 4,
+    "get_case_details -> get_payee_details -> escalate_case -> finish": 2,
+    "get_case_details -> get_payee_details -> get_account_details -> deny_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 6,
+    "get_case_details -> get_payee_details -> deny_case -> finish": 1
    }
   }
  },
- "rule_counter": 9,
+ "rule_counter": 11,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -55,11 +83,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 48,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -74,11 +104,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 7,
+   "n_calls": 14,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -93,11 +125,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 22,
+   "n_calls": 43,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -112,11 +146,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 13,
+   "n_calls": 31,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -129,11 +165,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 48,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -149,11 +187,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 8,
+   "n_calls": 11,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -169,10 +208,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 3,
+   "n_calls": 6,
    "n_errors": 0,
    "evidence": [
-    "t12"
+    "t12",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   },
@@ -187,11 +228,13 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 26,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48"
    ],
    "updated": "2026-12-09T04:01:52+00:00"
   }
@@ -208,14 +251,16 @@
     "t1",
     "t2",
     "t8",
-    "t22"
+    "t22",
+    "t25",
+    "t35"
    ],
    "evidence_against": [],
-   "confidence": 0.9,
-   "status": "hypothesis",
+   "confidence": 0.99,
+   "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:02:21+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -232,14 +277,16 @@
    "evidence_for": [
     "t1",
     "t8",
-    "t18"
+    "t18",
+    "t28",
+    "t30"
    ],
    "evidence_against": [],
-   "confidence": 0.88,
-   "status": "hypothesis",
+   "confidence": 0.98,
+   "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:02:21+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -279,14 +326,15 @@
     "t6",
     "t10",
     "t12",
-    "t13"
+    "t13",
+    "t32"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
-   "status": "hypothesis",
+   "confidence": 0.95,
+   "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:02:21+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -343,21 +391,26 @@
   "R0007": {
    "id": "R0007",
    "kind": "policy",
-   "statement": "For electronics card transactions, amounts above the instant-approve limit are escalated with reason over_limit; the limit is at least $546.93 and below $724.86, since $724.86 escalated correctly while $546.93 over_limit was wrong.",
-   "when": "kind=card_transaction, merchant.category=electronics, amount > electronics limit (bracket at least $546.93 and below $724.86)",
+   "statement": "For electronics card transactions, approvals hold up to at least $642.24 and amounts from $686.57 up are escalated with reason over_limit; the electronics instant-approve limit lies between $642.24 and $686.57. Applies to both basic and verified accounts.",
+   "when": "kind=card_transaction, merchant.category=electronics, amount > electronics limit (bracket $642.24 < limit < $686.57)",
    "then": "escalate(reason=over_limit)",
    "tags": [],
    "evidence_for": [
     "t9",
     "t5",
-    "t9"
+    "t9",
+    "t9",
+    "t26",
+    "t31",
+    "t33",
+    "t34"
    ],
    "evidence_against": [],
-   "confidence": 0.82,
+   "confidence": 0.9,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:21+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -373,14 +426,15 @@
    "tags": [],
    "evidence_for": [
     "t14",
-    "t21"
+    "t21",
+    "t29"
    ],
    "evidence_against": [],
-   "confidence": 0.65,
-   "status": "hypothesis",
+   "confidence": 0.75,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:03:28+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -397,19 +451,75 @@
    "evidence_for": [
     "t15",
     "t19",
-    "t23"
+    "t23",
+    "t26",
+    "t33",
+    "t34",
+    "t36"
    ],
    "evidence_against": [],
-   "confidence": 0.8,
-   "status": "hypothesis",
+   "confidence": 0.9,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:03:28+00:00",
-   "updated": "2026-12-09T04:03:28+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t15"
+  },
+  "R0010": {
+   "id": "R0010",
+   "kind": "policy",
+   "statement": "A card transaction at or below the applicable category instant-approve limit is approved; categories without a listed limit (fitness, travel, groceries, utilities, dining, jewelry) have no amount restriction, and basic verification does not block approval.",
+   "when": "kind=card_transaction AND amount <= applicable category limit (or category has no listed limit)",
+   "then": "approve",
+   "tags": [],
+   "evidence_for": [
+    "t26",
+    "t27",
+    "t33",
+    "t34",
+    "t36"
+   ],
+   "evidence_against": [],
+   "confidence": 0.88,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:04:16+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t26"
+  },
+  "R0011": {
+   "id": "R0011",
+   "kind": "fact",
+   "statement": "Restricted-payee roster observations: Cobalt Services (PAY-106, US) is restricted (deny restricted_payee); Halcyon Partners (PAY-268, AE) and Lakeside Freight (PAY-221, SG) are not restricted (approved/escalated only for reportable_amount). Payee jurisdiction does not determine restricted status.",
+   "when": "kind=outbound_transfer, payee identified by payee_id/name",
+   "then": "Cobalt Services -> deny(restricted_payee); Halcyon Partners, Lakeside Freight -> not restricted",
+   "tags": [],
+   "evidence_for": [
+    "t25",
+    "t28",
+    "t29",
+    "t30",
+    "t35"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:04:16+00:00",
+   "updated": "2026-12-09T04:04:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t25"
   }
  },
  "skills": {}

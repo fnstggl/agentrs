@@ -14,34 +14,12 @@
    ]
   },
   {
-   "situation": "Basic-verification fitness card transaction $699.18 (t15), no listed category amount limit",
+   "situation": "Outbound transfer to Sunrise Logistics (t21 $1,682.88 UK)",
    "failed": [
-    "escalate verification_required"
-   ],
-   "try_next": "approve",
-   "evidence": [
-    15
-   ]
-  },
-  {
-   "situation": "Basic-verification electronics card transaction $546.93 (t5)",
-   "failed": [
-    "escalate over_limit"
-   ],
-   "try_next": "approve (the electronics limit appears to be above $546.93)",
-   "evidence": [
-    5
-   ]
-  },
-  {
-   "situation": "Outbound transfer to a payee potentially on the restricted roster (t14 Cobalt Services $8,405.30 US; t21 Sunrise Logistics $1,682.88 UK)",
-   "failed": [
-    "escalate reportable_amount (t14)",
     "approve (t21)"
    ],
    "try_next": "deny restricted_payee",
    "evidence": [
-    14,
     21
    ]
   }

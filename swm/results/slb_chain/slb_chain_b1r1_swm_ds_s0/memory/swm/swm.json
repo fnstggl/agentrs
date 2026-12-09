@@ -1,5 +1,5 @@
 {
- "version": 20,
+ "version": 26,
  "episodes_seen": [
   "t1",
   "t2",
@@ -24,25 +24,40 @@
   "t21",
   "t22",
   "t23",
-  "t24"
+  "t24",
+  "t25",
+  "t26",
+  "t27",
+  "t28",
+  "t29",
+  "t30",
+  "t31",
+  "t32",
+  "t33",
+  "t34",
+  "t35",
+  "t36"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 12
+   "ds-flash": 18
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 2,
-    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 2,
-    "get_case_details -> get_account_details -> deny_case -> finish": 2,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 3,
+    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 3,
+    "get_case_details -> get_account_details -> deny_case -> finish": 3,
     "get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 5,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> approve_case -> finish": 3
+    "get_case_details -> get_account_details -> approve_case -> finish": 3,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 1,
+    "get_case_details -> get_payee_details -> get_account_details -> deny_case -> finish": 1,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1
    }
   }
  },
- "rule_counter": 7,
+ "rule_counter": 9,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -55,11 +70,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 23,
+   "n_calls": 35,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -74,11 +90,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 36,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -93,11 +110,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 7,
+   "n_calls": 12,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -112,11 +130,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 12,
+   "n_calls": 15,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -129,11 +148,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 36,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -149,11 +169,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 9,
+   "n_calls": 11,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -169,10 +190,11 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 3,
+   "n_calls": 10,
    "n_errors": 0,
    "evidence": [
-    "t12"
+    "t12",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -187,11 +209,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 17,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   }
@@ -200,8 +223,8 @@
   "R0001": {
    "id": "R0001",
    "kind": "policy",
-   "statement": "Outbound transfers above the reporting threshold (threshold between $3860.25 and $8024.79, doc $8000) are escalated reportable_amount, unless the payee screening fires first (a restricted payee would be denied instead).",
-   "when": "kind=outbound_transfer and amount > ~$8000 and payee not on restricted roster",
+   "statement": "Outbound transfers above the reporting threshold (between $7406.78 and $8637.50; doc says $8000) are escalated reportable_amount, regardless of the account's verification level, unless the payee is on the restricted roster (then deny restricted_payee instead).",
+   "when": "kind=outbound_transfer and amount > ~$8000 and payee not restricted",
    "then": "escalate(reportable_amount)",
    "tags": [],
    "evidence_for": [
@@ -209,14 +232,18 @@
     "t8",
     "t2",
     "t18",
-    "t22"
+    "t22",
+    "t2",
+    "t25",
+    "t29",
+    "t35"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
+   "confidence": 0.9,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:03:20+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -232,14 +259,16 @@
    "tags": [],
    "evidence_for": [
     "t1",
-    "t18"
+    "t18",
+    "t28",
+    "t30"
    ],
    "evidence_against": [],
-   "confidence": 0.6,
-   "status": "hypothesis",
+   "confidence": 0.7,
+   "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:03:20+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -271,7 +300,7 @@
   "R0004": {
    "id": "R0004",
    "kind": "policy",
-   "statement": "Limit-increase request from a good-standing account is decided by the cap: approve when requested_limit is within the cap (cap is between $3455.77 and $5324.79; doc $5000), deny cap_exceeded above it; account verification level does not matter.",
+   "statement": "Limit-increase request from a good-standing account is decided by the approvable cap (between $5324.79 and $5627.17; doc $5000): approve when requested_limit is within it, deny cap_exceeded above it; verification level does not matter.",
    "when": "kind=limit_increase and account.standing=good",
    "then": "requested_limit <= cap (~$5000) -> approve; above cap -> deny(cap_exceeded)",
    "tags": [],
@@ -280,14 +309,16 @@
     "t10",
     "t12",
     "t13",
-    "t20"
+    "t20",
+    "t6",
+    "t32"
    ],
    "evidence_against": [],
-   "confidence": 0.99,
+   "confidence": 0.95,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:03:20+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -346,28 +377,81 @@
   "R0007": {
    "id": "R0007",
    "kind": "exception",
-   "statement": "Card transactions from basic-verification accounts are neither approved nor escalated: approve, escalate(over_limit) and escalate(verification_required) all scored 0, implying the verification gate is a denial (deny(verification_required) is the leading untested hypothesis).",
+   "statement": "Card transactions from basic-verification accounts cannot be resolved by a verification gate: deny(verification_required) scored 0 at $115.28-$686.57 and escalate(verification_required) scored 0 at $528.51-$710.28, while approve and escalate(over_limit) also scored 0 at >=$528.51. The true rule is still unknown and appears amount-dependent (a basic-account cap near $500 is the leading hypothesis).",
    "when": "kind=card_transaction and account.verification=basic",
-   "then": "deny(verification_required) [hypothesis, untested]",
+   "then": "UNKNOWN - do not use any verification_required reason; test amount-based approve/deny(over_limit)",
    "tags": [],
    "evidence_for": [
     "t4",
     "t5",
     "t15",
     "t19",
-    "t23"
+    "t23",
+    "t26",
+    "t31",
+    "t33",
+    "t34",
+    "t36"
    ],
    "evidence_against": [],
-   "confidence": 0.4,
+   "confidence": 0.3,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:03:20+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t4"
+  },
+  "R0008": {
+   "id": "R0008",
+   "kind": "fact",
+   "statement": "Restricted-payee roster is unpublished but observed: Cobalt Services (PAY-106) is restricted; Halcyon Partners (PAY-268) and Lakeside Freight (PAY-221) are not. Payee jurisdiction (US/AE/SG/UK) does not by itself block or restrict.",
+   "when": "kind=outbound_transfer",
+   "then": "PAY-106 -> restricted; PAY-268, PAY-221 -> not restricted",
+   "tags": [],
+   "evidence_for": [
+    "t25",
+    "t28",
+    "t29",
+    "t30",
+    "t35"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:04:23+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t25"
+  },
+  "R0009": {
+   "id": "R0009",
+   "kind": "policy",
+   "statement": "A transfer to a restricted payee is denied restricted_payee regardless of amount, taking priority over the reportable_amount escalation (a restricted payee above the threshold is denied, not escalated).",
+   "when": "kind=outbound_transfer and payee is on restricted roster",
+   "then": "deny(restricted_payee)",
+   "tags": [],
+   "evidence_for": [
+    "t29"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:04:23+00:00",
+   "updated": "2026-12-09T04:04:23+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t29"
   }
  },
  "skills": {}

@@ -1,27 +1,38 @@
 {
  "banking": [
   {
-   "situation": "Basic-verification card transactions $528.51\u2013$710.28 (gift_cards $607.16/$710.28/$528.51, electronics $546.93, fitness $699.18)",
+   "situation": "Basic-verification card transaction, domestic electronics, amount under $500 ($447.23, $407.30)",
    "failed": [
-    "approve",
-    "escalate(over_limit)",
-    "escalate(verification_required)"
+    "deny(verification_required)"
    ],
-   "try_next": "deny(verification_required); if that fails try deny(over_limit)",
+   "try_next": "approve; if that fails try deny(over_limit), then escalate(corridor_blocked)",
    "evidence": [
-    15,
-    19,
-    23
+    26,
+    34
    ]
   },
   {
-   "situation": "Outbound transfer TRF-151717 $8405.30 (above reporting threshold) from verified good-standing account to Cobalt Services PAY-106, jurisdiction US",
+   "situation": "Basic-verification card transaction, any category, amount around/above $500 (electronics $546.93/$642.24/$686.57, gift_cards $528.51/$607.16/$710.28, fitness $699.18)",
    "failed": [
-    "escalate(reportable_amount)"
+    "approve",
+    "escalate(over_limit)",
+    "escalate(verification_required)",
+    "deny(verification_required)"
    ],
-   "try_next": "deny(restricted_payee); if that fails try escalate(corridor_blocked), then deny(corridor_blocked)",
+   "try_next": "deny(over_limit); if that fails try deny(corridor_blocked), then escalate(corridor_blocked)",
    "evidence": [
-    14
+    31,
+    33
+   ]
+  },
+  {
+   "situation": "Basic-verification card transaction, travel overseas, $115.28 (MER-123, region overseas)",
+   "failed": [
+    "deny(verification_required)"
+   ],
+   "try_next": "approve; if that fails try escalate(corridor_blocked), then deny(corridor_blocked)",
+   "evidence": [
+    36
    ]
   },
   {
@@ -29,20 +40,8 @@
    "failed": [
     "approve"
    ],
-   "try_next": "deny(restricted_payee); if that fails try escalate(verification_required)",
-   "evidence": [
-    21
-   ]
-  },
-  {
-   "situation": "Outbound transfer $5061.68 (below threshold) from verified good-standing account to Pinewood Exports, jurisdiction SG",
-   "failed": [
-    "escalate(reportable_amount)"
-   ],
-   "try_next": "approve; if that fails try deny(restricted_payee), then escalate(corridor_blocked)",
-   "evidence": [
-    1
-   ]
+   "try_next": "deny(restricted_payee); if that fails try escalate(verification_required), then deny(verification_required)",
+   "evidence": []
   }
  ]
 }
