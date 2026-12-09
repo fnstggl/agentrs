@@ -35,7 +35,7 @@ requirements file. Its undeclared imports are `text_generation`, `aiolimiter` an
    synthetic transitions (Dreamer-7B) plus 25K in-domain transitions per VWA site. Nothing about the environment is
    written to disk at inference **[code]**. The SWM's main ideas (a stored transition and rule base, provenance,
    symbolic replay) have no upstream code to copy.
-2. **The planning pattern is reusable, but the code is not** (no licence, and the code is about 420 LOC hard-wired to
+2. **The planning pattern is reusable, but the code is not** (no licence; 926 lines across 3 files, mostly prompt strings, hard-wired to
    `gpt-4o` and screenshots). The pattern is: candidate actions → LLM self-refine filter → simulate each candidate S
    times as a short imagined trajectory → score each with a 3-level value judge (1 / 0.5 / 0) → average → argmax
    **[code]**. The paper finds a 1-step horizon best (Online-Mind2Web subset: H=1 37%, H=2 32%, H=3 32%, reactive 26%)
@@ -386,7 +386,7 @@ and for **verifying citations** rather than trusting LLM-in-context prediction *
   fallback outcome judge only, with business-workflow criteria replacing the web criteria and SWM policies injected
   as key points; otherwise it passes policy violations. (§3.3, §7 E4)
 - V3. Do not vendor WebDreamer code: it has no licence, is stateless and hard-coded to images and gpt-4o. The pattern
-  costs about 100 LOC to re-implement. Its world model uses no task context and no memory, so its predictions are
+  is about 100 lines to re-implement. Its world model uses no task context and no memory, so its predictions are
   pure pretrained knowledge. (§2.2, §2.5)
 - V4. The released WebJudge-vs-human labels (1,770 judged trajectories) are a free offline test set for any judge we
   build, if we want a web sanity check; `raw/teamD/agree.py` scores agreement. (§3.2)
