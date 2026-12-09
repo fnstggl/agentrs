@@ -14,3 +14,8 @@
 - Payment batches: apply the $8000 reporting threshold per line, not to the batch total. An $11,224.22 batch with four old-payee lines each $2.5k–$3.1k was correctly approved in full.
 - New-payee review is amount-sensitive in current practice: $7425.83 to a 14-day payee escalated as `new_payee_review` was correct, but $6424.02/$2186.92 (6-day) and $2046.80 (16-day) escalated the same way scored 0. For smaller recent-payee transfers below roughly $7k, approve if otherwise clean; reserve `new_payee_review` for larger recent-payee transfers.
 - Limit increases within the $4200 cap can be approved with basic verification and only 1 year tenure when standing is good (e.g., $4022.59).
+<!-- after t=36 -->
+- Limit-increase requests above the $4200.00 cap are denied `cap_exceeded`; a $4226.33 request was denied even with good standing and basic verification.
+- For ranked transfer alternatives, skip old-payee legs above $8000 as `reportable_amount` as well as recent-payee legs needing review; execute the first clean old-payee leg below $8000. Example: $8609.59 recent / $8306.05 old over threshold / $7905.92 old under threshold → execute the $7905.92 leg.
+- If every ranked transfer alternative fails, escalate the case rather than executing any leg; when a recent-payee failure is among the alternatives, the effective reason is `new_payee_review` even if other legs are above the reporting threshold.
+- Jewelry: $631.35 domestic was approved; the current safe jewelry threshold is above $631.35 but below ~$692.71, so keep escalating ~$692.71 as `over_limit`.
