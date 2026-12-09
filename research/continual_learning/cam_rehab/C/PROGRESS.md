@@ -52,3 +52,8 @@ Write scope: cam_rehab/C/, results/cam_rehab/C/, experiments/CAM-REHAB-C*/, test
 1. when lanes pass their group lists: retry pass for failed cells (`c1_usefulness.py --groups 1,2,3`)
 2. analyze_c1.py / analyze_c2.py (written, tested on smoke data); make_report.py -> results/cam_rehab/C/REPORT.md
 3. KB_ENTRIES.md
+
+## Coordinator notes (the REHAB-C agent ended on an API error at ~05:30Z; lanes continue unattended)
+- 05:53Z: 4 extra lanes started on CPUs 52 54 55 97 (freed by Round 5): `c1_usefulness.py --groups 8,10,4,11`
+  (logs cam_rehab/C/logs/lane4_<cpu>.log). Operational only: same registered queue, cells shared through the
+  existing cell locks; no change of design. The coordinator runs analyze_c1 / analyze_c2 / make_report at the end.

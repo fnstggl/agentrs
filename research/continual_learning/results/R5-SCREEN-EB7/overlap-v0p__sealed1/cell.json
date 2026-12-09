@@ -1,0 +1,78 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "overlap-v0p",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "history_mode": "overlap"
+   },
+   "family": "E-B7"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-SCREEN-EB7",
+ "git": [
+  "d353481da0acece46ad149f6df21c44da3e2212d",
+  true
+ ],
+ "label": "overlap-v0p__sealed1",
+ "learner": {
+  "factory": "clr.candidates.vcen:build_v0p",
+  "kwargs": {
+   "D_rf": 256,
+   "b0": 1e-06,
+   "query_mode": "independent",
+   "seed": 1
+  }
+ },
+ "manifest_sha256": "96b05de20a35d4a474c494489a630fef092c2cdb2b6fefbd73d2f3bf1d939141",
+ "negative_control": false,
+ "seed": {
+  "commitment": "636614be0bcd7980c68e78198c6cf676e1423c01032002198751c8dcac46dc13",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 1,
+  "kind": "sealed",
+  "namespace": "R5-SCREEN-EB7",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "zero/v0p",
+  "path": "results/R5/tuning/EB7/SELECTION.json",
+  "selection": "cfg4",
+  "sha256": "6b1ef0d98d0b9758fffcfc630a135519535e2c7eaa70417219602025024a103d"
+ }
+}

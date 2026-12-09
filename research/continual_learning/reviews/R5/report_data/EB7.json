@@ -134,18 +134,22 @@
    "3": {
     "over_budget": true,
     "plasticity_below_fresh": true
+   },
+   "4": {
+    "forgetting_above_L3": true,
+    "over_budget": true
    }
   },
   "level3": {
    "acquired_frac>=0.5": "pass",
-   "late_vs_fresh>=0.95": "FAIL",
+   "late_vs_fresh>=0.95": "?",
    "mean_F<=0.005": "pass",
    "no_late_decline": "FAIL",
    "worst_F<=0.02": "pass"
   },
   "level3_posthoc_R5_DEC_8": {
    "acquired_frac>=0.5": "pass",
-   "late_vs_fresh>=0.95": "FAIL",
+   "late_vs_fresh>=0.95": "?",
    "mean_F<=0.005": "pass",
    "no_late_decline": "FAIL",
    "worst_F<=0.02": "pass"
@@ -210,6 +214,21 @@
     "final_mean": 0.746077162218057,
     "forgetting_mean": 0.0014095781933564906,
     "forgetting_worst": 0.011743926951843342
+   },
+   "4": {
+    "bytes_max": 17094298,
+    "cpu_total_s": 115.81,
+    "cpu_train_s": 104.85961078,
+    "diag_late_minus_early": -0.32791455431747885,
+    "diag_mean": 0.8095423330143271,
+    "diag_minus_fresh_mean": -0.02160927989187829,
+    "family.phase1_final_mean": 0.9733461271880256,
+    "family.phase1_forgetting_mean": 0.002758232040696936,
+    "family.phase2_final_mean": 0.6783039967239186,
+    "family.shell_final": 0.6789239405658658,
+    "final_mean": 0.8469290209815962,
+    "forgetting_mean": 0.002294169153535682,
+    "forgetting_worst": 0.02190436320932887
    }
   },
   "role": "candidate CRISP-lite, design pool-vs-isolate rule (main, schema-free)",
@@ -1515,18 +1534,21 @@
    "3": {
     "over_budget": true,
     "plasticity_below_fresh": true
+   },
+   "4": {
+    "over_budget": true
    }
   },
   "level3": {
    "acquired_frac>=0.5": "pass",
-   "late_vs_fresh>=0.95": "FAIL",
+   "late_vs_fresh>=0.95": "?",
    "mean_F<=0.005": "pass",
    "no_late_decline": "FAIL",
    "worst_F<=0.02": "pass"
   },
   "level3_posthoc_R5_DEC_8": {
    "acquired_frac>=0.5": "pass",
-   "late_vs_fresh>=0.95": "FAIL",
+   "late_vs_fresh>=0.95": "?",
    "mean_F<=0.005": "pass",
    "no_late_decline": "FAIL",
    "worst_F<=0.02": "pass"
@@ -1591,6 +1613,21 @@
     "final_mean": 0.6802479480686449,
     "forgetting_mean": 0.00045742697421813946,
     "forgetting_worst": 0.0016147900363375767
+   },
+   "4": {
+    "bytes_max": 17097899,
+    "cpu_total_s": 120.07000000000001,
+    "cpu_train_s": 109.103191192,
+    "diag_late_minus_early": -0.3802609136438827,
+    "diag_mean": 0.7845547891577984,
+    "diag_minus_fresh_mean": -0.04969885370211299,
+    "family.phase1_final_mean": 0.9789272237085119,
+    "family.phase1_forgetting_mean": 0.00023239402960675837,
+    "family.phase2_final_mean": 0.6257826208760238,
+    "family.shell_final": 0.6457906393267763,
+    "final_mean": 0.828532299563672,
+    "forgetting_mean": 0.0007887742703486128,
+    "forgetting_worst": 0.012197982781342542
    }
   },
   "role": "candidate CRISP-lite, design pool-vs-isolate rule (main, schema-free)",

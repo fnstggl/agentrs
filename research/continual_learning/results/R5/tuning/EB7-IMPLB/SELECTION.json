@@ -1,0 +1,285 @@
+{
+ "all_scores": {
+  "zero/certgate": {
+   "cfg0": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.9058485011869623
+   },
+   "cfg1": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9057154645140832
+   },
+   "cfg2": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.8860544956881989
+   },
+   "cfg3": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.8073283959673466
+   },
+   "cfg4": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": -0.07421532892344972
+   },
+   "cfg5": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": -0.04467520159275235
+   },
+   "cfg6": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.04963896136379684
+   },
+   "cfg7": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.08564899548526024
+   }
+  },
+  "zero/crisp-design": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.732465131502372
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.718579441250317
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7324512380969969
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7233629943484468
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.735021190675077
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.736339576004322
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.735021190675077
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7369541676170683
+   }
+  },
+  "zero/crisp-posthoc100": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7324651315023744
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7185794412502936
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7324512380969956
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7233629943484485
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6631360600304227
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6698354373026534
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6631360600304227
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6658345890043718
+   }
+  }
+ },
+ "excluded_arms": [],
+ "family": "EB7-IMPLB",
+ "inputs": {
+  "zero-certgate-cfg0__s1000": "done",
+  "zero-certgate-cfg1__s1000": "done",
+  "zero-certgate-cfg2__s1000": "done",
+  "zero-certgate-cfg3__s1000": "done",
+  "zero-certgate-cfg4__s1000": "done",
+  "zero-certgate-cfg5__s1000": "done",
+  "zero-certgate-cfg6__s1000": "done",
+  "zero-certgate-cfg7__s1000": "done",
+  "zero-crisp-design-cfg0__s1000": "done",
+  "zero-crisp-design-cfg1__s1000": "done",
+  "zero-crisp-design-cfg2__s1000": "done",
+  "zero-crisp-design-cfg3__s1000": "done",
+  "zero-crisp-design-cfg4__s1000": "done",
+  "zero-crisp-design-cfg5__s1000": "done",
+  "zero-crisp-design-cfg6__s1000": "done",
+  "zero-crisp-design-cfg7__s1000": "done",
+  "zero-crisp-posthoc100-cfg0__s1000": "done",
+  "zero-crisp-posthoc100-cfg1__s1000": "done",
+  "zero-crisp-posthoc100-cfg2__s1000": "done",
+  "zero-crisp-posthoc100-cfg3__s1000": "done",
+  "zero-crisp-posthoc100-cfg4__s1000": "done",
+  "zero-crisp-posthoc100-cfg5__s1000": "done",
+  "zero-crisp-posthoc100-cfg6__s1000": "done",
+  "zero-crisp-posthoc100-cfg7__s1000": "done"
+ },
+ "metric": "C.final_mean",
+ "rule": "argmax over the 8 configurations of the mean over tuning seeds (failed = -inf; ties: lowest index); arm `fresh`: famx.diag_mean (registry deviation)",
+ "selected": {
+  "zero/certgate": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "base": "affine",
+    "lam": 0.001
+   },
+   "metric": "C.final_mean",
+   "score": 0.9058485011869623
+  },
+  "zero/crisp-design": {
+   "config_id": "cfg7",
+   "kwargs": {
+    "D_local": 256,
+    "family": "concat",
+    "kappa": 4.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.7369541676170683
+  },
+  "zero/crisp-posthoc100": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "D_local": 128,
+    "family": "affine",
+    "kappa": 3.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.7324651315023744
+  }
+ },
+ "time": 1796794656.427327,
+ "tuning_manifest": "experiments/R5-TUNE-EB7-IMPLB/manifest.json",
+ "tuning_manifest_sha256": "2ce9fa91bfd7913c357b01e1f9ca1c719f5bbd9d33cb8cd0ad00089d870ea3d0",
+ "tuning_seeds": [
+  1000
+ ]
+}

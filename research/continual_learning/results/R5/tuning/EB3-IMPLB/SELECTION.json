@@ -1,0 +1,469 @@
+{
+ "all_scores": {
+  "calib/certgate": {
+   "cfg0": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.36038859319888406
+   },
+   "cfg1": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.43187290754976454
+   },
+   "cfg2": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.4825027139385219
+   },
+   "cfg3": {
+    "kwargs": {
+     "base": "affine",
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.2219444380819549
+   },
+   "cfg4": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.6458281471357726
+   },
+   "cfg5": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.6983712622892612
+   },
+   "cfg6": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7322579788370864
+   },
+   "cfg7": {
+    "kwargs": {
+     "base": "rf",
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6627586039745442
+   }
+  },
+  "calib/crisp-design": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.15003799116395594
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.13856140011444454
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.15003118901293888
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.13856140011444454
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.3310406778367126
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.3777510443022389
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.34137865409500995
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.34775555264824803
+   }
+  },
+  "calib/crisp-design-schema": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 3.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.7972838321467367
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 3.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.7972838321467367
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 3.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.8010248870743637
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 3.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.8010248870743637
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 4.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.8881250943743655
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 4.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.8881250943743655
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 4.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.8881250943743655
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 4.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.8881250943743655
+   }
+  },
+  "calib/crisp-posthoc100": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.8647275809093747
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.8647275809093747
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.8647275809093747
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "affine",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.8647275809093747
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.807757578758567
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 3.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.807757578758567
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 128,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.807757578758567
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "family": "concat",
+     "kappa": 4.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.807757578758567
+   }
+  },
+  "calib/crisp-posthoc100-schema": {
+   "cfg0": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 3.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 3.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 3.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 3.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 4.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_local": 128,
+     "kappa": 4.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 4.0,
+     "rho": 0.05
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_local": 256,
+     "kappa": 4.0,
+     "rho": 0.0707
+    },
+    "metric": "C.final_mean",
+    "score": 0.9009804457634513
+   }
+  }
+ },
+ "excluded_arms": [],
+ "family": "EB3-IMPLB",
+ "inputs": {
+  "calib-certgate-cfg0__s1000": "done",
+  "calib-certgate-cfg1__s1000": "done",
+  "calib-certgate-cfg2__s1000": "done",
+  "calib-certgate-cfg3__s1000": "done",
+  "calib-certgate-cfg4__s1000": "done",
+  "calib-certgate-cfg5__s1000": "done",
+  "calib-certgate-cfg6__s1000": "done",
+  "calib-certgate-cfg7__s1000": "done",
+  "calib-crisp-design-cfg0__s1000": "done",
+  "calib-crisp-design-cfg1__s1000": "done",
+  "calib-crisp-design-cfg2__s1000": "done",
+  "calib-crisp-design-cfg3__s1000": "done",
+  "calib-crisp-design-cfg4__s1000": "done",
+  "calib-crisp-design-cfg5__s1000": "done",
+  "calib-crisp-design-cfg6__s1000": "done",
+  "calib-crisp-design-cfg7__s1000": "done",
+  "calib-crisp-design-schema-cfg0__s1000": "done",
+  "calib-crisp-design-schema-cfg1__s1000": "done",
+  "calib-crisp-design-schema-cfg2__s1000": "done",
+  "calib-crisp-design-schema-cfg3__s1000": "done",
+  "calib-crisp-design-schema-cfg4__s1000": "done",
+  "calib-crisp-design-schema-cfg5__s1000": "done",
+  "calib-crisp-design-schema-cfg6__s1000": "done",
+  "calib-crisp-design-schema-cfg7__s1000": "done",
+  "calib-crisp-posthoc100-cfg0__s1000": "done",
+  "calib-crisp-posthoc100-cfg1__s1000": "done",
+  "calib-crisp-posthoc100-cfg2__s1000": "done",
+  "calib-crisp-posthoc100-cfg3__s1000": "done",
+  "calib-crisp-posthoc100-cfg4__s1000": "done",
+  "calib-crisp-posthoc100-cfg5__s1000": "done",
+  "calib-crisp-posthoc100-cfg6__s1000": "done",
+  "calib-crisp-posthoc100-cfg7__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg0__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg1__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg2__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg3__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg4__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg5__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg6__s1000": "done",
+  "calib-crisp-posthoc100-schema-cfg7__s1000": "done"
+ },
+ "metric": "C.final_mean",
+ "rule": "argmax over the 8 configurations of the mean over tuning seeds (failed = -inf; ties: lowest index); arm `fresh`: famx.diag_mean (registry deviation)",
+ "selected": {
+  "calib/certgate": {
+   "config_id": "cfg6",
+   "kwargs": {
+    "base": "rf",
+    "lam": 1.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.7322579788370864
+  },
+  "calib/crisp-design": {
+   "config_id": "cfg5",
+   "kwargs": {
+    "D_local": 256,
+    "family": "concat",
+    "kappa": 3.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.3777510443022389
+  },
+  "calib/crisp-design-schema": {
+   "config_id": "cfg4",
+   "kwargs": {
+    "D_local": 128,
+    "kappa": 4.0,
+    "rho": 0.05
+   },
+   "metric": "C.final_mean",
+   "score": 0.8881250943743655
+  },
+  "calib/crisp-posthoc100": {
+   "config_id": "cfg4",
+   "kwargs": {
+    "D_local": 128,
+    "family": "concat",
+    "kappa": 3.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.807757578758567
+  },
+  "calib/crisp-posthoc100-schema": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "D_local": 128,
+    "kappa": 3.0,
+    "rho": 0.05
+   },
+   "metric": "C.final_mean",
+   "score": 0.9009804457634513
+  }
+ },
+ "time": 1796787245.1007843,
+ "tuning_manifest": "experiments/R5-TUNE-EB3-IMPLB/manifest.json",
+ "tuning_manifest_sha256": "3f993d2022ff7bef253f38a9b6bf5ee422c62a4b465e62a70db43fc06346cc2b",
+ "tuning_seeds": [
+  1000
+ ]
+}

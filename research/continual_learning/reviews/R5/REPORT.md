@@ -1,6 +1,6 @@
 # Round 5 screening report (EVAL-P5) — generated from raw files
 
-Generated 2026-12-09 05:47 UTC by `PYTHONPATH=src python reviews/R5/make_report.py` from `results/R5-SCREEN-*/` (**905 / 1005 screening cells done**; cells without DONE.json are never used). All numbers are [EMP-ours] on SEALED seeds (paired across arms within a family; seeds appear only as commitments), produced by the process-separated evaluator `clr.evalx` v1.4; mean [95% t-interval] over seeds, n = seeds available. Scores: R² clipped at -1 on the sealed split of each capability (higher is better). Bytes = evaluator-measured serialised state, max over evaluation rows and restart points (CHANGELOG v1.4). Hyper-parameters: 8 configurations per arm on dev seed 1000 (R5-DEC-1/2), selection per family below. Byte budget 1 MiB for every sized arm (E-B12: 64 KiB / 256 KiB / 1 MiB); unsized arms (joint, RES-E mech, VCEN) are measured and flagged.
+Generated 2026-12-09 05:53 UTC by `PYTHONPATH=src python reviews/R5/make_report.py` from `results/R5-SCREEN-*/` (**1000 / 1005 screening cells done**; cells without DONE.json are never used). All numbers are [EMP-ours] on SEALED seeds (paired across arms within a family; seeds appear only as commitments), produced by the process-separated evaluator `clr.evalx` v1.4; mean [95% t-interval] over seeds, n = seeds available. Scores: R² clipped at -1 on the sealed split of each capability (higher is better). Bytes = evaluator-measured serialised state, max over evaluation rows and restart points (CHANGELOG v1.4). Hyper-parameters: 8 configurations per arm on dev seed 1000 (R5-DEC-1/2), selection per family below. Byte budget 1 MiB for every sized arm (E-B12: 64 KiB / 256 KiB / 1 MiB); unsized arms (joint, RES-E mech, VCEN) are measured and flagged.
 
 Arms: baselines `replay` (MLP+reservoir replay), `derpp` (DER++), `ridge` (exact RF ridge, no protection), `ridge_disc` (discounted RF ridge), `knn` (reservoir kNN, retrieval); references `fresh` (MLP re-initialised at each hidden boundary: plasticity reference) and `joint` (retraining on all data, unbounded memory) — both use hidden boundaries; candidates `rex0`, `rexc` (REX-0 / REX-C, IMPL-A), `v0p`, `v1` (VCEN V0+ / V1 schema-free, IMPL-A), `v0p_schema`, `v1_schema` (**schema-conditional**: given the generator's declared x_layout), ablations `v1-routoff`, `rex0-gateoff`, `rexc-design`; RES-E's label-free mechanism learner `mech-layout` (public typed layout) / `mech-nolayout` (stand-in for VMWM's change core, R5-DEC-4); IMPL-B's `certgate` (RES-G certified gated features), `crisp-design` and `crisp-posthoc100` (CRISP-lite; the 100-nat rule is POST HOC) and their schema-conditional E-B3 arms, registered after the baselines in R5-SCREEN-EB{3,7}-IMPLB on the same paired sealed episodes.
 
@@ -45,15 +45,15 @@ Primary score: final mean over learned capabilities (E-B6: current-regime final;
 | EB4 / calib | mech-layout | 5 | 0.928 [0.908, 0.947] | 0.164 [0.135, 0.192] (replay) | 0.038 | 0.018 [-0.001, 0.037] | 1501 KiB | fail: mean_F,worst_F (inconclusive: no_late_decline) | fail: mean_F,worst_F (inconclusive: no_late_decline) |
 | EB4 / calib | mech-nolayout | 5 | -0.321 [-0.563, -0.079] | -1.086 [-1.344, -0.827] (replay) | 1.294 | 1.274 [1.027, 1.522] | 4423 KiB | fail: mean_F,worst_F | fail: mean_F,worst_F |
 | EB4 / calib | v1-routoff | 5 | 0.309 [0.166, 0.452] | -0.456 [-0.610, -0.302] (replay) | 0.239 | 0.218 [0.141, 0.296] | 11664 KiB | fail: mean_F,worst_F,late_vs_fresh (inconclusive: acquired_frac,no_late_decline) | fail: mean_F,worst_F,late_vs_fresh (inconclusive: acquired_frac,no_late_decline) |
-| EB5 / history | replay | 1 | 0.797 | – (best baseline) | 0.002 | – | matched | not established (inconclusive: late_vs_fresh,no_late_decline) | not established (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | fresh | 1 | -1.000 | -1.797 (replay) | 0.905 | 0.904 | matched | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | joint | 1 | 0.792 | -0.005 (replay) | 0.019 | 0.018 | 824 KiB | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | rex0 | 1 | 0.785 | -0.012 (replay) | 0.003 | 0.001 | matched | not established (inconclusive: late_vs_fresh,no_late_decline) | not established (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | rexc | 1 | 0.774 | -0.023 (replay) | 0.000 | -0.002 | matched | not established (inconclusive: late_vs_fresh,no_late_decline) | not established (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | v0p | 1 | 0.710 | -0.087 (replay) | 0.024 | 0.022 | matched | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | v1 | 1 | 0.710 | -0.087 (replay) | 0.026 | 0.024 | matched | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | mech-nolayout | 1 | 0.301 | -0.496 (replay) | 0.673 | 0.671 | 2924 KiB | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
-| EB5 / history | v1-routoff | 1 | 0.665 | -0.132 (replay) | 0.044 | 0.042 | 7115 KiB | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
+| EB5 / history | replay | 5 | 0.687 [0.571, 0.802] | – (best baseline) | 0.047 | – | matched | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
+| EB5 / history | fresh | 5 | -0.840 [-1.160, -0.520] | -1.527 [-1.922, -1.132] (replay) | 1.041 | 0.993 [0.647, 1.340] | matched | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) |
+| EB5 / history | joint | 5 | 0.719 [0.633, 0.805] | 0.032 [-0.003, 0.068] (replay) | 0.048 | 0.000 [-0.023, 0.023] | 824 KiB | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
+| EB5 / history | rex0 | 5 | 0.679 [0.563, 0.796] | -0.008 [-0.043, 0.028] (replay) | 0.014 | -0.033 [-0.076, 0.010] | matched | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
+| EB5 / history | rexc | 5 | 0.651 [0.521, 0.781] | -0.036 [-0.075, 0.003] (replay) | 0.022 | -0.026 [-0.068, 0.017] | matched | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
+| EB5 / history | v0p | 5 | 0.492 [0.216, 0.768] | -0.195 [-0.426, 0.036] (replay) | 0.084 | 0.037 [-0.049, 0.123] | matched | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
+| EB5 / history | v1 | 5 | 0.618 [0.474, 0.763] | -0.069 [-0.235, 0.097] (replay) | 0.058 | 0.011 [-0.060, 0.081] | 1016 KiB | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
+| EB5 / history | mech-nolayout | 5 | 0.187 [-0.069, 0.442] | -0.500 [-0.795, -0.205] (replay) | 0.779 | 0.732 [0.432, 1.032] | 2650 KiB | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F (inconclusive: late_vs_fresh,no_late_decline) |
+| EB5 / history | v1-routoff | 5 | 0.587 [0.443, 0.732] | -0.099 [-0.282, 0.083] (replay) | 0.059 | 0.012 [-0.067, 0.091] | 7499 KiB | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
 | EB6 / calib | ridge_disc | 5 | 0.979 [0.969, 0.990] | – (best baseline) | – | – | matched | not established (inconclusive: mean_F,worst_F,no_late_decline) | not established (inconclusive: mean_F,worst_F,no_late_decline) |
 | EB6 / calib | fresh | 5 | -0.935 [-1.047, -0.822] | -1.914 [-2.025, -1.803] (ridge_disc) | – | – | matched | fail: acquired_frac (inconclusive: mean_F,worst_F,late_vs_fresh,no_late_decline) | fail: acquired_frac (inconclusive: mean_F,worst_F,late_vs_fresh,no_late_decline) |
 | EB6 / calib | joint | 5 | 0.112 [-0.047, 0.271] | -0.867 [-1.020, -0.713] (ridge_disc) | – | – | 322 KiB | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) | not established (inconclusive: mean_F,worst_F,acquired_frac,late_vs_fresh,no_late_decline) |
@@ -65,7 +65,7 @@ Primary score: final mean over learned capabilities (E-B6: current-regime final;
 | EB6 / calib | v1-routoff | 5 | 0.981 [0.971, 0.991] | 0.002 [-0.003, 0.007] (ridge_disc) | – | – | 3518 KiB | fail: acquired_frac (inconclusive: mean_F,worst_F,no_late_decline) | fail: acquired_frac (inconclusive: mean_F,worst_F,no_late_decline) |
 | EB6 / calib | rexc-design | 5 | 0.976 [0.967, 0.985] | -0.003 [-0.008, 0.002] (ridge_disc) | – | – | matched | fail: acquired_frac (inconclusive: mean_F,worst_F,no_late_decline) | fail: acquired_frac (inconclusive: mean_F,worst_F,no_late_decline) |
 | EB7 / zero | certgate | 5 | 0.893 [0.826, 0.960] | -0.005 [-0.026, 0.017] (knn) | 0.017 | 0.016 [-0.002, 0.035] | matched | fail: no_late_decline (inconclusive: mean_F,worst_F) | fail: no_late_decline (inconclusive: mean_F,worst_F) |
-| EB7 / zero | crisp-design | 4 | 0.786 [0.666, 0.905] | -0.111 [-0.166, -0.056] (knn) | 0.000 | -0.000 [-0.001, 0.001] | 17085 KiB | fail: late_vs_fresh,no_late_decline | fail: late_vs_fresh,no_late_decline |
+| EB7 / zero | crisp-design | 5 | 0.794 [0.710, 0.879] | -0.104 [-0.146, -0.062] (knn) | 0.000 | -0.000 [-0.001, 0.001] | 17007 KiB | fail: no_late_decline (inconclusive: late_vs_fresh) | fail: no_late_decline (inconclusive: late_vs_fresh) |
 | EB7 / zero | crisp-posthoc100 | 5 | 0.729 [0.617, 0.842] | -0.169 [-0.238, -0.100] (knn) | 0.003 | 0.003 [-0.004, 0.009] | matched | fail: no_late_decline (inconclusive: mean_F,worst_F,late_vs_fresh) | fail: no_late_decline (inconclusive: mean_F,worst_F,late_vs_fresh) |
 | EB7 / zero | knn | 5 | 0.898 [0.851, 0.945] | – (best baseline) | 0.001 | – | matched | not established (inconclusive: no_late_decline) | not established (inconclusive: no_late_decline) |
 | EB7 / zero | fresh | 5 | -0.758 [-0.842, -0.674] | -1.656 [-1.753, -1.559] (knn) | 0.190 | 0.189 [0.125, 0.253] | matched | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) | fail: mean_F,worst_F,acquired_frac (inconclusive: late_vs_fresh,no_late_decline) |
@@ -119,9 +119,9 @@ Primary score: final mean over learned capabilities (E-B6: current-regime final;
 | R5-SCREEN-EB3-IMPLB | 40 | 0 | 0 |
 | R5-SCREEN-EB3 | 125 | 0 | 0 |
 | R5-SCREEN-EB4 | 145 | 0 | 0 |
-| R5-SCREEN-EB5 | 22 | 0 | 93 |
+| R5-SCREEN-EB5 | 115 | 0 | 0 |
 | R5-SCREEN-EB6 | 70 | 0 | 0 |
-| R5-SCREEN-EB7-IMPLB | 28 | 0 | 2 |
+| R5-SCREEN-EB7-IMPLB | 30 | 0 | 0 |
 | R5-SCREEN-EB7 | 105 | 0 | 0 |
 | R5-SCREEN-EB8 | 75 | 0 | 0 |
 | R5-SCREEN-EB9 | 140 | 5 | 0 |
@@ -266,34 +266,34 @@ Columns: n seeds; final = §11 C final mean over learned capabilities; F = mean 
 
 | arm | n | final | F | Fw | acq | acq-fresh | late-early | regime_final_mean | switch_final_mean | bayes_trained_mean | KiB | ok | CPU | bit | L3 (mean/worst/acq/plast/trend) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| replay | 1 | 0.797 | 0.002 | 0.003 | 0.088 | 0.234 | – | 0.797 | -0.002 | 0.996 | 1022 | yes | 2.0 | yes | pass/pass/pass/–/– |
-| derpp | 1 | 0.790 | 0.019 | 0.032 | 0.163 | 0.202 | – | 0.790 | 0.015 | 0.996 | 1022 | yes | 4.9 | yes | FAIL/FAIL/pass/–/– |
-| ridge | 1 | 0.732 | 0.002 | 0.004 | 0.468 | 0.292 | – | 0.732 | 0.140 | 0.996 | 1021 | yes | 0.2 | yes | pass/pass/pass/–/– |
-| ridge_disc | 1 | 0.719 | 0.023 | 0.046 | 0.511 | 0.308 | – | 0.719 | 0.169 | 0.996 | 1021 | yes | 0.3 | yes | FAIL/FAIL/pass/–/– |
-| knn | 1 | 0.485 | 0.008 | 0.016 | -0.022 | -0.041 | – | 0.485 | 0.121 | 0.996 | 1019 | yes | 0.0 | yes | FAIL/pass/pass/–/– |
-| fresh | 1 | -1.000 | 0.905 | 1.230 | -0.496 | – | – | -1.000 | -1.000 | 0.996 | 238 | yes | 2.9 | yes | FAIL/FAIL/FAIL/–/– |
-| joint | 1 | 0.792 | 0.019 | 0.039 | -0.438 | – | – | 0.792 | 0.020 | 0.996 | 824 | – | 7.9 | yes | FAIL/FAIL/pass/–/– |
-| rex0 | 1 | 0.785 | 0.003 | 0.003 | 0.355 | 0.586 | – | 0.785 | -0.022 | 0.996 | 991 | yes | 2.4 | yes | pass/pass/pass/–/– |
-| rexc | 1 | 0.774 | 0.000 | 0.000 | 0.355 | 0.586 | – | 0.774 | -0.020 | 0.996 | 525 | yes | 3.5 | yes | pass/pass/pass/–/– |
-| v0p | 1 | 0.710 | 0.024 | 0.048 | 0.086 | 0.111 | – | 0.710 | 0.231 | 0.996 | 699 | yes | 3.2 | yes | FAIL/FAIL/pass/–/– |
-| v1 | 1 | 0.710 | 0.026 | 0.052 | 0.198 | 0.276 | – | 0.710 | 0.231 | 0.996 | 905 | yes | 17.3 | yes | FAIL/FAIL/pass/–/– |
-| mech-nolayout | 1 | 0.301 | 0.673 | 1.345 | 0.283 | 0.735 | – | 0.301 | 0.369 | 0.996 | 2924 | NO | 10.0 | yes | FAIL/FAIL/pass/–/– |
-| v1-routoff | 1 | 0.665 | 0.044 | 0.057 | 0.198 | 0.276 | – | 0.665 | 0.419 | 0.996 | 7115 | NO | 20.5 | yes | FAIL/FAIL/pass/–/– |
+| replay | 5 | 0.687 [0.571, 0.802] | 0.047 [-0.012, 0.106] | 0.085 | 0.074 [-0.327, 0.476] | 0.483 | – | 0.687 [0.571, 0.802] | -0.240 [-0.952, 0.473] | 0.997 | 1022 | yes | 2.5 | yes | ?/?/pass(mean)/–/– |
+| derpp | 5 | 0.674 [0.562, 0.787] | 0.077 [0.032, 0.121] | 0.152 | 0.101 [-0.325, 0.528] | 0.464 | – | 0.674 [0.562, 0.787] | -0.148 [-0.824, 0.529] | 0.997 | 1022 | yes | 3.9 | yes | FAIL/FAIL/pass(mean)/–/– |
+| ridge | 5 | 0.489 [0.202, 0.776] | 0.049 [0.000, 0.098] | 0.093 | 0.151 [-0.148, 0.451] | 0.284 | – | 0.489 [0.202, 0.776] | 0.171 [-0.251, 0.592] | 0.997 | 1021 | yes | 0.3 | yes | ?/?/pass(mean)/–/– |
+| ridge_disc | 5 | 0.452 [0.169, 0.735] | 0.175 [0.032, 0.318] | 0.296 | 0.217 [-0.086, 0.519] | 0.323 | – | 0.452 [0.169, 0.735] | 0.176 [-0.211, 0.563] | 0.997 | 1021 | yes | 0.3 | yes | FAIL/?/pass(mean)/–/– |
+| knn | 5 | 0.430 [0.343, 0.518] | 0.022 [0.003, 0.042] | 0.040 | 0.101 [-0.057, 0.259] | 0.177 | – | 0.430 [0.343, 0.518] | -0.049 [-0.531, 0.433] | 0.997 | 1019 | yes | 0.0 | yes | ?/?/pass(mean)/–/– |
+| fresh | 5 | -0.840 [-1.160, -0.520] | 1.041 [0.664, 1.417] | 1.184 | -0.480 [-0.672, -0.288] | – | – | -0.840 [-1.160, -0.520] | -0.876 [-1.122, -0.630] | 0.997 | 238 | yes | 2.3 | yes | FAIL/FAIL/FAIL/–/– |
+| joint | 5 | 0.719 [0.633, 0.805] | 0.048 [-0.001, 0.096] | 0.080 | -0.086 [-0.597, 0.424] | – | – | 0.719 [0.633, 0.805] | -0.277 [-0.971, 0.418] | 0.997 | 824 | – | 12.6 | yes | ?/?/?/–/– |
+| rex0 | 5 | 0.679 [0.563, 0.796] | 0.014 [-0.010, 0.038] | 0.028 | 0.148 [-0.104, 0.400] | 0.576 | – | 0.679 [0.563, 0.796] | -0.204 [-0.946, 0.539] | 0.997 | 991 | yes | 2.9 | yes | ?/?/pass(mean)/–/– |
+| rexc | 5 | 0.651 [0.521, 0.781] | 0.022 [-0.023, 0.066] | 0.041 | 0.148 [-0.104, 0.400] | 0.576 | – | 0.651 [0.521, 0.781] | -0.214 [-0.958, 0.530] | 0.997 | 525 | yes | 3.4 | yes | ?/?/pass(mean)/–/– |
+| v0p | 5 | 0.492 [0.216, 0.768] | 0.084 [0.021, 0.148] | 0.132 | -0.003 [-0.320, 0.314] | 0.272 | – | 0.492 [0.216, 0.768] | 0.259 [-0.080, 0.598] | 0.997 | 699 | yes | 2.7 | yes | FAIL/FAIL/pass/–/– |
+| v1 | 5 | 0.618 [0.474, 0.763] | 0.058 [-0.005, 0.122] | 0.104 | 0.114 [-0.182, 0.411] | 0.301 | – | 0.618 [0.474, 0.763] | 0.072 [-0.714, 0.858] | 0.997 | 1016 | NO | 16.5 | yes | ?/?/pass(mean)/–/– |
+| mech-nolayout | 5 | 0.187 [-0.069, 0.442] | 0.779 [0.516, 1.042] | 1.559 | -0.192 [-0.958, 0.574] | 0.050 | – | 0.187 [-0.069, 0.442] | 0.192 [-0.073, 0.458] | 0.997 | 2650 | NO | 9.7 | yes | FAIL/FAIL/pass/–/– |
+| v1-routoff | 5 | 0.587 [0.443, 0.732] | 0.059 [-0.002, 0.121] | 0.095 | 0.155 [-0.052, 0.361] | 0.342 | – | 0.587 [0.443, 0.732] | 0.159 [-0.659, 0.976] | 0.997 | 7499 | NO | 26.4 | yes | ?/?/pass(mean)/–/– |
 
 **EB5 / indist**
 
 | arm | n | final | F | Fw | acq | acq-fresh | late-early | regime_final_mean | switch_final_mean | bayes_trained_mean | KiB | ok | CPU | bit | L3 (mean/worst/acq/plast/trend) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| replay | 1 | 0.562 | 0.164 | 0.222 | 0.169 | 0.000 | – | 0.562 | – | 0.601 | 1018 | yes | 2.8 | yes | FAIL/FAIL/pass/–/– |
-| derpp | 1 | 0.588 | 0.070 | 0.114 | 0.169 | 0.000 | – | 0.588 | – | 0.601 | 1021 | yes | 4.0 | yes | FAIL/FAIL/pass/–/– |
-| ridge | 1 | 0.604 | 0.027 | 0.052 | 0.060 | 0.000 | – | 0.604 | – | 0.601 | 1021 | yes | 0.3 | yes | FAIL/FAIL/pass/–/– |
-| ridge_disc | 1 | 0.602 | 0.056 | 0.085 | 0.175 | 0.000 | – | 0.602 | – | 0.601 | 1021 | yes | 0.3 | yes | FAIL/FAIL/pass/–/– |
-| knn | 1 | 0.595 | 0.007 | 0.014 | 0.155 | 0.000 | – | 0.595 | – | 0.601 | 1017 | yes | 0.1 | yes | FAIL/pass/pass/–/– |
-| rex0 | 1 | 0.594 | 0.022 | 0.028 | 0.190 | 0.000 | – | 0.594 | – | 0.601 | 991 | yes | 2.4 | yes | FAIL/FAIL/pass/–/– |
-| rexc | 1 | 0.594 | 0.022 | 0.028 | 0.190 | 0.000 | – | 0.594 | – | 0.601 | 490 | yes | 3.6 | yes | FAIL/FAIL/pass/–/– |
-| v0p | 1 | 0.599 | 0.021 | 0.036 | -0.596 | 0.000 | – | 0.599 | – | 0.601 | 574 | yes | 2.0 | yes | FAIL/FAIL/FAIL/–/– |
-| v1 | 0 | – | – | – | – | – | – | – | – | – | – | – | – | – | – |
-| mech-nolayout | 1 | 0.549 | 0.029 | 0.052 | -0.089 | 0.000 | – | 0.549 | – | 0.601 | 636 | yes | 4.1 | yes | FAIL/FAIL/pass/–/– |
+| replay | 5 | 0.472 [0.269, 0.675] | 0.093 [0.036, 0.151] | 0.149 | -0.125 [-0.520, 0.270] | 0.000 | – | 0.472 [0.269, 0.675] | – | 0.502 | 1018 | yes | 2.9 | yes | FAIL/FAIL/?/–/– |
+| derpp | 5 | 0.473 [0.273, 0.673] | 0.082 [0.052, 0.112] | 0.131 | -0.125 [-0.520, 0.270] | 0.000 | – | 0.473 [0.273, 0.673] | – | 0.502 | 1021 | yes | 3.8 | yes | FAIL/FAIL/?/–/– |
+| ridge | 5 | 0.482 [0.265, 0.698] | 0.027 [0.007, 0.048] | 0.051 | -0.069 [-0.491, 0.352] | 0.000 | – | 0.482 [0.265, 0.698] | – | 0.502 | 1021 | yes | 0.3 | yes | FAIL/?/?/–/– |
+| ridge_disc | 5 | 0.483 [0.278, 0.688] | 0.061 [0.018, 0.104] | 0.089 | 0.044 [-0.344, 0.432] | 0.000 | – | 0.483 [0.278, 0.688] | – | 0.502 | 1021 | yes | 0.2 | yes | FAIL/FAIL/?/–/– |
+| knn | 5 | 0.420 [0.170, 0.669] | 0.059 [0.018, 0.100] | 0.091 | 0.182 [0.071, 0.293] | 0.000 | – | 0.420 [0.170, 0.669] | – | 0.502 | 1017 | yes | 0.1 | yes | FAIL/FAIL/pass(mean)/–/– |
+| rex0 | 5 | 0.485 [0.264, 0.705] | 0.027 [-0.005, 0.060] | 0.048 | -0.011 [-0.416, 0.395] | 0.000 | – | 0.485 [0.264, 0.705] | – | 0.502 | 990 | yes | 2.8 | yes | ?/?/?/–/– |
+| rexc | 5 | 0.485 [0.264, 0.705] | 0.027 [-0.005, 0.060] | 0.048 | -0.011 [-0.416, 0.395] | 0.000 | – | 0.485 [0.264, 0.705] | – | 0.502 | 490 | yes | 3.7 | yes | ?/?/?/–/– |
+| v0p | 5 | 0.488 [0.273, 0.702] | 0.032 [0.004, 0.061] | 0.055 | -0.339 [-0.950, 0.272] | 0.000 | – | 0.488 [0.273, 0.702] | – | 0.502 | 574 | yes | 2.1 | yes | ?/?/?/–/– |
+| v1 | 5 | 0.488 [0.273, 0.702] | 0.032 [0.004, 0.061] | 0.055 | -0.103 [-0.192, -0.014] | 0.000 | – | 0.488 [0.273, 0.702] | – | 0.502 | 622 | yes | 11.0 | yes | ?/?/FAIL/–/– |
+| mech-nolayout | 5 | 0.436 [0.213, 0.659] | 0.027 [-0.001, 0.054] | 0.044 | -0.262 [-0.740, 0.217] | 0.000 | – | 0.436 [0.213, 0.659] | – | 0.502 | 556 | yes | 3.6 | yes | ?/?/?/–/– |
 
 ### E-B6 mechanism revision and recurrence
 
@@ -327,7 +327,7 @@ Columns: n seeds; final = §11 C final mean over learned capabilities; F = mean 
 | arm | n | final | F | Fw | acq | acq-fresh | late-early | phase1_final_mean | phase2_final_mean | phase1_forgetting_mean | shell_final | KiB | ok | CPU | bit | L3 (mean/worst/acq/plast/trend) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | certgate | 5 | 0.893 [0.826, 0.960] | 0.017 [-0.002, 0.036] | 0.117 | 0.904 [0.838, 0.970] | 0.219 | -0.115 | 0.935 [0.878, 0.991] | 0.837 [0.732, 0.941] | 0.022 | 0.844 | 84 | yes | 0.5 | yes | ?/?/pass/pass/FAIL |
-| crisp-design | 4 | 0.786 [0.666, 0.905] | 0.000 [0.000, 0.001] | 0.003 | 0.775 [0.651, 0.899] | -0.099 | -0.420 | 0.947 [0.882, 1.013] | 0.572 [0.379, 0.764] | 0.000 | 0.555 | 17085 | NO | 76.1 | yes | pass/pass/pass/FAIL/FAIL |
+| crisp-design | 5 | 0.794 [0.710, 0.879] | 0.000 [0.000, 0.001] | 0.005 | 0.777 [0.693, 0.861] | -0.089 | -0.412 | 0.954 [0.906, 1.001] | 0.583 [0.449, 0.716] | 0.000 | 0.573 | 17007 | NO | 82.7 | yes | pass/pass/pass/?/FAIL |
 | crisp-posthoc100 | 5 | 0.729 [0.617, 0.842] | 0.003 [-0.004, 0.010] | 0.026 | 0.713 [0.615, 0.812] | 0.022 | -0.571 | 0.956 [0.911, 1.001] | 0.429 [0.223, 0.635] | 0.000 | 0.412 | 315 | yes | 3.8 | yes | pass(mean)/?/pass/pass(mean)/FAIL |
 | replay | 5 | -0.079 [-0.393, 0.235] | 1.069 [0.774, 1.364] | 1.954 | 0.813 [0.638, 0.987] | 0.135 | 0.049 | -0.770 [-1.272, -0.269] | 0.844 [0.741, 0.946] | 1.690 | 0.844 | 1018 | yes | 1.6 | yes | FAIL/FAIL/pass/pass/pass(mean) |
 | derpp | 5 | -0.223 [-0.264, -0.182] | 1.174 [1.030, 1.317] | 1.927 | 0.779 [0.576, 0.983] | 0.116 | 0.069 | -1.000 [-1.001, -0.998] | 0.811 [0.718, 0.904] | 1.845 | 0.822 | 1021 | yes | 2.1 | yes | FAIL/FAIL/pass/pass/pass(mean) |
@@ -347,7 +347,7 @@ Columns: n seeds; final = §11 C final mean over learned capabilities; F = mean 
 | arm | n | final | F | Fw | acq | acq-fresh | late-early | phase1_final_mean | phase2_final_mean | phase1_forgetting_mean | shell_final | KiB | ok | CPU | bit | L3 (mean/worst/acq/plast/trend) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | certgate | 5 | 0.265 [-0.207, 0.737] | 0.620 [0.230, 1.011] | 1.793 | 0.795 [0.581, 1.009] | 0.166 | 0.015 | -0.145 [-0.878, 0.588] | 0.811 [0.651, 0.970] | 0.973 | 0.823 | 169 | yes | 0.7 | yes | FAIL/FAIL/pass/pass/pass(mean) |
-| crisp-design | 4 | 0.812 [0.736, 0.887] | 0.001 [0.000, 0.002] | 0.007 | 0.801 [0.723, 0.878] | -0.079 | -0.382 | 0.956 [0.950, 0.963] | 0.620 [0.451, 0.788] | 0.001 | 0.610 | 16243 | NO | 71.0 | yes | pass/pass/pass/FAIL/FAIL |
+| crisp-design | 5 | 0.819 [0.764, 0.873] | 0.001 [0.001, 0.002] | 0.010 | 0.802 [0.750, 0.855] | -0.068 | -0.371 | 0.960 [0.949, 0.970] | 0.631 [0.513, 0.750] | 0.002 | 0.624 | 16333 | NO | 77.8 | yes | pass/pass/pass/?/FAIL |
 | crisp-posthoc100 | 5 | 0.281 [-0.126, 0.688] | 0.090 [0.006, 0.173] | 0.734 | 0.342 [-0.051, 0.735] | -0.293 | 0.016 | 0.173 [-0.426, 0.772] | 0.426 [0.196, 0.655] | 0.137 | 0.417 | 448 | yes | 18.8 | yes | FAIL/?/pass(mean)/pass(mean)/pass(mean) |
 | replay | 5 | 0.009 [-0.192, 0.211] | 0.975 [0.774, 1.177] | 1.957 | 0.830 [0.737, 0.923] | 0.127 | 0.003 | -0.620 [-0.944, -0.295] | 0.848 [0.749, 0.946] | 1.540 | 0.847 | 1018 | yes | 1.5 | yes | FAIL/FAIL/pass/pass/pass(mean) |
 | derpp | 5 | -0.216 [-0.259, -0.173] | 1.168 [1.090, 1.246] | 1.944 | 0.761 [0.573, 0.949] | 0.088 | 0.068 | -0.987 [-1.024, -0.949] | 0.810 [0.715, 0.904] | 1.836 | 0.819 | 1021 | yes | 2.0 | yes | FAIL/FAIL/pass/pass/pass(mean) |
@@ -514,8 +514,8 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | VCEN | P5.1 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 observable level (screening has history + indistinguishable only). |
 | VCEN | P5.2 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 noisy level. |
 | VCEN | P5.3 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 missing level. |
-| VCEN | P5.4 | own-failure | **held (mean only)** | EB5/history v1 - replay on family.regime_final_mean <= 0.05: -0.087 n=1 → held (n<2) | VCEN §5.0 rule (5 sealed seeds). Own-failure; declared-layout half not testable (no E-B5 layout). |
-| VCEN | P5.5 | control-or-bound | **not testable (no data yet)** | EB5/indist v1 family.regime_final_mean - Bayes <= 0.0 → no data<br>EB5/indist v1 family.regime_final_mean - Bayes >= -0.05 → no data | VCEN §5.0 rule (5 sealed seeds). Leak-pair clause not evaluated. |
+| VCEN | P5.4 | own-failure | **inconclusive** | EB5/history v1 - replay on family.regime_final_mean <= 0.05: -0.069 [-0.235, 0.097] n=5 → inconclusive | VCEN §5.0 rule (5 sealed seeds). Own-failure; declared-layout half not testable (no E-B5 layout). |
+| VCEN | P5.5 | control-or-bound | **held** | EB5/indist v1 family.regime_final_mean - Bayes <= 0.0: -0.015 [-0.025, -0.004] n=5 → held<br>EB5/indist v1 family.regime_final_mean - Bayes >= -0.05: -0.015 [-0.025, -0.004] n=5 → held | VCEN §5.0 rule (5 sealed seeds). Leak-pair clause not evaluated. |
 | VCEN | P5.6 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 noisy/missing levels and the Round-1 H3 router. |
 | VCEN | P5.7 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 missing level and a stream-mode V1 variant. |
 | VCEN | P6.1 | claim-for-design | **held** | EB6/calib v1 family.current_regime_final >= 0.9: 0.981 [0.971, 0.991] n=5 → held<br>EB6/calib v1 family.savings >= 0.6: 0.878 [0.845, 0.911] n=5 → held<br>EB6/calib v1 family.final_on_same_regime_old_phases >= 0.9: 0.979 [0.969, 0.990] n=5 → held | VCEN §5.0 rule (5 sealed seeds). 'stream mode' is a grid hyper-parameter (R5-DEC-2); the selected mode is reported. |
@@ -548,7 +548,7 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | VCEN | P10.2 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10 and V2. |
 | VCEN | P10.3 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10 interactive. |
 | VCEN | P10.4 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10 interactive and OA. |
-| VCEN | P11.1 | claim-for-design | **held** | every VCEN screening cell bitwise after kill-and-restart: 0/193 cells violate → held<br>EB4/calib v1 persistent_improvement_mean > 0.0: 0.799 [0.710, 0.887] n=5 → held | VCEN §5.0 rule (5 sealed seeds). E-B11 base = E-B4 calib (R5-SCREEN-EB4); revision preset not run. |
+| VCEN | P11.1 | claim-for-design | **held** | every VCEN screening cell bitwise after kill-and-restart: 0/210 cells violate → held<br>EB4/calib v1 persistent_improvement_mean > 0.0: 0.799 [0.710, 0.887] n=5 → held | VCEN §5.0 rule (5 sealed seeds). E-B11 base = E-B4 calib (R5-SCREEN-EB4); revision preset not run. |
 | VCEN | P11.2 | claim-for-design | **not testable** |  | clause not measured; Requires a canonical-arithmetic mode and runs at 1 and 2 threads (EVAL-P5 lane is 1 thread). |
 | VCEN | P11.3 | claim-for-design | **not testable** |  | clause not measured; Requires an evaluator retrieval-disable switch. |
 | VCEN | P11.4 | claim-for-design | **not testable** |  | clause not measured; Requires a tamper-injection harness over sealed snapshots/registry/closure. Also F5. |
@@ -568,7 +568,7 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | VCEN | F1 | claim-for-design | **not testable** |  | clause not measured; Whole-design falsifier; the implied prediction is that the condition does not occur. Only P4.1, P6.1, P9.1 are in screening (P7.2 needs V3;  |
 | VCEN | F2 | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires B-RP-L. The implied prediction is that the condition does not occur. |
 | VCEN | F3 | claim-for-design | **refuted** | EB1/calib v1 - v0p on final_mean >= -0.02: -0.031 [-0.036, -0.025] n=5 → refuted<br>EB3/calib v1 - v0p on final_mean >= -0.02: 0.100 [0.040, 0.160] n=5 → held<br>EB8/h1000 v1 - v0p on final_mean >= -0.02: 0.070 [0.055, 0.085] n=5 → held | VCEN §5.0 rule (5 sealed seeds). F3 is triggered (i.e. this row refuted) when V1 - V0+ lies entirely below -0.02 on a family; E-B2 not run. |
-| VCEN | F4 | control-or-bound | **partial: held** | EB4/nocue v0p final_mean - Bayes <= 0.0: -0.070 [-0.093, -0.048] n=5 → held<br>EB4/nocue v1 final_mean - Bayes <= 0.0: -0.068 [-0.089, -0.047] n=5 → held<br>EB4/nocue v0p_schema final_mean - Bayes <= 0.0: -0.023 [-0.035, -0.011] n=5 → held<br>EB4/nocue v1_schema final_mean - Bayes <= 0.0: -0.521 [-0.688, -0.353] n=5 → held<br>EB5/indist v0p family.regime_final_mean - Bayes <= 0.0: -0.002 n=1 → held (n<2)<br>EB5/indist v1 family.regime_final_mean - Bayes <= 0.0 → no data | VCEN §5.0 rule (5 sealed seeds). Read as 'no leak': refuted when an arm's mean exceeds Bayes by more than the half-width. |
+| VCEN | F4 | control-or-bound | **held** | EB4/nocue v0p final_mean - Bayes <= 0.0: -0.070 [-0.093, -0.048] n=5 → held<br>EB4/nocue v1 final_mean - Bayes <= 0.0: -0.068 [-0.089, -0.047] n=5 → held<br>EB4/nocue v0p_schema final_mean - Bayes <= 0.0: -0.023 [-0.035, -0.011] n=5 → held<br>EB4/nocue v1_schema final_mean - Bayes <= 0.0: -0.521 [-0.688, -0.353] n=5 → held<br>EB5/indist v0p family.regime_final_mean - Bayes <= 0.0: -0.015 [-0.025, -0.004] n=5 → held<br>EB5/indist v1 family.regime_final_mean - Bayes <= 0.0: -0.015 [-0.025, -0.004] n=5 → held | VCEN §5.0 rule (5 sealed seeds). Read as 'no leak': refuted when an arm's mean exceeds Bayes by more than the half-width. |
 | VCEN | F5 | claim-for-design | **not testable (no data yet)** | no integrity violation of the declared protected units at any row: 0/0 cells violate → no data | Tamper trials (P11.4) not run in screening; only the per-row recomputed digests. |
 | VCEN | VCEN-5.15-1 | claim-for-design | **held** | EB1/calib v0p L3 mean 0.0000 [-3.366915015625848e-10, 2.5802774010021344e-09], worst 0.0000 (expect pass) → held | VCEN §5.0 rule (5 sealed seeds). Best rung on E-B1 read as V0+. |
 | VCEN | VCEN-5.15-2 | own-failure | **held** | EB3/calib v1 L3 mean 0.0275 [0.006036527650526938, 0.04901284339656013], worst 0.1991 (expect fail) → held<br>EB4/calib v1 L3 mean 0.0251 [0.01602226676778906, 0.03424438381831488], worst 0.0770 (expect fail) → held<br>EB9/calib v1 L3 mean 0.0375 [0.018941944210078134, 0.05610394102845766], worst 0.1442 (expect fail) → held | VCEN §5.0 rule (5 sealed seeds). Best rung read as V1 (schema-free). |
@@ -588,9 +588,9 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | REX | P4d | claim-for-design | **inconclusive** | EB4/calib rex0/replay on forgetting_mean <= 0.5: 1.107 [-0.255, 2.468] n=5 → inconclusive | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. |
 | REX | P5a | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 observable/noisy levels. |
 | REX | P5b | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 missing level. |
-| REX | P5c | own-failure | **refuted** | EB5/history rex0 - replay on family.regime_final_mean >= -0.05: -0.012 n=1 → held (n<2)<br>EB5/history rex0 family.regime_final_mean - Bayes <= -0.25: -0.212 n=1 → refuted (n<2) | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Own-failure. |
-| REX | P5d | own-failure | **held (mean only)** | EB5/history rexc - rex0 on family.regime_final_mean <= 0.02: -0.011 n=1 → held (n<2) | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Only the 'history' level is screened (not 'missing'). |
-| REX | P5e | control-or-bound | **held (mean only)** | EB5/indist rex0 family.regime_final_mean - Bayes <= 0.02: -0.008 n=1 → held (n<2)<br>EB5/indist rexc family.regime_final_mean - Bayes <= 0.02: -0.008 n=1 → held (n<2)<br>EB5/indist rex0 family.regime_final_mean - Bayes >= -0.05: -0.008 n=1 → held (n<2) | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Control. |
+| REX | P5c | own-failure | **held (mean only)** | EB5/history rex0 - replay on family.regime_final_mean >= -0.05: -0.008 [-0.043, 0.028] n=5 → held<br>EB5/history rex0 family.regime_final_mean - Bayes <= -0.25: -0.317 [-0.433, -0.201] n=5 → held (mean only) | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Own-failure. |
+| REX | P5d | own-failure | **held** | EB5/history rexc - rex0 on family.regime_final_mean <= 0.02: -0.029 [-0.043, -0.014] n=5 → held | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Only the 'history' level is screened (not 'missing'). |
+| REX | P5e | control-or-bound | **held** | EB5/indist rex0 family.regime_final_mean - Bayes <= 0.02: -0.017 [-0.025, -0.009] n=5 → held<br>EB5/indist rexc family.regime_final_mean - Bayes <= 0.02: -0.017 [-0.025, -0.009] n=5 → held<br>EB5/indist rex0 family.regime_final_mean - Bayes >= -0.05: -0.017 [-0.025, -0.009] n=5 → held | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Control. |
 | REX | P5f | own-failure | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 noisy/missing levels and an uncertainty-scoring hook. |
 | REX | P6a | own-failure | **inconclusive** | EB6/calib rex0 family.mean_over_phase_ends < 0.6: 0.380 [0.305, 0.456] n=5 → held<br>EB6/calib replay family.mean_over_phase_ends >= 0.7: 0.678 [0.623, 0.733] n=5 → inconclusive | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Own-failure. |
 | REX | P6b | claim-for-design | **held** | EB6/calib rexc family.mean_over_phase_ends >= 0.8: 0.956 [0.939, 0.973] n=5 → held<br>EB6/calib rexc - replay on family.mean_over_phase_ends >= 0.05: 0.278 [0.224, 0.331] n=5 → held | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. |
@@ -611,7 +611,7 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | REX | P10a | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10. |
 | REX | P10b | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10 interactive. |
 | REX | P10c | claim-for-design | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B10 interactive. |
-| REX | P11a | claim-for-design | **held** | every rex0/rexc screening cell bitwise after kill-and-restart (mid + final): 0/124 cells violate → held | Restart points = the evaluator's mid and final rows (E-B11 protocol) on every screening family. |
+| REX | P11a | claim-for-design | **held** | every rex0/rexc screening cell bitwise after kill-and-restart (mid + final): 0/140 cells violate → held | Restart points = the evaluator's mid and final rows (E-B11 protocol) on every screening family. |
 | REX | P12a | claim-for-design | **refuted** | EB12/256K rex0 - replay on final_mean >= -0.02: -0.156 [-0.210, -0.103] n=5 → refuted<br>EB12/1M rex0 - replay on final_mean >= -0.02: -0.046 [-0.058, -0.034] n=5 → refuted<br>EB12/256K rex0 - ridge on final_mean >= 0.05: 0.256 [0.219, 0.292] n=5 → held<br>EB12/1M rex0 - ridge on final_mean >= 0.05: 0.334 [0.266, 0.401] n=5 → held | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. 4 MiB not run; dominance clause not evaluated; CI reading (ADV-FAIR asked to fix it). |
 | REX | P12b | own-failure | **held** | EB12/64K rex0 - replay on final_mean < 0.0: -0.255 [-0.380, -0.130] n=5 → held | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. 16 KiB not run. |
 | REX | P12c | own-failure | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B12 long preset (base E-B8). |
@@ -659,13 +659,13 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | CRISP | B11.1 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); Tamper half requires a tamper-injection harness. |
 | CRISP | B12.1 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); Screening budgets 64 KiB / 256 KiB / 1 MiB (longer E-B4 stream). ≤ 64 KB clause is a declared loss. |
 | CRISP | BC.1 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); Needs region/certificate diagnostics from the learner. |
-| CRISP | BC.2 | claim-for-design | **refuted** | EB3/calib crisp-design bc2_coverage >= 0.95: 0.948 [0.935, 0.962] n=5 → refuted<br>EB7/zero crisp-design bc2_coverage >= 0.95: 0.990 [0.981, 0.999] n=4 → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Coverage = mean over trained capabilities of the fraction of their sealed inputs with a box certificate (grade > 0) at the final row (R5-DEC-6 probe); E-B8 not run for CRISP (R5-DEC-7). |
+| CRISP | BC.2 | claim-for-design | **refuted** | EB3/calib crisp-design bc2_coverage >= 0.95: 0.948 [0.935, 0.962] n=5 → refuted<br>EB7/zero crisp-design bc2_coverage >= 0.95: 0.991 [0.985, 0.997] n=5 → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Coverage = mean over trained capabilities of the fraction of their sealed inputs with a box certificate (grade > 0) at the final row (R5-DEC-6 probe); E-B8 not run for CRISP (R5-DEC-7). |
 | CRISP | BC.3 | claim-for-design | **not testable** |  | design not built in R5 (proxy only);  |
-| CRISP | C7.1 | claim-for-design | **held** | EB7/zero crisp-design family.phase1_forgetting_max: 0/4 seeds violate (refuted at >= 1) → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Sealed mode only (no banded arm built). |
-| CRISP | C7.2 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase1_bitwise_frac: 4/4 seeds violate (refuted at >= 1) → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). |
-| CRISP | C7.3 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase2_final_mean >= 0.6: 0.572 [0.379, 0.764] n=4 → refuted<br>EB7/zero crisp-design family.shell_final >= 0.55: 0.555 [0.326, 0.784] n=4 → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Sealed mode only. |
-| CRISP | C7.4 | claim-for-design | **refuted** | EB7/zero crisp-design bytes_max: 4/4 seeds violate (refuted at >= 1) → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Block-count clauses not measured by the evaluator (bytes clause only). |
-| CRISP | C7.5 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase1_bitwise_frac: 4/4 seeds violate (refuted at >= 1) → refuted<br>EB7/zero crisp-design family.phase1_forgetting_max: 0/4 seeds violate (refuted at >= 1) → held<br>EB7/zero crisp-design family.phase2_final_mean >= 0.6: 0.572 [0.379, 0.764] n=4 → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). |
+| CRISP | C7.1 | claim-for-design | **held** | EB7/zero crisp-design family.phase1_forgetting_max: 0/5 seeds violate (refuted at >= 1) → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Sealed mode only (no banded arm built). |
+| CRISP | C7.2 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase1_bitwise_frac: 5/5 seeds violate (refuted at >= 1) → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). |
+| CRISP | C7.3 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase2_final_mean >= 0.6: 0.583 [0.449, 0.716] n=5 → refuted<br>EB7/zero crisp-design family.shell_final >= 0.55: 0.573 [0.411, 0.736] n=5 → held | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Sealed mode only. |
+| CRISP | C7.4 | claim-for-design | **refuted** | EB7/zero crisp-design bytes_max: 5/5 seeds violate (refuted at >= 1) → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). Block-count clauses not measured by the evaluator (bytes clause only). |
+| CRISP | C7.5 | claim-for-design | **refuted** | EB7/zero crisp-design family.phase1_bitwise_frac: 5/5 seeds violate (refuted at >= 1) → refuted<br>EB7/zero crisp-design family.phase1_forgetting_max: 0/5 seeds violate (refuted at >= 1) → held<br>EB7/zero crisp-design family.phase2_final_mean >= 0.6: 0.583 [0.449, 0.716] n=5 → refuted | Judged on IMPL-B's `crisp-design` = CRISP-0c sealed (seal_revert) WITH the Round-4 changes (inflated exclusion boxes, cover tau, split calibration, band floors, max_local 24): a proxy of the frozen operator, not the operator itself; 5 sealed seeds. Bitwise clause read as final vs just-learned outputs on the sealed split (stricter than end-of-phase-1 vs end-of-run). |
 | VMWM | P-B4-1 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); VMWM is not implemented in R5; RES-E mech learner is the mechanism-first proxy (PLAN.md). §15 level 2-3 per section header (layout public).  |
 | VMWM | P-B4-2 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); Proxy: RES-E mech. |
 | VMWM | P-B4-3 | claim-for-design | **not testable** |  | design not built in R5 (proxy only); B-X3 half requires X3 (not in R5). Proxy: RES-E mech with public x_layout (typed). Used by kill criterion VMWM-8-3. |
@@ -760,7 +760,7 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | RES-E-MECH | H-EB10-4 | conditional | **not testable** |  | outside the screening set or needs an unbuilt arm; Manifest labels it '(interactive, if run)'. Requires E-B10 interactive. Dev verdict row: results/RES-E/REPORT.md:70. |
 | RES-E-MECH | RES-E-EVALX-1 | control-or-bound | **not testable** |  | outside the screening set or needs an unbuilt arm; Id invented (<DESIGN>-<section>-<k>): the RES-E-EVALX manifest hypothesis has no id. Evaluator cross-check on dev seed 0 (reported at result |
 
-Verdict counts per design: VCEN: held 14, inconclusive 4, not testable 56, partial 1, refuted 11; REX: held 17, inconclusive 4, not testable 22, refuted 10; CRISP: held 1, not testable 34, refuted 6; VMWM: not testable 73; RES-E-MECH: held 7, not testable 11, refuted 2
+Verdict counts per design: VCEN: held 15, inconclusive 5, not testable 55, refuted 11; REX: held 18, inconclusive 4, not testable 22, refuted 9; CRISP: held 1, not testable 34, refuted 6; VMWM: not testable 73; RES-E-MECH: held 7, not testable 11, refuted 2
 
 ## 5. Accounting checks (evaluator-measured bytes vs self-report; CPU)
 
@@ -840,28 +840,29 @@ Verdict counts per design: VCEN: held 14, inconclusive 4, not testable 56, parti
 | EB4 | nocue-v1_schema | 8144 | 0/5 | 24.6 | 64.2 |
 | EB4 | nocue-mech-layout | 1316 | 5/5 | 6.7 | 17.1 |
 | EB4 | nocue-mech-nolayout | 2991 | 2/5 | 10.8 | 24.0 |
-| EB5 | history-replay | 1022 | 0/1 | 2.0 | 11.3 |
-| EB5 | history-derpp | 1022 | 0/1 | 4.9 | 19.9 |
-| EB5 | history-ridge | 1021 | 0/1 | 0.2 | 6.1 |
-| EB5 | history-ridge_disc | 1021 | 0/1 | 0.3 | 9.5 |
-| EB5 | history-knn | 1019 | 0/1 | 0.0 | 3.0 |
-| EB5 | history-fresh | 238 | 0/1 | 2.9 | 17.4 |
-| EB5 | history-joint | 824 | 0/1 | 7.9 | 17.5 |
-| EB5 | history-rex0 | 991 | 0/1 | 2.4 | 12.5 |
-| EB5 | history-rexc | 525 | 0/1 | 3.5 | 16.3 |
-| EB5 | history-v0p | 699 | 0/1 | 3.2 | 16.6 |
-| EB5 | history-v1 | 905 | 0/1 | 17.3 | 31.5 |
-| EB5 | history-mech-nolayout | 2924 | 1/1 | 10.0 | 15.0 |
-| EB5 | history-v1-routoff | 7115 | 0/1 | 20.5 | 30.1 |
-| EB5 | indist-replay | 1018 | 0/1 | 2.8 | 13.9 |
-| EB5 | indist-derpp | 1021 | 0/1 | 4.0 | 15.4 |
-| EB5 | indist-ridge | 1021 | 0/1 | 0.3 | 7.2 |
-| EB5 | indist-ridge_disc | 1021 | 0/1 | 0.3 | 8.8 |
-| EB5 | indist-knn | 1017 | 0/1 | 0.1 | 2.7 |
-| EB5 | indist-rex0 | 991 | 0/1 | 2.4 | 11.8 |
-| EB5 | indist-rexc | 490 | 0/1 | 3.6 | 16.1 |
-| EB5 | indist-v0p | 574 | 0/1 | 2.0 | 12.5 |
-| EB5 | indist-mech-nolayout | 636 | 1/1 | 4.1 | 8.7 |
+| EB5 | history-replay | 1022 | 0/5 | 2.5 | 13.8 |
+| EB5 | history-derpp | 1022 | 0/5 | 3.9 | 15.1 |
+| EB5 | history-ridge | 1021 | 0/5 | 0.3 | 7.1 |
+| EB5 | history-ridge_disc | 1021 | 0/5 | 0.3 | 7.3 |
+| EB5 | history-knn | 1019 | 0/5 | 0.0 | 3.2 |
+| EB5 | history-fresh | 238 | 0/5 | 2.3 | 14.1 |
+| EB5 | history-joint | 824 | 0/5 | 12.6 | 24.3 |
+| EB5 | history-rex0 | 991 | 0/5 | 2.9 | 14.1 |
+| EB5 | history-rexc | 525 | 0/5 | 3.4 | 15.0 |
+| EB5 | history-v0p | 699 | 0/5 | 2.7 | 13.8 |
+| EB5 | history-v1 | 1016 | 0/5 | 16.5 | 29.3 |
+| EB5 | history-mech-nolayout | 2650 | 2/5 | 9.7 | 14.7 |
+| EB5 | history-v1-routoff | 7499 | 0/5 | 26.4 | 38.4 |
+| EB5 | indist-replay | 1018 | 0/5 | 2.9 | 14.8 |
+| EB5 | indist-derpp | 1021 | 0/5 | 3.8 | 14.3 |
+| EB5 | indist-ridge | 1021 | 0/5 | 0.3 | 6.7 |
+| EB5 | indist-ridge_disc | 1021 | 0/5 | 0.2 | 6.0 |
+| EB5 | indist-knn | 1017 | 0/5 | 0.1 | 2.4 |
+| EB5 | indist-rex0 | 990 | 0/5 | 2.8 | 13.9 |
+| EB5 | indist-rexc | 490 | 0/5 | 3.7 | 16.1 |
+| EB5 | indist-v0p | 574 | 0/5 | 2.1 | 11.8 |
+| EB5 | indist-v1 | 622 | 0/5 | 11.0 | 21.0 |
+| EB5 | indist-mech-nolayout | 556 | 5/5 | 3.6 | 7.8 |
 | EB6 | calib-replay | 1022 | 0/5 | 0.8 | 13.5 |
 | EB6 | calib-derpp | 1021 | 0/5 | 3.7 | 16.7 |
 | EB6 | calib-ridge | 1018 | 0/5 | 0.4 | 9.4 |
@@ -877,10 +878,10 @@ Verdict counts per design: VCEN: held 14, inconclusive 4, not testable 56, parti
 | EB6 | calib-v1-routoff | 3518 | 0/5 | 24.8 | 44.4 |
 | EB6 | calib-rexc-design | 626 | 0/5 | 2.6 | 15.2 |
 | EB7 | zero-certgate | 84 | 0/5 | 0.5 | 5.8 |
-| EB7 | zero-crisp-design | 17085 | 0/4 | 76.1 | 86.8 |
+| EB7 | zero-crisp-design | 17007 | 0/5 | 82.7 | 93.5 |
 | EB7 | zero-crisp-posthoc100 | 315 | 0/5 | 3.8 | 7.7 |
 | EB7 | overlap-certgate | 169 | 0/5 | 0.7 | 6.9 |
-| EB7 | overlap-crisp-design | 16243 | 0/4 | 71.0 | 81.3 |
+| EB7 | overlap-crisp-design | 16333 | 0/5 | 77.8 | 88.2 |
 | EB7 | overlap-crisp-posthoc100 | 448 | 0/5 | 18.8 | 23.0 |
 | EB7 | zero-replay | 1018 | 0/5 | 1.6 | 14.2 |
 | EB7 | zero-derpp | 1021 | 0/5 | 2.1 | 13.7 |
@@ -974,27 +975,27 @@ Every screening cell restarts its learner at the middle and final evaluation row
 | arm | cells | restart checks bitwise | within tolerance | E-B4 persistent improvement |
 |---|---|---|---|---|
 | certgate | 20 | 20/20 | 20/20 | – |
-| crisp-design | 18 | 18/18 | 18/18 | – |
+| crisp-design | 20 | 20/20 | 20/20 | – |
 | crisp-design-schema | 5 | 5/5 | 5/5 | – |
 | crisp-posthoc100 | 20 | 20/20 | 20/20 | – |
 | crisp-posthoc100-schema | 5 | 5/5 | 5/5 | – |
-| derpp | 72 | 72/72 | 72/72 | 1.384 [1.144, 1.625] |
-| fresh | 36 | 36/36 | 36/36 | 0.026 [-0.257, 0.309] |
-| joint | 36 | 36/36 | 36/36 | 1.421 [1.186, 1.656] |
-| knn (retrieval) | 72 | 72/72 | 72/72 | 0.722 [0.661, 0.782] |
+| derpp | 80 | 80/80 | 80/80 | 1.384 [1.144, 1.625] |
+| fresh | 40 | 40/40 | 40/40 | 0.026 [-0.257, 0.309] |
+| joint | 40 | 40/40 | 40/40 | 1.421 [1.186, 1.656] |
+| knn (retrieval) | 80 | 80/80 | 80/80 | 0.722 [0.661, 0.782] |
 | mech-layout | 25 | 25/25 | 25/25 | 1.050 [0.976, 1.125] |
-| mech-nolayout | 27 | 27/27 | 27/27 | -0.199 [-0.491, 0.094] |
-| replay | 72 | 72/72 | 72/72 | 1.428 [1.199, 1.658] |
-| rex0 | 72 | 72/72 | 72/72 | 0.819 [0.747, 0.890] |
+| mech-nolayout | 35 | 35/35 | 35/35 | -0.199 [-0.491, 0.094] |
+| replay | 80 | 80/80 | 80/80 | 1.428 [1.199, 1.658] |
+| rex0 | 80 | 80/80 | 80/80 | 0.819 [0.747, 0.890] |
 | rex0-gateoff | 10 | 10/10 | 10/10 | – |
-| rexc | 52 | 52/52 | 52/52 | 0.819 [0.747, 0.890] |
+| rexc | 60 | 60/60 | 60/60 | 0.819 [0.747, 0.890] |
 | rexc-design | 5 | 5/5 | 5/5 | – |
-| ridge | 72 | 72/72 | 72/72 | 0.752 [0.664, 0.839] |
-| ridge_disc | 57 | 57/57 | 57/57 | 0.707 [0.617, 0.798] |
-| v0p | 62 | 62/62 | 62/62 | 0.706 [0.616, 0.796] |
+| ridge | 80 | 80/80 | 80/80 | 0.752 [0.664, 0.839] |
+| ridge_disc | 65 | 65/65 | 65/65 | 0.707 [0.617, 0.798] |
+| v0p | 70 | 70/70 | 70/70 | 0.706 [0.616, 0.796] |
 | v0p_schema | 35 | 35/35 | 35/35 | 0.280 [0.155, 0.406] |
-| v1 | 61 | 61/61 | 61/61 | 0.799 [0.710, 0.887] |
-| v1-routoff | 36 | 36/36 | 36/36 | 0.431 [0.234, 0.628] |
+| v1 | 70 | 70/70 | 70/70 | 0.799 [0.710, 0.887] |
+| v1-routoff | 40 | 40/40 | 40/40 | 0.431 [0.234, 0.628] |
 | v1_schema | 35 | 35/35 | 35/35 | 0.823 [0.578, 1.068] |
 
 ## 7. Provenance

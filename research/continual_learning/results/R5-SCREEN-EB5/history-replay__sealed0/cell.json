@@ -1,0 +1,84 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "history-replay",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "level": "history"
+   },
+   "family": "E-B5"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-SCREEN-EB5",
+ "git": [
+  "a19be43506c99d6eeb43af1db80b21d0959f939d",
+  true
+ ],
+ "label": "history-replay__sealed0",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "replay",
+   "budget": 7433,
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.003,
+   "replay_batch": 0,
+   "seed": 0,
+   "steps_per_batch": 4
+  }
+ },
+ "manifest_sha256": "26f04c43ea06fa18432fb5123fa93ff88a5f7d17136f809f387fc6b025f45d67",
+ "negative_control": false,
+ "seed": {
+  "commitment": "404d3f4d606984ace30016d760c44c85da603760f50149319cfc63ae2735669e",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 0,
+  "kind": "sealed",
+  "namespace": "R5-SCREEN-EB5",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "history/replay",
+  "path": "results/R5/tuning/EB5/SELECTION.json",
+  "selection": "cfg6",
+  "sha256": "ae8efedaa92858a7fcd8c55802f3e07c991f8c54fbbbe435e217264d89f311a7"
+ }
+}
