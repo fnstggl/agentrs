@@ -37,11 +37,11 @@
    "state": "complete (c6-phase3-smoke; stand-in sealed root inside; seeds 950/951, 960/961)"
   }
  ],
- "next_exact_step": "none for the build; registration: run o2_equivalence.py at the final code commit from a clean worktree (default output), fill the registry's evidence slot from summary.json; lead rulings still open: a run that can never complete (draft 6.4 'censored there'), confirm mint requiring the eval receipt / plan-equal arms (REV2 D5)",
+ "next_exact_step": "none for the build; registration: run o2_equivalence.py at the final code commit from a clean worktree (default output), fill the registry's evidence slot from summary.json; no open build rulings",
  "protocol_sha256_now": "4dd02b69cb927dfed0d72abb52edcc78a2f1bbbded09da52eec31e075cc9ccc9 (round 3: withdrawn constants removed, claim types / Holm-missing / descriptive tau / CAM resume interval declared; still a draft)",
  "o2_equivalence": "bit-equivalent on every real configuration: 6 full DISC_D3 v3 verifications (PPO 1e6 intake / ignition, ppo_icm 1e6 thermal, wm_dreamer 1e6 mixing, frozen init catalysis, CAM-baseline 6.0 at 1e5 intake / thermal), 302 rollouts, 0 differing records; 5 registered-size rollouts identical; evidence experiments/discovery/phase3/results/o2-equivalence/",
- "cpu_hours_used_estimate": "about 11 CPU-h round 1, 3.5 round 2, under 0.2 D6-110, about 1.5 round 3 (tests about 0.8, O2 re-check about 0.7)",
- "round": "R3 (WS-REV2 REV_PHASE3_FINAL e01c8f657 + lead D6-111)",
+ "cpu_hours_used_estimate": "about 11 CPU-h round 1, 3.5 round 2, under 0.2 D6-110, about 1.5 round 3 (tests about 0.8, O2 re-check about 0.7); about 0.4 round 4",
+ "round": "R4 (lead D6-111 round 4: INCOMPLETE runs; REV2 D5 confirm mint)",
  "round2": {
   "1_guards": "DONE: registered runs refuse other sealed roots; realpath; --role= and per-run training flocks; --require-pushed forced for registered mints; MINTING marker before any salt read + live-training re-checks; each with a test reproducing WS-REV's bypass",
   "2_seccomp": "DONE: learner-process seccomp (no socket of any family, no socket calls, no signal to another pid, no ptrace / process_vm / pidfd / kcmp); WS-REV's UNIX, abstract, UDP and kill canaries now fail, succeed unrestricted, and stay open under Landlock alone; O2 statement corrected; torch / CAM and bit-equivalence unaffected (tests + real CAM ignition, wm_dreamer defaults, VERIFIED scripted path)",
@@ -70,5 +70,10 @@
    "tests/test_phase3_contrast_cross.py": "35 passed (also 35 in a trial merge with origin/c6/stat-1)",
    "tests/test_o2_learner_process.py": "24 passed"
   }
+ },
+ "round4": {
+  "incomplete_runs": "resume attempts counted in the run state (only failed:crash counts; signals / vanished processes are infrastructure); phase3_driver.py mark-incomplete --run ID --reason TEXT (lead only): grounds = 3 counted failed resumes from the last kept checkpoint or a reason starting with unrecoverable; refuses while the run lock is held, a finished run, a run of a role whose mint started, a second declaration; append-only hash-chained ledger <runs root>/plans/incomplete-runs.jsonl (time, commit, resume attempts, reason); never resumed or replaced; mint accepts it as ended; scored descriptively only (no registry record, no first VERIFIED claim, flagged tables); its contrasts INCOMPLETE (p = 1 in Holm)",
+  "confirm_mint": "mint --role confirm refuses (before the marker) unless the eval receipt exists and verifies (load_verified) and the manifest arms are exactly the confirm plan arms (training arms and controls)",
+  "protocol": "declaration adds max_failed_resumes, incomplete_run, confirm_mint"
  }
 }
