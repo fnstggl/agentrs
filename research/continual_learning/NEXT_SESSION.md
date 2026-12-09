@@ -13,15 +13,25 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
-## Round 5 in flight (read first)
-EVAL-P5's 10 `drive.py work` workers (CPUs 48-52, 54-55, 97-99) run the registered tuning + sealed screening cells
-(~1,750 at 02:25 UTC, est. 4-6 h). Status: `cd research/continual_learning && PYTHONPATH=src python
-experiments/R5-PLAN/drive.py status $(cat experiments/R5-PLAN/ORDER.txt)`. If the workers died: relaunch with
-`CLR_SEALED_DIR=<sealed dir, see coordinator memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5 bash
-experiments/R5-PLAN/launch_workers.sh` (resumable). When all cells are terminal: `drive.py finalize $(cat
-experiments/R5-PLAN/ORDER.txt)`, then `PYTHONPATH=src python reviews/R5/make_report.py` and `PYTHONPATH=src python -m
-observatory.build`; commit (tuning detail is gitignored; screening results committed except items.npz); then update
-REPORT.md (currently INTERIM) from reviews/R5/REPORT.md. REHAB-C (CPUs 100-103) is building integrated CAM variants.
+## In flight (read first; 2026-12-09 ~06:10 UTC)
+- **Round 5** (EVAL-P5's 10 `drive.py work` workers, CPUs 48-52, 54-55, 97-99): only R5-SCREEN-EB5 was left at 06:00.
+  Status: `cd research/continual_learning && PYTHONPATH=src python experiments/R5-PLAN/drive.py status $(cat
+  experiments/R5-PLAN/ORDER.txt)`. If the workers died: relaunch with `CLR_SEALED_DIR=<sealed dir, see coordinator
+  memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5 bash experiments/R5-PLAN/launch_workers.sh` (resumable).
+  When all cells are terminal: `drive.py finalize $(cat experiments/R5-PLAN/ORDER.txt)`, `PYTHONPATH=src python
+  reviews/R5/make_report.py`, `PYTHONPATH=src python -m observatory.build`; commit (items.npz stays local).
+  REX-C crashes (IndexError in rex/learner.py `_try_commit`) on 5 E-B9 sealed cells: reported as candidate failures.
+- **REHAB-C**: the agent ended on an API error at ~05:30; its registered lanes keep running unattended on CPUs 100-103
+  (`cam_rehab/C/scripts/run_lane3.sh <cpu>`; logs cam_rehab/C/logs/lane3_<cpu>.log; resumable — rerun the same
+  command; extra lanes may run `c1_usefulness.py --groups 8,10,4,11` on other free CPUs, cells are lock-shared). When
+  lanes print LANE_DONE: `cd cam_rehab/C/scripts && python analyze_c1.py && python analyze_c2.py && python make_report.py`
+  (taskset, 1 thread), merge `cam_rehab/C/KB_ENTRIES.md`, commit.
+- **REHAB-C-VERIFY** (CPU 96): independent check of REHAB-C (goal-parse confound in the mech Level-6 pass, leak audit,
+  re-derivations); entry point reviews/repro/REHAB-C-VERIFY_INDEX.md.
+- **R6-CONFIRM** (CPU 53 light, then 48-51 after R5 exits): byte-matched 10-sealed-seed confirmation of R5 candidate
+  wins/ties (E-B4 mech-layout, E-B3 CRISP-schema/V1, E-B7 certgate/CRISP, E-B6); reviews/R6/PLAN.md, PROGRESS.md.
+- Then: final REPORT.md (replace INTERIM), CAM integration report (cam_rehab/INTEGRATION_REPORT.md), Observatory
+  rebuild, `python3 kb/tools/make_reproduce.py`.
 
 Resume steps:
 1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; `git status` — commit any
