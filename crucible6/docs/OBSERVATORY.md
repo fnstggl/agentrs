@@ -115,6 +115,9 @@ PYTHONPATH=src taskset -c 104-105 /workspace/venvs/crucible/bin/python scripts/o
   rename) and only when the experiment's content digest changed.
 * `--standalone`: one offline HTML file (plotly.js and figure images inlined).
 * `--watch N`: poll every N seconds and regenerate on new milestones (section 4).
+* `--phase2-replays-out DIR` (round 4): first regenerate the missing evaluator-side replay records of the Phase 2
+  pilot's frozen checkpoints under DIR (idempotent; section 9.4); `--replays` directories are also searched for
+  trajectory records.
 * plotly.js is not committed: report pages load `reports/assets/plotly.min.js`, which the generator writes there
   (git-ignored) and the server also serves from the installed package. Without it every figure falls back to its
   static SVG.
@@ -168,8 +171,8 @@ through an SSH local forward. No existing supervisor program, Caddy or portal en
 | bind | `127.0.0.1:17311` (`OBS_PORT`) |
 | CPUs | `taskset -c 104-105` inside the wrapper (`OBS_CPUS`); report generation at nice 10; no GPU |
 | code | `OBS_C6_DIR` (default `/workspace/agentrs-wt-c6-obs-deploy/crucible6`, a detached checkout of a pushed c6/obs-2 commit; after the lead merges, point it at a feat checkout) |
-| reads (read-only) | run records and Universe epoch files under `OBS_TELEMETRY_ROOTS` (default `phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl`, `kind=path` entries); WS-DX stores under `OBS_REGISTRY_ROOTS` (the same plus `dx=/workspace/crucible6-runs/dx/registry`); the committed historical evidence |
-| writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache); `OBS_HOME` = `/workspace/crucible6-runs/obs` |
+| reads (read-only) | run records and Universe epoch files under `OBS_TELEMETRY_ROOTS` (default `phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl:skills=/workspace/crucible6-runs/sk/records`, `kind=path` entries; `skills` since round 4); WS-DX stores under `OBS_REGISTRY_ROOTS` (`phase2`, `persist`, `continual` plus `dx=/workspace/crucible6-runs/dx/registry`); the Phase 2 pilot's checkpoints and pools (round 4 replays, sha256-checked); the committed historical evidence |
+| writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache), and (round 4, `OBS_PHASE2_REPLAYS`, default `OBS_HOME/replays/phase2`; empty = off) the Phase 2 replay records; `OBS_HOME` = `/workspace/crucible6-runs/obs` |
 | auth | token in `OBS_HOME/state/token` (0600, random, created on first start; never served, never committed) |
 | logs | supervisor stdout -> `/var/log/portal/crucible_observatory.log` |
 

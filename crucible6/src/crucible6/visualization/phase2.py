@@ -218,6 +218,17 @@ class Arm:
             s += " [IN PROGRESS]"
         return s
 
+    @property
+    def short(self) -> str:
+        """Axis label: the arm plus its recorded CAM adapter identity (never shown without it)."""
+        if self.cam is None:
+            return self.name
+        v = self.cam.get("version")
+        if v == "5.0":
+            d = re.match(r"\s*(C6-[A-Z]+-\d+)", self.cam.get("defect") or "")
+            return f"{self.name} [CAM 5.0, {d.group(1) if d else 'defect recorded'}]"
+        return f"{self.name} [CAM {v or 'adapter NOT RECORDED'}]"
+
     def style(self) -> tuple[str, str]:
         if self.name in CONTROL_ARMS:
             return CONTROL_ARMS[self.name]
@@ -515,8 +526,10 @@ def labels(D, exp: str, st: Stats | None = None) -> list:
         txt = f"{A.name} = CAM-baseline adapter {c.get('version') or 'NOT RECORDED'} (recorded label " \
               f"'{c.get('label')}', from {c.get('source')})"
         if c.get("version") == "5.0":
-            d = c.get("defect") or "defect recorded"
-            txt += f"; defect {d.split(':')[0].split(' (')[0] if d else ''}: {d[:220]}"
+            d = str(c.get("defect") or "")
+            m = re.match(r"\s*(C6-[A-Z]+-\d+)\s*(\([^)]*\))?\s*:?\s*(.*)", d, re.S)
+            txt += (f"; defect {m.group(1)}: {m.group(3)[:200]}" if m else
+                    f"; defect: {d[:200] or 'recorded without text'}")
         out.append(txt + ".")
     if len(cams) > 1:
         out.append("CAM arms with different adapter versions are separate arms and are never pooled.")
@@ -669,6 +682,9 @@ def p2_01(D, exp: str, st: Stats) -> FigureSpec:
               _curve(st, "heldout", "return", key="vs_init_paired"), categorical_x=True, hline=0.0),
         Panel("held-out caused rate (any type; the agent itself caused its world's primary manifestation)", xl,
               "caused rate", _curve(st, "heldout", "caused"), categorical_x=True)]
+    for p in panels[1:]:
+        for s_ in p.series:
+            s_.show_legend = False
     rows = []
     for A in st.arms.values():
         for t in A.targets():
@@ -686,7 +702,7 @@ def p2_01(D, exp: str, st: Stats) -> FigureSpec:
 
 
 def _point_label(A: Arm, t, note) -> str:
-    return f"{A.name} @{target_label(t)}" + (" (matched)" if note == "matched budget" else "") + \
+    return f"{A.short} @{target_label(t)}" + (" (matched)" if note == "matched budget" else "") + \
         (" [IN PROGRESS]" if A.in_progress else "")
 
 
@@ -802,7 +818,7 @@ def p2_03(D, exp: str, st: Stats) -> FigureSpec:
                       (f"{vr['delta']:+.3f}" if vr else "n/a"))
         z.append(zr)
         zl.append(lr)
-        ylab.append(_point_label(A, t, note))
+        ylab.append(_point_label(A, t, note))     # includes the CAM adapter identity
     if z:
         panels.append(Panel(f"held-out caused minus random (same worlds) with CI95; screen = lower bound > "
                             f"{SCREEN_MARGIN}", "", "", [Series("heatmap", "caused - random", list(MTYPES), ylab,
@@ -839,7 +855,7 @@ def g09_panels(D, exp: str) -> tuple[list, list, list]:
     NOT experience-matched), with the pilot's numbers. Returns (panels, rows, notes)."""
     st = stats_for(D, exp)
     tm = st.matched_target()
-    done = [(a, tm, "matched budget") for a, A in st.arms.items() if not A.in_progress and tm is not None and
+    done = [(a, tm, "") for a, A in st.arms.items() if not A.in_progress and tm is not None and
             len(evs_at(A, tm)) == len(A.runs)]
     prog = [(a, A.final_target(), "in progress") for a, A in st.arms.items() if A.in_progress and
             A.final_target() is not None]

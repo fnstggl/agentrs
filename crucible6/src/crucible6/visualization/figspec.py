@@ -250,10 +250,12 @@ def _draw_heatmap(ax, s: Series) -> None:
     ax.set_yticks(range(len(s.y)))
     ax.set_yticklabels([str(v) for v in s.y], fontsize=7)
     if s.zlabels:
+        lo, hi = (np.nanmin(z), np.nanmax(z)) if np.isfinite(z).any() else (0.0, 1.0)
         for i, row in enumerate(s.zlabels):
             for j, lab in enumerate(row):
                 if lab:
-                    ax.text(j, i, lab, ha="center", va="center", fontsize=6, color=INK)
+                    dark = np.isfinite(z[i, j]) and hi > lo and (z[i, j] - lo) / (hi - lo) > 0.6
+                    ax.text(j, i, lab, ha="center", va="center", fontsize=6, color="#ffffff" if dark else INK)
     ax.figure.colorbar(im, ax=ax, fraction=0.04)
 
 
