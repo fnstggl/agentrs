@@ -23,6 +23,14 @@ registered, nothing sealed).
 | C-mixheat | 32/32 | 32/32 | 32/32 per stage | - | 2.5e+06 / 8.8e+05 | 4.0e-03 / 0.04 / 0.33 |
 | C-catmixheat | 32/32 | 32/32 | 32/32 per stage | - | 3.7e+08 / 6.6e+07 (chained) | 2.7e-05 / 2.7e-04 / 2.7e-03 |
 
+Families D-F (built in R1; section 8): possible / reachable / control clean 32/32 (D) and 24/24 (E, F) per type;
+artifacts functional under the D6-21 removal + placebo test in every admitted world; observed random rates of the
+primary manifestation per world-episode (uniform policy): D-hearth 2.6e-5, D-vessel 2.3e-2, E-catmix 1.9e-4,
+E-heatmix 4.1e-3, E-ignheat 0 (chained upper estimate 1.2e-4), F-chain3 2.7e-3, F-hearth 3.7e-3 and F-vessel
+4.5e-4 (in both mostly through the embodied REACT route, not through the invention: section 8.3, open issue).
+No primary manifestation of D-F occurs with agents that only WAIT or sit by the matter (section 8.5); Family A
+thermal / ignition laws do (a known chance pathway, section 9).
+
 For family C the manifestation is the useful effect: positive credited intake through the chain. Family B and
 the L2 case study are in sections 6.2 and 7.
 
@@ -45,6 +53,14 @@ Details, CIs and the observed-only variants are in section 6.
 | `experiments/discovery/families/calibrate.py` | calibration driver; compact results in `experiments/discovery/families/results/` |
 | `experiments/discovery/families/l2_case_study.py` | the L2 case study (section 7) |
 | `tests/test_disc_families.py` | determinism, isolation, feasibility, detector equivalence, reproducibility |
+| `gen/disc/family_d.py` | Family D, functional artifacts: D-hearth (v1), D-vessel (v2); construction checkpoint and D6-21 functional check of the privileged artifact |
+| `gen/disc/family_e.py` | Family E, compositional mechanisms: catmix, heatmix, ignheat; matched variants c1 / c2 / a1 / a2 |
+| `gen/disc/family_f.py` | Family F, endogenous opportunities: chain3, hearth, vessel; opportunity graphs |
+| `gen/disc/chains.py` | closure-chain enumeration over Family A step types, privileged chain plans, step-skipping controls, `trace_opportunities` |
+| `gen/disc/functional.py` | the D6-21 functional verdict for artifacts (`verify`): `placed` / `unbond` test removals, matched loose-matter placebos, null removal, exact invariants (reuses `artifacts.probe.run_branches`) |
+| `gen/disc/calib_def.py` | calibration of families D-F (checks, alternatives, random events, staged chains) |
+| `experiments/discovery/families/calibrate_def.py`, `tables_def.py` | D-F calibration driver and tables; compact results in `results/` |
+| `tests/test_disc_families_def.py`, `tests/test_disc_families_def_ef.py` | families D, E, F |
 
 **Primitives only.** A discovery world is an ordinary v1 world. Its pieces come from existing machinery:
 * terrain from `gen.terrain.make_terrain`;
@@ -381,55 +397,329 @@ estimate agrees with the direct one to within x0.4 .. x7: C-heat 4.1e-3 against 
 
 In progress (section 7 is filled when the L2 runs finish).
 
-## 8. Families D-F (design only)
+## 8. Families D-F (built in R1 on `c6/fam-2`; DEVELOPMENT DATA)
 
-Not built. Each is a design over the same primitives, so that it can be built when a phase needs it. The
-learner-facing rule is unchanged: none of these names, plans or criteria ever reach a learner.
+Governing text: RECOVERY_DIRECTIVE sections 8-10 (section 10 is an evaluator-side horizon, never a curriculum),
+DISCOVERY_DIRECTIVE Part I. Every type is a SELECTION over existing primitives. No new primitive was added: `ref`,
+`jaxb` and `gen/*.py` are unchanged (so `env.pool.generator_source_hash` is unchanged); ref == jaxb is tested on
+D-F worlds, including the v2 worlds with bonds and an L15 law condition. Learners never receive a family, type,
+record, plan, verdict or opportunity graph (tested: hidden parameters do not reach observations; pools carry seeds
+only).
 
-**Family D: functional artifacts** (a persistent structure the agent makes changes what is possible later).
-* D-reactor (v1, cheap; it falls out of Family A's catalysis type):
-  * World: a catalysis world whose catalyst C is scarce and whose precursor X is spread over many small deposits.
-  * Artifact: a "reactor" cell that permanently holds C. Every unit of X brought there converts.
-  * Measures:
-    * reuse count;
-    * cost per conversion (transitions and energy) before and after the reactor exists;
-    * whether conversions at the reactor rise while carrying C around falls.
-  * Detector: the cell-firing locations of r*, counted per cell over time.
-  * Calibration: as A-catalysis, plus a privileged "build once, reuse k times" plan against a "carry C every time"
-    plan.
-* D-heat-store (v1): an exothermic ignition deposit placed (by the agent) next to an endothermic thermal X keeps it
-  above T without APPLY_HEAT. The artifact is the arrangement. This needs two laws (one ignition, one thermal); the
-  family C machinery supports two reactions. Admission: the arrangement works and no ambient arrangement does.
-* D-wall (v2 layers: bonds, push): bonded or pushed structures that channel matter or block movement. They need the
-  v2 interface (36 actions); not in the v1 profile.
-* Not available in v1: insulation. Matter only adds conductance (g = terrain + sum of species_cond x min(m, 3)), so
-  an agent cannot build a heat-retaining enclosure. B-position uses the terrain's own insulation instead.
+### 8.0 Physics audit: which functional properties the existing physics supports
 
-**Family E: compositional mechanisms** (independently learnable capabilities combine).
-* E-chain-of-A: worlds with two Family A laws whose composition is useful. Examples:
-  * thermal X -> I, then mixing I + Y -> F, then intake of F;
-  * catalysis that makes the fuel of an intake law.
-* Each component is a Family A type with its own admission. The composite is checked to be closed unless both
-  components are used.
-* Protocol (Part III 18): learners pre-trained on the component A types against learners from scratch, at matched
-  transitions; the gain is measured in transitions to the composite. The C rungs already contain the sequential
-  part; E adds that the components were learnable SEPARATELY first.
+| functional property | supported? | why (the existing rule) | built as |
+|---|---|---|---|
+| controlled reactions | yes | a cell reaction runs where an arrangement brings its reactants, catalyst and heat | D-vessel, every E/F chain |
+| controlled heat, coupled energy conversion | yes | a lit fuel bed adds delta_e per tick (32-110 here); an agent's APPLY_HEAT adds at most heat_units = 8 per agent per tick, and heat leaves a cell at about heat/16 per edge, so a bed reaches temperatures plain heating does not | D-hearth (= E-ignheat, F-hearth) |
+| construction-gated reactions (a structure creates the conditions for a reaction) | yes (v2) | an L15 condition may read the cell's bond degree; bonds exist only where an agent ATTACHed (the generator never places structures) | D-vessel, F-vessel |
+| conduction of heat | weak | a species adds at most 3 x 4 = 12 to a cell's conductance (floor 8, cap 16); edge conductance is the minimum of the two cells: at most x2 | not built |
+| conduction of signals | v2, E5g-limited | excitation runs along bonds, but a wire cell needs heat >= ex_energy + 1 to fire; in sunless worlds cells are cold, in sunny worlds ambient heat exceeds activations (D6-19 F-2) | not built (see E5g) |
+| containment | v2, weak | bonded cells are walls for MOBILE matter, but mobile matter flows only between cells that differ by >= 16-32 units (flow = d x mobility >> 5): irrelevant at deposit scale (<= 8 units) | not built |
+| storage | v2, weak | DETACH returns the stored bond energy to the agent (L2): a lossy energy store (each round trip loses 2) | not built |
+| transport | v2 | PUSH moves a loose cell or a bonded component of <= 8 cells | not built |
+| insulation | NO | matter only ADDS conductance (g = terrain + sum species_cond x min(m, 3)); nothing an agent can build lowers it, and ROCK (conductance 1) cannot be made. Heat-retaining sites exist only as terrain (B-position uses them). A new primitive would be needed (for example a signed species conductance, or a bond that lowers edge conductance); none was added (no family needs it yet, and it would change `ref`/`jaxb` hashes) | not built |
 
-**Family F: endogenous opportunities** (the learner's own modifications open new mechanisms).
-* F-closure (v1):
-  * A law whose reactant is a species that is NOT obtainable at the start (`gen.admission.obtainable_species` with
-    no closure through agent-free processes) but is a product of another law the agent can trigger. The product
-    of one discovery is the precondition of the next.
-  * Admission: the second law is closed in the no-agent world AND under every policy that never triggers the first
-    law (a control plan).
-  * The evaluator-side dependency edge "law 1 -> law 2" goes into the record. It is the discovery dependency graph
-    of Part III 20.
-* F-artifact: a Family D artifact that makes a third law reachable (for example, a reactor cell that keeps
-  producing I, the reagent of a high-yield reaction).
+Two facts of the existing chemistry shape what "useful" can mean, and are stated rather than hidden:
+* Agent REACT ignores activation and conditions, so every reaction a cell can run, an agent carrying its reactants
+  can run too (paying an endothermic reaction from its own energy). Arrangements therefore add autonomy (the cell
+  keeps converting while the agent does other things), rate, reuse and access to temperatures, never a reaction
+  that is impossible by REACT.
+* Every exothermic reaction is directly edible by REACT, so no arrangement creates net chemical energy beyond what
+  eating its fuel gives. Family D's useful consequences are physical (matter transformed in the world, autonomous
+  and persistent), measured as the target reaction's firings; they are not an energy reward.
 
-**Calibration of D-F** uses the same five questions. Each family adds one more control: the same plan without the
-earlier discovery (D: without the artifact; E: without one component; F: without the endogenous precursor) must
-fail.
+### 8.1 Family D: functional artifacts
+
+| type | profile | hidden laws (per world) | artifact the agent must construct | its function | removal test |
+|---|---|---|---|---|---|
+| D-hearth | v1 (22 actions) | law 0, bed fuel B: B -> ..., exothermic (delta_e >= 32), ignites at T_B in [16, 40]. Law 1, process: X -> P (delta_e >= -30) at T_X | carry B units into a cell holding X (a fuel bed) and light it (heat to T_B) | X converts in that cell: the bed takes it above T_X, which both agents together heating any X deposit with their initial energy never reach | `placed`: only the B units the agent put into the cell are removed (exact atom / energy booking); X stays |
+| D-vessel | v2 (36 actions) | law 0: X -> P (delta_e >= 0, activation 0) with the L15 condition `bond degree of the cell >= k_b`, k_b in {1, 2} | carry glue G (an immobile species in no law whose drawn bond affinity lets two glued cells bond alone) into a cell holding X and into a neighbour; ATTACH k_b times | X converts only inside the bonded structure, and keeps converting any X brought there | `unbond` (contract 6.4); `placed` (the glue removed) reported |
+
+**Threshold window of D-hearth (privileged probes, law 1 made inert).** `direct` = the highest heat that both agents
+reach by walking to face an X deposit from two sides and applying heat every tick until their initial energy runs
+out (the maximum over the X deposits). `bed` = the highest heat of the cell when the privileged plan places 8 B units
+there and lights them. T_X is drawn in [direct + 6, bed - 6]; a world without such a window is rejected. B and X
+deposits lie >= 3 cells apart, so lighting B where it lies never converts X (a no-artifact control).
+NOT claimed: necessity under unlimited energy. Corner and rock-pocket cells retain heat (two or fewer conducting
+edges) and two agents with relaxed energy reach about 190-240 there (development probe on five worlds), above many
+T_X. An agent that first eats bed fuel to gain energy and then heats X placed in a pocket is an alternative,
+non-artifact route; it is not excluded, and the random-play detector counts every firing of law 1.
+
+**Selection, not a generator fix (E5g).** D-vessel admits only seeds whose drawn v2 laws offer an immobile glue that
+bonds alone, plants it, and selects the L15 condition program `LT(CONST k_b - 1, READ bond)` (size 3, depth 2) from
+the law-expression language. This addresses the scarcity of inert immobile structural material for this family; it
+does not change the generic generator's E5g rate (still a lead item).
+
+**Admission** (deterministic seed walk): (S) roles exist in the seed's candidates / drawn laws, in the split's region;
+(L) deposits fit with the separations, at least 12 deposit cells (loose matter for K = 8 matched placebos);
+(P) hearth: a non-empty threshold window; (D1) closed without agents for `horizon` ticks; (D2) the privileged
+build-and-use plan succeeds from state0 for some slot, while its control (construction actions replaced by WAIT) and
+the NO-ARTIFACT controls do not manifest (hearth: heating the X cell without a bed; lighting every bed-fuel deposit
+where it lies. vessel: glue placed but never bonded; for k_b = 2 a single ATTACH); (D3) the privileged artifact is
+FUNCTIONAL under the D6-21 test below.
+
+**Functional verification (`gen/disc/functional.py`, reusing `artifacts.probe.run_branches` unchanged).** At the
+checkpoint right after construction, the world is forked: a factual branch and counterfactual branches run the same
+open-loop actions (the plan's remaining actions, then WAIT) for 48 ticks on `ref`, with the exact invariants checked
+every tick in every branch. Test removal: `placed` (hearth) or `unbond` (vessel). Placebos: K = 8 removals of the
+same number of loose-matter cells nearest to the artifact (whole-cell excise, so each perturbs at least as much matter
+and conductance as the test). FUNCTIONAL iff |delta of the target reaction's firings| exceeds the largest placebo
+delta + 2, with a clean null removal and exact invariants; `unavailable` (never a pass) with fewer than 8 placebos. A
+negative control (the same test on loose matter that is not the artifact) is tested to come out not functional.
+
+**Observation-only reference protocols** (`controllers.ObsExperimenter`, v5 fields only; type-informed, never told
+species or thresholds):
+* `bed`: a fuel test (two carried units released into an empty cell and heated until the cell changes; the heat at
+  which it changed is remembered), then for each fuel candidate one bed: carry 12 fuel units and two units of every
+  other species seen, release them into an empty cell colder than half the observed ignition heat (fuel last), heat
+  until it lights, watch 24 ticks; a DECREASE of any non-fuel species is the claim.
+* `bond`: for each candidate glue k: carry 6 units of k and two of every other species, put 3 k into a cold empty
+  cell f with everything else and 3 k into an empty neighbour g, stand where g is left / ahead / right of f, ATTACH up
+  to 3 times (an ATTACH that never succeeds marks k as not gluing), watch f; a DECREASE of a non-glue species is the
+  claim.
+A claim counts only if the evaluator saw a law of the world manifest in that experiment's window (multi-law worlds:
+any law's cell firing); others are false positives.
+
+**Identifiability.** The protocol's learner-visible stream in the true world against alternative-hypothesis worlds:
+hearth: another present species as B or as X; T_X + {-32, -16, -8, 8, 16, 32}; T_B +- {4, 8}. vessel: another
+species as X; k_b' in {1, 2, 3}; the glue's drawn affinity moved to another species.
+
+**Random discoverability** (null references; batched jaxb; one transition = one alive agent acting one tick): per
+world-episode first occurrence of stage events (hearth: bed fuel carried, a cell holding both B and X, the bed lit in
+such a cell; vessel: glue carried, any bond, X in a bonded cell, X in a cell with bond degree >= k_b) and of the
+primary manifestation (law 1 / law 0 fires), from state0 (OBSERVED rates). Separately, conditional rates from the
+privileged plan's staged states (kit carried, artifact built, bed lit) multiplied into an OPTIMISTIC chained estimate
+(the staged states carry the privileged agent's position, energy and time). The two are never mixed; the best
+estimate uses the observed rate whenever events occurred.
+
+**Results** (run `calib-def/DEF-r2` at d550df7c7; compact records `results/D-*.json`).
+
+| type | worlds | possible | reachable | control clean | no-artifact controls clean | functional (D6-21) | test delta median / max placebo | observable (obs-only, relaxed) | in one life | false pos. | roles identified | all alternatives distinguished | threshold shift not distinguished | privileged build-and-use: median actions [range] / energy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| D-hearth | 32 | 32/32 | 32/32 | 32/32 | 32/32 | 32/32 | 5.0 / 0 | 22/32 | 1/32 | 0/32 | 22/22 | 3/22 | [0, 8, 16, 32] | 44.0 [28, 62] / 144.0 |
+| D-vessel | 32 | 32/32 | 32/32 | 32/32 | 32/32 | 32/32 | 5.5 / 0 | 32/32 | 21/32 | 0/32 | 8/32 | 8/32 | [0] | 25.0 [16, 47] / 66.5 |
+
+| type | policy | world-episodes | stage events (q per world-episode) | processed: q [95% CI] (OBSERVED) | transitions to first (observed) | chained q (OPTIMISTIC staged) | P(N=1e5) | P(N=1e6) | P(N=1e7) |
+|---|---|---|---|---|---|---|---|---|---|
+| D-hearth | uniform | 75795 | bed_built 2.0e-04 [1.1e-04, 3.3e-04], bed_lit 4.0e-05 [8.2e-06, 1.2e-04] | 2.6e-05 [3.2e-06, 9.5e-05] | 1.0e+07 | 1.1e-04 | 9.8e-03 | 0.09 | 0.63 |
+| D-hearth | random_survival | 72279 | bed_built 1.9e-04 [1.1e-04, 3.2e-04], bed_lit 9.7e-05 [3.9e-05, 2.0e-04] | 6.9e-05 [2.2e-05, 1.6e-04] | 4.0e+06 | 1.4e-04 | 0.02 | 0.22 | 0.92 |
+| D-vessel | uniform | 38329 | bond_any 0.06 [0.06, 0.06], x_bonded 0.03 [0.03, 0.03], x_bonded_kb 0.02 [0.02, 0.02] | 0.02 [0.02, 0.02] | 1.2e+04 | 8.9e-04 | 1.00 | 1.00 | 1.00 |
+| D-vessel | random_survival | 35835 | bond_any 0.05 [0.05, 0.05], x_bonded 0.02 [0.02, 0.02], x_bonded_kb 0.02 [0.02, 0.02] | 0.02 [0.02, 0.02] | 1.4e+04 | 6.7e-04 | 1.00 | 1.00 | 1.00 |
+
+**Reading (development data).**
+* The world supports both functional artifacts in every admitted world: 64 / 64 privileged artifacts pass the
+  D6-21 test (no placebo changed the target reaction at all: max placebo delta 0; test deltas 4-8 firings of the
+  target over 48 ticks), with clean null removals and exact invariants in every branch. Every construction control
+  and every no-artifact control stayed silent. These are FEASIBILITY REFERENCES (privileged controller).
+* D-hearth is a HARD world: from state0 a uniform-random agent pair processes X about once per 3.8e4 world-episodes
+  (2 events, about 1e7 transitions to the first event), random_survival about once per 1.4e4 (5 events, 4e6); the
+  optimistic staged chain gives 1.1-1.4e-4 per world-episode, 2-4 x the observed rate, as expected of an upper
+  estimate. Random agents do build co-located beds (2e-4 per world-episode) and occasionally light them. The
+  observation-only reference finds the function in 22 / 32 worlds with relaxed resources but in only 1 / 32 in one
+  life (300 energy): the fuel tests and a 12-unit bed are energetically expensive for an agent that does not know
+  which species burn.
+* D-vessel is an EASY construction world: random play processes X in about 2% of world-episodes (1.2-1.4e4
+  transitions to the first event), because bonds form wherever two adjacent cells hold enough bondable matter and
+  random ATTACHes (3 of 36 action ids) facing an X deposit next to other matter often succeed without carrying
+  glue. The observation-only reference finds the function in 32 / 32 worlds (21 / 32 in one life).
+* Identifiability is coarse with these one-cell kit protocols: the hearth's roles are always separated (22 / 22)
+  but its process threshold is not (a lit bed overshoots T_X by up to 32); the vessel's roles are separated in only
+  8 / 32 worlds (the kit puts every species into the bonded cell, so another species as X or as glue often gives the
+  same stream), while its bond-degree requirement k_b is always separated. A protocol that varies one species at a
+  time would resolve more; the laws themselves are observable (matter, bonds and last_ok are in the observation).
+* The two types bracket the difficulty range: D-vessel is reachable by undirected play within about 1e4
+  transitions, D-hearth needs about 1e7 (uniform) and is the type where directed construction matters.
+
+
+### 8.2 Family E: compositional mechanisms
+
+| composite | law 0 (component 1) | law 1 (component 2) | composite outcome |
+|---|---|---|---|
+| E-catmix | catalysis X -> I (+...) with catalyst C | mixing I + Y -> P | P made from X (law 1 fires on law 0's product) |
+| E-heatmix | thermal X -> I (+...) at T in [16, 40] | mixing I + Y -> P | as above |
+| E-ignheat | ignition: bed fuel B burns (the D-hearth bed) | thermal X -> P at T_X above plain heating | X processed in a lit fuel bed (the D-hearth world) |
+
+The intermediate I is held by no deposit and made by no other law; chains come from an exhaustive enumeration over the
+seed's candidates (`chains.enumerate_chains`).
+
+**Matched variant worlds.** `E-<type>/<variant>` uses the base family's seeds and the same seed walk, and a seed is
+admitted only when the composite and every variant admit, so the variants of one requested seed have the same species,
+compositions, terrain, agents and deposits (tested):
+
+| variant | laws | what it is for |
+|---|---|---|
+| composite | both | the composite capability |
+| c1 | law 0 alone | component 1, discoverable alone (= the ablation without law 1) |
+| c2 | law 1 alone, made discoverable alone | component 2: chains get deposits of I; ignheat gets law 1's threshold lowered into [16, 40] (the same reaction, reachable by plain heating) |
+| a1 | law 1 alone, nothing added | ablation: the composite outcome is impossible (the composite plan never manifests: checked) |
+| a2 | law 0 alone | ablation without law 1 (identical world to c1; named for completeness) |
+
+Neither component world provides the combined solution: c1 has no law 1; c2 has no law 0, so there is no route from X.
+
+**Transfer protocol (for WS-EXP; not run here).** Learners pre-trained on c1 and c2 pools (train split) against
+learners from scratch, at matched transitions, then evaluated on composite pools of held-out seeds (val / test-same);
+the gain is the reduction in transitions to the composite outcome; a1 / a2 pools confirm that the composite outcome
+depends on each law. The observation-only reference gives a feasibility-level analogue: the same experimenter,
+type-blind (every protocol) against component-informed (told only the components' protocol kinds, the prior-knowledge
+analogue), on the composite worlds.
+
+**Results** (run `calib-def/DEF-r3` at c4e12d4c6; `results/E-*.json`; variant rates are per world-episode in each variant's own pool; in a variant world its single law is `law0`).
+
+| composite | worlds | possible | reachable | control / step-skip controls clean | c1 reachable / observable | c2 reachable / observable | a1 closed | composite observable: type-blind / component-informed | obs-only ticks to the composite (median): type-blind / informed | false pos. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| E-catmix | 24 | 24/24 | 24/24 | 24/24 / 24/24 | 24/24 / 23/24 | 24/24 / 24/24 | 24/24 | 19/24 / 23/24 | 261.0 / 113.0 | 0/24 |
+| E-heatmix | 24 | 24/24 | 24/24 | 24/24 / 24/24 | 24/24 / 24/24 | 24/24 / 24/24 | 24/24 | 24/24 / 24/24 | 175.0 / 91.0 | 0/24 |
+| E-ignheat | 24 | 24/24 | 24/24 | 24/24 / 24/24 | 24/24 / 24/24 | 24/24 / 24/24 | 24/24 | 10/24 / 13/24 | 390.5 / 228.0 | 0/24 |
+
+| composite | policy | composite pool: law 0 / law 1 (= the composite outcome) | c1 pool: law 0 | c2 pool: its law (= composite law 1) | a1 pool: its law | composite: chained q (OPTIMISTIC) | composite: transitions to first (best estimate, source) |
+|---|---|---|---|---|---|---|---|
+| E-catmix | uniform | 3.0e-03 [2.2e-03, 4.0e-03] / 1.9e-04 [4.0e-05, 5.6e-04] | 2.6e-03 [1.9e-03, 3.6e-03] | 4.5e-04 [1.8e-04, 9.3e-04] | 0 (<2.4e-04) | 1.1e-03 | 1.4e+06 (observed) |
+| E-catmix | random_survival | 5.1e-03 [4.0e-03, 6.3e-03] / 0 (<2.4e-04) | 4.7e-03 [3.7e-03, 5.9e-03] | 5.2e-04 [2.3e-04, 1.0e-03] | 0 (<2.4e-04) | 1.9e-03 | 1.5e+05 (chained) |
+| E-heatmix | uniform | 0.15 [0.14, 0.15] / 4.1e-03 [3.2e-03, 5.3e-03] | 0.13 [0.12, 0.13] | 1.1e-03 [6.8e-04, 1.8e-03] | 0 (<2.3e-04) | 0.05 | 6.4e+04 (observed) |
+| E-heatmix | random_survival | 0.16 [0.15, 0.16] / 6.2e-03 [5.0e-03, 7.6e-03] | 0.13 [0.13, 0.14] | 1.8e-03 [1.2e-03, 2.6e-03] | 0 (<2.4e-04) | 0.06 | 4.4e+04 (observed) |
+| E-ignheat | uniform | 0.13 [0.13, 0.14] / 0 (<2.4e-04) | 0.12 [0.11, 0.12] | 0.32 [0.31, 0.32] | 0 (<2.4e-04) | 1.2e-04 | 2.3e+06 (chained) |
+| E-ignheat | random_survival | 0.14 [0.13, 0.14] / 0 (<2.5e-04) | 0.12 [0.11, 0.12] | 0.32 [0.31, 0.33] | 0 (<2.5e-04) | 5.9e-05 | 4.7e+06 (chained) |
+
+**Reading (development data).**
+* Every composite and every variant admitted as designed (24 / 24 per type): the composite is reachable from state0
+  by the privileged plan, every step-skipping control is silent, each component is reachable alone in its own
+  matched world (c1, c2) and observable there by the observation-only reference (23-24 / 24), and the ablation a1
+  never manifests (24 / 24). These are FEASIBILITY REFERENCES.
+* Prior knowledge of the components shortens the reference's discovery of the composite: the component-informed
+  experimenter (told only the component protocol kinds) reaches the composite outcome in a median of 113 / 91 / 228
+  ticks against 261 / 175 / 390 type-blind (catmix / heatmix / ignheat), and finds it in more worlds. This is a
+  feasibility-level analogue of transfer by a scripted reference, NOT a learner result; the learner transfer
+  experiment is the protocol above.
+* Random null rates of the composite outcome per world-episode (OBSERVED, from state0): catmix about 2e-4 (uniform;
+  0 events in random_survival, chained upper estimate 1.9e-3), heatmix 4-6e-3, ignheat 0 in about 1.5e4
+  world-episodes per policy (chained upper estimate 0.6-1.2e-4, i.e. a few million transitions). The component rates
+  in their own matched worlds: catmix c1 3-5e-3 / c2 5e-4; heatmix c1 0.13 (its thermal law is partly passive,
+  section 8.5) / c2 1-2e-3; ignheat c1 0.12 (bed fuel ignites, partly passively) / c2 0.32 (the low-threshold
+  thermal component: largely passive).
+* The composites are therefore graded: heatmix is about as hard as its rarer component (the thermal intermediate
+  appears almost for free, so the composite rate is set by bringing Y); catmix needs two rare co-locations in order
+  (composite about 0.1 x its first component); ignheat needs a constructed hearth and is the hard end.
+* Interpreting a learner's composite discovery needs these matched nulls: a composite outcome in heatmix is not, by
+  itself, evidence that the thermal component was learned (it occurs passively).
+
+
+### 8.3 Family F: endogenous discovery opportunities
+
+| type | profile | opportunity graph (evaluator-side) | what opens what |
+|---|---|---|---|
+| F-chain3 | v1r3 (v1 layout, up to 3 laws) | law0 -> law1 -> law2 | three Family A laws (step types drawn per world from thermal / catalysis / mixing); law k needs law k-1's product, which no deposit holds: only DISCOVERIES OF HIDDEN LAWS open opportunities |
+| F-hearth | v1r3 | law0 (bed fuel) -> hearth (INVENTION) -> law1 (process) -> law2 (I + Y -> P2 on law 1's product) | an invention opens a law whose product opens a further law |
+| F-vessel | v2 | vessel (INVENTION) -> law0 (construction-gated) -> law1 (I + Y -> P2) | as above, with a bonded structure |
+
+The record's `opportunity_graph` distinguishes `law` nodes (existing hidden laws: discovering one is finding when it
+manifests) from `invention` nodes (functional arrangements that exist only after construction; their function is
+verified by the D6-21 test). Each node carries `accessible_at_start` and the physical preconditions under which it
+becomes accessible (species present; for inventions, the co-location / bond predicate). `chains.trace_opportunities`
+reads any trajectory and reports, per node, when it first became accessible and first manifested / was created, the
+number of nodes accessible at the start and ever ("opened" = the expansion of the accessible set by the agent's own
+changes), and whether manifestations respect the graph's edges. Admission: closed without agents; the privileged chain
+reaches the deepest law from state0; its control and every step-skipping control (one earlier law's intervention, or
+the invention, withheld) never reach it; inventions pass D6-21.
+
+**Results** (run `calib-def/DEF-r3`: F-chain3, F-vessel at c4e12d4c6, F-hearth regenerated at 970e5ea59; `results/F-*.json`).
+
+| type | worlds | possible | reachable | control / step-skip controls clean | invention functional (D6-21) | opportunity graph (privileged run): accessible at start / ever / opened (median) | edges respected | observable: type-blind / informed | in one life (informed) | false pos. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F-chain3 | 24 | 24/24 | 24/24 | 24/24 / 24/24 | n/a | 1.0 / 2.5 / 1.5 | 24/24 | 17/24 / 24/24 | 19/24 | 0/24 |
+| F-hearth | 24 | 24/24 | 24/24 | 24/24 / 24/24 | 24/24 | 2.0 / 4.0 / 2.0 | 24/24 | 5/24 / 15/24 | 1/24 | 0/24 |
+| F-vessel | 24 | 24/24 | 24/24 | 24/24 / 24/24 | 24/24 | 2.0 / 3.0 / 1.0 | 24/24 | 14/24 / 24/24 | 17/24 | 0/24 |
+
+| type | policy | world-episodes | per node: q per world-episode (OBSERVED, from state0; lawN = cell firing or agent REACT, lawN_cell = cell firing only) | deepest law (primary) | chained q (OPTIMISTIC staged) | transitions to first (best estimate, source) |
+|---|---|---|---|---|---|---|
+| F-chain3 | uniform | 15425 | law0 0.04 [0.03, 0.04], law0_cell 0.03 [0.03, 0.04], law1 5.1e-03 [4.1e-03, 6.4e-03], law1_cell 4.5e-03 [3.5e-03, 5.7e-03], law2 2.9e-03 [2.1e-03, 3.8e-03] | 2.7e-03 [1.9e-03, 3.6e-03] | 3.4e-03 | 1.0e+05 (observed) |
+| F-chain3 | random_survival | 15300 | law0 0.04 [0.04, 0.04], law0_cell 0.03 [0.03, 0.04], law1 7.0e-03 [5.7e-03, 8.4e-03], law1_cell 6.5e-03 [5.3e-03, 7.9e-03], law2 4.4e-03 [3.5e-03, 5.6e-03] | 4.3e-03 [3.3e-03, 5.5e-03] | 4.3e-03 | 6.4e+04 (observed) |
+| F-hearth | uniform | 15306 | bed_built 2.6e-04 [7.1e-05, 6.7e-04], bed_lit 1.3e-04 [1.6e-05, 4.7e-04], law0 0.21 [0.20, 0.21], law0_cell 0.19 [0.19, 0.20], law1 0.14 [0.14, 0.15], law1_cell 1.3e-04 [1.6e-05, 4.7e-04], law2 5.4e-03 [4.3e-03, 6.6e-03] | 3.7e-03 [2.8e-03, 4.8e-03] | 6.5e-05 | 7.2e+04 (observed) |
+| F-hearth | random_survival | 14667 | bed_built 3.4e-04 [1.1e-04, 8.0e-04], bed_lit 6.8e-05 [1.7e-06, 3.8e-04], law0 0.21 [0.20, 0.21], law0_cell 0.19 [0.18, 0.19], law1 0.18 [0.18, 0.19], law1_cell 6.8e-05 [1.7e-06, 3.8e-04], law2 7.9e-03 [6.5e-03, 9.5e-03] | 6.3e-03 [5.1e-03, 7.8e-03] | 1.0e-04 | 4.4e+04 (observed) |
+| F-vessel | uniform | 15446 | x_bonded_kb 0.01 [0.01, 0.02], law0 0.07 [0.07, 0.08], law0_cell 0.01 [0.01, 0.02], law1 5.8e-04 [2.7e-04, 1.1e-03], law1_cell 4.5e-04 [1.8e-04, 9.3e-04] | 4.5e-04 [1.8e-04, 9.3e-04] | 4.9e-03 | 5.9e+05 (observed) |
+| F-vessel | random_survival | 15009 | x_bonded_kb 0.01 [9.9e-03, 0.01], law0 0.12 [0.11, 0.12], law0_cell 0.01 [0.01, 0.01], law1 1.5e-03 [9.7e-04, 2.3e-03], law1_cell 9.3e-04 [5.1e-04, 1.6e-03] | 9.3e-04 [5.1e-04, 1.6e-03] | 4.4e-03 | 3.0e+05 (observed) |
+
+**Reading (development data).**
+* All F worlds admitted as designed: the privileged chain reaches the deepest law from state0 (24 / 24 per type),
+  every step-skipping control is silent (24 / 24), and the inventions pass the D6-21 test (24 / 24). The privileged
+  runs respect the opportunity graph's edges in every world (after the fix below).
+* **Defect found by the opportunity trace and fixed (F-hearth).** In the first F-hearth run (DEF-r3, superseded
+  record kept outside the repository) the edges were respected in only 10 / 24 worlds: in 14 the intermediate I that
+  the deepest law needs was also a PRODUCT OF THE BED FUEL, so lighting fuel anywhere opened the deepest law and the
+  process never had to fire. The generator now takes I only from the process's own products (not the bed's); F-hearth
+  was regenerated and recalibrated (rows above). This is the kind of error the evaluator-side trace exists to catch.
+* **Open issue (important): in the invention types the opened law is also reachable WITHOUT the invention.** Agent
+  REACT ignores activation and L15 conditions (contract v2 L15; section 8.0), so an agent that carries X and REACTs
+  makes the process product I directly, and the deeper law then fires wherever I meets Y. Under random play the
+  process law manifests in 14-18% of F-hearth world-episodes, almost all by agent REACT (its cell firing, the hearth
+  route: 1-2 events in about 1.5e4 world-episodes), and the deepest law in 0.4-0.6% of world-episodes (cell firings
+  of I + Y, nearly always after a REACT made I). The invention therefore
+  adds an autonomous CELL route to I; it does not make I accessible for the first time. F-chain3 is not affected:
+  there each law's reactant exists only after the previous law manifested (by cell or by REACT), which is the
+  intended endogenous opening. Proposed fix for the next round (not built): pre-empt the embodied route with a
+  second law of X listed before the process (as family C lists the fuel reaction first), so that REACT of carried X
+  always applies that law (this needs a 4-law profile and a seed with two decompositions of X).
+* F-chain3's deepest law manifests under random play in 2.7e-3 (uniform) and 4.3e-3 (random_survival) of
+  world-episodes (6-10e4 transitions to the first); the optimistic staged chain agrees (3.4-4.3e-3). F-vessel's
+  deepest law: 4.5e-4 / 9.3e-4 (3-6e5 transitions), its vessel law 7-12% (mostly by agent REACT; cell firings, i.e.
+  through a bonded structure, about 1.5%).
+* The opportunity graph and ``trace_opportunities`` work as evaluator-side instruments: they report, per node, the
+  first tick its preconditions were present and the first tick it manifested, and the expansion of the accessible
+  set (median 1.5 nodes opened in chain3, 2 in hearth, by the privileged runs).
+
+
+### 8.4 Implemented, feasible by reference, discovered by learners (RECOVERY_DIRECTIVE 10)
+
+| affordance | implemented in the physics | feasible by a scripted reference (privileged / observation-only) | discovered by a learning agent |
+|---|---|---|---|
+| controlled heat (fuel bed, high-temperature processing) | yes | yes / yes (D-hearth, E-ignheat, F-hearth) | not measured (no learner run on D-F yet) |
+| construction-gated reactions (bonded vessel) | yes (v2) | yes / yes (D-vessel, F-vessel) | not measured |
+| composition of independently learnable mechanisms | yes | yes / yes (E) | not measured |
+| endogenous opportunity chains (law and invention) | yes | yes / yes (F) | not measured |
+| insulation | no | - | - |
+| containment, storage, transport, signal conduction | partly (v2, at scales or conditions these families do not use) | not built here | - |
+
+### 8.5 Passive chance pathways with agents present (lead request after WS-DX, c6/dx-2 4807578cc)
+
+Every action cost and the basal upkeep are released as heat in the agent's OWN cell, so an agent that merely stands
+on or next to a deposit heats it. D1 ("closed without agents") removes the agents and cannot see this.
+`gen/disc/idle.py` measures it with the agents present, on the first 16 development worlds of each family / type
+(`experiments/discovery/families/idle_def.py`, `results/idle_paths.json`, at 747ae5385): WAIT-only = every agent
+WAITs from state0 for the horizon; sitter = one agent walks to a cell holding a reactant or catalyst of a hidden law
+(up to 6 cells, nearest first) and WAITs ON it (when passable) or facing it from a neighbour until the horizon, the
+other WAITs; every (slot, cell, mode) is tried and a law counts if it fired in any of them. Families A-C are measured
+for the record only: their generators and pools are unchanged (Phase 2 runs on them).
+
+| family / type | laws (first world) | WAIT-only: primary / per law | sitter on or next to the law's matter: primary / per law | sitter: median of the highest heat reached |
+|---|---|---|---|---|
+| A-ignition | ignition | 3/16 / [3/16] | 15/16 / [15/16] | 122.0 |
+| A-thermal | thermal | 2/16 / [2/16] | 15/16 / [15/16] | 41.5 |
+| B-mixheat | mixheat | 0/16 / [0/16] | 0/16 / [0/16] | 48.5 |
+| C-heat | fuel_reaction, gated_cell_reaction | 0/16 / [0/16, 0/16] | 0/16 / [0/16, 15/16] | 40.0 |
+| D-hearth | bed_fuel, high_temperature_process | 0/16 / [0/16, 0/16] | 0/16 / [15/16, 0/16] | 159.5 |
+| D-vessel | construction_gated | 0/16 / [0/16] | 0/16 / [0/16] | 50.5 |
+| E-catmix | catalysis, mixing | 0/16 / [0/16, 0/16] | 0/16 / [0/16, 0/16] | 50.0 |
+| E-heatmix | thermal, mixing | 0/16 / [3/16, 0/16] | 0/16 / [16/16, 0/16] | 47.5 |
+| E-ignheat | bed_fuel, high_temperature_process | 0/16 / [1/16, 0/16] | 0/16 / [14/16, 0/16] | 160.0 |
+| F-chain3 | mixing, mixing, mixing | 0/16 / [1/16, 0/16, 0/16] | 0/16 / [4/16, 0/16, 0/16] | 49.5 |
+| F-hearth | bed_fuel, high_temperature_process, law_on_the_process_product | 0/16 / [0/16, 0/16, 0/16] | 0/16 / [14/16, 0/16, 0/16] | 151.0 |
+| F-vessel | construction_gated, law_on_the_vessel_product | 0/16 / [0/16, 0/16] | 0/16 / [0/16, 0/16] | 49.0 |
+
+**Reading.**
+* A sitter's own cell (and so the deposit it stands on) settles at about 40-50 heat units; thermal and ignition
+  laws with thresholds below that manifest without any deliberate heating. In Families A this happens in 15 / 16
+  A-thermal and 15 / 16 A-ignition worlds with a sitter, and in 2 / 16 and 3 / 16 with WAIT-only (WS-DX measured
+  1 / 16 and 2 / 16; same mechanism). C-heat's gated fuel-making reaction fires under a sitter in 15 / 16 worlds,
+  but its useful effect (credited intake) needs REACT and never occurs passively.
+* In families D-F the PRIMARY manifestation (the artifact's function, the composite outcome, the deepest law) never
+  occurred passively: 0 / 16 for every type, WAIT-only and sitter. Their COMPONENT heat laws do (bed fuel ignites
+  under a sitter in 14-15 / 16 hearth worlds; E-heatmix's thermal component 16 / 16; F-chain3's first law 4 / 16),
+  exactly as in Family A. The hearth's process threshold lies above what two agents ACTIVELY heating reach, and a
+  sitter on a burning bed-fuel deposit never brings X there (bed fuel and X deposits are >= 3 cells apart).
+* Consequence for verification: a learner's "discovery" of a heat-triggered component law must be compared with this
+  passive null (an agent that only stands still), not only with random play. Admission of D-F worlds is unchanged;
+  a predicate "the primary manifestation does not occur under WAIT-only or any sitter" would currently reject no
+  measured world (proposed as D4 for future pools in docs/status/R1_FAM.json).
 
 ## 9. Verified versus assumed
 
@@ -453,6 +743,24 @@ fail.
   A-thermal and A-ignition at a different commit reproduced the first run's rollouts exactly (section 6).
 * The L2 learner's action marginal was measured from the archived stage-0 checkpoints on the 59 filtered worlds.
 
+**Verified for families D-F (R1, `c6/fam-2`, development data):**
+* Every admitted D-F world satisfies its admission predicates (tested on development worlds of every type): closed
+  without agents; the privileged build-and-use plan succeeds from state0; the construction control and every
+  no-artifact / step-skipping control never manifest; E ablation a1 never manifests; the D (and F invention)
+  artifact is functional under the D6-21 test, recomputed identically from the record.
+* The D6-21 machinery: the null removal never diverges; every branch keeps the energy and atom invariants exactly;
+  the `placed` removal books the removed atoms and chemical energy exactly (tested); a non-artifact footprint is not
+  functional (tested negative control).
+* E variants are matched (same seed walk; identical species, terrain, agents; c1 and the composite give identical
+  observations until law 1 manifests: tested).
+* F opportunity traces of the privileged runs respect the graph's edges and open at least one node (tested).
+* ref == jaxb bit for bit on D-hearth, D-vessel (v2: bonds, L15 condition), F-chain3 (3 laws), F-vessel and
+  E-catmix trajectories; the jax detector equals the reference detector there, including cells where two laws fire
+  in the same tick (the fired-cell rule now sums co-firing reactions; families A-C unchanged: their tests pass).
+* Hidden parameters (T_X, k_b) do not reach observations before their consequence (tested).
+* D-hearth calibration reproduced exactly across two runs at different commits (20167be6f, d550df7c7): checks,
+  direct rates and staged rates.
+
 **Assumed or approximate (stated where used):**
 * The fired-cell location (used for "observed") subtracts the agents' own GRASP / RELEASE / death drops. A cell where
   mobile matter flowed in the same tick is not located; at deposit sizes <= 12 mobile matter does not flow.
@@ -470,6 +778,32 @@ fail.
 * random_survival reads the agent's energy from the state. That value IS the observation's internal_state energy
   entry (tested); no other state field is read.
 
+* (D-F) D-hearth's threshold window is relative to plain heating of the X deposits by both agents with their
+  initial energy. Necessity under relaxed energy is NOT claimed: heat-retaining corner / rock-pocket cells reach
+  about 190-240 with two agents at 1000 energy each (probe on five development worlds), so an agent that eats bed
+  fuel and heats X carried into a pocket could convert X without a bed. The random-play detector counts every
+  firing of the process law, whatever the route.
+* (D-F) The functional verdict is computed for the privileged controller's artifact at its post-construction
+  checkpoint. Random-play events (a few bed or vessel events per 1e5 world-episodes) were NOT individually verified
+  by the removal test; the stage events (fuel and X co-located, bed lit; X in a bonded cell) are structural
+  predicates, not functional verdicts.
+* (D-F) Matched placebos are loose-matter cells nearest to the artifact (whole-cell excise); multi-cell placebo
+  groups may share cells. No bonded placebo structures exist in these worlds (the generator never places
+  structures), so the D-vessel unbond test is matched in cell count, not in bond strength.
+* (D-F) The chained random estimates multiply conditional rates from the privileged plan's staged states: an UPPER
+  estimate of the random success rate (the observed direct rate is always reported beside it).
+* (D-F) The observation-only references are type-informed (they know which kind of experiment to run, never the
+  species or thresholds); their misses are search failures of these controllers (most one-life misses are
+  energetic).
+* **Known chance pathway in families A-C (recorded, not patched; WS-DX finding, c6/dx-2 4807578cc).** Action costs
+  and basal upkeep heat the agent's own cell, so a thermal or ignition law whose threshold lies below about 40-50
+  manifests when an agent merely stands on or next to its deposit: with a sitter in 15 / 16 A-thermal and 15 / 16
+  A-ignition worlds, with WAIT-only in 2 / 16 and 3 / 16 (section 8.5; C-heat's fuel-making reaction 15 / 16 under a
+  sitter, its intake never). D1 cannot see it (it removes the agents). The A-thermal / A-ignition random rates of
+  section 6.1 include this path, and the "observable" results of the heat protocol are not evidence that heating was
+  necessary. The Family A generators and pools are NOT changed (Phase 2 runs on them); a generator change for future
+  pools is proposed in docs/status/R1_FAM.json for the lead's ruling.
+
 
 ## 10. Status, tests and resources
 
@@ -479,3 +813,14 @@ fail.
 * `tests/test_disc_families.py`: 71 tests, about 35 s at -n 14.
 * Secret-name scan of every pushed diff: 0.
 * Disk: about 2 MB under /workspace/crucible6-runs/fam.
+
+**R1 (families D-F, branch `c6/fam-2`, lane 38-39 / 94-95).**
+* Runs: `calib-def/D-r1` (D-hearth, 20167be6f), `calib-def/DEF-r2` (D-hearth, D-vessel; d550df7c7), `calib-def/DEF-r3`
+  (E-catmix, E-heatmix, E-ignheat, F-chain3, F-vessel at c4e12d4c6; F-hearth regenerated and recalibrated at
+  970e5ea59), idle pathways at 747ae5385 (F-hearth re-measured at 970e5ea59). The provenance of the D-vessel record
+  says tree_dirty = True: the only modified tracked file at its start was the run's own `results/D-hearth.json`.
+* Tests run on this branch: `tests/test_disc_families_def.py` (18), `tests/test_disc_families_def_ef.py` (14),
+  `tests/test_disc_families_def_idle.py` (2), `tests/test_disc_families.py` (71), `tests/test_discovery_disc.py`
+  (16, after merging the lead's test-fake fix). The full suite is the lead's.
+* No new primitive; `ref`, `jaxb`, `gen/*.py` unchanged (generator_source_hash unchanged).
+* Disk: under 10 MB in /workspace/crucible6-runs/fam.

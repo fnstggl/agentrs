@@ -2,45 +2,52 @@
  "ws": "WS-FAM",
  "round": "R1 (D6-92)",
  "branch": "c6/fam-2",
- "base": "origin/c6/integ-d692 4ae05cd9c",
- "head": "(see git log; updated at every push)",
+ "base": "origin/c6/integ-d692 (merged 71701e7fa)",
+ "head": "970e5ea590af63d8f97cc9a5df94019cc61b03c6",
  "lane": "38-39,94-95",
  "done": [
-  "family D generators: D-hearth (v1 profile: lit fuel bed placed with X reaches T_X above the two-agent direct-heating peak) and D-vessel (v2 profile: L15 condition 'bond degree >= k_b' selected from the law-expression language; immobile inert glue selected)",
-  "functional verification (gen/disc/functional.py): D6-21 placebo-distribution verdict with K=8 matched loose-matter placebos, null removal, exact invariants; 'placed' (species-selective excise of agent-placed units, exact accounting) and 'unbond' test removals",
-  "admission D1 (closed without agents), D2 (privileged build-and-use from state0; construction control; no-artifact controls), D3 (artifact functional at the post-construction checkpoint)",
-  "observation-only construction protocols: fuel test + fuel bed (hearth), glue + ATTACH (vessel)",
-  "calibration module gen/disc/calib_def.py + driver experiments/discovery/families/calibrate_def.py",
-  "tests/test_disc_families_def.py (18) + tests/test_disc_families.py (71): 89 passed",
-  "families E (catmix, heatmix, ignheat; matched variants c1/c2/a1/a2 sharing the seed walk) and F (chain3, hearth, vessel; evaluator-side opportunity graph + trace_opportunities)",
-  "merged origin/c6/integ-d692 71701e7fa (picks up the lead's test-fake fix for test_discovery_disc)",
-  "D-hearth calibrated once (run D-r1, 32 worlds, 2e7 transitions/policy) on 20167be6f; the D-vessel part of D-r1 was stopped (the tree was edited during it) and everything is re-run from a clean commit in DEF-r2"
+  "family D (functional artifacts): D-hearth (v1) and D-vessel (v2) generators; D6-21 functional verification (gen/disc/functional.py); calibrated (DEF-r2, 32 worlds per type)",
+  "family E (compositional): catmix, heatmix, ignheat with matched variants c1/c2/a1/a2; calibrated (DEF-r3, 24 worlds per type and variant)",
+  "family F (endogenous opportunities): chain3, hearth, vessel with evaluator-side opportunity graphs and trace_opportunities; calibrated (DEF-r3, 24 worlds per type)",
+  "passive chance pathways (lead request after WS-DX c6/dx-2 4807578cc): gen/disc/idle.py + experiments/discovery/families/idle_def.py; results/idle_paths.json (16 worlds per family/type incl. A-thermal, A-ignition, B-mixheat, C-heat); recorded in LEARNABILITY 8.5 and 9",
+  "docs/LEARNABILITY.md section 8 rewritten (physics audit, D-F method and results), sections 0, 1, 9, 10 updated"
  ],
- "in_progress": [
-  "calibration run DEF-r2 (D-hearth, D-vessel, E-catmix, E-heatmix, E-ignheat, F-chain3, F-hearth, F-vessel) from a clean commit"
+ "in_progress": [],
+ "proposals_for_lead": [
+  "Family A future pools (NOT applied; Phase 2 pools unchanged): admit thermal / ignition worlds only if the law does not manifest under WAIT-only and under a sitter on / next to its deposit within the horizon, i.e. draw T per world in [sitter peak + 4, one-agent active heating peak - 4] measured by privileged probes (the D-hearth window method). Measured sitter peaks are about 40-50 on deposit cells (median 41.5 in A-thermal worlds), so T would move from [16, 40] to roughly [46, 56]; one agent's 300 energy reaches about 50-56 on an open floor cell, so the window is narrow and should be measured on development pools before adoption.",
+  "Families D-F: admission predicate D4 'the primary manifestation does not occur under WAIT-only or any sitter' (measured 0/16 per type; would reject no measured world). Not enabled, to keep the calibrated pools exactly as calibrated; can be enabled for future pools."
  ],
- "next_exact_step": "when DEF-r2 finishes: copy compact results (written to experiments/discovery/families/results/ by the driver), fill LEARNABILITY.md section 8 tables, commit, push",
  "runs": [
   {
    "path": "/workspace/crucible6-runs/fam/calib-def/D-r1",
-   "state": "D-hearth done (kept for a reproducibility comparison); D-vessel stopped",
-   "resume": "none (superseded by DEF-r2)"
+   "state": "D-hearth done on 20167be6f (reproduced exactly by DEF-r2); D-vessel stopped",
+   "resume": "none"
   },
   {
    "path": "/workspace/crucible6-runs/fam/calib-def/DEF-r2",
-   "state": "running",
-   "resume": "nohup setsid /workspace/crucible6-runs/fam/calib-def/run_DEF.sh > /workspace/crucible6-runs/fam/calib-def/run_DEF.out 2>&1 < /dev/null &  (families with an existing <family>.json are skipped)"
+   "state": "D-hearth, D-vessel done (E-catmix, E-heatmix records there are superseded by DEF-r3)",
+   "resume": "none"
+  },
+  {
+   "path": "/workspace/crucible6-runs/fam/calib-def/DEF-r3",
+   "state": "E-catmix, E-heatmix, E-ignheat, F-chain3, F-hearth, F-vessel",
+   "resume": "nohup setsid /workspace/crucible6-runs/fam/calib-def/run_EF.sh > /workspace/crucible6-runs/fam/calib-def/run_EF.out 2>&1 < /dev/null &"
+  },
+  {
+   "path": "/workspace/crucible6-runs/fam/calib-def/idle_paths.json",
+   "state": "done (747ae5385)",
+   "resume": "experiments/discovery/families/idle_def.py --n-worlds 16"
   }
  ],
- "disk_used": "~3 MB under /workspace/crucible6-runs/fam",
- "cpu_h": 1.2,
+ "next_exact_step": "lead review; WS-EXP can run learners on D-F pools (gen.disc.build_pool('D-hearth', n, split) etc.); transfer protocol for E in LEARNABILITY 8.2",
  "tests": {
   "modules": [
    "tests/test_disc_families_def.py",
    "tests/test_disc_families_def_ef.py",
+   "tests/test_disc_families_def_idle.py",
    "tests/test_disc_families.py",
    "tests/test_discovery_disc.py"
-  ],
-  "result": "119 passed"
- }
+  ]
+ },
+ "disk_used": "5.3M"
 }
