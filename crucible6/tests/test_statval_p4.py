@@ -168,3 +168,35 @@ def test_experiment_rows_on_a_fake_bank():
     f2 = SIM.experiment(banks, SIM.cell_by_name("f2/null-S5"), 0)
     assert len(f2) == 12 and {r["t"] for r in f2} == {0, 1, 2, 3}
     assert SIM.experiment(banks, c, 0) == rows                                        # deterministic labels
+
+
+def _r(k, n):
+    from crucible6.statval.report import _rate
+    return _rate(np.arange(n) < k)
+
+
+def test_classification_with_tolerance_and_flags():
+    from crucible6.statval import p4_report as RP
+    assert RP.classify(_r(190, 4000)) == "HOLDS"                  # 4.75%: hi about 5.45
+    assert RP.classify(_r(260, 4000)) == "VIOLATED"               # 6.5%: lo > 5
+    assert RP.classify(_r(220, 4000)) == "UNRESOLVED"             # 5.5%: lo < 5 < 6 < hi
+    cells = {"x": {"classes": {"directional_family_none": "UNRESOLVED"},
+                   "readings": {"none": {"directional_family": _r(230, 4000)}}}}
+    fl = RP.flags(cells)
+    assert len(fl) == 1 and fl[0]["cell"] == "x" and fl[0]["rate"] > 0.055
+
+
+def test_floor_selection_is_mechanical():
+    from crucible6.statval import p4_report as RP
+    def cell(nd_d3, nd_seed, late=True):
+        return {"cell": {"late": late}, "readings": {"d3": {"equivalence_x0": _r(nd_d3, 4000)},
+                                                    "seed": {"equivalence_x0": _r(nd_seed, 4000)}}}
+    cells = {"L1": cell(0, 254), "L2": cell(0, 20),
+             "intake/d-C0.10": {"readings": {"d3": {"faster_x0": _r(100, 2000)}, "seed": {"faster_x0": _r(900, 2000)}}},
+             "intake/d-C0.20": {"readings": {"d3": {"faster_x0": _r(700, 2000)}, "seed": {"faster_x0": _r(1500, 2000)}}}}
+    s = RP.floor_selection(cells)
+    assert s["selected"] == "d3" and not s["definitions"]["seed"]["passes"]
+    cells["L1"] = cell(0, 150)
+    assert RP.floor_selection(cells)["selected"] == "seed"         # both pass: higher 2x power
+    cells["L1"] = cell(260, 260)
+    assert RP.floor_selection(cells)["selected"] is None
