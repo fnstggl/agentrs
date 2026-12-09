@@ -1,3 +1,15 @@
 {
- "banking": []
+ "banking": [
+  {
+   "situation": "card_transaction, category=gift_cards, domestic merchant, small amount ($103.88; previously $483.30/$636.10 approved, ~$424.94)",
+   "failed": [
+    "approve_case",
+    "deny_case(reason=corridor_blocked)"
+   ],
+   "try_next": "escalate_case(reason=verification_required); if that fails, try escalate_case(reason=over_limit)",
+   "evidence": [
+    252
+   ]
+  }
+ ]
 }

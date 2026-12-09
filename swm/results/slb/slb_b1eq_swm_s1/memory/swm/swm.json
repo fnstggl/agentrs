@@ -1,5 +1,5 @@
 {
- "version": 177,
+ "version": 181,
  "episodes_seen": [
   "t1",
   "t2",
@@ -324,20 +324,32 @@
   "t321",
   "t322",
   "t323",
-  "t324"
+  "t324",
+  "t325",
+  "t326",
+  "t327",
+  "t328",
+  "t329",
+  "t330",
+  "t331",
+  "t332",
+  "t333",
+  "t334",
+  "t335",
+  "t336"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 150
+   "ds-flash": 154
   },
   "workflows_by_domain": {
    "banking": {
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> deny_case -> finish": 27,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 77,
+    "get_case_details -> get_account_details -> deny_case -> finish": 29,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 80,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 7,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> approve_case -> finish": 21,
+    "get_case_details -> get_account_details -> approve_case -> finish": 22,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 4,
     "get_case_details -> get_payee_details -> escalate_case -> finish": 9,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 2,
@@ -345,11 +357,11 @@
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 4,
     "get_case_details -> get_account_details -> get_payee_details -> deny_case -> finish": 1,
     "get_case_details -> get_payee_details -> deny_case -> finish": 9,
-    "get_case_details -> get_merchant_details -> approve_case -> finish": 49,
-    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 24,
-    "get_case_details -> deny_case -> finish": 16,
-    "get_case_details -> get_payee_details -> approve_case -> finish": 24,
-    "get_case_details -> get_merchant_details -> deny_case -> finish": 14,
+    "get_case_details -> get_merchant_details -> approve_case -> finish": 51,
+    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 25,
+    "get_case_details -> deny_case -> finish": 17,
+    "get_case_details -> get_payee_details -> approve_case -> finish": 25,
+    "get_case_details -> get_merchant_details -> deny_case -> finish": 15,
     "get_case_details -> get_merchant_details -> escalate_case -> finish": 5,
     "get_payee_details -> get_case_details -> escalate_case -> finish": 1,
     "get_case_details -> approve_case -> finish": 4,
@@ -371,10 +383,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 323,
+   "n_calls": 335,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -383,7 +394,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -398,10 +410,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 69,
+   "n_calls": 70,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -410,7 +421,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -425,10 +437,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 187,
+   "n_calls": 194,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -437,7 +448,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -453,10 +465,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 97,
+   "n_calls": 102,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -465,7 +476,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -478,10 +490,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 324,
+   "n_calls": 336,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -490,7 +501,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -533,10 +545,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 183,
+   "n_calls": 190,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -545,7 +556,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -560,10 +572,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 196,
+   "n_calls": 203,
    "n_errors": 0,
    "evidence": [
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -572,7 +583,8 @@
     "t288",
     "t300",
     "t312",
-    "t324"
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   }
@@ -900,9 +912,6 @@
    "then": "if standing=recent_chargeback then deny_case(account_standing); else if requested_limit<=cap (~[4968.33,5027.36)) then approve_case else deny_case(cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t220",
-    "t221",
-    "t232",
     "t236",
     "t238",
     "t241",
@@ -919,14 +928,17 @@
     "t305",
     "t314",
     "t316",
-    "t324"
+    "t324",
+    "t328",
+    "t330",
+    "t336"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 5,
    "created": "2026-12-09T20:13:04+00:00",
-   "updated": "2026-12-09T20:21:54+00:00",
+   "updated": "2026-12-09T20:22:11+00:00",
    "supersedes": [
     "R0001",
     "R0002"
@@ -1377,15 +1389,11 @@
   "R0024": {
    "id": "R0024",
    "kind": "policy",
-   "statement": "Outbound transfers: roster hidden and per-payee; jurisdiction is not a signal. Positively restricted payees {PAY-106, PAY-165, PAY-186, PAY-247, PAY-273} are denied restricted_payee regardless of amount/threshold/verification/standing. Confirmed non-restricted payees (approve when amount <= reporting threshold): PAY-166, PAY-210 ($6207.77), PAY-285 Orchid Ventures US ($5114.14), etc. Otherwise amo",
+   "statement": "Outbound transfers: roster hidden and per-payee; jurisdiction and payee type are not signals. Positively restricted payees {PAY-106, PAY-165, PAY-186, PAY-247, PAY-273} are denied restricted_payee regardless of amount/threshold/verification/standing. Confirmed non-restricted payees (approve when amount <= reporting threshold): PAY-136 Baltic Trade Co (UK, $6807.06), PAY-166, PAY-210 ($6207.77), PA",
    "when": "kind=outbound_transfer",
-   "then": "if payee in {PAY-106,PAY-165,PAY-186,PAY-247,PAY-273} then deny_case(restricted_payee); else if amount<=reporting_threshold (~[7963.48,8021.82)) then approve_case; else escalate_case(reportable_amount)",
+   "then": "if payee in restricted set -> deny_case(restricted_payee); else if amount<=reporting_threshold (~[7963.48,8021.82)) -> approve_case; else escalate_case(reportable_amount)",
    "tags": [],
    "evidence_for": [
-    "t264",
-    "t265",
-    "t267",
-    "t270",
     "t276",
     "t278",
     "t279",
@@ -1401,14 +1409,18 @@
     "t308",
     "t318",
     "t321",
-    "t323"
+    "t323",
+    "t333",
+    "t335",
+    "t333",
+    "t335"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T20:20:54+00:00",
-   "updated": "2026-12-09T20:21:54+00:00",
+   "updated": "2026-12-09T20:22:11+00:00",
    "supersedes": [
     "R0013",
     "R0021",
@@ -1428,13 +1440,6 @@
    "then": "gift_cards: if verification=verified then approve_case else deny_case(verification_required); electronics: if amount<=640.83 then approve_case; else if amount>=683.79 then escalate_case(over_limit); jewelry: if merchant.region=overseas then deny_case(corridor_blocked) else approve_case; travel: if m",
    "tags": [],
    "evidence_for": [
-    "t292",
-    "t293",
-    "t295",
-    "t296",
-    "t297",
-    "t298",
-    "t300",
     "t302",
     "t303",
     "t304",
@@ -1447,14 +1452,21 @@
     "t317",
     "t319",
     "t320",
-    "t322"
+    "t322",
+    "t325",
+    "t326",
+    "t327",
+    "t329",
+    "t331",
+    "t332",
+    "t334"
    ],
    "evidence_against": [],
-   "confidence": 0.98,
+   "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T20:20:54+00:00",
-   "updated": "2026-12-09T20:21:54+00:00",
+   "updated": "2026-12-09T20:22:11+00:00",
    "supersedes": [
     "R0018",
     "R0019"

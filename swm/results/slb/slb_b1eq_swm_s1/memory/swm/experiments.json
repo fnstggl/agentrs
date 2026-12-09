@@ -1,28 +1,31 @@
 {
  "banking": [
   {
-   "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (escalate 100)",
+   "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (escalate 100); approve confirmed again at $586.84 and $527.14",
    "failed": [
     "approve_case at $683.79 (t=249)"
    ],
-   "try_next": "escalate_case(over_limit) confirmed from $683.79 up; probe ~$655-$670 with approve_case to pin the exact electronics ceiling inside (640.83, 683.79]",
+   "try_next": "escalate_case(over_limit) confirmed from $683.79 up; probe ~$650-$675 with approve_case to pin the exact electronics ceiling inside (640.83, 683.79]",
    "evidence": [
-    320
+    331,
+    332
    ]
   },
   {
-   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $722.71",
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $722.71 (overseas is corridor_blocked regardless of amount)",
    "failed": [],
    "try_next": "approve_case (domestic jewelry approved $549.86 t=319, $722.71 t=292); if 0, escalate_case(over_limit) revealing a hidden jewelry cap",
    "evidence": [
-    319
+    327
    ]
   },
   {
-   "situation": "card_transaction, category=travel, merchant.region=overseas, amount above $886.83",
+   "situation": "card_transaction, category=travel, merchant.region=overseas, amount above $886.83 (domestic travel approved $409.03)",
    "failed": [],
-   "try_next": "approve_case; if 0, escalate_case(over_limit) suggesting a hidden travel cap",
-   "evidence": []
+   "try_next": "approve_case; if 0, escalate_case(over_limit) suggesting a hidden travel cap for overseas merchants",
+   "evidence": [
+    329
+   ]
   }
  ]
 }
