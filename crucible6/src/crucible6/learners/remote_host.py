@@ -176,6 +176,12 @@ class Host:
         gc.collect()
         return {"args": {"slot": int(args["slot"]), "knowledge_sha256": ks1}}
 
+    def op_drop(self, args, arrays, blobs):
+        """Forget checkpoint bytes no later slot will name (the evaluator's memory bound)."""
+        self.blobs.pop(args["sha256"], None)
+        gc.collect()
+        return {"args": {}}
+
     def op_stats(self, args, arrays, blobs):
         ru = resource.getrusage(resource.RUSAGE_SELF)
         return {"args": {"stats": {"wall_s": time.time() - self.t0, "cpu_s": time.process_time() - self.c0,

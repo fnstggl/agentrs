@@ -267,6 +267,9 @@ def test_d3_scoring_reuses_the_frozen_control_table_and_its_ledger_is_bit_identi
         r2 = _main(run, "score", "--arm", arm, "--role", "primary", "--dev", "--types", "intake")
         assert json.loads(lp.read_text()) == led1
         assert [r["tables_sha256"] for r in r2["rows"]] == [r["tables_sha256"] for r in r1["rows"]]
+        z = np.load(ctx.paths()["tables"] / f"{arm}-primary-intake-{ctx.grid[0]}.npz")
+        assert {"y_k", "y_0", "y_random", "r_k", "r_0", "r_random", "seeds"} <= set(z.files)
+        assert all(len(v) == 64 for r in r1["rows"] for v in r["knowledge_state_after"].values()) or arm == "cam"
         t = CT.load_tables(ctx.paths()["tables"], arm, "intake", ctx.grid)
         assert t["y"].shape[0] == len(ctx.grid) and t["y0"].shape[0] == len(PR.SMOKE_PRIMARY_SEEDS)
     bad = {k: {"sha256": "0" * 64, "first_utc": "x"} for k in led1}

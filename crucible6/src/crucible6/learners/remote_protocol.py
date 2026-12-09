@@ -53,6 +53,7 @@ _TO_LEARNER = {
               "landlock": "bool"}, {}, ()),
     "load": ({"slot": "int", "seed": "int", "kind": "str", "sha256": "str"}, {}, ("checkpoint?",)),
     "unload": ({"slot": "int"}, {}, ()),
+    "drop": ({"sha256": "str"}, {}, ()),
     "fused_begin": ({"slot": "int", "n": "int"}, {}, ()),
     "fused_step": ({"slot": "int"}, {"grid": ("f", True), "vec": ("f", True), "first": ("b", True),
                                      "key": ("u", True)}, ()),

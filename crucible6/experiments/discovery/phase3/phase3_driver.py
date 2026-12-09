@@ -84,7 +84,7 @@ class Ctx:
     def keep(self, arm: str) -> tuple:
         if arm == "cam":
             return tuple(self.grid)
-        return (0,) + tuple(t for t in PR.LOG_TARGETS if t <= self.budget(arm)) + tuple(self.grid)
+        return tuple(sorted({0, *(t for t in PR.LOG_TARGETS if t <= self.budget(arm)), *self.grid}))
 
     def paths(self) -> dict:
         r = self.root
@@ -754,7 +754,7 @@ def cmd_evaluate(ctx: Ctx, a) -> dict:
         prepared[name] = (ws, recs, t, t.padded(), {k: jnp.asarray(v) for k, v in
                                                      DM.record_aux(recs * E, heat=True).items()})
     seeds = PR.seeds_for(role, ctx.smoke)
-    targets = [0] + [g for g in ctx.keep(arm) if g] if arm != "cam" else [0] + list(ctx.grid)
+    targets = sorted(set([0] + [g for g in ctx.keep(arm) if g] if arm != "cam" else [0] + list(ctx.grid)))
     out = {"schema": "crucible6/phase3-secondary-eval/v1", "experiment_id": ctx.experiment_id, "arm": arm,
            "role": role, "episodes_per_world": E, "sets": {n: {"set_id": p[0].provenance["set_id"],
                                                                 "n_worlds": len(p[0])} for n, p in prepared.items()},
@@ -845,7 +845,8 @@ def cmd_score(ctx: Ctx, a) -> dict:
         grid_by_type = {t: [g] for t, g in plan.get("types", {}).items()}
         types = tuple(t for t in types if t in grid_by_type)
     else:
-        grid_by_type = {t: ([0] if arm in PR.CONTROL_ARMS else list(ctx.grid)) for t in types}
+        ext = list(PR.EXTENDED.get(arm, ())) if getattr(a, "extension", False) and not ctx.smoke else []
+        grid_by_type = {t: ([0] if arm in PR.CONTROL_ARMS else list(ctx.grid) + ext) for t in types}
     outdir = private_dir(P["scores"])
     tabdir = private_dir(P["tables"])
     rows = []
@@ -882,11 +883,15 @@ def cmd_score(ctx: Ctx, a) -> dict:
                                          notes=f"phase3 {'confirmation' if conf else 'primary'} claim"), full=False)
                 y_k = V.table(cand, V.fresh)
                 y_0 = V.table(frozen, V.fresh)
-                y_r = V.table(Arm("random", V._rnd, {s: {} for s in seeds}, tag="random"), V.fresh)
-                ledger = check_ledger(ledger, f"{PR.init_tag(arm, conf)}|{V.fresh.provenance['set_id']}|E"
-                                      f"{PR.EPISODES_D3}|{PR.DISC_D3_V3_SHA256[:16]}", y_0)
+                rnd = Arm("random", V._rnd, {s: {} for s in seeds}, tag="random")
+                y_r = V.table(rnd, V.fresh)
+                ret = {k: V.table(x, V.fresh, "net_chem") / 16.0 for k, x in (("r_k", cand), ("r_0", frozen),
+                                                                               ("r_random", rnd))}
+                ledger = check_ledger(ledger, f"{PR.init_tag(arm, conf)}|{V.fresh.provenance['set_id']}|seeds="
+                                      f"{','.join(map(str, seeds))}|E{PR.EPISODES_D3}|{PR.DISC_D3_V3_SHA256[:16]}",
+                                      y_0)
                 np.savez(tabdir / f"{arm}-{role}-{t}-{g}.npz", y_k=y_k, y_0=y_0, y_random=y_r,
-                         seeds=np.asarray(seeds))
+                         seeds=np.asarray(seeds), **ret)          # r_*: declared intake return (secondary 1.6.1)
                 rows.append({"arm": arm, "role": role, "mtype": t, "g": g, "claim_id": cid, "verdict": res["verdict"],
                              "failed_checks": res["failed_checks"],
                              "checks": {k: v.get("status") for k, v in res["checks"].items()},
@@ -897,6 +902,7 @@ def cmd_score(ctx: Ctx, a) -> dict:
                              "checkpoints": infos, "transport": res["transport"]["engine"]})
                 log(f"D3 {cid}: {res['verdict']} failed={res['failed_checks']} ({time.time() - tc:.0f}s)")
                 V.evict((tag,))
+                rows[-1]["knowledge_state_after"] = o2.release_arm(cand)
                 release_jit_maps()
             lproc = dict(proc.transport(), stats=proc.stats())
         atomic_json(lp, ledger, 0o600)
@@ -945,7 +951,7 @@ def first_verified(ctx: Ctx, role: str = "primary") -> dict:
     out = {}
     for f in sorted(ctx.paths()["scores"].glob(f"d3-*-{role}-*.json")):
         for r in json.loads(f.read_text())["rows"]:
-            if r["verdict"] == "VERIFIED":
+            if r["verdict"] == "VERIFIED" and (r["g"] == 0 or r["g"] in ctx.grid):   # never an extension checkpoint
                 k = (r["arm"], r["mtype"])
                 out[k] = min(out.get(k, r["g"]), r["g"])
     return out
@@ -1029,6 +1035,7 @@ def main(argv=None):
     p.add_argument("--role", default="primary", choices=("primary", "confirm"))
     p.add_argument("--types", default=None)
     p.add_argument("--dev", action="store_true")
+    p.add_argument("--extension", action="store_true", help="also the descriptive 1e7 checkpoints (ppo, ppo_icm)")
     p = sub.add_parser("confirm-plan")
     p.add_argument("--force", default=None, help="smoke only: arm:type:g,... (exercises the confirmation path)")
     p = sub.add_parser("contrast")

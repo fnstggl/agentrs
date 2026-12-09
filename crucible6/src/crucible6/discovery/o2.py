@@ -84,6 +84,7 @@ class LearnerProcess:
         self.requests = 0
         self._next_slot = 0
         self._sent = set()                              # sha256 of checkpoint bytes the learner process holds
+        self._ks0 = {}                                  # slot -> knowledge-state sha256 at load
         self.home = tempfile.mkdtemp(prefix="c6-learner-", dir=scratch_root)
         os.chmod(self.home, 0o700)
         r1, w1 = os.pipe()
@@ -152,12 +153,27 @@ class LearnerProcess:
         a, _ = self.request("load", {"slot": slot, "seed": int(seed), "kind": kind or self.path, "sha256": sha},
                             blobs=None if sha in self._sent else {"checkpoint": blob})
         self._sent.add(sha)
+        self._ks0[slot] = a.get("knowledge_sha256")
         if a.get("sha256") != sha:
             raise LearnerProcessError("the learner process received different checkpoint bytes")
         return slot
 
     def unload(self, slot: int) -> str:
-        return self.request("unload", {"slot": int(slot)})[0]["knowledge_sha256"]
+        """Release a slot; its learner's knowledge state must hash as it did when loaded (EvaluationViolation)."""
+        after = self.request("unload", {"slot": int(slot)})[0]["knowledge_sha256"]
+        before = self._ks0.pop(int(slot), None)
+        if before is not None and after != before:
+            from ..learners.interface import EvaluationViolation
+            raise EvaluationViolation(f"slot {slot}: the learner's knowledge state changed during evaluation")
+        return after
+
+    def drop(self, blob: bytes) -> None:
+        """The learner process forgets these checkpoint bytes (they are sent again if ever loaded later)."""
+        import hashlib
+        sha = hashlib.sha256(blob).hexdigest()
+        if sha in self._sent:
+            self.request("drop", {"sha256": sha})
+            self._sent.discard(sha)
 
     def stats(self) -> dict:
         return self.request("stats")[0]["stats"]
@@ -310,6 +326,25 @@ class RemoteObjectLearner:
             self.slot = None
 
 
+def release_arm(arm) -> dict:
+    """Free a scored arm in its learner process: unload its fused slots (knowledge state re-hashed: returned per
+    seed), release an object arm's live learner, and drop its checkpoint bytes. Returns {seed: knowledge sha256}."""
+    out = {}
+    proc = getattr(arm, "proc", None)
+    if proc is None or proc.closed:
+        return out
+    if isinstance(arm, RemoteObjectArm):
+        arm.release()
+        blobs = arm.checkpoints
+    else:
+        for s, pol in arm.params.items():
+            out[s] = proc.unload(pol.slot)
+        blobs = arm.checkpoint_bytes
+    for b in blobs.values():
+        proc.drop(b)
+    return out
+
+
 def remote_arm(name: str, proc: LearnerProcess, blobs: dict, tag: str | None = None, episodes: int | None = None):
     """A verifier arm over the checkpoint bytes `blobs` {seed: bytes}, run in `proc`: RemoteArm (fused path; one
     slot per seed, loaded now) or RemoteObjectArm (object path; a fresh learner per rollout)."""
@@ -448,10 +483,11 @@ class O2DiscVerifier(DiscVerifier):
             res["evidence_path"] = str(self.out_dir / f"{claim.claim_id}.json")
         return res
 
-    def evict(self, tag_prefixes: tuple) -> int:
-        """Drop cached episodes of arms whose key tag starts with any prefix (a scored candidate's), keeping the
-        frozen-control and chance-control episodes that later claim checkpoints reuse. Returns the count."""
-        drop = [k for k in self._ep if any(str(k[0]).startswith(p) for p in tag_prefixes)]
+    def evict(self, tags: tuple) -> int:
+        """Drop cached episodes of a scored candidate (its key tag, and its contingency-shuffled replay
+        'replay/<name>/...'), keeping the frozen-control and chance-control episodes that later claim checkpoints
+        reuse. Returns the count."""
+        drop = [k for k in self._ep if any(str(k[0]) == t or str(k[0]).startswith(f"replay/{t}/") for t in tags)]
         for k in drop:
             del self._ep[k]
         return len(drop)

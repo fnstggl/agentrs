@@ -324,3 +324,22 @@ def test_fused_policy_outputs_are_bit_identical_including_logp_and_value(sets):
             h, a, lp, val = jax.device_get(core.policy_step(params, h, {"grid": g, "vec": v}, first, k))
             a2, lp2, val2 = pol.step(g, v, first, k)
             assert np.array_equal(a, a2) and np.array_equal(lp, lp2) and np.array_equal(val, val2)
+
+
+def test_checkpoint_bytes_cross_once_are_dropped_on_release_and_slots_recheck_the_knowledge_state(sets):
+    fresh = sets["A2-intake"][0]
+    cfg = fresh.cfg
+    blobs = _blobs(PPO_SPEC, cfg)
+    with o2.LearnerProcess(cfg, PPO_SPEC) as proc:
+        arm = o2.remote_arm("ppo@1", proc, blobs, tag="ppo@1")
+        again = o2.remote_arm("ppo@2", proc, blobs, tag="ppo@2")
+        loads = [s for s in proc.transport()["frame_signatures"] if s["op"] == "load"]
+        assert sum(s["frames"] for s in loads if s["blobs"]) == len(SEEDS)            # bytes sent once per seed
+        assert sum(s["frames"] for s in loads if not s["blobs"]) == len(SEEDS)        # then named by sha256
+        ks = o2.release_arm(arm)
+        assert set(ks) == set(SEEDS) and all(len(v) == 64 for v in ks.values())
+        assert not proc._sent
+        third = o2.remote_arm("ppo@3", proc, blobs, tag="ppo@3")                       # re-sent after the drop
+        assert set(third.params) == set(SEEDS) and set(again.params) == set(SEEDS)
+        with pytest.raises(RP.RemoteError):
+            proc.unload(arm.params[SEEDS[0]].slot)                                     # a released slot is gone
