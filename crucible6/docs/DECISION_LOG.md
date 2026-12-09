@@ -2487,3 +2487,55 @@ does not learn L0 intake.
   1e5, 1e6 and 1e7 (15/15); random and frozen are REJECTED at 1e6 (10/10). CAM, the WM and curiosity arms, and
   cam60 are still training.
 * WS-DIAG (c6/diag-1, lane 28-29,84-85) was launched to diagnose the failure under directive section 23.
+
+## D6-97 Families D-F and continual-learning evaluation merged; rulings (2026-12-09)
+
+**WS-FAM (c6/fam-2 d3a45fdf7, merged).** Families D (functional artifacts: D-hearth, D-vessel), E (compositional:
+catmix, heatmix, ignheat, with matched variants c1/c2/a1/a2) and F (endogenous: chain3, hearth, vessel, with
+evaluator-side opportunity graphs) are built as selections over existing primitives. No new primitive was added;
+generator_source_hash and ref/jaxb are unchanged, and ref == jaxb holds bit for bit on D-F worlds.
+
+Calibration (development data):
+* Every type is reachable with clean step-skipping controls.
+* D6-21 functional verdicts: 32/32 for D, 24/24 for F.
+* Observed and optimistic random rates are kept distinct.
+* Insulation is not expressible: matter can only add conductance. A new primitive would need a justification
+  (LEARNABILITY 8.0).
+
+Defect found by WS-FAM: in F-hearth and F-vessel an agent can REACT on carried X and bypass the invention
+("embodied_bypass"). Under random play, process-law firings in F-hearth are about 14-18% per world-episode, almost
+all by REACT.
+
+**Rulings:**
+1. **D-F admission rule (adopted).** The primary outcome must not occur under WAIT-only agents or under a sitter. It
+   rejects none of the measured worlds, so the calibrated pools stay valid.
+2. **Family A is unchanged while Phase 2 runs.** Its passive heat path is confirmed: a sitter triggers A-thermal and
+   A-ignition in 15/16 worlds each. It is recorded as a known chance pathway, which the D3 learner-level WAIT
+   ablation catches. WS-FAM measures the threshold window. A decision on "A v2" comes before any confirmatory
+   registration.
+3. **F bypass fix approved.** A second law of X is listed before the process law (a 4-law profile). Recalibration
+   must show that the invention route is necessary. Until then, F-hearth and F-vessel carry `embodied_bypass` and
+   may not be used for D5 claims. F-chain3 is unaffected.
+
+**WS-CL (c6/cl-1 e69509245, merged).** crucible6.continual provides:
+* stream specs with Williams-design orders;
+* a phase runner with exact lifetime, incremental and prior accounting;
+* fresh / weight_only / permuted / replay_flush operators;
+* a retention matrix with unmeasured / unacquired / acquired / forgotten states;
+* censoring-aware estimators.
+
+Estimator choices:
+* The primary forward-transfer estimate is the ratio of restricted mean acquisition costs (Kaplan-Meier on the
+  checkpoint grid).
+* Zero-shot is charged one grid resolution.
+* A cell is NOT ESTIMABLE when every unit of both conditions is censored. It is never reported as 1.
+
+The demo (recurrent PPO, 3 Family A phases at 1e5) is engineering evidence: 48/48 acquisitions censored, and
+accounting exact.
+
+The additive G04 change in visualization/figures.py (a WS-OBS file) was reviewed by the lead and ACCEPTED.
+
+**Ruling (repository size).** reports/latest (about 11 MB) is committed to git only at lead merge milestones.
+Immutable report versions over 5 MB go to a pre-release archive with a committed manifest.
+
+**Suite (24-27,80-83, -n 7, 44 min): 1847 passed, 27 skipped, 8 xfailed, 0 failed.** Free disk: 31 GB.
