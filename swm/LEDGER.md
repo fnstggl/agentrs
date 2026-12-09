@@ -472,3 +472,37 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - Not planned: an exam on these memories. OpenRouter has \$0.10 left, which is less than the ≈ \$0.15 an exam of
     six memories costs. A third seed per method would need a DeepSeek top-up.
 
+## 20:43 — equal-budget banking_l1 result (registered 20:06); third seed registered as a robustness check
+**Result (primary, as registered; 2 + 2 runs, all valid: 0/28 blocks without an update in every run):**
+
+| run | Hidden | FS | per-window Hidden | cost (learn + act) |
+|---|---|---|---|---|
+| SWM s0 / s1 | 85.7 / 100 | 98.9 / 100 | 75 / 100 / 80 / 83; 100 / 100 / 100 / 100 | \$0.375 (0.104 + 0.271) / \$0.318 (0.077 + 0.241) |
+| notes s0 / s1 | 82.1 / 84.5 | 100 / 97.9 | 75 / 71 / 80 / 100; 69 / 67 / 100 / 100 | \$0.552 (0.191 + 0.361) / \$0.470 (0.174 + 0.296) |
+
+- **Primary, test Hidden, SWM − notes: +9.5 [1.2, 18.5].** The CI excludes 0, so by the registered rule SWM is
+  better on banking_l1 with working learners.
+- Secondary, served Hidden: +14.5 [6.6, 22.8]. FS: +0.5 [−2.1, 3.2], no harm.
+- Against Blind: SWM +92.9, notes +83.3.
+- Cost: SWM learned for 50% less (\$0.09 vs \$0.18), acted for 22% less (\$0.26 vs \$0.33), and the whole run cost
+  32% less.
+- **Caveats, as registered at 20:06:**
+  - banking_l1 is the development scenario, so this is not held-out evidence.
+  - Between-run SD on Hidden is 10.1 for SWM (100 vs 85.7) and 1.7 for notes, comparable to the 9.5 difference.
+  - With 2 runs per arm, the bootstrap barely samples run-to-run variance.
+  - The held-out banking_l2 result (−4.3 [−10.2, 1.6]; 3 + 3: −3.4) shows no SWM advantage. F1, defined on
+    held-out data, stays failed.
+- Spend: DeepSeek ledger \$26.47 (+\$1.71 for 4 runs); DeepSeek reports a \$2.40 balance.
+
+**Third seed (robustness; registered before it runs).**
+- Runs: `slb_b1eq_swm_s2`, `slb_b1eq_notesc_s2`, seed 2, settings identical to 20:06.
+- The 20:06 design was cut from 3 + 3 to 2 + 2 only because of the balance. The 4 runs cost less than expected
+  (\$1.71 vs ≈ \$2.65), so the third pair fits the balance the user approved spending.
+- Reporting rule, fixed now:
+  - The 2 + 2 result above stays primary.
+  - The 3 + 3 result is reported next to it as robustness, whatever it shows.
+  - Same validity rule.
+  - If a cap stops a run, only the windows both completed are compared.
+- Caps: SWM \$0.55, notes \$0.70, provider margin 0.4, so the global stop is at \$28.55. Worst case \$1.25:
+  ledger \$27.72, real spend under the \$2.40 balance.
+
