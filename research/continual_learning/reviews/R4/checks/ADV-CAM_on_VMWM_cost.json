@@ -1,0 +1,239 @@
+{
+ "meta": {
+  "script": "ADV-CAM_on_VMWM_cost.py",
+  "cpu": 97,
+  "threads": 1,
+  "numpy": "2.5.4",
+  "NP": 21,
+  "note": "primitive timings in seconds per call; scenario rows are [HYP] mappings"
+ },
+ "primitives": {
+  "37": {
+   "pred": 7.861303232556624e-05,
+   "commit": 2.8305800913049163e-05,
+   "young": 0.0004156591544906012,
+   "cand": 0.0010543637620888168,
+   "drift_ifm": 3.2645228097764706e-05,
+   "drift_solve": 0.000821314472166789
+  },
+  "51": {
+   "pred": 5.553428674004768e-05,
+   "commit": 2.1237218396259787e-05,
+   "young": 0.0006088584742910875,
+   "cand": 0.0017518676674919702,
+   "drift_ifm": 4.1828607845176116e-05,
+   "drift_solve": 0.001070133669943106
+  },
+  "101": {
+   "pred": 5.782463697976964e-05,
+   "commit": 3.775237228280755e-05,
+   "young": 0.0027769800395734848,
+   "cand": 0.009743388341639632,
+   "drift_ifm": 0.00016864433243710507,
+   "drift_solve": 0.008457896964890617
+  },
+  "289": {
+   "pred": 0.00016317685896700078,
+   "commit": 0.00030966949733820826,
+   "young": 0.16805784573609178,
+   "cand": 0.8661952221935446,
+   "drift_ifm": 0.0008971603079275651,
+   "drift_solve": 0.06335923075675964
+  },
+  "801": {
+   "pred": 0.0018875959018866222,
+   "commit": 0.004107615600029628,
+   "young": 4.260053267081578,
+   "cand": 8.393463850021362,
+   "drift_ifm": 0.008910714338223139,
+   "drift_solve": 0.8214321844279766
+  }
+ },
+ "scenarios": [
+  {
+   "name": "REHAB-A world (4 obs vars, 2-d action) - what REHAB-C would run",
+   "J": 4,
+   "F": 37,
+   "F0": 37,
+   "d_in": 6,
+   "M_tpl": 12,
+   "Y": 4,
+   "N_cand": 6,
+   "H": 6,
+   "P": 4,
+   "step_s_all_young": 0.003486129377814505,
+   "step_s_compiled": 0.0018234927598521004,
+   "step_s_prototype_drift": 0.006640806354090602,
+   "plan_flops_per_decision": 86432,
+   "plan_s_per_decision_at_1GFLOPs": 8.6432e-05,
+   "persistent_MB_with_young": 1.1739501953125,
+   "persistent_MB_compiled": 0.2716064453125
+  },
+  {
+   "name": "CAM typed quantities (~30 metric keys), action as 16-d frozen projection",
+   "J": 30,
+   "F": 51,
+   "F0": 51,
+   "d_in": 46,
+   "M_tpl": 90,
+   "Y": 30,
+   "N_cand": 8,
+   "H": 6,
+   "P": 4,
+   "step_s_all_young": 0.03759056662560486,
+   "step_s_compiled": 0.01932481239687224,
+   "step_s_prototype_drift": 0.06843971848854274,
+   "plan_flops_per_decision": 1211760,
+   "plan_s_per_decision_at_1GFLOPs": 0.00121176,
+   "persistent_MB_with_young": 16.734466552734375,
+   "persistent_MB_compiled": 3.97796630859375
+  },
+  {
+   "name": "CAM typed quantities, action as raw 768-d embedding (no projection)",
+   "J": 30,
+   "F": 801,
+   "F0": 801,
+   "d_in": 798,
+   "M_tpl": 90,
+   "Y": 30,
+   "N_cand": 8,
+   "H": 6,
+   "P": 4,
+   "step_s_all_young": 203.7899504378438,
+   "step_s_compiled": 75.98835242539644,
+   "step_s_prototype_drift": 228.1655945405364,
+   "plan_flops_per_decision": 163211760,
+   "plan_s_per_decision_at_1GFLOPs": 0.16321176,
+   "persistent_MB_with_young": 3975.25634765625,
+   "persistent_MB_compiled": 887.5296020507812
+  },
+  {
+   "name": "CAM latent phi_v coordinates as variables (128), action 16-d",
+   "J": 128,
+   "F": 51,
+   "F0": 51,
+   "d_in": 144,
+   "M_tpl": 384,
+   "Y": 128,
+   "N_cand": 8,
+   "H": 6,
+   "P": 4,
+   "step_s_all_young": 0.16038641760258074,
+   "step_s_compiled": 0.08245253289332155,
+   "step_s_prototype_drift": 0.29200946555111573,
+   "plan_flops_per_decision": 5170176,
+   "plan_s_per_decision_at_1GFLOPs": 0.005170176,
+   "persistent_MB_with_young": 73.6015625,
+   "persistent_MB_compiled": 19.173828125
+  },
+  {
+   "name": "CAM latent b coordinates as variables (768), action 768-d",
+   "J": 768,
+   "F": 801,
+   "F0": 801,
+   "d_in": 1536,
+   "M_tpl": 2304,
+   "Y": 768,
+   "N_cand": 8,
+   "H": 6,
+   "P": 4,
+   "step_s_all_young": 5217.022731208802,
+   "step_s_compiled": 1945.3018220901488,
+   "step_s_prototype_drift": 5841.039220237732,
+   "plan_flops_per_decision": 4178221056,
+   "plan_s_per_decision_at_1GFLOPs": 4.178221056,
+   "persistent_MB_with_young": 101866.01953125,
+   "persistent_MB_compiled": 22820.21484375
+  }
+ ],
+ "lifecycle": [
+  {
+   "p_obs": 1.0,
+   "p_commit": 1.0,
+   "decisions_to_compile": 200.0,
+   "decisions_to_first_sleep": 500.0,
+   "detection_delay_decisions": [
+    6.0,
+    8.0
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 0.9174311926605505
+  },
+  {
+   "p_obs": 1.0,
+   "p_commit": 0.7,
+   "decisions_to_compile": 285.7142857142857,
+   "decisions_to_first_sleep": 714.2857142857143,
+   "detection_delay_decisions": [
+    6.0,
+    8.0
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 1.3106159895150722
+  },
+  {
+   "p_obs": 0.3,
+   "p_commit": 1.0,
+   "decisions_to_compile": 666.6666666666667,
+   "decisions_to_first_sleep": 1666.6666666666667,
+   "detection_delay_decisions": [
+    20.0,
+    26.666666666666668
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 3.0581039755351687
+  },
+  {
+   "p_obs": 0.3,
+   "p_commit": 0.7,
+   "decisions_to_compile": 952.3809523809524,
+   "decisions_to_first_sleep": 2380.952380952381,
+   "detection_delay_decisions": [
+    20.0,
+    26.666666666666668
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 4.36871996505024
+  },
+  {
+   "p_obs": 0.1,
+   "p_commit": 1.0,
+   "decisions_to_compile": 2000.0,
+   "decisions_to_first_sleep": 5000.0,
+   "detection_delay_decisions": [
+    60.0,
+    80.0
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 9.174311926605505
+  },
+  {
+   "p_obs": 0.1,
+   "p_commit": 0.7,
+   "decisions_to_compile": 2857.1428571428573,
+   "decisions_to_first_sleep": 7142.857142857144,
+   "detection_delay_decisions": [
+    60.0,
+    80.0
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 13.106159895150721
+  },
+  {
+   "p_obs": 0.03,
+   "p_commit": 1.0,
+   "decisions_to_compile": 6666.666666666667,
+   "decisions_to_first_sleep": 16666.666666666668,
+   "detection_delay_decisions": [
+    200.0,
+    266.6666666666667
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 30.581039755351682
+  },
+  {
+   "p_obs": 0.03,
+   "p_commit": 0.7,
+   "decisions_to_compile": 9523.809523809525,
+   "decisions_to_first_sleep": 23809.523809523813,
+   "detection_delay_decisions": [
+    200.0,
+    266.6666666666667
+   ],
+   "runs_to_compile_at_218_decisions_per_run": 43.68719965050241
+  }
+ ]
+}

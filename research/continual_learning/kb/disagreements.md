@@ -202,3 +202,11 @@
   bytes — open (compare V1 with B-RF-L at matched bytes)
 - [D-ADVFAIR-3] SYN-VCEN / SYN-SIMPLE (E-B6 predictions vs replay and γ = 1 ridge) vs ADV-FAIR: the registered E-B6
   manifest's discounted ridge matches both designs' current-regime scores; only savings separates them — open
+- [D-ADVCAM-1] SYN-MECH §7.5: `mech` ≥ `cam_live` + 0.25 and ≥ `parametric` + 0.15 on REHAB-A's world is the
+  item-10 test vs ADV-CAM: that contrast is confounded by authority (betting gate withheld +0.55 of cam_live's own
+  improvement in REHAB-A A2), omits retrieval (which matched parametric), is under-powered at 5 seeds (paired sd ≈ 0.31)
+  and runs in VMWM's own model class — open
+- [D-ADVCAM-2] SYN-WILD §7.3: CRISP's region ledger is a persistent lineage-wide retention baseline that can replace
+  anchors in the promotion gate vs ADV-CAM: certificates are relative to the last certification (G3), so data that
+  pass the kappa*sigma test (any binary label at p near 1/2) re-certify a region; slow destructive revision or labelling
+  faults pass every certificate, and REHAB-B's LineageGate (historical best) must stay in front — open

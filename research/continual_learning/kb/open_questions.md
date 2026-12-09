@@ -278,3 +278,11 @@
 - [Q-ADVFAIR-4] (EVAL) Harmonise head-to-head protocols: sealed seeds (VCEN 5, REX ≥ 10), tuning budgets (VCEN ≤ 4,
   REX ≤ 8, BENCH 3–4), refutation reading (point vs CI; REX P12a is ambiguous), and fix the rung/arm per test in advance
   (VCEN F1 uses "best rung").
+- [Q-ADVCAM-1] Does VMWM's C0 (sparse in-degree, recurring versions) hold for CAM-contract typed quantities on
+  LabWorld (irregular observation, hours-days delays, counts), and with what pre-registered statistic and threshold?
+- [Q-ADVCAM-2] Can the change core keep VMWM's robustness to noise jumps / drift / heavy tails while fixing the false
+  drift under exact-zero silence (variance floor, count likelihood) and reaching forgetting-RLS onset latency?
+- [Q-ADVCAM-3] With region coordinates = phi_v (128-d boxes, closed-form sup for the linear family), do CAM-like
+  capabilities stay box-separable enough that CRISP pools instead of pinning or fragmenting?
+- [Q-ADVCAM-4] What kind-aware consistency test and absolute band floor let CRISP keep its sealed-region guarantee
+  on binary/count outcomes without freezing under silence or suppressing onsets?

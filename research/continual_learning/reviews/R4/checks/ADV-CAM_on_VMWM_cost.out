@@ -1,0 +1,11 @@
+37 {'pred': '78.6us', 'commit': '28.3us', 'young': '415.7us', 'cand': '1054.4us', 'drift_ifm': '32.6us', 'drift_solve': '821.3us'}
+51 {'pred': '55.5us', 'commit': '21.2us', 'young': '608.9us', 'cand': '1751.9us', 'drift_ifm': '41.8us', 'drift_solve': '1070.1us'}
+101 {'pred': '57.8us', 'commit': '37.8us', 'young': '2777.0us', 'cand': '9743.4us', 'drift_ifm': '168.6us', 'drift_solve': '8457.9us'}
+289 {'pred': '163.2us', 'commit': '309.7us', 'young': '168057.8us', 'cand': '866195.2us', 'drift_ifm': '897.2us', 'drift_solve': '63359.2us'}
+801 {'pred': '1887.6us', 'commit': '4107.6us', 'young': '4260053.3us', 'cand': '8393463.9us', 'drift_ifm': '8910.7us', 'drift_solve': '821432.2us'}
+REHAB-A world (4 obs vars, 2-d action) - what REHAB-C would run step(young) 3.49 ms, step(compiled) 1.82 ms, proto 6.6 ms, plan 0.1 MFLOP, state 1.2 MB (compiled 0.3 MB)
+CAM typed quantities (~30 metric keys), action as 16-d frozen projection step(young) 37.59 ms, step(compiled) 19.32 ms, proto 68.4 ms, plan 1.2 MFLOP, state 16.7 MB (compiled 4.0 MB)
+CAM typed quantities, action as raw 768-d embedding (no projection) step(young) 203789.95 ms, step(compiled) 75988.35 ms, proto 228165.6 ms, plan 163.2 MFLOP, state 3975.3 MB (compiled 887.5 MB)
+CAM latent phi_v coordinates as variables (128), action 16-d step(young) 160.39 ms, step(compiled) 82.45 ms, proto 292.0 ms, plan 5.2 MFLOP, state 73.6 MB (compiled 19.2 MB)
+CAM latent b coordinates as variables (768), action 768-d step(young) 5217022.73 ms, step(compiled) 1945301.82 ms, proto 5841039.2 ms, plan 4178.2 MFLOP, state 101866.0 MB (compiled 22820.2 MB)
+wrote /workspace/agentrs-wt-clr/research/continual_learning/reviews/R4/checks/ADV-CAM_on_VMWM_cost.json

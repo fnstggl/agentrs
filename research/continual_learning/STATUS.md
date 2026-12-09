@@ -49,7 +49,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | ADV-MATH | B (R4) | Round 4: guarantees/proofs of VCEN, VMWM | reviews/R4/ | 49 | running |
 | ADV-EMP | J (R4) | Round 4: executable counterexamples vs REX, CRISP | reviews/R4/ | 50, 55 | running |
 | ADV-FAIR | J (R4) | Round 4: pre-registration / budgets / leakage audit of VCEN, REX | reviews/R4/ | 52 | DONE (hashes verified; VCEN: proceed V0+ and V1 only, declared schema carries much of the predicted gain, budgets unmatched; REX: proceed with changes, byte-matching not honest as claimed, savings is its real advantage on E-B6) |
-| ADV-CAM | K (R4) | Round 4: implementability and CAM path of VMWM, CRISP | reviews/R4/ | 97 | running |
+| ADV-CAM | K (R4) | Round 4: implementability and CAM path of VMWM, CRISP | reviews/R4/ | 97 | DONE (both CAM paths not ready: VMWM proceed with changes (silence triggers false drift, no operator, unearned authority); CRISP CAM path rejected as specified (binary zero-heavy outcomes pin the head; certificates not computable in CAM coordinates)) |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.
