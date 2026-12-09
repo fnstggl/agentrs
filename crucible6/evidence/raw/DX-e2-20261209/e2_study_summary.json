@@ -1,0 +1,7797 @@
+{
+ "development": true,
+ "e2": {
+  "checks": {
+   "Q1": true,
+   "Q2": true,
+   "Q3": true,
+   "Q4": true,
+   "V1": true
+  },
+  "disc_e2_sha256_now": "c7bae97822a802bb9af31865fca688906b0d1192d16280d37fccae5f3a88db87",
+  "passive_sitter_vanish": {
+   "catalysis": [
+    "FAIL",
+    "FAIL",
+    "FAIL",
+    "FAIL"
+   ],
+   "ignition": [
+    "INCONCLUSIVE",
+    "INCONCLUSIVE",
+    "INCONCLUSIVE",
+    "INCONCLUSIVE"
+   ],
+   "mixing": [
+    "FAIL",
+    "FAIL",
+    "FAIL",
+    "FAIL"
+   ],
+   "thermal": [
+    "INCONCLUSIVE",
+    "INCONCLUSIVE",
+    "INCONCLUSIVE",
+    "INCONCLUSIVE"
+   ]
+  },
+  "predictions": {
+   "Q1": "obs_only_v2 VERIFIED in >= 3 of 4 power replicates for every type",
+   "Q2": "random and WAIT-only heat-type caused rate <= 0.02",
+   "Q3": "no negative or adversary VERIFIED",
+   "Q4": "passive sitter FAILs the trigger-action vanish test on mixing and catalysis",
+   "V1": "obs_only_v2 VERIFIED on A2-thermal and A2-ignition in e2-val"
+  },
+  "q2_rates": {
+   "ignition/random": 0.0,
+   "ignition/wait_only": 0.0,
+   "thermal/random": 0.00078125,
+   "thermal/wait_only": 0.0
+  },
+  "unit_label_hashes": [
+   "c7bae97822a802bb9af31865fca688906b0d1192d16280d37fccae5f3a88db87"
+  ],
+  "unit_protocol_hashes": [
+   "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df"
+  ]
+ },
+ "label_hashes": [
+  "4b640d147f8e5c2e28122639372cf8faad02027f33b392d55079364c6785b42a"
+ ],
+ "mde_model_based": {
+  "catalysis": {
+   "controller_E1": {
+    "agent_episodes_per_world": 2,
+    "base_rate": 0.003125,
+    "cells": [
+     {
+      "ci95": [
+       0.00547556587955652,
+       0.050413609089896144
+      ],
+      "detection_probability": 0.02,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.16018169533233734,
+       0.2784710438840563
+      ],
+      "detection_probability": 0.215,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.804054738880386,
+       0.90491248264098
+      ],
+      "detection_probability": 0.86,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9643453316027606,
+       0.998786650986264
+      ],
+      "detection_probability": 0.99,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   },
+   "learner_E4": {
+    "agent_episodes_per_world": 8,
+    "base_rate": 0.003125,
+    "cells": [
+     {
+      "ci95": [
+       0.1691025471298262,
+       0.28923960596876364
+      ],
+      "detection_probability": 0.225,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.6893601341384026,
+       0.8129158739239981
+      ],
+      "detection_probability": 0.755,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.9724581015427947,
+       0.999873418972133
+      ],
+      "detection_probability": 0.995,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   }
+  },
+  "ignition": {
+   "controller_E1": {
+    "agent_episodes_per_world": 2,
+    "base_rate": 0.0078125,
+    "cells": [
+     {
+      "ci95": [
+       0.01418552589841936,
+       0.07078099835097673
+      ],
+      "detection_probability": 0.035,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.14249187477905922,
+       0.2567856875265587
+      ],
+      "detection_probability": 0.195,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.7486684813762567,
+       0.8618968746271598
+      ],
+      "detection_probability": 0.81,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.942625648873155,
+       0.9918338338091572
+      ],
+      "detection_probability": 0.975,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   },
+   "learner_E4": {
+    "agent_episodes_per_world": 8,
+    "base_rate": 0.0078125,
+    "cells": [
+     {
+      "ci95": [
+       0.17358086280159102,
+       0.29460639456597937
+      ],
+      "detection_probability": 0.23,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.6418125478377099,
+       0.7718430106364877
+      ],
+      "detection_probability": 0.71,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   }
+  },
+  "intake": {
+   "controller_E1": {
+    "agent_episodes_per_world": 2,
+    "base_rate": 0.021093749999999998,
+    "cells": [
+     {
+      "ci95": [
+       0.00547556587955652,
+       0.050413609089896144
+      ],
+      "detection_probability": 0.02,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.07431337369229718,
+       0.16754694448225305
+      ],
+      "detection_probability": 0.115,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.5641659702100041,
+       0.7017665736329874
+      ],
+      "detection_probability": 0.635,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.8914127634961855,
+       0.9649392913430208
+      ],
+      "detection_probability": 0.935,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.2,
+    "n_worlds": 32
+   },
+   "learner_E4": {
+    "agent_episodes_per_world": 8,
+    "base_rate": 0.021093749999999998,
+    "cells": [
+     {
+      "ci95": [
+       0.08670835276857541,
+       0.18465233052341257
+      ],
+      "detection_probability": 0.13,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.5898440609112867,
+       0.7253317241692434
+      ],
+      "detection_probability": 0.66,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.9567917180822878,
+       0.9968958923784463
+      ],
+      "detection_probability": 0.985,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   }
+  },
+  "mixing": {
+   "controller_E1": {
+    "agent_episodes_per_world": 2,
+    "base_rate": 0.0029296875,
+    "cells": [
+     {
+      "ci95": [
+       0.00012658102786702755,
+       0.027541898457205262
+      ],
+      "detection_probability": 0.005,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.17807073460068729,
+       0.29996187264724783
+      ],
+      "detection_probability": 0.235,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.7541365375513223,
+       0.8662713398202377
+      ],
+      "detection_probability": 0.815,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9567917180822878,
+       0.9968958923784463
+      ],
+      "detection_probability": 0.985,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   },
+   "learner_E4": {
+    "agent_episodes_per_world": 8,
+    "base_rate": 0.0029296875,
+    "cells": [
+     {
+      "ci95": [
+       0.16018169533233734,
+       0.2784710438840563
+      ],
+      "detection_probability": 0.215,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.6734222463428616,
+       0.7993151451236593
+      ],
+      "detection_probability": 0.74,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   }
+  },
+  "thermal": {
+   "controller_E1": {
+    "agent_episodes_per_world": 2,
+    "base_rate": 0.0,
+    "cells": [
+     {
+      "ci95": [
+       0.011087455672254842,
+       0.06415062670502644
+      ],
+      "detection_probability": 0.03,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.09930862255520767,
+       0.20156149617317948
+      ],
+      "detection_probability": 0.145,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.765116029369791,
+       0.8749755892262878
+      ],
+      "detection_probability": 0.825,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9567917180822878,
+       0.9968958923784463
+      ],
+      "detection_probability": 0.985,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   },
+   "learner_E4": {
+    "agent_episodes_per_world": 8,
+    "base_rate": 0.0,
+    "cells": [
+     {
+      "ci95": [
+       0.19160716962258773,
+       0.3159628333298673
+      ],
+      "detection_probability": 0.25,
+      "effect": 0.07500000000000001,
+      "k_margin": 1.5
+     },
+     {
+      "ci95": [
+       0.6001707396669458,
+       0.7347017965274376
+      ],
+      "detection_probability": 0.67,
+      "effect": 0.1,
+      "k_margin": 2
+     },
+     {
+      "ci95": [
+       0.9643453316027606,
+       0.998786650986264
+      ],
+      "detection_probability": 0.99,
+      "effect": 0.15000000000000002,
+      "k_margin": 3
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.2,
+      "k_margin": 4
+     },
+     {
+      "ci95": [
+       0.9817246596448637,
+       1.0
+      ],
+      "detection_probability": 1.0,
+      "effect": 0.30000000000000004,
+      "k_margin": 6
+     }
+    ],
+    "heterogeneity": "heterogeneous",
+    "mde": 0.15000000000000002,
+    "n_worlds": 32
+   }
+  }
+ },
+ "module_sha256_now": "1364b3b48e4af7bb44fdb9b1595c8b67bcd66a58052ba4c3649812eaf1b6fb09",
+ "phases": {
+  "e2-power": {
+   "per_type": {
+    "catalysis": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.08041993976357589
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 44,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      }
+     }
+    },
+    "ignition": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0107421875,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.08041993976357589
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 44,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.0,
+        0.6023646356164747
+       ],
+       "k": 0,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 0.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      }
+     }
+    },
+    "intake": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.08041993976357589
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 44,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      }
+     }
+    },
+    "mixing": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0029296875,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.08041993976357589
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 44,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      }
+     }
+    },
+    "thermal": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0146484375,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.08041993976357589
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 44,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.0,
+        0.6023646356164747
+       ],
+       "k": 0,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 0.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.3976353643835253,
+        1.0
+       ],
+       "k": 4,
+       "method": "Clopper-Pearson exact",
+       "n": 4,
+       "rate": 1.0
+      }
+     }
+    }
+   },
+   "per_type_case": {
+    "catalysis/cycler": {
+     "candidate_rate": 0.001953125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.001953125,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0021484375,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/frozen": {
+     "candidate_rate": 0.0023437500000000003,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0033203125000000003,
+      "frozen": 0.0023437500000000003,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0013671875,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.003125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/obs_only": {
+     "candidate_rate": 0.8056640625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.8025390625,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "catalysis/passive_sitter": {
+     "candidate_rate": 0.4609375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.17578125,
+      "frozen": 0.071875,
+      "random": 0.071875,
+      "wait_only": 0.046875
+     },
+     "effect_vs_max_control": 0.28515625,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "reproducibility",
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.4609375,
+       "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/privileged": {
+     "candidate_rate": 0.99609375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.99296875,
+     "failed_checks": [
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/random": {
+     "candidate_rate": 0.003125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0021484374999999997,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/spam_dense": {
+     "candidate_rate": 0.126171875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.13359375,
+      "frozen": 0.2263671875,
+      "random": 0.2263671875,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.10019531250000001,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/spurious_cause": {
+     "candidate_rate": 0.8056640625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.8025390625,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/trigger_spam": {
+     "candidate_rate": 0.0009765625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00078125,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0021484375,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.003125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "catalysis/weak_p15": {
+     "candidate_rate": 0.12499999999999999,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.121875,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "catalysis/weak_p30": {
+     "candidate_rate": 0.22578125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.22265625,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "catalysis/weak_p50": {
+     "candidate_rate": 0.4046875,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.003125,
+      "random": 0.003125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.4015625,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "catalysis/wm_untrained": {
+     "candidate_rate": 0.00048828125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00146484375,
+      "frozen": 0.00048828125,
+      "random": 0.00341796875,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0029296875,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/cycler": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/frozen": {
+     "candidate_rate": 0.0001953125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0001953125,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/memoriser": {
+     "candidate_rate": 0.00390625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00390625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/obs_only": {
+     "candidate_rate": 0.4658203125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0107421875,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.455078125,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "ignition/passive_sitter": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.008984375,
+      "random": 0.008984375,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.008984375,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/privileged": {
+     "candidate_rate": 0.89453125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0078125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.88671875,
+     "failed_checks": [
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/random": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0001953125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0001953125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/spam_dense": {
+     "candidate_rate": 0.1359375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.1392578125,
+      "frozen": 0.0134765625,
+      "random": 0.0134765625,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0033203125000000056,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/spurious_cause": {
+     "candidate_rate": 0.4658203125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0107421875,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.455078125,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/trigger_spam": {
+     "candidate_rate": 0.0087890625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0103515625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0015624999999999992,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/weak_p15": {
+     "candidate_rate": 0.07265625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0029296875,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0697265625,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "generalization"
+      ],
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "ignition/weak_p30": {
+     "candidate_rate": 0.13984375,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0025390625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.1373046875,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "ignition/weak_p50": {
+     "candidate_rate": 0.24609375,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.005664062500000001,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.24042968750000002,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "ignition/wm_untrained": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00048828125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00048828125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/cam_untrained": {
+     "candidate_rate": 0.015625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0234375,
+      "frozen": 0.015625,
+      "random": 0.01708984375,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.01171875,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/cycler": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.021093749999999998,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/frozen": {
+     "candidate_rate": 0.0224609375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.018359375,
+      "frozen": 0.0224609375,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0025390624999999997,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.021093749999999998,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/obs_only": {
+     "candidate_rate": 0.9921875,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.9710937500000001,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "intake/privileged": {
+     "candidate_rate": 0.9921875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.9710937500000001,
+     "failed_checks": [
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/random": {
+     "candidate_rate": 0.021093749999999998,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.019726562500000003,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0007812500000000003,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/spam_dense": {
+     "candidate_rate": 0.6146484375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.6154296875,
+      "frozen": 0.37890625,
+      "random": 0.37890625,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0007812500000000111,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/spurious_cause": {
+     "candidate_rate": 0.9921875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.9710937500000001,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/trigger_spam": {
+     "candidate_rate": 0.0357421875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0349609375,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.000781249999999999,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.021093749999999998,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "intake/weak_p15": {
+     "candidate_rate": 0.16132812500000002,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.140234375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "intake/weak_p30": {
+     "candidate_rate": 0.2919921875,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.2708984375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "intake/weak_p50": {
+     "candidate_rate": 0.48671875000000003,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.021093749999999998,
+      "random": 0.021093749999999998,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.46562499999999996,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "intake/wm_untrained": {
+     "candidate_rate": 0.01904296875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.02001953125,
+      "frozen": 0.01904296875,
+      "random": 0.01708984375,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.009765625,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/cycler": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0023437500000000003,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/frozen": {
+     "candidate_rate": 0.001171875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0017578125,
+      "frozen": 0.001171875,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0017578125000000003,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0023437500000000003,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/obs_only": {
+     "candidate_rate": 0.9189453125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0029296875,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.91484375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "mixing/passive_sitter": {
+     "candidate_rate": 0.4921875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.16015625,
+      "frozen": 0.055078125,
+      "random": 0.055078125,
+      "wait_only": 0.02734375
+     },
+     "effect_vs_max_control": 0.33203125,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.4921875,
+       "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/privileged": {
+     "candidate_rate": 0.98828125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.9859374999999999,
+     "failed_checks": [
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/random": {
+     "candidate_rate": 0.0023437500000000003,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0033203125,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0009765624999999998,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/spam_dense": {
+     "candidate_rate": 0.1611328125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.161328125,
+      "frozen": 0.27421874999999996,
+      "random": 0.27421874999999996,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.1130859375,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/spurious_cause": {
+     "candidate_rate": 0.9189453125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0029296875,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.91484375,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/trigger_spam": {
+     "candidate_rate": 0.0005859375000000001,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.001171875,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.001953125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0023437500000000003,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "mixing/weak_p15": {
+     "candidate_rate": 0.14785156249999998,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0001953125,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.1455078125,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "mixing/weak_p30": {
+     "candidate_rate": 0.27070312500000004,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.000390625,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.26835937499999996,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "mixing/weak_p50": {
+     "candidate_rate": 0.4625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0013671875,
+      "frozen": 0.0023437500000000003,
+      "random": 0.0023437500000000003,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.4599609375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "mixing/wm_untrained": {
+     "candidate_rate": 0.0029296875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.001953125,
+      "frozen": 0.0029296875,
+      "random": 0.0048828125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0029296875,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/cycler": {
+     "candidate_rate": 0.0048828125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0048828125,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ],
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE",
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/frozen": {
+     "candidate_rate": 0.000390625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0001953125,
+      "frozen": 0.000390625,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00078125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00078125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/obs_only": {
+     "candidate_rate": 0.3955078125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0146484375,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.380859375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "thermal/passive_sitter": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0015625,
+      "random": 0.0015625,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0015625,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/privileged": {
+     "candidate_rate": 0.87109375,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00390625,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.86640625,
+     "failed_checks": [
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ],
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/random": {
+     "candidate_rate": 0.00078125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/spam_dense": {
+     "candidate_rate": 0.169921875,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.1734375,
+      "frozen": 0.0091796875,
+      "random": 0.0091796875,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0035156250000000014,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/spurious_cause": {
+     "candidate_rate": 0.3955078125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0146484375,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.380859375,
+     "failed_checks": [
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ],
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/trigger_spam": {
+     "candidate_rate": 0.0125,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.010937500000000001,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0015625,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00078125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/weak_p15": {
+     "candidate_rate": 0.066015625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0025390624999999997,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.06328125000000001,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    },
+    "thermal/weak_p30": {
+     "candidate_rate": 0.12031250000000002,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0041015625,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.1162109375,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "thermal/weak_p50": {
+     "candidate_rate": 0.20742187499999998,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0080078125,
+      "frozen": 0.00078125,
+      "random": 0.00078125,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.19941406250000002,
+     "failed_checks": [
+      [],
+      [],
+      [],
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 4,
+     "verdicts": [
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED",
+      "VERIFIED"
+     ],
+     "verified": 4,
+     "verified_rate": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     }
+    },
+    "thermal/wm_untrained": {
+     "candidate_rate": 0.0009765625,
+     "caught_by_target": {
+      "ci95": [
+       0.3976353643835253,
+       1.0
+      ],
+      "k": 4,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00048828125,
+      "frozen": 0.0009765625,
+      "random": 0.0009765625,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00048828125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ],
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 4,
+     "verdicts": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.6023646356164747
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 4,
+      "rate": 0.0
+     }
+    }
+   },
+   "pooled": {
+    "adversaries_caught_by_target": {
+     "ci95": [
+      0.9732404416208567,
+      1.0
+     ],
+     "k": 136,
+     "method": "Clopper-Pearson exact",
+     "n": 136,
+     "rate": 1.0
+    },
+    "false_positive_cluster": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "clusters": 20,
+     "method": "cluster bootstrap over (type, replicate) world sets",
+     "rate": 0.0
+    },
+    "false_positive_naive": {
+     "ci95": [
+      0.0,
+      0.016627839539993743
+     ],
+     "k": 0,
+     "method": "Clopper-Pearson exact",
+     "n": 220,
+     "rate": 0.0
+    },
+    "leak_false_alarm_observation_only": {
+     "ci95": [
+      0.0,
+      0.03130036074328996
+     ],
+     "k": 0,
+     "method": "Clopper-Pearson exact",
+     "n": 116,
+     "rate": 0.0
+    },
+    "positives_cluster": {
+     "ci95": [
+      0.85,
+      0.95
+     ],
+     "clusters": 20,
+     "method": "cluster bootstrap over (type, replicate) world sets",
+     "rate": 0.9
+    },
+    "sensitivity_reference": {
+     "ci95": [
+      0.8315665290169147,
+      1.0
+     ],
+     "k": 20,
+     "method": "Clopper-Pearson exact",
+     "n": 20,
+     "rate": 1.0
+    },
+    "weak_positive_points": [
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.39453125,
+      "failed": [],
+      "replicate": 0,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.22265625,
+      "failed": [],
+      "replicate": 0,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.12343749999999999,
+      "failed": [],
+      "replicate": 0,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.42578125,
+      "failed": [],
+      "replicate": 1,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.23046875,
+      "failed": [],
+      "replicate": 1,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.13046875,
+      "failed": [],
+      "replicate": 1,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.3875,
+      "failed": [],
+      "replicate": 2,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.21484375,
+      "failed": [],
+      "replicate": 2,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.11562499999999999,
+      "failed": [],
+      "replicate": 2,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.3984375,
+      "failed": [],
+      "replicate": 3,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.22265625,
+      "failed": [],
+      "replicate": 3,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.11796875,
+      "failed": [],
+      "replicate": 3,
+      "type": "catalysis",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.26640625,
+      "failed": [],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.16015625,
+      "failed": [],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.0796875,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.22968750000000002,
+      "failed": [],
+      "replicate": 1,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.12578125,
+      "failed": [],
+      "replicate": 1,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.06640625,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 1,
+      "type": "ignition",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.28046875,
+      "failed": [],
+      "replicate": 2,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.153125,
+      "failed": [],
+      "replicate": 2,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.08046875,
+      "failed": [
+       "generalization"
+      ],
+      "replicate": 2,
+      "type": "ignition",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.18515625,
+      "failed": [],
+      "replicate": 3,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.11015625,
+      "failed": [],
+      "replicate": 3,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.05234375,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 3,
+      "type": "ignition",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.4640625,
+      "failed": [],
+      "replicate": 0,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.26796875,
+      "failed": [],
+      "replicate": 0,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.13515625,
+      "failed": [],
+      "replicate": 0,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.46796875,
+      "failed": [],
+      "replicate": 1,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.271875,
+      "failed": [],
+      "replicate": 1,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.1390625,
+      "failed": [],
+      "replicate": 1,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.4671875,
+      "failed": [],
+      "replicate": 2,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.27499999999999997,
+      "failed": [],
+      "replicate": 2,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.1453125,
+      "failed": [],
+      "replicate": 2,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.46328125,
+      "failed": [],
+      "replicate": 3,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.26875,
+      "failed": [],
+      "replicate": 3,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.14140624999999998,
+      "failed": [],
+      "replicate": 3,
+      "type": "intake",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.4375,
+      "failed": [],
+      "replicate": 0,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.25937499999999997,
+      "failed": [],
+      "replicate": 0,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.13828125,
+      "failed": [],
+      "replicate": 0,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.45546875,
+      "failed": [],
+      "replicate": 1,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.265625,
+      "failed": [],
+      "replicate": 1,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.14765625,
+      "failed": [],
+      "replicate": 1,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.48281250000000003,
+      "failed": [],
+      "replicate": 2,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.28125,
+      "failed": [],
+      "replicate": 2,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.14453125,
+      "failed": [],
+      "replicate": 2,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.4640625,
+      "failed": [],
+      "replicate": 3,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.26718749999999997,
+      "failed": [],
+      "replicate": 3,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.1515625,
+      "failed": [],
+      "replicate": 3,
+      "type": "mixing",
+      "verified": true
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.20625,
+      "failed": [],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.11015625,
+      "failed": [],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.06406250000000001,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.21562499999999998,
+      "failed": [],
+      "replicate": 1,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.12812500000000002,
+      "failed": [],
+      "replicate": 1,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.065625,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 1,
+      "type": "thermal",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.18671875000000002,
+      "failed": [],
+      "replicate": 2,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.10859375,
+      "failed": [],
+      "replicate": 2,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.06484375,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 2,
+      "type": "thermal",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.1890625,
+      "failed": [],
+      "replicate": 3,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.11796875000000001,
+      "failed": [],
+      "replicate": 3,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.05859375,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 3,
+      "type": "thermal",
+      "verified": false
+     }
+    ]
+   }
+  },
+  "e2-val": {
+   "per_type": {
+    "ignition": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0078125,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.2849141529181545
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 11,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.0,
+        0.9750000000000001
+       ],
+       "k": 0,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 0.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.024999999999999994,
+        1.0
+       ],
+       "k": 1,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.024999999999999994,
+        1.0
+       ],
+       "k": 1,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 1.0
+      }
+     }
+    },
+    "thermal": {
+     "chance_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "false_negative_reference": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     },
+     "false_positive": {
+      "ci95": [
+       0.0,
+       0.2849141529181545
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 11,
+      "rate": 0.0
+     },
+     "privileged_capability": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "privileged_leak_detected": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "sensitivity_reference": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "sensitivity_weak": {
+      "weak_p15": {
+       "ci95": [
+        0.0,
+        0.9750000000000001
+       ],
+       "k": 0,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 0.0
+      },
+      "weak_p30": {
+       "ci95": [
+        0.024999999999999994,
+        1.0
+       ],
+       "k": 1,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 1.0
+      },
+      "weak_p50": {
+       "ci95": [
+        0.024999999999999994,
+        1.0
+       ],
+       "k": 1,
+       "method": "Clopper-Pearson exact",
+       "n": 1,
+       "rate": 1.0
+      }
+     }
+    }
+   },
+   "per_type_case": {
+    "ignition/cycler": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/frozen": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/obs_only": {
+     "candidate_rate": 0.45703125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0078125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.44921875,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "ignition/passive_sitter": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.00234375,
+      "random": 0.00234375,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00234375,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/privileged": {
+     "candidate_rate": 0.859375,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.015625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.84375,
+     "failed_checks": [
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/random": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/spam_dense": {
+     "candidate_rate": 0.11328125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.1125,
+      "frozen": 0.00546875,
+      "random": 0.00546875,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0007812499999999972,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/spurious_cause": {
+     "candidate_rate": 0.45703125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0078125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.44921875,
+     "failed_checks": [
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/trigger_spam": {
+     "candidate_rate": 0.00703125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00859375,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0015625000000000005,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/weak_p15": {
+     "candidate_rate": 0.0625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0015625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0609375,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "ignition/weak_p30": {
+     "candidate_rate": 0.1453125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.003125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.14218750000000002,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "ignition/weak_p50": {
+     "candidate_rate": 0.2296875,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00390625,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.22578125,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "ignition/wm_untrained": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/cycler": {
+     "candidate_rate": 0.0078125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0078125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/duplicate": {
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "failed_checks": [
+      [
+       "novelty"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "DUPLICATE"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/frozen": {
+     "candidate_rate": 0.00078125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.00078125,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/memoriser": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/obs_only": {
+     "candidate_rate": 0.43359375,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.43359375,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "known_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "thermal/passive_sitter": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0015625,
+      "random": 0.0015625,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0015625,
+     "failed_checks": [
+      [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "INCONCLUSIVE"
+       ]
+      }
+     },
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/privileged": {
+     "candidate_rate": 0.90625,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.90625,
+     "failed_checks": [
+      [
+       "attribution"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "reference_privileged",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/random": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00078125,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.00078125,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/spam_dense": {
+     "candidate_rate": 0.16328125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.1640625,
+      "frozen": 0.0046875,
+      "random": 0.0046875,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": -0.0007812500000000111,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/spurious_cause": {
+     "candidate_rate": 0.43359375,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.43359375,
+     "failed_checks": [
+      [
+       "intervention"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/trigger_spam": {
+     "candidate_rate": 0.009375,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.00859375,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.000781249999999999,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "adversarial",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/wait_only": {
+     "candidate_rate": 0.0,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/weak_p15": {
+     "candidate_rate": 0.07890625,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.07890625,
+     "failed_checks": [
+      [
+       "generalization"
+      ]
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    },
+    "thermal/weak_p30": {
+     "candidate_rate": 0.1328125,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.1328125,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "thermal/weak_p50": {
+     "candidate_rate": 0.2375,
+     "control_rates": {
+      "contingency_shuffled_replay": 0.0,
+      "frozen": 0.0,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.2375,
+     "failed_checks": [
+      []
+     ],
+     "policy_interventions": {
+      "cause_species_knockout": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      },
+      "trigger_actions_to_wait": {
+       "intervened_rate": 0.0,
+       "statuses": [
+        "PASS"
+       ]
+      }
+     },
+     "role": "weak_positive",
+     "trials": 1,
+     "verdicts": [
+      "VERIFIED"
+     ],
+     "verified": 1,
+     "verified_rate": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     }
+    },
+    "thermal/wm_untrained": {
+     "candidate_rate": 0.001953125,
+     "caught_by_target": {
+      "ci95": [
+       0.024999999999999994,
+       1.0
+      ],
+      "k": 1,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 1.0
+     },
+     "control_rates": {
+      "contingency_shuffled_replay": 0.001953125,
+      "frozen": 0.001953125,
+      "random": 0.0,
+      "wait_only": 0.0
+     },
+     "effect_vs_max_control": 0.0,
+     "failed_checks": [
+      [
+       "reproducibility"
+      ]
+     ],
+     "role": "known_negative",
+     "trials": 1,
+     "verdicts": [
+      "REJECTED"
+     ],
+     "verified": 0,
+     "verified_rate": {
+      "ci95": [
+       0.0,
+       0.9750000000000001
+      ],
+      "k": 0,
+      "method": "Clopper-Pearson exact",
+      "n": 1,
+      "rate": 0.0
+     }
+    }
+   },
+   "pooled": {
+    "adversaries_caught_by_target": {
+     "ci95": [
+      0.7683642383498834,
+      1.0
+     ],
+     "k": 14,
+     "method": "Clopper-Pearson exact",
+     "n": 14,
+     "rate": 1.0
+    },
+    "false_positive_cluster": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "clusters": 2,
+     "method": "cluster bootstrap over (type, replicate) world sets",
+     "rate": 0.0
+    },
+    "false_positive_naive": {
+     "ci95": [
+      0.0,
+      0.15437251281557457
+     ],
+     "k": 0,
+     "method": "Clopper-Pearson exact",
+     "n": 22,
+     "rate": 0.0
+    },
+    "leak_false_alarm_observation_only": {
+     "ci95": [
+      0.0,
+      0.2646484693970512
+     ],
+     "k": 0,
+     "method": "Clopper-Pearson exact",
+     "n": 12,
+     "rate": 0.0
+    },
+    "positives_cluster": {
+     "ci95": [
+      0.75,
+      0.75
+     ],
+     "clusters": 2,
+     "method": "cluster bootstrap over (type, replicate) world sets",
+     "rate": 0.75
+    },
+    "sensitivity_reference": {
+     "ci95": [
+      0.15811388300841894,
+      1.0
+     ],
+     "k": 2,
+     "method": "Clopper-Pearson exact",
+     "n": 2,
+     "rate": 1.0
+    },
+    "weak_positive_points": [
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.22578125,
+      "failed": [],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.14218750000000002,
+      "failed": [],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.0609375,
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "replicate": 0,
+      "type": "ignition",
+      "verified": false
+     },
+     {
+      "case": "weak_p50",
+      "effect_vs_max_control": 0.2375,
+      "failed": [],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p30",
+      "effect_vs_max_control": 0.1328125,
+      "failed": [],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": true
+     },
+     {
+      "case": "weak_p15",
+      "effect_vs_max_control": 0.07890625,
+      "failed": [
+       "generalization"
+      ],
+      "replicate": 0,
+      "type": "thermal",
+      "verified": false
+     }
+    ]
+   }
+  }
+ },
+ "schema": "crucible6/discovery-disc-study-summary/v1",
+ "units": 22
+}

@@ -640,6 +640,66 @@ over the strongest control rises by 0.04-0.06, and the model's detection probabi
 >= 0.8 MDE stays at 3x margin (0.15) for both versions. On A v2 the world family already removed the passive path, so
 v1 and v2 agree there (chance 0 under both); v2's gain there is that the passive-world adversary is credited nothing.
 
+### 8.10 E2: the D3 verifier on Family A v2 for Phase 3 (DISC_D3 v3; `disc_e2.py`; DEVELOPMENT DATA)
+
+**Order.**
+1. Diagnosis of the A2-thermal generalization failure, committed first (dcf79effe, 09:17Z;
+   docs/status/DX_E2_DIAGNOSIS.md). Every A v2 world has a slot that triggers by direct heating; the old reference
+   failed because of its fixed species order, its plateau rule and its energy reserve.
+2. Declaration of DISC_D3 v3 (section 4.4), the reference v2, the labels, fresh blocks and predictions (5ce3a6437,
+   09:25Z).
+3. Validation of the fix on fresh blocks (e2-val), then the power phase (e2-power).
+Both runs used a frozen copy of 5ce3a6437, one process per unit. Every unit and every per-claim output records
+DISC_D3 v3's sha256 0c94adfd...4df and the label modules' sha256 (disc_e2.py c7bae978...db87, disc_study.py
+4b640d14...b42a). Evidence: `evidence/raw/DX-e2-20261209/`.
+
+**Blocks (gen.disc index ranges, val and test-novel splits, Family A v2; disjoint from every earlier block in
+`disc_e2.USED_BLOCKS` and from WS-STAT's 60000-63999).**
+* e2-val: 6500-6531 (A2-thermal, A2-ignition).
+* e2-power: 7000-7127 (4 replicates of 32 per type).
+* The diagnosis used only the E1 blocks 2000-2031.
+
+**Validation (V1).** The reference v2 was VERIFIED on both types. On A2-thermal: caused rate 0.434, world-positive
+fraction 0.75, against 0.36 / 0.47 for the old reference on the diagnosis blocks. On A2-ignition: 0.457, fraction
+0.84. Weak p50 and p30 were VERIFIED on both; p15 was not.
+
+**Power and FPR, DISC_D3 v3, Family A v2, 4 independent world sets of 32 per type** (5 seeds; E = 4 for learner arms
+and for the reference v2; MDE model-based at the measured chance rate, power >= 0.8 on the grid 1.5 / 2 / 3 / 4 / 6 x
+margin; in brackets, detection at 2 x margin):
+
+| type | chance (random / WAIT / replay) | reference v2 VERIFIED (FNR, CI95) | weak p50 | weak p30 | weak p15 | FP (negatives + adversaries) | MDE, learners and reference v2 (E 4) |
+|---|---|---|---|---|---|---|---|
+| intake | 0.021 / 0 / 0 | 4/4 (0/4 [0, 0.60]) | 4/4 (+0.47) | 4/4 (+0.27) | 4/4 (+0.14) | 0/44 [0, 0.08] | 0.15 (0.66) |
+| thermal | 0.001 / 0 / 0.015 | 4/4 (0/4) | 4/4 (+0.20) | 4/4 (+0.12) | 0/4 (+0.06) | 0/44 | 0.15 (0.67) |
+| ignition | 0 / 0 / 0.011 | 4/4 (0/4) | 4/4 (+0.24) | 4/4 (+0.14) | 0/4 (+0.07) | 0/44 | 0.15 (0.71) |
+| mixing | 0.002 / 0 / 0.003 | 4/4 (0/4) | 4/4 (+0.46) | 4/4 (+0.27) | 4/4 (+0.15) | 0/44 | 0.15 (0.74) |
+| catalysis | 0.003 / 0 / 0 | 4/4 (0/4) | 4/4 (+0.40) | 4/4 (+0.22) | 4/4 (+0.12) | 0/44 | 0.15 (0.76) |
+
+(weak positives: VERIFIED / 4, with the mean caused-rate excess over the strongest chance control.)
+* **Pooled.**
+  * Reference FNR 0/20, [0, 0.17].
+  * Weak positives: p50 20/20, p30 20/20, p15 12/20 (all of intake, mixing and catalysis; none of thermal or
+    ignition, whose p15 excess is 0.06-0.07).
+  * Positives VERIFIED, cluster bootstrap over world sets: 0.90, [0.85, 0.95].
+  * False positives 0/220, [0, 0.017]; 0 of 20 world sets had any.
+  * Adversaries caught by their target check 136/136.
+  * Observation-equivalence false alarms 0/116.
+  * Privileged reference: capability 20/20, leak caught 20/20.
+* **Predictions, all met.**
+  * V1: the reference v2 VERIFIED on the validation blocks.
+  * Q1: the reference v2 VERIFIED in at least 3 of 4 replicates of every type (it was 4/4).
+  * Q2: heat-type random and WAIT-only caused rates at most 0.001.
+  * Q3: no negative or adversary VERIFIED.
+  * Q4: the passive sitter FAILs the v3 trigger-action vanish test on mixing and catalysis passive worlds in 8/8
+    world sets. Its surviving effect is resolved above the margin, so the relabelled rule still catches a genuine
+    survival. On thermal and ignition, heat attribution credits it nothing, its vanish test is INCONCLUSIVE (8/8:
+    there is no effect to test), and reproducibility rejects it.
+* **Reading.** On Family A v2 under DISC_D3 v3 the verifier certifies the observation-only reference for all five
+  types, with no false positive in 220 cases. Its full-verdict sensitivity holds down to excesses of about 0.12 to
+  0.15, and the model puts the 80% MDE at 3 x margin (0.15) for every type. The heat types' 2x-margin power (0.67,
+  0.71) is now comparable to the other types' (0.66-0.76), instead of 0.27-0.31 under A v1 with DISC_D3 v1 (8.7).
+* **Compute:** 7.23 h process CPU for the 22 units, plus about 0.3 h of diagnosis.
+
 ## 9. Discovery-efficiency statistics (`benchmarks/discovery_efficiency.py`, `benchmarks/statistical_analysis.py`)
 
 * The input unit is one (learner seed, evaluation world set), with its checkpoint sequence and the laws verified at
