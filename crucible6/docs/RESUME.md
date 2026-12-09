@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 19:00Z (D6-108; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 19:05Z (D6-109; R1 round continuing).
 
 ## 1. Read order
 
@@ -73,7 +73,7 @@ numbers, WS-DX E2 (DISC_D3 v3 calibrated on A v2), WS-STAT round 2 (size + multi
 * CPUs 0-23 and 56-79: live CAM (never used). 48-55 and 96-103: the unrelated continual-learning research session
   (never used). Crucible R1 lanes: section 3.
 * GPU: none authorised.
-* Disk: about 24 GB free at D6-102 (36 GB at D6-92) (377 GB disk, shared with live CAM); hard reserve 15 GB; caps per workstream in
+* Disk: about 28 GB free at D6-109 after the lossless E12 archive (evidence/archives/acceptance-E12/ARCHIVE.json has the restore command) (377 GB disk, shared with live CAM); hard reserve 15 GB; caps per workstream in
   WORKSTREAMS_R.md. `/workspace` is NOT a persistent volume: everything that matters is pushed.
 * Observatory: supervisor program `crucible_observatory`, 127.0.0.1:17311, CPUs 104-105, token in
   /workspace/crucible6-runs/obs/state/token (0600), code from the detached checkout /workspace/agentrs-wt-c6-obs-deploy.

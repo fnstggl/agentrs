@@ -3618,3 +3618,120 @@ Interim:
   round 5, pre-specified, before registration.
 
 **Suite for D6-108 (merges of c6/rev-1 0efb835c6, c6/stat-1 e43ed56cc, c6/p3b-1 fe86d5bcc; 24-27,80-83, -n 7): 2096 passed, 27 skipped, 8 xfailed, 0 failed (63 min).** WS-STAT's later commits (round 3 8b30d9d51, round 4), WS-REV's build review (cd7c88f5a) and WS-P3B round 2 merge in the next batch.
+
+## D6-109 Phase 3 statistics settled: seed-level permutation contrast, d3 floor, S = 6; WS-STAT round 5 re-validates the final rule (2026-12-09)
+
+**WS-STAT round 4** (STAT_PHASE3_R4.md; pre-specification b94fab119; amendments 4a/4b declared before use; evidence
+STAT-P3-R4-20261209, 2.62 MB; about 1.5 of the 3.5 CPU-h cap; c6/stat-1 04534fd26). Development data.
+
+**(a) Directional size of the D6-108 permutation test (S = 5, rule without the floor):**
+* HOLDS in every equal-shape cell on every type, including FH on CAM only, on the competitors only and on both:
+  3.5-5.0%.
+* **VIOLATED under unequal shape:**
+  * a9 (CAM κ 2 vs competitors κ 8): intake 7.42%, mixing 7.88%, catalysis 7.03%;
+  * a10 (reversed): 10.38%;
+  * still about 7.2-7.3% at S = 6 and 8.
+* The errors are directional: a right-skewed small-sample seed distribution separates completely, and the exact test
+  is exact for equal distributions, not equal means.
+* With the d3 floor: 4.6-5.7% and 5.1%.
+
+**(b) The CI:** the permutation-inverted interval never bound a verdict. As an interval for Δ it under-covers under
+shape differences (6-21%).
+
+**(c) Equivalence:** the seed-level permutation TOST alone fails under skewed late learning (L3-0.05: 30.6%). With
+the d3 floor, false NO DIFFERENT is 0% in every cell.
+
+**(d) Floor:** the pre-declared criterion selects **d3** (seed-level sign-flip p < 0.05 AND gain ≥ m*). The "seed"
+floor fails at L3-0.05 (6.35%).
+* The cost: FASTER against a non-learner is 1.7-4.3% at 2× and 27.7-65.3% at 4×. When both learn: 8.9% at 2× and
+  46.2% at 4×.
+* At κ = ∞, a perfectly resolved advantage of 0.10-0.20 over a non-learner is NOT ANSWERED.
+
+**(e) Seeds** (F1 intake, κ = 4):
+* both-learn power at 4× with d3: S = 5 46%, S = 6 57%, S = 8 71%;
+* power against a non-learner at 2× without the floor: 46%, 65%, 86%;
+* F2 under Holm over 12 is possible only from S = 6 (null error 1.3%, power 87% at 2× without the floor);
+* the unequal-shape error is not fixed by more seeds.
+
+**Post-hoc diagnostic:** the studentized permutation test made identical decisions in every cell, because at S = 5
+under Holm over 3 only the extreme splits can reject. Welch's t holds size better but its power collapses (3.4% vs 46%).
+
+**Extensions (4b):** all 6 UNRESOLVED cells went to n = 12,000. Five HOLD; P1L3-0.10 miscoverage is VIOLATED (5.65%).
+27 point estimates above 5.5% are flagged, all in the failing structures.
+
+**Rulings (the final Phase 3 contrast, for revision 3 of the draft):**
+1. **Directional:** the exact two-sided permutation test on per-seed log-axis AUC gain over initial weights,
+   enumerating all C(2S, S) splits, with Holm within family. The 4-of-5 rule is dropped. The studentized test is not
+   adopted.
+2. **Agreement condition:** the permutation-inverted CI on the verdict's side. It is never reported as a 95% CI for Δ.
+3. **NO DIFFERENT:** a seed-level permutation TOST ±0.05 at the AUC and every claim checkpoint.
+4. **Floor = d3.** Differences below m* against a non-learner are declared not answerable.
+5. **Families:**
+   * F1 (A2-intake, CAM vs 3; Holm over 3) is the only confirmatory family;
+   * F2 (the other four types) is descriptive and objective-limited, with **Holm over 12**. This explicitly supersedes
+     D6-108's per-type Holm over 3, which was only a workaround because Holm over 12 cannot reject at S = 5 (minimum p
+     2/252). At S = 6 (minimum p 2/924) Holm over 12 is attainable, and it gives family-wise control across F2 instead
+     of a per-type rate of about 15% across types.
+6. **S = 6 seeds per arm**, the cheapest step that matters: +20% CAM training. W stays at 64.
+7. **Stated limitations, in the registration:**
+   * unequal-shape directional error: 7-10% without the floor, about 5% with d3;
+   * every verdict is reported with each arm's per-seed spread;
+   * "no discovery" excludes only effects of about ≥ 4× the margin.
+8. **WS-STAT round 5** (pre-specification first; budget approved before any run) re-validates the COMPLETE
+   registration-candidate rule at S = 6:
+   * D3 size on the LFC and FH cells;
+   * m* per type;
+   * per-type fresh-seed confirmation FWER and power;
+   * the end-to-end contrast table (F1 and F2);
+   * `p3_contrast` fixtures API v3.
+   C6-SCI-3's validated scope was S = 5, so the S = 6 re-validation is a registration prerequisite.
+9. WS-P3 writes draft revision 3. WS-P3B implements the final rule independently (item 9 of its round 2) and
+   cross-tests it against `p3_contrast` v3.
+
+**Deviations recorded (WS-STAT round 4):**
+* evidence 2.62 MB against a 2.5 MB target;
+* a report bug fixed before export;
+* a read-only `ps` with an empty pattern listed other workstreams' processes, but nothing was signalled.
+
+**WS-P3 draft revision 3** (c6/p3-1 2af709698; DRAFT — NOT REGISTERED; registry entry re-validated on a scratch copy, 18
+slots). All 12 changes are in.
+* Final contrast: permutation over C(12,6) = 924 splits; per-test level 46/924 = 4.98%; sign-flip minimum p 1/64.
+* F1 confirmatory; F2 under Holm over 12.
+* S = 6: primary seeds 50-55, confirmation 60-65, smoke 950-951/960-961. The D3 80%-of-seeds rule means 5 of 6.
+* W = 64; exact λ and the tie rule.
+* A `limitations` field covering:
+  * unequal-shape error;
+  * seed-spread reporting;
+  * no answer below m*;
+  * "no discovery" excludes only effects of about ≥ 4× the margin;
+  * CI under-coverage;
+  * D3 scope validated at S = 5 pending round 5.
+* D1/D2 removed. Compute-normalised formula (descriptive). Verbatim scope citation. Build references and prerequisite
+  checklist.
+* The time-to-threshold secondary and the secondary intervals are now descriptive only: no seed-level method for them
+  was validated.
+
+**Lead positions on WS-P3's notes:**
+* The unequal-shape error is disclosed, not fixed. No further round unless real Phase 3 learners show such spread;
+  every verdict carries both arms' per-seed spread.
+* No unvalidated spread threshold is added.
+
+**Disk (prerequisite):** revision 3 needs 11.2 GB of checkpoints, plus up to 10.0 GB if a CAM confirmation is
+triggered: about 21 GB, against about 7 GB usable today (22 GB free, 15 GB reserve). Archiving acceptance/E12 (about
+9-11 GB freed) is not enough on its own, so acceptance/E8 and m3-pilots are archived too, by the lossless D6-107
+procedure, before registration. The confirmation budget is re-checked against free disk at the time of any discovery.
+
+**Disk: acceptance/E12 archived losslessly (lead, 18:51-18:53Z, lane 24-27,80-83 at nice 10).**
+* All 5 E12 run directories were archived, 11,329 files in all. For each: sha256 manifest → tar --sort=name | zstd -3
+  → stream-verify EVERY file against the manifest (missing 0, extra 0, mismatched 0 for every run) → only then the
+  original was removed. The archive checksums were re-checked afterwards.
+* 13.8 GB of originals became 6.15 GB of archives in /workspace/crucible6-runs/acceptance/E12.archives/. Free disk
+  went from 21 GB to 28 GB.
+* The committed record (220 KB) is `evidence/archives/acceptance-E12/ARCHIVE.json`: per run, the archive sha256 and
+  size, manifest sha256, file count and time, plus the zstd-compressed manifests and the exact restore command.
+  Evidence paths cited in the M1-M4 reviews are recovered with that restore command.
+* A built-in safety check blocked removing the now-empty directory `acceptance/E12`. It is left in place (empty,
+  harmless) for the owner to remove if wanted.
+* Still to do before registration, by the same procedure if Phase 3 needs the space: acceptance/E8 (2.6 GB) and
+  m3-pilots (8.4 GB).
+
