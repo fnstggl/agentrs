@@ -200,3 +200,14 @@ def test_floor_selection_is_mechanical():
     assert RP.floor_selection(cells)["selected"] == "seed"         # both pass: higher 2x power
     cells["L1"] = cell(260, 260)
     assert RP.floor_selection(cells)["selected"] is None
+
+
+def test_studentized_permutation_diagnostic():
+    from crucible6.statval import p4_diag as DG
+    rs = np.random.default_rng(3)
+    v = rs.gamma(0.5, 1.0, 10)
+    M, _ = R4.splits(5)
+    rej = sum(DG.stud_p(v[r], v[~r]) < 0.05 for r in M)
+    assert rej / len(M) == pytest.approx(12 / 252)                 # exact under exchangeability
+    assert DG.stud_p(np.arange(5, 10.0), np.arange(5.0)) == pytest.approx(2 / 252)
+    assert DG.stud_p(np.zeros(5), np.zeros(5)) == 1.0
