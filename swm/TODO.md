@@ -1,19 +1,18 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (14:33 UTC): nothing. DeepSeek $24.76 of $26 (global stop $25.60), OpenRouter $5.73 of $6.
+Running now (15:11 UTC): nothing. DeepSeek $24.76 of $26 (global stop $25.60), OpenRouter $5.90 of $6.
 
-Done since 10:00: third seed of the equal-budget banking_l2 replication (3 + 3: −3.4 [−9.1, 2.3], same conclusion;
-REPORT §4.2b); opt-in learner retry (`--learn-retries`, 13:22; default 0, unused so far); equal-budget pilot;
-pre-registered equal-budget banking_l2 replication (valid; SWM = notes on accuracy, SWM cheaper); bootstrap
-determinism fix; AB feasibility pilot.
+Done since 10:00: F11 exam on the six equal-budget banking_l2 memories (pre-registered; +0.2 [−12.2, 12.0], F11
+fails; REPORT §4.5); examinee budget exhaustion in the earlier exams found and documented; third seed of the
+equal-budget banking_l2 replication (3 + 3: −3.4 [−9.1, 2.3]); opt-in learner retry (`--learn-retries`);
+equal-budget pilot; pre-registered replication; bootstrap determinism fix; AB feasibility pilot.
 
-Next:
-1. World-model exam (F11) on the six equal-budget banking_l2 memories: the earlier banking_l2 exam used memories
-   whose learners had mostly failed. OpenRouter examinee, ≈ $0.05–0.10 of the $0.27 left; no DeepSeek.
-2. Optional, if budget is approved again: rerun banking_l1 with equal budgets (DS), so the development-scenario
-   numbers are also valid.
-3. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
+Next (each needs budget beyond what is left: DeepSeek ≈ $0.84 to the global stop, OpenRouter ≈ $0.10):
+1. Rerun banking_l1 with equal learner budgets (DS), so the development-scenario numbers are also valid (≈ $5).
+2. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
    checkpoint-0 runs, more tasks) before any claim.
+3. Exam: re-ask a batch that returns no answers (one malformed reply cost SWM s0 20 questions), registered before
+   use.
 
 Known issues / decisions:
 - DeepSeek learners exhaust their token budget (spec §4.12); every DS SWM-vs-notes comparison so far is confounded.
