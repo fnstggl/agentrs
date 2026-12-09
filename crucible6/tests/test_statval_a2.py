@@ -40,6 +40,17 @@ def test_a2_bank_mixing_with_passive_parts(tmp_path):
     assert man["candidate_sources"] == "built" and man["sets"]["attribution"] == "v2"
     assert man["sets"]["family"] == "A2-mixing"
     Bank(p)                                               # round-1 loader reads it (candidate sources present)
+    # R10: reference-v2 sources added beside the reference-v1 arrays (which stay unchanged)
+    assert (tmp_path / "a2bank" / "mixing" / "worldsets.pkl").exists()       # persisted: no regeneration
+    B2 = _small(tmp_path, "mixing")
+    assert B2.run_ref2() and "ov2_abl" in B2.ref2_parts()
+    z2 = np.load(B2.finalize_ref2())
+    assert z2["O2"].shape == (3, 2, 4) and z2["P2"].shape == (4, 3, 4, 2) and np.array_equal(z2["O"], z["O"])
+    assert not z2["OK2"].any() and np.array_equal(z2["P2"][0, :, 0], z2["WT"])
+    from crucible6.statval.a2_eval import A2Bank
+    assert A2Bank(p).ref == "v2"
+    man = json.loads((tmp_path / "a2bank" / "bank_mixing.manifest.json").read_text())
+    assert man["ref2"]["kind"] == "obs_only_v2" and man["ref2"]["zero_check"]["ko_max"] == 0.0
 
 
 def test_a2_bank_holds_candidate_sources(tmp_path):
@@ -210,8 +221,9 @@ def _has_v3():
 
 
 @pytest.mark.skipif(not _has_v3(), reason="DISC_D3_V3 not merged yet (round 2 waits for it)")
-@pytest.mark.parametrize("mtype,kind,p,S", [("ignition", "controller", 1.0, 2), ("mixing", "controller", 0.5, 3),
-                                            ("intake", "fused", None, 2), ("ignition", "fused_frozen_wait", None, 3)])
+@pytest.mark.parametrize("mtype,kind,p,S", [("mixing", "controller", 1.0, 2), ("mixing", "controller", 0.5, 3),
+                                            ("intake", "fused", None, 2), ("ignition", "fused_frozen_wait", None, 3),
+                                            ("thermal", "controller_v2", 0.5, 2)])
 def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p, S):
     """The round-2 routing (rule.assemble with dproto = DISC_D3_V3) equals DiscVerifier(dproto=V3).verify on real A v2
     worlds: verdict, statuses, every p-value and CI bound."""
@@ -229,6 +241,10 @@ def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p, S):
     seeds = list(range(S))
     if kind == "controller":
         cand = DM.ControllerArm("weak", "obs_only", seeds=seeds, p=p, mask_label="statval/test/a2weak")
+        frozen = Arm("random", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="random")
+    elif kind == "controller_v2":                         # R10: reference v2, E = 4 episodes per (world, slot)
+        cand = DM.ControllerArm("weak2", "obs_only_v2", seeds=seeds, p=p, mask_label="statval/test/a2weak2",
+                                episodes_per_world=4)
         frozen = Arm("random", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="random")
     elif kind == "fused_frozen_wait":                     # a frozen arm that differs from random (R7b)
         from crucible6.evalx.l1a2_policies import WaitOnly
@@ -249,7 +265,7 @@ def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p, S):
         t[f"frozen_{suf}"], t[f"wait_{suf}"] = V.table(frozen, ws), V.table(wait, ws)
     ch = res["checks"]
     stream = f"{LV.VERIFIER['bootstrap_stream_prefix']}/disc/{V.fresh.provenance['set_id']}/statval-eq3"
-    mine = RU.assemble(t, stream, mtype, controller=kind == "controller", dproto=DISC_D3_V3, lab=V.lab()["status"],
+    mine = RU.assemble(t, stream, mtype, controller=kind.startswith("controller"), dproto=DISC_D3_V3, lab=V.lab()["status"],
                        oe_status=ch["attribution"]["observation_equivalence"]["status"],
                        utility_status=ch["utility"]["status"], novelty_status=ch["novelty"]["status"])
     mc = mine["checks"]
@@ -344,3 +360,47 @@ def test_maps_guard_clears_above_the_limit():
     assert n > 0 and not logs
     AB.maps_guard(logs.append, limit=0)
     assert logs and "clear_caches" in logs[0]
+
+
+def _fake_ref2(tmp_path, mtype="ignition", N=40, E=4, drop_v1=True):
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+    z = dict(np.load(p))
+    rng = np.random.default_rng(11)
+    pw = rng.beta(2, 3, N)[:, None, None]                    # per-world competence
+    z["O2"] = (rng.random((N, 2, E)) < pw).astype(np.uint8)
+    z["OA2"] = np.zeros((N, 2, E), np.uint8)
+    z["OK2"] = np.zeros((N, 2, E), np.uint8)
+    z["OU2"] = (rng.random((N, 2, E)) < pw * 0.9).astype(np.uint8)
+    z["OV2"] = (rng.random((N, 2, E)) < 0.4).astype(np.uint8)
+    P = (rng.random((4, N, E, 2)) < np.asarray([0, 0.1, 0.1, 0.2])[:, None, None, None]).astype(np.uint8)
+    P[0] = np.repeat(z["WT"][:, None, :], E, 1)
+    z["P2"], z["src2"] = P, np.roll(np.arange(N), 1)
+    with open(p, "wb") as f:
+        np.savez_compressed(f, **z)
+    return p
+
+
+@pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+def test_ref2_truths_match_simulation(tmp_path, name):
+    """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+    equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+    import math
+    from crucible6.statval import a2_eval as AE
+    b = AE.A2Bank(_fake_ref2(tmp_path))
+    assert b.ref == "v2" and not hasattr(b, "O")
+    cell = AE.cell_by_name("ignition", name)
+    x = 0.3
+    tr = AE.truths_a2(b, cell, x)
+    rng = np.random.default_rng(2)
+    acc = {}
+    for _ in range(2500):
+        t = AE.draw_a2(b, cell, x, rng)["tables"]
+        novel = cell.target.startswith("novel:")
+        for k, src in (("cand", "cand_novel" if novel else "cand"), ("random", "random_novel" if novel else "random"),
+                       ("frozen", "frozen_novel" if novel else "frozen")) + (() if novel else
+                                                                          (("contingency_shuffled_replay", "replay"),
+                                                                           ("abl", "abl"))):
+            acc.setdefault(k, []).append(t[src].mean())
+    for k, v in acc.items():
+        v = np.asarray(v)
+        assert abs(v.mean() - tr[k]) < 4 * v.std() / math.sqrt(len(v)) + 1e-9, (name, k, v.mean(), tr[k])

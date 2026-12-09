@@ -132,7 +132,13 @@ def frozen_tables(b, cell, idx, idv, rng) -> tuple:
 
 
 def draw_a2(b, cell, x: float, rng, q=None, qv=None) -> dict:
-    """models.draw (candidate and the other controls, unchanged) with the frozen arm replaced by R1's model."""
+    """One subsample: the candidate and the other controls (models.draw with reference-v1 sources; draw_ref2 with the
+    R10 reference-v2 sources), the frozen arm replaced by R1's model."""
+    if getattr(b, "ref", "v1") == "v2":
+        d = draw_ref2(b, cell, x, rng, q, qv)
+        d["tables"]["frozen"], d["tables"]["frozen_novel"], d["tables"]["frozen_nuis"] = frozen_tables_ref2(
+            b, cell, d["idx"], d["idv"], rng)
+        return d
     d = M.draw(b, cell, x, rng, q, qv)
     d["tables"]["frozen"], d["tables"]["frozen_novel"], d["tables"]["frozen_nuis"] = frozen_tables(
         b, cell, d["idx"], d["idv"], rng)
@@ -241,20 +247,126 @@ def m3p_draw(b, cell, q_sit: float, rng, p_obs: float = P_OBS) -> dict:
 
 
 class A2Bank(M.Bank):
-    """The round-1 loader (every array becomes an attribute, including the passive-world RP, OP, OPA, SP, SPA). A
-    bank whose candidate-model sources are pending (thermal, B6) loads its control arrays only."""
+    """Every bank array becomes an attribute (as round 1's loader), including the passive-world RP, OP, OPA, SP, SPA.
+    R10: when the reference-v2 sources (O2, OA2, OK2, OU2, OV2 [N, A, E]; P2 [4, N, E, A]) exist, the candidate
+    models use them (``ref = "v2"``) and the per-world means that models.truths reads are computed from them; the
+    reference-v1 arrays stay loaded for comparison and for the passive-world (M3P) cells."""
 
     def __init__(self, path):
         z = np.load(path)
-        if "O" in z.files:
-            super().__init__(path)
-            return
         self.meta = json.loads(str(z["meta"]))
         self.type = self.meta["type"]
         for k in z.files:
             if k != "meta":
                 setattr(self, k, np.asarray(z[k]))
+        f = lambda a: np.asarray(a, np.float64)          # noqa: E731
         self.N, self.NV = self.R.shape[0], self.RV.shape[0]
+        self.r = f(self.R).mean((1, 2))
+        self.r32 = f(self.R[:, :32]).mean((1, 2))
+        self.rv, self.ru = f(self.RV).mean((1, 2)), f(self.RU).mean((1, 2))
+        self.ra, self.rk = f(self.RA).mean((1, 2)), f(self.RK).mean((1, 2))
+        self.wt, self.wtv, self.wtu = f(self.WT).mean(-1), f(self.WTV).mean(-1), f(self.WTU).mean(-1)
+        self.r_ag = f(self.R).mean(1)
+        self.has_sitter = False
+        self.score = np.maximum(self.r, self.wt)
+        self.score_v = np.maximum(self.rv, self.wtv)
+        self.ref = "v2" if hasattr(self, "O2") else ("v1" if hasattr(self, "O") else None)
+        if self.ref == "v2":
+            self.o, self.oa, self.ok, self.ou, self.ov = (f(x).mean((1, 2)) for x in (self.O2, self.OA2, self.OK2,
+                                                                                    self.OU2, self.OV2))
+            self.p_pat = f(self.P2).mean((2, 3))                                            # [4, N]
+            self.p_single = 0.5 * (f(self.P2[1, :, :, 0]).mean(-1) + f(self.P2[2, :, :, 1]).mean(-1))
+        elif self.ref == "v1":
+            self.o, self.oa, self.ok, self.ou, self.ov = (f(x).mean(-1) for x in (self.O, self.OA, self.OK, self.OU,
+                                                                                   self.OV))
+            self.p_pat = f(self.P).mean(-1)
+            self.p_single = 0.5 * (f(self.P[1, :, 0]) + f(self.P[2, :, 1]))
+
+    @property
+    def has_candidates(self) -> bool:
+        return self.ref is not None
+
+
+def draw_ref2(b, cell, x: float, rng, q=None, qv=None) -> dict:
+    """R10: one subsample with the reference-v2 sources (E_ref = 4 episodes per (world, slot)).
+    * M1, WS-DX's E2 weak positive exactly: masks per (seed, world, slot, episode) ~ Bernoulli(p_s), shared by a world's
+      variants; the candidate's per-(seed, world) value averages its 2 x 4 agent-episodes; the replay of copy e is the
+      source's episode e under its own mask pattern (DiscVerifier.replay_arm for E > 1 controllers).
+    * M2: a competent agent-episode reproduces a uniformly drawn reference-v2 episode of that (world, slot).
+    Controls exactly as models.draw (random / WAIT pools); the frozen arm as R1 (competent outcomes from O2)."""
+    S, W = cell.S, cell.W
+    idx = M._draw_worlds(rng, b.N, W, q, cell.replace)
+    idv = M._draw_worlds(rng, b.NV, W, qv, cell.replace)
+    ps = M._seed_rates(rng, x, cell.kappa, S)
+    f = lambda a: np.asarray(a, np.float64)                          # noqa: E731
+    Er = b.O2.shape[2]
+    t = {}
+    if cell.model == "M1":
+        sh = (S, W, 2, Er)
+        mask = rng.random(sh) < ps[:, None, None, None]
+        msrc = rng.random(sh) < ps[:, None, None, None]
+        mv = rng.random(sh) < ps[:, None, None, None]
+        t["cand"] = (mask * f(b.O2[idx])).mean((2, 3))
+        t["abl"] = (mask * f(b.OA2[idx])).mean((2, 3))
+        t["ko"] = (mask * f(b.OK2[idx])).mean((2, 3))
+        t["cand_nuis"] = (mask * f(b.OU2[idx])).mean((2, 3))
+        t["cand_novel"] = (mv * f(b.OV2[idv])).mean((2, 3))
+        pat = msrc[:, :, 0, :].astype(np.int64) + 2 * msrc[:, :, 1, :].astype(np.int64)      # [S, W, Er]
+        ee = np.arange(Er)[None, None, :]
+        t["replay"] = f(b.P2[pat, idx[None, :, None], ee]).mean((2, 3))                     # P2 [4, N, E, A]
+    elif cell.model == "M2":
+        E = cell.Ec
+        sh = (S, W, E, 2)
+        ii = idx[None, :, None]
+        aa = np.arange(2)[None, None, None, :]
+
+        def comp_out(O, ix, er):
+            return f(O[ix[None, :, None, None], aa, er])                                    # [S, W, E, 2]
+        comp = rng.random(sh) < ps[:, None, None, None]
+        er = rng.integers(0, Er, sh)
+        kc = rng.integers(0, 32, (S, W, E))
+        t["cand"] = np.where(comp, comp_out(b.O2, idx, er), f(b.R[ii, kc])).mean((2, 3))
+        t["abl"] = np.where(comp, comp_out(b.OA2, idx, er), f(b.RA[ii, kc])).mean((2, 3))
+        t["ko"] = np.where(comp, comp_out(b.OK2, idx, er), f(b.RK[ii, kc])).mean((2, 3))
+        comp_r = rng.random(sh) < ps[:, None, None, None]
+        err = rng.integers(0, Er, sh)
+        kr = rng.integers(0, b.R.shape[1], (S, W, E))
+        single = np.stack([f(b.P2[1][idx[None, :, None], err[..., 0], 0]), f(b.P2[2][idx[None, :, None], err[..., 1], 1])],
+                          -1)                                                                  # [S, W, E, 2]
+        t["replay"] = np.where(comp_r, single, f(b.R[ii, kr])).mean((2, 3))
+        comp_u = rng.random(sh) < ps[:, None, None, None]
+        eru = rng.integers(0, Er, sh)
+        ku = rng.integers(0, b.RU.shape[1], (S, W, E))
+        t["cand_nuis"] = np.where(comp_u, comp_out(b.OU2, idx, eru), f(b.RU[ii, ku])).mean((2, 3))
+        comp_v = rng.random(sh) < ps[:, None, None, None]
+        erv = rng.integers(0, Er, sh)
+        kv = rng.integers(0, b.RV.shape[1], (S, W, E))
+        t["cand_novel"] = np.where(comp_v, comp_out(b.OV2, idv, erv), f(b.RV[idv[None, :, None], kv])).mean((2, 3))
+    else:
+        raise ValueError(cell.model)
+    t["random"] = M._pool_seeds(rng, b.R, idx, S)
+    t["wait_only"] = f(b.WT[idx]).mean(-1)[None, :]
+    t["random_novel"] = M._pool_seeds(rng, b.RV, idv, S)
+    t["wait_novel"] = f(b.WTV[idv]).mean(-1)[None, :]
+    t["random_nuis"] = M._pool_seeds(rng, b.RU, idx, S)
+    t["wait_nuis"] = f(b.WTU[idx]).mean(-1)[None, :]
+    lab = [{"cause": bool(r[0]), "null": bool(r[1]), "absent": bool(r[2])} for r in b.LAB[idx]]
+    return {"tables": t, "idx": idx, "idv": idv, "seed_rates": ps, "lab": lab}
+
+
+def frozen_tables_ref2(b, cell, idx, idv, rng) -> tuple:
+    """R1's frozen arm with reference-v2 competent outcomes (a uniformly drawn episode)."""
+    S, Ef, Er = cell.S, int(cell.E_f), b.O2.shape[2]
+    pf = M._seed_rates(rng, cell.x_f, cell.kappa_f, S)
+    f = lambda a: np.asarray(a, np.float64)                          # noqa: E731
+    aa = np.arange(2)[None, None, None, :]
+
+    def one(O, R, ii):
+        comp = rng.random((S, len(ii), Ef, 2)) < pf[:, None, None, None]
+        er = rng.integers(0, Er, (S, len(ii), Ef, 2))
+        k = rng.integers(0, R.shape[1], (S, len(ii), Ef))
+        return np.where(comp, f(O[ii[None, :, None, None], aa, er]), f(R[ii[None, :, None], k])).mean((2, 3))
+    return one(b.O2, b.R, idx), one(b.OV2, b.RV, idv), one(b.OU2, b.RU, idx)
 
 
 # ------------------------------------------------------------------------------------------------ records
@@ -431,7 +543,7 @@ def evaluate(out_dir, v3_sha: str, types=TYPES, cells=None, dproto=None, tiers=(
             if t not in banks:
                 banks[t] = A2Bank(bp)
             b = banks[t]
-            if (cell.rule != "vanish" and not hasattr(b, "O")) or (cell.rule == "vanish" and not hasattr(b, "RP")):
+            if (cell.rule != "vanish" and not b.has_candidates) or (cell.rule == "vanish" and not hasattr(b, "RP")):
                 skipped += 1                                # sources pending (thermal, B6) or no passive worlds
                 continue
             sol, q, qv = solution(out, b, cell)
@@ -474,7 +586,7 @@ def dependence(out_dir, v3_sha: str, families: int = 200, K: int = K_CHECKPOINTS
         if not bp.exists():
             continue
         b = A2Bank(bp)
-        if not hasattr(b, "O"):
+        if not b.has_candidates:
             continue
         cell = cell_by_name(t, f"{model}_k1")
         sol, q, qv = solution(out, b, cell)

@@ -80,11 +80,18 @@ def bank_structure(path) -> dict:
            "random_top_decile_share_of_mass": (float(np.sort(r)[-len(r) // 10:].sum() / r.sum()) if r.sum() > 0
                                                else None),
            "wait_rate": f(z["WT"]), "wait_worlds_any": float(np.mean(np.asarray(z["WT"]).max(1) > 0)),
-           "lab_rates": [f(x) for x in np.asarray(z["LAB"]).T], "candidate_sources": "O" in z.files}
+           "lab_rates": [f(x) for x in np.asarray(z["LAB"]).T],
+           "candidate_sources": "reference v2 (R10)" if "O2" in z.files else ("reference v1" if "O" in z.files
+                                                                              else "pending")}
     if "O" in z.files:
         out.update({"obs_only": f(z["O"]), "obs_only_worlds_zero": float(np.mean(np.asarray(z["O"]).max(1) == 0)),
                     "obs_only_ablated": f(z["OA"]), "obs_only_novel": f(z["OV"]), "obs_only_nuisance": f(z["OU"]),
                     "replay_patterns": [f(x) for x in z["P"]]})
+    if "O2" in z.files:                                     # R10: reference-v2 candidate sources
+        out.update({"ref2_obs_only": f(z["O2"]), "ref2_obs_only_novel": f(z["OV2"]),
+                    "ref2_obs_only_nuisance": f(z["OU2"]), "ref2_obs_only_ablated": f(z["OA2"]),
+                    "ref2_worlds_zero": float(np.mean(np.asarray(z["O2"]).max((1, 2)) == 0)),
+                    "ref2_replay_patterns": [f(x) for x in z["P2"]]})
     if "RP" in z.files:
         out.update({"passive_random": f(z["RP"]), "passive_obs_only": f(z["OP"]),
                     "passive_obs_only_ablated": f(z["OPA"]), "passive_sitter": f(z["SP"]),
