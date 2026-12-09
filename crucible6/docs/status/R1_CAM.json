@@ -8,13 +8,42 @@
  "done": [
   "ground truth read (vendored learners/cam/vendor/agentrs/sl/{runner,learner}.py, git show 190daabe6:src/agentrs/sl/train.py): sl collects collect(seg_len) lock-step from every stream under the current weights and updates on exactly that segment; no segment straddles an update",
   "adapter 6.0 (epoch-aligned segments) implemented as the default; 5.0 selectable via CamAdapter(..., adapter_version='5.0') for reproducing the pilot only (checkpoint bytes unchanged)",
-  "tests/test_cam_adapter_chunks.py (14) written and passing"
+  "tests/test_cam_adapter_chunks.py (14) written and passing",
+  "bench/cam_chunks_impact.py (paired study driver, resumable; smoke-tested incl. an interrupted resume)"
  ],
- "in_progress": ["docs/CAM_ADAPTER.md section on sl's semantics and 6.0", "paired impact study old vs fixed on Family A (pilot's train pool)"],
- "next_exact_step": "write bench/cam_chunks_impact.py and launch 2 seeds x {5.0, 6.0} x 2e5 transitions on sub-lanes 32-33,88-89 / 34-35,90-91",
+ "in_progress": [
+  "docs/CAM_ADAPTER.md section on sl's semantics and 6.0",
+  "impact study: 4 runs launched 2026-12-09 00:14Z (2 seeds x {5.0, 6.0} x 2e5 transitions, 1 core + HT each)"
+ ],
+ "next_exact_step": "when the 4 runs are done (state.json done=true): python bench/cam_chunks_impact.py summarize --root /workspace/crucible6-runs/cam/cam4/impact --json bench/results/cam_chunks_impact_20261209.json; write CAM_ADAPTER 3.5b table",
  "tests_run": {},
- "runs": [],
- "disk_used": "2 MB under /workspace/crucible6-runs/cam/cam4 (copy of the pilot's train pool, sha256 0cbf26b3...)",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/cam/cam4/impact/v6.0-s0",
+   "state": "running",
+   "cpus": "32,88",
+   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 32,88 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 6.0 --seed 0 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v6.0-s0 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v6.0-s0.log 2>&1 < /dev/null &"
+  },
+  {
+   "path": "/workspace/crucible6-runs/cam/cam4/impact/v5.0-s0",
+   "state": "running",
+   "cpus": "33,89",
+   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 33,89 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 5.0 --seed 0 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v5.0-s0 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v5.0-s0.log 2>&1 < /dev/null &"
+  },
+  {
+   "path": "/workspace/crucible6-runs/cam/cam4/impact/v5.0-s1",
+   "state": "running",
+   "cpus": "34,90",
+   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 34,90 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 5.0 --seed 1 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v5.0-s1 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v5.0-s1.log 2>&1 < /dev/null &"
+  },
+  {
+   "path": "/workspace/crucible6-runs/cam/cam4/impact/v6.0-s1",
+   "state": "running",
+   "cpus": "35,91",
+   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 35,91 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 6.0 --seed 1 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v6.0-s1 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v6.0-s1.log 2>&1 < /dev/null &"
+  }
+ ],
+ "disk_used": "2 MB now; up to 1.3 GB transient while the four 1e5 resume checkpoints exist (deleted at completion, sha256 kept)",
  "cpu_h": 0.6,
  "proposed_defect_entry": null
 }
