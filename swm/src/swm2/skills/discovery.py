@@ -229,7 +229,11 @@ def effect_units(trace: Trace, adapter: Any) -> list[EffectUnit]:
             entry = ents[0] if len(ents) == 1 else None
             if entry is not None:
                 tmpl_segments = {i for i, s in enumerate(entry.url.split("/")) if s.startswith("{")}
-        cid = entry.id if entry is not None else ak
+        if entry is not None:
+            cid = entry.id
+        else:
+            ids = cat.ground(ak) if " " not in ak else []
+            cid = ids[0] if len(ids) == 1 and ids[0] in cat.by_id else ak
         body = req.get("body") if isinstance(req.get("body"), dict) else (req.get("args") or {})
         fields = sorted(body) if isinstance(body, dict) else []
         key = f"{cid}|{','.join(fields)}"
@@ -313,6 +317,19 @@ def _content_strings(x: Any, labels: set[str], out: list[str]) -> None:
             out.append(v.lower())
 
 
+def _arg_strings(x: Any) -> list[str]:
+    """String leaves of an action's arguments, with JSON-encoded string bodies parsed (so a newline or a quote
+    the agent wrote is compared as itself, not in its escaped form)."""
+    out = []
+    for _, v in leaves(x):
+        if isinstance(v, str):
+            out.append(v)
+            j = _obs_json(v)
+            if j is not None:
+                out.extend(str(w) for _, w in leaves(j) if isinstance(w, str))
+    return out
+
+
 def _norm_label(s: str) -> str:
     return re.sub(r"[\s_\-]+", " ", s.lower()).strip()
 
@@ -330,6 +347,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
     for t in traces:
         for s in t.steps:
             arg_text.append(json.dumps(s.args, ensure_ascii=False).lower())
+            arg_text.extend(str(v).lower() for v in _arg_strings(s.args))      # unescaped text the agent wrote
             if s.action == "api_search":
                 search_text.append(s.obs.lower())
                 continue

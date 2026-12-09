@@ -15,6 +15,9 @@ CUAWright -- https://github.com/microsoft/CUAWright, commit 35dbcf389ce2d9a77eb2
   * memorised-answer detection: SF/update.py `_memorized_answer` (:311-331)           -> discovery.literal_provenance
   * feedback text "fix the GENERAL logic, do NOT hardcode answers": SF/update.py (:257) -> repair.py prompt
   * three-way route execute / advise / fall back: SF/route.py (:127-151)              -> routing.py
+  * align N solutions, identical parts are the procedure, differing parts become
+    parameters: SF/update.py refine prompt and `_refine` docstring (:163, :190)       -> generalize.py `anti_unify`
+                                                                                         (mechanical, no LLM)
 
 SkillWeaver -- https://github.com/OSU-NLP-Group/SkillWeaver, commit f2a63d65d0f6ff46ac30e817cede8797f8f25b97, MIT License
   (Copyright (c) 2025 OSU NLP Group).
@@ -35,6 +38,9 @@ hermit -- https://github.com/Infini-AI-Lab/hermit, commit 95164814ff01b6c3cdcc16
   * "the schema is the interface": materials/skills/author-tool/SKILL.md             -> signature.coerce_args
   Modifications: the protocol is applied to typed SkillRecords stored in swm2.knowledge; isolation comes from
   swm2.sandbox (namespaces, rlimits, cgroups) instead of bubblewrap.
+
+Project-internal (no licence question): sandbox_exec.run_sandboxed mirrors the RPC loop of swm2/sandbox/skills.py
+`run_skill` (hermit team, this repository) and _child.py speaks the protocol of swm2/sandbox/skill_child.py.
 
 agent-skill-induction (CC BY-SA 4.0) was read for the design discussion in archaeology/P2_skills_diagnosis.md only;
 none of its code or text is used here.

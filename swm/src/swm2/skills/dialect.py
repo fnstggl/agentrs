@@ -427,7 +427,7 @@ def _template_text(parts: list) -> tuple[str, list[ast.expr]]:
 def _parse_template_json(parts: list) -> Any:
     text, _ = _template_text(parts)
     try:
-        return json.loads(text)
+        return json.loads(text, strict=False)   # placeholders are control characters
     except ValueError:
         return None
 
@@ -462,7 +462,7 @@ def _dictify_expr(node: ast.expr) -> ast.expr | None:
         return None
     text, holes = _template_text(parts)
     try:
-        value = json.loads(text)
+        value = json.loads(text, strict=False)   # placeholders are control characters
     except ValueError:
         return None
     if not isinstance(value, (dict, list)):

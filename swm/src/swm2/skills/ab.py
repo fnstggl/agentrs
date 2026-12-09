@@ -324,7 +324,9 @@ class ABSkillEnv(BaseSkillEnv):
     # -------------------------------------------------------------------------------------------- AUDIT ONLY
     VOLATILE = {"id", "gid", "created_at", "updated_at", "createdAt", "updatedAt", "current_time", "date",
                 "internal_date", "internalDate", "ts", "message_id", "thread_id", "threadId", "hs_object_id",
-                "CreatedDate", "LastModifiedDate", "SystemModstamp", "raw", "snippet", "size_estimate"}
+                "CreatedDate", "LastModifiedDate", "SystemModstamp", "raw", "snippet", "size_estimate",
+                "modified_at", "modifiedAt", "created_date", "last_modified_date", "createdDate",
+                "lastModifiedDate", "created_time", "updated_time"}
 
     def audit_snapshot(self, env: Any) -> dict[str, list[str]]:
         """PRIVILEGED harness view (canonical, volatile-masked world records; replay_gate.py ``records``).

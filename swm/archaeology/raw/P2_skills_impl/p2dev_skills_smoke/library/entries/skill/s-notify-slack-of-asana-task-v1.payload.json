@@ -1,0 +1,686 @@
+{
+ "code": "def notify_slack_of_asana_task(channel_name: str, project_name: str, section_name: str, task_name: str, due_on: str, tag_name: str) -> dict:\n    require(isinstance(channel_name, str) and channel_name.strip() != \"\", \"channel_name must be a non-empty string\")\n    require(isinstance(project_name, str) and project_name.strip() != \"\", \"project_name must be a non-empty string\")\n    require(isinstance(section_name, str) and section_name.strip() != \"\", \"section_name must be a non-empty string\")\n    require(isinstance(task_name, str) and task_name.strip() != \"\", \"task_name must be a non-empty string\")\n    require(isinstance(due_on, str) and due_on.strip() != \"\", \"due_on must be a non-empty string (YYYY-MM-DD)\")\n    require(isinstance(tag_name, str) and tag_name.strip() != \"\", \"tag_name must be a non-empty string\")\n\n    wanted = channel_name.strip().lstrip(\"#\").lower()\n    channel_id = None\n    cursor = \"\"\n    for attempt in range(50):\n        params = {\"exclude_archived\": True, \"types\": \"public_channel,private_channel\", \"limit\": 200}\n        if cursor != \"\":\n            params[\"cursor\"] = cursor\n        listing = call(\"api_fetch\", method=\"GET\", url=\"https://slack.com/api/conversations.list\", params=params)\n        require(listing.get(\"ok\") is True, \"conversations.list failed: \" + str(listing.get(\"error\")))\n        for ch in listing.get(\"channels\") or []:\n            if str(ch.get(\"name\", \"\")).lower() == wanted and not ch.get(\"is_archived\", False):\n                channel_id = ch.get(\"id\")\n                break\n        if channel_id is not None:\n            break\n        cursor = str((listing.get(\"response_metadata\") or {}).get(\"next_cursor\") or \"\")\n        if cursor == \"\":\n            break\n    require(channel_id is not None, \"Slack channel not found: \" + channel_name)\n\n    text = (\n        \"Asana task created in \" + project_name + \" (\" + section_name + \" section):\\n\"\n        \"\\u2022 Task: \" + task_name + \"\\n\"\n        \"\\u2022 Due: \" + due_on + \"\\n\"\n        \"\\u2022 Tag: \" + tag_name\n    )\n\n    sent = call(\"api_fetch\", method=\"POST\", url=\"https://slack.com/api/chat.postMessage\", body={\"channel\": channel_id, \"text\": text})\n    require(sent.get(\"ok\") is True, \"chat.postMessage failed: \" + str(sent.get(\"error\")))\n    require(sent.get(\"channel\") == channel_id, \"message was posted to an unexpected channel\")\n    check(sent[\"message\"][\"text\"] == text, \"posted message text does not match the intended text\")\n\n    return {\n        \"channel\": channel_name,\n        \"channel_id\": channel_id,\n        \"ts\": sent.get(\"ts\"),\n        \"text\": text,\n    }\n",
+ "created": 1796858623.313791,
+ "doc": "Posts a Slack notification announcing a newly created Asana task, for example 'Asana task created in <project> (<section> section)' with the task name, due date and tag preserved verbatim. Use it as the final step of any workflow that creates an Asana task and must tell a channel about it: the caller passes the channel name (with or without a leading '#'), the project and section the task landed in, and the exact task title, due date and tag label taken from the source data. The function resolves the channel name to a channel id with conversations.list (paginating, skipping archived channels), builds the message text from the given values without rewriting them, posts it with chat.postMessage, verifies the returned message text and channel, and returns a small summary containing the channel name, channel id, message timestamp and the exact text sent.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "slack.conversations.list",
+   "key": "GET slack.com/api/conversations.list",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "slack.com/api/conversations.list",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "channel",
+    "text"
+   ],
+   "catalogue_id": "slack.chat.postMessage",
+   "key": "POST slack.com/api/chat.postMessage",
+   "method": "POST",
+   "post_kind": "readback",
+   "url_template": "slack.com/api/chat.postMessage",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "readback"
+   },
+   "level": "S",
+   "reasons": [
+    "hold: literals: literal(s) that are instance data (vary across instances) [' section):\\n• Task: ']: make them parameters or read them at run time"
+   ],
+   "run_id": "p2dev_skills_smoke",
+   "ts": 1796858623.381348,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-771802c19c69"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "detail": {
+    "actions": [
+     "GET slack.com/api/conversations.list",
+     "POST slack.com/api/chat.postMessage"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "operations.asana_fire_drill",
+    "readbacks": [
+     {
+      "description": "the message is in the channel history with the requested text",
+      "holds": true,
+      "obs_head": "{\"ok\": true, \"messages\": [{\"ts\": \"1796858623.240891\", \"channel\": \"COPSUPD\", \"user\": \"USLACKBOT\", \"text\": \"Asana task created in Facilities (February section):\\n\\u2022 Task: Monthly Fire Drill Checklis",
+      "ok": true,
+      "probe": "slack.history:COPSUPD",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://slack.com/api/conversations.history', 'params': {'channel': 'COPSUPD', 'limit': 200}}"
+     }
+    ],
+    "wall_s": 0.069
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_smoke",
+   "ts": 1796858623.6248727,
+   "verdict": "pass"
+  },
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "readback"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_smoke:revalidate",
+   "ts": 1796858881.1822078,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-3c584c4db1cb"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "detail": {
+    "actions": [
+     "GET slack.com/api/conversations.list",
+     "POST slack.com/api/chat.postMessage"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "operations.asana_fire_drill",
+    "readbacks": [
+     {
+      "description": "the message is in the channel history with the requested text",
+      "holds": true,
+      "obs_head": "{\"ok\": true, \"messages\": [{\"ts\": \"1796858881.240891\", \"channel\": \"COPSUPD\", \"user\": \"USLACKBOT\", \"text\": \"Asana task created in Facilities (February section):\\n\\u2022 Task: Monthly Fire Drill Checklis",
+      "ok": true,
+      "probe": "slack.history:COPSUPD",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://slack.com/api/conversations.history', 'params': {'channel': 'COPSUPD', 'limit': 200}}"
+     }
+    ],
+    "wall_s": 0.133
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_smoke:revalidate",
+   "ts": 1796858881.4961936,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=readback",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "channel",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "key",
+    "value": "channel_id",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "value": "exclude_archived",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "value": "types",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "value": "limit",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "value": "public_channel,private_channel",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "value": "\n• Tag: ",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "value": "cursor",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "value": "channels",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "channel",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "channel",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "value": "next_cursor",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "value": "\n• Due: ",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "message",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "value": "is_archived",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "value": " section):\n• Task: ",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "value": "response_metadata",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "value": "Asana task created in ",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "readback",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "instruction",
+   "value": "channel",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "channel_id",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "exclude_archived",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "types",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "limit",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "public_channel,private_channel",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "\n• Tag: ",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "cursor",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "channels",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "channel",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "channel",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "next_cursor",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "\n• Due: ",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "message",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "is_archived",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": " section):\n• Task: ",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "response_metadata",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Asana task created in ",
+   "where": []
+  }
+ ],
+ "meta": {
+  "case_holds": [],
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.asana_fire_drill",
+  "l2_unbound": [
+   "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#28: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0000_operations_linkedin_abm_outreach#53: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_operations_linkedin_abm_outreach#31: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_operations_trello_basecamp_slack_compliance_followup#30: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_calendly_lead_scoring#55: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_calendly_lead_scoring#57: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_zoom_calendar_conflict#24: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_support_intercom_sf_opportunity_alerts#26: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#15: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#28: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0000_operations_linkedin_abm_outreach#53: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_operations_linkedin_abm_outreach#31: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_operations_trello_basecamp_slack_compliance_followup#30: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_calendly_lead_scoring#55: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_calendly_lead_scoring#57: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_sales_zoom_calendar_conflict#24: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_support_intercom_sf_opportunity_alerts#26: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']",
+   "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#15: unbound ['channel_name', 'due_on', 'project_name', 'section_name', 'tag_name', 'task_name']"
+  ],
+  "origin": "swm2-synthesis",
+  "replay_args_ungrounded": [],
+  "status_reason": "S and L1 passed on 1 case(s)",
+  "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30"
+ },
+ "name": "notify_slack_of_asana_task",
+ "post": [
+  "posted message text does not match the intended text"
+ ],
+ "post_kind": "readback",
+ "pre": [
+  "channel_name must be a non-empty string",
+  "project_name must be a non-empty string",
+  "section_name must be a non-empty string",
+  "task_name must be a non-empty string",
+  "due_on must be a non-empty string (YYYY-MM-DD)",
+  "tag_name must be a non-empty string",
+  "channel_id is not None",
+  "sent.get('ok') is True",
+  "message was posted to an unexpected channel",
+  "listing.get('ok') is True"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_smoke",
+  "llm_call_ids": [
+   "llm-334eb6acd9ef815b"
+  ],
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#13",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#29",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#28",
+   "trace:ab_pilot_swm_s0/test_0000_operations_linkedin_abm_outreach#53",
+   "trace:ab_pilot_swm_s0/test_0012_operations_linkedin_abm_outreach#31",
+   "trace:ab_pilot_swm_s0/test_0012_operations_trello_basecamp_slack_compliance_followup#30",
+   "trace:ab_pilot_swm_s0/test_0012_sales_calendly_lead_scoring#55"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "channel_name": "instruction",
+    "due_on": "step 6 (observation)",
+    "project_name": "instruction",
+    "section_name": "instruction",
+    "tag_name": "step 6 (observation)",
+    "task_name": "step 6 (observation)"
+   },
+   "args": {
+    "channel_name": "ops-updates",
+    "due_on": "2026-02-18",
+    "project_name": "Facilities",
+    "section_name": "February",
+    "tag_name": "Compliance",
+    "task_name": "Monthly Fire Drill Checklist - February"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "channel": "COPSUPD",
+      "text": "Asana task created in Facilities (February section):\n• Task: Monthly Fire Drill Checklist - February\n• Due: 2026-02-18\n• Tag: Compliance"
+     },
+     "key": "POST slack.com/api/chat.postMessage",
+     "method": "POST",
+     "params": {},
+     "url": "slack.com/api/chat.postMessage"
+    }
+   ],
+   "instance_ref": "operations.asana_fire_drill",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-334eb6acd9ef815b"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "advise",
+ "signature": {
+  "name": "notify_slack_of_asana_task",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "channel_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "project_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "section_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "task_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "due_on",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "tag_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "admitted_L1",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "channel_name": {
+    "type": "string"
+   },
+   "due_on": {
+    "type": "string"
+   },
+   "project_name": {
+    "type": "string"
+   },
+   "section_name": {
+    "type": "string"
+   },
+   "tag_name": {
+    "type": "string"
+   },
+   "task_name": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "channel_name",
+   "project_name",
+   "section_name",
+   "task_name",
+   "due_on",
+   "tag_name"
+  ],
+  "type": "object"
+ },
+ "unit_key": "slack.chat.postMessage|channel,text",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

@@ -159,12 +159,17 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
                             f"literal(s) copied from source-instance observations {copied}: make them parameters "
                             "or read them at run time" if copied else ""))
     else:
+        # anti-unification: a literal equal to a request value that differs across instances, or copied from the
+        # observations of some instances but absent from others (the caller marks those "observation"), is
+        # instance data; vocabulary seen in every instance ("observation-constant") is not
         vv = {str(v).lower() for v in varying_values}
         from .dialect import extract_literals
         memo = sorted({lit.value for lit in extract_literals(code, name)
-                       if lit.context not in ("message",) and lit.value.lower() in vv})
+                       if lit.context not in ("message",) and lit.value.lower() in vv} |
+                      {x["value"] for x in lits if x.get("cls") == "observation"})
         checks.append(Check("literals", not memo, "hold",
-                            f"literal(s) equal to values that vary across instances {memo}" if memo else ""))
+                            f"literal(s) that are instance data (vary across instances) {memo}: make them "
+                            "parameters or read them at run time" if memo else ""))
     # composition (stage 5f / 11)
     uses = [n for n in ext.skill_calls if n != name]
     rep.uses = uses
@@ -194,7 +199,7 @@ def apply_report(rec: SkillRecord, rep: GateReport) -> SkillRecord:
         rec.signature = rep.signature.to_dict()
         rec.tool_schema = rep.signature.json_schema()
     rec.pre, rec.post, rec.post_kind = rep.pre, rep.post, rep.post_kind
-    rec.holds = rep.holds
+    rec.holds = rep.holds + list(rec.meta.get("case_holds") or [])     # holds found outside the gate survive
     rec.gate = rep.to_dict()
     from .record import LiteralInfo
     rec.literals = [LiteralInfo(x["value"], x["cls"], list(x.get("where") or [])) for x in rep.literals]

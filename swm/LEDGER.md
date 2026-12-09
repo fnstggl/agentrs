@@ -593,3 +593,25 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
 - Wave 2 launched: the skills team (`swm2.skills`, smoke cap $0.15) and the integration and learning-loop team
   (`swm2.core`, `swm2.envs`, the acceptance harness; smoke cap $0.20, off-peak only).
 - Spend: DeepSeek ledger +$0.0056. The account balance was $1.61 at 21:12, so ≈ $1.60 is left.
+
+## 23:45 — skills team (wave 2) finished: first learned skill admitted at L2 on development tasks
+- `swm2.skills` implements diagnosis §4 stages 1–13. Tests: 40 pass under the AB venv; 31 pass and 1 is skipped
+  under the swm venv. Every free §4.6 acceptance test passes. All 6 sandbox escapes fail inside skills, and a
+  skill without learner provenance is refused.
+- Paid smoke `p2dev_skills_smoke` (ds-flash, cap $0.15), spend **$0.0274**.
+  - 4 synthesis calls; 2 were cut off at the token limit. One unit, gmail.drafts.create, was lost to reasoning
+    tokens even at 24k.
+  - Initial verdict: 0 skills at L1, 0 at L2. Two validation bugs held both synthesized skills: grounding against
+    escaped JSON, and agent-written text misread as observation.
+- After fixing those bugs, the same LLM-written skills were revalidated at no cost in a new library:
+  - `send_gmail_message` → **admitted_L2** (passed on 3 *other* dev instances; the audit channel agrees 5/5);
+  - `notify_slack_of_asana_task` → admitted_L1. It needs an argument proposer to bind a channel name to an id.
+- **Caveat, to be checked by the independent review (task #13).** These results come from fixing validation code
+  and re-running on the same data. Two fixes *tighten* the gate: an L2 failure now blocks promotion, and literals
+  copied from observations are held across instances. The other two (agent-text classification, and
+  generated-id tokenization in the reference) must be checked line by line for any loosening. Until that review,
+  the L2 admission counts only as a development observation.
+- Nested git repositories created by the runs (the skills smoke libraries) are archived as `*.git.bundle`; their
+  `.git` directories were moved out of the tree. Per-run knowledge repositories under
+  `results/p2_dev/live_smoke/*/knowledge/` are git-ignored until the integration team finishes.
+- Spend since 23:10: skills smoke $0.0274; integration smoke so far $0.0281 (cap $0.20).

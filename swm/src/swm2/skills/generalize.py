@@ -2,7 +2,8 @@
 
 * ``anti_unify(requests)``: with two or more instances of the same unit key, the request leaves that differ across
   instances are instance data (they must be parameters); the ones that agree are constants of the procedure
-  (CUAWright's alignment idea, SF/update.py ``_align``; MIT, see NOTICE -- here on normalised requests, no LLM).
+  (CUAWright's alignment idea, SF/update.py:163,190 "align the N solutions; the parts that are IDENTICAL across them
+  are the reusable" ...; MIT, see NOTICE -- here mechanical, on normalised requests, no LLM).
   ``varying_values`` feeds the static gate's literal check (a literal equal to a varying value is memorised).
 * ``infer_bindings(args, request)`` / ``apply_bindings``: where each argument of a replayed case shows up in the
   write it produced (URL segment, body path, query param; lists by element). Applied to another instance's write of
@@ -147,10 +148,13 @@ def ground_args(args: dict[str, Any], trace: Trace | None, *, skill_doc: str = "
                 where.append("instruction")
                 continue
             hit = None
+            esc = json.dumps(s, ensure_ascii=False)[1:-1]          # the same text as it appears inside JSON
             for st in (trace.steps if trace else []):
-                if s and (s in st.obs or s in json.dumps(st.args, ensure_ascii=False) or
-                          json.dumps(s)[1:-1] in st.obs):
-                    hit = f"step {st.i} ({'observation' if s in st.obs or json.dumps(s)[1:-1] in st.obs else 'agent request'})"
+                in_obs = bool(s) and (s in st.obs or esc in st.obs)
+                a = json.dumps(st.args, ensure_ascii=False)
+                in_args = bool(s) and (s in a or esc in a or json.dumps(esc, ensure_ascii=False)[1:-1] in a)
+                if in_obs or in_args:
+                    hit = f"step {st.i} ({'observation' if in_obs else 'agent request'})"
                     break
             if hit:
                 where.append(hit)

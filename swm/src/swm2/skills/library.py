@@ -202,6 +202,9 @@ class SkillLibrary:
         errs = []
         for cid in p.llm_call_ids:
             c = self.call_log.get(cid)
+            if c is None:                       # another LLMCallLog object may have appended to the same file
+                self.call_log.refresh()
+                c = self.call_log.get(cid)
             if c is None:
                 errs.append(f"llm call {cid} not in the call log")
                 continue
