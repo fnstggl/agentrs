@@ -1,0 +1,73 @@
+{
+ "family": "E-B8",
+ "variant": "h100",
+ "seed": 8,
+ "rexc": {
+  "final_mean": -0.4408922004404935,
+  "forgetting_mean": 1.2704244456147074,
+  "forgetting_max": 1.971065992779699,
+  "spawns": 1,
+  "reactivations": 2,
+  "evict_blocked": 0,
+  "contexts": 2,
+  "K_max": 5,
+  "D": 143,
+  "H": 64,
+  "switch_events": [
+   [
+    "spawn",
+    46,
+    1
+   ],
+   [
+    "react",
+    55,
+    0
+   ],
+   [
+    "react",
+    197,
+    1
+   ]
+  ]
+ },
+ "rex0": {
+  "final_mean": 0.8616711585505119,
+  "forgetting_mean": 0.009244096465866962,
+  "forgetting_max": 0.08478057697074382,
+  "spawns": 0,
+  "reactivations": 0,
+  "evict_blocked": 0,
+  "contexts": 1,
+  "K_max": 1,
+  "D": 143,
+  "H": 64,
+  "switch_events": []
+ },
+ "switch_annotations": [
+  {
+   "type": "spawn",
+   "event": 46,
+   "task": 23,
+   "events_after_boundary": 0,
+   "task_type": "new_mech"
+  },
+  {
+   "type": "react",
+   "event": 55,
+   "task": 27,
+   "events_after_boundary": 1,
+   "task_type": "novel"
+  },
+  {
+   "type": "react",
+   "event": 197,
+   "task": 98,
+   "events_after_boundary": 1,
+   "task_type": "new_mech"
+  }
+ ],
+ "static_cost_rexc_minus_rex0": -1.3025633589910055,
+ "n_tasks": 100,
+ "wall_s": 2.9971024990081787
+}

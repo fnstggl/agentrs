@@ -305,3 +305,7 @@
   variables).
 - [Q-RESE-3] Can mechanism SHARING across variables (a mechanism learned on one variable re-used on another) be
   discovered without a declared typed layout (parent-slot alignment), e.g. by permutation-invariant parent encodings?
+- [Q-ADVEMP-1] Is there a commit test for a replay-trained encoder with an archive-rebuilt readout whose decision agrees with the sign of the fresh-sample change in ≥ 90% of attempts at n/M ≥ 30 (symmetric HT rebuild of both readouts, minimum rows per bin, lineage-best reference)? Cheap to measure with the counterfactual audit of ADV-EMP_on_REX_gate.py.
+- [Q-ADVEMP-2] Which σ² should a prequential local-vs-cumulative change detector use so that task switches between compatible tasks do not fire it (long-run residual floor, prequential residual of the cumulative model on the new event's support, overlap-conditioned test R1), and what does it cost in detection delay on E-B6?
+- [Q-ADVEMP-3] Can CRISP's new local gates exclude a coverage envelope of every old capability (not only its boxes) without an archive — e.g. a margin of k box scales, or per-region convex hulls of the creating batch — and what does that cost in phase-2 acquisition on E-B7 with r2 ∈ {1.1, 1.3, 1.6}?
+- [Q-ADVEMP-4] What bounds the region ledger on streams whose support keeps moving (E-B8's per-task descriptors): W4 merges, a covering criterion, or region coordinates that exclude descriptors? Without it, per-batch certificate work is O(R) = O(shifts).

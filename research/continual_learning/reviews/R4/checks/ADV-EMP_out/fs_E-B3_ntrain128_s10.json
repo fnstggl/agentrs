@@ -1,0 +1,89 @@
+{
+ "family": "E-B3",
+ "variant": "ntrain128",
+ "seed": 10,
+ "rexc": {
+  "final_mean": -0.4141980823472608,
+  "forgetting_mean": 1.3313649704369925,
+  "forgetting_max": 1.9786477042634085,
+  "spawns": 4,
+  "reactivations": 0,
+  "evict_blocked": 1,
+  "contexts": 5,
+  "K_max": 5,
+  "D": 139,
+  "H": 64,
+  "switch_events": [
+   [
+    "spawn",
+    48,
+    1
+   ],
+   [
+    "spawn",
+    56,
+    2
+   ],
+   [
+    "spawn",
+    64,
+    3
+   ],
+   [
+    "spawn",
+    168,
+    4
+   ]
+  ]
+ },
+ "rex0": {
+  "final_mean": 0.8014538329097053,
+  "forgetting_mean": 0.056624728848715895,
+  "forgetting_max": 0.2763222376223058,
+  "spawns": 0,
+  "reactivations": 0,
+  "evict_blocked": 0,
+  "contexts": 1,
+  "K_max": 1,
+  "D": 139,
+  "H": 64,
+  "switch_events": []
+ },
+ "switch_annotations": [
+  {
+   "type": "spawn",
+   "event": 48,
+   "task": 6,
+   "events_after_boundary": 0,
+   "new_region": true,
+   "new_combo": false
+  },
+  {
+   "type": "spawn",
+   "event": 56,
+   "task": 7,
+   "events_after_boundary": 0,
+   "new_region": true,
+   "new_combo": true
+  },
+  {
+   "type": "spawn",
+   "event": 64,
+   "task": 8,
+   "events_after_boundary": 0,
+   "new_region": false,
+   "new_combo": false
+  },
+  {
+   "type": "spawn",
+   "event": 168,
+   "task": 21,
+   "events_after_boundary": 0,
+   "new_region": true,
+   "new_combo": false
+  }
+ ],
+ "static_cost_rexc_minus_rex0": -1.215651915256966,
+ "n_tasks": 30,
+ "wall_s": 3.581589460372925
+}
