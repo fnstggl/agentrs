@@ -1,8 +1,8 @@
 # SWM architecture specification (evidence-graded)
 
-Status: draft v0.6 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+Status: draft v0.7 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
 after the full ServeLearnBench streams on banking_l1 (development) and banking_l2 (held out, pre-registered).
-v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.
+v0.7: §4.13 added (held-out verdict with working learners). v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.
 
 Grades used for every claim:
 - **V (Verified):** shown in public source code, or stated directly by the authors (blog text or figure data).
@@ -169,4 +169,16 @@ Design decisions, each graded:
       - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
         implemented.
     - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.
-      They are hazards of the design, but how often they occur when the learner works is not known.
+13. **Held-out verdict with working learners (V; pre-registered equal-budget replication, REPORT §4.2b).**
+    - Setup: banking_l2, DeepSeek-Flash builds and executes, 32,000 tokens per learner call for both methods,
+      2 + 2 runs, 2 of 180 blocks without an update.
+    - **Accuracy:** SWM − consolidated notes on test Hidden −4.3 [−10.2, 1.6]: no difference. Both are about
+      60 points above Blind.
+    - **Fully specified:** SWM 99.0 and 100, so the harm attributed to §4.9 and §4.10 does not appear when the
+      learner works. Those changes remain sensible safeguards, but they are no longer needed to explain a measured
+      loss.
+    - **Cost:** SWM learned for about 37% less and acted for about 24% less.
+    - **Conclusion for this version:** as a prompt-only memory (map + rules + agenda), the SWM's structure buys
+      cost, not accuracy, over well-fed consolidated notes. An accuracy advantage, if there is one, has to come from
+      parts not tested here: executable skills (§4.7 of the report: none admitted yet) or retrieval of only the
+      relevant rules.

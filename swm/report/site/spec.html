@@ -27,9 +27,9 @@ details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; mar
 summary { cursor:pointer; font-weight:600; }
 .muted { color:var(--muted); font-size:13px; }
 </style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="on">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="swm-architecture-specification-evidence-graded">SWM architecture specification (evidence-graded)</h1>
-<p>Status: draft v0.6 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+<p>Status: draft v0.7 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
 after the full ServeLearnBench streams on banking_l1 (development) and banking_l2 (held out, pre-registered).
-v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.</p>
+v0.7: §4.13 added (held-out verdict with working learners). v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.</p>
 <p>Grades used for every claim:</p>
 <ul>
 <li><strong>V (Verified):</strong> shown in public source code, or stated directly by the authors (blog text or figure data).</li>
@@ -316,7 +316,7 @@ from public components.</p>
  whole agenda is shown on every episode. The acting agent applies a suggestion far outside the situation it was
  written for.</li>
 <li>On banking_l2, 43% and 67% of the SWM's fully specified test failures use a reason code an agenda suggestion
- proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−20.1, −7.2] below
+ proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−19.9, −7.0] below
  consolidated notes on fully specified tasks; notes are no worse than Blind there.</li>
 <li>The ServeLearnBench paper's finding (more distinct answers tried, higher Hidden reward) motivated the agenda.
  It holds only if exploration stays inside the situation where the documented answer failed.</li>
@@ -336,7 +336,7 @@ from public components.</p>
     override a document only for the situations where scored evidence contradicts that document, and should be
     rendered with that scope.</li>
 <li><strong>Held-out verdict for this version (V).</strong> With DeepSeek-Flash building and executing, the pre-registered banking_l2
-    comparison against consolidated notes is +3.0 [−4.6, 10.8] on Hidden test tasks: no difference. Both learners
+    comparison against consolidated notes is +3.0 [−4.8, 11.0] on Hidden test tasks: no difference. Both learners
     gain only 8–11 points over Blind, far below the published CH and Prime. The +42.3 on banking_l1, the
     development scenario, did not generalise. §4.9–4.10 are the design changes this points to. They are post hoc and
     need a scenario that none of our analyses has touched.</li>
@@ -355,6 +355,18 @@ from public components.</p>
         comparison counts;
             - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
         implemented.
-        - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.
-      They are hazards of the design, but how often they occur when the learner works is not known.</li>
+        - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.</li>
+<li><strong>Held-out verdict with working learners (V; pre-registered equal-budget replication, REPORT §4.2b).</strong>
+        - Setup: banking_l2, DeepSeek-Flash builds and executes, 32,000 tokens per learner call for both methods,
+      2 + 2 runs, 2 of 180 blocks without an update.
+        - <strong>Accuracy:</strong> SWM − consolidated notes on test Hidden −4.3 [−10.2, 1.6]: no difference. Both are about
+      60 points above Blind.
+        - <strong>Fully specified:</strong> SWM 99.0 and 100, so the harm attributed to §4.9 and §4.10 does not appear when the
+      learner works. Those changes remain sensible safeguards, but they are no longer needed to explain a measured
+      loss.
+        - <strong>Cost:</strong> SWM learned for about 37% less and acted for about 24% less.
+        - <strong>Conclusion for this version:</strong> as a prompt-only memory (map + rules + agenda), the SWM's structure buys
+      cost, not accuracy, over well-fed consolidated notes. An accuracy advantage, if there is one, has to come from
+      parts not tested here: executable skills (§4.7 of the report: none admitted yet) or retrieval of only the
+      relevant rules.</li>
 </ol></main></body></html>

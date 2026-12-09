@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-09 09:16 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
+Last updated 2026-12-09 11:55 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
 (reason); **not started**. "Done" never means a unit test only.
 
 ## Deliverables (from the brief, §16)
@@ -14,8 +14,8 @@ Last updated 2026-12-09 09:16 UTC. Legend: **done** = implemented and verified b
 | 6 | upstream integration + licence attribution | done: official SLB runner/agent/verifier used unchanged; AB tools + rubric imported; fetch script | `src/swm/adapters/`, `scripts/fetch_upstream.sh` |
 | 7 | adapters to public benchmarks | done: ServeLearnBench, AutomationBench, CAM2 environments. Infeasible here: OSWorld, WebArena (no KVM / disk); ApprenticeBench unreleased; SkillWeaver / AppWorld not run (budget, see TODO) | `src/swm/adapters/` |
 | 8 | reproducible baselines | done on SLB: Blind, Oracle, RAG (official methods); consolidated notes (scoped and unscoped); transplants | `experiments/suite_*.txt`, `EXPERIMENTS.md` |
-| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS, pre-registered; GLM truncated by budget), retention chains (DS), swm_v2, DS-Pro builder. **All DS SWM-vs-notes comparisons are confounded by learner budget exhaustion (LEDGER 09:10)**; an equal-budget pilot starts 10:01 UTC. AB pilot running | `EXPERIMENTS.md`, `results/` |
-| 10 | learning curves and comparative graphs | partial: 13 figures from real runs (3 sets of 4 plus the learner no-update chart) with CSVs. Fewer than the 24 the brief asks for | `figures/` |
+| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS; first test confounded by learner budget exhaustion), the pre-registered equal-budget banking_l2 replication (valid; SWM = notes on accuracy, SWM cheaper), retention chains (DS), swm_v2, DS-Pro builder, AB feasibility pilot | `EXPERIMENTS.md`, `results/` |
+| 10 | learning curves and comparative graphs | partial: 17 figures from real runs (4 sets of 4 plus the learner no-update chart) with CSVs. Fewer than the 24 the brief asks for | `figures/` |
 | 11 | retention / forgetting evaluations | partial: DS chains done, no forgetting for either method (SWM 100 → 100, notes 89.6 → 89.6); one seed each; GLM chains stopped for budget | `results/slb_chain/` |
 | 12 | generalisation and counterfactual prediction evaluations | partial: world-model exam on 7 banking_l1 memories (banking_l2 exam running); held-out scenario test done. Unseen-mechanism split (F4) not built | `results/exam/`, `src/swm/eval/slb_exam.py` |
 | 13 | cross-model transfer evaluations | partial: 3 transplants GLM-built → DS executor. DS-built → GLM not run (OpenRouter budget) | `results/slb/slb_b1_tx_*` |
@@ -25,4 +25,4 @@ Last updated 2026-12-09 09:16 UTC. Legend: **done** = implemented and verified b
 | 17 | CAM integration interface | partial: bridge code tested on CAM2's fixture; no CAM training run uses SWM data | `report/CAM_INTERFACE.md`, `src/swm/adapters/cam2.py` |
 | 18 | install / run commands | done | `README.md`, `scripts/fetch_upstream.sh`, REPORT §7 |
 | 19 | persistent ledger and checkpoints | done (kept current) | `LEDGER.md`, `TODO.md`, `EXPERIMENTS.md`, `BUDGET.md`, this file |
-| 20 | final report | partial: draft with main, held-out, retention results and the F1–F12 table; the budget confound (§4.0) means the DS comparisons await an equal-budget rerun; AB pilot pending | `report/REPORT.md`, `report/site/` |
+| 20 | final report | partial: draft with all results (main, held-out, equal-budget replication, retention, AB pilot) and the F1–F12 table; open items in TODO | `report/REPORT.md`, `report/site/` |

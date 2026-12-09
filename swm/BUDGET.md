@@ -22,3 +22,4 @@ See `results/cost_ledger.jsonl` (append-only) and the summary written by `python
 | 05:35 | $12.69 | $5.61 | $0 | third container restart; GLM banking_l2 stopped at its run caps |
 | 06:20 | $14.14 | $5.67 | $0 | banking_l2 done; ≈ $1.9 reserved for the 10:00 runs, ≤ $0.90 for the AB pilot |
 | 09:15 | $17.22 | $5.73 | $0 | peak-price runs done (user approved ≈ $2.2 extra at 08:50); AB pilot still running (cap $1.50, $0.76 booked); equal-budget pilot queued for 10:01 (2 × cap $0.45). Headroom under the $20 DeepSeek limit after these: ≈ $1.2 |
+| 11:55 | $22.61 | $5.73 | $0 | equal-budget pilot ($0.45) and the pre-registered replication ($4.52 for 4 runs) done; limit $26 |

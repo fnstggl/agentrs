@@ -72,3 +72,10 @@ do not know whether the notes learner would finish with a larger budget. That is
 - `run_slb.py --learn-max-tokens N` now sets the same budget for every learning method. Unset, it keeps the old
   unequal budgets. The effective budget is written to `manifest.json` (`learn_max_tokens`).
 - Before any further comparison, an equal-budget pilot checks that the learners' no-update rate is near 0.
+
+## Outcome of the fix (11:53)
+- **Equal-budget pilot** (banking_l2 W0, 32,000 tokens each): 0/9 blocks without an update for both learners.
+- **Pre-registered replication** (banking_l2, 2 + 2 full runs, 32,000 each): 2 of 180 blocks without an update.
+  Both were SWM output that did not parse, not budget exhaustion.
+- **Result:** SWM − consolidated notes on test Hidden −4.3 [−10.2, 1.6], no difference. Both methods are about
+  60 points above Blind. SWM's fully-specified harm is gone (FS 99.0 / 100). See REPORT §4.2b.

@@ -313,4 +313,121 @@ summary { cursor:pointer; font-weight:600; }
 <li>Fix (code only; old runs reproduce): <code>NotesMethod(learn_max_tokens=...)</code>; <code>run_slb.py --learn-max-tokens</code> applies one budget to every method and the manifest records it.</li>
 <li>Next: an equal-budget pilot (banking_l2 W0, swm and notes, 32,000 tokens each, off-peak after 10:00) to check the no-update rate. A full rerun needs budget beyond the $20 DeepSeek limit, so I will ask before starting it.</li>
 <li>Ledger at 09:13: DeepSeek $17.00, OpenRouter $5.73.</li>
+</ul>
+<h2 id="0924-automationbench-feasibility-pilot-finished">09:24 — AutomationBench feasibility pilot finished</h2>
+<ul>
+<li><code>ab_pilot_swm_s0</code>: 12 learning tasks, then the same 12 test tasks frozen at checkpoint 0 and checkpoint 12. Success 3/12 → 5/12; mean partial score 0.38 → 0.72. Paired: 2 fail → pass, 0 pass → fail (exact p = 0.5). There is no repeat of checkpoint 0 to measure variance, so this is not evidence of learning.</li>
+<li>Skills: 6 proposed, 0 admitted by the replay gate; 1 skill call in 12 test tasks. The skill learner hit its 8,000-token budget on 4 of 7 calls (3 returned nothing). Memory reached 26.8k tokens, 17.8k of it map.</li>
+<li>Cost $1.22 (act $1.02, learn $0.20), under its $1.50 cap. F8 stays untested (REPORT §4.7).</li>
+</ul>
+<h2 id="0936-deepseek-limit-raised-to-26-user-approval">09:36 — DeepSeek limit raised to $26 (user approval)</h2>
+<ul>
+<li>The user approved raising the DeepSeek limit ($20 → $26) for an equal-budget SWM-vs-notes comparison on an untouched scenario. <code>PROVIDER_CAPS["deepseek"] = 26.00</code>.</li>
+<li>Correction to my estimate: retail_l2 has 810 served + 765 test episodes, 1.8× banking_l2. That puts it at ≈ $2–2.6 per learning run, ≈ $10 for 2 × 2 runs plus Blind, which does not fit. Counted with <code>wc -l</code> only; no content read.</li>
+<li>Candidates that fit: pitch_l2 (324 / 144) or pitch_l1 (216 / 96). Both are untouched, from a domain our learner prompts were never tuned on. I'll choose after the 10:01 pilot gives learner cost per block at a 32,000-token budget, and pre-register here before any run on it.</li>
+</ul>
+<h2 id="1021-equal-budget-pilot-passed-pre-registration-of-the-equal-budget-banking_l2-replication">10:21 — equal-budget pilot passed; PRE-REGISTRATION of the equal-budget banking_l2 replication</h2>
+<p><strong>Pilot</strong> (<code>slb_pilot_b2w0_eq32k_{swm,notes_consolidated}</code>, banking_l2 W0 only, 20 test tasks):</p>
+<ul>
+<li>No-update blocks: 0/9 for both, with a 32,000-token budget each. Largest call: notes 26,038 tokens, SWM 18,164.</li>
+<li>Learner cost per block: SWM $0.0072, notes $0.0104. Executor $0.0012 per episode (off-peak).</li>
+<li>Test (n = 20, not a result): H 44.4 / 44.4, F 90.9 / 63.6.</li>
+</ul>
+<p><strong>Scenario choice.</strong></p>
+<ul>
+<li>retail_l2 (≈ $10) and banking_l3 (≈ $7.4, leaving no margin under the $26 limit) do not fit.</li>
+<li>pitch is graded by an LLM judge on OpenRouter ($0.27 left there), and it involves no tool use.</li>
+<li>So: a <strong>corrected replication of the 03:38 pre-registered banking_l2 comparison</strong>. It is not untouched data: I
+  analysed banking_l2's failures at 06:00. But the learner prompts and code have not changed since the freeze at
+  <code>bcfaed8</code>. <code>git diff bcfaed8 HEAD</code> on the adapter shows only:<ul>
+<li>the opt-in swm_v2 path (not used here);</li>
+<li>restore;</li>
+<li>error-line filtering;</li>
+<li>the learner budget parameter.
+  Only the budget differs from the 03:38 runs.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Pre-registered design (fixed before any run):</strong></p>
+<ul>
+<li>Runs: <code>slb_b2eq_swm_s0/_s1</code>, <code>slb_b2eq_notesc_s0/_s1</code>.</li>
+<li>Setup: banking_l2 full official stream (500 served / 387 test). DeepSeek-Flash builds and executes (executor
+  effort high; learner thinking on, effort high). <code>--learn-max-tokens 32000</code> for both methods. Seeds 0 and 1.</li>
+<li>Code: the commit that carries this entry.</li>
+<li><strong>Primary:</strong> test Hidden, SWM − consolidated notes, paired bootstrap over tasks × runs (<code>scripts/slb_stats.py</code>,
+  unchanged). A claim needs a 95% CI that excludes 0.</li>
+<li><strong>Secondary:</strong> served Hidden (same rule). Test FS difference reported; harm is claimed if its CI lies below 0.</li>
+<li><strong>Validity:</strong> every run must have ≤ 10% blocks without an update (<code>scripts/slb_learner_truncation.py</code>).
+  Otherwise the comparison is reported as invalid, not dropped.</li>
+<li><strong>Budget:</strong> cap $1.75 per run; provider margin 0.5, so the global stop is at $25.50. If any run stops on a cap,
+  only windows completed by all four runs are compared, and that is stated. Expected total ≈ $5.8, which takes
+  DeepSeek from $18.09 to ≈ $23.9.</li>
+<li>Reference arms: the existing banking_l2 Blind (23.1 / 90.5) and Oracle are reused. Same executor and stream.</li>
+</ul>
+<h2 id="1024-pre-registered-replication-launched-bootstrap-ordering-bug-fixed-cis-recomputed">10:24 — pre-registered replication launched; bootstrap ordering bug fixed (CIs recomputed)</h2>
+<ul>
+<li>Launched at commit 35145c1, as pre-registered above: <code>slb_b2eq_swm_s0/_s1</code>, <code>slb_b2eq_notesc_s0/_s1</code>. Learner budget 32,000 for both, cap $1.75 each, provider margin 0.5.</li>
+<li><strong>Bug (mine) in <code>scripts/slb_stats.py</code>.</strong> The bootstrap resampled runs per task while iterating a Python <code>set</code> of task ids. Set order depends on the per-process hash seed, so identical inputs gave slightly different CIs from one invocation to the next. Example: banking_l2 primary [−4.6, 10.5], then [−4.8, 10.2]. Fixed by iterating in sorted order: CIs are now identical across hash seeds (checked with 3).</li>
+<li>All saved stats were recomputed (<code>results/slb_stats_*.json</code>). New <code>--only &lt;prefix&gt;</code> flag selects run directories so the replication does not pool with the old runs. Statistics unchanged. Every interval moved by ≤ 0.6 points; no CI changed sides of 0. Values now reported:<ul>
+<li>banking_l1 DS: test H +42.3 [31.0, 53.0], FS +3.2 [−2.7, 9.6]; serving H +38.6 [28.5, 48.7].</li>
+<li>GLM: test H +1.6 [−4.4, 7.1]; serving H +11.0 [4.4, 18.6].</li>
+<li>banking_l2 primary: +3.0 [−4.8, 11.0]; FS −13.4 [−19.9, −7.0]; serving H +7.6 [−0.9, 15.7].</li>
+<li>swm_v2 − SWM: +30.1 [22.3, 38.2].
+  REPORT, spec, EXPERIMENTS and the analyses now carry these values. Earlier LEDGER entries keep the values as computed then.</li>
+</ul>
+</li>
+<li>The pre-registered analysis of the replication will use the fixed script with <code>--only slb_b2eq_</code>. Neither change touches how the comparison is computed.</li>
+</ul>
+<h2 id="1153-result-of-the-pre-registered-equal-budget-banking_l2-replication">11:53 — RESULT of the pre-registered equal-budget banking_l2 replication</h2>
+<p>All four runs finished and are valid. Blocks without an update: SWM 2/45 (both unparseable output, not budget) and
+0/45; notes 0/45 and 0/45. Analysis exactly as registered (<code>slb_stats.py --only slb_b2eq_ slb_b2_blind slb_b2_oracle</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SWM (s0, s1)</th>
+<th>notes (s0, s1)</th>
+<th>SWM − notes [95% CI]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>test Hidden (primary)</strong></td>
+<td>83.3, 77.4 (80.4)</td>
+<td>79.0, 90.3 (84.7)</td>
+<td><strong>−4.3 [−10.2, 1.6]: no difference</strong></td>
+</tr>
+<tr>
+<td>test FS</td>
+<td>99.0, 100 (99.5)</td>
+<td>99.5, 96.0 (97.8)</td>
+<td>+1.7 [0.0, 4.2]: no claim (the CI does not exclude 0)</td>
+</tr>
+<tr>
+<td>served Hidden (secondary)</td>
+<td>70.6</td>
+<td>71.5</td>
+<td>−0.9 [−7.6, 6.1]: no difference</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Both methods are far above Blind (23.1 Hidden): SWM +57.3 [49.7, 64.8], notes +61.6 [54.0, 68.8].</li>
+<li>Both are above the paper's DS-Flash CH (61.8) and Prime (70.4) on Hidden. That comparison is indicative only:
+  it is our run of the official harness, not the paper's.</li>
+<li>The fully-specified harm seen in the starved runs (−13.4) is gone. SWM FS is 99.0 and 100, so the agenda leak
+  did not show up with a working learner.</li>
+<li><strong>Cost (off-peak, metered).</strong><ul>
+<li>SWM learning $0.225 / $0.236 vs notes $0.406 / $0.324: SWM 37% cheaper.</li>
+<li>SWM acting $0.68 / $0.77 vs notes $1.04 / $0.85.</li>
+<li>Whole run: SWM $0.90 / $1.00 vs notes $1.45 / $1.18.</li>
+<li>Test cost per task (re-priced off-peak): SWM 0.68 / 0.80 vs notes 1.16 / 0.90 ×10⁻³, ≈ 0.72×. Not ≤ 0.5×.</li>
+</ul>
+</li>
+<li><strong>Learning cost per block,</strong> last third vs first third: SWM −32%, −17%; notes −8%, −17%.</li>
+<li><strong>Memory at the end:</strong> SWM 1,739 / 2,080 vs notes 2,064 / 1,726 tokens. Mixed.</li>
+<li><strong>Verdict.</strong> With equal, adequate learner budgets, SWM and consolidated notes reach the same accuracy on the
+  held-out scenario. SWM gets there for less money. F1 (SWM beats notes) is <strong>not supported</strong>. This agrees with the
+  one earlier clean comparison (GLM banking_l1, +1.6 [−4.4, 7.1]).</li>
+<li>DeepSeek spend $22.61 of $26.</li>
 </ul></main></body></html>

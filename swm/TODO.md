@@ -1,19 +1,16 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (10:22 UTC):
-- Pre-registered equal-budget banking_l2 replication (LEDGER, commit 35145c1): `slb_b2eq_swm_s0/_s1`,
-  `slb_b2eq_notesc_s0/_s1`, `--learn-max-tokens 32000`, cap $1.75 each, provider stop at $25.50. Expected ≈ 2 h.
-- If the container restarts: `scripts/slb_restore_check.py <dirs>` (free dry run), then
-  `PYTHONPATH=src <servelearn python> experiments/slb_resume.py --tag <HHMM> --restore --launch <dirs>`.
+Running now (11:55 UTC): nothing. DeepSeek $22.61 of $26, OpenRouter $5.73 of $6.
 
-Next:
-1. When the four runs finish:
-   - check the no-update rate (validity, ≤ 10% per run);
-   - `slb_stats.py --scenario banking_l2 --exec ds-flash --pairs swm@ds-flash:notes_consolidated@ds-flash`,
-     restricted to the slb_b2eq_* runs (test = primary, `--phase serving` = secondary);
-   - figures; REPORT §0 / §4.2 / F1; EXPERIMENTS; STATUS; BUDGET; site; PR.
-2. Implement a retry for a learner call that returns no answer (spec §4.12). After the replication, so its code
-   stays as registered.
+Done since 10:00: equal-budget pilot; pre-registered equal-budget banking_l2 replication (valid; SWM = notes on
+accuracy, SWM cheaper; REPORT §4.2b); bootstrap determinism fix; AB feasibility pilot.
+
+Next (none needs more than the remaining ≈ $3 DeepSeek):
+1. Implement a retry for a learner call that returns no answer (spec §4.12), applied to every method alike.
+2. Optional, if budget is approved again: rerun banking_l1 with equal budgets (DS), so the development-scenario
+   numbers are also valid; a third seed per arm on banking_l2 (F12 asks for ≥ 3).
+3. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
+   checkpoint-0 runs, more tasks) before any claim.
 
 Known issues / decisions:
 - DeepSeek learners exhaust their token budget (spec §4.12); every DS SWM-vs-notes comparison so far is confounded.
