@@ -2,7 +2,7 @@
 
 # Phase 3 preregistration draft: the confirmatory elementary-discovery comparison (Gate 3)
 
-**Status: DRAFT, revision 4. Nothing here is registered and nothing has been run.** No world was minted, no salt was
+**Status: DRAFT, revision 5. Nothing here is registered and nothing has been run.** No world was minted, no salt was
 generated, no learner was trained and `docs/EXPERIMENT_REGISTRY.json` is unchanged. Inputs that are still being produced
 are marked slots, `[[SLOT: name — filled by <source>]]` (index in section 10). The draft becomes a registration only
 through the order in section 6.7: slots filled, independent review, lead's DECISION_LOG entry, registry commit.
@@ -11,10 +11,15 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
   * Revision 1: 9ab2a664e.
   * Revision 2: 2bc80ab76 (WS-REV's draft review and D6-106).
   * Revision 3: 2af709698 (D6-108, the D6-109 rulings).
-  * Revision 4: this file, after merging origin/feat 90e3b3341 (D6-109) and origin/c6/stat-1 bcd7673bc (WS-STAT
-    round 5, `docs/STAT_PHASE3_R5.md`; being merged to feat as D6-110).
-* Revision 4 fills WS-STAT round 5's slots (m*, D3 size, confirmation and the end-to-end operating characteristics
-  at S = 6) and applies the lead's D6-110 rulings on the unequal-shape limitation (11.1).
+  * Revision 4: d908af695 (WS-STAT round 5; D6-110).
+  * Revision 5: this file. It implements WS-REV2's final pre-registration review
+    (`docs/reviews/REV_PHASE3_FINAL.md`, origin/c6/rev-2 e01c8f657, "READY WITH CONDITIONS") and the lead's rulings
+    on it (D6-111, relayed; not yet in the log at writing). origin/feat was unchanged since revision 4 (90e3b3341).
+* Revision 5 (11.0) restates FASTER / SLOWER as a distributional claim (R1), drops the shape-sensitive label (R2),
+  adds the O2-evidence slot and registration order (R5), completes the registry (R6), fixes stale text (R8) and updates
+  the prerequisites (R9, R10).
+* Revision 4 filled WS-STAT round 5's slots (m*, D3 size, confirmation and the end-to-end operating characteristics at
+  S = 6).
 * Revision 3 brought in:
   * DECISION_LOG D6-106 to D6-108, and the lead's rulings relayed for D6-109 (not yet in the log at writing);
   * WS-STAT round 3 (`docs/STAT_PHASE3_CONTRASTS.md`) and round 4 (`docs/STAT_PHASE3_R4.md`), both at
@@ -25,7 +30,7 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
   Section 11 lists every change.
 * Governing text: RECOVERY_DIRECTIVE section 22, Gate 3 ("Complete preregistered comparative experiments using
   independently sealed worlds. Determine whether CAM learns faster, slower or no differently from competing
-  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-109 (+ D6-110).
+  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-109 (+ D6-110, D6-111).
 * Companion script: `experiments/discovery/phase3/estimate.py`. It computes the compute plan and the exact properties
   of the seed-level tests by enumeration, and quotes the validation numbers. It uses the standard library only and runs
   in under a second.
@@ -35,27 +40,34 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
 
 | item | draft choice | where |
 |---|---|---|
-| confirmatory question | on **A2-intake only**: does CAM-baseline (adapter 6.0, as vendored, untuned) learn faster, slower or no differently than recurrent PPO, wm_dreamer and ppo_icm (untuned), at equal active-transition experience up to 3e6? Thermal, ignition, mixing and catalysis are reported, descriptive and objective-limited, never confirmatory | 1.1, 1.7 |
+| confirmatory question | on **A2-intake only**, at equal active-transition experience up to 3e6: do the per-seed learning-progress outcomes of CAM-baseline (adapter 6.0, as vendored, untuned) and of each of recurrent PPO, wm_dreamer and ppo_icm (untuned) come from different distributions (FASTER / SLOWER, with the direction given by the mean difference), or do the arms agree within +-0.05 at every checkpoint (NO DIFFERENT)? FASTER / SLOWER is a **distributional** claim, not a claim about mean learning speed with a stated error bound (1.4.5). Thermal, ignition, mixing and catalysis are reported, descriptive and objective-limited, never confirmatory | 1.1, 1.7 |
 | discovery readout | per type and arm: time to first VERIFIED D3 (DISC_D3 v3) on a 4-point claim grid (1e5, 3e5, 1e6, 3e6), interval-censored. A claim stands only if the arm, **re-trained from scratch with 6 fresh seeds**, is VERIFIED at the same checkpoint on an independent sealed confirmation block | 1.3 |
 | primary contrast | **exact two-sided permutation test over seeds** (all C(12, 6) = 924 splits) on per-seed log-axis AUC gain over the arm's own initial weights; Holm within the family | 1.4 |
-| verdicts | FASTER / SLOWER (Holm p, with the permutation-inverted CI as an agreement condition only); NO DIFFERENT = seed-level permutation TOST at +-0.05 on the AUC and at every claim checkpoint; **NOT ANSWERED (floor)** unless some arm learns detectably (seed-level sign-flip p < 0.05 AND gain >= the per-type m*); else INCONCLUSIVE | 1.4 |
+| verdicts | FASTER / SLOWER = the arms' per-seed outcome distributions differ (exact permutation test, valid at 5%; Holm), direction by the mean difference, with the permutation-inverted CI as an agreement condition only; NO DIFFERENT = seed-level permutation TOST at +-0.05 on the AUC and at every claim checkpoint; **NOT ANSWERED (floor)** unless some arm learns detectably (seed-level sign-flip p < 0.05 AND gain >= the per-type m*); else INCONCLUSIVE | 1.4 |
 | families | F1 (A2-intake, CAM vs 3 competitors; Holm over 3) is the ONLY confirmatory family. F2 (the other four types x 3; Holm over 12) is descriptive and objective-limited | 1.4.5 |
 | seeds and worlds | **S = 6 seeds per arm** (primary 50-55; confirmation 60-65); W = 64 worlds per type per block; E = 4 episodes per world for every arm | 3, 4.1 |
 | arms | random, frozen (PPO-RNN initialisation), recurrent PPO, CAM-baseline 6.0, wm_dreamer, ppo_icm; untuned for all; CAM-improved variants only in a separate registration | 2 |
-| sealing | salts committed before any run; blocks minted only after the training they verify has ended and every checkpoint hash is committed; training refused once a mint receipt exists; learner code isolated in a separate process during verification (Landlock + seccomp) | 3.2-3.4, 6.2 |
+| sealing | salts committed before any run; blocks minted only after the training they verify has ended and every checkpoint hash is committed; training refused once a mint receipt exists; the scorer and the mint check every salt against the registered commitment; learner code isolated in a separate process during verification (Landlock + seccomp); the O2 equivalence evidence generated at the final code commit and recorded in the registry; **registration refused while any slot remains** | 3.2-3.4, 6.2, 6.7 |
 | budgets | B_common = 3e6 for every learning arm; PPO and ppo_icm extended to 1e7 (descriptive only) | 4.2 |
-| compute | about 504 CPU-h expected without a discovery (398 at CAM's packed rate); conditional confirmation up to +524 (CAM +466), spent only if a discovery occurs; about 29 h wall on a 14-CPU lane | 4.4-4.5 |
+| compute | about 504 CPU-h expected without a discovery (398 at CAM's packed rate); conditional confirmation up to +524 (CAM +466), spent only if a discovery occurs; about 26-34 h wall on a 14-CPU lane with about 40 GB RAM | 4.4-4.5 |
 | operating characteristics at S = 6 | WS-STAT round 5: D3 size VALIDATED on every type; the final contrast rule VALIDATED wherever arms differ only in location; false NO DIFFERENT 0% everywhere; m* 0.162-0.233; the end-to-end table is cited | 5 |
-| stated limitations | the unequal-shape directional error (F1 6.0-6.2% with the floor at S = 6; accepted, no rule change; verdicts labelled "shape-sensitive" when the seed-spread ratio > 1.4); differences below m* against a non-learner not answerable; "no discovery" excludes only effects of at least about 4x the margin | 1.10 |
+| stated limitations | a mean-speed reading of FASTER / SLOWER is not error-bounded by this registration under unequal seed-distribution shapes (measured examples 6.0-6.2% and 11.1-27.3% per F1 family); every directional verdict reports both arms' six per-seed gain values; differences below m* against a non-learner not answerable; "no discovery" excludes only effects of at least about 4x the margin; untuned defaults | 1.10 |
 
 ## 1. Questions, estimands and decision rules
 
 ### 1.1 The question
 
 Gate 3 asks whether CAM learns faster, slower or no differently from competing architectures, on independently sealed
-worlds. In Crucible terms: at equal active-transition experience, how much learning progress does CAM-baseline make
-toward reproducing a hidden mechanism on sealed fresh worlds, compared with each competitor? And when does each arm
-first make a confirmed D3 discovery?
+worlds. In Crucible terms: at equal active-transition experience, does CAM-baseline's learning progress toward
+reproducing a hidden mechanism on sealed fresh worlds differ from each competitor's, and when does each arm first make
+a confirmed D3 discovery?
+
+**What a directional verdict establishes (D6-111 ruling R1).** FASTER / SLOWER is a **distributional** claim. The
+exact permutation test (valid at 5%) rejects that CAM's and the competitor's per-seed learning-progress outcomes come
+from the same distribution; the direction is given by the sign of the mean difference. It is NOT a claim about mean
+learning speed with a stated error bound. A mean-speed reading additionally assumes that the two arms' seed
+distributions have similar shapes, and its error under unequal shapes is not bounded by this registration (1.10 item
+1). Every directional verdict is therefore reported beside each arm's six per-seed gain values.
 
 **Confirmatory scope (D6-106 ruling 3; D6-108 ruling 2).** The confirmatory CAM-baseline question is **A2-intake
 only**. It is the one type whose primary manifestation the intake signal rewards, and CAM-baseline declares no
@@ -88,9 +100,10 @@ No directional hypothesis is registered (1.9 states pre-declared expectations, w
   DISC_D3 v3 attribution.
   * For k >= 1 it comes from the D3 candidate table; for k = 0, from the D3 frozen-control table (1.4.1).
   * The primary contrast and the D3 verdicts read the same rollouts.
-* **Summation.** Every weighted or averaged sum uses correctly rounded, order-independent summation (`math.fsum`):
-  checkpoints ascending, worlds in block order, seeds in seed order. Every comparison in a count (permutation, sign
-  flip) is inclusive with absolute tolerance 1e-12 (D6-107 tie ruling).
+* **Summation and ties.** The checkpoint-weighted sum (the AUC) uses correctly rounded, order-independent summation
+  (`math.fsum`, checkpoints ascending). Means over worlds and seeds are ordinary floating-point means (both
+  implementations agree to about 3e-12). Every comparison in a count (permutation, sign flip) is inclusive with
+  absolute tolerance 1e-12 (D6-107 tie ruling).
 
 ### 1.3 Discovery readout: time to first confirmed VERIFIED D3 (per type and arm)
 
@@ -159,8 +172,8 @@ rounding and is not used.
 **Per-seed values (the inferential unit).** The worlds of the sealed block are fixed design points shared by every arm:
 
 ```
-v[a, s]    = fsum_w A[a, s, w] / W                    per-seed log-axis AUC gain over the initial weights
-g[a, s, k] = fsum_w gain[a, s, w, k] / W              per-seed gain at claim checkpoint k
+v[a, s]    = mean_w A[a, s, w]                        per-seed log-axis AUC gain over the initial weights
+g[a, s, k] = mean_w gain[a, s, w, k]                  per-seed gain at claim checkpoint k
 ```
 
 **Units.** All are caused-rate units: the fraction of agent-episodes in which the agent itself caused the primary
@@ -198,9 +211,11 @@ For a contrast CAM vs X, pool the 2S = 12 per-seed AUC values, CAM first.
   against X).
 * For a split with m CAM seeds in group 1, D_pi(delta) = D_pi - delta (2m - S) / S, compared with |d - delta| within
   the tie tolerance.
-* The bounds are found by bisection outward from d (60 halvings).
-* It agrees with the unadjusted test by construction: it never bound a verdict in round 4. It under-covers the true
-  difference by 6-21% whenever the arms' seed distributions differ in shape. **It is used only as the agreement
+* The bounds are found exactly: from the break points of p(delta) (the build), or by bisection outward from d (60
+  halvings; WS-STAT). Both give the same bounds, because each split's acceptance set is an interval containing d
+  (WS-REV2 A1).
+* It agrees with the unadjusted test by construction: it never bound a verdict in rounds 4 and 5. It misses the true
+  difference in 6.4-16.8% of cases whenever the arms' seed distributions differ in shape (round 5). **It is used only as the agreement
   condition and is never reported as a confidence interval for the difference.**
 
 #### 1.4.3 NO DIFFERENT: the seed-level permutation TOST at the AUC and at every claim checkpoint
@@ -233,7 +248,9 @@ p_ND      = max over the five quantities of p_TOST(q)                 (intersect
 
 #### 1.4.5 Verdicts and families
 
-**Families** (alpha 0.05; Holm with `evalx.l1a2.holm`, run separately over the p_dir values and over the p_ND values):
+**Families** (alpha 0.05; Holm with `evalx.l1a2.holm`, run separately over the p_dir values and over the p_ND values).
+The family size is fixed: 3 in F1 and 12 in F2. An INCOMPLETE member (6.4) keeps its place in the family and counts
+as p = 1 in both Holm runs. Holm never runs over only the members present (D6-111 R6).
 * **F1, confirmatory (the ONLY confirmatory family):** A2-intake, CAM vs {PPO, wm_dreamer, ppo_icm}. Holm over 3.
 * **F2, descriptive, objective-limited:** {thermal, ignition, mixing, catalysis} x {PPO, wm_dreamer, ppo_icm}. Holm over
   12 (D6-109). At S = 6 this is attainable: 2/924 < 0.05/12. Under the null, Holm-12 gives any F2 directional verdict
@@ -244,21 +261,20 @@ p_ND      = max over the five quantities of p_TOST(q)                 (intersect
 | verdict | condition |
 |---|---|
 | NOT ANSWERED (floor) | the contrast is AT FLOOR. It overrides every other verdict; the test results are reported only as a footnote, never as the headline and never as NO DIFFERENT |
-| FASTER | not at floor AND Holm-adjusted p_dir < 0.05 AND d > 0 AND the agreement condition (CI95 lower bound > 0) |
-| SLOWER | not at floor AND Holm-adjusted p_dir < 0.05 AND d < 0 AND CI95 upper bound < 0 |
+| FASTER | not at floor AND Holm-adjusted p_dir < 0.05 AND d > 0 AND the agreement condition (CI95 lower bound > 0). Claim: CAM's and X's per-seed outcome distributions differ, with CAM's mean higher |
+| SLOWER | not at floor AND Holm-adjusted p_dir < 0.05 AND d < 0 AND CI95 upper bound < 0. Claim: the distributions differ, with CAM's mean lower |
 | NO DIFFERENT | not at floor AND Holm-adjusted p_ND < 0.05 AND neither FASTER nor SLOWER |
 | FASTER (or SLOWER) within the margin | not at floor, and the directional verdict and the NO DIFFERENT test both pass |
 | INCONCLUSIVE | otherwise |
+| INCOMPLETE | a member that does not have all 6 seeds of both arms at every claim checkpoint (6.4); it gets no verdict and counts as p = 1 in its family's Holm runs |
 
 The 4-of-5 seed-agreement rule of revision 2 is removed (D6-108 ruling 1).
 
-**Seed spread and the "shape-sensitive" label** (D6-110; a label, never a decision condition).
-* Every verdict is reported with each arm's six per-seed AUC values v[a, s], their sample SD (n - 1) and range, and
-  the spread ratio r = max(SD_CAM, SD_X) / min(SD_CAM, SD_X). By convention r = 1 if both SDs are 0, and r is infinite
-  if exactly one is 0.
-* Every directional verdict (FASTER, SLOWER, or either within the margin) with r > 1.4 is LABELLED "shape-sensitive".
-* The label never changes a verdict, so it needs no validation. It marks the regime in which round 5 measured the
-  unequal-shape directional error: spread ratio about 1.6 (limitation 1).
+**Per-seed reporting (raw).** Every verdict, and every directional verdict in particular, is reported with each arm's
+six per-seed gain values v[a, s] (and g[a, s, k] at each claim checkpoint), with their mean, sample SD and range. The
+"shape-sensitive" label of revision 4 is **dropped** (D6-111 R2). WS-REV2 found that at S = 6 it fires on about half of
+the directional verdicts even when the arms' spreads are equal, and misses 23-33% of the false verdicts in bimodal-seed
+cases, so it is not a diagnosis.
 
 ### 1.5 Key secondary: time to the verifier's detectable effect (descriptive)
 
@@ -339,11 +355,11 @@ Per type. Only F1 (A2-intake) outcomes are confirmatory answers to Gate 3.
 
 | # | outcome | would show | would NOT show |
 |---|---|---|---|
-| O1 | CAM's claim confirmed with fresh seeds (T_VER at g_k), X unconfirmed through g_k, and FASTER | CAM-baseline (6.0, untuned) reaches verified, independently replicated reproduction with fewer active transitions than X, and more learning progress at equal experience | compute efficiency (CAM costs about 70x PPO's CPU per transition: 1.6.1); mechanism understanding; any component's role; tuned-configuration superiority; other families, signals or budgets beyond 3e6 |
-| O2 | FASTER (not at floor), no confirmed discovery | at least one arm learns detectably, and CAM's seeds make more progress at equal experience within B_common | a discovery; persistence at larger budgets |
+| O1 | CAM's claim confirmed with fresh seeds (T_VER at g_k), X unconfirmed through g_k, and FASTER | CAM-baseline (6.0, untuned) reaches verified, independently replicated reproduction with fewer active transitions than X, and its per-seed learning-progress distribution differs from X's with a higher mean | a bounded error for "CAM's mean learning speed is higher" when the seed-distribution shapes differ (1.10 item 1);  compute efficiency (CAM costs about 70x PPO's CPU per transition: 1.6.1); mechanism understanding; any component's role; tuned-configuration superiority; other families, signals or budgets beyond 3e6 |
+| O2 | FASTER (not at floor), no confirmed discovery | at least one arm learns detectably, and CAM's and X's per-seed progress distributions differ, with CAM's mean higher, within B_common | a discovery; a bounded mean-speed error under unequal shapes; persistence at larger budgets |
 | O3 | NOT ANSWERED (floor) | within 3e6 neither arm's gain reaches the instrument's resolution (seed-level sign flip and m*). The comparison is not answered on this type at this budget, and the frozen-evaluation bounds state how small any learning is | "no different"; that either arm cannot learn A2-t; anything about larger budgets, other signals or settings. A precisely resolved difference below m* against a non-learner is also NOT ANSWERED (1.10) |
 | O4 | NO DIFFERENT (not at floor) | at least one arm learns detectably and the arms' seed-level differences are within +-0.05 at every claim checkpoint and on the log-axis average, so both learn, at indistinguishable rates over the grid | equality beyond B_common; equal compute cost |
-| O5 | SLOWER (mirror of O1 / O2) | CAM's seeds make less progress than X's | that CAM's architecture is worse in general |
+| O5 | SLOWER (mirror of O1 / O2) | the per-seed progress distributions differ, with CAM's mean lower | a bounded mean-speed error under unequal shapes; that CAM's architecture is worse in general |
 | O6 | INCONCLUSIVE | the design could not resolve the difference; d and the per-seed values are reported | anything directional or equivalence |
 | O7 | primary and secondary disagree (d vs rho, or d vs the T_VER ordering) | both reported; the headline follows the primary rule and the disagreement is flagged | a resolution |
 | O8 | random or frozen VERIFIED and confirmed on a type | an instrument failure on that type: every claim for it is suspended (INVALID) pending review | a discovery |
@@ -360,17 +376,24 @@ None is tested or gating.
 
 ### 1.10 Stated limitations (also in the registry entry)
 
-1. **Unequal seed-distribution shape.** The exact permutation test is exact for exchangeable seed outcomes (equal
-   distributions), not for equal mean learning speed when the arms' seed distributions differ in shape.
-   * Round 5 measured this at the registered S = 6, in cells a9 / a10 (kappa 2 vs kappa 8 at equal means, spread ratio
-     about 1.6). The F1 directional error is **6.0-6.2% per family WITH the d3 floor** (6.02 [5.31, 6.81] and
-     6.20 [5.47, 6.99]), VIOLATED against 5%. Without the floor it is 7.9-10.7%.
-   * F2 under Holm over 12 holds (4.95%).
-   * Equal-shape structures hold (3.6-4.2% in F1, 2.7% in F2), including FH on either or both sides.
-   * **Lead ruling (D6-110):** accepted as a disclosed limitation, with NO change to the decision rule. Directional
-     verdicts with a spread ratio above 1.4 carry the label "shape-sensitive" (1.4.5).
-2. **Seed spread with every verdict.** Every verdict is reported with each arm's six per-seed AUC values, their SD and
-   range, and the spread ratio. Directional verdicts with r > 1.4 are labelled shape-sensitive (a label only).
+1. **A mean-speed reading of FASTER / SLOWER is not error-bounded by this registration** (D6-111 R1). The directional
+   verdict is registered as a distributional claim (1.1, 1.4.5): the exact permutation test is valid at 5% for "the two
+   arms' per-seed outcome distributions differ". It is not valid for "equal mean learning speed" when the
+   distributions differ in shape. The mean-direction error under unequal seed shapes depends on the shape and **is NOT
+   bounded by this registration**. Measured examples (development data, equal expected learning, F1 family directional
+   error with the d3 floor):
+   * Beta seed competences kappa 2 vs kappa 8 (spread ratio about 1.6; round 5 a9 / a10): **6.0-6.2%** (6.02
+     [5.31, 6.81], 6.20 [5.47, 6.99]); 7.9-10.7% without the floor. F2 under Holm-12 4.95%.
+   * WS-REV2's synthetic bimodal-seed cases (one arm's seeds either learn or do not; registered code end to end):
+     **11.1% [9.7, 12.5]** (bimodal CAM), **17.9% [16.0, 19.9]** (bimodal CAM near m*), **27.3% [25.0, 29.6]**
+     (bimodal competitors). The homogeneous control is 4.6% [3.4, 6.1].
+   * Bank-based bimodal measurement: `[[SLOT: bank-based bimodal-seed measurement of the mean-direction error — filled by WS-STAT]]`.
+
+   Equal-shape structures hold (3.6-4.2% in F1, 2.7% in F2, FH on either or both sides). The rule is unchanged
+   (D6-110, D6-111).
+2. **Raw per-seed values with every verdict.** Every directional verdict is reported with each arm's six per-seed gain
+   values (and their mean, SD and range), so that a reader can see whether one arm's seeds split into learners and
+   non-learners. No label is attached (the shape-sensitive label is dropped, D6-111 R2).
 3. **Small differences against a non-learner are not answerable.** A difference below m* (0.162-0.233 at S = 6)
    against a non-learner is NOT ANSWERED (floor), however precisely it is resolved.
    * At S = 6, F1 FASTER against a non-learner occurs in 2.4% at 2x the margin and 34.3% at 4x (68.5% and 97.1%
@@ -387,7 +410,14 @@ None is tested or gating.
    * real learners;
    * seed x world interaction;
    * the separate-process verification path until its bit-equivalence test passes. It passed in D6-108 and is
-     regenerated at the registration commit (6.2).
+     regenerated at the final code commit, and recorded in the registry (6.7).
+7. **Untuned defaults** (2.2, D6-106 ruling 4):
+   * the competitors' defaults were chosen inside Crucible (ladder L0 / L1 worlds, intake signal), CAM's in its own
+     environment;
+   * untuned wm_dreamer did not learn intake in development (one seed);
+   * PPO's entropy coefficient 0.05 is kept although WS-DIAG found it contributing to PPO's failure.
+
+   A CAM vs wm_dreamer verdict in particular is read with these in mind.
 
 ## 2. Arms
 
@@ -558,8 +588,10 @@ seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role
 
 **Rates:**
 * training per 1e6 active transitions per seed: CAM 17, PPO 0.25, wm_dreamer 1.06, ppo_icm 0.43;
-* CAM's packed adapter-6.0 rate (at most 11.1) as the alternative, valid once cam60's measured cost confirms it
-  `[[SLOT: cam60 measured costs — filled by WS-EXP]]`;
+* CAM's packed adapter-6.0 rate (at most 11.1) as the alternative. cam60's measured cost (PHASE2_PILOT section 5 on
+  origin/c6/exp-wm a6a85521c; not yet in feat): 9.0-14.0 CPU-h and 4.6-7.0 h wall per 1e6 per seed, 53-85
+  transitions/s, peak RSS 6.2 GB, in-process evaluation included. The planning rate of 17 therefore stays
+  conservative;
 * object-path decisions: 1.63 CPU-h per 1e6 for evaluation and 4.5 for D3 scoring;
 * the O2 learner process costs CAM -10% to +3%, which is noise (PHASE3_BUILD section 3).
 
@@ -580,9 +612,12 @@ seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role
 
 ### 4.5 Wall clock
 
-* **Critical path.** Each CAM run uses 2 logical CPUs at about 50 transitions/s, so 3e6 takes about 16.7 h. All 6 CAM
-  seeds run at once on 12 CPUs, and every CAM seed uses the same thread count.
-* Lanes never touch CPUs 0-23, 56-79, 48-55 or 96-103. `[[SLOT: lane allocation — filled by the lead]]`
+* **Critical path.** Each CAM run uses 2 logical CPUs at about 50 transitions/s, so 3e6 takes about 16.7 h. cam60's
+  measured 4.6-7.0 h per 1e6 gives 14-21 h, so the total is about 26-34 h on 14 CPUs (WS-REV2 F). All 6 CAM seeds run
+  at once on 12 CPUs, and every CAM seed uses the same thread count.
+* **RAM.** Six concurrent CAM runs need about 37 GB (peak RSS 6.2 GB each), so the lane request is at least 14 logical
+  CPUs and about 40 GB of RAM. RAM is ample on this host.
+* Lanes never touch CPUs 0-23, 56-79, 48-55 or 96-103. `[[SLOT: lane allocation (at least 14 logical CPUs, about 40 GB RAM) — filled by the lead]]`
 * In the model, fused training uses the CPUs CAM leaves free, and the rest runs on the whole lane after CAM ends.
 
 | lane CPUs | CAM runs in parallel (waves) | training wall (h) | post-training, expected (h) | total expected (h) | total upper, primary (h) | conditional confirmation, worst (h) |
@@ -612,12 +647,17 @@ registration nothing is cut: a shortfall is a deviation.
 * Kept checkpoints: CAM 10.0 GB (334 MB each: 4 claim checkpoints plus the latest resume state, 6 seeds) and the fused
   arms about 1.1 GB; total about 11.2 GB.
 * A CAM confirmation adds up to 10.0 GB.
-* In total, about 21 GB is needed if a CAM confirmation is triggered. D6-109: acceptance/E12 is archived losslessly
-  (13.8 GB of originals became 6.15 GB of archives; free disk went from 21 to 28 GB, so about 13 GB is usable above the
-  15 GB reserve).
-* **acceptance/E8 (2.6 GB) and m3-pilots (8.4 GB) are archived by the same lossless procedure before registration**
-  (hard prerequisite).
-* The confirmation budget is re-checked against free disk at the time of any discovery.
+* CAM keeps its 4 claim checkpoints at the end (the resume state is pruned when 3e6 is written), so the primary needs
+  about 9.2 GB at the end and up to 11.2 GB during training, plus scoring outputs (WS-REV2 F).
+* **Disk is shared and moves.** Free disk was 28 GB after the E12 archive (D6-109) and 25 GB at 20:07Z, so about 10 GB
+  is usable above the 15 GB reserve. That does not hold the primary.
+* **Hard prerequisite (D6-111 R9):** acceptance/E8 (2.6 GB) and m3-pilots (8.4 GB) are archived by the same lossless
+  procedure. At E12's ratio this frees about 6 GB, so about 16-19 GB would be usable. Free disk is then re-measured,
+  and the re-measured figure is recorded in the registration `[[SLOT: free disk re-measured after the E8 / m3-pilots archives, with the confirmation-branch disk plan — filled by the lead]]`.
+* **Closing the confirmation branch in advance.** A CAM confirmation needs up to another 8-10 GB. Proposed: after
+  primary scoring and before any confirmation re-training, archive the primary CAM checkpoints by the same lossless
+  procedure (manifest, tar + zstd, full verify, then remove; the scorer's tables and receipts are kept). The re-measured
+  plan must show the confirmation branch fits before registration.
 
 ## 5. Verification and statistics
 
@@ -635,7 +675,9 @@ registration nothing is cut: a shortfall is a deviation.
 
 ### 5.2 Size in scope: the citations (verbatim)
 
-**At S = 5:** REV_C6SCI3_A2.md section 7, verbatim (D6-107 ruling 1(b); c6/rev-1 0efb835c6, merged in D6-108):
+**At S = 5:** REV_C6SCI3_A2.md section 7, verbatim (D6-107 ruling 1(b); c6/rev-1 0efb835c6, merged in D6-108). Its
+multiplicity and power figures are **superseded at S = 6 for the registered design** by the S = 6 statement below
+and 5.3:
 
 > **Per-claim size of DISC_D3 v3** (lead numbering; declaration sha256
 > 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df; levels.VERIFIER protocol sha256
@@ -699,10 +741,10 @@ registration nothing is cut: a shortfall is a deviation.
 * The separate-process verification path "until its bit-equivalence test passes" (D6-106). The test has passed: D6-108
   recorded 302 rollouts with 0 differing records, and WS-REV re-confirmed it at the build head, including a new CAM
   configuration.
-* **The equivalence evidence is regenerated at the registration commit** (6.2), covering every configuration, at least
-  one VERIFIED path and the registered `DreamerHParams()` wm_dreamer. Registration is refused if it is not
-  bit-equivalent; in that case the round-2 and round-5 validations would be repeated on that path (D6-107 condition
-  (c)).
+* **The equivalence evidence is generated at the final code commit C and recorded in the registry** (6.7 step 2),
+  covering every configuration, at least one VERIFIED path and the registered `DreamerHParams()` wm_dreamer.
+  Registration is refused without it, or if it is not bit-equivalent; in that case the round-2 and round-5 validations
+  would be repeated on that path (D6-107 condition (c)).
 
 ### 5.3 Multiplicity and confirmation
 
@@ -710,7 +752,8 @@ registration nothing is cut: a shortfall is a deviation.
 * **Contrasts:** Holm within F1 (3) and within F2 (12) only (1.4.5).
 * **Measured rates at S = 6** (round 5, 9.3):
   * per-arm false confirmed discovery 0/250 [0, 1.46%] (A4) and 0.60% [0.22, 1.30] (FH, full v3 rule);
-  * the 6-arm independence upper bound is 3.55% (FH);
+  * the 6-arm independence upper bound is 3.55% [1.32, 7.56] (FH); at the A4 structure the per-arm 0/250 gives a 6-arm
+    bound of at most 8.4% (from the Clopper-Pearson upper bound 1.46%);
   * power 3.5-15.5% at 2x the margin and 66.5-98.5% at 4x.
 
   Round 5 notes that S = 6 roughly halves S = 5's FH figure (1.2%).
@@ -746,6 +789,14 @@ The S = 6 and S = 8 size cells were classified at n 6,000 (a3 and a4 HOLD; a9 VI
 
 **The registration-cited operating characteristics: round 5's end-to-end table at S = 6** (STAT_PHASE3_R5.md section
 9.4, verbatim; c6/stat-1 bcd7673bc; development data on round-2 banks).
+* **Classes** (round 5, 4.4), with Clopper-Pearson 95% intervals:
+  * bars: size, P(FASTER or SLOWER) per family <= 5%; equivalence, P(NO DIFFERENT) <= 5% wherever the truth differs by
+    at least the margin somewhere;
+  * **VIOLATED** iff the CP lower bound > 5%;
+  * **HOLDS** iff not VIOLATED and the CP upper bound <= 6.0% (a Monte Carlo tolerance: "HOLDS" does not mean "<= 5%",
+    e.g. F2 a9 HOLDS at 4.95 [4.30, 5.67]);
+  * UNRESOLVED otherwise, extended once to n 12,000 on an independent stream and classified on the extension alone;
+  * every point estimate above 5.5% is flagged.
 * **Rule:** exactly 1.4, with the d3 floor at the m*(S = 6) of 1.4.4; kappa 4 unless stated.
 * **Columns:**
   * x0 is the first contrast: intake in F1; thermal in F2, whose m* is 0.162;
@@ -786,12 +837,12 @@ The S = 6 and S = 8 size cells were classified at n 6,000 (a3 and a4 HOLD; a9 VI
 * The final rule is VALIDATED wherever the arms' seed distributions differ only in location: every equal-shape size
   cell, FH on either or both sides, in F1 and F2.
 * False NO DIFFERENT is 0% in every equivalence cell. Without the d3 floor the TOST gives 29% at L3-0.05.
-* The unequal-shape cells F1 a9 / a10 are VIOLATED (6.02 / 6.20%): limitation 1, accepted by the lead (D6-110) with no
-  rule change.
+* The unequal-shape cells F1 a9 / a10 are VIOLATED (6.02 / 6.20%) for a mean-direction reading. That reading is not
+  error-bounded by this registration (limitation 1; D6-110, D6-111).
 * F2 a9 holds (4.95%).
-* The CI agreement condition never bound a verdict. Median per-seed AUC SD (CAM / competitor at x0) is 0.08-0.17,
-  ratio about 1, in the equal-shape cells, and 0.159 / 0.096 (a9) and 0.098 / 0.160 (a10) in the unequal-shape cells,
-  a ratio of about 1.6. This is the basis of the 1.4 label threshold.
+* The CI agreement condition never bound a verdict.
+* Median per-seed AUC SD (CAM / competitor at x0) is 0.08-0.17, ratio about 1, in the equal-shape cells, and 0.159 /
+  0.096 (a9) and 0.098 / 0.160 (a10) in the unequal-shape cells.
 
 ### 5.5 The cross-checked implementation
 
@@ -801,9 +852,14 @@ The contrast decision is implemented twice and cross-tested on shared fixtures:
   8 families, every verdict, F2 Holm-12, floor-decided cases, S 5 and S 6.
 
 The swap from the bootstrap to the seed-level rule is a WS-P3B round 2 item. Its cross-test against `p3_contrast` v3 on
-the v3 fixtures is a registration prerequisite (7). Two items are added to that cross-test:
-* the m*(S = 6) values;
-* the shape-sensitive label (r > 1.4), which is reporting-only and must not change any verdict.
+the v3 fixtures is a registration prerequisite (7). Required build fixes (WS-REV2):
+* the cross-test must pass in the merged tree, reading its r2 fixture and module from the pinned commit or retiring the
+  r2 tests (R3);
+* the registered m*(S = 6) case is added to it (WS-REV2's `cross_check_extra.py`: 8 v3 families and 300 new families
+  agree exactly);
+* `tau_contrast` loses its bootstrap verdict and gains the per-seed tau of 1.5 (R4; the draft's 1.5 stands);
+* the `shape_sensitive` field is removed (R2);
+* an INCOMPLETE member counts as p = 1 in its family's Holm (R6).
 
 ## 6. Integrity
 
@@ -840,17 +896,22 @@ the v3 fixtures is a registration prerequisite (7). Two items are added to that 
 **Restriction.**
 * **Landlock (ABI 4)** is applied before any third-party import. Reads are limited to the interpreter, venv, the
   crucible6 source and system libraries; writes to its home only; TCP is denied.
-* **A seccomp filter is being added** (WS-P3B round 2, D6-108). It denies sockets (AF_UNIX, AF_INET, AF_INET6,
-  AF_NETLINK), kill of other pids, and ptrace. Until it lands, UNIX-domain sockets, UDP and signals are open channels
-  (no data path), as WS-REV found. They are accepted explicitly only if the filter breaks torch or bit-equivalence.
+* **A seccomp filter is in place** (WS-P3B round 2, 27e0e9fe5). It denies sockets (AF_UNIX, AF_INET, AF_INET6,
+  AF_NETLINK), kill of other pids, and ptrace. WS-REV2's probe confirmed UNIX, abstract and UDP sockets and kill
+  blocked.
+* **SysV IPC is being added to the filter** (`msgget`, `msgsnd`, `msgrcv`, `shmget`, `shmat`, `semget`, `semop`),
+  before the final-code-commit equivalence run. WS-REV2 found these still open under Landlock + seccomp: a channel to
+  other local processes, not a data path (the evaluator uses no SysV IPC).
 * `stat()` of a guessed path reveals existence, not content.
 
 **Evidence.**
 * Bit-equivalent to the calibrated in-process path: 302 rollouts, 0 differing records (D6-108). WS-REV re-confirmed it
   at the build head.
-* **The equivalence evidence is regenerated at the registration commit.** It must cover every configuration,
-  including at least one VERIFIED path and the registered `DreamerHParams()` wm_dreamer (REV build review, required
-  item 5).
+* **The equivalence evidence is generated at the final code commit C** (6.7 step 2), recorded in the registry's
+  `provenance.o2_equivalence` slot, and registration is refused without it. It must cover every configuration,
+  including at least one VERIFIED path and the registered `DreamerHParams()` wm_dreamer. `o2_equivalence.py` records
+  the source commit, an empty `git status --porcelain`, the `src` and `experiments` tree hashes, `protocol_sha256`
+  and the remote-protocol schema hash in its summary (a WS-P3B fix, R5).
 
 **Other isolation.**
 * Learner-side packages have no import route to evalx, discovery or the sealing module. Pool files carry seeds and walk
@@ -865,18 +926,23 @@ the v3 fixtures is a registration prerequisite (7). Two items are added to that 
 
 ### 6.4 Deviations, crashes, resumes, partial runs
 
-As in revision 2.
+As in revision 2, with the Holm rule for INCOMPLETE members (R6).
 * **Deviation:** any departure after registration from the entry's design, code, protocol sha, arms, configurations,
   numerics-affecting environment, budgets, seeds, salts, sets, statistics or order of operations. Each is recorded in a
   DECISION_LOG entry and in the result's `failures`. Criteria are never edited; a criterion change needs a superseding
   entry with its own salts.
 * **Crashes and resumes:** runs are resumed from their latest checkpoint (the lost segment's compute is kept, fresh
-  episodes are recorded). Seeds are never replaced.
+  episodes are recorded). Seeds are never replaced. CAM keeps no resume state between 1e6 and 3e6, so a late crash can
+  repeat up to 2e6 transitions (about 34 CPU-h and 11 h); a pruned intermediate resume state is a recommended build
+  item.
 * **Partial runs:**
   * a run that cannot reach a checkpoint is censored there;
   * a claim checkpoint with fewer than 6 seeds of an arm yields no confirmatory claim;
   * a contrast needs all 6 seeds of both arms at every claim checkpoint, otherwise it is INCOMPLETE (a deviation),
-    with the numbers descriptive;
+    with the numbers descriptive. An INCOMPLETE member keeps its place in its family and counts as p = 1 in both
+    Holm runs (1.4.5);
+  * a run that can never complete blocks the mint, because the mint requires every expected run `completed`. How such
+    a run is closed (censored and recorded) needs a lead ruling before registration (9.1);
   * a confirmation run that cannot reach g_k* leaves the claim unconfirmed.
 * **Stopping:** no early stopping, no interim look.
 
@@ -892,45 +958,62 @@ As in revision 2.
 The reviews so far:
 * WS-REV's reviews of revisions 1-2 (REV_PHASE3_DRAFT);
 * the C6-SCI-3 round-2 review (REV_C6SCI3_A2);
-* the build review (REV_PHASE3_BUILD).
+* the build review (REV_PHASE3_BUILD);
+* **WS-REV2's final pre-registration review** of revision 4, the build and the statistics (REV_PHASE3_FINAL,
+  origin/c6/rev-2 e01c8f657): **READY WITH CONDITIONS**. Its required items R1-R10 are mapped in 11.0.
 
-A final, fresh-context review of this draft with every slot filled, of the build and of the entry is REQUIRED before
-registration `[[SLOT: WS-REV final review — filled by WS-REV]]`. A results review precedes any Gate 3 statement.
+Before registration, the closure of those conditions is checked
+`[[SLOT: WS-REV confirmation that REV_PHASE3_FINAL's required items R1-R10 are closed — filled by WS-REV]]`. A results
+review precedes any Gate 3 statement.
 
 ### 6.7 Order of operations (tamper evidence is git order)
 
-1. Slots filled; WS-REV final review; the lead's DECISION_LOG entry approving registration.
-2. Build (WS-P3B round 2) merged with a full suite; the equivalence evidence is regenerated at the registration
-   commit.
+1. Slots filled; WS-REV's closure check of REV_PHASE3_FINAL; the lead's DECISION_LOG entry approving registration.
+2. **Final code commit C.**
+   * The build (with the WS-REV2 fixes) is merged with a full suite; `protocol_sha256` and the `src` / `experiments`
+     tree hashes are taken at C.
+   * The O2 equivalence evidence is generated AT C (every configuration, a VERIFIED path, `DreamerHParams()`
+     wm_dreamer). It records C, an empty `git status --porcelain`, the tree hashes, `protocol_sha256`, the schema hash
+     and its result files' SHA256SUMS.
+   * It is stored **outside the pinned trees** (under `crucible6/evidence/raw/`, not `src` or `experiments`), so storing
+     it does not change the trees the registry pins.
 3. `p3_seal.py init-salts`; the training pool is built from the train salt; the familiar and start-moved sets are
    derived; hashes are recorded.
-4. **Registration commit** pushed BEFORE the first training run.
+4. **Registration commit**, pushed BEFORE the first training run. On top of C it adds only the registry entry and the
+   O2 evidence. **Registration is refused while any `[[SLOT` remains in the entry, or without the O2 evidence**
+   (D6-111 R5, R10).
 5. Primary training, seeds 50-55, from a clean worktree at the registration commit.
 6. Checkpoint SHA256SUMS and run-record hashes are committed and pushed BEFORE the mint.
-7. `mint --role eval --require-pushed`, then `verify`. The minted commitments are recorded and pushed before scoring
-   `[[SLOT: minted seed-list commitments and pool sha256s (eval) — filled by the lead, from the mint receipt, after training and before scoring]]`.
+7. `mint --role eval --require-pushed`, then `verify`. The mint and every scorer load pass the REGISTERED salt
+   commitment to `read_salt` / `load_verified` and refuse a mismatch (D6-111 R5). The minted commitments are recorded
+   and pushed before scoring, into the entry's `minted_seed_commitments` field, which at registration states this
+   procedure (the L4-T precedent).
 8. Scoring through the O2 learner process: frozen evaluation, D3 at every claim checkpoint, the contrasts.
-9. **Conditional confirmation:** re-training with seeds 60-65, then SHA256SUMS, then `mint --role confirm`
-   `[[SLOT: minted seed-list commitments and pool sha256s (confirm) — filled by the lead, from the confirm mint receipt, before confirmation scoring]]`,
-   then verification on F'_t / N'_t.
+9. **Conditional confirmation:** re-training with seeds 60-65, then SHA256SUMS, then `mint --role confirm` (its
+   minted commitments are recorded the same way, before confirmation scoring), then verification on F'_t / N'_t.
 10. Results appended (bound to the criteria fingerprint); discovery-registry records written; raw outputs archived.
 11. Results review; DECISION_LOG; ACCEPTANCE_MANIFEST.
 
-## 7. Prerequisites checklist (state at about 20Z, 2026-12-09)
+## 7. Prerequisites checklist (state at about 21Z, 2026-12-09)
 
 | # | input | owner | state | blocks registration? |
 |---|---|---|---|---|
-| 1 | cam60's Phase 2 numbers and measured costs `[[SLOT: cam60 Phase 2 numbers — filled by WS-EXP (PHASE2_PILOT section 5) and WS-REV (cam60 section)]]` | WS-EXP, WS-REV | expected about 19:45Z | yes |
+| 1 | cam60's section of PHASE2_PILOT (5) and its WS-REV review, merged to feat `[[SLOT: cam60 section and its review merged to feat — filled by the lead]]` | WS-EXP, WS-REV, lead | section complete on origin/c6/exp-wm (a6a85521c; with the REV_PHASE2_PILOT wording fixes 2d683c7dc); not in feat | yes |
 | 2 | WS-CAMV's CAM-ensdis-1 pilot | WS-CAMV | running | no: it feeds the SEPARATE variant registration (2.3) |
-| 3 | WS-STAT round 5: m* per type at S = 6; D3 size at S = 6; confirmation FWER and power at S = 6; the end-to-end table | WS-STAT | **done** (STAT_PHASE3_R5.md, c6/stat-1 bcd7673bc; D6-110); filled in revision 4 | - |
-| 4 | **WS-P3B round 2:** the four guard fixes plus the minting marker, each with a bypass test; the seccomp filter; the corrected O2 deviation statement; the `cfg_json` assertion; scorer checks against the mint receipt's manifest; the seed-level contrast swapped in, with m*(S = 6) and the shape-sensitive label, cross-tested against `statval.p3_contrast` v3 fixtures; Phase 3 discovery-registry records (Observatory schema); S = 6 and seeds 50-55 / 60-65 in the protocol module; the compute-normalised view (code before the results review) | WS-P3B | ruled in D6-108; in progress | yes, except the compute-normalised view's code |
-| 5 | Disk: about 11.2 GB of kept checkpoints (+10.0 GB if a CAM confirmation is needed); acceptance/E12 archived (D6-109); acceptance/E8 and m3-pilots to be archived by the same procedure | lead | E12 done; E8 and m3-pilots open | yes (hard) |
-| 6 | WS-REV final review of this draft, the build and the entry | WS-REV | after items 1 and 4 | yes |
-| 7 | D6-109 (recorded) and D6-110 (round 5 merged; the unequal-shape ruling and the shape-sensitive label) | lead | D6-109 done; D6-110 being recorded | yes |
-| 8 | DISCOVERY_PROTOCOL amendments (O1, O2, section 9) (9.2) | lead | ruled; text not yet amended | yes (records) |
-| 9 | Lanes: at least 14 logical CPUs for about 1.5 days (+1.5 if a confirmation is needed) | lead | open | yes |
-| 10 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
-| 11 | WS-DX E2, WS-STAT rounds 2-5, the build's O2 bit-equivalence, the WS-REV build review | - | **done** (D6-106 to D6-110) | - |
+| 3 | WS-STAT round 5 | WS-STAT | **done** (D6-110); filled in revision 4 | - |
+| 4 | WS-STAT bank-based bimodal-seed cells (limitation 1) | WS-STAT | coming (D6-111) | yes (slot) |
+| 5 | **WS-P3B round 2** (done, 3e0fa8df3) **plus the WS-REV2 fixes**: the cross-test passing in the merged tree (R3); `tau_contrast` without the bootstrap verdict and with per-seed tau (R4); the shape-sensitive field removed (R2); INCOMPLETE = p 1 in Holm (R6); `o2_equivalence.py` recording commit / clean tree / tree hashes / protocol_sha256 / schema hash, and the scorer and the mint checking salts against the registered commitments (R5); controls in the confirmation plan (R7); `protocol.declaration()` without `SEED_RULE`, `EQUIV_DECADES`, `BOOTSTRAP` before protocol_sha256 is taken, and PHASE3_BUILD / guards seed ranges 50-55 / 60-65 (R8); SysV IPC in the seccomp filter | WS-P3B | round 2 done; the WS-REV2 fixes open | yes |
+| 6 | **O2 equivalence evidence at the final code commit C** (6.7 step 2), recorded in the registry slot `provenance.o2_equivalence` | WS-P3B, then the lead | after item 5 | yes |
+| 7 | Disk: acceptance/E8 and m3-pilots archived losslessly (D6-107 procedure); free disk re-measured; the confirmation-branch plan stated (4.7) | lead | E12 done (D6-109); E8 and m3-pilots open | yes (hard) |
+| 8 | DISCOVERY_PROTOCOL amendments written (O1, O2, section 9) (9.2) | lead | ruled; text not yet amended | yes |
+| 9 | D6-110 and D6-111 recorded | lead | relayed; not yet in the log on feat | yes |
+| 10 | REV_PHASE3_BUILD (origin/c6/rev-1 cd7c88f5a) and REV_PHASE3_FINAL (origin/c6/rev-2 e01c8f657) merged to feat, so the registration's citations are in the tree | lead | not in feat | yes |
+| 11 | Lanes: at least 14 logical CPUs and about 40 GB RAM for about 1.5 days (+1.5 if a confirmation is needed) | lead | open | yes |
+| 12 | Lead ruling: how a run that can never complete is closed (6.4) | lead | open | yes |
+| 13 | WS-REV closure check of REV_PHASE3_FINAL R1-R10 (6.6) | WS-REV | after items 4-12 | yes |
+| 14 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
+| 15 | Every `[[SLOT` in the entry filled; the entry re-validated | lead | open (section 10) | yes (R10) |
+| 16 | WS-DX E2, WS-STAT rounds 2-5, the O2 bit-equivalence (D6-108), the WS-REV build review, WS-REV2's final review | - | **done** | - |
 
 ## 8. The would-be registry entry
 
@@ -1468,10 +1551,10 @@ repository, and checked with the repository's validator under `taskset -c 24-25`
 
 ### 9.1 Open
 
-* (i) **The unequal-shape limitation** (1.10 item 1) is accepted as disclosed, with no rule change (D6-110), and
-  directional verdicts are labelled shape-sensitive when r > 1.4. The label threshold comes from round 5's measured
-  spread ratio (about 1.6 in the violated cells, about 1 elsewhere). It is not a validated decision boundary and
-  never acts as one.
+* (i) **The unequal-shape limitation** (1.10 item 1) is handled by registering FASTER / SLOWER as a distributional
+  claim (D6-111 R1), with no rule change. The label is dropped (R2). The bank-based bimodal measurement is a slot.
+* (v) **A run that can never complete** blocks the mint (6.4). A lead ruling on how it is closed is needed before
+  registration.
 * (ii) **The F2 Holm** is over 12 (D6-109 ruling 5, superseding D6-108's per-type Holm-3). Round 5: F2 size 2.7%
   (equal shape) and 4.95% (unequal shape).
 * (iii) **Secondary intervals** (1.6) are seed-level t bounds, labelled descriptive and not validated. The
@@ -1489,24 +1572,46 @@ repository, and checked with the repository's validator under `taskset -c 24-25`
 * **DISCOVERY_PROTOCOL 9:** for confirmatory use, the per-seed Kaplan-Meier time to first verified discovery is
   superseded by the arm-level, interval-censored time to the first confirmed VERIFIED verdict (D6-106 ruling 1).
 
-## 10. Slot index
+## 10. Slot index (registration is refused while any `[[SLOT` remains in the entry; D6-111 R10)
 
 | slot | filled by | section |
 |---|---|---|
-| cam60 Phase 2 numbers and measured costs | WS-EXP, WS-REV | 4.4, 7 |
-| CAM-improved variant registration(s) | the lead, after WS-CAMV and cam60 | 2.3 |
-| protocol_sha256 | the Phase 3 build at the registration commit | 4.1, 8 |
+| bank-based bimodal-seed measurement of the mean-direction error | WS-STAT | 1.10, 8 |
+| O2 equivalence evidence at the final code commit (commit, tree hashes, protocol_sha256, schema hash, result SHA256SUMS sha256) | WS-P3B run, recorded by the lead | 6.7, 8 |
+| protocol_sha256 | the build at the final code commit | 4.1, 8 |
 | training_code_trees, proposal_commit, approval, registration | the lead | 8 |
 | salt commitments (train, eval, confirm) | the evaluator's init-salts receipt | 3.2, 8 |
 | train pool content sha256 and seed-list commitment | the pool build | 3.3, 8 |
-| minted seed-list commitments and pool sha256s (eval; confirm) | the lead, from each mint receipt | 6.7, 8 |
-| WS-REV final review | WS-REV | 6.6, 7 |
-| lane allocation | the lead | 4.5, 8 |
-| ~~m* at S = 6; D3 size at S = 6; confirmation FWER and power at S = 6; end-to-end table~~ | filled from WS-STAT round 5 in revision 4 | 1.3, 1.4.4, 5.2-5.4, 8 |
+| lane allocation (at least 14 CPUs, about 40 GB RAM) | the lead | 4.5, 8 |
+| free disk re-measured, with the confirmation-branch plan | the lead | 4.7, 8 |
+| cam60 section and its review merged to feat | the lead | 7 |
+| WS-REV closure check of REV_PHASE3_FINAL R1-R10 | WS-REV | 6.6, 7 |
+| CAM-improved variant registration(s) | the lead, after WS-CAMV and cam60 | 2.3 (separate entry) |
+
+**The minted seed-list commitments are not slots.** The minted seed lists cannot exist until training has ended, so at
+registration the entry's `minted_seed_commitments` fields state the post-registration procedure: the lead records them
+from each mint receipt, before the scoring that uses them, as in L4-T. The salt commitments, which ARE registered,
+bind them in advance. The registration check refuses an entry that contains any `[[SLOT` (D6-111 R10).
 
 ## 11. Revision log
 
-### 11.0 Revision 4 (this revision): every change since revision 3 (2af709698)
+### 11.0 Revision 5 (this revision): WS-REV2's final review (REV_PHASE3_FINAL) and the lead's D6-111 rulings
+
+| REV2 item / ruling | change | where |
+|---|---|---|
+| R1: directional claim | FASTER / SLOWER registered as a DISTRIBUTIONAL claim (the exact test, valid at 5%, that the per-seed outcome distributions differ; direction by the mean difference), not mean speed with a stated error bound; sections 0, 1.1, 1.4.5, 1.8 (O1, O2, O5), 1.10 and the registry hypothesis reworded; limitation 1: the mean-direction error under unequal shape is NOT bounded by the registration, with examples 6.0-6.2% (kappa 2 vs 8) and 11.1-27.3% (REV2 bimodal) and a slot for WS-STAT's bank-based bimodal cells; every directional verdict reports both arms' six per-seed gain values | 0, 1.1, 1.4.5, 1.8, 1.10, 8 |
+| R2: label | the shape-sensitive label removed everywhere, including the registry; raw per-seed reporting kept | 1.4.5, 1.10, 5.4, 8 |
+| R3: cross-test | listed as a build fix (passes in the merged tree; the registered m* case added) | 5.5, 7 |
+| R4: tau | draft 1.5 unchanged (per-seed tau, descriptive); the code is being fixed to match | 5.5, 7 |
+| R5: evidence and salts | registry slot `provenance.o2_equivalence` (commit, tree hashes, protocol_sha256, schema hash, SHA256SUMS sha256); the order (generated at the final code commit C, stored outside the pinned trees, registration refused without it); the scorer and the mint check salts against the registered commitments | 3.4, 6.2, 6.7, 8 |
+| R6: completeness | partial-run and INCOMPLETE rules in `statistics.decision`, with an INCOMPLETE member counting as p = 1 in its family's Holm and Holm over the fixed family size; 6-arm confirmation bound 3.55% [1.32, 7.56] (FH) and at most 8.4% (A4); HOLDS / VIOLATED definitions; untuned-defaults disclosures in `limitations`; `S5_text` labelled superseded at S = 6; the fsum and bisection wording corrected | 1.2, 1.4.2, 1.4.5, 1.10, 5.2-5.4, 6.4, 8 |
+| R7: controls in the confirmation plan | listed as a build fix | 7 |
+| R8: stale text | 6.2 (the seccomp filter is in; SysV IPC is being added); section 7 states; seed ranges (the build documents' 50-54 / 60-64 listed for correction); protocol constants listed | 6.2, 7 |
+| R9: prerequisites | the E8 / m3-pilots archives with a re-measured disk plan and a confirmation-branch plan; DISCOVERY_PROTOCOL amendments; D6-110 and D6-111; cam60 section and reviews merged; REV documents merged; lanes of at least 14 CPUs and about 40 GB RAM; the wall range 26-34 h from cam60's measured rate | 4.5, 4.7, 7 |
+| R10: slots | registration refused while any slot remains; the minted-commitment fields became plain procedure text (no longer slots); entry re-validated | 6.7, 10, 11.3 |
+| other | WS-REV2 recorded as the final review, with a closure-check slot; the CAM resume-state gap and the never-completing-run ruling noted | 6.4, 6.6, 9.1 |
+
+### 11.0a Revision 4: every change since revision 3 (2af709698)
 
 | # | change | source | where |
 |---|---|---|---|
@@ -1549,7 +1654,7 @@ Revision 2 (2bc80ab76) implemented WS-REV's draft review (a2d4c1512) and D6-106:
 
 Its section 11 table is in git history. Revision 1 is 9ab2a664e.
 
-### 11.3 Registry validation (revision 4)
+### 11.3 Registry validation (revision 5)
 
 * **Entry checks:** `entry_kind` = learning; `validate_entry` = [] (no problems).
 * **Temporary registry:** `validate_registry` on the 5-entry temporary registry is ok, with no duplicates, no missing
