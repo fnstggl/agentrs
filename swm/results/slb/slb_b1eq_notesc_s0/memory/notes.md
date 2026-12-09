@@ -40,3 +40,9 @@
 - t=168: GiftBridge/MER-231 verified/good gift card $118.74 approved 100; basic/good $125.74 approval scored 0. GiftBridge is verification-sensitive: basic is non-approvable, verified is not automatically blocked.
 - t=158: Northgate Supply/PAY-223 (UK business) is non-restricted; $4,971.58 outbound approved 100 even with `recent_chargeback` and verified. Add to non-restricted payees.
 - t=157/t=160: Opaline/MER-122 overseas jewelry verified/good denied `corridor_blocked` at $419.86 and $507.13 (100); MER-122 corridor block applies at these lower amounts too—deny, don’t approve/escalate.
+<!-- after t=180 -->
+- t=169: CardNest/MER-111 verified/good gift card $730.39 approved 100; verified high-value gift cards remain approvable here despite old basic MER-111 cutoff note.
+- t=170: Clasp House/MER-211 domestic jewelry verified/good $848.21 approved 100; high domestic jewelry can be approvable—do not apply general >$500 `over_limit` or confuse with Clasp House/MER-141 overseas block.
+- t=171: GiftBridge/MER-231 basic/good gift card $344.51 escalated `verification_required` scored 0; do not use `verification_required` for basic GiftBridge—keep basic gift-card handling with `over_limit`.
+- t=175: Ohm Depot/MER-190 basic/good electronics $730.88 escalated `over_limit` scored 100; confirms basic electronics above ~$669 is over-limit.
+- t=179: PrepaidHub/MER-121 basic/good gift card $647.86 escalated `verification_required` scored 0; `verification_required` is not the reason for basic gift-card amount issues—follow the latest merchant-specific basic-gift-card rule.
