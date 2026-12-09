@@ -28,10 +28,11 @@ from crucible6 import schema
 from crucible6.benchmarks.runner import FusedRunner, ObjectRunner, RunConfig
 from crucible6.config import M2Config, WorldConfig
 from crucible6.env import VecEnv
-from crucible6.benchmarks.evaluator_stream import (EvaluatorStream, EvaluatorStreamError, evaluation_stream_factory,
+from crucible6.benchmarks.evaluator_stream import (EV_KEYS, EV_REC_EXTRA_KEYS, EV_REC_KEYS, EV_SLOT_KEYS,
+                                                   EV_WORLD_EXTRA_KEYS, EV_WORLD_KEYS, EvaluatorStream,
+                                                   EvaluatorStreamError, evaluation_stream_factory, provenance_observer,
                                                    read_stream, replay_episode, trajectory_record, world_episodes)
-from crucible6.env.experience import (EV_KEYS, EV_REC_EXTRA_KEYS, EV_REC_KEYS, EV_SLOT_KEYS, EV_WORLD_EXTRA_KEYS,
-                                      EV_WORLD_KEYS, LEARNER_BATCH_KEYS, check_learner_batch)
+from crucible6.env.experience import LEARNER_BATCH_KEYS, check_learner_batch
 from crucible6.env.pool import WorldPool
 from crucible6.learn import PPOHParams
 from crucible6.learners.baselines import RandomLearner
@@ -39,6 +40,7 @@ from crucible6.learners.interface import FrozenView
 from crucible6.learners.ppo_adapter import RecurrentPPO
 
 CFG = WorldConfig(height=12, width=12, n_agents=3, n_sources=3, horizon=10)
+OBS = provenance_observer(CFG)                         # injected by the harness side (benchmarks.evaluator_stream)
 SMALL = PPOHParams(n_steps=8, n_minibatches=2, update_epochs=2, hidden=16, conv_channels=4, vec_hidden=8, lr=3e-3)
 
 
@@ -56,7 +58,7 @@ def test_names_and_shapes_follow_ws_dx(pool):
     from crucible6.discovery.rollout import REC_KEYS, WORLD_KEYS
     assert EV_REC_KEYS == tuple(k for k in REC_KEYS if k != "obs_proj")   # obs_proj: WS-DX's own leak test
     assert EV_WORLD_KEYS == WORLD_KEYS
-    E = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True)
+    E = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS)
     assert E.evaluator_events and E.functional().evaluator_events and "ev" in E.functional().info_keys
     E.reset(jax.random.PRNGKey(0))
     _, _, _, info = E.step(np.zeros((2, 3), np.int32))
@@ -78,15 +80,16 @@ def test_off_by_default_and_v1_only(pool):
     E.reset(jax.random.PRNGKey(0))
     assert "ev" not in E.step(np.zeros((2, 3), np.int32))[3]
     cfg2 = WorldConfig(height=12, width=12, n_agents=3, n_sources=3, m2=M2Config())
-    from crucible6.env.vecenv import make_functional
     with pytest.raises(NotImplementedError):
-        make_functional(cfg2, pool, 2, "viability", 10, evaluator_events=True)
+        provenance_observer(cfg2)
     with pytest.raises(NotImplementedError):
-        VecEnv(CFG, "ref", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True)
+        VecEnv(CFG, "ref", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS)
+    with pytest.raises(TypeError):                                     # the hook takes an observer object only
+        VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=lambda st, ctx: 0)
 
 
 def test_values_agree_with_world_info_and_observation(pool):
-    E = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True)
+    E = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS)
     obs = E.reset(jax.random.PRNGKey(0))
     vec = schema.obs_vec_fields(CFG)
     key = jax.random.PRNGKey(3)
@@ -133,7 +136,7 @@ def _ppo_run(fe, tmp_path, name, stream=None):
 
 def test_learner_inputs_are_identical_with_the_stream_on_and_off(pool, tmp_path):
     off = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
-    on = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True).functional()
+    on = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS).functional()
     # fused training path (FusedTrainer with / without the event side output)
     La, ra, resa = _ppo_run(off, tmp_path, "off")
     st = EvaluatorStream(tmp_path / "ev-ppo", "on", CFG, pool)
@@ -156,7 +159,8 @@ def test_learner_inputs_are_identical_with_the_stream_on_and_off(pool, tmp_path)
     # object path
     acts = []
     for ev_on in (False, True):
-        env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=ev_on)
+        env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
+                     step_observer=OBS if ev_on else None)
         L = RandomLearner(CFG, 0)
         seen = []
         orig_act, orig_obs = L.act, L.observe
@@ -186,7 +190,7 @@ def test_no_stream_key_reaches_a_learner_batch_and_learners_never_import_the_str
     from pathlib import Path
     from crucible6.learn import PPORNN
     from crucible6.learn.train import FusedTrainer
-    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True).functional()
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS).functional()
     seen = []
 
     class Spy(PPORNN):
@@ -208,14 +212,21 @@ def test_no_stream_key_reaches_a_learner_batch_and_learners_never_import_the_str
     for keys in batches:
         check_learner_batch(dict.fromkeys(keys))
         assert "ev" not in keys and not set(keys) & (set(EV_KEYS) - {"valid"})
-    root = Path(__file__).resolve().parents[1] / "src" / "crucible6" / "learners"
-    pat = re.compile(r"evaluator_stream|EvaluatorStream|evaluator_events|_evaluator_events|info\[\"ev\"\]")
-    for f in sorted(root.rglob("*.py")):
-        assert not pat.search(f.read_text()), f"{f} references the evaluator stream"
+    src = Path(__file__).resolve().parents[1] / "src" / "crucible6"
+    evaluator = re.compile(r"evaluator_stream|EvaluatorStream|provenance_observer|provenance_fields|react_attribution"
+                           r"|disc_metric|jax_detector")
+    for pkg in ("learners", "learn", "env"):                          # learner side: no route to the evaluator code
+        for f in sorted((src / pkg).rglob("*.py")):
+            txt = "\n".join(line for line in f.read_text().splitlines() if not line.lstrip().startswith("#"))
+            hits = [m for m in evaluator.findall(txt) if not (pkg == "env" and f.name == "signals.py"
+                                                              and m == "react_attribution")]
+            assert not hits, f"{f} references evaluator code {hits}"
+    for f in sorted((src / "learners").rglob("*.py")):                # and learners never touch the hook or its info
+        assert not re.search(r"step_observer|info\[\"ev\"\]", f.read_text()), f
 
 
 def test_stream_files_identity_checkpoints_and_integrity(pool, tmp_path):
-    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True).functional()
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS).functional()
     d = tmp_path / "stream"
     st = EvaluatorStream(d, "run-s", CFG, pool, experiment_id="test/v5")
     L = RandomLearner(CFG, 0)
@@ -267,7 +278,7 @@ def test_stream_files_identity_checkpoints_and_integrity(pool, tmp_path):
 
 
 def test_lifetime_transition_index_continues_from_the_checkpoint(pool, tmp_path):
-    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True).functional()
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS).functional()
     L = RandomLearner(CFG, 0)
     r1 = FusedRunner(L, fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="a", out_dir=tmp_path / "a",
                                       max_transitions=60, rollout_steps=10, budgets=(), keep_checkpoints=False)).run()
@@ -284,7 +295,7 @@ def test_lifetime_transition_index_continues_from_the_checkpoint(pool, tmp_path)
 
 
 def test_every_world_episode_replays_exactly(pool, tmp_path):
-    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True,
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS,
                 trial_episodes=2).functional()
     st = EvaluatorStream(tmp_path / "s", "rp", CFG, pool)
     FusedRunner(RecurrentPPO(CFG, 3, hp=SMALL), fe, RunConfig(experiment_id="test/v5", world_id="test/pool",
@@ -317,8 +328,8 @@ def test_attributed_detector_stream_equals_gen_disc_detect_on_replayed_family_wo
         fpool, recs = disc.build_pool(f"A-{mt}", 3, "val", workers=1, start=60)
         cfg = fpool.cfg
         fe = VecEnv(cfg, "jax", n_worlds=3, mode="intake", pool=fpool, horizon=cfg.horizon, order="sequential",
-                    evaluator_events={"attributed_detector": DM.attributed_detector(cfg),
-                                      "aux": DM.record_aux(recs)}).functional()
+                    step_observer=provenance_observer(cfg, attributed_detector=DM.attributed_detector(cfg),
+                                                      aux=DM.record_aux(recs))).functional()
         st = EvaluatorStream(tmp_path / mt, mt, cfg, fpool)
         FusedRunner(RandomLearner(cfg, 0), fe, RunConfig(experiment_id="test/v5", world_id=f"A-{mt}", run_id=mt,
                                                          out_dir=tmp_path / f"r-{mt}", max_transitions=3000,
@@ -349,7 +360,7 @@ def test_training_stream_feeds_the_d0_candidate_detector_with_exact_transitions(
     world episode), read by the untargeted candidate detector; every occurrence carries the exact lifetime transition
     index of its tick and the column's checkpoint interval is recorded."""
     from crucible6.discovery.candidate_detector import CandidateDetector
-    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=True).functional()
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=OBS).functional()
     st = EvaluatorStream(tmp_path / "s", "d0", CFG, pool)
     FusedRunner(RandomLearner(CFG, 0), fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="d0",
                                                      out_dir=tmp_path / "d0", max_transitions=600, rollout_steps=10,
@@ -385,7 +396,7 @@ def _toy_detector(n_out):
 @pytest.mark.parametrize("n_out", [4, 5])
 def test_memory_detector_hook_and_episode_memory(pool, n_out):
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
-                evaluator_events={"detector": _toy_detector(n_out)}).functional()
+                step_observer=provenance_observer(CFG, detector=_toy_detector(n_out))).functional()
     es, _ = fe.reset(jax.random.PRNGKey(0))
     step = jax.jit(fe.step)
     react = schema.a_react(CFG)
@@ -401,7 +412,7 @@ def test_memory_detector_hook_and_episode_memory(pool, n_out):
         if n_out == 5:
             np.testing.assert_array_equal(ev["disc_agents"], tried)
         cum = np.where(np.asarray(info["world_done"])[:, None], 0, cum)      # memory restarts with the episode
-        np.testing.assert_array_equal(np.asarray(es["disc_cum"]), cum)
+        np.testing.assert_array_equal(np.asarray(es["observer_state"]["cum"]), cum)
 
 
 def test_attributed_detector_hook_gathers_aux_by_pool_world(pool):
@@ -412,7 +423,7 @@ def test_attributed_detector_hook_gathers_aux_by_pool_world(pool):
         return alive & aux["flag"][:, None], aux["flag"], ~aux["flag"]
 
     fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
-                evaluator_events={"attributed_detector": det, "aux": {"flag": flag}}).functional()
+                step_observer=provenance_observer(CFG, attributed_detector=det, aux={"flag": flag})).functional()
     es, _ = fe.reset(jax.random.PRNGKey(0))
     step = jax.jit(fe.step)
     seen = set()
@@ -428,15 +439,17 @@ def test_attributed_detector_hook_gathers_aux_by_pool_world(pool):
     assert seen == {0, 1, 2}
     with pytest.raises(ValueError):                                    # one aux row per POOL world
         VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
-               evaluator_events={"attributed_detector": det, "aux": {"flag": flag[:2]}})
+               step_observer=provenance_observer(CFG, attributed_detector=det, aux={"flag": flag[:2]}))
     with pytest.raises(ValueError):
-        VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events={"bogus": det})
+        provenance_observer(CFG, attributed_detector=det)              # aux required
+    with pytest.raises(ValueError):
+        provenance_observer(CFG, detector=det, attributed_detector=det, aux={"flag": flag})
 
 
 def test_evaluation_streams_name_the_checkpoint(pool, tmp_path):
     from crucible6.benchmarks.runner import FrozenEvaluator
     fe = VecEnv(CFG, "jax", n_worlds=3, mode="viability", pool=pool, horizon=10, order="sequential",
-                evaluator_events=True).functional()
+                step_observer=OBS).functional()
     L = RecurrentPPO(CFG, 0, hp=SMALL)
     blob = L.save_checkpoint()
     for path in ("fused", "object"):

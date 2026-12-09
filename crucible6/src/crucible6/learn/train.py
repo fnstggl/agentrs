@@ -103,7 +103,7 @@ class FusedTrainer:
         action and its reward is destroyed. Off by default (no change to any other run).
 
         info_sink_keys (WS-LI evaluator stream; default None = the unchanged computation): keys of the environment's
-        info (e.g. "ev", env.vecenv evaluator_events) whose per-step arrays every chunk also returns, stacked
+        info (e.g. "ev", an env.vecenv step observer's record) whose per-step arrays every chunk also returns, stacked
         [chunk, n_steps, ...], in `self.last_side` after each chunk (evaluator side; never part of the batch the
         learner updates on). Single device only."""
         self.fe, self.L = fe, learner

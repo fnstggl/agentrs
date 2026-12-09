@@ -20,7 +20,7 @@ import jax
 import numpy as np
 import pytest
 
-from crucible6.benchmarks.evaluator_stream import EvaluatorStream
+from crucible6.benchmarks.evaluator_stream import EvaluatorStream, provenance_observer
 from crucible6.benchmarks.runner import FrozenEvaluator, FusedRunner, ObjectRunner, RunConfig, learner_version
 from crucible6.config import WorldConfig
 from crucible6.env import VecEnv
@@ -139,7 +139,8 @@ def test_adapter_conformance(name, pool, tmp_path):
     fe_eval = VecEnv(CFG, "jax", n_worlds=3, mode="viability", pool=pool, horizon=10, order="sequential").functional()
     logs, results, learners = {}, {}, {}
     for ev_on in (True, False):
-        env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, evaluator_events=ev_on)
+        env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
+                     step_observer=provenance_observer(CFG) if ev_on else None)
         log = []
         L = _spied(_make(name), log)
         ev = FrozenEvaluator(fe_eval, lambda: _make(name, 1), n_steps=10, path="object")

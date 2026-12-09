@@ -74,7 +74,8 @@ def test_default_vecenv_stream_is_bit_identical_to_pre_trial_code(kind):
 def test_evaluator_events_do_not_perturb_the_world_stream():
     """Switching the evaluator-side event stream on leaves observations, rewards, done flags and info bit-identical
     to the pre-change code (v1 worlds, the stream's scope)."""
-    assert stream_digest("v1", evaluator_events=True) == GOLDEN["v1"]
+    from crucible6.benchmarks.evaluator_stream import provenance_observer
+    assert stream_digest("v1", step_observer=provenance_observer(_cfg("v1"))) == GOLDEN["v1"]
 
 
 if __name__ == "__main__":                       # python tests/test_v5_vecenv_golden.py  (prints the digests)
