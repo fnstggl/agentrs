@@ -2997,3 +2997,88 @@ experiment id, and are moved below a smoke directory rather than deleted.
   (they recompile on the next call).
 * Fix in the next merge batch: tests/conftest.py clears the JAX caches after a test module when the worker's map count
   exceeds 30,000. WS-DX and WS-STAT were told how to guard their multi-unit processes.
+
+## D6-105 Observatory round 4 (Phase 2 figures and replays) and the WS-REV reviews merged; C6-TEST-2 guard; WS-G7 launched (2026-12-09)
+
+**Merged:**
+* c6/obs-4 976ea7005 (merge 90e10b1de);
+* c6/rev-1 cb9716e43 (merge 54e5ee45c): `docs/reviews/REV_C6SCI3.md` and `REV_PHASE2_PILOT.md`, with evidence;
+* lead commit 42c910324: `tests/conftest.py`, the C6-TEST-2 guard.
+
+**WS-OBS round 4 (OBSERVATORY.md section 9).** The Observatory now draws the Phase 2 pilot from its real run records.
+
+New figures and outputs:
+* P2-01: learning curves per arm. Held-out return with CI, familiar beside it, held-out minus the same seeds'
+  initial weights, and the caused rate.
+* P2-02: familiar, held-out and novel at each arm's final checkpoint; start-cell-moved is NOT MEASURED.
+* P2-03: caused rate per type, and caused minus random.
+* G09: Phase 2 panels replaced. G13: a Phase 2 zero-shot panel added.
+* A Phase 2 dashboard section, `phase2_comparisons.csv`, and a metrics.json `phase2` block.
+
+Checks:
+* All 2,262 comparison rows of the seven completed arms equal the pilot's `results/summary.json` to the last bit.
+* On identical inputs, the headline, runs, coverage, historical, engineering, universes and benchmark_curves.csv
+  outputs are byte-identical to the deployed code's.
+
+Every Phase 2 figure is labelled:
+* DEVELOPMENT DATA;
+* `cam` = CAM-baseline adapter 5.0 with C6-CAM-1, never pooled with `cam60`;
+* thermal, ignition, mixing and catalysis "not reward-driven under the declared intake signal";
+* verified discoveries 0 (124 outcomes, all REJECTED);
+* cam60 IN PROGRESS;
+* the review's findings as notes.
+
+Replays:
+* 43 evaluator-side trajectory records, 2.4 MB, in /workspace/crucible6-runs/obs/replays/phase2: every arm on the
+  same 5 held-out worlds, at the initial and final checkpoints.
+* The 39 fused-arm records reproduce the recorded evaluations exactly (80/80 worlds).
+* The 4 CAM records are re-runs and are labelled as such.
+* Checkpoints were read-only and sha256-checked. Generation is idempotent and runs before each report.
+
+Skills root: `skills=/workspace/crucible6-runs/sk/records`. These are skill-instrument runs (development, 0 validated
+skills), drawn in G10/G11 and a Skill evidence section. They never enter the main runs, the Phase 2 comparisons, the
+headline counts or the CSVs (tested).
+
+Not done: the committed `reports/latest` is not regenerated (it would grow from 11 MB to about 23 MB in git; it is
+committed only at milestones, D6-96).
+
+**C6-TEST-2 guard (tests/conftest.py).** A module-scoped autouse fixture calls `jax.clear_caches()` after a test
+module when the worker's /proc/self/maps exceeds 30,000 lines. It never imports jax for modules that did not.
+
+**WS-G7 launched** (c6/g7-1, lane 28-29,84-85, about 25 CPU-h): the first development evaluation of learners in
+Families D-F (Gate 7).
+* Arms: random, frozen, recurrent PPO and wm_dreamer, against WAIT-only and sitter controls. CAM-baseline 6.0 is NOT
+  MEASURED in this round, for CPU reasons.
+* The protocol is committed before any run.
+* Results are DESCRIPTIVE: no D-F verifier exists yet, and WS-G7 specifies what one would need.
+* WS-G7 found that no D-F primary outcome is reward-driven under the declared intake signal. Every primary outcome
+  is a cell firing that credits nobody; the rewarded events are side routes.
+* **Ruling:**
+  * ppo_icm (Phase 2 configuration, untuned on D-F) is added to 1e6, as the only arm with a declared intrinsic
+    drive (D6-101 ruling 1). Its primary firings get the WAIT-ablation check, because of the Phase 2 body-heat
+    finding.
+  * wm_dreamer runs to 3e5 only. Its extension to 1e6 is pre-declared as a conditional resumed segment that needs a
+    lead ruling.
+  * The budget rises to about 30 CPU-h.
+  * The E component-vs-composite comparison is descriptive; no curriculum condition.
+
+**WS-STAT round 2 status (c6/stat-1 9f9a97036).** The Family A v2 banks are built in blocks 60000+ under the DISC_D3 v2
+attribution: 512 worlds per split; 256 for thermal and ignition (amendment B9, generation cost). Every lab world
+passed. Thermal has control tables only. Round-1 errata (section 14) and the review amendments R1-R8 were committed
+before any round-2 evaluation.
+
+The obs-only reference on A2 heat types is weak (ignition 0.363), though far above chance (0.0001). WS-DX E2 is
+diagnosing it.
+
+**Rulings:**
+* Tiers 1 and 2 are approved (round 2 about 12.8 CPU-h).
+* Heat-type size on A v1 under DISC_D3 v2/v3 is not validated (declined), so no claim may be made in that scope. The
+  v1 = v2 identity on non-heat types (R7(a)) carries round 1 over for intake, mixing and catalysis on A v1.
+* The evaluation waits for the DISC_D3 v3 sha. Thermal candidate sources wait for WS-DX E2.
+
+**WS-P3 launched** (c6/p3-1, on WS-STAT's idle lane 34-35,90-91, under 1 CPU-h): a DRAFT Phase 3 preregistration.
+Everything already ruled is fixed; each pending input is a marked slot (v3 sha and calibration, size and
+multiplicity from WS-STAT round 2, cam60's numbers, the CAM-ensdis-1 pilot). Nothing is registered or run.
+
+**Suite for D6-105 (24-27,80-83, -n 7, first run with the C6-TEST-2 guard): 1974 passed, 27 skipped, 8 xfailed, 1 failed (51 min). The failure was a real interface regression from WS-OBS round 4: tests/test_skills_instrument.py:202 (WS-SK) expected skill-instrument runs in `D.runs`, but round 4 moves them to their own group `D.skills`, which G10/G11 now read. WS-OBS ran only test_obs_*. The lead updated the assertion to the new data model, which is stricter: the run must be in `D.skills.runs` and NOT in `D.runs`. G10/G11 must still render it MEASURED with the verified skill ids (unchanged). test_skills_instrument.py plus every test_obs_* module: 72 passed, 0 skipped. The previously skipped whole-tree Phase 2 summary comparison now runs and passes. There were no XLA compile aborts in this first run with the C6-TEST-2 guard (aborts were intermittent, so this is not yet evidence the guard works).**
+
