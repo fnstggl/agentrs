@@ -1,0 +1,33 @@
+{
+ "workstream": "WS-G7",
+ "round": "R1 (Gate 7: functional invention, first development evaluation of learners in Families D-F)",
+ "branch": "c6/g7-1",
+ "base": "origin/feat/crucible-6-universe c1684d4ab",
+ "worktree": "/workspace/agentrs-wt-c6-g7",
+ "lane": "28-29,84-85 (sub-lanes 28,84 and 29,85); taskset outside every wrapper",
+ "experiment_id": "c6-gate7-dev-pilot-1 (smoke runs: c6-gate7-smoke, under /workspace/crucible6-runs/g7/smoke/)",
+ "protocol": "crucible6/experiments/discovery/gate7/PROTOCOL.md, committed 6bd739292 (2026-12-09T12:23:23Z) and pushed 12:23:35Z, before any pilot run",
+ "status": "RUNNING (pools building at 12:24Z; then sitter controls, then the run queue)",
+ "done": [
+  "driver experiments/discovery/gate7/gate7_pilot.py, queue launch_queue.sh, job order jobs.txt, tests tests/test_gate7_pilot.py (17 passed) at 704b277b1",
+  "PROTOCOL.md + results/power.json at 6bd739292 (pushed before any pilot run)"
+ ],
+ "next_exact_step": "see runs.* below; when the queue is done: summarize, write docs/GATE7_PILOT.md, commit, scan, push",
+ "runs": {
+  "env": "cd /workspace/agentrs-wt-c6-g7/crucible6 && export CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2'",
+  "pools (skips built sets; re-checks disjointness)": "taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py pools --workers 4",
+  "sitter controls (skips done types)": "taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py controls",
+  "run queue (skips completed runs, resumes unfinished ones)": "taskset -c 28-29,84-85 nohup experiments/discovery/gate7/launch_queue.sh >> /workspace/crucible6-runs/g7/logs/queue.log 2>&1 &",
+  "single run resume": "the resume_command in /workspace/crucible6-runs/g7/runs/<arm>-<type>-s<seed>/state.json",
+  "summarize": "taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py summarize",
+  "status": "/workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py status"
+ },
+ "paths": {
+  "root": "/workspace/crucible6-runs/g7",
+  "run_records": "/workspace/crucible6-runs/g7/runs/<arm>-<type>-s<seed>/run_record.jsonl",
+  "pools": "/workspace/crucible6-runs/g7/pools/<type>/ (manifest: pools/manifest.json); evaluator records /workspace/crucible6-runs/g7/evaluator/<type>/ (0700)",
+  "controls": "/workspace/crucible6-runs/g7/controls/sitter-<type>.json",
+  "logs": "/workspace/crucible6-runs/g7/logs/",
+  "smoke": "/workspace/crucible6-runs/g7/smoke/ (never deleted)"
+ }
+}
