@@ -18,7 +18,8 @@ A v2 seed space is disjoint from A v1's: tested):
                         its initial energy runs out (the other agent WAITs).
   A world whose window is empty is rejected (key "P"). Admission otherwise as A v1 (S, L, D1, D2) plus D4: the law
   does not manifest under WAIT-only or under any sitter (``idle.passive_check``). The privileged plan heats up to
-  ``HEAT_MAX`` times (A v1: 24), since T now lies up to the one-agent peak.
+  ``HEAT_MAX`` times (A v1: 24), since T now lies up to the one-agent peak; the observation-only reference's heat
+  protocol gets the same budget (``record["protocol_params"]``; A v1 keeps heat_max = 12).
 * ``A2-intake``, ``A2-mixing``, ``A2-catalysis``: the A v1 types RE-EXPORTED unchanged under the new family name (their
   laws have no heat threshold); ``A2-mixed`` draws the type per world (seed mod 5) over the five A v2 types.
 
@@ -99,6 +100,7 @@ def build_window(cfg, seed: int, mtype: str, split: str = "train"):
            "detector": {"kind": "cell_firing", "reaction": 0, "credit_positive": False},
            "observables": A.observables(mtype, m),
            "plan": [list(x) for x in privileged_plan],
+           "protocol_params": {"heat_max": HEAT_MAX},
            "deposits": {str(k): [list(map(int, v)) for v in vs] for k, vs in deposits.items()},
            "signature": sig, "region": reg}
     if not A.closed_without_agents(cfg, params, state, rec, cfg.horizon):

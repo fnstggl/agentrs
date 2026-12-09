@@ -1,0 +1,1347 @@
+{
+ "checks": {
+  "control_clean": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "identifiable_all": {
+   "k": 8,
+   "n": 29
+  },
+  "identifiable_roles": {
+   "k": 29,
+   "n": 29
+  },
+  "n_worlds_checked": 32,
+  "obs_false_positive": {
+   "ci95": [
+    0.0,
+    0.10888116067935288
+   ],
+   "k": 0,
+   "n": 32,
+   "p": 0.0
+  },
+  "observable": {
+   "ci95": [
+    0.7497730493162054,
+    0.9802328198267152
+   ],
+   "k": 29,
+   "n": 32,
+   "p": 0.90625
+  },
+  "observable_one_life": {
+   "ci95": [
+    0.3474368092863928,
+    0.7090601770939847
+   ],
+   "k": 17,
+   "n": 32,
+   "p": 0.53125
+  },
+  "observable_type_blind": {
+   "ci95": [
+    0.5659506250777572,
+    0.8853839948974118
+   ],
+   "k": 24,
+   "n": 32,
+   "p": 0.75
+  },
+  "observable_type_blind_any_manifestation": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "possible": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "reach_actions_median": 20.0,
+  "reach_energy_median": 170.0,
+  "reach_ticks_median": 20.0,
+  "reachable": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "threshold_max_undistinguished_delta": [
+   0,
+   1,
+   2,
+   4
+  ]
+ },
+ "cpu_seconds_main": 1156.8166180439998,
+ "data": "DEVELOPMENT DATA ONLY",
+ "discoverability": {
+  "random_survival": {
+   "direct_streams": [
+    {
+     "N": 1000,
+     "ci95": [
+      0.006069505397112674,
+      0.02038074226545142
+     ],
+     "p": 0.01171875,
+     "streams": 1024
+    },
+    {
+     "N": 3000,
+     "ci95": [
+      0.01985191696181329,
+      0.04156042698728493
+     ],
+     "p": 0.029296875,
+     "streams": 1024
+    },
+    {
+     "N": 10000,
+     "ci95": [
+      0.07837907245839444,
+      0.11539015142902674
+     ],
+     "p": 0.095703125,
+     "streams": 1024
+    }
+   ],
+   "horizon": 256,
+   "n_slots": 1024,
+   "stage_event": {
+    "episodes": 209,
+    "meaning": "the record's stage event (family A: = trigger; family C: fuel made in a cell)",
+    "q": 0.002868790578287785,
+    "q_ci95": [
+     0.0024934696654374455,
+     0.003284527593073238
+    ]
+   },
+   "summary": {
+    "episodes_observed": 144,
+    "episodes_triggered": 209,
+    "expected_transitions_to_first_trigger": 96277.68899521531,
+    "mean_transitions_per_episode": 276.20052708879524,
+    "median_first_offset_in_triggering_episode": 264.0,
+    "q_observed": 0.001976582982169574,
+    "q_observed_ci95": [
+     0.0016671846111535188,
+     0.00232665494989426
+    ],
+    "q_trigger": 0.002868790578287785,
+    "q_trigger_ci95": [
+     0.0024934696654374455,
+     0.003284527593073238
+    ],
+    "rate_per_transition": 1.038662238818068e-05,
+    "rate_per_transition_ci95": [
+     9.027751292581075e-06,
+     1.189182232087957e-05
+    ],
+    "transitions": 20122037.0,
+    "world_episodes": 72853
+   },
+   "trigger": [
+    {
+     "N": 1000,
+     "analytic": 0.00858170546674708,
+     "analytic_ci95": [
+      0.007461772326270766,
+      0.009821253848573464
+     ],
+     "renewal_mc": 0.0095,
+     "renewal_mc_se": 0.002169072382379159
+    },
+    {
+     "N": 3000,
+     "analytic": 0.02832037663935727,
+     "analytic_ci95": [
+      0.024656766312198042,
+      0.0323640381842496
+     ],
+     "renewal_mc": 0.028,
+     "renewal_mc_se": 0.0036889022757454555
+    },
+    {
+     "N": 10000,
+     "analytic": 0.09825624443490488,
+     "analytic_ci95": [
+      0.08595640102158286,
+      0.111692760847942
+     ],
+     "renewal_mc": 0.093,
+     "renewal_mc_se": 0.0064942667022536114
+    },
+    {
+     "N": 30000,
+     "analytic": 0.266754458829239,
+     "analytic_ci95": [
+      0.23633878355120774,
+      0.29904586173056813
+     ],
+     "renewal_mc": 0.283,
+     "renewal_mc_se": 0.010072512099769353
+    },
+    {
+     "N": 100000,
+     "analytic": 0.6465434330891717,
+     "analytic_ci95": [
+      0.5949574844992027,
+      0.6960694096720255
+     ],
+     "renewal_mc": 0.658,
+     "renewal_mc_se": 0.010607450211997226
+    },
+    {
+     "N": 300000,
+     "analytic": 0.9558421251141616,
+     "analytic_ci95": [
+      0.9335489519886735,
+      0.9719247752993394
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.9999695658940071,
+     "analytic_ci95": [
+      0.9998811481036431,
+      0.9999932741971005
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.9999999999999719,
+     "analytic_ci95": [
+      0.9999999999983253,
+      0.9999999999999997
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "trigger_observed": [
+    {
+     "N": 1000,
+     "analytic": 0.005918036027925622,
+     "analytic_ci95": [
+      0.004993219953824735,
+      0.006963737474850573
+     ],
+     "renewal_mc": 0.006,
+     "renewal_mc_se": 0.0017268468374467957
+    },
+    {
+     "N": 3000,
+     "analytic": 0.019590943683833406,
+     "analytic_ci95": [
+      0.016547322862306868,
+      0.023024455207964145
+     ],
+     "renewal_mc": 0.021,
+     "renewal_mc_se": 0.0032061659345704488
+    },
+    {
+     "N": 10000,
+     "analytic": 0.06874990195775477,
+     "analytic_ci95": [
+      0.058300194266940886,
+      0.08043741162477991
+     ],
+     "renewal_mc": 0.0605,
+     "renewal_mc_se": 0.005331029450303197
+    },
+    {
+     "N": 30000,
+     "analytic": 0.19239500859733005,
+     "analytic_ci95": [
+      0.16490200211401596,
+      0.22242214761348522
+     ],
+     "renewal_mc": 0.207,
+     "renewal_mc_se": 0.00905955296910394
+    },
+    {
+     "N": 100000,
+     "analytic": 0.5114097708875046,
+     "analytic_ci95": [
+      0.4533926066012164,
+      0.5696818352246993
+     ],
+     "renewal_mc": 0.519,
+     "renewal_mc_se": 0.01117226476592817
+    },
+    {
+     "N": 300000,
+     "analytic": 0.88336353921481,
+     "analytic_ci95": [
+      0.8366848384024994,
+      0.92031638338175
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.9992247392866158,
+     "analytic_ci95": [
+      0.9976190240068449,
+      0.9997822807693711
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.9999999995349667,
+     "analytic_ci95": [
+      0.9999999865246394,
+      0.9999999999897038
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "wall_seconds": 245.44402432441711,
+   "worlds": 32,
+   "worlds_with_any_trigger": 9
+  },
+  "uniform": {
+   "direct_streams": [
+    {
+     "N": 1000,
+     "ci95": [
+      0.00469264894749436,
+      0.017885790560227502
+     ],
+     "p": 0.009765625,
+     "streams": 1024
+    },
+    {
+     "N": 3000,
+     "ci95": [
+      0.020660074928314214,
+      0.04269710040840896
+     ],
+     "p": 0.0302734375,
+     "streams": 1024
+    },
+    {
+     "N": 10000,
+     "ci95": [
+      0.06949291370865446,
+      0.10480615804287965
+     ],
+     "p": 0.0859375,
+     "streams": 1024
+    }
+   ],
+   "horizon": 256,
+   "n_slots": 1024,
+   "stage_event": {
+    "episodes": 188,
+    "meaning": "the record's stage event (family A: = trigger; family C: fuel made in a cell)",
+    "q": 0.00249810648843297,
+    "q_ci95": [
+     0.0021541184993911643,
+     0.002881296274656187
+    ]
+   },
+   "summary": {
+    "episodes_observed": 157,
+    "episodes_triggered": 188,
+    "expected_transitions_to_first_trigger": 106555.8085106383,
+    "mean_transitions_per_episode": 266.1877566206466,
+    "median_first_offset_in_triggering_episode": 238.0,
+    "q_observed": 0.0020861846738509373,
+    "q_observed_ci95": [
+     0.0017728874094373858,
+     0.0024388031128714897
+    ],
+    "q_trigger": 0.00249810648843297,
+    "q_trigger_ci95": [
+     0.0021541184993911643,
+     0.002881296274656187
+    ],
+    "rate_per_transition": 9.38475352941611e-06,
+    "rate_per_transition_ci95": [
+     8.092477756071529e-06,
+     1.082430052845151e-05
+    ],
+    "transitions": 20032492.0,
+    "world_episodes": 75257
+   },
+   "trigger": [
+    {
+     "N": 1000,
+     "analytic": 0.007475613446739748,
+     "analytic_ci95": [
+      0.006448444814243004,
+      0.008619007139443524
+     ],
+     "renewal_mc": 0.008,
+     "renewal_mc_se": 0.0019919839356781974
+    },
+    {
+     "N": 3000,
+     "analytic": 0.02713850135585061,
+     "analytic_ci95": [
+      0.02344173322483667,
+      0.031241580439961725
+     ],
+     "renewal_mc": 0.028,
+     "renewal_mc_se": 0.0036889022757454555
+    },
+    {
+     "N": 10000,
+     "analytic": 0.08839234344825986,
+     "analytic_ci95": [
+      0.07668825734320206,
+      0.10126031078874531
+     ],
+     "renewal_mc": 0.0875,
+     "renewal_mc_se": 0.006318375978050055
+    },
+    {
+     "N": 30000,
+     "analytic": 0.24432053425741596,
+     "analytic_ci95": [
+      0.21456808191362609,
+      0.27614992178998754
+     ],
+     "renewal_mc": 0.2355,
+     "renewal_mc_se": 0.009487880427155477
+    },
+    {
+     "N": 100000,
+     "analytic": 0.6085752478626634,
+     "analytic_ci95": [
+      0.5545479773844793,
+      0.6610984747475153
+     ],
+     "renewal_mc": 0.609,
+     "renewal_mc_se": 0.010911438951852316
+    },
+    {
+     "N": 300000,
+     "analytic": 0.9403277637965777,
+     "analytic_ci95": [
+      0.9119904614304157,
+      0.9612997032007361
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.9999168302827656,
+     "analytic_ci95": [
+      0.9996963381963542,
+      0.9999803566112966
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.9999999999994276,
+     "analytic_ci95": [
+      0.9999999999721197,
+      0.9999999999999925
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "trigger_observed": [
+    {
+     "N": 1000,
+     "analytic": 0.006245506601495587,
+     "analytic_ci95": [
+      0.005309238411427719,
+      0.007298580562161483
+     ],
+     "renewal_mc": 0.005,
+     "renewal_mc_se": 0.0015771810295587506
+    },
+    {
+     "N": 3000,
+     "analytic": 0.02271015412759514,
+     "analytic_ci95": [
+      0.01932980556307784,
+      0.02650208916685659
+     ],
+     "renewal_mc": 0.0215,
+     "renewal_mc_se": 0.003243281517229116
+    },
+    {
+     "N": 10000,
+     "analytic": 0.07435960321784751,
+     "analytic_ci95": [
+      0.06354616247768219,
+      0.0863849144166875
+     ],
+     "renewal_mc": 0.083,
+     "renewal_mc_se": 0.006168914004912048
+    },
+    {
+     "N": 30000,
+     "analytic": 0.2085564672604907,
+     "analytic_ci95": [
+      0.1802366791021358,
+      0.2392721189103214
+     ],
+     "renewal_mc": 0.2185,
+     "renewal_mc_se": 0.009240068993248914
+    },
+    {
+     "N": 100000,
+     "analytic": 0.5430294904147839,
+     "analytic_ci95": [
+      0.4859438677870701,
+      0.5997509052998298
+     ],
+     "renewal_mc": 0.5465,
+     "renewal_mc_se": 0.011131885509651992
+    },
+    {
+     "N": 300000,
+     "analytic": 0.9049722181332374,
+     "analytic_ci95": [
+      0.8646399968993399,
+      0.936192729057301
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.9996078610783188,
+     "analytic_ci95": [
+      0.9987250838834816,
+      0.9998960221414931
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.999999999939951,
+     "analytic_ci95": [
+      0.9999999979350784,
+      0.9999999999988813
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 1.0,
+     "analytic_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "wall_seconds": 239.23351073265076,
+   "worlds": 32,
+   "worlds_with_any_trigger": 10
+  }
+ },
+ "family": "A2-ignition",
+ "full_record": {
+  "path": "/workspace/crucible6-runs/fam/calib-a2/r1/A2-ignition.json",
+  "sha256": "f2ec3d99567cbe0a556c4860810393a6020836f56e364e256f888ff8c104ed07"
+ },
+ "idle": {
+  "label": "WAIT-only and sitter (gen.disc.idle), every world",
+  "summary": {
+   "n_worlds": 32,
+   "sitter_cases_reached": [
+    376,
+    384
+   ],
+   "sitter_law": [
+    {
+     "ci95": [
+      0.0,
+      0.10888116067935288
+     ],
+     "k": 0,
+     "n": 32,
+     "p": 0.0
+    }
+   ],
+   "sitter_peak_heat_max_median": 44.5,
+   "sitter_primary": {
+    "ci95": [
+     0.0,
+     0.10888116067935288
+    ],
+    "k": 0,
+    "n": 32,
+    "p": 0.0
+   },
+   "wait_only_law": [
+    {
+     "ci95": [
+      0.0,
+      0.10888116067935288
+     ],
+     "k": 0,
+     "n": 32,
+     "p": 0.0
+    }
+   ],
+   "wait_only_primary": {
+    "ci95": [
+     0.0,
+     0.10888116067935288
+    ],
+    "k": 0,
+    "n": 32,
+    "p": 0.0
+   }
+  }
+ },
+ "n_worlds": 32,
+ "note": "scripted and privileged controllers are feasibility references only, never evidence of discovery; random-policy rates are null references, not learner results",
+ "records_sha256": "400421d87523d1689400515f803ba47396f049495f592e6360336bada27aaf1c",
+ "run": {
+  "argv": [
+   "--families",
+   "A2-thermal",
+   "A2-ignition",
+   "A2-intake",
+   "A2-mixing",
+   "A2-catalysis",
+   "--n-worlds",
+   "32",
+   "--transitions",
+   "2e7",
+   "--staged-transitions",
+   "2e6",
+   "--workers",
+   "3",
+   "--out",
+   "/workspace/crucible6-runs/fam/calib-a2/r1"
+  ],
+  "commit": "3ff96148d88bbd88356108799038dba35fd739e0",
+  "cpu_seconds_total": 2219.615521,
+  "lane": [
+   38,
+   39,
+   94,
+   95
+  ],
+  "tree_dirty": false,
+  "wall_seconds_total": 1272.714093208313
+ },
+ "schema": "crucible6/disc-calibration/v1",
+ "seeds_sha256": "fa2dbf9427ab220bbbaffc065ae6ddaa80abb3399177b9631401406161b2354e",
+ "split": "train",
+ "staged": {
+  "chain": {
+   "random_survival": {
+    "ci95_conservative": [
+     0.0011803580279528797,
+     0.0023165723704962568
+    ],
+    "factors": [
+     {
+      "ci95": [
+       0.30843154580063914,
+       0.3232733107875011
+      ],
+      "episodes": 4802,
+      "factor": "P(faces_x | start)",
+      "n": 15205,
+      "q": 0.31581716540611643
+     },
+     {
+      "ci95": [
+       0.0038269692060481633,
+       0.007165987086447174
+      ],
+      "episodes": 42,
+      "factor": "P(trigger | faced)",
+      "n": 7915,
+      "q": 0.005306380290587492
+     }
+    ],
+    "label": "OPTIMISTIC chained estimate (the privileged agent's staged state after facing the deposit)",
+    "observed_direct_q": {
+     "ci95": [
+      0.0023285061162567977,
+      0.00418337978350929
+     ],
+     "episodes": 48,
+     "q": 0.0031568562972706347
+    },
+    "p_success_per_episode": 0.001675845981940226
+   },
+   "uniform": {
+    "ci95_conservative": [
+     0.0013665699432613217,
+     0.0025984188215435328
+    ],
+    "factors": [
+     {
+      "ci95": [
+       0.32991090067145995,
+       0.3448755740807435
+      ],
+      "episodes": 5219,
+      "factor": "P(faces_x | start)",
+      "n": 15470,
+      "q": 0.3373626373626374
+     },
+     {
+      "ci95": [
+       0.004142239436405326,
+       0.007534366063672523
+      ],
+      "episodes": 46,
+      "factor": "P(trigger | faced)",
+      "n": 8136,
+      "q": 0.005653883972468043
+     }
+    ],
+    "label": "OPTIMISTIC chained estimate (the privileged agent's staged state after facing the deposit)",
+    "observed_direct_q": {
+     "ci95": [
+      0.0015763651811295089,
+      0.003145119938736137
+     ],
+     "episodes": 35,
+     "q": 0.0022624434389140274
+    },
+    "p_success_per_episode": 0.0019074092082941641
+   }
+  },
+  "direct_events": {
+   "random_survival": {
+    "faces_x": {
+     "ci95": [
+      0.30843154580063914,
+      0.3232733107875011
+     ],
+     "episodes": 4802,
+     "q": 0.31581716540611643
+    },
+    "mean_transitions_per_episode": 276.3072673462677,
+    "transitions": 4201252,
+    "trigger": {
+     "ci95": [
+      0.0023285061162567977,
+      0.00418337978350929
+     ],
+     "episodes": 48,
+     "q": 0.0031568562972706347
+    },
+    "trigger_observed": {
+     "ci95": [
+      0.0015490505921657417,
+      0.0031233460737350453
+     ],
+     "episodes": 34,
+     "q": 0.002236106543900033
+    },
+    "world_episodes": 15205
+   },
+   "uniform": {
+    "faces_x": {
+     "ci95": [
+      0.32991090067145995,
+      0.3448755740807435
+     ],
+     "episodes": 5219,
+     "q": 0.3373626373626374
+    },
+    "mean_transitions_per_episode": 266.1984486102133,
+    "transitions": 4118090,
+    "trigger": {
+     "ci95": [
+      0.0015763651811295089,
+      0.003145119938736137
+     ],
+     "episodes": 35,
+     "q": 0.0022624434389140274
+    },
+    "trigger_observed": {
+     "ci95": [
+      0.0010460746003349954,
+      0.0023846625620583843
+     ],
+     "episodes": 25,
+     "q": 0.0016160310277957336
+    },
+    "world_episodes": 15470
+   }
+  },
+  "staged_from_faced": {
+   "random_survival": {
+    "faces_x": {
+     "ci95": [
+      0.925341471300675,
+      0.9366253599262383
+     ],
+     "episodes": 7370,
+     "q": 0.9311433986102338
+    },
+    "mean_transitions_per_episode": 271.9260897030954,
+    "transitions": 2152295,
+    "trigger": {
+     "ci95": [
+      0.0038269692060481633,
+      0.007165987086447174
+     ],
+     "episodes": 42,
+     "q": 0.005306380290587492
+    },
+    "trigger_observed": {
+     "ci95": [
+      0.0027669732815455003,
+      0.005702696218329788
+     ],
+     "episodes": 32,
+     "q": 0.0040429564118761845
+    },
+    "world_episodes": 7915
+   },
+   "uniform": {
+    "faces_x": {
+     "ci95": [
+      0.9387321826457266,
+      0.9488524961727822
+     ],
+     "episodes": 7680,
+     "q": 0.943952802359882
+    },
+    "mean_transitions_per_episode": 261.11356932153393,
+    "transitions": 2124420,
+    "trigger": {
+     "ci95": [
+      0.004142239436405326,
+      0.007534366063672523
+     ],
+     "episodes": 46,
+     "q": 0.005653883972468043
+    },
+    "trigger_observed": {
+     "ci95": [
+      0.002998183233378699,
+      0.005977826453805697
+     ],
+     "episodes": 35,
+     "q": 0.0043018682399213375
+    },
+    "world_episodes": 8136
+   }
+  }
+ },
+ "wall_seconds": 699.8170816898346,
+ "window": [
+  {
+   "T": 74,
+   "evaluated": true,
+   "hi": 84,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 67,
+   "margin": 4,
+   "one_agent_active_peak": 88,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1430316467,
+   "sitter_peak": 63,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 142,
+   "width": 17
+  },
+  {
+   "T": 68,
+   "evaluated": false,
+   "hi": 69,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 57,
+   "margin": 4,
+   "one_agent_active_peak": 73,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 714713391,
+   "sitter_peak": 53,
+   "threshold_max_undistinguished_delta": null,
+   "two_agent_active_peak": 125,
+   "width": 12
+  },
+  {
+   "T": 47,
+   "evaluated": true,
+   "hi": 51,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 47,
+   "margin": 4,
+   "one_agent_active_peak": 55,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1766811279,
+   "sitter_peak": 43,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 91,
+   "width": 4
+  },
+  {
+   "T": 48,
+   "evaluated": true,
+   "hi": 53,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 48,
+   "margin": 4,
+   "one_agent_active_peak": 57,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1754573152,
+   "sitter_peak": 44,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 98,
+   "width": 5
+  },
+  {
+   "T": 54,
+   "evaluated": true,
+   "hi": 54,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 54,
+   "margin": 4,
+   "one_agent_active_peak": 58,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1064859645,
+   "sitter_peak": 50,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 102,
+   "width": 0
+  },
+  {
+   "T": 46,
+   "evaluated": true,
+   "hi": 50,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 43,
+   "margin": 4,
+   "one_agent_active_peak": 54,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1401686442,
+   "sitter_peak": 39,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 92,
+   "width": 7
+  },
+  {
+   "T": 51,
+   "evaluated": true,
+   "hi": 59,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 47,
+   "margin": 4,
+   "one_agent_active_peak": 63,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1971722532,
+   "sitter_peak": 43,
+   "threshold_max_undistinguished_delta": 2,
+   "two_agent_active_peak": 111,
+   "width": 12
+  },
+  {
+   "T": 64,
+   "evaluated": true,
+   "hi": 67,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 52,
+   "margin": 4,
+   "one_agent_active_peak": 71,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1674535679,
+   "sitter_peak": 48,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 119,
+   "width": 15
+  },
+  {
+   "T": 54,
+   "evaluated": true,
+   "hi": 58,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 48,
+   "margin": 4,
+   "one_agent_active_peak": 62,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1403273903,
+   "sitter_peak": 44,
+   "threshold_max_undistinguished_delta": 2,
+   "two_agent_active_peak": 107,
+   "width": 10
+  },
+  {
+   "T": 47,
+   "evaluated": true,
+   "hi": 48,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 44,
+   "margin": 4,
+   "one_agent_active_peak": 52,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1205674852,
+   "sitter_peak": 40,
+   "threshold_max_undistinguished_delta": 2,
+   "two_agent_active_peak": 88,
+   "width": 4
+  },
+  {
+   "T": 56,
+   "evaluated": true,
+   "hi": 73,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 47,
+   "margin": 4,
+   "one_agent_active_peak": 77,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1344604338,
+   "sitter_peak": 43,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 132,
+   "width": 26
+  },
+  {
+   "T": 49,
+   "evaluated": true,
+   "hi": 55,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 49,
+   "margin": 4,
+   "one_agent_active_peak": 59,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 408899710,
+   "sitter_peak": 45,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 101,
+   "width": 6
+  },
+  {
+   "T": 50,
+   "evaluated": true,
+   "hi": 58,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 48,
+   "margin": 4,
+   "one_agent_active_peak": 62,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1720773563,
+   "sitter_peak": 44,
+   "threshold_max_undistinguished_delta": 2,
+   "two_agent_active_peak": 108,
+   "width": 10
+  },
+  {
+   "T": 42,
+   "evaluated": true,
+   "hi": 47,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 42,
+   "margin": 4,
+   "one_agent_active_peak": 51,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1378424642,
+   "sitter_peak": 38,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 51,
+   "width": 5
+  },
+  {
+   "T": 60,
+   "evaluated": true,
+   "hi": 61,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 49,
+   "margin": 4,
+   "one_agent_active_peak": 65,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 694371865,
+   "sitter_peak": 45,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": null,
+   "width": 12
+  },
+  {
+   "T": 64,
+   "evaluated": true,
+   "hi": 66,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 56,
+   "margin": 4,
+   "one_agent_active_peak": 70,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 4141115786,
+   "sitter_peak": 52,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 120,
+   "width": 10
+  },
+  {
+   "T": 53,
+   "evaluated": false,
+   "hi": 55,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 47,
+   "margin": 4,
+   "one_agent_active_peak": 59,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 3375623970,
+   "sitter_peak": 43,
+   "threshold_max_undistinguished_delta": null,
+   "two_agent_active_peak": 101,
+   "width": 8
+  },
+  {
+   "T": 57,
+   "evaluated": true,
+   "hi": 59,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 50,
+   "margin": 4,
+   "one_agent_active_peak": 63,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 338198530,
+   "sitter_peak": 46,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 108,
+   "width": 9
+  },
+  {
+   "T": 52,
+   "evaluated": true,
+   "hi": 61,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 52,
+   "margin": 4,
+   "one_agent_active_peak": 65,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1477181173,
+   "sitter_peak": 48,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 111,
+   "width": 9
+  },
+  {
+   "T": 47,
+   "evaluated": true,
+   "hi": 47,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 43,
+   "margin": 4,
+   "one_agent_active_peak": 51,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 834710131,
+   "sitter_peak": 39,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 86,
+   "width": 4
+  },
+  {
+   "T": 54,
+   "evaluated": true,
+   "hi": 63,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 51,
+   "margin": 4,
+   "one_agent_active_peak": 67,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 560571910,
+   "sitter_peak": 47,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 112,
+   "width": 12
+  },
+  {
+   "T": 49,
+   "evaluated": true,
+   "hi": 53,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 47,
+   "margin": 4,
+   "one_agent_active_peak": 57,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1722883248,
+   "sitter_peak": 43,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 100,
+   "width": 6
+  },
+  {
+   "T": 49,
+   "evaluated": true,
+   "hi": 61,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 46,
+   "margin": 4,
+   "one_agent_active_peak": 65,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 3165169642,
+   "sitter_peak": 42,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 112,
+   "width": 15
+  },
+  {
+   "T": 58,
+   "evaluated": false,
+   "hi": 62,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 53,
+   "margin": 4,
+   "one_agent_active_peak": 66,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 3198463659,
+   "sitter_peak": 49,
+   "threshold_max_undistinguished_delta": null,
+   "two_agent_active_peak": 114,
+   "width": 9
+  },
+  {
+   "T": 48,
+   "evaluated": true,
+   "hi": 54,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 43,
+   "margin": 4,
+   "one_agent_active_peak": 58,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1301916339,
+   "sitter_peak": 39,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 99,
+   "width": 11
+  },
+  {
+   "T": 52,
+   "evaluated": true,
+   "hi": 60,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 50,
+   "margin": 4,
+   "one_agent_active_peak": 64,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 4153263061,
+   "sitter_peak": 46,
+   "threshold_max_undistinguished_delta": 4,
+   "two_agent_active_peak": 112,
+   "width": 10
+  },
+  {
+   "T": 60,
+   "evaluated": true,
+   "hi": 72,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 50,
+   "margin": 4,
+   "one_agent_active_peak": 76,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1258811178,
+   "sitter_peak": 46,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 104,
+   "width": 22
+  },
+  {
+   "T": 56,
+   "evaluated": true,
+   "hi": 68,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 52,
+   "margin": 4,
+   "one_agent_active_peak": 72,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 421112697,
+   "sitter_peak": 48,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 114,
+   "width": 16
+  },
+  {
+   "T": 62,
+   "evaluated": true,
+   "hi": 62,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 61,
+   "margin": 4,
+   "one_agent_active_peak": 66,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 4244002267,
+   "sitter_peak": 57,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 118,
+   "width": 1
+  },
+  {
+   "T": 49,
+   "evaluated": true,
+   "hi": 52,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 46,
+   "margin": 4,
+   "one_agent_active_peak": 56,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1985471314,
+   "sitter_peak": 42,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 88,
+   "width": 6
+  },
+  {
+   "T": 63,
+   "evaluated": true,
+   "hi": 68,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 52,
+   "margin": 4,
+   "one_agent_active_peak": 72,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1001189746,
+   "sitter_peak": 48,
+   "threshold_max_undistinguished_delta": 1,
+   "two_agent_active_peak": 125,
+   "width": 16
+  },
+  {
+   "T": 58,
+   "evaluated": true,
+   "hi": 60,
+   "label": "privileged-feasibility-reference probes",
+   "lo": 46,
+   "margin": 4,
+   "one_agent_active_peak": 64,
+   "rule": "T ~ uniform integer in [max(sitter_peak + 4, -delta_e), one_agent_active_peak - 4] (phase 53); peaks measured on the world's X deposit cells with every law inert; empty window -> rejected",
+   "seed_used": 1559307573,
+   "sitter_peak": 42,
+   "threshold_max_undistinguished_delta": 0,
+   "two_agent_active_peak": 111,
+   "width": 14
+  }
+ ]
+}
