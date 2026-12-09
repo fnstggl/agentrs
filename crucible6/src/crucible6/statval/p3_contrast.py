@@ -37,7 +37,8 @@ from pathlib import Path
 
 import numpy as np
 
-API_VERSION = "statval-p3-contrast/v2"                         # v2: exact lambda (the lead's lambda ruling)
+API_VERSION = "statval-p3-contrast/v3"                         # v3: the final rule (D6-108 + D6-109)
+API_VERSION_V2 = "statval-p3-contrast/v2"                      # the bootstrap rule of rounds 3 (exact lambda)
 DRAFT = "PHASE3_PREREG_DRAFT revision 2 (2bc80ab76), sections 1.4.2-1.4.4"
 CHECKPOINTS = (1e5, 3e5, 1e6, 3e6)
 
@@ -176,8 +177,8 @@ def decide_family(stats: dict, m_star, alpha: float = ALPHA) -> dict:
     return out
 
 
-def evaluate_family(y: dict, m_star, *, resamples: int = B, suffix: str = "", alpha: float = ALPHA) -> dict:
-    """THE STABLE ENTRY POINT.
+def evaluate_family_bootstrap_v2(y: dict, m_star, *, resamples: int = B, suffix: str = "", alpha: float = ALPHA) -> dict:
+    """API v2 (round 3; superseded by `evaluate_family`, the final rule). Kept for round 3's reproducibility.
 
     y:       {type: {arm: array [5, W, 5]}}. Per (seed, world), the caused rate (fraction of agent-episodes in which
              the agent caused the primary manifestation) at checkpoint 0 (the arm's initial weights, the D3
@@ -195,6 +196,121 @@ def evaluate_family(y: dict, m_star, *, resamples: int = B, suffix: str = "", al
             stats[f"{t}/cam-vs-{x}"] = contrast_stats(y[t]["cam"], y[t][x], t, x, resamples=resamples, suffix=suffix)
     dec = decide_family(stats, m_star, alpha)
     return {k: {**stats[k], **dec[k]} for k in stats}
+
+
+# ------------------------------------------------------------------------------------------------ the final rule (v3)
+def evaluate_family(y: dict, m_star, *, alpha: float = ALPHA) -> dict:
+    """THE STABLE ENTRY POINT, API v3: the final Phase 3 contrast rule (D6-108 + D6-109).
+
+    y:       {type: {arm: array [S, W, 5]}}; caused rates at the initial weights and the 4 claim checkpoints; arm "cam"
+             plus the competitors; every arm of a type has the same S and the same world order. Any S >= 2.
+    m_star:  the d3 floor's threshold (the D3 MDE at the design's S), a float or {type: float}.
+    The family is every (type, competitor) pair given: F1 = one call with A2-intake (Holm over 3); F2 = one call with
+    the 4 other types (Holm over 12).
+
+    Per pair (statval.p4_rule):
+    * per-seed values over the shared worlds (AUC by fsum, exact lambda; gains at k = 1..4);
+    * directional: exact two-sided permutation p over C(2S, S) splits; Holm within the family;
+    * CI95: permutation-inverted, the agreement condition only (never a 95% interval for delta, D6-109 item 4);
+    * NO DIFFERENT: permutation TOST +-0.05 at the AUC and every checkpoint (intersection-union); Holm;
+    * floor d3: an arm learns detectably iff at some checkpoint its one-sided sign-flip p < 0.05 AND mean gain >= m*;
+    * every record carries each arm's per-seed AUC spread (SD, ddof 1; D6-109 item 3).
+    Ties use the 1e-12 tolerance; verdicts are VERDICTS."""
+    from ..evalx.l1a2 import holm
+    from . import p4_rule as R4
+    stats, learn, extra = {}, {}, {}
+    for t in sorted(y):
+        if "cam" not in y[t]:
+            raise ValueError(f"type {t}: no 'cam' arm")
+        ms = _m_star_for(m_star, f"{t}/")
+        sv_cam = R4.seed_values(np.asarray(y[t]["cam"], np.float64))
+        l_cam = R4.learns(sv_cam, "d3", ms)
+        for x in sorted(a for a in y[t] if a != "cam"):
+            yx = np.asarray(y[t][x], np.float64)
+            if yx.shape[:2] != np.asarray(y[t]["cam"]).shape[:2]:
+                raise ValueError(f"{t}/{x}: arms must share S and W")
+            sv_x = R4.seed_values(yx)
+            k = f"{t}/cam-vs-{x}"
+            stats[k] = R4.contrast(sv_cam, sv_x, with_ci=True)
+            learn[k] = (l_cam, R4.learns(sv_x, "d3", ms))
+            extra[k] = {"cam_seed_sd": float(np.std(sv_cam["auc"], ddof=1)),
+                        "x_seed_sd": float(np.std(sv_x["auc"], ddof=1)), "S": int(len(sv_cam["auc"])), "m_star": ms}
+    verdicts = R4.decide(stats, learn, alpha)
+    h2 = holm({k: s["p_dir"] for k, s in stats.items()}, alpha)
+    hn = holm({k: s["p_nd"] for k, s in stats.items()}, alpha)
+    return {k: {**stats[k], **extra[k], "verdict": verdicts[k], "p_dir_holm": float(h2[k][0]),
+                "p_nd_holm": float(hn[k][0]), "learns_cam": bool(learn[k][0]), "learns_x": bool(learn[k][1]),
+                "floor": not (learn[k][0] or learn[k][1])} for k in stats}
+
+
+def _fixture_cases_v3() -> list:
+    """Families covering every verdict at S 6 (one at S 5), integer counts out of 8, W 32, seeded."""
+    rs = np.random.default_rng(20261210)
+    W = 32
+
+    def arm(gk, S=6, base=0.0, noise=True, shift=None):
+        g = np.concatenate([[0.0], np.asarray(gk, float)])
+        sh = np.zeros(S) if shift is None else np.asarray(shift, float)
+        p = np.clip(base + g[None, None, :] + sh[:, None, None] * (g[None, None, :] > 0), 0, 1)
+        p = np.broadcast_to(p, (S, W, 5))
+        return rs.binomial(FIXTURE_SCALE, p) if noise else np.rint(p * FIXTURE_SCALE).astype(int)
+
+    def rotating(gk, ahead, S=6):
+        y = arm(gk, S=S, noise=False).copy()
+        for w in range(W):
+            y[w % S, w, 1:] += ahead
+        return y
+
+    z = (0, 0, 0, 0)
+    strong = (0.25, 0.375, 0.5, 0.5)
+    eq = (0.25, 0.25, 0.375, 0.375)
+    return [
+        ("floor", "nobody learns: NOT ANSWERED", 0.20,
+         {"intake": {"cam": arm(z, base=0.05), "ppo": arm(z, base=0.05), "wm_dreamer": arm(z, base=0.05),
+                     "ppo_icm": arm(z, base=0.05)}}),
+        ("mixed_f1", "CAM learns strongly: FASTER vs a non-learner, SLOWER vs a stronger learner, INCONCLUSIVE vs an "
+                     "equal one", 0.20,
+         {"intake": {"cam": arm(strong), "ppo": arm(z, base=0.0), "wm_dreamer": arm(strong),
+                     "ppo_icm": arm((0.5, 0.625, 0.75, 0.875))}}),
+        ("equivalent", "equal learning curves, little noise: NO DIFFERENT", 0.20,
+         {"intake": {a: arm(eq, noise=False) + (rs.random((6, W, 5)) < 0.05) for a in
+                     ("cam", "ppo", "wm_dreamer", "ppo_icm")}}),
+        ("within_margin", "a resolved difference of 1/48 at every checkpoint: FASTER / SLOWER within the margin", 0.20,
+         {"intake": {"cam": rotating(eq, 1), "ppo": rotating(eq, 0), "wm_dreamer": rotating(eq, 2)}}),
+        ("floor_decides", "CAM ahead of a non-learner by 0.125 but below m* 0.20: NOT ANSWERED although the "
+                          "directional test passes", 0.20,
+         {"intake": {"cam": arm((0.125, 0.125, 0.125, 0.125), noise=False), "ppo": arm(z, noise=False)}}),
+        ("late_only", "CAM ahead only at 3e6 (by 0.25, little noise): FASTER, never NO DIFFERENT", 0.20,
+         {"intake": {"cam": arm((0.25, 0.375, 0.375, 0.625)), "ppo": arm((0.25, 0.375, 0.375, 0.375)),
+                     "ppo_icm": arm((0.25, 0.375, 0.375, 0.375))}}),
+        ("f2_holm12", "F2: 4 types x 3 competitors, Holm over 12, m* per type",
+         {"thermal": 0.18, "ignition": 0.18, "mixing": 0.25, "catalysis": 0.23},
+         {t: {"cam": arm(strong), "ppo": arm(z), "wm_dreamer": arm(strong), "ppo_icm": arm(z)}
+          for t in ("thermal", "ignition", "mixing", "catalysis")}),
+        ("s5_generic", "S 5 (the rule is S-generic): FASTER vs a non-learner", 0.20,
+         {"intake": {"cam": arm(strong, S=5), "ppo": arm(z, S=5)}}),
+    ]
+
+
+def make_fixtures() -> dict:
+    """Fixtures API v3 (the final rule) for WS-P3B's cross-test."""
+    out = {"api": "crucible6.statval.p3_contrast.evaluate_family", "api_version": API_VERSION,
+           "rule": "D6-108 + D6-109: exact seed-level permutation test (Holm in the family), permutation-inverted CI "
+                   "as the agreement condition, permutation TOST +-0.05 at the AUC and every checkpoint, floor d3 "
+                   "(sign-flip p < 0.05 and mean gain >= m*)", "scale": FIXTURE_SCALE,
+           "input": "y[type][arm] = y_counts / scale: [S seeds, W worlds, 5 checkpoints (init, 1e5, 3e5, 1e6, 3e6)]",
+           "lambda": [repr(float(v)) for v in LAMBDA], "tie_tolerance": 1e-12,
+           "compare": "verdict, flags, S exactly; p-values exactly (counts over C(2S, S), 2^S); estimates, CI bounds "
+                      "and spreads within 1e-9",
+           "cases": []}
+    for name, desc, m_star, y in _fixture_cases_v3():
+        res = evaluate_family({t: {a: np.asarray(v) / FIXTURE_SCALE for a, v in arms.items()} for t, arms in y.items()},
+                              m_star)
+        out["cases"].append({"name": name, "description": desc, "m_star": m_star,
+                             "y_counts": {t: {a: np.asarray(v).tolist() for a, v in arms.items()}
+                                          for t, arms in y.items()},
+                             "expected": res})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ fixtures
@@ -270,8 +386,8 @@ def _fixture_cases() -> list:
     ]
 
 
-def make_fixtures(resamples: int = B) -> dict:
-    out = {"api": "crucible6.statval.p3_contrast.evaluate_family", "api_version": API_VERSION, "draft": DRAFT,
+def make_fixtures_v2(resamples: int = B) -> dict:
+    out = {"api": "crucible6.statval.p3_contrast.evaluate_family_bootstrap_v2", "api_version": API_VERSION_V2, "draft": DRAFT,
            "resamples": resamples, "suffix": "", "scale": FIXTURE_SCALE,
            "input": "y[type][arm] = y_counts / scale: [5 seeds, W worlds, 5 checkpoints (init, 1e5, 3e5, 1e6, 3e6)]",
            "percentile": "numpy.percentile default (linear interpolation)",
@@ -284,8 +400,8 @@ def make_fixtures(resamples: int = B) -> dict:
                       "(exact agreement expected under the tie rule); estimates and CI bounds within 1e-9.",
            "cases": []}
     for name, desc, m_star, y in _fixture_cases():
-        res = evaluate_family({t: {a: np.asarray(v) / FIXTURE_SCALE for a, v in arms.items()} for t, arms in y.items()},
-                              m_star, resamples=resamples)
+        res = evaluate_family_bootstrap_v2({t: {a: np.asarray(v) / FIXTURE_SCALE for a, v in arms.items()}
+                                            for t, arms in y.items()}, m_star, resamples=resamples)
         out["cases"].append({"name": name, "description": desc, "m_star": m_star,
                              "y_counts": {t: {a: np.asarray(v).tolist() for a, v in arms.items()}
                                           for t, arms in y.items()},
@@ -552,6 +668,7 @@ def main():
     d.add_argument("--v3-sha", required=True)
     fx = sub.add_parser("fixtures")
     fx.add_argument("--out", required=True)
+    fx.add_argument("--v2", action="store_true", help="the superseded bootstrap fixtures (round 3)")
     rp = sub.add_parser("report")
     rp.add_argument("--out", required=True)
     rp.add_argument("--r2", default="/workspace/crucible6-runs/stat/r2")
@@ -573,7 +690,7 @@ def main():
     elif a.cmd == "dpower":
         print(run_dpower(Path(a.out), Path(a.bank_dir), tuple(a.types), a.v3_sha, a.cells, log))
     elif a.cmd == "fixtures":
-        fx = make_fixtures()
+        fx = make_fixtures_v2() if a.v2 else make_fixtures()
         with gzip.GzipFile(Path(a.out), "wb", mtime=0) as f:
             f.write(json.dumps(fx, sort_keys=True).encode())
         for c in fx["cases"]:
