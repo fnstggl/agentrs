@@ -335,3 +335,58 @@ def test_extension_export_keeps_listed_files_and_appends(tmp_path):
     (dest / "a.txt").write_text("changed")
     with pytest.raises(RuntimeError):
         a2_report.export_extensions(out, dest)
+
+
+# ------------------------------------------------------------------------------------------------ report
+def _fake_cols(n=40, nj=3, seed=6):
+    rs = np.random.default_rng(seed)
+    N = n * nj
+    cols = {"i": np.repeat(np.arange(n), nj).astype(float), "j": np.tile(np.arange(nj), n).astype(float),
+            "p_two": 2 * (1 + rs.integers(0, 5000, N)) / (P.B + 1), "p_nd": (1 + rs.integers(0, 10000, N)) / (P.B + 1),
+            "ci95_lo": rs.normal(0, 0.05, N), "ci95_hi": rs.normal(0.05, 0.05, N),
+            "seeds_cam_above": rs.integers(0, 6, N).astype(float), "seeds_x_above": rs.integers(0, 6, N).astype(float)}
+    cols["p_two"] = np.minimum(cols["p_two"], 1.0)
+    for k in range(1, 5):
+        for a in ("cam", "x"):
+            cols[f"k{k}:{a}_g"] = rs.integers(-200, 800, N) / 2560
+            cols[f"k{k}:{a}_lo"] = rs.normal(0, 0.05, N)
+    return cols
+
+
+def test_compact_records_reproduce_every_verdict():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols()
+    e = R.expand(R.compact(cols))
+    for m in (None, 0.0, 0.15, 0.25):
+        np.testing.assert_array_equal(R.verdicts(cols, m)["verdict"], R.verdicts(e, m)["verdict"])
+    bad = dict(cols)
+    bad["k1:cam_g"] = bad["k1:cam_g"] + 1e-4
+    with pytest.raises(RuntimeError):
+        R.compact(bad)
+
+
+def test_without_floor_reading_bounds_the_floor_readings():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols(n=200)
+    nf = R.verdicts(cols, None)
+    for m in (0.0, 0.15, 0.3):
+        v = R.verdicts(cols, m)
+        assert not np.any(v["dir"] & ~nf["dir"]) and not np.any(v["eq"] & ~nf["eq"])
+
+
+def test_m_star_interpolation(tmp_path, monkeypatch):
+    from crucible6.statval import p3_report as R
+    rates = {("intake", "A4_k1"): 0.01, ("intake", "A4_k2"): 0.2, ("intake", "A4_k4"): 0.6,
+             ("intake", "A4W64_k5"): 0.9, ("intake", "A4W64_k6"): 0.95}
+
+    def fake(out, t, name):
+        r = rates.get((t, name))
+        if r is None:
+            return None, None
+        n = 1000
+        return None, {"verdict": np.where(np.arange(n) < round(r * n), 2.0, 0.0)}
+
+    monkeypatch.setattr(R, "load_cell", fake)
+    c = R.d3_power_curve(tmp_path, tmp_path)["intake"]
+    assert c["m_star"] == pytest.approx(0.05 * (4 + (0.8 - 0.6) / 0.3))
+    assert R.d3_power_curve(tmp_path, tmp_path)["thermal"]["m_star"] is None
