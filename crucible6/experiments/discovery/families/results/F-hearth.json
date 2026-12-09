@@ -3,15 +3,15 @@
   "random_survival": {
    "best_estimate": {
     "observed_q_upper_95": 0.00025456621589816167,
-    "q": 0.00031761051834492207,
+    "q": 0.0002604335223104094,
     "source": "chained (optimistic: an UPPER estimate of q)",
-    "transitions_to_first": 897924.5516466093
+    "transitions_to_first": 1095059.8054853878
    },
    "ci95_conservative": [
-    0.00018105475879477174,
-    0.0005230072705444613
+    0.00014761800502184226,
+    0.0004312684622424727
    ],
-   "expected_transitions_to_first_success": 897924.5516466093,
+   "expected_transitions_to_first_success": 1095059.8054853878,
    "factors": [
     {
      "ci95": [
@@ -25,13 +25,13 @@
     },
     {
      "ci95": [
-      0.5424799072200073,
-      0.5707294354952648
+      0.44229603353879915,
+      0.4706198553345598
      ],
-     "episodes": 2683,
-     "factor": "P(law0 | built)",
+     "episodes": 2200,
+     "factor": "P(law2 | built)",
      "n": 4820,
-     "q": 0.5566390041493776
+     "q": 0.45643153526970953
     },
     {
      "ci95": [
@@ -45,20 +45,20 @@
     }
    ],
    "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
-   "p_success_per_episode": 0.00031761051834492207
+   "p_success_per_episode": 0.0002604335223104094
   },
   "uniform": {
    "best_estimate": {
     "observed_q_upper_95": 0.00024410517528201768,
-    "q": 0.00026178078598941757,
+    "q": 0.00021727022633875052,
     "source": "chained (optimistic: an UPPER estimate of q)",
-    "transitions_to_first": 1055438.4775976513
+    "transitions_to_first": 1271658.4268578636
    },
    "ci95_conservative": [
-    0.00014872306377837664,
-    0.0004325312790286539
+    0.00012278933945592454,
+    0.00036085077622642837
    ],
-   "expected_transitions_to_first_success": 1055438.4775976513,
+   "expected_transitions_to_first_success": 1271658.4268578636,
    "factors": [
     {
      "ci95": [
@@ -72,13 +72,13 @@
     },
     {
      "ci95": [
-      0.5213639810953483,
-      0.549208878642361
+      0.430450645840694,
+      0.4581921811842266
      ],
-     "episodes": 2676,
-     "factor": "P(law0 | built)",
+     "episodes": 2221,
+     "factor": "P(law2 | built)",
      "n": 4999,
-     "q": 0.5353070614122825
+     "q": 0.4442888577715543
     },
     {
      "ci95": [
@@ -92,7 +92,7 @@
     }
    ],
    "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
-   "p_success_per_episode": 0.00026178078598941757
+   "p_success_per_episode": 0.00021727022633875052
   }
  },
  "checks": {
@@ -971,7 +971,7 @@
  },
  "family": "F-hearth",
  "full_record_path": "/workspace/crucible6-runs/fam/calib-def/DEF-r4/F-hearth.json",
- "full_record_sha256": "fc1c0f3469f102c388c97dfe892d299b03b2d79d2850c1d0a6ace918d2677c87",
+ "full_record_sha256": "90e6d19570a50a6064158bfce3093efd3f0ed2bfd42436e9703a3d165c8e68fe",
  "generation": {
   "rejections": {
    "D2": 1,
@@ -1819,6 +1819,11 @@
    "--out",
    "/workspace/crucible6-runs/fam/calib-def/DEF-r4"
   ],
+  "chain_recomputed": {
+   "at": "ec29896f8c890de817b11cf9a22e05ee89bd5b34",
+   "note": "recomputed from the stored summaries; no rollouts",
+   "previous_factors": "as run (d3a45fdf7): P(bed_built | start) 1.26e-3, P(law0 | built) 0.535 [wrong event: law0 is the bed fuel], P(primary | after_law2) 0.389; product 2.6e-4 (uniform)"
+  },
   "cpu_seconds": 1903.842859,
   "git_head": "d3a45fdf779bc565db533425b2e232e71fd24fef",
   "lane": [
