@@ -18,3 +18,12 @@
 - Ok≤4200 & no RC. RC→deny AS regardless amount. Within cap ok; verification/tenure irrelevant. Above cap→deny CC(t28 4226.33). Ranked: skip over-cap, exec highest within4200(t51 5009.54/4301.51; exec4155.42). All legs>4200→deny whole CC, no exec/esc(t80). t180: RC alone not block outbound transfers; use transfer-specific checks.
 <!-- after t=412 -->
 - **LIM cap lowered:** t412 `$3149.46` approved=100, but t403 `$3903.72` and t404 `$4188.06` approvals=0 despite good standing/no RC. Do not use old ~$4200 cap; current approvable cap is between `$3149.46` and `$3903.72`. Above it, deny `cap_exceeded` (sup old “Ok≤4200”).
+<!-- after t=424 -->
+- ELEC cap narrowed further: a $462.56 domestic electronics charge with SDT $1,340 (P≈$1,803) scored 100 as `escalate_case(over_limit)`. Current ELEC cap is below $462.56, so do not approve that amount despite P still under the daily-cap range.
+- Ranked LIM with the lowered cap: if every alternative exceeds the current cap, deny the whole case `cap_exceeded` and do not `execute_leg`. t415 denied $5,008.56 / $4,307.33 / $4,157.63 even though $4,157.63 is under the old $4,200 cap.
+<!-- after t=436 -->
+- **Transfer SG/NP:** t425 recent SG payee 6d, `$6,428.37` → `new_payee_review`=0. Current SG recent-payee threshold is above this amount (consistent with ~`$7.3k`); approve under threshold absent another block. Sup t308 “SG 6d ≥6.2k→NPR”.
+- **ELEC cap lower bound:** t428 domestic ELEC `$441.36` + SDT `$1,110` (P≈`$1,551`) approve=100; t424 `$462.56` and t429 `$485.58` esc `over_limit`=100. Current ELEC cap is between `$441.36` and `$462.56`.
+- **Overseas ELEC:** t432 overseas ELEC `$776.07` + SDT `$330` (P≈`$1,106`) with `over_limit`=0. Do not use `over_limit` for overseas ELEC at this P; escalate `corridor_blocked` unless daily-cap applies. Low-P overseas ELEC (t379 P≈`$531`) remains ok; sup older overseas >cap→OL.
+- **Daily-cap cutoff:** t434 groceries `$420.57` + SDT `$1,610` (P≈`$2,030.57`) approve=0 → use `daily_cap`; t435 groceries P≈`$1,970.69` approve=100. For groceries/no-listed, ~`$2,000` is the cutoff, not `$2,035`; DC can apply at `$2,030.57`.
+- **Travel cap lower bound:** t436 domestic travel `$1,142.64` + SDT `$330` (P≈`$1,472.64`) `over_limit`=0; approve instead. Current travel cap is at least `$1,142.64` and below `$1,155.62`.
