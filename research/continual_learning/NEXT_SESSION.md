@@ -13,25 +13,20 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
-## In flight (read first; 2026-12-09 ~06:10 UTC)
-- **Round 5** (EVAL-P5's 10 `drive.py work` workers, CPUs 48-52, 54-55, 97-99): only R5-SCREEN-EB5 was left at 06:00.
-  Status: `cd research/continual_learning && PYTHONPATH=src python experiments/R5-PLAN/drive.py status $(cat
-  experiments/R5-PLAN/ORDER.txt)`. If the workers died: relaunch with `CLR_SEALED_DIR=<sealed dir, see coordinator
-  memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5 bash experiments/R5-PLAN/launch_workers.sh` (resumable).
-  When all cells are terminal: `drive.py finalize $(cat experiments/R5-PLAN/ORDER.txt)`, `PYTHONPATH=src python
-  reviews/R5/make_report.py`, `PYTHONPATH=src python -m observatory.build`; commit (items.npz stays local).
-  REX-C crashes (IndexError in rex/learner.py `_try_commit`) on 5 E-B9 sealed cells: reported as candidate failures.
-- **REHAB-C**: the agent ended on an API error at ~05:30; its registered lanes keep running unattended on CPUs 100-103
-  (`cam_rehab/C/scripts/run_lane3.sh <cpu>`; logs cam_rehab/C/logs/lane3_<cpu>.log; resumable — rerun the same
-  command; extra lanes may run `c1_usefulness.py --groups 8,10,4,11` on other free CPUs, cells are lock-shared). When
-  lanes print LANE_DONE: `cd cam_rehab/C/scripts && python analyze_c1.py && python analyze_c2.py && python make_report.py`
-  (taskset, 1 thread), merge `cam_rehab/C/KB_ENTRIES.md`, commit.
-- **REHAB-C-VERIFY** (CPU 96): independent check of REHAB-C (goal-parse confound in the mech Level-6 pass, leak audit,
-  re-derivations); entry point reviews/repro/REHAB-C-VERIFY_INDEX.md.
-- **R6-CONFIRM** (CPU 53 light, then 48-51 after R5 exits): byte-matched 10-sealed-seed confirmation of R5 candidate
-  wins/ties (E-B4 mech-layout, E-B3 CRISP-schema/V1, E-B7 certgate/CRISP, E-B6); reviews/R6/PLAN.md, PROGRESS.md.
-- Then: final REPORT.md (replace INTERIM), CAM integration report (cam_rehab/INTEGRATION_REPORT.md), Observatory
-  rebuild, `python3 kb/tools/make_reproduce.py`.
+## In flight (read first; 2026-12-09 ~07:55 UTC)
+- Done this session: Round 5 sealed screening (reviews/R5/REPORT.md), REHAB-C final (results/cam_rehab/C/REPORT.md),
+  REHAB-C-VERIFY (reviews/repro/REHAB-C-VERIFY_INDEX.md), CAM integration report (cam_rehab/INTEGRATION_REPORT.md),
+  REPRODUCE.md, REPORT.md v3 (only §3 Round 6 open).
+- **R6-CONFIRM** running (CPUs 48-52, 54-55, 97-103): byte-matched, 10 new paired sealed seeds, layout-given baselines.
+  Status: `PYTHONPATH=src python experiments/R6-PLAN/drive6.py status $(cat experiments/R6-PLAN/ORDER.txt)`. Relaunch
+  after an interruption: `CLR_SEALED_DIR=<sealed dir, see coordinator memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6
+  bash experiments/R6-PLAN/launch6.sh` (resumable; graceful stop: touch experiments/R6-PLAN/STOP). Report:
+  `PYTHONPATH=src python reviews/R6/make_report6.py` -> reviews/R6/REPORT.md. Then: commit results/R6-* (items.npz
+  ignored), merge reviews/R6/KB_ENTRIES.md, update REPORT.md §0/§2/§3/Q12 and the classification, rebuild the
+  Observatory, `python3 kb/tools/make_reproduce.py`.
+- Open follow-ups (not started): remove regime ids from eval episode ids in cam_rehab/C/rehab_c/tasks.py; seal context /
+  retrieval memories in the operator; an outcome-learned-goal arm (Q-RCV-1); repair REX-C's E-B9 IndexError
+  (rex/learner.py `_try_commit`) only as a labelled post-hoc rerun; V2-V6, E-B2, long-horizon (10,000-shift) runs.
 
 Resume steps:
 1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; `git status` — commit any
