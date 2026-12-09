@@ -48,11 +48,19 @@ RESULTS = HERE / "results"
 
 EXPERIMENT_ID = "c6-phase2-dev-pilot-1"
 PROTOCOL = "experiments/discovery/phase2/PROTOCOL.md"
-ARMS = ("random", "frozen", "ppo", "cam", "wm_dreamer", "wm_dreamer_frozen", "ppo_icm")
+ARMS = ("random", "frozen", "ppo", "cam", "wm_dreamer", "wm_dreamer_frozen", "ppo_icm", "cam60")
+# CAM arms by adapter version (lead 2026-12-09): `cam` = the pilot's CAM-baseline on adapter 5.0 (C6-CAM-1), `cam60` =
+# CAM-baseline on adapter 6.0 (c6/cam-4, PROTOCOL.md amendment C); separate arms, never pooled
+CAM_ARMS = ("cam", "cam60")
+CAM_ARM_ADAPTER = {"cam": "5.0", "cam60": "6.0"}
+CAM_ARM_THREADS = {"cam": None, "cam60": 2}       # None = the adapter default (8); cam60: WS-PERF packing, 2 threads
+CAM_LABELS = {"5.0": "CAM-baseline, adapter 5.0 (C6-CAM-1: stale chunks after deaths)",
+              "6.0": "CAM-baseline, adapter 6.0 (C6-CAM-1 fixed: epoch-aligned segments; c6/cam-4)"}
 # arms 5-6 (wm_dreamer with its matched untrained control, ppo_icm) were added after the pilot started (PROTOCOL.md
 # amendment B; branch c6/exp-wm): development arms, reported separately
 ADDED_ARMS = ("wm_dreamer", "wm_dreamer_frozen", "ppo_icm")
-ARM_FAMILY = {"random": "random", "frozen": "frozen", "ppo": "ppo_rnn", "cam": "cam", "wm_dreamer": "dreamer",
+ARM_FAMILY = {"random": "random", "frozen": "frozen", "ppo": "ppo_rnn", "cam": "cam", "cam60": "cam",
+              "wm_dreamer": "dreamer",
               "wm_dreamer_frozen": "frozen", "ppo_icm": "curiosity"}
 # the frozen-initial-weights control of each arm in D3 (paired by seed) and the D1/D2 in-context path
 INIT_ARM = {"random": "random", "frozen": "frozen", "ppo": "frozen", "wm_dreamer": "wm_dreamer_frozen",
@@ -67,7 +75,7 @@ MODE = "intake"                                 # the ONE declared signal (env.s
 FAMILY = "A-mixed"
 N_SLOTS = 32                                    # world slots in training (2 agents each: 64 actors), every arm
 PPO_T = 64                                      # rollout length of the fused path (PPO hp.n_steps)
-DEFAULT_BUDGET = {"random": 1_000_000, "frozen": 1_000_000, "ppo": 10_000_000, "cam": 1_000_000,
+DEFAULT_BUDGET = {"random": 1_000_000, "frozen": 1_000_000, "ppo": 10_000_000, "cam": 1_000_000, "cam60": 1_000_000,
                   "wm_dreamer": 1_000_000, "wm_dreamer_frozen": 1_000_000, "ppo_icm": 1_000_000}
 # pools: name -> (split, n or None, per type or None)
 POOLS = {"train": ("train", 200, None), "heldout": ("test-same", None, 16), "novel": ("test-novel", None, 8)}
@@ -294,9 +302,19 @@ def make_learner(arm: str, cfg, seed: int):
     if arm == "ppo":
         from crucible6.learners.ppo_adapter import RecurrentPPO
         return RecurrentPPO(cfg, seed, hp=ppo_hp())
-    if arm == "cam":
+    if arm in CAM_ARMS:
+        import inspect
+
         from crucible6.learners.cam_adapter import CamAdapter
-        L = CamAdapter("CAM-baseline", overrides=CAM_OVERRIDES)
+        ov = dict(CAM_OVERRIDES or {})
+        if CAM_ARM_THREADS[arm] and "threads" not in ov:
+            ov["threads"] = CAM_ARM_THREADS[arm]
+        kw = {}
+        if "adapter_version" in inspect.signature(CamAdapter.__init__).parameters:
+            kw["adapter_version"] = CAM_ARM_ADAPTER[arm]        # 5.0 for the pilot's checkpoints (6.0 refuses them)
+        elif arm != "cam":
+            raise RuntimeError(f"{arm} needs CAM adapter {CAM_ARM_ADAPTER[arm]} (c6/cam-4); this checkout has 5.0")
+        L = CamAdapter("CAM-baseline", overrides=ov or None, **kw)
         L.initialize(cfg, seed)
         return L
     if arm in ("wm_dreamer", "wm_dreamer_frozen"):
@@ -317,24 +335,38 @@ CAM_V50_DEFECT = ("C6-CAM-1 (pending; WS-PERF c6/cam-3 docs/CAM_PERF.md): after 
                   "of the fixed adapter (lead, 2026-12-08)")
 
 
-def cam_adapter_identity() -> dict:
-    """The CAM adapter's version label and implementation: the adapter on this branch is v5.0 (ADAPTER_VERSION 1)
-    unless the module declares its own label (the fixed adapter of c6/cam-4 is expected to)."""
+def canonical_adapter(label) -> str | None:
+    """'5.0' / '6.0' from any CAM adapter label this pilot wrote ('v5.0 (stale chunks after deaths)' before the
+    lead's 2026-12-09 label, CAM_LABELS after); other labels unchanged; None for non-CAM runs."""
+    if label is None:
+        return None
+    s = str(label)
+    for v in ("5.0", "6.0"):
+        if s == v or f"adapter {v}" in s or s.startswith(f"v{v}"):
+            return v
+    return s
+
+
+def cam_adapter_identity(L=None) -> dict:
+    """The CAM adapter version of a LEARNER (its own L.adapter_version on c6/cam-4 and later; 5.0 on the pilot's
+    code, whose module has ADAPTER_VERSION 1 and no version argument), its label and implementation."""
     from crucible6.learners import cam_adapter as CA
-    label = getattr(CA, "ADAPTER_LABEL", None) or (CAM_V50 if CA.ADAPTER_VERSION == 1 else
-                                                      f"ADAPTER_VERSION {CA.ADAPTER_VERSION}")
-    impl = (CA.ADAPTER_DEFAULTS.get("impl") if hasattr(CA, "ADAPTER_DEFAULTS") else None) or \
-        "reference (vendored sl @190daabe6 with the c6/cam-2 numerics-preserving speedups; no impl option)"
-    out = {"adapter_label": label, "adapter_version": CA.ADAPTER_VERSION, "implementation": impl,
-           "module": CA.__name__, "module_sha256": sha256_file(CA.__file__)}
-    if label == CAM_V50:
+    v = getattr(L, "adapter_version", None)
+    if v is None:
+        v = "5.0" if CA.ADAPTER_VERSION == 1 else str(CA.ADAPTER_VERSION)
+    impl = getattr(L, "impl", None) or "reference (c6/cam-2 code path; no impl option before c6/cam-4)"
+    out = {"adapter_label": CAM_LABELS.get(str(v), f"CAM adapter {v}"), "adapter_version": str(v),
+           "implementation": impl, "threads": None if L is None else (getattr(L, "cfg", {}) or {}).get("threads"),
+           "module": CA.__name__, "module_adapter_version": CA.ADAPTER_VERSION,
+           "module_sha256": sha256_file(CA.__file__)}
+    if str(v) == "5.0":
         out["defect"] = CAM_V50_DEFECT
     return out
 
 
-def learner_version(arm: str) -> dict:
-    if arm == "cam":
-        return dict({"name": "CAM-baseline"}, **cam_adapter_identity())
+def learner_version(arm: str, L=None) -> dict:
+    if arm in CAM_ARMS:
+        return dict({"name": "CAM-baseline", "arm": arm}, **cam_adapter_identity(L))
     if arm in ("wm_dreamer", "wm_dreamer_frozen"):
         import dataclasses as _dc
         from crucible6.learn.wm.dreamer import PHASE2_HP
@@ -519,7 +551,7 @@ class Phase2Evaluator:
                "evaluation_transitions": int(n_tr), "evaluation_environment_ticks": int(n_ticks),
                "n_steps": self.T, "n_episodes": int(self.sets[0].episodes), "frozen": True,
                "knowledge_state_unchanged": True,
-               "evaluation_path": "object" if self.arm == "cam" else "fused", "kind": "competence",
+               "evaluation_path": "object" if self.arm in CAM_ARMS else "fused", "kind": "competence",
                "metrics": {"sets": res, "capability_d1_d2": cap, "headline": {
                    s: {"return": res[s]["overall"]["return"], "caused": res[s]["overall"]["caused"],
                        "survived": res[s]["overall"]["survived"],
@@ -542,7 +574,7 @@ def build_evaluator(arm: str, cfg, seed: int, root=None, sets=EVAL_SETS) -> Phas
         _, ws, recs = load_pool(name, root)
         es.append(EvalSet(name, ws, recs, int(EVAL_EPISODES[name])))
     cap = None
-    if arm in ("cam", "wm_dreamer", "wm_dreamer_frozen"):
+    if arm in CAM_ARMS + ("wm_dreamer", "wm_dreamer_frozen"):
         _, fws, frec = load_pool("d3-fresh-intake", root)
         _, sws, srec = load_pool("intake-store", root)
         cap = {"fresh": (fws, frec), "store": (sws, srec)}
@@ -830,16 +862,18 @@ def cmd_train(a) -> dict:
                   "mtype_draw": "per world: MTYPES[seed % 5] (A-mixed)", "order": "shuffle", "world_slots": N_SLOTS,
                   "agents_per_world": cfg.n_agents, "signal": MODE, "horizon": cfg.horizon}
     rc = RunConfig(run_id=run_id, out_dir=d, max_transitions=budget, budgets=LOG_BUDGETS, chunk=1,
-                   rollout_steps=1 if arm == "cam" else (None if arm in ADDED_ARMS else PPO_T),
+                   rollout_steps=1 if arm in CAM_ARMS else (None if arm in ADDED_ARMS else PPO_T),
                    wall_limit_s=None, keep_checkpoints=True,
                    world_id=f"phase2/train/{ws.content_sha256()[:12]}", world_distribution=world_dist,
                    signal_mode=MODE,
                    horizon=cfg.horizon, development=True, experiment_id=EXPERIMENT_ID,
                    env_key=1000 + seed + 7919 * seg, rollout_key=2000 + seed + 7919 * seg,
                    progress_every_s=120.0,
-                   extra={"arm": arm, "protocol": PROTOCOL, "learner_version": learner_version(arm), "segment": seg})
+                   extra={"arm": arm, "protocol": PROTOCOL, "learner_version": learner_version(arm, L),
+                          "segment": seg, "env": {k: os.environ.get(k) for k in ("MKL_DYNAMIC", "OMP_NUM_THREADS",
+                                                                                  "MKL_NUM_THREADS", "LD_PRELOAD")}})
     ev = build_evaluator(arm, cfg, seed, a.root)
-    if arm == "cam":
+    if arm in CAM_ARMS:
         env = VecEnv(cfg, "jax", n_worlds=N_SLOTS, mode=MODE, pool=pool, horizon=cfg.horizon, order="shuffle")
         H = make_harness_class(ObjectRunner)(L, env, rc, evaluator=ev)
     else:
@@ -848,13 +882,14 @@ def cmd_train(a) -> dict:
     if "condition" in RunConfig.__dataclass_fields__:            # feat's harness
         rc.condition = arm
     world_dist["world_id"] = rc.world_id
-    v2 = {"world_distribution": world_dist, "registry_entry": None, "learner_version": learner_version(arm),
+    v2 = {"world_distribution": world_dist, "registry_entry": None, "learner_version": learner_version(arm, L),
           "run_group": group}
-    if arm == "cam":                    # the adapter identity also beside the run record (lead, 2026-12-08)
-        atomic_json(d / "annotations.json", {"run_id": run_id, "written_utc": utc(), "cam_adapter": learner_version(arm),
+    if arm in CAM_ARMS:                 # the adapter identity also beside the run record (lead, 2026-12-08)
+        atomic_json(d / "annotations.json", {"run_id": run_id, "written_utc": utc(),
+                                             "cam_adapter": learner_version(arm, L),
                                              "note": "CAM numbers of this run are from this adapter version only"})
     resume_cmd = resume_command(arm, seed, run_id, budget, a)
-    keep = KEEP_TARGETS if arm == "cam" else None
+    keep = KEEP_TARGETS if arm in CAM_ARMS else None
     H.p2_setup(arm=arm, seed=seed, state_path=state_path, v2=v2, resume_state=resume_state, keep=keep,
                soft_wall_s=a.soft_wall_s, resume_cmd=resume_cmd)
     log(f"{run_id}: start (budget {budget:,}, resume={bool(resume_state)}, devices {jax.devices()})")
@@ -875,8 +910,8 @@ def launch_prefix(cpus: str | None, arm: str) -> str:
     cpus = cpus or "40-47,106-111"
     n = cpus_count(cpus)
     env = (f'CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS={n} MKL_NUM_THREADS={n} '
-           f'XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads={n}"')
-    if arm == "cam":
+           f'MKL_DYNAMIC=FALSE XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads={n}"')
+    if arm in CAM_ARMS:
         env += " LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
     return f"{env} taskset -c {cpus}"
 
@@ -973,14 +1008,14 @@ def cmd_score(a) -> dict:
             cfg = fresh.cfg
             V = DiscVerifier(cfg, fresh, frec, novel, nrec, out_dir=outdir / "d3" / f"{arm}-{budget}", registry=reg,
                              mode=MODE, log=log)
-            if base == "cam":
-                if adapter != cam_adapter_identity()["adapter_label"]:
-                    raise RuntimeError(f"{arm} was trained with CAM adapter {adapter!r}; this checkout has "
-                                       f"{cam_adapter_identity()['adapter_label']!r}")
-                cand = ObjectArm(f"{arm}@{budget}", lambda s: make_learner("cam", cfg, s), blobs,
-                                 tag=f"{arm}@{budget}")
-                init = {s: make_learner("cam", cfg, s).save_checkpoint() for s in seeds}
-                frozen = ObjectArm(f"{arm}@init", lambda s: make_learner("cam", cfg, s), init, tag=f"{arm}@init")
+            if base in CAM_ARMS:
+                if canonical_adapter(adapter) != CAM_ARM_ADAPTER[base]:
+                    raise RuntimeError(f"{arm} was trained with CAM adapter {adapter!r}; arm {base} builds "
+                                       f"adapter {CAM_ARM_ADAPTER[base]}")
+                mk_cam = lambda s, b=base: make_learner(b, cfg, s)           # noqa: E731
+                cand = ObjectArm(f"{arm}@{budget}", mk_cam, blobs, tag=f"{arm}@{budget}")
+                init = {s: mk_cam(s).save_checkpoint() for s in seeds}
+                frozen = ObjectArm(f"{arm}@init", mk_cam, init, tag=f"{arm}@init")
             else:
                 Ls = {}
                 for s in seeds:
@@ -1084,7 +1119,7 @@ def cmd_score(a) -> dict:
         if cfg is None:
             _, ws0, _ = load_pool("d3-fresh-intake", a.root)
             cfg = ws0.cfg
-        if base in ("cam", "wm_dreamer", "wm_dreamer_frozen"):     # first-observation reward queries (A-intake)
+        if base in CAM_ARMS + ("wm_dreamer", "wm_dreamer_frozen"):  # first-observation reward queries (A-intake)
             capr = dict(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir, base), cam_adapter=adapter)
             register_capability(reg, arm, budget, seeds, cks, sts, commit, capr, "first_observation", a.root)
             rows.append(capr)
@@ -1335,7 +1370,7 @@ def load_runs(root=None) -> dict:
             "state": st, "start": start, "evs": evs, "end": end, "record": d / "run_record.jsonl",
             "chain_ok": not run.chain_errors and not run.invalid_lines, "adapter": run_adapter_label(d, start)}
     for group, seeds in by_arm.items():                     # never pool different CAM adapter versions
-        labels = {r["adapter"] for r in seeds.values()}
+        labels = {canonical_adapter(r["adapter"]) for r in seeds.values()}
         if len(labels) > 1:
             raise RuntimeError(f"run group {group} mixes adapter versions {sorted(map(str, labels))}; give the "
                                "rerun its own --tag")
@@ -1346,7 +1381,7 @@ def run_adapter_label(d: Path, start: dict | None):
     """The CAM adapter label of a run (run_start learner_version, else its annotations.json); None for non-CAM."""
     lv = (start or {}).get("learner_version") or ((start or {}).get("run_config") or {}).get("extra", {}).get(
         "learner_version") or {}
-    if (start or {}).get("condition") != "cam" and lv.get("name") != "CAM-baseline":
+    if (start or {}).get("condition") not in CAM_ARMS and lv.get("name") != "CAM-baseline":
         return None
     if lv.get("adapter_label"):
         return lv["adapter_label"]
@@ -1613,7 +1648,8 @@ def render_tables(out: dict) -> str:
          f"generated {out['generated_utc']} at {out['source_commit']}", ""]
     cams = sorted({r["cam_adapter"] for r in out["runs"].values() if r.get("cam_adapter")})
     if cams:
-        L += [f"CAM adapter of the CAM runs: {', '.join(cams)}." + (f" {CAM_V50_DEFECT}." if CAM_V50 in cams else ""),
+        L += [f"CAM adapters of the CAM runs: {', '.join(cams)}." + (f" Adapter 5.0: {CAM_V50_DEFECT}." if any(
+            canonical_adapter(c) == "5.0" for c in cams) else ""),
               ""]
     L += ["## Runs", "", "| run | status | transitions | eval transitions | updates | CPU-h | wall-h | peak RSS GB | "
           "train FLOPs | infer FLOPs | params | steady tr/s |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]

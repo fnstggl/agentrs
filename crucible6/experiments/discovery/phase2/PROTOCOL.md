@@ -287,3 +287,29 @@ Committed and pushed on branch `c6/exp-wm` BEFORE any run of these arms. It chan
   dev seeds 1000-1063; disjointness re-checked); the learner's own initial weights as the frozen control.
   `ppo_icm` declares no predictive capability: D1/D2 UNAVAILABLE.
 * **D3 budgets** for the added arms: 1e5 and 1e6 (`wm_dreamer`, `ppo_icm`), 1e6 (`wm_dreamer_frozen`).
+
+## Amendment C (2026-12-09, lead instruction; commit time in git): CAM-baseline on adapter 6.0 as a separate arm
+
+Committed and pushed on branch `c6/exp-wm` (which merges origin/c6/cam-4 18c430878) BEFORE any adapter-6.0 run.
+
+* **Two CAM arms, never pooled.** `cam` = "CAM-baseline, adapter 5.0 (C6-CAM-1: stale chunks after deaths)": the
+  pilot's running arm, kept exactly as it is, finished and scored. `cam60` = "CAM-baseline, adapter 6.0 (C6-CAM-1
+  fixed: epoch-aligned segments; c6/cam-4)": a new arm with the same network, hyperparameters, worlds, signal, budgets
+  (targets 0, 1e3 ... 1e6), evaluation and scoring as `cam`. Reports show them as separate arms.
+* **Adapter version per learner.** Every CAM run records its learner's OWN `adapter_version` (not the module
+  constant, which reads "6.0" from c6/cam-4 on), label, implementation (`impl`) and torch threads, in run_start and in
+  `runs/<run>/annotations.json`. Every evaluation or scoring of the pilot's `cam` checkpoints builds learners with
+  `CamAdapter(..., adapter_version="5.0")` (6.0 refuses 5.0 checkpoints by design; 5.0 is byte-identical to the
+  pilot's adapter, tested by WS-CAM). The driver refuses a group that mixes adapter versions and refuses to verify a
+  CAM group with the other version's learner.
+* **cam60 configuration.** Seeds 0, 1, 2 to 1e6 active transitions. WS-PERF's packing: one physical core plus its
+  hyperthread per run, torch threads 2 (`threads` 2 instead of the adapter default 8: a thread-count change, which
+  changes floating-point reduction order but not the algorithm or any hyperparameter; all cam60 seeds use it),
+  `impl="fast"` (bit-identical to `reference`, CAM_PERF.md), about 47-51 transitions/s per run. Seeds 0 and 1 on the
+  physical cores 36/92 and 37/93 (after arms 5-6), seed 2 on CPUs 44-45 when cam-s2 (adapter 5.0) has finished.
+  Adapter 6.0 drops about 9% of observed transitions from its segments (CAM_ADAPTER 3.5); they are counted, they are
+  real experience, and they count toward the transition budget.
+* **MKL_DYNAMIC=FALSE** (plus the existing thread caps) in the environment of every run started after this amendment
+  (WS-CAM saw one sporadic float-level divergence it attributes to MKL changing its thread count under start-up
+  load): all runs of arms 5-6, every cam60 run, and cam-s1 (adapter 5.0, not yet started when this was decided; cam-s0
+  and cam-s2 started without it). The run_start of every run on this branch records the variable.

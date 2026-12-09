@@ -252,6 +252,7 @@ def test_pause_and_resume_continue_the_record_and_the_ledger(P):
     st = json.loads((d / "state.json").read_text())
     assert st["status"] == "paused" and st["agent_environment_transitions"] == 0
     assert "--resume" in st["resume_command"] and "taskset" in st["resume_command"]
+    assert "MKL_DYNAMIC=FALSE" in st["resume_command"]
     _train(P, "ppo", seed=3, budget=1500, resume=True)
     st2 = json.loads((d / "state.json").read_text())
     assert st2["status"] == "completed" and st2["agent_environment_transitions"] >= 1500
@@ -389,20 +390,24 @@ def test_cam_adapter_version_is_recorded_and_versions_are_never_pooled(P, monkey
     from crucible6.telemetry.loader import load_run
     start = load_run(root / "runs" / "cam-s8" / "run_record.jsonl").lines[0]
     lv = start["learner_version"]
-    assert lv["adapter_label"] == P.CAM_V50 and "C6-CAM-1" in lv["defect"] and lv["implementation"]
-    assert lv["module_sha256"] and start["run_config"]["extra"]["learner_version"]["adapter_label"] == P.CAM_V50
+    v50 = P.CAM_LABELS["5.0"]
+    assert lv["adapter_label"] == v50 and lv["adapter_version"] == "5.0" and "C6-CAM-1" in lv["defect"]
+    assert lv["implementation"] and lv["module_sha256"]
+    assert start["run_config"]["extra"]["learner_version"]["adapter_label"] == v50
+    assert start["run_config"]["extra"]["env"]["MKL_DYNAMIC"] in (None, "FALSE")
     ann = json.loads((root / "runs" / "cam-s8" / "annotations.json").read_text())
-    assert ann["cam_adapter"]["adapter_label"] == P.CAM_V50
-    assert P.load_runs(root)["cam"][8]["adapter"] == P.CAM_V50
-    monkeypatch.setattr(P, "cam_adapter_identity", lambda: {"adapter_label": "v5.1-test", "adapter_version": 2,
-                                                            "implementation": "test"})
+    assert ann["cam_adapter"]["adapter_label"] == v50
+    assert P.load_runs(root)["cam"][8]["adapter"] == v50
+    assert P.canonical_adapter("v5.0 (stale chunks after deaths)") == P.canonical_adapter(v50) == "5.0"
+    monkeypatch.setattr(P, "cam_adapter_identity", lambda L=None: {"adapter_label": "v5.1-test", "adapter_version": 2,
+                                                                   "implementation": "test"})
     P.cmd_train(_args(root=root, arm="cam", seed=9, max_transitions=40))
     with pytest.raises(RuntimeError, match="mixes adapter versions"):
         P.load_runs(root)
     shutil.rmtree(root / "runs" / "cam-s9")
     P.cmd_train(_args(root=root, arm="cam", seed=9, max_transitions=40, tag="v51"))
     groups = P.load_runs(root)
-    assert groups["cam"][8]["adapter"] == P.CAM_V50 and groups["camv51"][9]["adapter"] == "v5.1-test"
+    assert groups["cam"][8]["adapter"] == v50 and groups["camv51"][9]["adapter"] == "v5.1-test"
     assert set(groups) == {"cam", "camv51"}
 
 
@@ -454,3 +459,27 @@ def test_wm_dreamer_score_runs_d3_and_in_context_d1_d2(P):
     reg.check()
     lv = {r["discovery_level"] for r in reg.candidates() if r["learner_id"].endswith("/wm_dreamer")}
     assert lv >= {"D1", "D2", "D3"}
+
+
+# ------------------------------------------------------------------------------------------------ CAM 5.0 vs 6.0
+def test_cam_adapter_versions_are_separate_arms(P, tmp_path):
+    """Lead 2026-12-09 (amendment C): `cam` builds adapter 5.0 (the pilot's checkpoints; byte-identical to the
+    pilot's adapter per WS-CAM), `cam60` adapter 6.0; each run records its learner's own adapter version; 6.0 refuses
+    5.0 checkpoints; the two never share a group."""
+    root = tmp_path / "r"
+    root.mkdir()
+    for d in ("pools", "evaluator"):
+        (root / d).symlink_to(P._root / d)
+    _, ws, _ = P.load_pool("train", P._root)
+    a, b = P.make_learner("cam", ws.cfg, 0), P.make_learner("cam60", ws.cfg, 0)
+    assert a.adapter_version == "5.0" and b.adapter_version == "6.0"
+    with pytest.raises(Exception):
+        b.load_checkpoint(a.save_checkpoint())
+    for arm in ("cam", "cam60"):
+        P.cmd_train(_args(root=root, arm=arm, seed=1, max_transitions=80))
+    g = P.load_runs(root)
+    assert P.canonical_adapter(g["cam"][1]["adapter"]) == "5.0"
+    assert P.canonical_adapter(g["cam60"][1]["adapter"]) == "6.0"
+    from crucible6.telemetry.loader import load_run
+    lv = load_run(root / "runs" / "cam60-s1" / "run_record.jsonl").lines[0]["learner_version"]
+    assert lv["adapter_version"] == "6.0" and lv["arm"] == "cam60" and "defect" not in lv

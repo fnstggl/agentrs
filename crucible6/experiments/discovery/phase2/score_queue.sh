@@ -20,9 +20,9 @@ for job in "$@"; do
   IFS=: read -r arm budget seeds <<< "$job"
   seeds=${seeds:-0,1,2}
   pre=""
-  if [[ $arm == cam ]]; then pre="LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"; fi
+  if [[ $arm == cam* ]]; then pre="LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"; fi
   echo "[$(date -u +%FT%TZ)] start score $arm@$budget seeds $seeds"
-  env CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=$N MKL_NUM_THREADS=$N \
+  env CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=$N MKL_NUM_THREADS=$N MKL_DYNAMIC=FALSE \
       XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=$N" $pre \
       taskset -c "$CPUS" timeout -k 120 43200 "$PY" experiments/discovery/phase2/phase2_pilot.py score \
       --arm "$arm" --budget "$budget" --seeds "$seeds" --wait >> "$ROOT/logs/score-$arm-$budget.log" 2>&1
