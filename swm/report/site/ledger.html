@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Ledger · SWM study</title><style>
+:root { --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --bg:#ffffff; --panel:#f7f7f8; --accent:#1f5fbf; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e8e8ea; --muted:#a0a3a8; --line:#34363a; --bg:#151618; --panel:#1d1f22; --accent:#7fb0ff; }
+  img { background:#ffffff; border-radius:4px; }
+}
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+nav { position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px;
+      display:flex; gap:18px; flex-wrap:wrap; z-index:2; }
+nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+nav a.on { color:var(--ink); font-weight:600; }
+main { max-width:1080px; margin:0 auto; padding:24px 24px 80px; }
+h1 { font-size:28px; line-height:1.25; } h2 { font-size:21px; margin-top:2em; } h3 { font-size:17px; }
+a { color:var(--accent); }
+table { border-collapse:collapse; font-size:13.5px; margin:12px 0; display:block; overflow-x:auto; max-width:100%; }
+th, td { border-bottom:1px solid var(--line); padding:5px 9px; text-align:left; vertical-align:top; }
+th { background:var(--panel); font-weight:600; position:sticky; top:0; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+code { font-size:0.9em; background:var(--panel); padding:1px 4px; border-radius:3px; }
+pre { background:var(--panel); padding:12px; border-radius:6px; overflow-x:auto; font-size:12.5px; line-height:1.45;
+      white-space:pre-wrap; word-break:break-word; }
+pre code { background:none; padding:0; }
+figure { margin:24px 0; } figure img { max-width:100%; border:1px solid var(--line); }
+figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:8px 0; }
+summary { cursor:pointer; font-weight:600; }
+.muted { color:var(--muted); font-size:13px; }
+</style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="on">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="research-ledger-append-only-dated">Research ledger (append-only, dated)</h1>
+<h2 id="2026-12-09">2026-12-09</h2>
+<ul>
+<li>Started track. Branch: <code>claude/laughing-fermat-i2q85b</code> (the session's designated branch; all work
+  confined to <code>swm/</code> so CAM and Crucible are untouched).</li>
+<li>Read research-depth skill (vtrivedy/skills @ 0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b, 34 lines): benign
+  methodology advice, no executable content. Adopted: one idea, depth before breadth, let negative results falsify.</li>
+<li>Compute: no GPU locally; 4 CPU cores; DeepSeek ($28.95), OpenRouter (~$8.29), Vast.ai ($11.63) credentials
+  configured. Caps in BUDGET.md.</li>
+<li>02:40 UTC — Team G critique landed (<code>archaeology/G_critique.md</code>). Adopted its controls R1–R18 and <strong>pre-registered
+  falsification criteria F1–F12 (§7 of that file) as of 2026-12-09, before any controlled run.</strong> Decision rule: the SWM
+  idea is "supported" in our setting only if F1–F5 all pass; "cost-only / distillation" if F1 passes only on cost and F2
+  fails. Main corrections to our reading of the blog (Verified from the figure data embedded in the page):
+  (a) Fig. 1 compares each model's own notes vs one shared SWM built most likely by Opus 5.5; at a fixed builder (Fig. 5
+  data) the SWM gain for DeepSeek is ~+20 points and 4.7x cheaper, not +47 and 90x;
+  (b) the $0.14/task excludes the $312 learning run;
+  (c) the "notes learning cost rises" curve is one May→June step coinciding with feedback becoming monthly;
+  (d) the exam's "without SWM" arm is closed-book.
+  Consequences for our design: builder×executor matrix (R1), strongest-notes baseline incl. consolidation and
+  notes+scripts (R4), full cost ledger with amortised learning (R7), sealed split with seen / recombined / unseen
+  mechanisms (R9), retention tests (R10), ≥3 learning runs where affordable (R11), no SFT/RL claim (R16).</li>
+<li>Team L (lineage) landed: none of the 72 OSU-NLP-Group repos (Aug–Dec 2026 pushes included) implements an SWM-like
+  learner; no public NeoCognition code. Two close public analogues outside the org:
+  <strong>Infini-AI-Lab/hermit</strong> ("MetaWorld Model", Apache-2.0, same lab as ServeLearnBench; claims retail_l3 45.3 vs
+  28.7 best paper method — unverified) and <strong>microsoft/CUAWright Skill Factory</strong> (MIT; co-authors incl. Yu Su,
+  Huan Sun). Launched dedicated audits Team I (hermit) and Team J (CUAWright). Note: EarlyExperience
+  <code>refs/pull/1/head</code> contains <code>envs/appworld/.env</code> — not opened, must not be opened (possible credentials).
+  GitHub REST API returns 403 for non-configured repos in this session; public <code>git clone</code> works.</li>
+<li>Team D (world models) landed: no audited repo (WebDreamer, Mind2Web family) has a persistent/learning world model;
+  WebDreamer = stateless LLM simulation + judge (no licence file → re-implement pattern only). Reusable: Mind2Web-2
+  rubric tree (MIT). Recommendation adopted: make grounding mechanical — rules/predictions cite stored transition ids and
+  are checked by replay against stored transitions; exam asked with and without SWM. Team D DeepSeek spend $0.0047
+  (separate ledger raw/teamD).</li>
+<li>Team A (NeoCognition) landed: no SWM code/prompts/DSL/schemas/datasets published; ApprenticeBench unreleased (only
+  route: email apprenticebench@neocognition.io; no form, paper or GitHub org — "Neocognition" GitHub org is an unrelated
+  company). Verified: all figure data extracted from the page JS (raw/A/neocog_blog_swm_figures.json). Fig. 2 is an mp4:
+  entry names only — Map {Bill form, Notices, Vendor record, Purchase order, Bills list}; Knowledge {Company policies,
+  Who signs off, Bill conventions, Vendor documents}; Skills {Look up bills, Message and follow up, Draft a bill,
+  Verify vendor documents}. Strongly supported: shared SWM built by Opus 5.5; entries carry provenance + validity dates
+  (exam answers cite task numbers and dated rate versions). Decision: ApprenticeBench is out of scope (blocked:
+  unreleased); primary public testbeds = ServeLearnBench, AutomationBench.</li>
+<li>Team F2 (benchmarks) landed. AutomationBench v1.0.6 (<code>4a8e106</code>, MIT, needs Python 3.13): usable; 1398 tests pass;
+  47 simulated SaaS APIs / 758 endpoints, 600 public tasks (6 domains x 100); agent tools = <code>api_search</code> + <code>api_fetch</code>;
+  end-state assertion scoring. Smoke with ds-flash: 1/3 pass, ~$0.075/public task at peak (~1.6M prompt tokens,
+  97% cached, 28–32 calls) — costly for our budget; ~1/3 of calls are endpoint discovery (a map can remove this).
+  No state persists across tasks; NeoCognition's 100/100 split is not public → seeded domain-stratified split
+  <code>raw/F2/automationbench_split_seed0.json</code>. AppWorld usable on CPU (CAM2 adapter works with env vars set).
+  OSWorld 2.1 public but infeasible (no KVM, 15 GB image). WebArena infeasible (~400 GB). Merged F2 ($0.158) and
+  Team D ($0.005) spend into results/cost_ledger.jsonl.</li>
+<li>Team E (memory) landed: HippoRAG 2 (<code>d5c8329</code>, MIT) ran on CPU with ds-flash + MiniLM (93 tests pass) but is a
+  passage index with untyped triples: no consolidation, conflicts, versioning, scope or executable knowledge; a
+  correction became a second conflicting triple and the reader hallucinated. Its own ablations show graph/PPR gains
+  are small on simple factual lookup at 4k–23k passages. <strong>Decision: do not use HippoRAG as the SWM store</strong>; keep
+  typed rules + lexical retrieval, resolve conflicts at write time (supported by OSU's LLM-Knowledge-Conflict finding
+  of confirmation bias under mixed evidence); adopt its per-source provenance for retraction. Spend ~$0.02 merged.</li>
+<li>Team C (exploration/curriculum) landed: EarlyExperience pipeline code exists only in commit <code>f39f970</code> (MIT; AppWorld,
+  tau-bench, BFCL adapters); its exploration (restore expert state → try K alternatives → record transitions) needs
+  no RL and ran here on CPU for tau-bench (6,340 probes) and BFCL. Neither repo builds an environment map. ACuRL has no
+  licence file → re-implement its success-band curriculum only. tau-bench does not enforce its own policy in the env
+  (policies only via judge). AppWorld data must stay encrypted when redistributed → never commit AppWorld-derived
+  logs in plaintext.</li>
+<li>Team B (SkillWeaver <code>f2a63d6</code>, MIT) landed: pipeline propose→practice→LLM-judge→synthesise Python→static check→
+  "test" (= no exception) traced; library/executor/retrieval/LLM wrapper are generic and ran against a toy JSON tool env
+  via a ~35-line adapter with ds-flash; full live loop ran on a toy site with headless Chromium. <strong>No pre/postconditions or
+  verification</strong> ("tested" = no exception; a half-applied change was left behind). Defects: code failing validation 10x
+  still merged; semantic knowledge never written; embedding retrieval never called; upstream WebArena eval broken
+  (missing module) and WebArena infeasible here. ASI (CC BY-SA) idea worth re-implementing: replay the task with the new
+  skill and revert it if the judge fails. Decision: keep our sandboxed skill format (adds require/check pre/post
+  conditions, budgets, composition) and adopt SkillWeaver's propose/practice + ASI's replay-admission ideas; do not
+  depend on SkillWeaver code (browser-coupled prompts/validator). Spend $0.142 merged.</li>
+<li>Team F1 (ServeLearnBench <code>57aa919</code>, Apache-2.0, arXiv 2610.07792) landed: installed, 38 tests pass, <code>slb verify</code> OK,
+  official runner works unmodified against DeepSeek. Method interface = <code>context(task)-&gt;str</code> (system-prompt text only)<ul>
+<li><code>update(results)</code> per block of 12 served episodes; feedback = scalar score only (binary Retail/Banking). 9 scenarios,
+  53 windows, hidden policies change at window starts. Paper DS V4.1 Flash Avg.H: Blind 14.4, RAG 44.3, CH 53.3,
+  Prime 60.3 (best), Oracle 95.6. Smoke: Blind banking_l1 W0 H 0.0 / FS 95.8; RAG after 24 serves H 16.7 (n=6).
+  Cost: Blind ≈ $0.001/banking test episode off-peak; RAG all 9 ≈ $70 (too expensive); banking l1–l3 B/O/RAG ≈ $14.
+  Cheat vectors fenced (setup bundle, task object fields, task ids, block/window timing, result rows, dataset files).
+  Spend ≤ $0.38 merged (worst case incl. killed episode). <strong>Decision: ServeLearnBench (banking first) is the primary
+  testbed for the knowledge component; AutomationBench (cost ~$0.05/task) for map+skills at small scale.</strong></li>
+</ul>
+</li>
+<li>Team J (CUAWright Skill Factory, MIT): replay-gated admission + regression replay on update; template grouping of ≥2
+  solves; no framework pre/postconditions; several holes found (unverified overwrite in default mode). Adopt: replay
+  gate, regression re-runs (window-tagged for drifting envs), ≥2-episode alignment before skill synthesis.</li>
+<li>Team I (hermit "MetaWorld Model", Infini-AI-Lab/hermit <code>95164814</code>, Apache-2.0) landed (<code>archaeology/I_hermit.md</code>):
+  MWM = a git folder the acting agent reads through a <code>wm()</code> tool (dated, scoped, sourced markdown entries with
+  <code>last_confirmed_t</code>, drift lines, a docket of open cases, tested stdlib-only programs, a 30K-char briefing), rewritten
+  after every block of 12 episodes by a sandboxed coding-agent session (Codex / Claude Code / Pi) under a 20K-char
+  contract; an edit is kept only if programs' tests pass. Claimed SLB retail_l3 (GLM 5.3 Flash, 1 run, no cost):
+  H 45.3 vs best leaderboard 28.7. Learner could NOT run here (bubblewrap install was denied; not retried). Host side ran
+  on DeepSeek (9 episodes, $0.0268). Leak risks found in hermit's setup: its learner can probably read the installed
+  <code>servelearnbench</code> package (hidden-rule schedule; prompt-only fence), its prompt-only baseline sees task ids, MWM gets an
+  extra tool channel the leaderboard methods lacked. Bug: <code>wm trace</code> pads record ids to 3 digits, SLB uses 4.
+  <strong>Decision: not our base and not run as a baseline (needs bwrap + a coding-agent learner, est. $10–40/run, plus a
+  leak audit); port ideas only</strong> — last-confirmed stamps and explicit "when NOT" scope (now in our SLB learner and
+  renderer), docket ≈ our experiment agenda (independent convergence), program admission (test, count repairs, retire
+  after 3rd failure) for our skills. Our SLB learner is a plain LLM call with no tool or file access, so the L1 leak
+  cannot apply to it. Spend $0.028 booked (upper bound).</li>
+<li>2026-12-09 ServeLearnBench learner implemented as official <code>Method</code> subclasses (<code>src/swm/adapters/servelearn.py</code>) and
+  a capped wrapper around the official Runner (<code>experiments/run_slb.py</code>). Pilot (truncated: banking_l1 W0, 36 of 84
+  serving, 20 seeded test tasks; dev run, not a result): SWM H 70.0 (n=10) / F 100 (n=10), $0.10 at peak. The learner
+  bracketed the electronics limit (546.93–724.86 vs documented 500) from scalar scores alone and inferred two members of
+  the unpublished restricted-payee roster. It also over-generalised once (gift cards "unlimited") and revised it the
+  next block, mislabelling the correction as a policy change; the prompt now requires same-situation earlier-pass /
+  later-fail evidence before a change is claimed.</li>
+<li>2026-12-09 03:12 UTC — First full-stream results (banking_l1, official runner/verifier, executor GLM-5.3-Flash):
+  Blind H 0.0 / F 93.6 and Oracle 100 / 100 reproduce the paper's GLM cells (0.0 / 95.7; 100 / 100).
+  <strong>SWM built by GLM-5.3-Flash itself (learner = executor = GLM-5.3-Flash), seed 0: H 95.2 / F 98.9</strong> (paper GLM best
+  = Prime 94.0 / 98.9; CH 53.6 / 63.8; RAG 69.0 / 95.7). Learning spend $0.036 for 28 blocks; final memory ≈1,000
+  tokens (3 compressed rules + 1 open question + tool map) stating all four hidden policies, with the electronics limit
+  bracketed to [640.83, 669.54) (truth 650). Per window H: 75 / 100 / 100 / 100. n = 1 run → provisional until the
+  second seed and the DeepSeek replication finish (G R11/F12). Exam on its memories: adapt 90.0 / general 97.5; all
+  errors are restricted-payee membership questions (roster not yet observed at W0; examinee misapplication at W3).
+  DeepSeek-Pro as learner at effort=high spent all 12k tokens on reasoning and returned nothing; at effort=medium with
+  32k tokens it works ($0.024/block off-peak). Spend guard: run meters now also re-read the shared ledger.</li>
+<li>2026-12-09 03:17 UTC — banking_l1 GLM, both seeds and the baseline done. SWM (GLM → GLM) seed 1: H 95.2 / F 98.9
+  (per-window H 100 / 100 / 80 / 100), learn $0.051. <strong>Consolidated notes (GLM → GLM): H 95.2 / F 98.9 as well</strong>
+  (per-window H 75 / 100 / 100 / 100). On banking_l1 with this executor both learners are at ceiling (80 of 84 adapt
+  test tasks each), so banking_l1 cannot separate them. Exam (adapt questions): SWM s0 90.0, s1 91.7, notes 87.5:
+  a 2–4 point gap, inside run-to-run noise at n = 1–2.
+  <strong>Pre-registration for the held-out scenario.</strong> banking_l1 was the development scenario: the learner prompts were
+  revised on its pilots, and I read its hidden rules to write the exam. banking_l2 (and retail_l1) are held out. The
+  learner and renderer code is frozen at commit <code>bcfaed8</code> (<code>src/swm/adapters/servelearn.py</code>, <code>experiments/run_slb.py</code>)
+  and is not changed after I read banking_l2's hidden rules to build its exam. Planned comparison on banking_l2
+  (DeepSeek-Flash builds and executes): SWM vs consolidated notes, 2 seeds each, plus official Blind / Oracle; starts
+  04:00 UTC (off-peak). The claim "SWM beats notes" needs a hidden-slice difference whose paired 95% CI excludes 0,
+  pooled over seeds; otherwise the result is reported as no difference.</li>
+<li>2026-12-09 03:19 UTC — <strong>Incident (mine), recovered.</strong> To check that my exam refactor left the banking_l1 questions
+  byte-identical, I ran <code>git stash</code> / <code>git stash pop</code>. That replaced files that three running processes held open:
+  <code>slb_b1_g_rag_s0/rows.jsonl</code>, both chains' <code>p1_banking_l1.jsonl</code>, and the notes chain's <code>stdout.log</code>. Their later
+  writes now go to the unlinked inodes. No data is lost: a holder process keeps those inodes open and writes the full
+  content back to the original paths when each writer exits. Those runs compute <code>summary.json</code> from the visible
+  (stale) file, so their summaries are recomputed afterwards from the restored rows with the official scorer
+  (<code>scripts/slb_resummarise.py</code>, which records the old values under <code>rescored</code>). Rule from now on: no <code>git stash</code> or
+  checkout while runs are live. The banking_l1 exam check passed (question-set hash unchanged).</li>
+<li>2026-12-09 03:23 UTC — <strong>Failure analysis, banking_l1 GLM</strong> (<code>scripts/slb_failures.py</code>, adapt test tasks failed /
+  total per family and window). Blind fails every adapt task. SWM s0 misses 4/6 restricted-payee tasks at W0 (roster
+  not yet seen). Notes misses 4/4 gift-card tasks at W0. <strong>SWM s1 misses 4/4 overseas-jewelry tasks at W2 after 0/12
+  at W1: a false change claim.</strong> At serving t=228 the acting agent approved an overseas jewelry charge without
+  looking up the merchant region and scored 0. The GLM learner logged this as "deny_case(corridor_blocked) scored 100
+  earlier but 0 at t=228 (policy change)", superseded the correct rule and opened an experiment for alternatives; the
+  correct rule came back at t=312 (W3). The learner misattributed the action, since no deny was taken at t=228. The
+  prompt's same-situation requirement does not prevent this. A mechanical check would: accept a change claim only if
+  the cited later episode's parsed actions contain the old decision (the LLM-free map already parses actions). This is
+  NOT applied to the frozen learner used in the held-out banking_l2 comparison. It is a candidate v2 to be tested as
+  a separately named variant afterwards.</li>
+<li>2026-12-09 03:33 UTC — <strong>Retention chains stopped by me (budget).</strong> Retail_l1 costs ≈$0.0017 per episode on GLM
+  (1,104 episodes), so both chains would have hit their $1.6 caps about 60% into retail_l1, before the banking re-test.
+  Both chains also tested <em>domain-scoped</em> memories (SWM, scoped notes). Neither can overwrite banking content while
+  learning retail, so their retention result was predictable by construction. The informative baseline is unscoped
+  consolidated notes (one notebook rewritten across domains). Their banking_l1 phases are complete streams and count
+  as extra runs: SWM H 100 / F 98.9; scoped notes H 95.2 / F 92.6. GLM banking_l1 totals: SWM 95.2, 95.2, 100 (mean
+  96.8) vs consolidated notes 95.2, 95.2 (scoped). Retention (F5) moves to DeepSeek: SWM vs unscoped consolidated notes,
+  with a shorter interference phase. OpenRouter spend $3.50 at 03:32; remaining committed: GLM RAG (≈$0.4) and the
+  GLM-executor half of the DS-Pro builder run (≈$0.3).</li>
+</ul></main></body></html>

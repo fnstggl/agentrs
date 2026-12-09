@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Status · SWM study</title><style>
+:root { --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --bg:#ffffff; --panel:#f7f7f8; --accent:#1f5fbf; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e8e8ea; --muted:#a0a3a8; --line:#34363a; --bg:#151618; --panel:#1d1f22; --accent:#7fb0ff; }
+  img { background:#ffffff; border-radius:4px; }
+}
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+nav { position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px;
+      display:flex; gap:18px; flex-wrap:wrap; z-index:2; }
+nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+nav a.on { color:var(--ink); font-weight:600; }
+main { max-width:1080px; margin:0 auto; padding:24px 24px 80px; }
+h1 { font-size:28px; line-height:1.25; } h2 { font-size:21px; margin-top:2em; } h3 { font-size:17px; }
+a { color:var(--accent); }
+table { border-collapse:collapse; font-size:13.5px; margin:12px 0; display:block; overflow-x:auto; max-width:100%; }
+th, td { border-bottom:1px solid var(--line); padding:5px 9px; text-align:left; vertical-align:top; }
+th { background:var(--panel); font-weight:600; position:sticky; top:0; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+code { font-size:0.9em; background:var(--panel); padding:1px 4px; border-radius:3px; }
+pre { background:var(--panel); padding:12px; border-radius:6px; overflow-x:auto; font-size:12.5px; line-height:1.45;
+      white-space:pre-wrap; word-break:break-word; }
+pre code { background:none; padding:0; }
+figure { margin:24px 0; } figure img { max-width:100%; border:1px solid var(--line); }
+figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:8px 0; }
+summary { cursor:pointer; font-weight:600; }
+.muted { color:var(--muted); font-size:13px; }
+</style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="on">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="status">Status</h1>
+<p>Last updated 2026-12-09 ~03:00 UTC. Legend: <strong>done</strong> = implemented and verified by a run; <strong>partial</strong>; <strong>blocked</strong>
+(reason); <strong>not started</strong>. "Done" never means a unit test only.</p>
+<h2 id="deliverables-from-the-brief-16">Deliverables (from the brief, §16)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>deliverable</th>
+<th>status</th>
+<th>where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>research report on NeoCognition / OSU-NLP lineage</td>
+<td>partial: team reports done (A–J, L); synthesis into the final report pending</td>
+<td><code>archaeology/*.md</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>verified inventory of reusable repos and components</td>
+<td>done (commits, licences, what ran)</td>
+<td><code>third_party.lock</code>, <code>archaeology/*.md</code>, <a href="spec.html"><code>report/ARCHITECTURE_SPEC.md</code></a> §2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>evidence-backed SWM architecture reconstruction</td>
+<td>partial: spec v0.3</td>
+<td><a href="spec.html"><code>report/ARCHITECTURE_SPEC.md</code></a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>verified vs hypothesised distinction</td>
+<td>done in spec v0.3 (V/S/I/O on every row)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>5</td>
+<td>working symbolic continual learner</td>
+<td>done for ServeLearnBench (map + rules + experiment agenda; pilot run) and AutomationBench (map + rules + skills; smoke run). Skill replay gate implemented, not yet run on AB</td>
+<td><code>src/swm/</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>upstream integration + licence attribution</td>
+<td>partial: official SLB runner/agent/verifier used unchanged; AB tools + rubric imported; fetch script</td>
+<td><code>src/swm/adapters/</code>, <code>scripts/fetch_upstream.sh</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>adapters to public benchmarks</td>
+<td>done: ServeLearnBench, AutomationBench. Infeasible here: OSWorld, WebArena (no KVM / disk); ApprenticeBench unreleased</td>
+<td><code>src/swm/adapters/</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>reproducible baselines</td>
+<td>in progress: SLB Blind/Oracle/RAG (official) + notes + consolidated notes, DeepSeek and GLM executors</td>
+<td><code>experiments/suite_*.txt</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>actual experimental runs</td>
+<td>in progress: banking_l1 GLM wave running; DeepSeek wave queued for 04:00 UTC (off-peak)</td>
+<td><a href="experiments.html"><code>EXPERIMENTS.md</code></a>, <code>results/slb/</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>learning curves and comparative graphs</td>
+<td>partial: scripts ready (<code>scripts/slb_figures.py</code>, <code>scripts/make_figures.py</code>); no full-run figures yet</td>
+<td><code>figures/</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>retention / forgetting evaluations</td>
+<td>not started (SLB windows give drift/reversion; cross-scenario retention planned)</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>generalisation and counterfactual prediction evaluations</td>
+<td>not started</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>cross-model transfer evaluations</td>
+<td>partial: frozen-memory transplant method implemented (<code>TransplantMethod</code>); runs pending</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>ablations</td>
+<td>queued: SWM without experiment agenda (banking_l1 wave 1)</td>
+<td></td>
+</tr>
+<tr>
+<td>15</td>
+<td>cost and compute analysis</td>
+<td>partial: per-call ledger, metered per run; figures pending</td>
+<td><code>results/cost_ledger.jsonl</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>inspectable learned knowledge and skills</td>
+<td>partial: every run saves <code>memory/swm/swm.json</code>, changelog, snapshots, <code>learning_log.jsonl</code> with injected text</td>
+<td><code>results/slb/*/memory/</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>CAM integration interface</td>
+<td>not started</td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td>install / run commands</td>
+<td>partial</td>
+<td><code>README.md</code>, <code>scripts/fetch_upstream.sh</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>persistent ledger and checkpoints</td>
+<td>done (kept current)</td>
+<td><a href="ledger.html"><code>LEDGER.md</code></a>, <code>TODO.md</code>, <a href="experiments.html"><code>EXPERIMENTS.md</code></a>, <code>BUDGET.md</code>, this file</td>
+</tr>
+<tr>
+<td>20</td>
+<td>final report</td>
+<td>not started</td>
+<td></td>
+</tr>
+</tbody>
+</table></main></body></html>

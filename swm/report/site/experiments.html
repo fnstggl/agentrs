@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Experiments · SWM study</title><style>
+:root { --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --bg:#ffffff; --panel:#f7f7f8; --accent:#1f5fbf; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e8e8ea; --muted:#a0a3a8; --line:#34363a; --bg:#151618; --panel:#1d1f22; --accent:#7fb0ff; }
+  img { background:#ffffff; border-radius:4px; }
+}
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+nav { position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px;
+      display:flex; gap:18px; flex-wrap:wrap; z-index:2; }
+nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+nav a.on { color:var(--ink); font-weight:600; }
+main { max-width:1080px; margin:0 auto; padding:24px 24px 80px; }
+h1 { font-size:28px; line-height:1.25; } h2 { font-size:21px; margin-top:2em; } h3 { font-size:17px; }
+a { color:var(--accent); }
+table { border-collapse:collapse; font-size:13.5px; margin:12px 0; display:block; overflow-x:auto; max-width:100%; }
+th, td { border-bottom:1px solid var(--line); padding:5px 9px; text-align:left; vertical-align:top; }
+th { background:var(--panel); font-weight:600; position:sticky; top:0; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+code { font-size:0.9em; background:var(--panel); padding:1px 4px; border-radius:3px; }
+pre { background:var(--panel); padding:12px; border-radius:6px; overflow-x:auto; font-size:12.5px; line-height:1.45;
+      white-space:pre-wrap; word-break:break-word; }
+pre code { background:none; padding:0; }
+figure { margin:24px 0; } figure img { max-width:100%; border:1px solid var(--line); }
+figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:8px 0; }
+summary { cursor:pointer; font-weight:600; }
+.muted { color:var(--muted); font-size:13px; }
+</style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="on">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="experiment-manifest">Experiment manifest</h1>
+<p>Every run is listed here, including failed and aborted ones. Status: smoke | pilot | controlled | failed | aborted.
+Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.json, trajectories.jsonl, swm snapshots).</p>
+<table>
+<thead>
+<tr>
+<th>run_id</th>
+<th>date</th>
+<th>benchmark</th>
+<th>condition</th>
+<th>models (learn → exec)</th>
+<th>tasks (learn/test)</th>
+<th>seeds</th>
+<th>cost $</th>
+<th>status</th>
+<th>headline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>smoke-llm-client</td>
+<td>2026-12-09</td>
+<td>—</td>
+<td>client connectivity</td>
+<td>ds-flash, glm-flash</td>
+<td>—</td>
+<td>—</td>
+<td>&lt;0.001</td>
+<td>smoke</td>
+<td>both providers answer; DeepSeek thinking can be disabled</td>
+</tr>
+<tr>
+<td>smoke-toy</td>
+<td>2026-12-09</td>
+<td>toy order desk (scripts/smoke_toy.py; pipeline check only, not a result)</td>
+<td>full SWM</td>
+<td>ds-flash → ds-flash</td>
+<td>6 / 0</td>
+<td>1</td>
+<td>0.013</td>
+<td>smoke</td>
+<td>loop runs end to end; found and fixed a bug (skill <code>call()</code> clashed with tool argument <code>action</code>); learner wrote a rule about its own broken skill → prompt now forbids rules about skills</td>
+</tr>
+<tr>
+<td>ab_smoke_swm</td>
+<td>2026-12-09</td>
+<td>AutomationBench (official tools + rubric; split seed 0)</td>
+<td>full SWM (map+rules+skills)</td>
+<td>ds-flash → ds-flash</td>
+<td>2 / 2 (tested before and after learning)</td>
+<td>1</td>
+<td>0.238 (act 0.226, learn 0.012; peak tariff)</td>
+<td>smoke</td>
+<td>pipeline runs end to end on the real benchmark. Test success 0/2 → 1/2 and 69 → 53 actions per task, but n=2, so this is NOT evidence of learning. No skills were synthesised: both learning episodes failed, and the skill gate needs a success. ≈$0.05 per test task at peak, so AB is reserved for small confirmatory runs</td>
+</tr>
+<tr>
+<td>slb_pilot_b1w0_swm</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1 (official runner; TRUNCATED: W0 only, 36/84 serving, 20 seeded test tasks)</td>
+<td>SWM (map+rules+agenda)</td>
+<td>ds-flash → ds-flash</td>
+<td>36 / 20</td>
+<td>1</td>
+<td>0.103 (peak)</td>
+<td>pilot</td>
+<td>pipeline check, not a result: H 70.0 (n=10) / F 100 (n=10). Learner bracketed the electronics limit and named 2 restricted payees from scalar scores</td>
+</tr>
+<tr>
+<td>slb_pilot_b1w0_notesc</td>
+<td>2026-12-09</td>
+<td>same, truncated: 24/84 serving, 20 test</td>
+<td>consolidated notes</td>
+<td>ds-flash → ds-flash</td>
+<td>24 / 20</td>
+<td>1</td>
+<td>0.069 (peak)</td>
+<td>pilot</td>
+<td>pipeline check: H 0.0 (n=10) / F 90.0 (n=10) after 2 blocks (shorter than the SWM pilot; not comparable)</td>
+</tr>
+<tr>
+<td>slb_check_runner_ds / _glm</td>
+<td>2026-12-09</td>
+<td>banking_l1 W0, 2 test tasks</td>
+<td>Blind</td>
+<td>ds-flash / glm-flash</td>
+<td>0 / 2</td>
+<td>1</td>
+<td>0.0034 / 0.0010</td>
+<td>smoke</td>
+<td>runner + meter work with DeepSeek and OpenRouter executors</td>
+</tr>
+<tr>
+<td>slb_b1_g_blind_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1, official full stream</td>
+<td>Blind (official)</td>
+<td>— → glm-flash</td>
+<td>0 / 178</td>
+<td>1</td>
+<td>0.109</td>
+<td>controlled</td>
+<td><strong>H 0.0 / F 93.6</strong> (paper GLM-5.3-Flash Blind: 0.0 / 95.7): reproduces</td>
+</tr>
+<tr>
+<td>slb_b1_g_oracle_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>Oracle (official)</td>
+<td>— → glm-flash</td>
+<td>0 / 178</td>
+<td>1</td>
+<td>0.057</td>
+<td>controlled</td>
+<td><strong>H 100 / F 100</strong> (paper: 100 / 100): reproduces</td>
+</tr>
+<tr>
+<td>exam_banking_l1 (none, oracle)</td>
+<td>2026-12-09</td>
+<td>world-model exam, 240 counterfactual questions (120 adapt), graded vs hidden policy</td>
+<td>no memory / oracle note</td>
+<td>examinee glm-flash</td>
+<td>—</td>
+<td>1</td>
+<td>0.009</td>
+<td>smoke</td>
+<td>exam validated: none adapt 0.0 / general 95.8; oracle 100 / 100</td>
+</tr>
+<tr>
+<td>slb_b1_g_swm_glm_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1, official full stream (336 serving / 178 test)</td>
+<td>SWM (map + rules + agenda)</td>
+<td>glm-flash → glm-flash</td>
+<td>336 / 178</td>
+<td>seed 0</td>
+<td>0.268 (learn 0.036)</td>
+<td>controlled</td>
+<td>H 95.2 / F 98.9; memory ≈1,000 tok; per-window H 75 / 100 / 100 / 100</td>
+</tr>
+<tr>
+<td>slb_b1_g_swm_glm_s1</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>SWM</td>
+<td>glm-flash → glm-flash</td>
+<td>336 / 178</td>
+<td>seed 1</td>
+<td>0.357 (learn 0.051)</td>
+<td>controlled</td>
+<td>H 95.2 / F 97.9; per-window H 100 / 100 / 80 / 100; the W2 dip is a false change claim (LEDGER 03:23)</td>
+</tr>
+<tr>
+<td>slb_b1_g_notesc_glm_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>consolidated notes (rewrite every 4 blocks; same inputs as SWM)</td>
+<td>glm-flash → glm-flash</td>
+<td>336 / 178</td>
+<td>seed 0</td>
+<td>0.371 (learn 0.042)</td>
+<td>controlled</td>
+<td>H 95.2 / F 98.9; memory oscillates ≈1,200–3,100 tok; per-window H 75 / 100 / 100 / 100</td>
+</tr>
+<tr>
+<td>slb_chain_b1r1_swm_glm_s0</td>
+<td>2026-12-09</td>
+<td>retention chain banking_l1 → retail_l1 → re-test banking_l1 W3</td>
+<td>SWM (domain-scoped)</td>
+<td>glm-flash → glm-flash</td>
+<td>p1 full; p2 stopped at retail W1</td>
+<td>seed 0</td>
+<td>0.533</td>
+<td>aborted (by me, budget)</td>
+<td><strong>retention not measured.</strong> Stopped 03:33 during p2 (projected to hit its $1.6 cap before the re-test). p1 is a complete banking_l1 stream: H 100 / F 98.9 (rescored from restored rows, see LEDGER 03:19)</td>
+</tr>
+<tr>
+<td>slb_chain_b1r1_notes_consolidated_scoped_glm_s0</td>
+<td>2026-12-09</td>
+<td>same chain</td>
+<td>consolidated notes, domain-scoped</td>
+<td>glm-flash → glm-flash</td>
+<td>p1 full; p2 stopped at retail W1</td>
+<td>seed 0</td>
+<td>0.648</td>
+<td>aborted (by me, budget)</td>
+<td>retention not measured. p1 complete: H 95.2 / F 92.6 (per-window H 75 / 100 / 100 / 100)</td>
+</tr>
+<tr>
+<td>exam_banking_l1 (GLM memories)</td>
+<td>2026-12-09</td>
+<td>exam, 240 questions (120 adapt)</td>
+<td>memories of slb_b1_g_swm_glm_s0 / _s1 / slb_b1_g_notesc_glm_s0</td>
+<td>examinee glm-flash</td>
+<td>—</td>
+<td>—</td>
+<td>0.034</td>
+<td>controlled</td>
+<td>adapt 90.0 / 91.7 / 87.5; general 97.5 / 99.2 / 100</td>
+</tr>
+<tr>
+<td>exam_banking_l2 (none, oracle)</td>
+<td>2026-12-09</td>
+<td>exam, 300 questions (150 adapt), held-out scenario</td>
+<td>no memory / oracle note</td>
+<td>examinee glm-flash</td>
+<td>—</td>
+<td>—</td>
+<td>0.025</td>
+<td>smoke</td>
+<td>exam validated: none adapt 0.0 / general 90.7; oracle 100 / 100</td>
+</tr>
+</tbody>
+</table></main></body></html>
