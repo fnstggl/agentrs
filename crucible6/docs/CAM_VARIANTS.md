@@ -456,6 +456,44 @@ fixed seeds, code and thread count).
   camed (2 seeds), cam60 (3) and ppo_icm (3) are REJECTED at reproducibility for all five types (15 / 15); e.g.
   ignition candidate 0.117 / 0.141 / 0.087 against random 0.133 / 0.129 / 0.129.
 
+### 4.8 Deviation: deleted checkpoints (D6-112)
+
+* **The retention rule (declared in section 3.3 before any run).** To stay under the 3 GB disk cap (a CAM checkpoint
+  is about 0.33 GB), the harness deleted every evaluated checkpoint as soon as the next one was written, keeping only
+  the latest. So the intermediate checkpoints (steps 0, 1e4, 3e4, 1e5, 3e5) of all 8 pilot runs are gone: camed /
+  cam60 / ppo_icm on A2 seeds 0 and 1, and camed on A v1 seeds 0 and 1. The 1e5 and 3e5 learning-curve numbers
+  reported above rest on their in-process evaluations.
+* **The post-D3 deletion.** After D3 scoring and the model probes, I also deleted the four A2 CAM final (1e6)
+  checkpoints: camed and cam60, seeds 0 and 1. The D3 verdicts (4.6) and the P1 model probe (4.4) rest on them.
+  This broke the standing rule not to delete evidence needed to reproduce a reported claim (archive instead);
+  recorded by the lead as D6-112.
+* **What survives.**
+  * The 1e6 checkpoints of ppo_icm A2 (seeds 0, 1) and camed A v1 (seeds 0, 1).
+  * Every run record, state file, evaluation JSON (`runs/<FAM>/<run>/evals/`), concentration file, probe output,
+    the D3 evidence, scratch registries and summaries, and the pools and evaluator records.
+  * The regenerated camed-A2-s0 checkpoint at 10,057 transitions (below).
+  * Nothing under WS-EXP's run root was touched; WS-EXP's A v1 checkpoints that this pilot evaluated are theirs and
+    still in place.
+* **sha256 records.** Every checkpoint's sha256 is in its run's `state.json` (`checkpoints`) and in
+  `run_record.jsonl` (checkpoint records). For the four A2 finals, the sha256 was also re-checked against the file
+  immediately before deletion and written to `/workspace/crucible6-runs/camv/pilot/deleted_checkpoints_A2.json`.
+  The `deleted_checkpoints` entries in the state files list only path and time; the sha256 for those is in the
+  `checkpoints` list.
+* **Determinism (lead-approved check, `experiments/camv/determinism_check.py`).**
+  * Setup: camed-A2-s0 was re-run from a clean checkout of its recorded commit 2d8ab6d51, with the recorded seed and
+    env / rollout keys, MKL_DYNAMIC=FALSE, torch threads 2, tcmalloc, the fast implementation and a single segment,
+    up to its first kept checkpoint. It was written to a new directory,
+    `/workspace/crucible6-runs/camv/determinism/camed-A2-s0-upto10000/`.
+  * The in-process evaluation was skipped. Its only trace in the training checkpoint is the harness ledger's
+    evaluation counts (84,414 transitions, 81,920 ticks for the step-0 evaluation). A stub replayed those counts from
+    the original run record without computing anything.
+  * **Result: bit-identical.** The checkpoint at step 0 gives sha256 1d8bcfe2...7c42 and the one at 10,057
+    transitions gives 14a00d3d...f7b7, both equal to the recorded values. The training-stream concentration counts
+    for the first 1e4-transition block (decisions, intrinsic reward, u, successes, caused) are equal too.
+  * Cost: 195 s wall, 0.11 CPU-h.
+  * This shows the deleted A2 checkpoints can be regenerated exactly in this setup, at least up to the first
+    checkpoint. Full 1e6 regeneration (4 runs, about 6 h wall, about 45-50 CPU-h) was not done.
+
 ## 5. What the pilot says about the next variant (proposals only; nothing implemented or run)
 
 The pilot's negative result has two layers, and they call for different next steps.
