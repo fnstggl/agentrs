@@ -48,14 +48,27 @@ RESULTS = HERE / "results"
 
 EXPERIMENT_ID = "c6-phase2-dev-pilot-1"
 PROTOCOL = "experiments/discovery/phase2/PROTOCOL.md"
-ARMS = ("random", "frozen", "ppo", "cam")
-ARM_FAMILY = {"random": "random", "frozen": "frozen", "ppo": "ppo_rnn", "cam": "cam"}
+ARMS = ("random", "frozen", "ppo", "cam", "wm_dreamer", "wm_dreamer_frozen", "ppo_icm")
+# arms 5-6 (wm_dreamer with its matched untrained control, ppo_icm) were added after the pilot started (PROTOCOL.md
+# amendment B; branch c6/exp-wm): development arms, reported separately
+ADDED_ARMS = ("wm_dreamer", "wm_dreamer_frozen", "ppo_icm")
+ARM_FAMILY = {"random": "random", "frozen": "frozen", "ppo": "ppo_rnn", "cam": "cam", "wm_dreamer": "dreamer",
+              "wm_dreamer_frozen": "frozen", "ppo_icm": "curiosity"}
+# the frozen-initial-weights control of each arm in D3 (paired by seed) and the D1/D2 in-context path
+INIT_ARM = {"random": "random", "frozen": "frozen", "ppo": "frozen", "wm_dreamer": "wm_dreamer_frozen",
+            "wm_dreamer_frozen": "wm_dreamer_frozen", "ppo_icm": "ppo_icm"}
+IN_CONTEXT_ARMS = ("wm_dreamer", "wm_dreamer_frozen")
+# scoring on this branch uses feat's verifiers (WS-DX D6-94): outputs under scores/<SCORE_TAG>/, registry ids tagged,
+# never mixed with the integrated (integ-d692) verifier's outputs in scores/ (amendment B)
+SCORE_TAG = "feat-d694"
+PSTORE_WORLDS = 64                              # in-context D1/D2 marginal controls (predictive_study store size)
 MTYPES = ("intake", "thermal", "ignition", "mixing", "catalysis")
 MODE = "intake"                                 # the ONE declared signal (env.signals, D6-22), every arm
 FAMILY = "A-mixed"
 N_SLOTS = 32                                    # world slots in training (2 agents each: 64 actors), every arm
 PPO_T = 64                                      # rollout length of the fused path (PPO hp.n_steps)
-DEFAULT_BUDGET = {"random": 1_000_000, "frozen": 1_000_000, "ppo": 10_000_000, "cam": 1_000_000}
+DEFAULT_BUDGET = {"random": 1_000_000, "frozen": 1_000_000, "ppo": 10_000_000, "cam": 1_000_000,
+                  "wm_dreamer": 1_000_000, "wm_dreamer_frozen": 1_000_000, "ppo_icm": 1_000_000}
 # pools: name -> (split, n or None, per type or None)
 POOLS = {"train": ("train", 200, None), "heldout": ("test-same", None, 16), "novel": ("test-novel", None, 8)}
 FAMILIAR_PER_TYPE = 8                           # familiar-layout evaluation subset of the train pool
@@ -161,6 +174,8 @@ def pool_specs() -> dict:
         out[f"d3-fresh-{t}"] = (f"A-{t}", "val", disc.dev_seeds(f"A-{t}", D3_WORLDS, "val"))
         out[f"d3-novel-{t}"] = (f"A-{t}", "test-novel", disc.dev_seeds(f"A-{t}", D3_WORLDS, "test-novel"))
     out["intake-store"] = ("A-intake", "train", disc.dev_seeds("A-intake", D3_WORLDS, "train"))
+    for t in MTYPES:                         # amendment B: train-split stores of the in-context D1/D2 controls
+        out[f"pstore-{t}"] = (f"A-{t}", "train", disc.dev_seeds(f"A-{t}", PSTORE_WORLDS, "train", start=1000))
     return out
 
 
@@ -284,6 +299,12 @@ def make_learner(arm: str, cfg, seed: int):
         L = CamAdapter("CAM-baseline", overrides=CAM_OVERRIDES)
         L.initialize(cfg, seed)
         return L
+    if arm in ("wm_dreamer", "wm_dreamer_frozen"):
+        from crucible6.learners.world_model_adapter import make_wm_learner
+        return make_wm_learner(arm, cfg, seed)                     # learn.wm.dreamer.PHASE2_HP
+    if arm == "ppo_icm":
+        from crucible6.learners.curiosity_adapter import make_curiosity_learner
+        return make_curiosity_learner("ppo_icm", cfg, seed, ppo_hp())   # EXACTLY the ppo arm's PPOHParams
     raise ValueError(f"unknown arm {arm!r}; one of {ARMS}")
 
 
@@ -314,6 +335,19 @@ def cam_adapter_identity() -> dict:
 def learner_version(arm: str) -> dict:
     if arm == "cam":
         return dict({"name": "CAM-baseline"}, **cam_adapter_identity())
+    if arm in ("wm_dreamer", "wm_dreamer_frozen"):
+        import dataclasses as _dc
+        from crucible6.learn.wm.dreamer import PHASE2_HP
+        from crucible6.learners import world_model_adapter as WA
+        return {"name": arm, "factory": "learners.world_model_adapter.make_wm_learner", "adapter_version":
+                WA.ADAPTER_VERSION, "hparams": "learn.wm.dreamer.PHASE2_HP", "PHASE2_HP": _dc.asdict(PHASE2_HP),
+                "module_sha256": sha256_file(WA.__file__), "added_by": "PROTOCOL.md amendment B",
+                "hp_selection": "PHASE2_HP selected by WS-WM on development intake worlds (docs/WM_LEARNERS.md 3)"}
+    if arm == "ppo_icm":
+        from crucible6.learners import curiosity_adapter as CU
+        return {"name": arm, "factory": "learners.curiosity_adapter.make_curiosity_learner",
+                "ppo_hparams": ppo_hp().to_dict(), "icm_hparams": "learn.wm.icm.ICMHParams() defaults",
+                "module_sha256": sha256_file(CU.__file__), "added_by": "PROTOCOL.md amendment B"}
     from crucible6.learners import baselines
     return {"name": {"random": "RandomLearner", "frozen": "FrozenLearner", "ppo": "RecurrentPPO"}[arm],
             "contract": baselines.CONTRACT_VERSION, "hparams": None if arm == "random" else ppo_hp().to_dict()}
@@ -395,6 +429,17 @@ class Phase2Evaluator:
         self.caps = sorted(make_learner(arm, cfg, seed).capabilities())
         self._q = None
         self.out_dir = out_dir
+
+    def protocol(self) -> dict:
+        """The declared evaluation protocol (run_start.evaluation_protocol on feat's harness)."""
+        return {"evaluation_mode": "frozen_weights", "weights_frozen": True, "fresh_learner_per_rollout": True,
+                "evaluator": "phase2_pilot.Phase2Evaluator", "sets": {s.name: {"set_id": s.ws.provenance["set_id"],
+                                                                              "n_worlds": len(s.ws),
+                                                                              "episodes_per_world": s.episodes}
+                                                                     for s in self.sets},
+                "ticks": self.T, "signal": MODE, "detector": "disc_metric.attributed_detector",
+                "episode_state_reset": "every evaluation episode (one episode per world copy)",
+                "capability_d1_d2": "first-observation A-intake reward queries" if self.cap else "UNAVAILABLE"}
 
     def _fresh(self, blob: bytes):
         L = make_learner(self.arm, self.cfg, self.seed)
@@ -497,7 +542,7 @@ def build_evaluator(arm: str, cfg, seed: int, root=None, sets=EVAL_SETS) -> Phas
         _, ws, recs = load_pool(name, root)
         es.append(EvalSet(name, ws, recs, int(EVAL_EPISODES[name])))
     cap = None
-    if arm == "cam":
+    if arm in ("cam", "wm_dreamer", "wm_dreamer_frozen"):
         _, fws, frec = load_pool("d3-fresh-intake", root)
         _, sws, srec = load_pool("intake-store", root)
         cap = {"fresh": (fws, frec), "store": (sws, srec)}
@@ -573,9 +618,18 @@ def make_harness_class(base):
                                    "source_commit": prov["source_commit"], "worktree_dirty": prov["worktree_dirty"],
                                    "resumed": resume, "start_transitions":
                                        self.ledger.run.agent_environment_transitions})
+            from crucible6.benchmarks import runner as RN
+            ident = {}
+            if hasattr(RN, "run_identity"):                       # feat's harness: the required identity block
+                self.identity = RN.run_identity(self.cfg, self.L, arch, prov)
+                self.parameter_count = int(arch["parameter_count"])
+                ident = {"identity": self.identity, "learner_trains": bool(arch.get("trains")),
+                         "evaluation_protocol": getattr(self.evaluator, "protocol", lambda: None)()}
+                arch = dict(arch, version=self.identity["learner_version"])
+            arch = dict(arch, family=ARM_FAMILY.get(self.p2["arm"], "other"))
             if not resume:
                 self.writer.write("run_start", path=self.path_kind, architecture=arch, learner=self.L.name,
-                                  learner_seed=getattr(self.L, "seed", None),
+                                  learner_seed=getattr(self.L, "seed", None), **ident,
                                   configuration=_config_json(self.L.config) if getattr(self.L, "config", None)
                                   is not None else _config_json(getattr(self.L, "world_config")),
                                   run_config=self.cfg.describe(), environment=env_desc, budget_targets=self.targets,
@@ -776,7 +830,8 @@ def cmd_train(a) -> dict:
                   "mtype_draw": "per world: MTYPES[seed % 5] (A-mixed)", "order": "shuffle", "world_slots": N_SLOTS,
                   "agents_per_world": cfg.n_agents, "signal": MODE, "horizon": cfg.horizon}
     rc = RunConfig(run_id=run_id, out_dir=d, max_transitions=budget, budgets=LOG_BUDGETS, chunk=1,
-                   rollout_steps=1 if arm == "cam" else PPO_T, wall_limit_s=None, keep_checkpoints=True,
+                   rollout_steps=1 if arm == "cam" else (None if arm in ADDED_ARMS else PPO_T),
+                   wall_limit_s=None, keep_checkpoints=True,
                    world_id=f"phase2/train/{ws.content_sha256()[:12]}", world_distribution=world_dist,
                    signal_mode=MODE,
                    horizon=cfg.horizon, development=True, experiment_id=EXPERIMENT_ID,
@@ -790,6 +845,9 @@ def cmd_train(a) -> dict:
     else:
         fe = VecEnv(cfg, "jax", n_worlds=N_SLOTS, mode=MODE, pool=pool, horizon=cfg.horizon, order="shuffle").functional()
         H = make_harness_class(FusedRunner)(L, fe, rc, evaluator=ev)
+    if "condition" in RunConfig.__dataclass_fields__:            # feat's harness
+        rc.condition = arm
+    world_dist["world_id"] = rc.world_id
     v2 = {"world_distribution": world_dist, "registry_entry": None, "learner_version": learner_version(arm),
           "run_group": group}
     if arm == "cam":                    # the adapter identity also beside the run record (lead, 2026-12-08)
@@ -871,7 +929,8 @@ def cmd_score(a) -> dict:
     from crucible6.env.pool import assert_disjoint
     P = paths(a.root)
     reg = RG.Registry(private_dir(P["registry"]))
-    outdir = private_dir(P["scores"])
+    private_dir(P["scores"])
+    outdir = private_dir(P["scores"] / SCORE_TAG)
     arms = a.arm.split(",")
     budget = int(float(a.budget))
     seeds = [int(s) for s in a.seeds.split(",")]
@@ -929,7 +988,7 @@ def cmd_score(a) -> dict:
                     L.load_checkpoint(blobs[s])
                     Ls[s] = L
                 cand = arm_from_v5(f"{arm}@{budget}", Ls, tag=f"{arm}@{budget}")
-                init_arm = "frozen" if base in ("ppo", "frozen") else "random"
+                init_arm = INIT_ARM.get(base, "random")
                 frozen = arm_from_v5(f"{arm}@init", {s: make_learner(init_arm, cfg, s) for s in seeds},
                                      tag=f"{init_arm}@init")
             fp = DM.fingerprint(frec[0])
@@ -947,7 +1006,7 @@ def cmd_score(a) -> dict:
             ckinfo = {"budget": budget, "transitions": {s: cks[s]["agent_environment_transitions"] for s in seeds},
                       "sha256": {s: cks[s]["checkpoint_sha256"] for s in seeds}}
             cand_rec = RG.make_record(
-                discovery_id=RG.discovery_id("p2", learner_id, fp["law_key"], "D3", f"{budget}"),
+                discovery_id=RG.discovery_id("p2", learner_id, fp["law_key"], "D3", f"{budget}/{SCORE_TAG}"),
                 learner_id=learner_id, architecture_commit=commit, discovery_level="D3", fingerprint=fp,
                 checkpoint_hash=",".join(cks[s]["checkpoint_sha256"] for s in seeds),
                 evaluation_seed_commitment=fresh.content_sha256(), record_type="candidate", timeline=tl,
@@ -977,7 +1036,7 @@ def cmd_score(a) -> dict:
                 verification={"verdict": res["verdict"], "checks": {k: v.get("status") for k, v in
                                                                     res["checks"].items()},
                               "protocol_sha256": res["protocol_sha256"]},
-                notes=f"DiscVerifier (integrated, origin/c6/integ-d692) {res['verdict']}")
+                notes=f"DiscVerifier ({SCORE_TAG}: origin/feat 8e8905095, WS-DX D6-94) {res['verdict']}")
             reg.append_candidate(out_rec)
             if res["verdict"] == "VERIFIED":
                 # one verified record per learner seed (learner_id = its run id, as the Observatory attributes
@@ -985,7 +1044,7 @@ def cmd_score(a) -> dict:
                 for s in seeds:
                     run_id = f"{arm}-s{s}"
                     v = RG.make_record(
-                        discovery_id=RG.discovery_id("p2", run_id, fp["law_key"], "D3", f"{budget}"),
+                        discovery_id=RG.discovery_id("p2", run_id, fp["law_key"], "D3", f"{budget}/{SCORE_TAG}"),
                         learner_id=run_id, architecture_commit=commit, discovery_level="D3", fingerprint=fp,
                         checkpoint_hash=cks[s]["checkpoint_sha256"], evaluation_seed_commitment=fresh.content_sha256(),
                         record_type="verified", verification_status="verified", evidence_paths=ev_paths,
@@ -1017,13 +1076,24 @@ def cmd_score(a) -> dict:
                    "random_world_episode_trigger_rate": rep.get("random_world_episode_trigger_rate"),
                    "discovery_id": cand_rec["discovery_id"], "evidence_path": res.get("evidence_path"),
                    "wall_s": time.time() - t0, "protocol_sha256": LV.protocol_sha256(),
-                   "verifier": "integrated DiscVerifier (WS-DX WIP for all five types NOT integrated)"}
+                   "verifier": f"DiscVerifier {SCORE_TAG} (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+                   "score_tag": SCORE_TAG}
             rows.append(row)
             log(f"D3 {arm}@{budget} {t}: {res['verdict']} failed={res['failed_checks']} ({time.time() - t0:.0f}s)")
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
-        if base == "cam":
-            rows.append(dict(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir, base),
-                             cam_adapter=adapter))
+        if cfg is None:
+            _, ws0, _ = load_pool("d3-fresh-intake", a.root)
+            cfg = ws0.cfg
+        if base in ("cam", "wm_dreamer", "wm_dreamer_frozen"):     # first-observation reward queries (A-intake)
+            capr = dict(score_capability(arm, budget, seeds, blobs, cfg, a.root, outdir, base), cam_adapter=adapter)
+            register_capability(reg, arm, budget, seeds, cks, sts, commit, capr, "first_observation", a.root)
+            rows.append(capr)
+            atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
+        if base in IN_CONTEXT_ARMS:                                 # WS-DX in-context D1 / D2 (predictive.py)
+            pr = score_predictive(arm, budget, seeds, blobs, cfg, a.root, outdir, base,
+                                  a.mtypes.split(",") if a.mtypes else MTYPES)
+            register_capability(reg, arm, budget, seeds, cks, sts, commit, pr, "in_context", a.root)
+            rows.append(pr)
             atomic_json(outdir / f"d3-{arm}-{budget}.json", rows_for(rows, arm, budget))
     return {"rows": rows}
 
@@ -1076,6 +1146,90 @@ def rows_for(rows, arm, budget):
                                                      budget], "written_utc": utc()}
 
 
+def score_predictive(group, budget, seeds, blobs, cfg, root, outdir, base, mtypes) -> dict:
+    """WS-DX's in-context D1 / D2 (discovery/predictive.py, protocol 4.6) through the learner's OWN predict_future
+    with its action history: demonstration-probe queries on the D3 fresh and test-novel sets, marginal controls fitted
+    on the pstore-<type> train-split stores, the learner's own initial weights as the frozen control (paired by seed),
+    plan-blind and history-blind readings (D2), and the role-twin predictor leak test."""
+    from crucible6.discovery import predictive as PR
+    mk = lambda s: make_learner(base, cfg, s)                              # noqa: E731
+    out = {"arm": group, "budget": budget, "kind": "predictive_in_context", "pred_protocol": dict(PR.PRED),
+           "pred_protocol_sha256": PR.pred_protocol_sha256(), "types": {}}
+    for t in mtypes:
+        _, fresh, frec = load_pool(f"d3-fresh-{t}", root)
+        _, novel, nrec = load_pool(f"d3-novel-{t}", root)
+        _, store, srec = load_pool(f"pstore-{t}", root)
+        t0 = time.time()
+        fq, nq, sq = (PR.demo_probe_queries(w, r) for w, r in ((fresh, frec), (novel, nrec), (store, srec)))
+        tt = PR.twin_truth(fresh, frec, fq)
+        log(f"in-context queries {t}: fresh {len(fq['rows'])}, novel {len(nq['rows'])}, store {len(sq['rows'])} "
+            f"({time.time() - t0:.0f}s)")
+        for lvl in ("D1", "D2"):
+            t1 = time.time()
+            cand = {s: PR.LearnerPredictor(f"{group}@{budget}", mk, blobs[s], s, cfg) for s in seeds}
+            froz = {s: PR.LearnerPredictor(f"{group}@init", mk, None, s, cfg) for s in seeds}
+            res = PR.verify(cfg, fq, nq, sq, tt, PR.PredictiveClaim(f"p2-{group}-{budget}-{t}-{lvl}-ic",
+                                                                    f"{EXPERIMENT_ID}/{group}", lvl, cand, froz),
+                            out_dir=outdir / "predictive" / f"{group}-{budget}")
+            out["types"].setdefault(t, {})[lvl] = {
+                "verdict": res["verdict"], "failed_checks": res["failed_checks"], "metric": res["metric"],
+                "checks": {k: v.get("status") for k, v in res["checks"].items()},
+                "reproducibility": compact_compare(res["checks"].get("reproducibility", {})),
+                "generalization": compact_compare(res["checks"].get("generalization", {})),
+                "attribution": res["checks"].get("attribution"), "intervention": res["checks"].get("intervention"),
+                "capability_status": {str(k): v for k, v in res["capability_status"].items()},
+                "n_queries": res["n_queries"], "skipped": res["skipped"], "protocol_sha256": res["protocol_sha256"],
+                "fingerprint": __import__("crucible6.discovery.disc_metric", fromlist=["x"]).fingerprint(frec[0]),
+                "evaluation_seed_commitment": fresh.content_sha256(), "wall_s": time.time() - t1}
+            log(f"{lvl} in-context {group}@{budget} {t}: {res['verdict']} failed={res['failed_checks']}")
+    return out
+
+
+def register_capability(reg, group, budget, seeds, cks, sts, commit, row: dict, mode: str, root) -> None:
+    """Registry records of D1 / D2 claims (pre-declared targeted claims, as for D3): one candidate, its
+    verification outcome, and one verified record per seed run only on VERIFIED."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import registry as RG
+    learner_id = f"{EXPERIMENT_ID}/{group}"
+    if mode == "in_context":
+        items = [(t, lvl, v) for t, lv in row["types"].items() for lvl, v in lv.items()]
+    else:
+        _, fresh, frec = load_pool("d3-fresh-intake", root)
+        items = [("intake", lvl, dict(v, fingerprint=DM.fingerprint(frec[0]),
+                                      evaluation_seed_commitment=fresh.content_sha256()))
+                 for lvl, v in row["levels"].items()]
+    for t, lvl, v in items:
+        fp = v["fingerprint"]
+        did = RG.discovery_id("p2", learner_id, fp["law_key"], lvl, f"{budget}/{mode}/{SCORE_TAG}")
+        common = dict(learner_id=learner_id, architecture_commit=commit, discovery_level=lvl, fingerprint=fp,
+                      checkpoint_hash=",".join(cks[s]["checkpoint_sha256"] for s in seeds),
+                      evaluation_seed_commitment=v["evaluation_seed_commitment"],
+                      total_training_transitions=int(max(cks[s]["agent_environment_transitions"] for s in seeds)))
+        if not any(r["discovery_id"] == did and r["extension"]["record_type"] == "candidate"
+                   for r in reg.candidates()):
+            reg.append_candidate(RG.make_record(discovery_id=did, record_type="candidate", **common,
+                                                notes=f"targeted Phase 2 claim ({mode} {lvl}, type {t}) at the "
+                                                      f"{budget}-transition checkpoints (development)"))
+        status = {"VERIFIED": "verified", "REJECTED": "rejected"}.get(v["verdict"], "inconclusive")
+        reg.append_candidate(RG.make_record(discovery_id=did, record_type="verification_outcome", answers=did,
+                                            verification_status=status, **common,
+                                            verification={"verdict": v["verdict"], "checks": v["checks"],
+                                                          "mode": mode},
+                                            notes=f"{mode} {lvl} {v['verdict']}"))
+        if v["verdict"] == "VERIFIED":
+            for s in seeds:
+                rid = f"{group}-s{s}"
+                reg.append_verified(RG.make_record(
+                    discovery_id=RG.discovery_id("p2", rid, fp["law_key"], lvl, f"{budget}/{mode}/{SCORE_TAG}"),
+                    record_type="verified", verification_status="verified",
+                    **dict(common, learner_id=rid, checkpoint_hash=cks[s]["checkpoint_sha256"],
+                           total_training_transitions=int(cks[s]["agent_environment_transitions"])),
+                    verification_interval=seed_interval(sts[s], cks[s]),
+                    verification={"verdict": "VERIFIED", "checks": v["checks"], "mode": mode,
+                                  "seeds_verified_together": seeds, "arm_claim": did},
+                    notes=f"{mode} {lvl} verified for {group} over seeds {seeds}; this record is seed {s}'s run"))
+
+
 def score_capability(arm, budget, seeds, blobs, cfg, root, outdir, base: str = "cam") -> dict:
     """D1 / D2 through predict_action_effect (capability_scoring.verify_reward) on A-intake lab queries."""
     from crucible6.discovery import capability_scoring as CS
@@ -1094,6 +1248,7 @@ def score_capability(arm, budget, seeds, blobs, cfg, root, outdir, base: str = "
                                out_dir=outdir / "capability" / f"{arm}-{budget}")
         rep = res["checks"]["reproducibility"]
         out["levels"][lvl] = {"verdict": res["verdict"], "failed_checks": res["failed_checks"],
+                              "evaluation_seed_commitment": fresh.content_sha256(),
                               "checks": {k: v.get("status") for k, v in res["checks"].items()},
                               "metric": rep.get("metric"), "reproducibility": compact_compare(rep),
                               "generalization": compact_compare(res["checks"].get("generalization", {})),
@@ -1399,8 +1554,11 @@ def cmd_summarize(a) -> dict:
             t[k] = None if (t[k] is None or r[k] is None) else t[k] + r[k]
         t["runs"] += 1
     out["accounting"] = tot
-    out["scores"] = {f.stem: json.loads(f.read_text()) for f in sorted(P["scores"].glob("d3-*.json"))} \
-        if P["scores"].exists() else {}
+    out["scores"] = {f.stem: dict(json.loads(f.read_text()), verifier="integrated (integ-d692)")
+                     for f in sorted(P["scores"].glob("d3-*.json"))} if P["scores"].exists() else {}
+    if (P["scores"] / SCORE_TAG).exists():
+        out["scores"].update({f"{SCORE_TAG}/{f.stem}": dict(json.loads(f.read_text()), verifier=SCORE_TAG)
+                              for f in sorted((P["scores"] / SCORE_TAG).glob("d3-*.json"))})
     from crucible6.discovery import registry as RG
     if P["registry"].exists():
         reg = RG.Registry(P["registry"])

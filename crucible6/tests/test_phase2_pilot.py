@@ -38,6 +38,7 @@ def P(tmp_path_factory):
     m = _load_driver()
     m.POOLS = {"train": ("train", 6, None), "heldout": ("test-same", None, 1), "novel": ("test-novel", None, 1)}
     m.D3_WORLDS = 2
+    m.PSTORE_WORLDS = 3
     m.FAMILIAR_PER_TYPE = 1
     m.N_SLOTS = 2
     m.EVAL_TICKS = 16
@@ -334,7 +335,7 @@ def test_score_runs_the_integrated_d3_verifier_and_writes_the_registry(P):
     cand = reg.candidates()[0]
     assert cand["learner_id"].endswith("/ppo") and cand["discovery_level"] == "D3"
     assert cand["extension"]["development"] is True
-    assert (P._root / "scores" / "d3-ppo-1000.json").exists()
+    assert (P._root / "scores" / P.SCORE_TAG / "d3-ppo-1000.json").exists()
     assert (P._root / "scores").stat().st_mode & 0o077 == 0
 
 
@@ -403,3 +404,53 @@ def test_cam_adapter_version_is_recorded_and_versions_are_never_pooled(P, monkey
     groups = P.load_runs(root)
     assert groups["cam"][8]["adapter"] == P.CAM_V50 and groups["camv51"][9]["adapter"] == "v5.1-test"
     assert set(groups) == {"cam", "camv51"}
+
+
+# ------------------------------------------------------------------------------------------------ arms 5-6 (amendment B)
+@pytest.mark.parametrize("arm", ["wm_dreamer", "wm_dreamer_frozen", "ppo_icm"])
+def test_added_arms_smoke_identity_family_and_exact_counters(P, arm):
+    """The added development arms run through the same harness, evaluator and records: required identity block
+    (feat), declared architecture family, imagined transitions as their own counter (never experience)."""
+    _train(P, arm, budget=1200)
+    rid = f"{arm}-s0"
+    run = _records(P, rid)
+    start, end = run.lines[0], run.lines[-1]
+    assert start["condition"] == arm and start["identity"]["experiment_id"] == P.EXPERIMENT_ID
+    assert start["identity"]["learner_version"] and start["identity"]["world_distribution_id"]
+    assert start["architecture"]["family"] == P.ARM_FAMILY[arm]
+    assert start["learner_version"]["added_by"] == "PROTOCOL.md amendment B"
+    assert start["evaluation_protocol"]["evaluation_mode"] == "frozen_weights"
+    exp = end["experience"]["run"]
+    assert exp["agent_environment_transitions"] >= 1200 and end["record_type"] == "run_end"
+    if arm == "wm_dreamer":
+        assert exp["gradient_updates"] > 0 and exp["imagined_model_transitions"] > 0
+        assert exp["imagined_model_transitions"] != exp["agent_environment_transitions"]
+    if arm == "wm_dreamer_frozen":
+        assert exp["gradient_updates"] == 0 and exp["imagined_model_transitions"] == 0
+    if arm == "ppo_icm":
+        assert exp["gradient_updates"] > 0 and exp["imagined_model_transitions"] == 0
+        assert start["learner_version"]["ppo_hparams"] == P.ppo_hp().to_dict()
+    evs = [r for r in run.lines if r["record_type"] == "evaluation"]
+    assert evs and all(e["knowledge_state_unchanged"] for e in evs)
+    cap = evs[-1]["metrics"]["capability_d1_d2"]["status"]
+    assert cap == ("ok" if arm.startswith("wm_") else "UNAVAILABLE")
+
+
+def test_wm_dreamer_score_runs_d3_and_in_context_d1_d2(P):
+    from crucible6.discovery import registry as RG
+    for s in (0, 1):
+        if not (P.run_dir(f"wm_dreamer-s{s}", P._root) / "state.json").exists():
+            _train(P, "wm_dreamer", seed=s, budget=1200)
+    out = P.cmd_score(_A(root=P._root, arm="wm_dreamer", budget="1000", seeds="0,1", mtypes="intake"))
+    kinds = [r.get("kind") or ("d3" if r.get("mtype") else None) for r in out["rows"]]
+    assert "d3" in kinds and "capability" in kinds and "predictive_in_context" in kinds
+    pr = next(r for r in out["rows"] if r.get("kind") == "predictive_in_context")
+    for lvl in ("D1", "D2"):
+        v = pr["types"]["intake"][lvl]
+        assert v["verdict"] in ("VERIFIED", "REJECTED", "INCONCLUSIVE")
+    d3 = next(r for r in out["rows"] if r.get("mtype"))
+    assert set(d3["reproducibility"]["tests"]) >= {"random", "frozen", "wait_only", "contingency_shuffled_replay"}
+    reg = RG.Registry(P._root / "registry")
+    reg.check()
+    lv = {r["discovery_level"] for r in reg.candidates() if r["learner_id"].endswith("/wm_dreamer")}
+    assert lv >= {"D1", "D2", "D3"}

@@ -246,3 +246,44 @@ and versions the adapter; the adapter used here is **"v5.0 (stale chunks after d
   fixed adapter uses e.g. `--tag v51`, run ids `camv51-s<seed>`), `summarize` and `score` refuse a group that mixes
   adapter versions, and `score` refuses to verify a CAM group whose adapter differs from the checkout's.
 * A rerun of the CAM arm on the fixed adapter is expected (budget plan in docs/PHASE2_PILOT.md).
+
+## Amendment B (2026-12-09, lead instruction; commit time in git): development arms 5 and 6, `wm_dreamer` and `ppo_icm`
+
+Committed and pushed on branch `c6/exp-wm` BEFORE any run of these arms. It changes nothing for arms 1-4.
+
+* **Added after the pilot started.** `wm_dreamer` (model-based, arm 5) with its matched untrained control
+  `wm_dreamer_frozen`, and `ppo_icm` (recurrent PPO with an intrinsic-curiosity bonus, arm 6) joined after arms 1-4
+  were running (WS-WM ready: c6/wm-1 72bead1bc, docs/WM_LEARNERS.md). They are DEVELOPMENT arms with no confirmatory
+  weight and are reported separately from arms 1-4 in docs/PHASE2_PILOT.md.
+* **Calls** (WS-WM 5.1): `make_wm_learner("wm_dreamer", cfg, seed)` (learn.wm.dreamer.PHASE2_HP),
+  `make_wm_learner("wm_dreamer_frozen", cfg, seed)`, `make_curiosity_learner("ppo_icm", cfg, seed, ppo_hp)` with
+  `ppo_hp` EXACTLY the `ppo` arm's PPOHParams (`benchmarks.runner.L1_PPO`, no learning-rate annealing; WS-WM's own
+  pilots annealed it) and ICM defaults (learn.wm.icm.ICMHParams()). FusedRunner with `rollout_steps` unset (= 64),
+  `experiment_id` and the train pool's world id; 32 world slots x 2 agents, chunk 1, as for arms 1-3.
+* **Same as arms 1-4:** worlds and pools (section 4), v5 observation fields, the 22 action ids, the declared `intake`
+  signal, checkpoint targets 0, 1e3 ... 1e6, the frozen evaluation of section 6 (Phase2Evaluator, heldout / novel /
+  familiar), the criteria of section 8. Seeds 0, 1, 2 for each of `wm_dreamer`, `wm_dreamer_frozen` and `ppo_icm`, to
+  1e6 active transitions. Lane 36-37,92-93 (WS-WM's former lane), worktree /workspace/agentrs-wt-c6-exp-wm. Run ids
+  `<arm>-s<seed>` under the same run root.
+* **Hyperparameter selection, stated plainly.** `wm_dreamer`'s PHASE2_HP was selected by WS-WM on DEVELOPMENT intake
+  worlds, including Family A `A-intake` train-split worlds (docs/WM_LEARNERS.md section 3.1), i.e. the same family and
+  signal as this pilot; its numbers therefore carry NO held-out-competence claim (the pilot's heldout set is unseen,
+  but the hyperparameters were chosen on this family). The tuning differs across arms: PPO's L1_PPO was tuned on L1
+  worlds (shared by `ppo_icm`, whose ICM uses defaults), CAM-baseline is untuned by design (sl base.yaml), random and
+  frozen controls have nothing to tune. Comparisons between arms carry this disparity.
+* **Accounting.** Imagined transitions (wm_dreamer's actor-critic training on rollouts of its own model) and replayed
+  transitions are counted separately from real ones (feat's harness takes them from the learner's exact counters,
+  `core.accounting`); only active real transitions are experience and define the budgets.
+* **Harness and scoring versions.** This branch merges origin/feat/crucible-6-universe 8e8905095 (WS-DX D6-94: the D3
+  verifier for all five Family A types, in-context D1/D2) and origin/c6/wm-1 72bead1bc. Arms 5-6 therefore run on
+  feat's harness (required identity block; counters from the learner) with the SAME Phase 2 evaluator code, and are
+  D3-scored by feat's verifier. Arms 1-4 were D3-scored by the integrated verifier (integ-d692); for a like-for-like
+  table, arms 1-4's kept checkpoints are re-scored with feat's verifier from this branch (scoring only; outputs kept
+  apart under `scores/feat-d694/`).
+* **D1 / D2 for `wm_dreamer` (and its frozen control).** In addition to the first-observation A-intake reward curve
+  of section 6, WS-DX's in-context D1/D2 (`discovery/predictive.py`, APPLICABLE to WS-WM learners through
+  predict_future with an action history) at 1e5 and 1e6: demonstration-probe queries on the D3 fresh and test-novel
+  sets of each type; marginal controls fitted on new train-split stores `pstore-<type>` (A-<type>/train, 64 worlds,
+  dev seeds 1000-1063; disjointness re-checked); the learner's own initial weights as the frozen control.
+  `ppo_icm` declares no predictive capability: D1/D2 UNAVAILABLE.
+* **D3 budgets** for the added arms: 1e5 and 1e6 (`wm_dreamer`, `ppo_icm`), 1e6 (`wm_dreamer_frozen`).
