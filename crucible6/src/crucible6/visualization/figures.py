@@ -402,11 +402,83 @@ def g03(D: ObservatoryData) -> FigureSpec:
                                                               categorical_x=True)], cap, rows=rows)
 
 
+def _transfer_summaries(D: ObservatoryData):
+    """WS-CL analysis summaries (continual.analysis): kind 'transfer' evaluations carrying the censoring-aware
+    forward-transfer estimate (flattened metrics 'forward_transfer.*'); never acquisition units."""
+    out = []
+    for r in D.runs:
+        for e in r.by_type("evaluation"):
+            if e["kind"] == "transfer" and "forward_transfer.group_by" in e["metrics"]:
+                out.append((r, e))
+    return out
+
+
+def _g04_summary_panels(ts: list) -> tuple[list, list]:
+    """Panels from WS-CL summaries: per grouping (capability, position) and per quantity (incremental, lifetime),
+    one series per condition against the fresh reference; bootstrap CI95 where the design allows one. Not-estimable
+    groups (everything censored) are listed in the rows and hover text, never plotted as a ratio."""
+    panels, rows = [], []
+    for group, xlabel in (("capability", "capability"), ("position", "position in the stream (prior capabilities + 1)")):
+        sel = [(r, e) for r, e in ts if e["metrics"].get("forward_transfer.group_by") == group]
+        if not sel:
+            continue
+        for qty, ci_key, ylabel in (("estimate", "ci95", "fresh / condition (restricted-mean cost)"),
+                                    ("lifetime", "ci95_lifetime", "fresh / (prior + condition) cost")):
+            by = defaultdict(list)
+            for r, e in sel:
+                by[e.get("condition") or r.header["condition"]].append(e)
+            series = []
+            for i, (cond, es) in enumerate(sorted(by.items())):
+                xs, ys, lo, hi, hov = [], [], [], [], []
+                for e in es:
+                    m = e["metrics"]
+                    x = e.get("capability_id") or "?"
+                    est = m.get(f"forward_transfer.{qty}")
+                    ci = m.get(f"forward_transfer.{ci_key}")
+                    rows.append({"figure": "G04", "group_by": group, "x": x, "condition": cond, "quantity": qty,
+                                 "estimate": est, "ci95": ci, "estimable": m.get("forward_transfer.estimable"),
+                                 "zero_shot_share": m.get("forward_transfer.zero_shot_share"),
+                                 "censored_share": m.get("forward_transfer.censored_share"),
+                                 "note": m.get("forward_transfer.reason") or m.get("forward_transfer.interval_note")})
+                    if not m.get("forward_transfer.estimable") or est is None:
+                        continue
+                    xs.append(x)
+                    ys.append(float(est))
+                    lo.append(None if not ci else float(ci[0]))
+                    hi.append(None if not ci else float(ci[1]))
+                    hov.append(f"zero-shot share {m.get('forward_transfer.zero_shot_share')}, censored share "
+                               f"{m.get('forward_transfer.censored_share')}; bounds {m.get('forward_transfer.bounds')}"
+                               + ("" if ci else f"; no interval: {m.get('forward_transfer.interval_note')}"))
+                if xs:
+                    has_ci = all(v is not None for v in lo)
+                    series.append(Series("scatter", cond, xs, ys, lo if has_ci else None, hi if has_ci else None,
+                                         color=SLOTS[i % len(SLOTS)], hover=hov))
+            if series:
+                panels.append(Panel(f"Forward transfer ({qty}) by {group}", xlabel, ylabel, series,
+                                    categorical_x=True, hline=1.0, hline_label="1x"))
+            else:
+                panels.append(Panel(f"Forward transfer ({qty}) by {group}", status=STATUS_NOT_MEASURED,
+                                    message="Not estimable: every unit of both conditions is right-censored (no "
+                                            "acquisition within the phase budget); a ratio of 1 would carry no "
+                                            "information."))
+    return panels, rows
+
+
 def g04(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G04", FIGURES["G04"]
     panels, rows, status, cap = [], [], STATUS_NOT_MEASURED, empty_caption("no continual-learning experiment yet")
     te = _transfer_evals(D)
-    if te:
+    ts = _transfer_summaries(D)
+    if ts:
+        panels, rows = _g04_summary_panels(ts)
+        status = STATUS_MEASURED
+        cap = caption_for(list({r.run_id: r for r, _ in te}.values()) or list({r.run_id: r for r, _ in ts}.values()),
+                          "crossed two-way cluster bootstrap (world-set replicates shared across conditions, seeds "
+                          "per condition), 95% percentile; none with fewer than 2 replicates or seeds",
+                          "censoring-aware: ratio of restricted mean acquisition costs over the phase budget, "
+                          "zero-shot charged the checkpoint resolution r0 (bounded in [r0/tau, tau/r0]); not "
+                          "estimable when every unit is censored")
+    elif te:
         fresh, cont = defaultdict(list), defaultdict(list)
         for r, e in te:
             cond = (e.get("condition") or r.header["condition"]).lower()
