@@ -1,0 +1,259 @@
+# Learned skills: definition, verification instrument and hierarchical comparison learner (WS-SK)
+
+Status: DESIGN, R1 (Gate 6 groundwork), branch `c6/sk-1`. Committed before any instrument or learner code. Governing
+text: RECOVERY_DIRECTIVE sections 11 (learned skill discovery: no hardcoded repertoire), 12 (CAM's own higher-level
+action space), 14 (accounting), 18 (G10, G11); DISCOVERY_DIRECTIVE Part I 8, Part III 15, G10/G11. Everything this
+workstream produces in R1 is DEVELOPMENT data. Scripted controllers are feasibility references and calibration
+cases only, never evidence that any learner acquired anything.
+
+## 1. Vocabulary
+
+* **Primitive action**: one physical action id of the configuration (`env.capabilities.action_space`). Every
+  primitive action an agent takes is one agent-environment transition (section 7).
+* **Segment**: a maximal run of consecutive ticks `[t0, t1]` of one agent within one episode during which a skill
+  label is constant. Its **temporal extent** is `t1 - t0 + 1` primitive actions.
+* **Skill label source** (the two tiers, never pooled):
+  * **Explicit tier**: the learner itself emits a skill / option index at every step (its high-level controller's
+    choice), read by the evaluator through a declared accessor (`skill_index()`; section 6). Segment boundaries are
+    the learner's own initiation and termination decisions. A learner may emit several levels (level 0 = closest to
+    the primitive actions).
+  * **Implicit tier**: no index exists; the evaluator mines recurring action motifs (contiguous primitive-action
+    n-grams, n = 2..6) from the learner's trajectories. Segment boundaries are imposed by the miner. Implicit
+    candidates are reported as candidates; they are counted as **verified implicit routines** only with the reuse
+    (iii) and causal-necessity (iv) evidence below, and they are counted separately from explicit skills.
+* **Skill candidate**: (learner checkpoint, tier, level, label) for explicit skills; (learner checkpoint, motif) for
+  implicit ones. A latent index or a frequent motif is a candidate, nothing more.
+* **Verified skill**: a candidate that passes every gating criterion of section 3 that applies to its tier.
+
+## 2. Consequences: the effect vocabulary (evaluator side, never a reward)
+
+A skill's predicted consequence is a physical event, computed by the evaluator from the simulator state before and
+after each tick (`skills/effects.py`), never from the learner's reward signal and never shown to a learner. Each
+predicate is evaluated on a segment's **effect window** `[t0, t1 + L]` (clipped to the agent's episode), with the
+declared lag `L = 2` ticks for delayed physical effects (a reaction that fires on the tick after a heat step).
+
+| predicate | class | true when, within the window, ... |
+|---|---|---|
+| `grasp` | external | the agent's carried matter increased by its own GRASP |
+| `release` | external | the agent's carried matter decreased by its own successful RELEASE |
+| `react` | external | the agent's own REACT succeeded (a reaction applied to its carried matter) |
+| `credit_pos` | external | the credited chemistry of the agent's own REACTs (env.signals.intake_energy) summed > 0 |
+| `heat_front` | external | a successful APPLY_HEAT of the agent raised the heat of the cell in front of it |
+| `front_matter` | external | the matter content of the cell the agent faced changed by the agent's own action |
+| `face_matter` | relational | at window end the agent faces a cell holding matter and did not at window start |
+| `moved` | locomotion | the agent's net displacement over the window is >= 2 cells |
+| `turned` | locomotion | the agent's net heading over the window changed |
+
+Rules fixed here:
+
+* A **verified skill needs an external or relational consequence.** A candidate whose only reproducible consequence
+  is locomotion (`moved`, `turned`) is reported as a **motor routine** in its own count, never as a verified skill
+  (a learner that spins in place or paces a fixed loop changes nothing in the world).
+* The vocabulary is fixed before calibration; adding a predicate later is a protocol change with a new version
+  string (`skills/protocol.py` SKILL_PROTOCOL, hashed into every output).
+
+## 3. Verification criteria (operational, falsifiable)
+
+All criteria are evaluated on frozen checkpoints in evaluator-side rollouts (`skills/rollout.py`): a fresh learner
+loaded from the checkpoint bytes acts through `learners.interface.FrozenView` (no weight, optimiser or memory
+change; knowledge_state is compared before and after), one episode per world from each world's initial state, E
+independent episodes per world in one batch. Three disjoint world sets are used, none of them a training world:
+
+* **D** (identification): each candidate's consequence predicate is chosen here (the one with the largest lower
+  confidence bound of excess over placebo among the external / relational predicates; locomotion predicates are
+  evaluated separately for the motor-routine count).
+* **V** (confirmation): every gating test below runs here, once per candidate, on the predicate chosen on D.
+* **N** (novel, reported): a different split (test-novel structures) for the generalisation metric.
+
+Selecting on D and testing on V removes the predicate-selection bias. Across the candidates of one checkpoint the
+one-sided bootstrap p-values of criterion (i) are Holm-corrected at alpha 0.05.
+
+**Statistical unit (C6-SCI-3).** The world (one generated layout) is the independent unit of every statistic.
+Per-world values are averages over that world's episodes and agents; the bootstrap resamples worlds (one draw
+shared by all arms of a comparison: paired by world) and, where several learner seeds exist, seeds
+(`evalx.l1a2.hierarchical_replicates`, 4000 resamples, declared stream names).
+
+**(0) Temporal extension and sufficient use.** Median segment extent >= 2 primitive actions (a one-step "skill" is a
+primitive action). At least 20 segments on V, in at least max(3, 20% of V's worlds) distinct worlds; otherwise the
+candidate is INCONCLUSIVE (insufficient use), not rejected and not verified.
+
+**(i) Reproducible consequence.** On V, per world: `rate_skill(w)` = fraction of the candidate's segments whose
+effect window satisfies the predicate; `rate_placebo(w)` = the same fraction over **matched placebo windows**: windows
+of the same extents (each placebo window copies the extent of one real segment) placed at uniformly random start
+ticks of the same agent-episodes, excluding any tick of the candidate's own segments. PASS iff the CI95 lower bound
+of the world-mean excess `rate_skill - rate_placebo` exceeds the margin **m_i = 0.05** and the Holm-adjusted p < 0.05.
+The **reliability** of the skill is `rate_skill` (reported with its CI, not gated).
+
+**(ii) Initiation and termination controlled by the learner.** Explicit tier: the boundaries are the learner's own
+emitted index (no evaluator segmentation), and at least 50% of the candidate's segments end by the learner's own
+switch (not by episode end or death). Reported, not gated: the **initiation selectivity** (the skill's consequence
+rate when the learner selects it vs. when the evaluator forces it at random times, where a learner supports forcing;
+UNAVAILABLE otherwise). Implicit tier: NOT APPLICABLE (the miner sets the boundaries); this is why implicit routines
+are counted apart from explicit skills.
+
+**(iii) Reuse on worlds the learner did not train on.** On V (held-out layouts, never a training world), the
+candidate's per-world excess is > 0 in at least 50% of the worlds where it is used, together with (0)'s breadth
+requirement. A consequence that reproduces only in the layout a fixed macro was built for fails here. The
+in-sample (training-world) rate and the N rate are reported (generalisation metric), not gated.
+
+**(iv) Causal necessity by intervention.** Three rollouts on V with the same worlds and the same action-sampling keys:
+* `base`: no intervention;
+* `suppress`: whenever the agent is executing the candidate, the body executes WAIT instead of the chosen action
+  (an evaluator actuator intervention: the learner still selects the skill and sees only the consequences of what
+  was executed, exactly like `discovery.rollout`'s `action_map`). Implicit tier: the motif's completing action is
+  replaced by WAIT whenever the agent's previous executed actions match the motif's prefix;
+* `placebo`: the same number of WAIT replacements in windows of the skill's extents at random ticks when the agent
+  is NOT executing the candidate (matched placebo segments; the suppressed-step counts of both arms are recorded).
+Statistic: per world, the count of the candidate's consequence events (the predicate's per-tick event, anywhere in
+the episode) per agent-episode. PASS iff CI95 lower bounds of `base - suppress` and of `placebo - suppress` are both
+> 0 and the skill-attributable share `(base - suppress) / base` is >= 0.2. A consequence that merely co-occurs with
+the label (produced by passive dynamics, by earlier behaviour or by another agent) survives the suppression and
+fails. Where the learner supports it, a **selection-suppression** rollout (the learner's high-level controller may not
+choose the skill; `set_skill_mask`) is reported beside it (redundancy: other skills substituting), not gated.
+
+**(v) Composition.** An edge `parent -> child` between two verified skills is recorded iff (a) at least 50% of the
+parent's segments contain a child segment (containment in time, same agent-episode; for implicit motifs, the child
+motif is a contiguous sub-sequence of the parent motif) and (b) the child's `suppress` rollout lowers the parent's
+per-segment consequence rate (paired by world; CI95 lower bound of the drop > 0). Separately, a **dependency** edge
+`a -> b` (b's consequence needs a's) is recorded iff a's `suppress` rollout lowers b's per-segment consequence rate
+by the same test. **Composition depth** of a verified skill = 1 + the maximal depth of its verified children (1 for a
+skill with none). Not gating; G11 draws these edges with their evidence.
+
+**(vi) Acquisition (learners only).** The consequence must be acquired, not present at initialisation: for the matched
+untrained control (the same architecture at its initial weights, the same seed), the same instrument runs on the
+same worlds; the trained candidate passes iff no candidate of the control passes (i) with the same predicate on V, or
+the trained excess exceeds the control's best excess for that predicate with CI95 lower bound of the paired
+difference > 0. NOT APPLICABLE to scripted calibration controllers (which are not learners).
+
+A candidate is **VERIFIED** iff (0), (i), (iii), (iv) and, when applicable, (ii) and (vi) pass and its consequence is
+external or relational. It is **REJECTED** iff any gating criterion fails; **INCONCLUSIVE** iff use is insufficient
+or a CI does not resolve; **MOTOR ROUTINE** iff it would be verified with a locomotion consequence only. Unsupported
+optional measurements (forcing, selection masks, planning) are UNAVAILABLE, never failures.
+
+## 4. Metrics (directive section 12, G10)
+
+Per checkpoint (one `skill_stats` run-record line, section 8):
+
+| metric | definition |
+|---|---|
+| `n_validated_skills` | verified explicit skills + verified implicit routines (both carry functional evidence); the split is in `n_verified_explicit`, `n_verified_implicit` |
+| `n_candidates`, `n_motor_routines`, `n_inconclusive` | as defined above |
+| acquisition cost | real transitions of the first checkpoint at which the skill is verified, as the supported interval `(previous checkpoint, this checkpoint]` (directive section 14); never an exact step |
+| reuse frequency | segments per agent-episode on V (mean over verified skills; per skill in the rows) |
+| generalisation | consequence rate on N and on V divided by the in-sample (training-world) rate |
+| mean temporal extent | mean segment extent in primitive actions (per skill and over verified skills) |
+| composition depth | maximum over verified skills (section 3 (v)) |
+| planning efficiency | UNAVAILABLE unless the learner implements `plan` (no learner here does) |
+| reliability | per-segment consequence rate on V with CI95 |
+| contribution to subsequent discoveries | share of the agent's useful events (positive credited intake, `credit_pos`) that fall inside a verified skill's effect windows, and the drop of useful events per agent-episode under that skill's `suppress` rollout |
+
+Evaluation transitions of the instrument are counted and reported as evaluation transitions; they are never
+experience and never reach a learner.
+
+## 5. Calibration of the instrument (before any learner claim)
+
+The instrument is calibrated on cases whose truth is known by construction (scripted, observation-only controllers
+with explicit skill labels; feasibility references only) on the Family C `C-fuel` and Family A `A-ignition` worlds
+(both v1 profile, so one batch holds both; development seeds, public):
+
+* **Positives** (skills that exist): a scripted forager-heater with level-0 routines APPROACH (turn / move until
+  facing matter; consequence `face_matter`), GRASP-REACT (grasp the front cell's most abundant species, then REACT;
+  `grasp` / `react` / `credit_pos`), HEAT-FRONT (APPLY_HEAT x 4 on the faced cell; `heat_front`), EXPLORE
+  (random walk; locomotion only, so expected MOTOR ROUTINE), and level-1 routines FORAGE (APPROACH then GRASP-REACT)
+  and WARM (APPROACH then HEAT-FRONT), so composition depth 2 is known.
+* **Negatives**: uniform random actions with random labels; the positive controller's behaviour with labels permuted
+  at random per segment (skilful behaviour, uninformative index); repetitive-but-useless explicit routines (spin
+  TURN_L x 4, pace out-and-back, rest WAIT x 3); the hierarchical learner of section 9 and the PPO-RNN network at
+  their random initial weights (explicit and implicit tiers); uniform random actions mined for implicit motifs.
+* **Adversarial**: (A1) a fixed open-loop macro, the privileged plan of one training world replayed open-loop in
+  every world (it works in its own layout only: expected to pass in-sample and fail (iii) on V); (A2) a "watcher"
+  label put on WAIT ticks while the faced cell heats by itself after the agent heated it (the consequence co-occurs
+  with the label but is caused by earlier behaviour and by the reaction: expected to fail (iv)); (A3) a one-step
+  REACT labelled as a skill (expected to fail (0)); a locomotion-only U-turn routine (expected MOTOR ROUTINE, not
+  verified).
+
+The instrument is accepted for use iff every expected positive is VERIFIED (or, for EXPLORE, MOTOR ROUTINE), no
+negative or adversarial candidate is VERIFIED, and the known composition edges are recovered. Each case runs on 3
+independent world draws; the calibration table reports per-candidate excess and intervention CIs and the aggregate
+false-positive and false-negative rates with exact (Clopper-Pearson) 95% intervals. A failed calibration is reported
+and fixed by a versioned protocol change, never by changing a threshold after seeing a learner's results.
+
+## 6. Instrument interface (evaluator side: `src/crucible6/skills/`)
+
+`crucible6.skills` is evaluator code. No module of `env`, `learn` or `learners` imports it (test
+`tests/test_skills_isolation.py`, beside the existing discovery / evalx isolation tests); it never calls a learner's
+update, observe-for-learning or checkpoint-writing path; its outputs go to evaluator-private directories
+(`evalx.l2.isolation.private_dir`). A policy under test receives only the v5 observation.
+
+* explicit-tier accessor (duck-typed, optional on any learner or controller): `skill_index() -> int [N] or [N, L]`
+  (the index chosen at the last `act`, per actor and level), `skill_levels() -> int`, optionally
+  `set_skill_mask(mask [L][K] bool | None)` (selection suppression) and `force_skill(...)` (forcing). A learner
+  without `skill_index` is evaluated on the implicit tier only.
+* modules: `protocol` (declared constants, hashed), `effects` (per-tick evaluator provenance and the predicates),
+  `rollout` (frozen rollouts with skill-conditional actuator interventions), `segments` (explicit segments, the motif
+  miner, matched placebo windows), `verifier` (criteria and statistics), `composition` (edges, depth), `registry`
+  (append-only candidate and verified stores), `records` (G10 `skill_stats` / G11 rows in crucible6.run_record v2),
+  `calibration` (scripted cases and the calibration runner).
+* Trajectories from training runs can be mined in-sample from WS-LI's evaluator event stream
+  (`benchmarks/evaluator_stream.py`, exact replay) where a run recorded one; the gating tests never use training
+  worlds.
+
+## 7. Accounting
+
+Every primitive action is one transition, inside or outside a skill: a skill segment of extent k is k transitions,
+an option that executes k steps adds k to `agent_environment_transitions`, never 1 (directive section 12). The
+hierarchical learner's high-level decisions, terminations and deliberation costs are internal computation (inference
+FLOPs), not transitions. The instrument's rollouts are evaluation transitions. Skill acquisition cost is reported in
+real training transitions (lifetime and incremental) at checkpoint resolution.
+
+## 8. Outputs: registry and run records (G10, G11)
+
+* Stores (append-only JSONL, evaluator-private): `candidates.jsonl` (every candidate with every criterion's
+  outcome) and `verified.jsonl` (verified skills and routines only), each record with the checkpoint sha256, world-set
+  content hashes, protocol sha256, predicate, statistics and evidence paths.
+* Run records: per evaluated training run, a separate `crucible6.run_record` v2 file (`run_id = <training run>/skills`):
+  `run_start` (architecture family of the evaluated learner, phase development or feasibility_reference), one
+  `skill_stats` per evaluated checkpoint (`at_agent_environment_transitions`, `n_validated_skills`, `metrics` = the
+  section 4 scalars, `skills` = one row per verified skill: `skill_id`, `tier`, `level`, `consequence`, `parents`
+  (verified composite skills that contain it: G11's edges), `children`, `dependencies`, the section 4 per-skill
+  metrics and `evidence` = registry record id, store path, rollout hashes), and `run_end`.
+
+## 9. Hierarchical comparison learner (`learners/hierarchical_adapter.py`)
+
+**Option-PPO** (honest name: "call-and-return options trained end-to-end with PPO"). The same conv + MLP encoder and
+GRU core as recurrent PPO (learn.ppo_rnn, the same hyperparameters), plus K = 4 options: a high-level policy
+pi_Omega(omega | h), per-option termination beta_omega(h) and per-option intra-option policy heads pi_omega(a | h),
+and a critic V(h, omega_prev). At each step: terminate the current option with probability beta (forced at an
+episode start), then sample a new option from pi_Omega if terminated, then a primitive action from the option's
+head. The joint likelihood log P(termination, option, action) is the PPO ratio's log-probability; GAE runs on the
+environment's declared reward minus a **deliberation cost** xi per voluntary termination (Harb et al. 2018; an
+internal training cost, computed inside the update, never part of the environment signal). This is the
+option-critic architecture (Bacon et al. 2017) trained as one augmented-MDP policy with PPO (as in PPOC, Klissarov et
+al. 2017, and the single-MDP view of DAC, Zhang & Whiteson 2019); it is also the mechanism of CAM's own 8 skills
+(section 10), here isolated in a small, cheap learner. The option repertoire's contents are learned; nothing about
+any skill is hand-coded.
+
+* v5 adapter over the learn.base functional API (fused path: benchmarks.runner FusedRunner; object path:
+  CoreAdapter), per-step option index and termination exposed for the evaluator (`skill_index`), `discover_skill`
+  capability (returns the repertoire description: per option its index, learned parameters digest, learned
+  initiation (pi_Omega) and termination (beta) heads, no predicted consequences: the learner is model-free and has
+  no consequence model, so that field is UNAVAILABLE, and the execution history of the trajectories given).
+* Phase-1 acceptance (tests `tests/test_hierarchical_adapter.py`, in the style of WS-LI's v5 conformance tests):
+  observation isolation, action validity, byte-identical checkpoints, parameters change under training and a frozen
+  control does not, exact accounting (an option executing k steps is k transitions).
+* Development sanity run: Family A (`A-mixed`, WS-EXP's Phase 2 distribution and settings) and Family C `C-fuel`,
+  Option-PPO vs recurrent PPO at equal real transitions; reported as development numbers whatever they show.
+
+## 10. CAM's "8 skills" (audit; filled in with evidence in the R1 report section below)
+
+Placeholder for the audit of the vendored sl core (`learners/cam/vendor/agentrs/sl/{model,runner,learner}.py`): what the
+skills are, whether they are learned and used, and whether they meet any part of the definition above. No CAM code
+or adapter is modified by WS-SK; CAM hierarchical variants come after Phase 2 numbers (D6-90 ruling 3).
+
+## 11. What this does not claim
+
+* A passing test or a verified scripted skill is software / calibration evidence, never evidence of a learner's
+  intelligence.
+* A verified skill of a learner in R1 is a development observation on public development worlds, not a registered
+  result.
+* No latent index, option or motif is called a skill without the section 3 evidence.
