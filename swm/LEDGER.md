@@ -111,7 +111,7 @@
   errors are restricted-payee membership questions (roster not yet observed at W0; examinee misapplication at W3).
   DeepSeek-Pro as learner at effort=high spent all 12k tokens on reasoning and returned nothing; at effort=medium with
   32k tokens it works ($0.024/block off-peak). Spend guard: run meters now also re-read the shared ledger.
-- 2026-12-09 03:40 UTC — banking_l1 GLM, both seeds and the baseline done. SWM (GLM → GLM) seed 1: H 95.2 / F 98.9
+- 2026-12-09 03:17 UTC — banking_l1 GLM, both seeds and the baseline done. SWM (GLM → GLM) seed 1: H 95.2 / F 98.9
   (per-window H 100 / 100 / 80 / 100), learn $0.051. **Consolidated notes (GLM → GLM): H 95.2 / F 98.9 as well**
   (per-window H 75 / 100 / 100 / 100). On banking_l1 with this executor both learners are at ceiling (80 of 84 adapt
   test tasks each), so banking_l1 cannot separate them. Exam (adapt questions): SWM s0 90.0, s1 91.7, notes 87.5:
@@ -123,7 +123,7 @@
   (DeepSeek-Flash builds and executes): SWM vs consolidated notes, 2 seeds each, plus official Blind / Oracle; starts
   04:00 UTC (off-peak). The claim "SWM beats notes" needs a hidden-slice difference whose paired 95% CI excludes 0,
   pooled over seeds; otherwise the result is reported as no difference.
-- 2026-12-09 03:50 UTC — **Incident (mine), recovered.** To check that my exam refactor left the banking_l1 questions
+- 2026-12-09 03:19 UTC — **Incident (mine), recovered.** To check that my exam refactor left the banking_l1 questions
   byte-identical, I ran `git stash` / `git stash pop`. That replaced files that three running processes held open:
   `slb_b1_g_rag_s0/rows.jsonl`, both chains' `p1_banking_l1.jsonl`, and the notes chain's `stdout.log`. Their later
   writes now go to the unlinked inodes. No data is lost: a holder process keeps those inodes open and writes the full
