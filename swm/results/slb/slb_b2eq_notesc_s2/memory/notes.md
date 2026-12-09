@@ -16,3 +16,5 @@
 
 **Limit increases**
 - Ok≤4200 & no RC. RC→deny AS regardless amount. Within cap ok; verification/tenure irrelevant. Above cap→deny CC(t28 4226.33). Ranked: skip over-cap, exec highest within4200(t51 5009.54/4301.51; exec4155.42). All legs>4200→deny whole CC, no exec/esc(t80). t180: RC alone not block outbound transfers; use transfer-specific checks.
+<!-- after t=412 -->
+- **LIM cap lowered:** t412 `$3149.46` approved=100, but t403 `$3903.72` and t404 `$4188.06` approvals=0 despite good standing/no RC. Do not use old ~$4200 cap; current approvable cap is between `$3149.46` and `$3903.72`. Above it, deny `cap_exceeded` (sup old “Ok≤4200”).
