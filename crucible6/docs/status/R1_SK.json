@@ -8,40 +8,28 @@
  "lane": "32-35,88-91",
  "disk_root": "/workspace/crucible6-runs/sk (cap 2 GB)",
  "done": [
-  "docs/SKILLS.md design committed before code (f0a2c6cd4); v1.1 changes logged in its section 12",
-  "learners/hierarchical_adapter.py: Option-PPO (call-and-return options trained with PPO, deliberation cost) + FrozenOptionLearner control; tests/test_hierarchical_adapter.py 6 passed",
-  "src/crucible6/skills/: protocol (v1.1), effects, rollout (frozen policies, skill-conditional interventions), segments (explicit, motif miner, matched placebo), verifier ((0)-(vi), composition / dependency edges, metrics), registry + G10/G11 run records, calibration controllers; tests/test_skills_instrument.py + test_skills_isolation.py 13 passed",
-  "experiments/skills/sk_sanity.py (sanity training driver), sk_calibrate.py, sk_evaluate.py, sk_cam_audit.py",
-  "instrument calibration (protocol v1.1, 3 replicates x 10 cases): 42/42 expected skills verified, 0/180 negative + 0/15 adversarial targets verified; results/calibration.json",
-  "CAM 8-skills audit (code + measurement on WS-EXP cam-s0 checkpoints 0 and 301,776): 0 verified, collapse to one whole-episode skill at 3e5; results/cam_audit.json",
-  "isolation tests: test_discovery_isolation, test_evalx_l2_isolation, test_skills_isolation 18 passed"
+  "docs/SKILLS.md: design committed before code (f0a2c6cd4); protocol v1.1 changes logged (section 12); v1.2 (vi within tier) PROPOSED, not applied; results in section 13",
+  "learners/hierarchical_adapter.py: Option-PPO + FrozenOptionLearner; tests/test_hierarchical_adapter.py 6 passed",
+  "src/crucible6/skills/ instrument (protocol, effects, rollout, segments, verifier, records, calibration, stream); tests/test_skills_instrument.py 10 + test_skills_isolation.py 4 passed",
+  "calibration (3 replicates x 10 cases): 42/42 expected skills verified, 0/180 negative and 0/15 adversarial targets verified, known composition edges 3/3; results/calibration.json",
+  "CAM 8-skills audit: code + measurement on WS-EXP cam-s0 (0, 301,776): 0 verified, collapse to one whole-episode skill; results/cam_audit.json",
+  "sanity runs (11 runs x 2e6, all completed): option_ppo vs ppo on A-mixed and C-fuel (seeds 0-1) + declared variants ent01 (both arms) and nodc (Option-PPO), C-fuel seed 0; no arm learns reliably; options collapse (deliberation cost drives it); 0 verified skills under v1.1; results/learners.json, acquisition_sensitivity.json",
+  "skill evaluation of every sanity checkpoint + WS-EXP ppo-s0 at 0/1e6/3e6/1e7 (read only); G10/G11 run records under /workspace/crucible6-runs/sk/records/ (render MEASURED in the Observatory)",
+  "tests: test_hierarchical_adapter, test_skills_instrument, test_skills_isolation, test_discovery_isolation, test_evalx_l2_isolation: 34 passed (lane 35,91, -n 2)"
  ],
- "in_progress": [
-  "sanity training queue (option_ppo vs ppo; C-fuel s0-s1 done; A-mixed s0-s1 running), then declared variants option_ppo+ent01 / ppo+ent01 / option_ppo+nodc on C-fuel s0 (chain_variants.sh)",
-  "skill evaluation of every sanity run (eval_queue.sh x2) and of WS-EXP ppo-s0 at 0 / 1e6 / 3e6 / 1e7 (read only)"
- ],
- "next_exact_step": "when every run in /workspace/crucible6-runs/sk/skills/<run>/ has DONE: `python experiments/skills/sk_evaluate.py summary`, then fill SKILLS.md 13.2 from `sk_report.py learners` and commit results/learners.json",
+ "in_progress": [],
+ "next_exact_step": "none in R1; on the lead's ruling about v1.2 (vi within tier), re-score the stored evaluations (no new rollouts needed for (vi)); measure CAM fixed-adapter (c6/cam-4) checkpoints with sk_cam_audit.py",
  "runs": {
-  "sanity": {
-   "path": "/workspace/crucible6-runs/sk/runs/<arm>-<family>-s<seed>",
-   "log": "/workspace/crucible6-runs/sk/logs/sanity.log",
-   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=6 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=6' nohup setsid taskset -c 32-34,88-90 /workspace/venvs/crucible/bin/python experiments/skills/sk_sanity.py queue option_ppo:C-fuel:0 ppo:C-fuel:0 option_ppo:C-fuel:1 ppo:C-fuel:1 option_ppo:A-mixed:0 ppo:A-mixed:0 option_ppo:A-mixed:1 ppo:A-mixed:1 --budget 2e6 >> /workspace/crucible6-runs/sk/logs/sanity.log 2>&1 &  (completed runs are skipped; an unfinished one restarts from scratch)"
-  },
-  "calibration": {
-   "path": "/workspace/crucible6-runs/sk/calibration/rep<r>/<case>.json",
-   "log": "/workspace/crucible6-runs/sk/logs/calibration.log",
-   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 nohup setsid taskset -c 35,91 /workspace/venvs/crucible/bin/python experiments/skills/sk_calibrate.py run --reps 0,1,2 >> /workspace/crucible6-runs/sk/logs/calibration.log 2>&1 &  (finished cases are skipped)"
-  },
-  "variants": {
-   "script": "/workspace/crucible6-runs/sk/logs/chain_variants.sh",
-   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=6 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=6' nohup setsid taskset -c 32-34,88-90 /workspace/venvs/crucible/bin/python experiments/skills/sk_sanity.py queue option_ppo+ent01:C-fuel:0 ppo+ent01:C-fuel:0 option_ppo+nodc:C-fuel:0 --budget 2e6 >> /workspace/crucible6-runs/sk/logs/sanity.log 2>&1 &"
-  },
-  "skill_evaluation": {
-   "path": "/workspace/crucible6-runs/sk/skills/<run>/skills-<transitions>.json (DONE marker when complete); records /workspace/crucible6-runs/sk/records/run_record-skills-<run>.jsonl; registry /workspace/crucible6-runs/sk/skills/registry/",
-   "log": "/workspace/crucible6-runs/sk/logs/eval.log",
-   "resume_command": "/workspace/crucible6-runs/sk/logs/eval_queue.sh <run>:<at> ...  (a run with DONE is skipped; an interrupted run is re-evaluated from scratch; its record file is rewritten)"
+  "all": "completed; nothing running",
+  "paths": {
+   "sanity": "/workspace/crucible6-runs/sk/runs/",
+   "skills": "/workspace/crucible6-runs/sk/skills/",
+   "records": "/workspace/crucible6-runs/sk/records/",
+   "calibration": "/workspace/crucible6-runs/sk/calibration/",
+   "cam_audit": "/workspace/crucible6-runs/sk/cam_audit/",
+   "logs": "/workspace/crucible6-runs/sk/logs/"
   }
  },
- "disk_used": "about 0.15 GB",
- "cpu_h": "about 4 (sanity training ~3, calibration ~0.6, evaluations so far ~0.4)"
+ "disk_used": "0.30 GB under /workspace/crucible6-runs/sk",
+ "cpu_h": "about 10.5 logical-CPU-h (training 7.4 measured; calibration + skill evaluations about 1.7 single-thread h plus contention; CAM audit about 0.4; tests about 0.8)"
 }

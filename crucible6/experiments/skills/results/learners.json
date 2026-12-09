@@ -1873,6 +1873,832 @@
     }
    }
   ],
+  "option_ppo_ent01-C-fuel-s0": [
+   {
+    "checkpoint_sha256": "940e043b784dac1a6a2c9287a961bcf5aaa2e470860dd109d02b76df6522103c",
+    "file_sha256": "049e0ed5d5ab4f15e0284be26a21573707ba18e30fac34905ba30fabacbb49e4",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 419309,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 16,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 5,
+     "wall_seconds": 116.71935439109802
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9390018484288355,
+      "median_extent": 6.0,
+      "segments": 541,
+      "time_share": 0.25377325377325377
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.9432485322896281,
+      "median_extent": 5.0,
+      "segments": 511,
+      "time_share": 0.23318123318123318
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.9358974358974359,
+      "median_extent": 7.0,
+      "segments": 546,
+      "time_share": 0.261963261963262
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.9444444444444444,
+      "median_extent": 5.0,
+      "segments": 558,
+      "time_share": 0.2510822510822511
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "i_consequence: FAIL"
+     ],
+     "L0:2": [
+      "i_consequence: FAIL"
+     ],
+     "L0:3": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 0,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED",
+     "M:11-3": "REJECTED",
+     "M:14-17": "REJECTED",
+     "M:17-10": "REJECTED",
+     "M:17-20": "REJECTED",
+     "M:17-6": "REJECTED",
+     "M:17-9": "REJECTED",
+     "M:18-2": "REJECTED",
+     "M:21-8": "REJECTED",
+     "M:3-11": "REJECTED",
+     "M:3-20": "REJECTED",
+     "M:6-17": "REJECTED",
+     "M:9-17": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "0d5a9dc00ffdc3276208cc4ad23d9d45b4e05a41a25a6efa7d838e9685f39184",
+    "file_sha256": "a27a94a63b1d8b790170c48abefcff8fb4e54d96d2d927bda4ca9195476bd8b3",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 446693,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 1,
+     "n_motor_routines": 0,
+     "n_rejected": 15,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 2,
+     "wall_seconds": 82.97904944419861
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9166666666666666,
+      "median_extent": 14.0,
+      "segments": 12,
+      "time_share": 0.019299771664673265
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.6428571428571429,
+      "median_extent": 44.5,
+      "segments": 42,
+      "time_share": 0.12955311514624335
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.4489795918367347,
+      "median_extent": 64.0,
+      "segments": 196,
+      "time_share": 0.7693813199956507
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.9420289855072463,
+      "median_extent": 19.0,
+      "segments": 69,
+      "time_share": 0.08176579319343263
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "insufficient use (12 segments in 11 worlds; need 20 in 7)"
+     ],
+     "L0:1": [
+      "i_consequence: FAIL"
+     ],
+     "L0:2": [
+      "i_consequence: FAIL",
+      "iii_reuse: FAIL",
+      "ii_control: FAIL"
+     ],
+     "L0:3": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 102918,
+    "verdicts": {
+     "L0:0": "INCONCLUSIVE",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED",
+     "M:0-0": "REJECTED",
+     "M:0-14": "REJECTED",
+     "M:0-19": "REJECTED",
+     "M:0-2": "REJECTED",
+     "M:1-1": "REJECTED",
+     "M:1-2": "REJECTED",
+     "M:19-2": "REJECTED",
+     "M:2-0": "REJECTED",
+     "M:2-1": "REJECTED",
+     "M:2-14": "REJECTED",
+     "M:2-19": "REJECTED",
+     "M:2-2": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "080f6220905fda9a96c859ced2696c964778b57c6ae0641323e30992ee9e273e",
+    "file_sha256": "677f5da8f1e29a8fcbb96fbd4da1f32343e2c1e4333aef92eaf4833d00262ebc",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 260585,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 15,
+     "n_inconclusive": 2,
+     "n_motor_routines": 1,
+     "n_rejected": 12,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 1,
+     "wall_seconds": 44.94922614097595
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": null,
+      "median_extent": null,
+      "segments": 0,
+      "time_share": 0.0
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.0,
+      "median_extent": 169.0,
+      "segments": 1,
+      "time_share": 0.00813556058344967
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.072992700729927,
+      "median_extent": 161.0,
+      "segments": 137,
+      "time_share": 0.9809849323641265
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 1.0,
+      "median_extent": 32.0,
+      "segments": 7,
+      "time_share": 0.010879507052423819
+     }
+    },
+    "rejection_reasons": {
+     "L0:1": [
+      "insufficient use (1 segments in 1 worlds; need 20 in 7)"
+     ],
+     "L0:2": [
+      "0_use: FAIL",
+      "i_consequence: FAIL",
+      "ii_control: FAIL"
+     ],
+     "L0:3": [
+      "insufficient use (7 segments in 7 worlds; need 20 in 7)"
+     ]
+    },
+    "transitions": 302526,
+    "verdicts": {
+     "L0:1": "INCONCLUSIVE",
+     "L0:2": "REJECTED",
+     "L0:3": "INCONCLUSIVE",
+     "M:0-0": "REJECTED",
+     "M:0-18": "REJECTED",
+     "M:0-2": "MOTOR_ROUTINE",
+     "M:0-7": "REJECTED",
+     "M:1-1": "REJECTED",
+     "M:1-7": "REJECTED",
+     "M:18-0": "REJECTED",
+     "M:2-0": "REJECTED",
+     "M:2-7": "REJECTED",
+     "M:7-0": "REJECTED",
+     "M:7-2": "REJECTED",
+     "M:7-7": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "8b92b7ee9f107c846d35e2a577936dab44652d42caee3627dd5b17b0c422deb1",
+    "file_sha256": "98669ccd9c3ce53737aad6b57b48f77de06c4d74706d5eddd80bd92fe68ad52f",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 630303,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 14,
+     "n_inconclusive": 1,
+     "n_motor_routines": 1,
+     "n_rejected": 12,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 3,
+     "wall_seconds": 102.19299125671387
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": null,
+      "median_extent": null,
+      "segments": 0,
+      "time_share": 0.0
+     },
+     "L0:1": {
+      "learner_terminated_fraction": null,
+      "median_extent": null,
+      "segments": 0,
+      "time_share": 0.0
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.015384615384615385,
+      "median_extent": 164.5,
+      "segments": 130,
+      "time_share": 0.9998118709434672
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 1.0,
+      "median_extent": 4.0,
+      "segments": 1,
+      "time_share": 0.00018812905653278148
+     }
+    },
+    "rejection_reasons": {
+     "L0:2": [
+      "0_use: FAIL",
+      "i_consequence: FAIL",
+      "ii_control: FAIL"
+     ],
+     "L0:3": [
+      "insufficient use (1 segments in 1 worlds; need 20 in 7)"
+     ]
+    },
+    "transitions": 1003211,
+    "verdicts": {
+     "L0:2": "REJECTED",
+     "L0:3": "INCONCLUSIVE",
+     "M:0-2": "REJECTED",
+     "M:2-0": "REJECTED",
+     "M:2-16": "REJECTED",
+     "M:2-18": "REJECTED",
+     "M:2-2": "REJECTED",
+     "M:2-6": "REJECTED",
+     "M:3-6": "REJECTED",
+     "M:6-2": "MOTOR_ROUTINE",
+     "M:6-2-0": "REJECTED",
+     "M:6-2-6": "REJECTED",
+     "M:6-3": "REJECTED",
+     "M:6-6-2": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "a92fbac0a67a1212ad4b7bb383f8eb8ccd76aa2073de1640ef9634862ea3211a",
+    "file_sha256": "baf37d6551628af40fa8f7a51fc6b2814dbd222e1e0f7b5eeabd80c2ec9ba6a2",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 413128,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 3,
+     "n_motor_routines": 0,
+     "n_rejected": 13,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 3,
+     "wall_seconds": 94.51460289955139
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 1.0,
+      "median_extent": 19.0,
+      "segments": 3,
+      "time_share": 0.002836696537940816
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 1.0,
+      "median_extent": 44.0,
+      "segments": 2,
+      "time_share": 0.005673393075881632
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.072992700729927,
+      "median_extent": 115.0,
+      "segments": 137,
+      "time_share": 0.9803365353620012
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.9444444444444444,
+      "median_extent": 5.0,
+      "segments": 18,
+      "time_share": 0.01115337502417639
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "insufficient use (3 segments in 3 worlds; need 20 in 7)"
+     ],
+     "L0:1": [
+      "insufficient use (2 segments in 2 worlds; need 20 in 7)"
+     ],
+     "L0:2": [
+      "0_use: FAIL",
+      "ii_control: FAIL",
+      "vi_acquisition: FAIL"
+     ],
+     "L0:3": [
+      "insufficient use (18 segments in 11 worlds; need 20 in 7)"
+     ]
+    },
+    "transitions": 2000119,
+    "verdicts": {
+     "L0:0": "INCONCLUSIVE",
+     "L0:1": "INCONCLUSIVE",
+     "L0:2": "REJECTED",
+     "L0:3": "INCONCLUSIVE",
+     "M:16-17": "REJECTED",
+     "M:17-17": "REJECTED",
+     "M:17-2": "REJECTED",
+     "M:17-20": "REJECTED",
+     "M:17-7": "REJECTED",
+     "M:2-17": "REJECTED",
+     "M:2-2": "REJECTED",
+     "M:2-7": "REJECTED",
+     "M:6-2": "REJECTED",
+     "M:7-17": "REJECTED",
+     "M:7-2": "REJECTED",
+     "M:8-2": "REJECTED"
+    }
+   }
+  ],
+  "option_ppo_nodc-C-fuel-s0": [
+   {
+    "checkpoint_sha256": "4d1f4e6fc6368f98976b3d92db316316fa5aac3f9fda3ef40c470ef326cec717",
+    "file_sha256": "9d87b699b782f534ba245b305aed0779af013541e66bb810d9d47bf433da6973",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 419309,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 16,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 5,
+     "wall_seconds": 114.09096026420593
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9390018484288355,
+      "median_extent": 6.0,
+      "segments": 541,
+      "time_share": 0.25377325377325377
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.9432485322896281,
+      "median_extent": 5.0,
+      "segments": 511,
+      "time_share": 0.23318123318123318
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.9358974358974359,
+      "median_extent": 7.0,
+      "segments": 546,
+      "time_share": 0.261963261963262
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.9444444444444444,
+      "median_extent": 5.0,
+      "segments": 558,
+      "time_share": 0.2510822510822511
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "i_consequence: FAIL"
+     ],
+     "L0:2": [
+      "i_consequence: FAIL"
+     ],
+     "L0:3": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 0,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED",
+     "M:11-3": "REJECTED",
+     "M:14-17": "REJECTED",
+     "M:17-10": "REJECTED",
+     "M:17-20": "REJECTED",
+     "M:17-6": "REJECTED",
+     "M:17-9": "REJECTED",
+     "M:18-2": "REJECTED",
+     "M:21-8": "REJECTED",
+     "M:3-11": "REJECTED",
+     "M:3-20": "REJECTED",
+     "M:6-17": "REJECTED",
+     "M:9-17": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "a4e361013f5565e7174916829b95df1e4455175cd50da629b516667044a7c4cb",
+    "file_sha256": "a12ddcdcf771ea22a1e9b2aa4dcf10bcc4166f0bfa40adf996a45bb690b09116",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 175470,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 1,
+     "n_rejected": 15,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 2,
+     "wall_seconds": 34.1677827835083
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9141414141414141,
+      "median_extent": 8.5,
+      "segments": 198,
+      "time_share": 0.13297534499682429
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.9386503067484663,
+      "median_extent": 4.0,
+      "segments": 163,
+      "time_share": 0.05433339107338761
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.9241071428571429,
+      "median_extent": 10.0,
+      "segments": 224,
+      "time_share": 0.18574975460476933
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.8836565096952909,
+      "median_extent": 10.0,
+      "segments": 722,
+      "time_share": 0.6269415093250188
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "i_consequence: FAIL"
+     ],
+     "L0:2": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 102629,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "MOTOR_ROUTINE",
+     "M:0-0": "REJECTED",
+     "M:0-21": "REJECTED",
+     "M:0-8": "REJECTED",
+     "M:17-8": "REJECTED",
+     "M:21-0": "REJECTED",
+     "M:21-21": "REJECTED",
+     "M:21-8": "REJECTED",
+     "M:6-17": "REJECTED",
+     "M:6-8": "REJECTED",
+     "M:8-0": "REJECTED",
+     "M:8-21": "REJECTED",
+     "M:8-8": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "3416c83a3b600f80546d68aba00bba799648c63d8fbcaaf8ced35c9a3146ea15",
+    "file_sha256": "0238ddc1177bae04950447ec0456b622ef7317402984620958d71ec8e0db05c5",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 359930,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 16,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 2,
+     "wall_seconds": 68.3523941040039
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.8870056497175142,
+      "median_extent": 11.0,
+      "segments": 177,
+      "time_share": 0.19276034236804565
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.9473684210526315,
+      "median_extent": 5.5,
+      "segments": 190,
+      "time_share": 0.09819305753685212
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.7985347985347986,
+      "median_extent": 16.0,
+      "segments": 273,
+      "time_share": 0.4027579648121731
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.8626198083067093,
+      "median_extent": 11.0,
+      "segments": 313,
+      "time_share": 0.30628863528292916
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "i_consequence: FAIL"
+     ],
+     "L0:2": [
+      "vi_acquisition: FAIL"
+     ],
+     "L0:3": [
+      "vi_acquisition: FAIL"
+     ]
+    },
+    "transitions": 302905,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED",
+     "M:11-21": "REJECTED",
+     "M:13-17": "REJECTED",
+     "M:16-17": "REJECTED",
+     "M:16-21": "REJECTED",
+     "M:17-17": "REJECTED",
+     "M:17-21": "REJECTED",
+     "M:17-6": "REJECTED",
+     "M:21-13": "REJECTED",
+     "M:21-16": "REJECTED",
+     "M:21-21": "REJECTED",
+     "M:21-8": "REJECTED",
+     "M:6-17": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "1d2211ba5ec5e20cc31ee1a7c0f15e50f5efdc2210a63e635bb29c7e9d01572f",
+    "file_sha256": "a059c6a68344a1f718afe90cc326d6bba95a380fa9ebc4fa4e184c58eaa246ee",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 305112,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 1,
+     "n_rejected": 15,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 5,
+     "wall_seconds": 55.26072883605957
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9419642857142857,
+      "median_extent": 6.0,
+      "segments": 448,
+      "time_share": 0.19426149705056983
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.950186799501868,
+      "median_extent": 4.0,
+      "segments": 803,
+      "time_share": 0.3063398430788615
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.8859857482185273,
+      "median_extent": 11.0,
+      "segments": 421,
+      "time_share": 0.37769887177137623
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.952054794520548,
+      "median_extent": 6.0,
+      "segments": 292,
+      "time_share": 0.12169978809919249
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "vi_acquisition: FAIL"
+     ],
+     "L0:3": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 1000954,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "MOTOR_ROUTINE",
+     "L0:3": "REJECTED",
+     "M:0-0": "REJECTED",
+     "M:0-8": "REJECTED",
+     "M:11-0": "REJECTED",
+     "M:11-3": "REJECTED",
+     "M:16-16": "REJECTED",
+     "M:16-2": "REJECTED",
+     "M:20-20": "REJECTED",
+     "M:3-11": "REJECTED",
+     "M:3-16": "REJECTED",
+     "M:8-0": "REJECTED",
+     "M:8-16": "REJECTED",
+     "M:8-8": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "73f98441c26aac0cd89bb215906321939747e511d1ab6563514d4d6dcdfcf05d",
+    "file_sha256": "853cb3ebdf8d44766aa779ed5c0f2b4b41da4177993ec4601e449f4fa8984fe7",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 170871,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 16,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 16,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 7,
+     "wall_seconds": 32.86059308052063
+    },
+    "option_usage_V": {
+     "L0:0": {
+      "learner_terminated_fraction": 0.9585798816568047,
+      "median_extent": 5.0,
+      "segments": 169,
+      "time_share": 0.06817150635208712
+     },
+     "L0:1": {
+      "learner_terminated_fraction": 0.9341317365269461,
+      "median_extent": 6.0,
+      "segments": 334,
+      "time_share": 0.19186705989110708
+     },
+     "L0:2": {
+      "learner_terminated_fraction": 0.7727272727272727,
+      "median_extent": 20.0,
+      "segments": 308,
+      "time_share": 0.5110594373865699
+     },
+     "L0:3": {
+      "learner_terminated_fraction": 0.9571005917159763,
+      "median_extent": 4.0,
+      "segments": 676,
+      "time_share": 0.22890199637023592
+     }
+    },
+    "rejection_reasons": {
+     "L0:0": [
+      "i_consequence: FAIL"
+     ],
+     "L0:1": [
+      "iv_necessity: FAIL",
+      "vi_acquisition: FAIL"
+     ],
+     "L0:2": [
+      "i_consequence: FAIL",
+      "iii_reuse: FAIL"
+     ],
+     "L0:3": [
+      "i_consequence: FAIL"
+     ]
+    },
+    "transitions": 2000152,
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED",
+     "M:11-16": "REJECTED",
+     "M:11-3": "REJECTED",
+     "M:16-16": "REJECTED",
+     "M:16-4": "REJECTED",
+     "M:16-6": "REJECTED",
+     "M:3-16": "REJECTED",
+     "M:4-16": "REJECTED",
+     "M:4-4": "REJECTED",
+     "M:4-9": "REJECTED",
+     "M:6-16": "REJECTED",
+     "M:6-6": "REJECTED",
+     "M:8-16": "REJECTED"
+    }
+   }
+  ],
   "ppo-A-mixed-s0": [
    {
     "checkpoint_sha256": "f758934187f39f4a4c7dc15037dc5f6c5743b4c0d3e93a3a24233b244a08c2b0",
@@ -2372,6 +3198,131 @@
      "M:8-16": "REJECTED"
     }
    }
+  ],
+  "ppo_ent01-C-fuel-s0": [
+   {
+    "checkpoint_sha256": "02fd2f48414317f689b917cb494e987be9ef37cd9f7dd8fe3f7776333448806e",
+    "file_sha256": "44b9967841eae211d0d90c3f8b68efc047c6838d3262797dd602471bd6cda685",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 179610,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 12,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 12,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 3,
+     "wall_seconds": 60.73830795288086
+    },
+    "option_usage_V": {},
+    "rejection_reasons": {},
+    "transitions": 0,
+    "verdicts": {
+     "M:10-19": "REJECTED",
+     "M:10-20": "REJECTED",
+     "M:11-2": "REJECTED",
+     "M:12-10": "REJECTED",
+     "M:13-17": "REJECTED",
+     "M:15-16": "REJECTED",
+     "M:18-10": "REJECTED",
+     "M:19-17": "REJECTED",
+     "M:3-14": "REJECTED",
+     "M:7-21": "REJECTED",
+     "M:8-6": "REJECTED",
+     "M:9-18": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "685917c48ccc6722b54a91d8e88d28484ae5a9a108bbed2f28ed7deb20cb284e",
+    "file_sha256": "e8329d1690f5ca46b5671a6d6f00110c3e36ee4e4f4a69c7718dd6fa3055e266",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 494865,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 12,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 12,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 11,
+     "wall_seconds": 90.21570348739624
+    },
+    "option_usage_V": {},
+    "rejection_reasons": {},
+    "transitions": 1000649,
+    "verdicts": {
+     "M:1-3": "REJECTED",
+     "M:19-2": "REJECTED",
+     "M:19-3": "REJECTED",
+     "M:2-21": "REJECTED",
+     "M:21-2": "REJECTED",
+     "M:21-3": "REJECTED",
+     "M:3-1": "REJECTED",
+     "M:3-16": "REJECTED",
+     "M:3-18": "REJECTED",
+     "M:3-21": "REJECTED",
+     "M:3-3": "REJECTED",
+     "M:3-6": "REJECTED"
+    }
+   },
+   {
+    "checkpoint_sha256": "a9a862770dee98176ee05c90a6e0c38e8de2c75bf418b2276c3621280e0fc1f1",
+    "file_sha256": "4c61dca96b0d917b4a11ce484b858b1403d5aef6a24c04029b09e4692b23dcd6",
+    "metrics": {
+     "acquisition_intervals": {},
+     "evaluation_transitions": 333981,
+     "generalisation_N_over_V": null,
+     "max_composition_depth": 0,
+     "mean_temporal_extent": null,
+     "n_candidates": 12,
+     "n_inconclusive": 0,
+     "n_motor_routines": 0,
+     "n_rejected": 12,
+     "n_validated_skills": 0,
+     "n_verified_explicit": 0,
+     "n_verified_implicit": 0,
+     "planning_efficiency": "UNAVAILABLE (no plan capability)",
+     "reliability": null,
+     "reuse_frequency": null,
+     "useful_event_share_in_verified_skills": 0.0,
+     "useful_events_V": 7,
+     "wall_seconds": 62.22917151451111
+    },
+    "option_usage_V": {},
+    "rejection_reasons": {},
+    "transitions": 2001608,
+    "verdicts": {
+     "M:16-2": "REJECTED",
+     "M:16-3": "REJECTED",
+     "M:16-8": "REJECTED",
+     "M:2-8": "REJECTED",
+     "M:20-3": "REJECTED",
+     "M:3-16": "REJECTED",
+     "M:3-8": "REJECTED",
+     "M:8-16": "REJECTED",
+     "M:8-2": "REJECTED",
+     "M:8-3": "REJECTED",
+     "M:8-8": "REJECTED",
+     "M:8-9": "REJECTED"
+    }
+   }
   ]
  },
  "sanity_training": {
@@ -2805,13 +3756,217 @@
   },
   "option_ppo_ent01-C-fuel-s0": {
    "arm": "option_ppo+ent01",
-   "cpu_seconds": null,
-   "evaluations": null,
+   "cpu_seconds": 2527.837046,
+   "evaluations": [
+    {
+     "at": 0,
+     "metrics": {
+      "ep_chem_net": 2.765625,
+      "ep_energy_in": 2.640625,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.546875,
+      "ep_react_ok": 0.0625,
+      "ep_return": 0.1728515625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 4096,
+     "metrics": {
+      "ep_chem_net": 2.6640625,
+      "ep_energy_in": 2.5546875,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.859375,
+      "ep_react_ok": 0.0546875,
+      "ep_return": 0.16650390625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 11904,
+     "metrics": {
+      "ep_chem_net": 2.0625,
+      "ep_energy_in": 1.96875,
+      "ep_energy_net": -300.0,
+      "ep_len": 133.9375,
+      "ep_react_ok": 0.046875,
+      "ep_return": 0.12890625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 31657,
+     "metrics": {
+      "ep_chem_net": 1.2421875,
+      "ep_energy_in": 1.1953125,
+      "ep_energy_net": -300.0,
+      "ep_len": 138.59375,
+      "ep_react_ok": 0.0234375,
+      "ep_return": 0.07763671875,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 102918,
+     "metrics": {
+      "ep_chem_net": 0.78125,
+      "ep_energy_in": 0.75,
+      "ep_energy_net": -300.0,
+      "ep_len": 144.578125,
+      "ep_react_ok": 0.015625,
+      "ep_return": 0.048828125,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 302526,
+     "metrics": {
+      "ep_chem_net": 0.0,
+      "ep_energy_in": 0.0,
+      "ep_energy_net": -300.0,
+      "ep_len": 161.03125,
+      "ep_react_ok": 0.0,
+      "ep_return": 0.0,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 1003211,
+     "metrics": {
+      "ep_chem_net": 2.828125,
+      "ep_energy_in": 2.6875,
+      "ep_energy_net": -299.625,
+      "ep_len": 165.546875,
+      "ep_react_ok": 0.0703125,
+      "ep_return": 0.1767578125,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 2000119,
+     "metrics": {
+      "ep_chem_net": 0.0,
+      "ep_energy_in": 0.0,
+      "ep_energy_net": -300.0,
+      "ep_len": 120.640625,
+      "ep_react_ok": 0.0,
+      "ep_return": 0.0,
+      "first_episodes": 128
+     }
+    }
+   ],
    "family": "C-fuel",
    "seed": 0,
-   "status": "running",
-   "transitions": null,
-   "wall_seconds": null
+   "status": "completed",
+   "transitions": 2000119,
+   "wall_seconds": 900.357878960669
+  },
+  "option_ppo_nodc-C-fuel-s0": {
+   "arm": "option_ppo+nodc",
+   "cpu_seconds": 2410.918753,
+   "evaluations": [
+    {
+     "at": 0,
+     "metrics": {
+      "ep_chem_net": 2.765625,
+      "ep_energy_in": 2.640625,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.546875,
+      "ep_react_ok": 0.0625,
+      "ep_return": 0.1728515625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 4096,
+     "metrics": {
+      "ep_chem_net": 2.6640625,
+      "ep_energy_in": 2.5546875,
+      "ep_energy_net": -300.0,
+      "ep_len": 133.0546875,
+      "ep_react_ok": 0.0546875,
+      "ep_return": 0.16650390625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 11904,
+     "metrics": {
+      "ep_chem_net": 2.7890625,
+      "ep_energy_in": 2.6796875,
+      "ep_energy_net": -300.0,
+      "ep_len": 134.2890625,
+      "ep_react_ok": 0.0546875,
+      "ep_return": 0.17431640625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 31641,
+     "metrics": {
+      "ep_chem_net": 1.640625,
+      "ep_energy_in": 1.578125,
+      "ep_energy_net": -300.0,
+      "ep_len": 137.953125,
+      "ep_react_ok": 0.03125,
+      "ep_return": 0.1025390625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 102629,
+     "metrics": {
+      "ep_chem_net": 1.1796875,
+      "ep_energy_in": 1.1015625,
+      "ep_energy_net": -300.0,
+      "ep_len": 135.203125,
+      "ep_react_ok": 0.0390625,
+      "ep_return": 0.07373046875,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 302905,
+     "metrics": {
+      "ep_chem_net": 2.90625,
+      "ep_energy_in": 2.8125,
+      "ep_energy_net": -300.0,
+      "ep_len": 131.21875,
+      "ep_react_ok": 0.046875,
+      "ep_return": 0.181640625,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 1000954,
+     "metrics": {
+      "ep_chem_net": 3.359375,
+      "ep_energy_in": 3.1875,
+      "ep_energy_net": -300.0,
+      "ep_len": 137.96875,
+      "ep_react_ok": 0.0859375,
+      "ep_return": 0.2099609375,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 2000152,
+     "metrics": {
+      "ep_chem_net": 2.65625,
+      "ep_energy_in": 2.53125,
+      "ep_energy_net": -300.0,
+      "ep_len": 137.4296875,
+      "ep_react_ok": 0.0625,
+      "ep_return": 0.166015625,
+      "first_episodes": 128
+     }
+    }
+   ],
+   "family": "C-fuel",
+   "seed": 0,
+   "status": "completed",
+   "transitions": 2000152,
+   "wall_seconds": 867.4527797996998
   },
   "ppo-A-mixed-s0": {
    "arm": "ppo",
@@ -3240,8 +4395,115 @@
    "status": "completed",
    "transitions": 2003591,
    "wall_seconds": 881.0189960487187
+  },
+  "ppo_ent01-C-fuel-s0": {
+   "arm": "ppo+ent01",
+   "cpu_seconds": 2409.03268,
+   "evaluations": [
+    {
+     "at": 0,
+     "metrics": {
+      "ep_chem_net": 1.5078125,
+      "ep_energy_in": 1.4296875,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.65625,
+      "ep_react_ok": 0.0390625,
+      "ep_return": 0.09423828125,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 4096,
+     "metrics": {
+      "ep_chem_net": 1.609375,
+      "ep_energy_in": 1.515625,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.6328125,
+      "ep_react_ok": 0.046875,
+      "ep_return": 0.1005859375,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 11832,
+     "metrics": {
+      "ep_chem_net": 1.96875,
+      "ep_energy_in": 1.875,
+      "ep_energy_net": -300.0,
+      "ep_len": 132.6484375,
+      "ep_react_ok": 0.046875,
+      "ep_return": 0.123046875,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 31545,
+     "metrics": {
+      "ep_chem_net": 0.375,
+      "ep_energy_in": 0.34375,
+      "ep_energy_net": -300.0,
+      "ep_len": 127.265625,
+      "ep_react_ok": 0.015625,
+      "ep_return": 0.0234375,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 102225,
+     "metrics": {
+      "ep_chem_net": 1.609375,
+      "ep_energy_in": 1.53125,
+      "ep_energy_net": -300.0,
+      "ep_len": 130.5234375,
+      "ep_react_ok": 0.0390625,
+      "ep_return": 0.1005859375,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 302296,
+     "metrics": {
+      "ep_chem_net": 1.84375,
+      "ep_energy_in": 1.78125,
+      "ep_energy_net": -300.0,
+      "ep_len": 151.59375,
+      "ep_react_ok": 0.03125,
+      "ep_return": 0.115234375,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 1000649,
+     "metrics": {
+      "ep_chem_net": 1.171875,
+      "ep_energy_in": 1.125,
+      "ep_energy_net": -300.0,
+      "ep_len": 144.3046875,
+      "ep_react_ok": 0.0234375,
+      "ep_return": 0.0732421875,
+      "first_episodes": 128
+     }
+    },
+    {
+     "at": 2001608,
+     "metrics": {
+      "ep_chem_net": 4.3828125,
+      "ep_energy_in": 4.1640625,
+      "ep_energy_net": -300.0,
+      "ep_len": 140.359375,
+      "ep_react_ok": 0.109375,
+      "ep_return": 0.27392578125,
+      "first_episodes": 128
+     }
+    }
+   ],
+   "family": "C-fuel",
+   "seed": 0,
+   "status": "completed",
+   "transitions": 2001608,
+   "wall_seconds": 869.0123353376985
   }
  },
  "schema": "crucible6/sk-learners/v1",
- "utc": "2026-12-09T04:08:18Z"
+ "utc": "2026-12-09T05:40:42Z"
 }

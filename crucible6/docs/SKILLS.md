@@ -308,6 +308,11 @@ Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read onl
   the behaviour that follows, the "fidget" adversary; the per-segment test alone accepts a label that is a random
   subset of skilful behaviour, the permuted-labels negative); (c) (0) adds the 80% time-share bound (a whole-policy
   "option"); (d) store and run-record file names (section 8).
+* v1.2 PROPOSED, NOT APPLIED (for the lead's ruling; found in the sanity-run evaluation, 13.2): criterion (vi) should
+  compare a candidate with the matched control's candidates of the same tier and level (explicit options with
+  explicit options of the same level; a motif with the same motif), not with the control's best candidate of any
+  tier. Under v1.1 two Option-PPO options are rejected only because untrained 2-step motifs ending in APPLY_HEAT have
+  a higher heat rate per segment, a comparison of segment rates across very different segment lengths.
 
 ## 13. R1 results (DEVELOPMENT; experiments/skills/results/*.json)
 
@@ -394,40 +399,60 @@ K = 4, deliberation cost 0.005, termination bias -2), 32 world slots x 2 agents,
 real transitions per run (every primitive action one transition), seeds 0 and 1, Family A `A-mixed` and Family C
 `C-fuel` (128 training worlds each); frozen evaluation on 32 held-out worlds x 2 episodes at the log-spaced
 checkpoints; skill verification (protocol v1.1) of the checkpoints at about 0, 1e5, 3e5, 1e6 and 2e6 (Option-PPO) or
-0, 1e6, 2e6 (PPO) on D / V / N, with the 0-transition checkpoint as the matched untrained control of (vi).
-`experiments/skills/results/learners.json`.
+0, 1e6, 2e6 (PPO) on D / V / N, with the 0-transition checkpoint as the matched untrained control of (vi). Declared
+development variants (C-fuel, seed 0 only, declared before their runs): `ent01` (entropy coefficient 0.01 for both
+arms) and `nodc` (Option-PPO without the deliberation cost, a diagnostic of the option collapse). Results:
+`experiments/skills/results/learners.json`, `acquisition_sensitivity.json`.
 
-COMPETENCE_TABLE
+| run | held-out return (mean per agent-episode) at 0 / ~1e5 / ~3e5 / ~1e6 / ~2e6 transitions | own REACT successes per agent-episode at the same checkpoints | dominant option's share of agent time on V at the last checkpoint |
+|---|---|---|---|
+| option_ppo-A-mixed-s0 | 0.028 / 0.063 / 0.000 / 0.020 / 0.043 | 0.008 / 0.016 / 0.000 / 0.016 / 0.016 | 0.95 |
+| option_ppo-A-mixed-s1 | 0.028 / 0.066 / 0.000 / 0.028 / 0.021 | 0.008 / 0.031 / 0.000 / 0.008 / 0.023 | 1.00 |
+| option_ppo-C-fuel-s0 | 0.173 / 0.206 / 0.110 / 0.012 / 0.024 | 0.062 / 0.062 / 0.047 / 0.008 / 0.008 | 0.93 |
+| option_ppo-C-fuel-s1 | 0.173 / 0.043 / 0.134 / 0.056 / 0.199 | 0.062 / 0.016 / 0.086 / 0.031 / 0.062 | 0.96 |
+| option_ppo_ent01-C-fuel-s0 | 0.173 / 0.049 / 0.000 / 0.177 / 0.000 | 0.062 / 0.016 / 0.000 / 0.070 / 0.000 | 0.98 |
+| option_ppo_nodc-C-fuel-s0 | 0.173 / 0.074 / 0.182 / 0.210 / 0.166 | 0.062 / 0.039 / 0.047 / 0.086 / 0.062 | 0.51 |
+| ppo-A-mixed-s0 | 0.051 / 0.020 / 0.028 / 0.201 / 0.076 | 0.031 / 0.016 / 0.008 / 0.070 / 0.031 | - |
+| ppo-A-mixed-s1 | 0.051 / 0.040 / -0.012 / 0.075 / -0.002 | 0.031 / 0.047 / 0.047 / 0.031 / 0.008 | - |
+| ppo-C-fuel-s0 | 0.094 / 0.000 / 0.151 / 0.194 / 0.157 | 0.039 / 0.000 / 0.055 / 0.039 / 0.047 | - |
+| ppo-C-fuel-s1 | 0.075 / 0.070 / 0.100 / 0.041 / 0.116 | 0.031 / 0.031 / 0.031 / 0.031 / 0.047 | - |
+| ppo_ent01-C-fuel-s0 | 0.094 / 0.101 / 0.115 / 0.073 / 0.274 | 0.039 / 0.039 / 0.031 / 0.023 / 0.109 | - |
 
-* **No arm learns reliably within 2e6 transitions under these settings.** Held-out returns stay within the range of
-  the untrained networks for both arms on both families (128 agent-episodes per evaluation; two seeds: no
-  statistical comparison is possible and none is claimed). WS-EXP's own PPO on A-mixed (Phase 2 pilot, seed 0) reaches a
-  return of 0.11 at 1e6 and 0.67 at 1e7 on familiar layouts but only 0.02 and 0.06 on held-out layouts, so 2e6 is
-  early and held-out competence is low for PPO at any budget measured so far. Hierarchy did not help at equal real transitions in
-  this sanity run; it did not measurably hurt either.
-* **The options collapse.** In all four Option-PPO runs the dominant option's share of agent time on V rises from 0.26
-  (initial weights: four options of about 6 steps) to 0.85-0.99 by 1e5-3e5 transitions; the termination rate falls to
-  about 0.005 per step (training metrics), so an option is chosen at the episode start and kept to the end. The
-  instrument reports exactly that: the dominant option is REJECTED by (0) (time share > 0.8) and (ii) (segments end
-  at death or horizon), the others are INCONCLUSIVE (fewer than 20 segments). This is the known option-collapse failure
-  of option-critic-style learners and the same failure CAM's 8 skills show (13.3).
-* **Verified skills: 0** in every run at every checkpoint (explicit options and implicit motifs; 79 explicit and 432
-  implicit candidate evaluations). Implicit motifs that end in APPLY_HEAT have a real consequence (heat_front,
-  excess 0.47-0.81) in trained and untrained networks alike and are rejected by (iv) (a small share of the agent's heat
-  events) and, for trained checkpoints, by (vi) (present at initialisation). WS-EXP's PPO at 1e7 (A-mixed, familiar-layout return 0.67,
-  held-out 0.06; evaluated read-only, `ext-phase2-ppo-s0`) also has 0 verified implicit routines (its frequent motifs such as GRASP
-  then REACT have no consequence above placebo on held-out worlds).
-* **One borderline case, reported as such.** In `option_ppo-A-mixed-s0` at 102,546 transitions option 2 passes (0),
-  (i) (heat_front, excess 0.24 [0.08, 0.40], reliability 0.70, Holm-significant), (ii) (55% learner-terminated),
-  (iii) (68% of worlds), and (iv) (per-segment heat rate 0.70 -> 0.03 when its actions are suppressed, 0.69 under
-  placebo; 2.0 heat events per agent-episode removed, share 0.45), and fails only (vi): as declared in v1.1, (vi)
-  compares with the control's best candidate of ANY tier, and the untrained network's 2-step motif HEAT, EMIT has a
-  heat excess of 0.76. The verdict under the declared protocol is REJECTED. The cross-tier comparison is arguably
-  ill-posed (a 2-step motif ending in the action that defines the consequence versus a 46-step option); under a
-  within-tier (vi) (the control's explicit options only: best lower bound -0.02) the option would be VERIFIED. This
-  is a POST-HOC sensitivity analysis, not a verified skill; a v1.2 rule (within tier and level) is proposed to the
-  lead and is not applied. The option disappeared by 3e5 as the options collapsed.
-
+* **No arm learns reliably within 2e6 transitions under the L1_PPO settings.** Held-out returns stay within the range
+  of the untrained networks for both arms on both families (128 agent-episodes per evaluation; two seeds: no
+  statistical comparison is possible and none is claimed). With entropy 0.01 (one seed) PPO reaches 0.27 at 2e6 on
+  C-fuel while Option-PPO ends at 0.00 with one option holding 98% of agent time. WS-EXP's own PPO on A-mixed (Phase 2
+  pilot, seed 0) reaches 0.11 at 1e6 and 0.67 at 1e7 on familiar layouts but only 0.02 and 0.06 on held-out layouts,
+  so 2e6 is early. **Hierarchy did not help at equal real transitions in this sanity run** (development, n = 1-2
+  seeds per cell).
+* **The options collapse, and the deliberation cost drives it.** In all five Option-PPO runs with the deliberation
+  cost the dominant option's share of agent time on V rises from 0.26 (initial weights: four options of about 6
+  steps) to 0.77-1.00 by 1e5-3e5 transitions and the termination rate falls to about 0.005 per step or less: an
+  option is chosen at the episode start and kept to the end. The instrument reports exactly that (the dominant option
+  REJECTED by (0), time share > 0.8, and (ii), segments ending at death or horizon; the others INCONCLUSIVE, fewer
+  than 20 segments). Without the cost (`nodc`) the termination rate stays about 0.02-0.07, the dominant share stays
+  0.38-0.63 and all four options remain in use. Option collapse is the known failure of option-critic-style learners
+  and the same failure CAM's 8 skills show (13.3).
+* **Verified skills: 0** in every run at every checkpoint under protocol v1.1 (116 explicit and 588 implicit candidate
+  evaluations, including 4 motor routines). Implicit motifs that end in APPLY_HEAT have a real consequence (heat_front, excess
+  0.47-0.81) in trained and untrained networks alike and are rejected by (iv) (a small share of the agent's heat events)
+  and, for trained checkpoints, by (vi). WS-EXP's PPO at 1e7 (A-mixed; evaluated read-only, `ext-phase2-ppo-s0`) also
+  has 0 verified implicit routines: its frequent motifs (e.g. GRASP then REACT) have no consequence above placebo on
+  held-out worlds. Note the placebo is the agent's own other behaviour: a learner whose whole behaviour is one routine
+  shows no distinguishable implicit candidate (PPO ent01's GRASP-heavy policy).
+* **Rejected only by (vi): two options that would verify under a within-tier (vi) (POST-HOC, not applied).** In
+  `option_ppo-A-mixed-s0` at 102,546 transitions option 2 (heat_front: excess 0.24 [0.08, 0.40], reliability 0.70;
+  median extent 46.5, 55% learner-terminated, positive in 68% of held-out worlds; per-segment heat rate 0.70 -> 0.03
+  when its actions are suppressed, 0.69 under placebo; 2.0 heat events per agent-episode removed, share 0.45), and in
+  `option_ppo_nodc-C-fuel-s0` at 302,905 option 2 (heat_front: excess 0.17 [0.08, 0.27], reliability 0.52, extent 16,
+  80% learner-terminated, 72% of worlds, per-segment 0.52 -> 0.06, placebo 0.52, share 0.27) pass (0)-(iv) and fail
+  only (vi): as declared in v1.1, (vi) compares with the control's best candidate of ANY tier, and the untrained
+  network's 2-step motifs ending in APPLY_HEAT have heat excess 0.68-0.76. The verdict under the declared protocol is
+  REJECTED. The cross-tier comparison is arguably ill-posed (a 2-step motif ending in the very action that defines the
+  consequence versus a 16-46-step option); with the control's explicit options only (best lower bound -0.02 and 0.01)
+  both would be VERIFIED, and two more `nodc` options would be INCONCLUSIVE ((i) lower bound below the margin). This
+  is a sensitivity analysis after seeing results; a v1.2 rule ((vi) within tier and level) is PROPOSED to the lead and
+  is not applied here. The A-mixed option disappeared by 3e5 as the options collapsed; the nodc one by 1e6.
 
 ### 13.3 CAM's skills measured
 
