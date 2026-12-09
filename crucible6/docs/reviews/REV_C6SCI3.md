@@ -47,8 +47,13 @@ For Family A v1 at W = 32, the D3 rule's per-claim size is supported:
 
 **Why not close as written.** The fixes below are text changes plus one scope decision, not re-runs.
 1. The stated scope omits the family version and the levels protocol hash, and the programme has since moved off it.
-   D6-101 ruling 2 puts Phase 3 on Family A v2 (A2-*) and assigns a versioned DISC_D3 change (E1). Nothing here covers
-   either.
+   * D6-101 ruling 2 puts Phase 3 on Family A v2 (A2-*).
+   * D6-102 (feat 6c7909e10, 09:54Z, after this review's base) adopts E1 as **"DISC_D3 v2"** for all new D3 scoring.
+     In the lead's numbering, the rule WS-STAT validated (sha 4d9d1e05, code string "disc-d3/v2 (R1)") is now
+     **DISC_D3 v1**, kept only to reproduce earlier outputs.
+   * WS-STAT's scope line "DISC_D3 v2, sha256 4d9d1e05" therefore names, in words, the one rule it did not test. See
+     the addendum below.
+   * Nothing here covers Family A v2 or the adopted rule.
 2. "S in {3, 5}" is supported at S = 3 only for binding controls whose seeds behave alike (above).
 3. Section 12 says the rule is conservative "mainly because of the seed and world rules". WS-STAT's own records
    contradict this. Of the 2,655 subsamples in which the bootstrap component passed, the seed and world rules blocked
@@ -69,7 +74,7 @@ C6-SCI-3 itself stays open for the tester's natural mode (N19.6) and for D1 / D2
 | 4 | Direction of the assumptions | PROBLEM | Three hold: gating checks set to PASS is conservative (monotone); dropping the replay coupling is conservative (the coupling is positive in every bank with replay mass); sampling with replacement is the correct plug-in and conservative against WS-DX's design. Population = bank is neutral, not conservative. Frozen = random is neutral in the full-rule cells but not conservative for Phase 2's frozen control: probes F6 / FHh / FH4. |
 | 5 | Model coverage | PROBLEM | WS-STAT ran LFC cells only at S = 5. Not modelled: the Phase 2 frozen control, seed x world interaction, repeated episodes, and chance behaviour that differs from random. My probes fill the first gap and part of the second: S = 3 holds except under FH4. |
 | 6 | Numbers | CONFIRMED (minor omissions) | 151/151 classified cells recomputed from the records, 0 mismatches. SHA256SUMS 22/22 OK. Evidence is byte-identical to the run tree. 5 chunks re-run with WS-STAT's code reproduce the records exactly. Report tables match results.json. |
-| 7 | Scope statement | PROBLEM | The family version and levels sha are missing. "DISC_D3 v2" is a code string that the DECISION_LOG never uses, and it collides with "Family A v2". Phase 3 uses A v2 (D6-101). S = 3 is narrower than stated. The W >= 64 proposal leaves the validated scope. |
+| 7 | Scope statement | PROBLEM | The family version and levels sha are missing. Since D6-102, "DISC_D3 v2" is the lead's name for the adopted E1 rule, and the validated rule is DISC_D3 v1. Phase 3 uses A v2 (D6-101). S = 3 is narrower than stated. The W >= 64 proposal leaves the validated scope. |
 | 8 | Non-gating findings | CONFIRMED numerically; one PROBLEM of interpretation | Power, FWER (P5 4.75% [3.86, 5.78]; the independence formula gives 4.71%) and the vanish labelling (6/25 thermal, 6/31 ignition) are correct. The claim that the rule is conservative "mainly because of the seed and world rules" is contradicted by the records. |
 | 9 | Anything else | see section 9 | The size is per claim only; checkpoint multiplicity is the binding risk for Phase 2 learning curves. The ignition WAIT-only LFC runs slightly above the effective nominal 2.5%. Section 12's single headline figures hide the dependence on where the boundary falls. |
 
@@ -302,9 +307,10 @@ cells, which never pass (<= 0.05%).
     50000-50511), the version scoring.py uses for Phase 2 (W = 32 by default, HeldOut start 6000);
   * **the levels protocol.** `LV.protocol_sha256()` = e50c1d5f...053af carries alpha, the bootstrap size and both
     heuristic rules. The harness asserts it (`check_declarations`), but the scope line should name it.
-* **"DISC_D3 v2" is ambiguous.** It is the code's version string `disc-d3/v2 (R1, 2026-12-08)`. The DECISION_LOG
-  identifies the rule only by its sha (D6-94 ruling 1), and uses "v2" for Family A v2 (A2-*, D6-99 / D6-100). A
-  reader of "validated for v2" can take it for the wrong object. Cite the shas.
+* **"DISC_D3 v2" now names a different rule.** It is the validated rule's code version string `disc-d3/v2 (R1,
+  2026-12-08)`. D6-94 identifies that rule only by its sha. D6-102 (merged after this review's base; see the
+  addendum) calls it DISC_D3 v1 and gives "DISC_D3 v2" to E1 heat attribution, adopted for all new scoring. "v2" is
+  also Family A v2 (A2-*, D6-99 / D6-100). Cite the shas.
 * **The programme has moved on since the base.** D6-101 ruling 2 puts the confirmatory Phase 3 on Family A v2 for
   every type, and assigns E1 (a heat-type firing counts only if the agent heated that cell) as a versioned DISC_D3
   change. Family A v2 is listed as not validated (item 5), but the closure proposal does not say that the
@@ -410,9 +416,9 @@ frozen arm is the strongest control (random's delta is m + x_f (mean O - mean R)
    DISC_D3 sha256 4d9d1e05...21a92c8, levels protocol sha256 e50c1d5f...053af; per-claim size; candidate structures
    M1 / M2; S = 5, or S = 3 when the binding control's seeds behave alike (random, WAIT-only, replay, or a frozen arm
    whose seeds agree); candidate E in {1, 4} against E = 4 controls."
-   * Add: "Not Family A v2 (A2-*, the Phase 3 family per D6-101), and not any DISC_D3 change such as E1. Any change
-     to either reopens the size question."
-   * Drop "v2" as the rule's name, or always pair it with the sha.
+   * Add: "Not Family A v2 (A2-*, the Phase 3 family per D6-101), and not DISC_D3 v2 (E1 heat attribution, adopted
+     by D6-102 for all new D3 scoring). Any change to either reopens the size question."
+   * Name the validated rule "DISC_D3 v1 (D6-94; D6-102 numbering)" with its sha. Never call it "v2".
 2. **Section 12's explanation.** The seed and world rules almost never bind at the boundary (7 of 2,655 bootstrap
    passes blocked); size rests on the CI rule. Say so, and give the full-rule and LFC figures as model-dependent
    (section 5.3 of this review).
@@ -451,6 +457,40 @@ frozen arm is the strongest control (random's delta is m + x_f (mean O - mean R)
 * Before a confirmatory registration, add model cells for the structures in sections 5.3 and 5.5-5.6: weaker
   competent outcomes (a boundary at larger x), seed x world interaction, repeated episodes, chance behaviour other
   than random's, and competence concentrated in chance-rich layouts.
+
+## Addendum: D6-102 (merged on feat at 09:54Z, after this review's base and after WS-STAT's results)
+
+I read feat after pushing this review. 6c7909e10 (D6-102) changes how this closure has to be read.
+
+* **Renaming.** "DISC_D3 v2" is now E1 heat attribution (`disc_verifier.DISC_D3_V2`): a thermal or ignition firing
+  counts for an agent only at a cell that agent APPLY_HEATed within 16 ticks.
+* **Adoption.** D6-102 ruling 1: v2 is "the D3 version for all new D3 scoring, including every Phase 3 claim". The
+  declaration WS-STAT validated (sha 4d9d1e05) "stays available only to reproduce earlier outputs".
+* **Defaults.** `DiscVerifier` still defaults to that declaration (`dproto=None`), and `statval.check_declarations`
+  still passes on feat. A harness run on feat would therefore validate v1 unless it is told otherwise.
+
+Consequences:
+1. **Scope.** The validated rule is DISC_D3 v1 (D6-94), the legacy rule. WS-STAT's scope line ("DISC_D3 v2, sha256
+   4d9d1e05") now reads as the adopted rule. Required fix 1 is no longer cosmetic: the line must say v1.
+2. **Heat types under v2.** The heat-type chance structure changes: WAIT-only falls to 0 and random to 0.020 / 0.016
+   on A v1 (protocol 8.9). The tightest component validated here, the WAIT-only LFC at 2.4-2.8% in thermal and
+   ignition, does not exist under v2. The new chance regime resembles intake's (random 0.024), where every cell here
+   holds. That is a reason to expect v2 to hold, but it is not a validation.
+3. **Non-heat types.** By its declaration, v2 changes nothing for intake, mixing and catalysis ("other types keep the
+   v1 rule"). If the code path is unchanged for them, WS-STAT's results for those three types on A v1 carry over to
+   v2. The diff touches `attributed_detector`, `record_aux` and `ControllerArm.table`, so this needs a test asserting
+   equal v1 / v2 tables on non-heat types. I did not check it.
+4. **What the closure now covers.** Closing C6-SCI-3's D3 sub-item in this scope closes it for a rule the programme
+   no longer uses for new claims. Before any natural-condition claim under DISC_D3 v2, the size validation must be
+   re-run for v2:
+   * thermal and ignition on A v1 (the bank's heat-type arms re-extracted with v2 attribution);
+   * all five types on A v2.
+   WS-STAT's harness can do this. It needs a `dproto` argument and a new pre-specification.
+
+My recommendation stands as CLOSE WITH CONDITIONS for DISC_D3 v1 on Family A v1, with one added condition (5 below).
+
+5. No natural-condition claim under DISC_D3 v2 (E1) rests on this validation. The v2 re-validation must come first:
+   heat types on A v1, all types on A v2.
 
 ## Reproduction
 
