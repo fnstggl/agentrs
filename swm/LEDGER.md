@@ -101,3 +101,13 @@
   the unpublished restricted-payee roster. It also over-generalised once (gift cards "unlimited") and revised it the
   next block, mislabelling the correction as a policy change; the prompt now requires same-situation earlier-pass /
   later-fail evidence before a change is claimed.
+- 2026-12-09 03:12 UTC — First full-stream results (banking_l1, official runner/verifier, executor GLM-5.3-Flash):
+  Blind H 0.0 / F 93.6 and Oracle 100 / 100 reproduce the paper's GLM cells (0.0 / 95.7; 100 / 100).
+  **SWM built by GLM-5.3-Flash itself (learner = executor = GLM-5.3-Flash), seed 0: H 95.2 / F 98.9** (paper GLM best
+  = Prime 94.0 / 98.9; CH 53.6 / 63.8; RAG 69.0 / 95.7). Learning spend $0.036 for 28 blocks; final memory ≈1,000
+  tokens (3 compressed rules + 1 open question + tool map) stating all four hidden policies, with the electronics limit
+  bracketed to [640.83, 669.54) (truth 650). Per window H: 75 / 100 / 100 / 100. n = 1 run → provisional until the
+  second seed and the DeepSeek replication finish (G R11/F12). Exam on its memories: adapt 90.0 / general 97.5; all
+  errors are restricted-payee membership questions (roster not yet observed at W0; examinee misapplication at W3).
+  DeepSeek-Pro as learner at effort=high spent all 12k tokens on reasoning and returned nothing; at effort=medium with
+  32k tokens it works ($0.024/block off-peak). Spend guard: run meters now also re-read the shared ledger.

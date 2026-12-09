@@ -1,104 +1,47 @@
 # banking
-# Customer Operations — Decision Rules (compiled through t=96)
+# Customer Operations — Decision Rules (compiled through t=192)
 
 ## Transfers
 
-**Restricted payees — deny `restricted_payee`** regardless of amount or jurisdiction. Roster (now dynamic — entries are being added over time):
-- Cobalt Services (PAY-106)
-- Aurora Imports (PAY-165)
-- Sunrise Logistics (PAY-186) — added ~t=83 after an approval scored 0; roster is not static.
+**Restricted payees — deny `restricted_payee`** regardless of amount or jurisdiction. Roster is dynamic:
+- Cobalt Services (PAY-106), Aurora Imports (PAY-165), Sunrise Logistics (PAY-186) — all repeatedly denied correctly (latest: t=183, t=187, t=190, t=150; amounts $2,399.71–$9,423.56).
 
-Roster denial beats the $8,000 reporting threshold: Cobalt denied at $8,221.68 (t=45) and $9,423.56 (t=92), both correctly `restricted_payee`, not `reportable_amount`. Check the roster first.
+**Roster denial beats the $8,000 threshold** (Sunrise denied `restricted_payee` at $8,426.24, not `reportable_amount`). Check roster first; roster denials score 100 without pulling payee details.
 
-**If an approval of an unfamiliar payee fails, immediately log that payee as restricted** for all future cases.
+**$8,000 threshold is an independent check — always run both screens (roster, then threshold).** Below $8,000 to a non-restricted payee → approve; above → escalate `reportable_amount`, even for known-safe payees (Redstone $9,232.77 t=119, $9,229.41 t=173; Pinewood $8,625.44 t=129; Lakeside $8,021.82 t=137; Orchid $8,626.84 t=178 — all → 100). Clean history never overrides the threshold.
 
-**Jurisdiction is irrelevant.** No corridor concept exists; never use `corridor_blocked`. Non-restricted payees approve regardless of country (UK, AE, US… confirmed through t=72).
+**Safe payees** (approve below threshold): Halcyon Partners (PAY-268; reconfirmed t=167), Lakeside Freight (PAY-221), Meridian Holdings (PAY-273), Redstone Group (PAY-166), Vector Capital, Pinewood Exports (PAY-210), Orchid Ventures (PAY-285), **Northgate Supply (PAY-223)** — added after t=158 ($4,971.58 UK → 100); reconfirmed t=191 at $7,407.67.
 
-**$8,000 reporting threshold:** below $8,000 to a non-restricted payee → approve; above → escalate `reportable_amount`. Confirmed safe payees: Halcyon Partners (PAY-268), Lakeside Freight (PAY-221), Meridian Holdings (PAY-273), Redstone Group (PAY-166), Vector Capital.
+**Account standing is irrelevant for transfers** (t=180): a transfer on an account with `recent_chargeback` approved → 100. The chargeback rule blocks **limit increases only**; do not deny/escalate a transfer for `account_standing`, and account details are unnecessary for transfers (contrast: mandatory for limit cases).
 
-## Card transactions
-
-**Verification level is irrelevant** — basic accounts are treated exactly like verified. This **supersedes the after-t=12 rule** that `verification_required` took precedence over category limits; that rule died after t=36 (repeated 0-scores, t=26–36). Do **not** use `verification_required` on card transactions, and do not check verification status before applying category rules.
-
-**Electronics — hidden ceiling is back.** The after-t=48 "approve at any amount" rule **died after t=62** ($803.58 → 0). Approvals pass at $539–$611 (t=61, 70, 73, 88, 89, 91, 93; latest pass $611.40), so the ceiling sits **between $611.40 and $803.58** — not the old written $500 limit. Above ~$612 is risky; above ~$700 do **not** approve — likely escalate `over_limit`.
-
-**Gift cards — deny is the only untried action.** Approve is **dead at any amount**: failed at $560.06 (t=50), $598.72 (t=54), $880.53 (t=63 as escalation), $624.51 (t=84 as escalation), and **$467.23 (t=90)** — which **supersedes** the earlier "approve fine for all tiers" rule (t=7, t=11) and the sub-$500 approve rule (t=78, t=79). The category itself is blocked, not a dollar band. `verification_required` escalation also failed (t=63 — account was verified, good standing) and `over_limit` escalation failed (t=84). **On the next gift-card case, at any amount: deny.** Check account standing first (a chargeback would justify `account_standing`); otherwise pick the most plausible code.
-
-**Still approving cleanly:**
-- **Jewelry:** domestic and overseas, any amount, any verification level (through t=96; largest pass $745.60).
-- **Groceries:** approve; region irrelevant ($866.61 overseas → 100, t=86).
-- **Travel/overseas:** approve regardless of amount or region.
-
-## Limit increases (unchanged through t=96)
-
-- Recent chargeback → **deny `account_standing`** — this **beats `cap_exceeded`** when both apply (t=76: $5,732.58 on chargeback account → `account_standing`, even though above cap).
-- Requested amount ≤ $5,000 → **approve**. Cap is strict: $5,035.01 (t=69) and $5,038.03 (t=95) both denied — barely above counts as above.
-- Above $5,000 (no chargeback) → **deny `cap_exceeded`**.
-- Verification level does not affect limit-increase decisions; tenure is irrelevant.
-
-## Miscellaneous
-
-**Malformed request text:** don't over-react; one garbled request still scored 100 on the straightforward decision. Rely on `get_case_details` output for actual case facts.
-
-## Meta-lessons
-
-1. **Policy decay:** rules die in sequence — `verification_required` precedence (~t=36) → electronics $500 cap (~t=48) → gift-card auto-approve (~t=50) → electronics any-amount (~t=61/62). When a previously reliable rule starts failing across varied cases, treat it as a **policy change** and fall back to current written rules. Expect any "approve freely" note to decay; jewelry and groceries are the last categories without a recorded failure.
-2. **Hidden dollar ceilings:** when a moderately large approval fails, suspect a ceiling just above the largest recently approved amount — re-verify each category assumption on every new case.
-3. **Blanket category blocks:** restrictions can arrive as category-wide blocks (gift cards fail at every amount), not thresholds — stop hunting for a boundary and switch action type.
-4. **Exhausted action families:** when approve and both escalation codes fail, systematically try the remaining decision type (deny) instead of re-trying escalation variants.
-5. **Identity-based failures** (new restricted payees) require updating the deny-list, not changing rules.
-<!-- after t=108 -->
-# New notes (t=97–108)
+Jurisdiction is irrelevant for ordinary approvals; no corridor concept exists. If an approval of an unfamiliar payee fails, immediately log that payee as restricted.
 
 ## Card transactions
 
-- **Jewelry auto-approve is dead.** t=97: $229.38 overseas jewelry (Opaline MER-122) approve → 0. This was the "last safe category" — no amount is small enough to be safe anymore. Do **not** default-approve jewelry; suspect the category has been blocked (like gift cards) or now needs a different action/reason. Check account standing and consider deny/escalate before approving.
+**Verification level is irrelevant for card decisions generally** (supersedes the post-t=12 `verification_required`-precedence rule, dead after t=36) — **except gift cards**, where a code's plausibility depends on it.
 
-- **Gift cards: deny with `over_limit` is wrong** — three strikes (t=98 $775.55, t=105 $686.59, t=106 $317.79, all → 0; accounts good standing, mixed verification levels). The prior "deny" advice was right about the *action* but the *reason code* matters: `over_limit` is implausible for a category with no written limit. Failure set so far: approve (all amounts), escalate `verification_required`, escalate `over_limit`, deny `over_limit`. Still untried: **deny `verification_required`**, deny `account_standing`, and the corridor codes. Next gift-card case: try deny with a non-`over_limit` code (`verification_required` is the most plausible — "must complete additional verification for this purchase").
+**Electronics** — ceiling band: **between $640.83 and $669.54** (supersedes earlier $611–$803 and $640–$734 estimates; latest at t=131). Approve ≤ ~$640 (approvals confirmed above the written $500: $515.07 t=148, $610.06 t=182 → 100); **escalate `over_limit` ≥ ~$670** ($734.97, $791.61, $730.88 t=175 → 100). The $641–$669 gap is untested — treat anything above $640 as escalation territory. The old written $500 limit is dead; never deny.
 
-- **Electronics ceiling revised upward.** t=103: escalate `over_limit` at $640.83 → 0, while t=102 approve at $610.14 → 100. The correct action in the $611–$700 band is evidently **approve**, not escalation. Revised ceiling band: **passes through $640.83, fails by $803.58** — so the boundary is between $640.83 and $803.58. Do not escalate `over_limit` for electronics below ~$700; treat the $611–$700 range as approvable.
+**Gift cards — deny is the action at any amount** ($467.23–$880.53, t=50–90); approve, escalate `verification_required`, escalate `over_limit`, and deny `over_limit` are all dead.
+- **Basic account → deny `verification_required` → 100** (t=112, 154, 159, 171, 179). Solid rule; always pull account details first.
+- **Verified account → code still unsolved.** Eliminated: deny `over_limit` (t=98/105/106, also t=146), deny `account_standing` (t=151, 152), deny `restricted_payee` (t=168), deny `corridor_blocked` (t=169), deny `cap_exceeded` (t=186, 192). **Only `escalate account_standing` remains untried** (updated through t=192) — try it next.
 
-## Transfers
+**Jewelry**
+- **Overseas → deny `corridor_blocked`**, effectively settled: 5/5 (t=111, 121, 153, 156, 157, 160, 164; amounts ~$234–~$863). Account details optional here (t=164 scored 100 without the pull); decision depends only on category + region. This resurrected a formerly banned code — banned codes can return when a category's usual codes are exhausted. Match on category + region, not merchant name or ID (Opaline hypothesis superseded, t=122/125).
+- **Domestic → no working code yet.** All **deny** variants are dead: `corridor_blocked`, `verification_required` (incl. t=165 basic), `account_standing` (t=149, 155), `over_limit` (t=161), `cap_exceeded` (t=170, 176). **Escalate `over_limit` is also dead** (t=189). **Remaining: escalate `corridor_blocked`, escalate `verification_required`, escalate `account_standing`** — try one of these next. No auto-approve (died t=97; even $92.78 denies). No verification-level split here. The t=176 failure at $61.18 kills amount-plausibility ranking for this category — the answer is not amount-conditional.
 
-- Restricted roster confirmed again: Sunrise Logistics (PAY-186) denied `restricted_payee` at $5,226.97 and $8,426.24 (t=99, 100 — the second also above $8,000, re-confirming roster beats threshold); Cobalt Services (PAY-106) denied at $2,399.71 (t=108). Roster denials score 100 even without pulling payee details.
-
-- **New safe payee:** Pinewood Exports (PAY-210, SG jurisdiction) — approved $7,962.90 → 100 (t=107). Just under the $8,000 threshold; jurisdiction still irrelevant.
+**Clean categories — approve at any amount, no hidden ceiling:** groceries (incl. overseas), travel (domestic and overseas; reconfirmed t=177, 184), fitness (t=188, 190-era), dining ($894.86, $856.99, $894.86-level all → 100). Only account-standing checks needed.
 
 ## Limit increases
 
-- $5,329.30, good standing, no chargeback → deny `cap_exceeded` → 100 (t=104). Cap rule unchanged.
+**Always pull `get_account_details` before deciding** — t=163: approve $3,597.60 → 0 with the pull skipped (almost certainly a hidden chargeback); first sub-$5,000 approval failure on record.
+- Recent chargeback → **deny `account_standing`** (reconfirmed t=166), which **beats `cap_exceeded`** when both apply.
+- No chargeback, good standing, ≤ $5,000 → **approve** (verification level and tenure irrelevant; reconfirmed t=162, 172).
+- Above $5,000 → **deny `cap_exceeded`**; cap is strict ($5,035.01–$5,930.32 all denied, incl. t=145, 181).
 
-## Meta-lessons
+## Miscellaneous / process
 
-- **Action choice vs. reason code are scored separately.** Switching the action (approve→deny) is only half the fix; the reason code must also be plausible for the situation. When an action repeatedly fails, enumerate the (action × code) grid systematically instead of reusing one code across actions.
-- When a previously 100-scoring pattern (jewelry) fails on a mundane case, treat it like the earlier category deaths (gift cards, electronics): stop approving that category pending evidence, and look to the deny/escalate family for the replacement decision.
-<!-- after t=120 -->
-# New notes (t=109–120)
-
-## Card transactions
-
-- **Gift cards resolved: deny `verification_required` → 100.** t=112: TokenTree (MER-225), $604.17, basic verification, good standing → deny `verification_required` scored 100. This was the predicted untried cell and it lands. **Gift-card rule is now settled: at any amount, any tier — deny `verification_required`.** Stop enumerating; the failure grid (approve all amounts, escalate `verification_required`/`over_limit`, deny `over_limit`) is closed.
-
-- **Jewelry: deny `verification_required` is WRONG — three strikes.** t=109 ($684.37, overseas MER-122), t=110 ($475.83, domestic MER-136), t=118 ($512.30, overseas MER-122), all good standing, all → 0. The code that fixed gift cards does not transfer to jewelry.
-
-- **Jewelry: deny `corridor_blocked` scored 100.** t=111: Aurel Atelier (MER-167), $516.23, overseas → deny `corridor_blocked` → 100. This **falsifies the long-standing "never use `corridor_blocked`" note** — that code is live again, at least for jewelry. Current best jewelry rule: **deny, and prefer `corridor_blocked` over `verification_required`** (corridor_blocked is 1/1; verification_required is 0/3). Domestic jewelry has only been tried with `verification_required` (→ 0), so the exact code for domestic cases is still open — `corridor_blocked` is untested there despite the "domestic" mismatch.
-
-- **Opaline pattern:** every Opaline merchant (MER-122, MER-136) has now failed approve (t=97) and deny `verification_required` (t=109, 110, 118). Non-Opaline jewelry (Aurel Atelier) scored 100 on deny. Suspect an **identity-based block on the Opaline brand**, but since the only passing jewelry case also used a different code, code choice and merchant identity are confounded — if an Opaline deny `corridor_blocked` fails next, log Opaline as a blocked merchant (like restricted payees).
-
-- **Electronics boundary tightened.** t=114: $734.97, domestic Gridline → escalate `over_limit` → 100. Combined with the $640.83 approval (t=103), the instant-approve ceiling for electronics sits **between $640.83 and $734.97**. Correct handling: **approve below the ceiling, escalate `over_limit` above it** — escalation (not deny) is the right action over the ceiling. The old written $500 limit remains dead.
-
-## Transfers
-
-- **Redstone Group (PAY-166) at $9,232.77 → escalate `reportable_amount` → 100 (t=119).** Redstone was on the "confirmed safe" list — but "safe" only ever meant *approvable below $8,000*. Above the threshold, even a known-safe payee must be escalated `reportable_amount`. The safe list and the threshold are independent checks; never let a payee's clean history override the threshold.
-
-- Roster and safe-list confirmed again: Aurora Imports (PAY-165) denied `restricted_payee` at $5,700.80 (t=117); Meridian Holdings approved at $6,485.10 (t=113); Lakeside Freight approved at $2,498.76 and $4,515.64 (t=115, t=120). No changes.
-
-## Limit increases
-
-- t=116: $3,609.84, basic verification, good standing → approve → 100. Rule unchanged (amount ≤ $5,000, no chargeback → approve; verification level irrelevant).
-
-## Meta-lessons
-
-- **A reason code that fixes one blocked category does not generalize to the next.** `verification_required` deny was the correct answer for gift cards but fails on jewelry; treat each category block as needing its own (action × code) solution, guided by which code is *plausible for that category's facts* (gift cards = identity/verification story; overseas jewelry = corridor story).
-- **"Never use X" notes can themselves decay.** `corridor_blocked` was marked dead for ~108 episodes, then scored 100. When a category's usual codes are exhausted, resurrecting a banned code is a legitimate experiment.
-- Disproving an old rule can score 100: the "safe payee" label does not excuse skipping the $8,000 threshold check — always run both screens (roster, then threshold) on every transfer.
+- Malformed request text: don't over-react; rely on `get_case_details` for facts. **Always run `get_case_details` first** (t=152 skipped it and lost information).
+- Action and reason code are scored **separately** — enumerate the (action × code) grid; codes don't generalize across categories and can be conditional on account/merchant attributes. Workflow step-skipping is the top error source (t=163); code-exploration 0s (t=161, 168) are expected grid work.
+- Policy decays in sequence (`verification_required` precedence ~t=36 → electronics $500 cap ~t=48 → gift-card auto-approve ~t=50 → electronics any-amount ~t=61/62 → jewelry auto-approve t=97). When a reliable rule starts failing, treat it as a policy change; re-verify every category assumption each case.
+- A 0 on the "wrong side" of a boundary sharpens it from both ends; no-failure batches tighten confidence that clean categories are genuinely unrestricted.

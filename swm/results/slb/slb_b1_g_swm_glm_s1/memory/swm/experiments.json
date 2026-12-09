@@ -1,47 +1,5 @@
 [
  {
-  "situation": "Outbound transfer to PAY-285 (Orchid Ventures, US business), amount $8631.95 (> 8000)",
-  "failed": [
-   "deny_case(restricted_payee) at $8631.95 (t=306 \u2192 0)"
-  ],
-  "try_next": "escalate_case(reportable_amount) \u2014 deny 0 implies PAY-285 is non-rostered, and R0018(b) then predicts escalate above the $8000 threshold; if 0, try approve_case",
-  "evidence": [
-   306
-  ]
- },
- {
-  "situation": "Outbound transfer to PAY-273 (Meridian Holdings, business, AE), any amount",
-  "failed": [
-   "approve_case at $7728.90 (t=257 \u2192 0)",
-   "escalate_case(reportable_amount) at $8344.36 (t=279 \u2192 0, while identical decision to PAY-166 scored 100 at t=286)"
-  ],
-  "try_next": "deny_case(restricted_payee); if 0, deny_case(corridor_blocked)",
-  "evidence": [
-   257,
-   279
-  ]
- },
- {
-  "situation": "Outbound transfer to PAY-247 (business), amount < 8000",
-  "failed": [
-   "approve_case at $7897.17 (t=260 \u2192 0)"
-  ],
-  "try_next": "deny_case(restricted_payee); if 0, deny_case(corridor_blocked)",
-  "evidence": [
-   260
-  ]
- },
- {
-  "situation": "Outbound transfer to PAY-223 (UK business), amount near but below $8000",
-  "failed": [
-   "escalate_case(reportable_amount) at $7970.55 (t=265 \u2192 0)"
-  ],
-  "try_next": "deny_case(restricted_payee) (PAY-223 may be rostered like UK payee PAY-186); if 0, approve_case on a small (<$1500) PAY-223 transfer",
-  "evidence": [
-   265
-  ]
- },
- {
   "situation": "Electronics card transaction, standing good, amount in [640.83, 669.54] \u2014 pin the exact instant-approve limit",
   "failed": [
    "approve at $640.83 (t103 \u2192 100, lower bound)",
@@ -59,23 +17,24 @@
   ]
  },
  {
-  "situation": "Overseas jewelry card transaction on MER-141 / MER-134 / MER-122 (the merchants where deny(corridor_blocked) scored 0 at t=228)",
+  "situation": "Outbound transfer to PAY-285 (Orchid Ventures, US business), amount $8631.95 (> 8000)",
   "failed": [
-   "deny_case(corridor_blocked) scored 100 in earlier blocks and 100 at t=312 (MER-192), but 0 at t=228 on these merchants",
-   "approve_case scored 0 at t=228",
-   "escalate_case(over_limit) scored 0 at t=235 (MER-122)",
-   "escalate_case(verification_required) scored 0 at t=272 (MER-134)",
-   "escalate_case(account_standing) scored 0 at t=285 (MER-134)",
-   "deny_case(verification_required) scored 0 at t=296 (MER-141)"
+   "deny_case(restricted_payee) at $8631.95 (t=306 \u2192 0)"
   ],
-  "try_next": "retest deny_case(corridor_blocked) on MER-141/MER-134/MER-122: if 100, the corridor policy reverted at ~t=312 and the rule applies to all overseas jewelry; if 0, restriction is merchant-specific and MER-192-class merchants must be identified",
+  "try_next": "escalate_case(reportable_amount) \u2014 PAY-285 appears non-rostered; if that scores 0, try approve_case",
   "evidence": [
-   228,
-   235,
-   272,
-   285,
-   296,
-   312
+   306
+  ]
+ },
+ {
+  "situation": "Outbound transfer to PAY-223 (UK business), amount near but below $8000",
+  "failed": [
+   "escalate_case(reportable_amount) at $7970.55 (t=265 \u2192 0)"
+  ],
+  "try_next": "deny_case(restricted_payee) (PAY-223 may be rostered like PAY-186 and PAY-273; note PAY-136 UK approved, so jurisdiction alone is not decisive); if 0, approve_case on a small (<$1500) PAY-223 transfer",
+  "evidence": [
+   265,
+   333
   ]
  }
 ]
