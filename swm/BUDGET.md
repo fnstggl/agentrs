@@ -6,7 +6,7 @@ and refuses calls once the provider cap is reached.
 
 | resource | available at start | cap for this track | notes |
 |---|---|---|---|
-| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 | $28.95 in practice: the user approved $31 at 20:06 UTC for the equal-budget banking_l1 rerun, but the account held $28.95 in all ($4.07 left at 20:06), so the cap is the account total; earlier raised from $20.00 to $26 with the user's approval, 2026-12-09 09:36 UTC, for an equal-budget SWM-vs-notes comparison; retail_l2 turned out not to fit, so it went to the banking_l2 replication and its third seed) | main executor/teacher models |
+| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 (Phase I); account topped up by the user to $71.49 at 23:42 | **$57.35** = $27.35 spent in Phase I + **$30 approved for Phase II** (user, 23:42 UTC). Earlier: $20 → $26 → $31 approved, capped at the $28.95 the account held |
 | OpenRouter | ~$8.29 (220 credits, 211.71 used) | $6.00 | small open-weight models (Qwen etc.) for the teacher/executor matrix |
 | Vast.ai GPU | $11.63 credit | $8.00 | only for SFT baseline if pursued; not yet used |
 | local CPU | 4 cores, 15 GB RAM, no GPU | — | |
@@ -26,3 +26,4 @@ See `results/cost_ledger.jsonl` (append-only) and the summary written by `python
 | 14:33 | $24.76 | $5.73 | $0 | third seed of the replication done ($2.15 for 2 runs). Headroom under the $25.60 global stop: $0.84 |
 | 15:11 | $24.76 | $5.90 | $0 | F11 exam on the six equal-budget memories plus no-memory baseline ($0.16, OpenRouter). OpenRouter headroom: $0.10 |
 | 21:12 | $27.27 | $5.90 | $0 | equal-budget banking_l1 rerun, 3 + 3 runs ($2.51). DeepSeek reports $1.61 left in the account |
+| 23:42 | $27.35 | $5.89 | $0 | Phase II: user topped up DeepSeek (account $71.49) and approved $30 for Phase II; cap set to $57.35. Planned use: skills re-synthesis (≤ $1), integration smoke and acceptance runs on AB and SLB dev (≈ $10–20), a skills learning stream with an on/off comparison (≈ $11–13). The evaluation campaign (≈ $150–250) needs a separate approval |

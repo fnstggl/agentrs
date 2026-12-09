@@ -615,3 +615,13 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   `.git` directories were moved out of the tree. Per-run knowledge repositories under
   `results/p2_dev/live_smoke/*/knowledge/` are git-ignored until the integration team finishes.
 - Spend since 23:10: skills smoke $0.0274; integration smoke so far $0.0281 (cap $0.20).
+
+## 23:42 — DeepSeek top-up for Phase II (user approval)
+- The user topped up the DeepSeek account (balance $71.49 at 23:42) and approved **$30** for Phase II. The cap in
+  `swm/llm.py` `PROVIDER_CAPS["deepseek"]` goes from $28.95 to **$57.35** ($27.35 ledger spend + $30).
+- Allocation plan (development, not campaign):
+  - skills re-synthesis, pre-registered item A: ≤ $1, after the independent review of the validation fixes;
+  - integration smoke and acceptance runs A–J on AB dev and SLB dev: ≈ $10–20;
+  - a skills learning stream plus a skills on/off comparison on AB dev: ≈ $11–13.
+- The evaluation campaign (≈ $150–250, P2_environments §8) is **not** covered and needs separate approval.
+  OpenRouter is unchanged ($5.89 of $6). The Vast.ai cap is unchanged: no answer yet on repurposing it.
