@@ -2592,3 +2592,34 @@ seconds and nothing from it was used.
    indistinguishable by ATTACH at these loads.
 
 **Suite on the merged tree (24-27,80-83, -n 7, 46 min): 1884 passed, 27 skipped, 8 xfailed, 0 failed.**
+
+## D6-99 WS-FAM round 2 merged; API 403 interruption of three workstreams; work preserved (2026-12-09)
+
+**Merged c6/fam-2 a58cc45d5.** This is round 2 (D6-98) plus the first round-3 commit: the Family A v2 generator
+(gen/disc/family_a2.py; A2-thermal and A2-ignition thresholds are drawn in the measured window) and its tests. A v1
+stays byte-unchanged (tested).
+
+A v2 is NOT yet calibrated. Its calibration results were uncommitted at interruption; they are preserved in the WIP
+commit below and are not on feat. A v2 may not be used for any experiment until its calibration is committed and
+reviewed.
+
+**Suite (24-27,80-83, -n 7, 45 min): 1900 passed, 1 failed, 27 skipped, 8 xfailed.**
+* The failure is test_wm_v5_acceptance::test_fused_runner_accounts_exactly[wm_dreamer]. It raised
+  `jax.errors.JaxRuntimeError: INTERNAL: Failed to materialize symbols ... multiply_add_fusion`: an XLA CPU JIT
+  runtime failure under full parallel load, not an assertion.
+* Re-run alone it passes (3/3, 104 s), so it is accepted as the C6-TEST-1 load class (precedent D6-89).
+* A new note for C6-TEST-1: XLA JIT symbol materialisation can fail under load.
+
+**API interruption (about 05:2xZ).** Three subagents were terminated by an API error ("oauth_org_not_allowed",
+HTTP 403, subscription billing): WS-DIAG, WS-SK and WS-FAM (round 3, A v2 calibration). This is infrastructure,
+not task failure.
+
+The lead preserved their uncommitted and unpushed work as WIP commits marked NOT validated, and pushed them after a
+secrets scan (0):
+* c6/diag-1 fe08ca722;
+* c6/sk-1 febd12842;
+* c6/fam-2 a5f7c8d1e (includes the untracked A2-* calibration results).
+
+Their detached runs were not affected: WS-DIAG's diagnostic training and WS-EXP's CAM training and scoring are
+still running. Subagent access was then confirmed with a trivial agent before anything was resumed (the rule from
+the 2026-12-06 interruption).
