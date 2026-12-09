@@ -63,6 +63,15 @@ def summarise(cell, sol, cols) -> dict:
     return out
 
 
+def _scope_from_chunks(out: Path) -> dict:
+    """R5: the scope line, read from the evaluation chunks (rule sha, levels sha, family); W / S / E are per cell."""
+    for f in sorted((out / "eval").rglob("chunk_*.npz")):
+        m = json.loads(str(np.load(f)["meta"]))
+        if "scope" in m:
+            return {k: v for k, v in m["scope"].items() if k not in ("W", "S", "E_candidate", "E_controls", "E_frozen")}
+    return {"status": "no evaluation chunk yet"}
+
+
 def bank_structure(path) -> dict:
     z = np.load(path)
     f = lambda a: float(np.asarray(a, np.float64).mean())           # noqa: E731
@@ -90,19 +99,38 @@ def report(out_dir, evidence=None) -> dict:
         bp = out / "a2bank" / f"bank_{t}.npz"
         if not bp.exists():
             continue
-        cells = {}
-        for c in cells_for(t):
+        cells, need_ext = {}, []
+        for c in cells_for(t, (1, 2)):
             sol, cols = load_cell(out, t, c.name)
-            cells[c.name] = summarise(c, sol, cols)
-        prim = [v for v in cells.values() if v["cell"]["role"] in ("primary", "lfc") and "classification" in v]
-        missing = [k for k, v in cells.items() if v["cell"]["role"] in ("primary", "lfc") and "classification" not in v
-                   and v.get("status") != "INFEASIBLE"]
+            e = summarise(c, sol, cols)
+            e["tier"] = c.tier
+            _, xcols = load_cell(out, t, c.name + "+ext")
+            if xcols is not None:                       # R3: classified on the independent extension only
+                e["first_n"] = {k: e.get(k) for k in ("primary", "classification", "secondary_3.75pct")}
+                x = summarise(c, sol, xcols)
+                e.update({k: x.get(k) for k in ("n", "primary", "classification", "secondary_3.75pct")})
+                e["extension"] = "R3: independent stream, n 8,000; classified on these subsamples only"
+            elif "classification" in e and e["cell"]["role"] in ("primary", "lfc"):
+                lo, hi = e["primary"]["ci95"]
+                if lo <= e["bar"] < hi:
+                    need_ext.append(c.name)
+            cells[c.name] = e
+        req = {k: v for k, v in cells.items() if v["cell"]["role"] in ("primary", "lfc") and v["tier"] == 1}
+        prim = [v for v in req.values() if "classification" in v]
+        missing = [k for k, v in req.items() if "classification" not in v and v.get("status") != "INFEASIBLE"]
         cls = [v["classification"] for v in prim]
         verdict = ("FAILS" if "VIOLATED" in cls else
                    "VALIDATED" if cls and all(x == "HOLDS" for x in cls) and not missing else "NOT VALIDATED")
+        infeasible = [k for k, v in cells.items() if v.get("status") == "INFEASIBLE"]
+        if verdict == "VALIDATED" and infeasible:
+            verdict = f"VALIDATED for the constructible cells; not constructible (R4): {', '.join(infeasible)}"
+        bm = json.loads((out / "a2bank" / f"bank_{t}.manifest.json").read_text())
         res["types"][t] = {"verdict": verdict, "bank_structure": bank_structure(bp), "cells": cells,
+                           "needs_extension_R3": need_ext, "bank_disc_d3_v2_sha256": bm.get("disc_d3_v2_sha256"),
+                           "tier2_not_run": [k for k, v in cells.items() if v["tier"] == 2 and v.get("n") is None
+                                             and v.get("status") != "INFEASIBLE"],
                            "primary_missing": missing,
-                           "infeasible": [k for k, v in cells.items() if v.get("status") == "INFEASIBLE"],
+                           "infeasible": infeasible,
                            "unresolved": [k for k, v in cells.items() if v.get("classification") == "UNRESOLVED"],
                            "violated": [k for k, v in cells.items() if v.get("classification") == "VIOLATED"]}
     res["multiplicity"] = {}
@@ -111,7 +139,8 @@ def report(out_dir, evidence=None) -> dict:
             res["multiplicity"][model] = multiplicity(out, model)
         except (KeyError, IndexError, FileNotFoundError, TypeError) as e:     # pools not complete
             res["multiplicity"][model] = {"status": f"not available: {type(e).__name__}: {e}"}
-    vs = [v["verdict"] for v in res["types"].values()]
+    res["scope"] = _scope_from_chunks(out)
+    vs = [v["verdict"].split(" ")[0] for v in res["types"].values()]
     res["overall"] = {"types": {t: v["verdict"] for t, v in res["types"].items()},
                       "all": ("FAILS" if "FAILS" in vs else "VALIDATED" if vs and all(v == "VALIDATED" for v in vs)
                               else "NOT VALIDATED")}

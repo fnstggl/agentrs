@@ -98,14 +98,14 @@ def test_a2_evaluation_small(tmp_path, monkeypatch):
     import dataclasses as dc
     from crucible6.statval import a2_eval as AE
     _fake_a2(tmp_path, "mixing")
-    keep = ("A4_k1", "A1_k1", "L-A4_random", "G-A4_random", "V-A", "C4_k1")
+    keep = ("A4_k1", "A1_k1", "L-A4_random", "G-A4_random", "V-A", "C4_k1", "FH-C_k4_E1")
     small = [dc.replace(c, n=6) for c in AE.cells_for("mixing") if c.name in keep]
-    monkeypatch.setattr(AE, "cells_for", lambda t: small)
+    monkeypatch.setattr(AE, "cells_for", lambda t, tiers=(1,): small)
     monkeypatch.setattr(AE, "CHUNK", 3)
     monkeypatch.setattr(AE, "FULL_COMPONENTS", 3)
     AE._SOL.clear()
     r = AE.evaluate(tmp_path, None, types=("mixing",), dproto=_v2(), log=lambda *a: None)
-    assert r["done"] == 12
+    assert r["done"] == 14
     from crucible6.statval.report import load_cell
     _, a4 = load_cell(tmp_path, "mixing", "A4_k1")
     assert np.isfinite(a4["p_claim"]).all() and (a4["short_circuit"] == 0).all()      # a pool: every check
@@ -119,11 +119,23 @@ def test_a2_evaluation_small(tmp_path, monkeypatch):
     AE._SOL.clear()
     assert AE.evaluate(tmp_path, None, types=("mixing",), dproto=_v2(), log=lambda *a: None)["done"] == 0
     from crucible6.statval import a2_report as AR
-    monkeypatch.setattr(AR, "cells_for", lambda t: small)
+    monkeypatch.setattr(AR, "cells_for", lambda t, tiers=(1, 2): small)
     monkeypatch.setattr(AR, "TYPES", ("mixing",))
     res = AR.report(tmp_path, tmp_path / "ev")
     assert res["types"]["mixing"]["cells"]["V-A"]["n"] == 6
     assert (tmp_path / "ev" / "SHA256SUMS").exists()
+    assert res["scope"]["disc_d3_sha256"] == AB.disc_d3_v2()[1] and "levels_protocol_sha256" in res["scope"]
+    fh = res["types"]["mixing"]["cells"]["FH-C_k4_E1"]
+    assert fh["n"] == 6 and fh["quantity"].startswith("P(LFC pass of frozen)")
+    # R3: an extension runs only the named cell, on an independent stream, and the report classifies on it
+    monkeypatch.setattr(AE, "EXT_N", 6)
+    AE._SOL.clear()
+    r = AE.evaluate(tmp_path, None, types=("mixing",), dproto=_v2(), ext=[("mixing", "A1_k1")], log=lambda *a: None)
+    assert r["done"] == 2
+    _, x = load_cell(tmp_path, "mixing", "A1_k1+ext")
+    assert len(x["i"]) == 6 and not np.array_equal(x["cand_mean"], a1["cand_mean"])
+    res = AR.report(tmp_path)
+    assert "extension" in res["types"]["mixing"]["cells"]["A1_k1"]
 
 
 def test_family_outcome_rules():
@@ -187,9 +199,9 @@ def _has_v3():
 
 
 @pytest.mark.skipif(not _has_v3(), reason="DISC_D3_V3 not merged yet (round 2 waits for it)")
-@pytest.mark.parametrize("mtype,kind,p", [("ignition", "controller", 1.0), ("mixing", "controller", 0.5),
-                                          ("intake", "fused", None)])
-def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p):
+@pytest.mark.parametrize("mtype,kind,p,S", [("ignition", "controller", 1.0, 2), ("mixing", "controller", 0.5, 3),
+                                            ("intake", "fused", None, 2), ("ignition", "fused_frozen_wait", None, 3)])
+def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p, S):
     """The round-2 routing (rule.assemble with dproto = DISC_D3_V3) equals DiscVerifier(dproto=V3).verify on real A v2
     worlds: verdict, statuses, every p-value and CI bound."""
     from crucible6.discovery import disc_metric as DM
@@ -203,10 +215,14 @@ def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p):
     novel, nrec = DM.family_set(f"A2-{mtype}", 8, "test-novel", start=PLUMB)
     cfg = fresh.cfg
     V = DiscVerifier(cfg, fresh, frec, novel, nrec, registry=Registry(tmp_path / "reg"), dproto=DISC_D3_V3)
-    seeds = [0, 1]
+    seeds = list(range(S))
     if kind == "controller":
         cand = DM.ControllerArm("weak", "obs_only", seeds=seeds, p=p, mask_label="statval/test/a2weak")
         frozen = Arm("random", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="random")
+    elif kind == "fused_frozen_wait":                     # a frozen arm that differs from random (R7b)
+        from crucible6.evalx.l1a2_policies import WaitOnly
+        cand = Arm("cand", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="cand-random")
+        frozen = Arm("frozen", WaitOnly(cfg, 0), {s: {} for s in seeds}, tag="frozen-wait")
     else:
         cand = Arm("cand", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="cand-random")
         frozen = Arm("frozen", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="frozen-random")
@@ -259,3 +275,53 @@ def test_v3_vanish_rule_is_the_one_validated():
         assert v1["status"] == "FAIL"
         lo = v3.get("intervened_excess_ci95_lo")
         assert v3["status"] == ("FAIL" if lo is not None and lo > 0.05 else "INCONCLUSIVE")
+
+
+def test_frozen_model_truths_and_binding(tmp_path):
+    """R1: the learner-like frozen arm's exact truth matches simulation (fresh and test-novel), and an FH cell places
+    the boundary on the frozen control, which then binds."""
+    import math
+    from crucible6.discovery import levels as LV
+    from crucible6.statval import a2_eval as AE
+    from crucible6.statval import models as M
+    b = AE.A2Bank(_fake_a2(tmp_path, "mixing"))
+    for cell in (AE.cell_by_name("mixing", "FH-A_k4_E4"), AE.cell_by_name("mixing", "FH-C_kinf_E1"),
+                 AE.cell_by_name("mixing", "A4_k1")):
+        rng = np.random.default_rng(5)
+        acc, accv = [], []
+        for _ in range(2500):
+            d = AE.draw_a2(b, cell, 0.2, rng)
+            acc.append(d["tables"]["frozen"].mean())
+            accv.append(d["tables"]["frozen_novel"].mean())
+            assert d["tables"]["frozen"].shape == (cell.S, cell.W)
+            assert d["tables"]["frozen"] is not d["tables"]["random"]
+        for v, tr in ((acc, AE.frozen_truth(b, cell)), (accv, AE.frozen_truth(b, cell, novel=True))):
+            v = np.asarray(v)
+            assert abs(v.mean() - tr) < 4 * v.std() / math.sqrt(len(v)) + 1e-9, (cell.name, v.mean(), tr)
+    fh = AE.cell_by_name("mixing", "FH-A_k4_E4")
+    s = AE.solve_a2(b, fh)
+    assert s["feasible"] and abs(s["deltas"]["frozen"] - LV.margin("D3")) < 1e-9
+    assert min(s["deltas"], key=s["deltas"].get) == "frozen"
+    assert M.Cell is not AE.A2Cell and fh.spec()["kappa_f"] == 4.0
+
+
+def test_v1_v2_attribution_equal_on_non_heat_types(tmp_path):
+    """Reviewer addendum item 3: DISC_D3 v2 changes nothing for intake, mixing and catalysis (random and controller
+    tables equal under v1 and v2 attribution), so round-1 non-heat results carry over to v2 on A v1."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery.disc_verifier import DISC_D3, DiscVerifier
+    from crucible6.discovery.verifier import Arm
+    from crucible6.learn import RandomPolicy
+    for fam in ("A-intake", "A-mixing", "A2-catalysis"):
+        fresh, frec = DM.family_set(fam, 3, "val", start=PLUMB)
+        novel, nrec = DM.family_set(fam, 3, "test-novel", start=PLUMB)
+        tabs = []
+        for dp in (DISC_D3, AB.disc_d3_v2()[0]):
+            V = DiscVerifier(fresh.cfg, fresh, frec, novel, nrec, dproto=dp)
+            rnd = Arm("random", RandomPolicy(fresh.cfg, 0), {0: {}, 1: {}}, tag="random")
+            c = DM.ControllerArm("obs", "obs_only", seeds=[0])
+            tabs.append((V.table(rnd, V.fresh), V.table(c, V.fresh), V.table(rnd, V.fresh, action_map=V.amap,
+                                                                             pair_with=V.fresh)))
+            DM.clear_controller_cache()
+        for a, b in zip(*tabs):
+            assert np.array_equal(a, b), fam

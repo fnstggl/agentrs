@@ -81,6 +81,30 @@ Kept from round 1:
 * the bars and the Clopper-Pearson classification;
 * gating checks that are not statistical set to PASS (lab, OE, utility, novelty), with the exact lab reported beside.
 
+## 3b. Amendments after the round-1 review (WS-REV REV_C6SCI3.md; lead D6-103), committed before any round-2 evaluation
+
+These amend sections 5-8. Where they conflict with the earlier text, they win.
+
+| # | amendment | reason |
+|---|---|---|
+| R1 | **Frozen control = a learner's initial-weights behaviour**, not the random table. Per cell, the frozen arm is an independent model draw with its own S seeds, seed-paired with the candidate by position, as `compare` pairs it. Per seed, competence pi_f ~ Beta(x_f kappa_f, (1 - x_f) kappa_f) (x_f when kappa_f = inf). E_f episodes x 2 agents per (seed, world): an agent-episode is competent with probability pi_f (obs_only's outcome), else a random-pool outcome. Test-novel and nuisance use OV / RV and OU / RU. Its exact truth enters the boundary solve. **Every cell:** x_f = 0, i.e. chance-level, with its own episodes; E_f = the candidate's E for M2 (1 CAM-like, 4 fused) and 4 for M1. **FH cells (least-favourable, frozen binding):** x_f = 0.05; kappa_f in {inf, 4}; E_f in {4, 1}; at design A (S 5, W 64) and design C (S 3, W 32). The candidate is M2 kappa 4 with E = E_f, solved so that delta_frozen = m, so the frozen control binds. | Review section 4 / FH4: frozen = random is not conservative for Phase 2's frozen control. FH4 (S 3, kappa 4) read 4.05-4.80%. |
+| R2 | **Least-favourable cells at every declared S.** The L-cells (random, WAIT-only, replay) and G-cells (test-novel vs random, WAIT-only) run for A1, A4 (S 5) **and C4 (S 3)**. The FH cells run at S 5 and S 3 (R1). | Review section 5.2 |
+| R3 | **Extension rule** (the only one). A primary or least-favourable cell whose Clopper-Pearson interval straddles its bar (lo <= bar < hi) is re-run at n = 8,000 on an **independent stream**: labels `crucible6/statval/a2/v1/ext/<type>/<cell>/<i>`, bootstrap streams `statval-a2-v1-ext-...`, stored as `<cell>+ext`. It is classified on those 8,000 subsamples only; the original n is reported beside it. The secondary 3.75% statement uses the same subsamples as the classification. There is no extension in any other case, including for multiplicity. The section-3 text "extended once to 4,000" is replaced by this. | Review section 1, problem 1a |
+| R4 | **Infeasible cells.** A cell whose target cannot be reached is reported INFEASIBLE with its objective values (g at x = 0 and at x_max), is not run, and is excluded from the type's verdict. This covers: the target above the excess reachable at x_max; the excess at x = 0 already above the target; for M3P, the survival boundary outside q in [0, 0.5]. A tilt cell whose top chance decile carries no chance mass is reported "not applicable". The type's verdict then reads "VALIDATED for the constructible cells; not constructible: <cells>". | Review section 1, problem 1b |
+| R5 | **Scope line in every output.** Every evaluation chunk's metadata and the report name: the rule as "DISC_D3 v3" (lead numbering) with its sha256; the levels protocol sha256; "Family A v2 (A2-<type>, gen.disc family_a2, block 60000-63999)"; and per cell W, S, the candidate's E, the controls' E (4) and the frozen E_f. The bank manifests name the DISC_D3 v2 attribution sha that built them. | Review section 7; D6-103 |
+| R6 | **Budget tiers.** **Tier 1** (always run): A1, A4, A5 and C4 at k 0 and 1; the multiplicity pools (A4, C4 at k 2 and 4); every L, G and FH cell; V cells; the dependence sensitivity. **Tier 2** (only with the lead's budget approval; otherwise reported "not run: budget"): A2, A3; A1 and A5 power; the stress and half-bank cells. The type verdict rests on tier 1. | The A v2 heat-type generation cost (B9) |
+| R7 | **Further tests before evaluation.** (a) v1 and v2 attribution give equal random, controller and ablated tables on non-heat types (A v1 intake and mixing, A v2 catalysis), so round 1's non-heat results carry over to v2 on A v1 (review addendum item 3). (b) The v3 equivalence test runs on A v2 worlds, including S 3 and a fused candidate whose frozen arm differs from random. | Review, nice-to-have and addendum |
+
+**Scope of round 2 for the heat types (D6-103: "round 2 must also cover the heat types under the v2 attribution").**
+* Thermal and ignition are covered **on Family A v2**, the Phase 3 family. Thermal's candidate-model sources are held
+  until WS-DX's E2 (B6).
+* The heat types on **Family A v1** under v2 attribution are not in this round. They would need the round-1 heat-type
+  arms re-rolled with the v2 detector, about 1 CPU-h per type. That is the lead's call.
+* Non-heat types on A v1 carry over to v2 by R7(a), if that test passes.
+
+**Phase 3 requires S >= 5 (D6-103).** Design A is the Phase 3 scope. Design C (S 3) is kept for comparison with
+round 1 and for the R2 / R1 least-favourable cells.
+
 ## 4. Banks
 
 For each type t in {intake, thermal, ignition, mixing, catalysis}:

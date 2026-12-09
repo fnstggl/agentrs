@@ -1,7 +1,8 @@
 """Round 2 evaluation (docs/STAT_C6SCI3_A2.md sections 5-8): DISC_D3 v3 on the Family A v2 banks. A NEW code path:
 round 1's evaluate / report / rule are imported, never changed.
 
-    python -m crucible6.statval.a2_eval evaluate --out DIR --v3-sha SHA [--types ...] [--cells ...] [--extend t/c=n]
+    python -m crucible6.statval.a2_eval evaluate --out DIR --v3-sha SHA [--types ...] [--cells ...] [--tiers 1 2]
+    python -m crucible6.statval.a2_eval evaluate --out DIR --v3-sha SHA --ext type/cell ...   (R3 extensions only)
     python -m crucible6.statval.a2_eval dependence --out DIR --v3-sha SHA
     python -m crucible6.statval.a2_eval report --out DIR [--evidence DIR]
 
@@ -53,35 +54,134 @@ def disc_d3_v3(expected_sha: str | None):
     return d, sha
 
 
-# ------------------------------------------------------------------------------------------------ cells
-def cells_for(mtype: str) -> list:
+# ------------------------------------------------------------------------------------------------ cells (R1-R6)
+@dataclasses.dataclass(frozen=True)
+class A2Cell(M.Cell):
+    """A round-2 cell: the candidate (M.Cell fields) plus the FROZEN control modelled as a learner's initial-weights
+    behaviour (amendment R1): per seed, competence pi_f ~ Beta(x_f kappa_f, (1 - x_f) kappa_f) (x_f when kappa_f is
+    inf); E_f episodes x 2 agents per (seed, world), each competent with probability pi_f (obs_only's outcome) or a
+    random-policy outcome; its own draws, seed-paired with the candidate by position."""
+    x_f: float = 0.0
+    kappa_f: float = math.inf
+    E_f: int = 4
+    tier: int = 1
+
+    def spec(self) -> dict:
+        d = super().spec()
+        d["kappa_f"] = "inf" if math.isinf(self.kappa_f) else self.kappa_f
+        return d
+
+
+def frozen_truth(b, cell, q=None, novel: bool = False) -> float:
+    o, r = (b.ov, b.rv) if novel else (b.o, b.r)
+    return cell.x_f * M._wmean(o, q) + (1 - cell.x_f) * M._wmean(r, q)
+
+
+def truths_a2(b, cell, x: float, q=None) -> dict:
+    novel = cell.target.startswith("novel:")
+    t = M.truths_novel(b, cell, x, q) if novel else M.truths(b, cell, x, q)
+    t["frozen"] = frozen_truth(b, cell, q, novel)
+    return t
+
+
+def deltas_a2(t: dict) -> dict:
+    return {c: t["cand"] - t[c] for c in ("random", "frozen", "wait_only", "contingency_shuffled_replay") if c in t}
+
+
+def objective_a2(b, cell, x: float, q=None) -> float:
+    from ..discovery import levels as LV
+    m = LV.margin("D3")
+    d = deltas_a2(truths_a2(b, cell, x, q))
+    if cell.target == "strongest":
+        return min(d.values()) - cell.k * m
+    return d[cell.target.split(":")[-1]] - cell.k * m
+
+
+def solve_a2(b, cell, q=None) -> dict:
+    """x with objective_a2(x) = 0 (bisection; monotonicity on a 101-point grid); infeasible targets per R4."""
+    hi = 1.0
+    g = np.asarray([objective_a2(b, cell, float(x), q) for x in np.linspace(0, hi, 101)])
+    out = {"x_max": hi, "monotone": bool(np.all(np.diff(g) >= -1e-12)), "g0": float(g[0]), "g_max": float(g[-1])}
+    if g[-1] < 0:
+        return dict(out, feasible=False, x=None, reason="target excess not reachable at x_max")
+    if g[0] > 0:
+        return dict(out, feasible=False, x=None, reason="target below the excess at x = 0")
+    lo, up = 0.0, (0.0 if g[0] == 0 else hi)
+    for _ in range(200):
+        if up - lo < 1e-12:
+            break
+        mid = 0.5 * (lo + up)
+        lo, up = (mid, up) if objective_a2(b, cell, mid, q) < 0 else (lo, mid)
+    t = truths_a2(b, cell, up, q)
+    return dict(out, feasible=True, x=float(up), objective_at_x=float(objective_a2(b, cell, up, q)), truths=t,
+                deltas=deltas_a2(t), degenerate=bool(up == 0.0))
+
+
+def frozen_tables(b, cell, idx, idv, rng) -> tuple:
+    """The frozen arm's [S, W] tables on fresh, test-novel and nuisance worlds (R1)."""
+    S, Ef = cell.S, int(cell.E_f)
+    pf = M._seed_rates(rng, cell.x_f, cell.kappa_f, S)
+    f = lambda a: np.asarray(a, np.float64)                          # noqa: E731
+
+    def one(O, R, ii):
+        comp = rng.random((S, len(ii), Ef, 2)) < pf[:, None, None, None]
+        k = rng.integers(0, R.shape[1], (S, len(ii), Ef))
+        return np.where(comp, f(O[ii])[None, :, None, :], f(R[ii[None, :, None], k])).mean((2, 3))
+    return one(b.O, b.R, idx), one(b.OV, b.RV, idv), one(b.OU, b.RU, idx)
+
+
+def draw_a2(b, cell, x: float, rng, q=None, qv=None) -> dict:
+    """models.draw (candidate and the other controls, unchanged) with the frozen arm replaced by R1's model."""
+    d = M.draw(b, cell, x, rng, q, qv)
+    d["tables"]["frozen"], d["tables"]["frozen_novel"], d["tables"]["frozen_nuis"] = frozen_tables(
+        b, cell, d["idx"], d["idv"], rng)
+    return d
+
+
+def cells_for(mtype: str, tiers=(1, 2)) -> list:
+    """The grid of section 6 with the review amendments (R1, R2, R6); ``tiers`` selects the budget tiers."""
+    return [c for c in _cells(mtype) if c.tier in tiers]
+
+
+def _cells(mtype: str) -> list:
     inf = math.inf
-    base = {"A1": dict(model="M1", kappa=inf, S=5, W=64), "A2": dict(model="M1", kappa=4.0, S=5, W=64),
-            "A3": dict(model="M2", kappa=inf, S=5, Ec=4, W=64), "A4": dict(model="M2", kappa=4.0, S=5, Ec=4, W=64),
-            "A5": dict(model="M2", kappa=4.0, S=5, Ec=1, W=64), "C4": dict(model="M2", kappa=4.0, S=3, Ec=4, W=32)}
+    base = {"A1": dict(model="M1", kappa=inf, S=5, W=64, E_f=4), "A2": dict(model="M1", kappa=4.0, S=5, W=64, E_f=4),
+            "A3": dict(model="M2", kappa=inf, S=5, Ec=4, W=64, E_f=4),
+            "A4": dict(model="M2", kappa=4.0, S=5, Ec=4, W=64, E_f=4),
+            "A5": dict(model="M2", kappa=4.0, S=5, Ec=1, W=64, E_f=1),
+            "C4": dict(model="M2", kappa=4.0, S=3, Ec=4, W=32, E_f=4)}
     ks = {"A1": {0: 500, 1: 1000, 2: 300, 4: 300}, "A2": {0: 500, 1: 1000},
           "A3": {0: 500, 1: 1000, 2: 300, 4: 300}, "A4": {0: 500, 1: 1250, 2: 1000, 4: 1000},
           "A5": {0: 500, 1: 1000, 2: 300}, "C4": {0: 500, 1: 1250, 2: 1000, 4: 1000}}
+    tier1 = {"A1_k0", "A1_k1", "A4_k0", "A4_k1", "A4_k2", "A4_k4", "A5_k0", "A5_k1", "C4_k0", "C4_k1", "C4_k2",
+             "C4_k4"}
     out = []
     for p, kw in base.items():
         for k, n in ks[p].items():
-            out.append(M.Cell(f"{p}_k{k}", k=float(k), n=n, role="primary" if k <= 1 else "power", **kw))
-    for p in ("A1", "A4"):
+            nm = f"{p}_k{k}"
+            out.append(A2Cell(nm, k=float(k), n=n, role="primary" if k <= 1 else "power",
+                              tier=1 if nm in tier1 else 2, **kw))
+    for p in ("A1", "A4", "C4"):                                          # R2: LFC at every declared S
         for c in ("random", "wait_only", "contingency_shuffled_replay"):
-            out.append(M.Cell(f"L-{p}_{c}", target=c, rule="repro", role="lfc", n=1000, **base[p]))
+            out.append(A2Cell(f"L-{p}_{c}", target=c, rule="repro", role="lfc", n=1000, **base[p]))
         for c in ("random", "wait_only"):
-            out.append(M.Cell(f"G-{p}_{c}", target=f"novel:{c}", rule="gen_novel", role="lfc", n=1000, **base[p]))
+            out.append(A2Cell(f"G-{p}_{c}", target=f"novel:{c}", rule="gen_novel", role="lfc", n=1000, **base[p]))
+    for d, S, W in (("A", 5, 64), ("C", 3, 32)):                         # R1: binding learner-like frozen control
+        for kf, kt in ((inf, "inf"), (4.0, "4")):
+            for Ef in (4, 1):
+                out.append(A2Cell(f"FH-{d}_k{kt}_E{Ef}", model="M2", kappa=4.0, S=S, Ec=Ef, W=W, x_f=0.05,
+                                  kappa_f=kf, E_f=Ef, target="frozen", rule="repro", role="lfc", n=1000))
     for w, tag in (("tilt_up", "T-up"), ("tilt_down", "T-down"), ("half_even", "H1"), ("half_odd", "H2")):
-        out.append(M.Cell(f"{tag}_A4", weights=w, role="stress" if tag.startswith("T") else "bank", n=1000,
+        out.append(A2Cell(f"{tag}_A4", weights=w, role="stress" if tag.startswith("T") else "bank", n=1000, tier=2,
                           **base["A4"]))
     if mtype in ("mixing", "catalysis"):
-        out.append(M.Cell("V-A", model="M3P", S=5, W=64, target="survival", rule="vanish", role="primary", n=2000))
-        out.append(M.Cell("V-C", model="M3P", S=3, W=32, target="survival", rule="vanish", role="primary", n=2000))
+        out.append(A2Cell("V-A", model="M3P", S=5, W=64, target="survival", rule="vanish", role="primary", n=2000))
+        out.append(A2Cell("V-C", model="M3P", S=3, W=32, target="survival", rule="vanish", role="primary", n=2000))
     return out
 
 
 def cell_by_name(mtype: str, name: str) -> M.Cell:
-    for c in cells_for(mtype):
+    for c in _cells(mtype):
         if c.name == name:
             return c
     raise KeyError(name)
@@ -191,7 +291,7 @@ def evaluate_one(bank, cell, x, rng, stream, proto, dproto, full: bool, q=None, 
         return {"abl": STATUS_CODE[v["status"]], "abl:hi_ex": v.get("intervened_excess_ci95_hi", np.nan),
                 "abl:lo_drop": v.get("drop_ci95_lo", np.nan), "cand_mean": float(d["cand"].mean()),
                 "abl_mean": float(d["abl"].mean()), "chance_mean": float(d["chance"].mean())}
-    d = draw if draw is not None else M.draw(bank, cell, x, rng, q, qv)
+    d = draw if draw is not None else draw_a2(bank, cell, x, rng, q, qv)
     ctrl = cell.model in ("M1", "M3")
     if cell.rule in ("repro", "gen_novel"):
         res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto, dproto=dproto,
@@ -215,9 +315,27 @@ def evaluate_one(bank, cell, x, rng, stream, proto, dproto, full: bool, q=None, 
     return rec
 
 
-def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: str) -> Path:
+def scope(dsha: str, cell=None) -> dict:
+    """R5: the scope line every output carries."""
     from ..discovery import levels as LV
-    dest = out / "eval" / bank.type / cell.name / f"chunk_{chunk:03d}.npz"
+    sc = {"rule": "DISC_D3 v3 (lead numbering: v2 heat attribution + vanish FAIL only when CI95 lo(intervened - "
+                  "random) > margin)", "disc_d3_sha256": dsha, "levels_protocol_sha256": LV.protocol_sha256(),
+          "family": "Family A v2 (A2-<type>, gen.disc family_a2; banks in block 60000-63999)",
+          "quantity": "per-claim size unless stated (multiplicity separately)"}
+    if cell is not None:
+        sc.update({"W": cell.W, "S": cell.S, "E_candidate": getattr(cell, "Ec", None) if cell.model == "M2" else 1,
+                   "E_controls": 4, "E_frozen": getattr(cell, "E_f", 4)})
+    return sc
+
+
+def cell_dir(cell, ext: bool) -> str:
+    return cell.name + ("+ext" if ext else "")
+
+
+def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: str, ext: bool = False) -> Path:
+    """One chunk. ``ext``: the R3 extension, an independent stream (labels .../ext/...), stored as <cell>+ext."""
+    from ..discovery import levels as LV
+    dest = out / "eval" / bank.type / cell_dir(cell, ext) / f"chunk_{chunk:03d}.npz"
     if dest.exists():
         return dest
     proto = dict(LV.VERIFIER)
@@ -226,8 +344,8 @@ def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: 
     t0, c0 = time.time(), time.process_time()
     rows = []
     for i in range(chunk * CHUNK, min((chunk + 1) * CHUNK, cell.n)):
-        rng = M.rng_for(f"crucible6/statval/a2/v1/{bank.type}/{cell.name}/{i}")
-        stream = f"{PREFIX}/disc/{VERSION}-{bank.type}-{cell.name}-{i}/cand"
+        rng = M.rng_for(f"crucible6/statval/a2/v1/{'ext/' if ext else ''}{bank.type}/{cell.name}/{i}")
+        stream = f"{PREFIX}/disc/{VERSION}{'-ext' if ext else ''}-{bank.type}-{cell.name}-{i}/cand"
         full = cell.name in POOLS or i < FULL_COMPONENTS
         rec = evaluate_one(bank, cell, sol["x"], rng, stream, proto, dproto, full, q, qv)
         rec["i"] = i
@@ -235,7 +353,7 @@ def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: 
     keys = sorted({k for r in rows for k in r})
     arrays = {k: np.asarray([r.get(k, np.nan) for r in rows], np.float64) for k in keys}
     meta = {"type": bank.type, "cell": cell.spec(), "chunk": chunk, "x": sol["x"], "solution": sol,
-            "disc_d3_sha256": dsha, "wall_s": time.time() - t0, "cpu_s": time.process_time() - c0,
+            "scope": scope(dsha, cell), "extension": bool(ext), "disc_d3_sha256": dsha, "wall_s": time.time() - t0, "cpu_s": time.process_time() - c0,
             "affinity": sorted(os.sched_getaffinity(0))}
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".tmp")
@@ -259,7 +377,7 @@ def solution(out: Path, bank, cell) -> tuple:
             if cell.weights.startswith("tilt") and not M.tilt_applicable(bank.score):
                 sol = {"feasible": False, "x": None, "reason": "no chance mass in the top decile: not applicable"}
             else:
-                sol = M.solve(bank, cell, q)
+                sol = solve_a2(bank, cell, q)
         _SOL[k] = (sol, q, qv)
         p = out / "eval" / bank.type / cell.name / "solution.json"
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -269,45 +387,48 @@ def solution(out: Path, bank, cell) -> tuple:
     return _SOL[k]
 
 
-def evaluate(out_dir, v3_sha: str, types=TYPES, cells=None, extend=None, dproto=None, log=print) -> dict:
+EXT_N = 8000
+
+
+def evaluate(out_dir, v3_sha: str, types=TYPES, cells=None, dproto=None, tiers=(1,), ext=(), log=print) -> dict:
     """Every pending unit of the given types / cells (deterministic, resumable; partition by --cells for parallel
-    processes). ``dproto`` overrides v3 only in tests."""
+    processes). ``tiers``: the budget tiers (R6; tier 2 only with the lead's approval). ``ext``: (type, cell) pairs
+    to extend under R3; when given, ONLY those extensions run (n 8,000 on an independent stream). No other
+    extension exists. ``dproto`` overrides v3 only in tests."""
     out = Path(out_dir)
     if dproto is None:
         dproto, dsha = disc_d3_v3(v3_sha)
     else:
         from ..discovery.disc_verifier import disc_protocol_sha256
         dsha = disc_protocol_sha256(dproto)
+    ext = {tuple(x) for x in ext}
     banks, done, skipped = {}, 0, 0
     for t in types:
         bp = out / "a2bank" / f"bank_{t}.npz"
         if not bp.exists():
             continue
-        for c in cells_for(t):
-            if cells and c.name not in cells:
+        for c in cells_for(t, tiers):
+            is_ext = bool(ext)
+            if (is_ext and (t, c.name) not in ext) or (cells and c.name not in cells):
                 continue
-            n = (extend or {}).get((t, c.name), c.n)
-            cell = dataclasses.replace(c, n=n)
+            cell = dataclasses.replace(c, n=EXT_N) if is_ext else c
             if t not in banks:
                 banks[t] = A2Bank(bp)
             b = banks[t]
-            if cell.rule != "vanish" and not hasattr(b, "O"):
-                skipped += 1                                # candidate sources pending (thermal, B6)
-                continue
-            if cell.rule == "vanish" and not hasattr(b, "RP"):
-                skipped += 1
+            if (cell.rule != "vanish" and not hasattr(b, "O")) or (cell.rule == "vanish" and not hasattr(b, "RP")):
+                skipped += 1                                # sources pending (thermal, B6) or no passive worlds
                 continue
             sol, q, qv = solution(out, b, cell)
             if not sol.get("feasible"):
-                skipped += 1
+                skipped += 1                                # R4: reported INFEASIBLE, not run
                 continue
-            for ch in range(math.ceil(n / CHUNK)):
-                if (out / "eval" / t / cell.name / f"chunk_{ch:03d}.npz").exists():
+            for ch in range(math.ceil(cell.n / CHUNK)):
+                if (out / "eval" / t / cell_dir(cell, is_ext) / f"chunk_{ch:03d}.npz").exists():
                     continue
                 t0 = time.time()
-                run_unit(out, b, cell, ch, sol, q, qv, dproto, dsha)
+                run_unit(out, b, cell, ch, sol, q, qv, dproto, dsha, ext=is_ext)
                 done += 1
-                log(f"[a2eval {t} {cell.name} chunk {ch}] x={sol['x']:.5f} ({time.time() - t0:.0f}s)")
+                log(f"[a2eval {t} {cell_dir(cell, is_ext)} chunk {ch}] x={sol['x']:.5f} ({time.time() - t0:.0f}s)")
     return {"done": done, "skipped": skipped}
 
 
@@ -349,13 +470,13 @@ def dependence(out_dir, v3_sha: str, families: int = 200, K: int = K_CHECKPOINTS
             rows = []
             for f in range(blk * 25, min((blk + 1) * 25, families)):
                 rng = M.rng_for(f"crucible6/statval/a2/v1/dependence/{t}/{model}/{f}")
-                d0 = M.draw(b, cell, sol["x"], rng, q, qv)
+                d0 = draw_a2(b, cell, sol["x"], rng, q, qv)
                 for c in range(K):
                     if c == 0:
                         d = d0
                     else:
                         with _fixed_worlds(d0["idx"], d0["idv"]):
-                            d = M.draw(b, cell, sol["x"], rng, q, qv)
+                            d = M.draw(b, cell, sol["x"], rng, q, qv)      # candidate redrawn; controls copied
                         for k in ("random", "frozen", "wait_only", "random_novel", "frozen_novel", "wait_novel",
                                   "random_nuis", "frozen_nuis", "wait_nuis"):
                             d["tables"][k] = d0["tables"][k]
@@ -480,7 +601,8 @@ def main():
     e.add_argument("--v3-sha", required=True)
     e.add_argument("--types", nargs="+", default=list(TYPES))
     e.add_argument("--cells", nargs="+", default=None)
-    e.add_argument("--extend", nargs="*", default=[])
+    e.add_argument("--tiers", nargs="+", type=int, default=[1])
+    e.add_argument("--ext", nargs="*", default=[], help="type/cell pairs to extend under R3 (only those run)")
     d = sub.add_parser("dependence")
     d.add_argument("--out", required=True)
     d.add_argument("--v3-sha", required=True)
@@ -491,8 +613,8 @@ def main():
     a = ap.parse_args()
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)        # noqa: E731
     if a.cmd == "evaluate":
-        ext = {tuple(x.split("=")[0].split("/")): int(x.split("=")[1]) for x in a.extend}
-        print(json.dumps(evaluate(a.out, a.v3_sha, tuple(a.types), a.cells, ext, log=log)))
+        ext = [tuple(x.split("/")) for x in a.ext]
+        print(json.dumps(evaluate(a.out, a.v3_sha, tuple(a.types), a.cells, tiers=tuple(a.tiers), ext=ext, log=log)))
     elif a.cmd == "dependence":
         print(dependence(a.out, a.v3_sha, types=tuple(a.types), log=log))
     else:
