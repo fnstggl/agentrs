@@ -32,7 +32,9 @@ K = 4
 BLOCK = 50
 
 
-def run(out: Path, bank_dir: Path, v3_sha: str, families: int = 1000, types=None, log=print) -> int:
+def run(out: Path, bank_dir: Path, v3_sha: str, families: int = 1000, types=None, log=print, S: int | None = None,
+        label: str = "crucible6/statval/p3/v1/fh-family") -> int:
+    """S: the seed count (default: the cell's, 5); label: the RNG label prefix (round 5 passes its own)."""
     from ..discovery import levels as LV
     from . import a2_eval as AE
     from . import models as M
@@ -42,6 +44,8 @@ def run(out: Path, bank_dir: Path, v3_sha: str, families: int = 1000, types=None
     for t in types or AE.TYPES:
         b = AE.A2Bank(bank_dir / f"bank_{t}.npz")
         cell = dataclasses.replace(AE.cell_by_name(t, FH_CELL), rule="full")     # the full rule on the FH draw
+        if S is not None and S != cell.S:
+            cell = dataclasses.replace(cell, S=S, name=f"{FH_CELL}-S{S}")
         sol, q, qv = AE.solution(out, b, cell)
         for blk in range(math.ceil(families / BLOCK)):
             dest = out / "fh_family" / t / f"block_{blk:02d}.npz"
@@ -50,7 +54,7 @@ def run(out: Path, bank_dir: Path, v3_sha: str, families: int = 1000, types=None
             t0, c0 = time.time(), time.process_time()
             rows = []
             for f in range(blk * BLOCK, min((blk + 1) * BLOCK, families)):
-                rng = M.rng_for(f"crucible6/statval/p3/v1/fh-family/{t}/{f}")
+                rng = M.rng_for(f"{label}/{t}/{f}")
                 d0 = AE.draw_a2(b, cell, sol["x"], rng, q, qv)
                 for c in range(K + 1):                              # c = K: the fresh confirmation draw
                     if c == 0:
@@ -63,8 +67,7 @@ def run(out: Path, bank_dir: Path, v3_sha: str, families: int = 1000, types=None
                             d["tables"][k] = d0["tables"][k]
                         d["lab"] = d0["lab"]
                     else:
-                        d = AE.draw_a2(b, cell, sol["x"], M.rng_for(f"crucible6/statval/p3/v1/fh-family/{t}/{f}/conf"),
-                                       q, qv)
+                        d = AE.draw_a2(b, cell, sol["x"], M.rng_for(f"{label}/{t}/{f}/conf"), q, qv)
                     stream = f"{AE.PREFIX}/disc/{AE.VERSION}-p3fh-{t}-{f}-{c}/cand"
                     rec = AE.evaluate_one(b, cell, sol["x"], None, stream, proto, dproto, False, draw=d)
                     rec.update({"family": f, "checkpoint": c})

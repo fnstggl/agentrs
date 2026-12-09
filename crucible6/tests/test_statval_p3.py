@@ -11,7 +11,8 @@ import pytest
 from crucible6.evalx import l1a2
 from crucible6.statval import p3_contrast as P
 
-FIX = Path(__file__).parent / "data" / "statval_p3_contrast_fixtures.json.gz"
+FIX_V2 = Path(__file__).parent / "data" / "statval_p3_contrast_fixtures_v2.json.gz"   # round 3 (bootstrap)
+FIX = Path(__file__).parent / "data" / "statval_p3_contrast_fixtures.json.gz"         # v3: the final rule
 
 
 def _y(case):
@@ -32,14 +33,18 @@ def _compare(got: dict, exp: dict, tol=1e-9, p_tol=0.0):
 
 
 # ------------------------------------------------------------------------------------------------ definitions
-def test_lambda_is_the_normalised_log10_trapezoid():
+def test_lambda_is_the_exact_normalised_log10_trapezoid():
+    """The lead's lambda ruling: the definition governs (exact double-precision weights, not 4 decimals)."""
     g = np.log10([1e5, 3e5, 1e6, 3e6])
     w = np.diff(g)
     lam = np.zeros(4)
     lam[:-1] += w / 2
     lam[1:] += w / 2
-    np.testing.assert_allclose(P.LAMBDA, lam / lam.sum(), atol=5e-5)
-    assert P.LAMBDA.sum() == pytest.approx(1.0, abs=1e-12)
+    np.testing.assert_allclose(P.LAMBDA, lam / lam.sum(), rtol=0, atol=1e-15)
+    assert [float(v) for v in P.LAMBDA] == [0.16150375373557727, 0.3384962462644227, 0.3384962462644227,
+                                            0.16150375373557727]
+    assert max(abs(a - b) for a, b in zip(P.LAMBDA, P.LAMBDA_PRINTED_R3)) < 4e-6
+    assert P.load_fixtures(FIX_V2)["lambda"] == [repr(float(v)) for v in P.LAMBDA]
 
 
 def test_p_values_as_drafted_with_the_tie_tolerance():
@@ -171,21 +176,21 @@ def test_m_star_per_type():
 
 # ------------------------------------------------------------------------------------------------ fixtures
 def test_fixtures_reproduce_exactly():
-    fx = P.load_fixtures(FIX)
-    assert fx["api_version"] == P.API_VERSION and fx["resamples"] == P.B
+    fx = P.load_fixtures(FIX_V2)
+    assert fx["api_version"] == P.API_VERSION_V2 and fx["resamples"] == P.B
     for case in fx["cases"]:
-        got = P.evaluate_family(_y(case), case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
+        got = P.evaluate_family_bootstrap_v2(_y(case), case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
         _compare(got, case["expected"])
 
 
 def test_fixtures_are_regenerated_identically():
-    fx = P.load_fixtures(FIX)
-    new = P.make_fixtures()
+    fx = P.load_fixtures(FIX_V2)
+    new = P.make_fixtures_v2()
     assert [c["y_counts"] for c in new["cases"]] == [c["y_counts"] for c in fx["cases"]]
 
 
 def test_fixtures_cover_every_verdict_and_the_decisive_cases():
-    fx = P.load_fixtures(FIX)
+    fx = P.load_fixtures(FIX_V2)
     seen = {v["verdict"] for c in fx["cases"] for v in c["expected"].values()}
     assert seen == set(P.VERDICTS)
     by = {c["name"]: c["expected"] for c in fx["cases"]}
@@ -204,16 +209,16 @@ def test_tie_rule_makes_the_fixtures_independent_of_the_summation(monkeypatch):
     """Before the lead's tie ruling, a naive summation order moved exact AUC ties by one bit (up to 2 / (B + 1) on
     these fixtures). With the 1e-12 tolerance even naive orders reproduce every p-value exactly (the AUC lattice
     spacing, 1 / (80,000 S W), is far above 1e-12)."""
-    fx = P.load_fixtures(FIX)
+    fx = P.load_fixtures(FIX_V2)
     assert "fsum" in fx["tie_rule"]
     for order in ((3, 2, 1, 0), (0, 1, 2, 3)):
         monkeypatch.setattr(P, "auc", lambda g, o=order: sum(P.LAMBDA[k] * g[..., k] for k in o))
         for case in fx["cases"]:
-            got = P.evaluate_family(_y(case), case["m_star"], resamples=fx["resamples"])
+            got = P.evaluate_family_bootstrap_v2(_y(case), case["m_star"], resamples=fx["resamples"])
             _compare(got, case["expected"])
     monkeypatch.setattr(P, "auc", lambda g: np.einsum("...k,k->...", g, P.LAMBDA))
     for case in fx["cases"]:
-        _compare(P.evaluate_family(_y(case), case["m_star"], resamples=fx["resamples"]), case["expected"])
+        _compare(P.evaluate_family_bootstrap_v2(_y(case), case["m_star"], resamples=fx["resamples"]), case["expected"])
 
 
 # ------------------------------------------------------------------------------------------------ the model
@@ -335,3 +340,142 @@ def test_extension_export_keeps_listed_files_and_appends(tmp_path):
     (dest / "a.txt").write_text("changed")
     with pytest.raises(RuntimeError):
         a2_report.export_extensions(out, dest)
+
+
+# ------------------------------------------------------------------------------------------------ report
+def _fake_cols(n=40, nj=3, seed=6):
+    rs = np.random.default_rng(seed)
+    N = n * nj
+    cols = {"i": np.repeat(np.arange(n), nj).astype(float), "j": np.tile(np.arange(nj), n).astype(float),
+            "p_two": 2 * (1 + rs.integers(0, 5000, N)) / (P.B + 1), "p_nd": (1 + rs.integers(0, 10000, N)) / (P.B + 1),
+            "ci95_lo": rs.normal(0, 0.05, N), "ci95_hi": rs.normal(0.05, 0.05, N),
+            "seeds_cam_above": rs.integers(0, 6, N).astype(float), "seeds_x_above": rs.integers(0, 6, N).astype(float)}
+    cols["p_two"] = np.minimum(cols["p_two"], 1.0)
+    for k in range(1, 5):
+        for a in ("cam", "x"):
+            cols[f"k{k}:{a}_g"] = rs.integers(-200, 800, N) / 2560
+            cols[f"k{k}:{a}_lo"] = rs.normal(0, 0.05, N)
+    return cols
+
+
+def test_compact_records_reproduce_every_verdict():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols()
+    e = R.expand(R.compact(cols))
+    for m in (None, 0.0, 0.15, 0.25):
+        np.testing.assert_array_equal(R.verdicts(cols, m)["verdict"], R.verdicts(e, m)["verdict"])
+    bad = dict(cols)
+    bad["k1:cam_g"] = bad["k1:cam_g"] + 1e-4
+    with pytest.raises(RuntimeError):
+        R.compact(bad)
+
+
+def test_without_floor_reading_bounds_the_floor_readings():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols(n=200)
+    nf = R.verdicts(cols, None)
+    for m in (0.0, 0.15, 0.3):
+        v = R.verdicts(cols, m)
+        assert not np.any(v["dir"] & ~nf["dir"]) and not np.any(v["eq"] & ~nf["eq"])
+
+
+def test_m_star_interpolation(tmp_path, monkeypatch):
+    from crucible6.statval import p3_report as R
+    rates = {("intake", "A4_k1"): 0.01, ("intake", "A4_k2"): 0.2, ("intake", "A4_k4"): 0.6,
+             ("intake", "A4W64_k5"): 0.9, ("intake", "A4W64_k6"): 0.95}
+
+    def fake(out, t, name):
+        r = rates.get((t, name))
+        if r is None:
+            return None, None
+        n = 1000
+        return None, {"verdict": np.where(np.arange(n) < round(r * n), 2.0, 0.0)}
+
+    monkeypatch.setattr(R, "load_cell", fake)
+    c = R.d3_power_curve(tmp_path, tmp_path)["intake"]
+    assert c["m_star"] == pytest.approx(0.05 * (4 + (0.8 - 0.6) / 0.3))
+    assert R.d3_power_curve(tmp_path, tmp_path)["thermal"]["m_star"] is None
+
+
+def test_seed_level_permutation_and_welch():
+    from crucible6.statval import p3_remedy as RM
+    assert RM.SPLITS.shape == (252, 10) and np.all(RM.SPLITS.sum(1) == 5)
+    r = RM.seed_tests(np.asarray([1.0, 1.1, 1.2, 1.3, 1.4]), np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]))
+    assert r["p_perm"] == pytest.approx(2 / 252) and r["d_obs"] == pytest.approx(1.0)
+    r = RM.seed_tests(np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]), np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]))
+    assert r["p_perm"] == 1.0 and r["p_welch"] == pytest.approx(1.0)
+    from scipy import stats
+    a, b = np.asarray([0.3, 0.1, 0.5, 0.2, 0.4]), np.asarray([0.1, 0.0, 0.2, 0.15, 0.05])
+    assert RM.seed_tests(a, b)["p_welch"] == pytest.approx(stats.ttest_ind(a, b, equal_var=False).pvalue)
+
+
+def test_post_hoc_remedy_rows_join_and_decide():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols(n=30, nj=3)
+    cols["auc:est"] = np.linspace(-0.1, 0.1, len(cols["i"]))
+    rm = {"i": cols["i"].copy(), "j": cols["j"].copy(), "auc_est": cols["auc:est"].copy(), "d_obs": cols["auc:est"],
+          "p_perm": np.full(len(cols["i"]), 2 / 252), "p_welch": np.full(len(cols["i"]), 0.5)}
+    for s in range(5):
+        rm[f"a_cam_s{s}"] = np.full(len(cols["i"]), 0.1 * s)
+        rm[f"a_x_s{s}"] = np.full(len(cols["i"]), 0.05 * s)
+    dec = R.remedy_rows(cols, rm)
+    assert set(dec) == set(R.REMEDY_VARIANTS)
+    sign = np.sign(cols["auc:est"]).reshape(-1, 3)
+    np.testing.assert_array_equal(dec["perm_no_seed_rule"], sign.astype(int))         # 3 x 2/252 < 0.05: all pass
+    assert not dec["welch_no_seed_rule"].any()
+    bad = dict(rm)
+    bad["auc_est"] = rm["auc_est"] + 1e-15
+    with pytest.raises(RuntimeError):
+        R.remedy_rows(cols, bad)
+
+
+
+# ------------------------------------------------------------------------------------------------ v3: the final rule
+def _y3(case):
+    return {t: {a: np.asarray(v, float) / P.FIXTURE_SCALE for a, v in arms.items()} for t, arms in case["y_counts"].items()}
+
+
+def _compare_v3(got: dict, exp: dict, tol=1e-9):
+    assert set(got) == set(exp)
+    for k in exp:
+        for f, v in exp[k].items():
+            if isinstance(v, (bool, str)) or f in ("S",) or f.startswith("p_") or f.endswith(":p_tost"):
+                assert got[k][f] == v, (k, f, got[k][f], v)
+            else:
+                assert abs(got[k][f] - v) <= tol, (k, f, got[k][f], v)
+
+
+def test_v3_fixtures_reproduce_exactly_and_cover_every_verdict():
+    fx = P.load_fixtures(FIX)
+    assert fx["api_version"] == P.API_VERSION == "statval-p3-contrast/v3"
+    seen = set()
+    for case in fx["cases"]:
+        got = P.evaluate_family(_y3(case), case["m_star"])
+        _compare_v3(got, case["expected"])
+        seen |= {v["verdict"] for v in got.values()}
+    assert seen == set(P.VERDICTS)
+    assert [c["y_counts"] for c in P.make_fixtures()["cases"]] == [c["y_counts"] for c in fx["cases"]]
+
+
+def test_v3_holm_runs_over_the_whole_family_and_the_floor_overrides():
+    fx = {c["name"]: c for c in P.load_fixtures(FIX)["cases"]}
+    f2 = fx["f2_holm12"]["expected"]
+    assert len(f2) == 12
+    rejected = sorted(v["p_dir"] for v in f2.values() if v["verdict"] in ("FASTER", "SLOWER"))
+    assert rejected and max(v["p_dir_holm"] for v in f2.values() if v["verdict"] == "FASTER") < 0.05
+    smallest = min(f2.values(), key=lambda v: v["p_dir"])
+    assert smallest["p_dir_holm"] == pytest.approx(min(1.0, 12 * smallest["p_dir"]))      # Holm over all 12
+    fd = fx["floor_decides"]["expected"]["intake/cam-vs-ppo"]
+    assert fd["p_dir_holm"] < 0.05 and fd["ci_lo"] > 0 and fd["floor"] and fd["verdict"] == "NOT_ANSWERED"
+    s5 = fx["s5_generic"]["expected"]["intake/cam-vs-ppo"]
+    assert s5["S"] == 5 and s5["p_dir"] == pytest.approx(2 / 252)
+
+
+def test_v3_agrees_with_the_round_4_rule_module():
+    from crucible6.statval import p4_rule as R4
+    case = next(c for c in P.load_fixtures(FIX)["cases"] if c["name"] == "mixed_f1")
+    y = _y3(case)["intake"]
+    sv = {a: R4.seed_values(v) for a, v in y.items()}
+    st = R4.contrast(sv["cam"], sv["ppo"])
+    got = P.evaluate_family({"intake": y}, case["m_star"])["intake/cam-vs-ppo"]
+    assert got["p_dir"] == st["p_dir"] and got["p_nd"] == st["p_nd"] and got["ci_lo"] == st["ci_lo"]
