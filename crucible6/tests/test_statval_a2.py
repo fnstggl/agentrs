@@ -272,18 +272,29 @@ def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p, S):
     assert mine["verdict"] == res["verdict"]
     for c in ("novelty", "reproducibility", "intervention", "generalization", "attribution", "utility"):
         assert mc[c]["status"] == ch[c]["status"], c
-    for c, x in mc["reproducibility"].get("tests", {}).items():
-        y = ch["reproducibility"]["tests"][c]
-        assert (x["p_one_sided"], x["ci95"], x["pass"], x["per_seed"]) == (y["p_one_sided"], y["ci95"], y["pass"],
-                                                                           y["per_seed"])
-    for k in ("trigger_actions_to_wait", "cause_species_knockout"):
-        a, b = mc["intervention"]["policy"][k], ch["intervention"]["policy"][k]
-        for f in ("status", "intervened_excess_ci95_hi", "drop_ci95_lo"):
-            assert a.get(f) == b.get(f), (k, f)
+    fields = ("p_one_sided", "p_holm", "ci95", "pass", "per_seed", "world_positive_fraction", "delta")
+
+    def same_tests(a, b, tag):                            # WS-REV (REV_C6SCI3_A2): every field of every test
+        assert set(a.get("tests", {})) == set(b.get("tests", {})), tag
+        for c, x in a.get("tests", {}).items():
+            for f in fields:
+                assert x[f] == b["tests"][c][f], (tag, c, f)
+
+    same_tests(mc["reproducibility"], ch["reproducibility"], "repro")
     for part in ("test_novel", "nuisance"):
         assert mc["generalization"]["parts"][part]["status"] == ch["generalization"]["parts"][part]["status"]
+        same_tests(mc["generalization"]["parts"][part], ch["generalization"]["parts"][part], f"gen/{part}")
+    vanish = set()
+    for k in ("trigger_actions_to_wait", "cause_species_knockout"):
+        a, b = mc["intervention"]["policy"][k], ch["intervention"]["policy"][k]
+        for f in ("status", "rule", "intervened_excess_ci95_hi", "intervened_excess_ci95_lo", "drop_ci95_lo",
+                  "candidate_rate", "intervened_rate", "chance_rate"):     # v3's FAIL rule reads ..._ci95_lo
+            assert a.get(f) == b.get(f), (k, f)
+        vanish.add(b.get("status"))
     if p == 1.0:
         assert res["verdict"] == "VERIFIED"
+    if (mtype, kind) in (("intake", "fused"), ("ignition", "fused_frozen_wait")):
+        assert "INCONCLUSIVE" in vanish                   # the vanish-INCONCLUSIVE path occurs and is compared
 
 
 @pytest.mark.skipif(not _has_v3(), reason="DISC_D3_V3 not merged yet")

@@ -149,6 +149,55 @@ Holm relies on.
 * **Phase 3 cost of a larger W.** I report the sealed-block evaluation cost scaling (linear in W for verification),
   from the draft's 4.4 table. I do not re-estimate training.
 
+## 3c. Additions after the lead's approval (ca6dee20d), before any run
+
+The text above is unchanged. These additions come from two lead messages; none changes a cell, a bar or a decision
+rule.
+
+1. **The cross-test API** (lead: WS-P3B implements the decision independently; the two must agree on shared fixtures).
+   * Entry point: `statval.p3_contrast.evaluate_family(y, m_star, *, resamples=10_000, suffix="", alpha=0.05)`.
+     * y is `{type: {arm: [5, W, 5]}}`, caused rates at the initial weights and the 4 claim checkpoints.
+     * Returns `{"<type>/cam-vs-<X>": record}` with the verdict, the Holm-adjusted p-values and every statistic.
+   * Fixtures: `tests/data/statval_p3_contrast_fixtures.json.gz`, 8 families. Every verdict occurs, plus a case
+     decided only by the 4-of-5 seed rule and a case decided only by Holm.
+   * Comparison policy, stated in the file:
+     * verdicts, flags and seed counts exactly;
+     * p-values within 5 / (B + 1);
+     * estimates and CI bounds within 1e-9.
+2. **A finding while building the fixtures: ties under the draft's inclusive p-values.**
+   * Caused rates are counts out of 8, so AUC replicate deltas can hit exact rational ties at 0 or +-0.05. p_le and
+     p_ge count ties.
+   * A different floating summation order of sum_k lambda_k gain_k moves such a tie by one bit. It changed a fixture
+     p_two by 2 / (B + 1); no verdict changed. `gain @ lambda` and `numpy.einsum` agree exactly.
+   * The same applies to "CI95 lo > 0" when a percentile lands on a tie.
+   * Proposal for the registry: state the tie handling, either a tolerance (count q* <= c + 1e-12) or exact
+     integer-lattice arithmetic for the AUC (lambda x 10,000 and the counts are integers).
+3. **The FH-structure multiplicity family** (WS-REV REV_C6SCI3_A2 nice-to-have; the lead's item 2, only within the
+   7.0 CPU-h hard stop). Module `statval/a2_fh.py`.
+   * Model: round 2's FH-A_k4_E4 at the boundary (binding learner-like frozen control, kappa_f 4, E 4), evaluated by
+     the FULL DISC_D3 v3 rule (round-2 harness, verdict-preserving short cut). The frozen control's LFC reading is
+     recorded as well.
+   * Per arm and type:
+     * K = 4 claims share worlds and every control table, including the frozen table (draft 1.4.1 reuses it at
+       every checkpoint); the candidate is redrawn per checkpoint;
+     * a fresh draw of everything is the confirmation.
+   * 1,000 families x 5 types; labels `crucible6/statval/p3/v1/fh-family/<type>/<f>`.
+   * Reported for both claim definitions (full-rule VERIFIED, and the frozen-LFC pass that REV's bound uses):
+     * per-claim rate;
+     * per-type first-VERIFIED rate;
+     * per-arm base and per-type-confirmation FWER with Clopper-Pearson intervals;
+     * the 6-arm independence upper bound.
+   * Pilot: 0.03-0.05 CPU-s per evaluation, so about 0.3 CPU-h; boundary x equal to round 2's.
+4. **REV's other nice-to-haves.**
+   * The committed v3 equivalence test now compares every reproducibility and generalisation test field (p, Holm
+     p, CI, pass, per-seed, world fraction, delta) and every vanish field, `intervened_excess_ci95_lo` included.
+     It asserts that the vanish-INCONCLUSIVE path occurs.
+   * Every new chunk records the evaluation code commit.
+5. **REV's closure condition 1.** The 8 R3 extension records (8,000 each) are added to the round-2 evidence as
+   `records_ext.npz` (165 KB), appended to SHA256SUMS; every file already listed keeps its bytes.
+
+**Budget after the additions:** 5.9 + 0.3 = about 6.2 CPU-h; the hard stop stays 7.0.
+
 ## 4. Decision rules
 
 * **Primary cells** (a1-a8, a3', a6', a7', and (b) at d >= 0.05) are classified by Clopper-Pearson 95% against their

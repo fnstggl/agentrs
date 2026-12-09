@@ -4,6 +4,7 @@ imported for its helpers only)."""
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -221,6 +222,42 @@ def export_evidence(out: Path, dest: Path) -> dict:
     sums = {f: hashlib.sha256((dest / f).read_bytes()).hexdigest() for f in sorted(files)}
     (dest / "SHA256SUMS").write_text("".join(f"{h}  {f}\n" for f, h in sums.items()))
     return sums
+
+
+def export_extensions(out: Path, dest: Path) -> dict:
+    """WS-REV's closure condition (REV_C6SCI3_A2): the full R3 extension records (<cell>+ext, n 8,000 each) as
+    records_ext.npz (the COMPACT int8 columns, keys "<type>/<cell>+ext|<column>", plus each cell's first-chunk
+    metadata as JSON), appended to SHA256SUMS. Every file already listed keeps its bytes; its hash is re-checked."""
+    import zipfile
+    sums_p = dest / "SHA256SUMS"
+    listed = dict(reversed(line.split("  ", 1)) for line in sums_p.read_text().splitlines() if line.strip())
+    for f, h in listed.items():
+        if hashlib.sha256((dest / f).read_bytes()).hexdigest() != h:
+            raise RuntimeError(f"{f} no longer matches SHA256SUMS")
+    arrays, cells = {}, []
+    for t in TYPES:
+        for d in sorted((out / "eval" / t).glob("*+ext")):
+            _, cols = load_cell(out, t, d.name)
+            if cols is None:
+                continue
+            cells.append(f"{t}/{d.name}")
+            for k in COMPACT:
+                if k in cols:
+                    arrays[f"{t}/{d.name}|{k}"] = np.nan_to_num(cols[k], nan=-9).astype(np.int32 if k == "i" else np.int8)
+            first = sorted(d.glob("chunk_*.npz"))[0]
+            arrays[f"{t}/{d.name}|meta"] = np.asarray(str(np.load(first)["meta"]))
+    name = "records_ext.npz"
+    with zipfile.ZipFile(dest / name, "w", zipfile.ZIP_DEFLATED) as z:      # fixed timestamps: reproducible bytes
+        for k in sorted(arrays):
+            buf = io.BytesIO()
+            np.save(buf, arrays[k], allow_pickle=False)
+            zi = zipfile.ZipInfo(k + ".npy", date_time=(1980, 1, 1, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(zi, buf.getvalue())
+    listed[name] = hashlib.sha256((dest / name).read_bytes()).hexdigest()
+    sums_p.write_text("".join(f"{listed[f]}  {f}\n" for f in sorted(listed)))
+    return {"cells": cells, "n": {c: int(len(arrays[f"{c}|i"])) for c in cells}, "sha256": listed[name],
+            "bytes": (dest / name).stat().st_size}
 
 
 def _f(r) -> str:
