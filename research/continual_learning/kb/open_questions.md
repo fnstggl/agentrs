@@ -293,3 +293,15 @@
 - [Q-ADVMATH-3] For CAM, which action sources see context the world model does not (S4 audit), and can their actions be
   logged with exogenous replacement dithering at acceptable cost?
 - [Q-ADVMATH-4] Should "not worth it" predictions be re-registered as equivalence tests with stated power before Round 5?
+- [Q-RESE-1] Which query-time prior over mechanism versions should a label-free learner use when a query carries no
+  evidence about its regime: the stream's current version (right for E-B6 prequential prediction) or the usage
+  mixture (Bayes for E-B4 no_cue)? Both are evaluated by current benchmarks; no single learner can be optimal for both
+  without knowing the query distribution.
+- [Q-RESE-2] How should a label-free learner learn the context-to-variable association (which public context chunk
+  announces which variable's mechanism) robustly when its own version segmentation is imperfect? The likelihood-ratio
+  test used here fails even when the data identify the association (C-RESE-9); candidates: test the reverse direction
+  (chunk -> version predictability), merge versions that share a chunk value before testing, or test on held-out
+  compositions. When the variant pool is small the association can also be genuinely unidentifiable (E-B10: 7/18
+  variables).
+- [Q-RESE-3] Can mechanism SHARING across variables (a mechanism learned on one variable re-used on another) be
+  discovered without a declared typed layout (parent-slot alignment), e.g. by permutation-invariant parent encodings?

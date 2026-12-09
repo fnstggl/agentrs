@@ -1,0 +1,253 @@
+{
+ "seed": 0,
+ "scenario": "drift",
+ "learner": "mech-naive",
+ "wall_s": 6.126431465148926,
+ "T": 3000,
+ "preq_mse": 0.04788083226102676,
+ "preq_mse_by_out": [
+  0.07040593817399281,
+  0.025355726348060773
+ ],
+ "preq_mse_1000_2000": [
+  0.0607965603390543,
+  0.009510812428337432
+ ],
+ "preq_mse_2000_3000": [
+  0.0846065253440191,
+  0.007177832847919884
+ ],
+ "counts": {
+  "spawns": 5,
+  "revisions": 0,
+  "switches": 4,
+  "reliability": 0,
+  "retracted": 1,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 6,
+  "all_versions": 6,
+  "lineages": 6,
+  "alarms": [
+   {
+    "glr": 13,
+    "bocpd": 12,
+    "cusum": 85,
+    "ppc": 33
+   },
+   {
+    "glr": 0,
+    "bocpd": 0,
+    "cusum": 17,
+    "ppc": 0
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 1168,
+   "j": 0,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 1151,
+   "score": 38.261794162414155
+  },
+  {
+   "t": 1456,
+   "j": 0,
+   "kind": "spawn",
+   "from": 1,
+   "to": 2,
+   "at_row": 1422,
+   "score": 15.82747296806784
+  },
+  {
+   "t": 1504,
+   "j": 0,
+   "kind": "switch",
+   "from": 2,
+   "to": 1,
+   "at_row": 1490,
+   "score": 7.26781358133163
+  },
+  {
+   "t": 1520,
+   "j": 0,
+   "kind": "switch",
+   "from": 1,
+   "to": 2,
+   "at_row": 1505,
+   "score": 29.9115865848634
+  },
+  {
+   "t": 1680,
+   "j": 0,
+   "kind": "spawn",
+   "from": 2,
+   "to": 3,
+   "at_row": 1636,
+   "score": 29.539261326379993
+  },
+  {
+   "t": 1728,
+   "kind": "retract",
+   "keep": 2,
+   "gone": 3,
+   "lib": 0,
+   "bf": 3.6066480173430744
+  },
+  {
+   "t": 1856,
+   "j": 0,
+   "kind": "spawn",
+   "from": 2,
+   "to": 4,
+   "at_row": 1811,
+   "score": 15.720532191716336
+  },
+  {
+   "t": 2240,
+   "j": 0,
+   "kind": "spawn",
+   "from": 4,
+   "to": 5,
+   "at_row": 2223,
+   "score": 19.773764339885407
+  },
+  {
+   "t": 2320,
+   "j": 0,
+   "kind": "switch",
+   "from": 5,
+   "to": 4,
+   "at_row": 2288,
+   "score": 9.716782476785946
+  },
+  {
+   "t": 2352,
+   "j": 0,
+   "kind": "switch",
+   "from": 4,
+   "to": 5,
+   "at_row": 2338,
+   "score": 23.346122192630432
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1151.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.10646192768922218
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 286.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.10468789975538849
+    },
+    {
+     "vid": 2,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 374.0,
+     "root": 2,
+     "parent": null,
+     "n_act": 3,
+     "noise_sd": 0.14236263085699108
+    },
+    {
+     "vid": 3,
+     "status": "merged",
+     "P": [
+      0,
+      2,
+      3
+     ],
+     "n": 60.0,
+     "root": 3,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.10184561277005676
+    },
+    {
+     "vid": 4,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 462.0,
+     "root": 4,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.17600270776473712
+    },
+    {
+     "vid": 5,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 695.0,
+     "root": 5,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.1732651777283149
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.08202253976137656
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,189 @@
+done calib mech s0 93.5s trained=0.664 novel_dev=0.344 novel_sealed=0.345 novelslot=0.387
+done calib cum-ridge s0 1.3s trained=0.731 novel_dev=0.334 novel_sealed=0.262 novelslot=0.284
+done calib mlp-replay s0 10.2s trained=0.793 novel_dev=0.329 novel_sealed=0.273 novelslot=0.275
+FAILED calib x3 s0
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done calib oracle-factored s0 2.8s trained=0.957 novel_dev=0.944 novel_sealed=0.965 novelslot=0.836
+done codes mech s0 85.6s trained=0.622 novel_dev=0.218 novel_sealed=0.172 novelslot=0.230
+done codes cum-ridge s0 1.1s trained=0.855 novel_dev=-0.090 novel_sealed=-0.179 novelslot=-0.263
+done codes mlp-replay s0 2.8s trained=0.884 novel_dev=0.314 novel_sealed=0.294 novelslot=0.313
+FAILED codes x3 s0
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done codes oracle-factored s0 2.9s trained=0.955 novel_dev=0.948 novel_sealed=0.963 novelslot=0.824
+done no_context mech s0 67.0s trained=-0.131 novel_dev=-0.253 novel_sealed=-0.007 novelslot=-0.199
+done no_context cum-ridge s0 1.5s trained=0.398 novel_dev=0.321 novel_sealed=0.276 novelslot=0.303
+done no_context mlp-replay s0 3.2s trained=0.257 novel_dev=0.145 novel_sealed=0.252 novelslot=0.159
+FAILED no_context x3 s0
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done no_context oracle-factored s0 2.7s trained=0.955 novel_dev=0.948 novel_sealed=0.963 novelslot=0.824
+done calib mech s1 78.7s trained=0.673 novel_dev=0.711 novel_sealed=0.682 novelslot=0.538
+done calib cum-ridge s1 1.6s trained=0.754 novel_dev=0.328 novel_sealed=0.332 novelslot=0.290
+done calib mlp-replay s1 11.2s trained=0.769 novel_dev=0.367 novel_sealed=0.357 novelslot=0.347
+FAILED calib x3 s1
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done calib oracle-factored s1 3.0s trained=0.966 novel_dev=0.965 novel_sealed=0.967 novelslot=0.788
+done codes mech s1 78.3s trained=0.810 novel_dev=0.544 novel_sealed=0.481 novelslot=0.576
+done codes cum-ridge s1 1.4s trained=0.857 novel_dev=-0.054 novel_sealed=-0.025 novelslot=-0.063
+done codes mlp-replay s1 3.5s trained=0.888 novel_dev=0.278 novel_sealed=0.313 novelslot=0.431
+FAILED codes x3 s1
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done codes oracle-factored s1 2.3s trained=0.963 novel_dev=0.966 novel_sealed=0.966 novelslot=0.804
+done no_context mech s1 63.2s trained=0.175 novel_dev=0.231 novel_sealed=0.234 novelslot=0.221
+done no_context cum-ridge s1 1.4s trained=0.472 novel_dev=0.439 novel_sealed=0.424 novelslot=0.470
+done no_context mlp-replay s1 3.2s trained=0.411 novel_dev=0.436 novel_sealed=0.405 novelslot=0.431
+FAILED no_context x3 s1
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 157, in main
+    out = run_cell(seed, cname, ln)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/RES-E-EB9/run.py", line 113, in run_cell
+    M = copy.deepcopy(L) if which == "cumulative" else make_learner(lname, ep, seed)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 162, in deepcopy
+    y = _reconstruct(x, memo, *rv)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 259, in _reconstruct
+    state = deepcopy(state, memo)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 136, in deepcopy
+    y = copier(x, memo)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 221, in _deepcopy_dict
+    y[deepcopy(key, memo)] = deepcopy(value, memo)
+                             ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'module' object
+
+done no_context oracle-factored s1 2.6s trained=0.963 novel_dev=0.966 novel_sealed=0.966 novelslot=0.804
+done calib mech s2 81.7s trained=0.679 novel_dev=0.377 novel_sealed=0.546 novelslot=0.172
+done calib cum-ridge s2 1.6s trained=0.740 novel_dev=0.303 novel_sealed=0.087 novelslot=-0.028
+done calib mlp-replay s2 10.6s trained=0.839 novel_dev=0.352 novel_sealed=0.248 novelslot=0.102
+done calib x3 s2 31.6s trained=0.359 novel_dev=0.310 novel_sealed=0.248 novelslot=0.162
+done calib oracle-factored s2 3.1s trained=0.974 novel_dev=0.965 novel_sealed=0.974 novelslot=0.790
+done codes mech s2 72.0s trained=0.744 novel_dev=0.152 novel_sealed=0.398 novelslot=0.187
+done codes cum-ridge s2 1.7s trained=0.878 novel_dev=-0.389 novel_sealed=-0.514 novelslot=-0.619
+done codes mlp-replay s2 2.7s trained=0.918 novel_dev=0.315 novel_sealed=0.119 novelslot=0.080
+done codes x3 s2 38.3s trained=0.372 novel_dev=0.318 novel_sealed=0.252 novelslot=0.120
+done codes oracle-factored s2 2.5s trained=0.972 novel_dev=0.968 novel_sealed=0.974 novelslot=0.793
+done no_context mech s2 63.0s trained=0.025 novel_dev=-0.219 novel_sealed=-0.129 novelslot=-0.524
+done no_context cum-ridge s2 1.3s trained=0.422 novel_dev=0.338 novel_sealed=0.374 novelslot=0.156
+done no_context mlp-replay s2 2.9s trained=0.287 novel_dev=0.145 novel_sealed=0.192 novelslot=-0.112
+done no_context x3 s2 31.8s trained=0.372 novel_dev=0.318 novel_sealed=0.252 novelslot=0.120
+done no_context oracle-factored s2 2.5s trained=0.972 novel_dev=0.968 novel_sealed=0.974 novelslot=0.793

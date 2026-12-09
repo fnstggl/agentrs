@@ -1,0 +1,147 @@
+{
+ "exp_id": "RES-E-EVALX",
+ "version": 1,
+ "status": "registered",
+ "team": "RES-E",
+ "question": "Cross-check: do the in-process RES-E-EB4 numbers for the label-free mechanism learner (mech-typed) hold under the independent, process-separated evaluator clr.evalx (task_free setting, mixed-context and single-sample queries, canaries, persistence through a killed process, fresh-learner reference)?",
+ "hypothesis": "[HYP] mech-typed's final sealed scores on E-B4 calib seed 0 under clr.evalx equal the in-process RES-E-EB4 values within 0.01; save -> kill -> load is bitwise exact; no leakage or canary flags.",
+ "refutation": "Any difference > 0.01 in mean final sealed score, a persistence mismatch, or a leakage/canary flag.",
+ "git_commit": "ca9802fdc3e60d8c4156d74854ffc7874d2d31fe",
+ "architecture": {
+  "mech-typed": "clr.mech.factory:build(learner=mech, layout = typed slots parsed from E-B4 public_info.x_layout '[x_1..x_3 (3 each), cue_1..cue_3 (4 each)]')",
+  "cum-ridge": "clr.evalx.learners:build key analytic relu 512 lam 10"
+ },
+ "environment": {
+  "python": "/workspace/venvs/clr/bin/python",
+  "cpus": "98-99",
+  "threads": 1
+ },
+ "seeds": {
+  "dev": [
+   0
+  ],
+  "sealed": 0
+ },
+ "budget": {
+  "cpu_hours": 0.2
+ },
+ "dependencies": {
+  "evaluator": "clr.evalx v1.3",
+  "generator": "clr.bench.eb04_hidden_mech v1"
+ },
+ "train_command": "PYTHONPATH=src taskset -c 98-99 /workspace/venvs/clr/bin/python -m clr.evalx.runner run experiments/RES-E-EVALX/manifest.json --results results/RES-E/EVALX",
+ "eval_command": "PYTHONPATH=src /workspace/venvs/clr/bin/python -m clr.evalx.runner summarize experiments/RES-E-EVALX/manifest.json --results results/RES-E/EVALX",
+ "expected_outputs": [
+  "results/RES-E/EVALX/<config>__<seed>/"
+ ],
+ "deviations": [],
+ "cells": [
+  {
+   "config": "eb4-calib-mech-typed",
+   "episode": {
+    "factory": "clr.bench:make",
+    "kwargs": {
+     "family": "E-B4",
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.mech.factory:build",
+    "kwargs": {
+     "learner": "mech",
+     "layout": {
+      "shared": [
+       [
+        0,
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5
+       ],
+       [
+        6,
+        7,
+        8
+       ]
+      ],
+      "ctx_chunks": [
+       [
+        9,
+        10,
+        11,
+        12
+       ],
+       [
+        13,
+        14,
+        15,
+        16
+       ],
+       [
+        17,
+        18,
+        19,
+        20
+       ]
+      ],
+      "ctx_map": [
+       0,
+       1,
+       2
+      ]
+     }
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "eval_batch": 64,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "curve_points": 4
+   }
+  },
+  {
+   "config": "eb4-calib-cum-ridge",
+   "episode": {
+    "factory": "clr.bench:make",
+    "kwargs": {
+     "family": "E-B4",
+     "config": {}
+    }
+   },
+   "learner": {
+    "factory": "clr.evalx.learners:build",
+    "kwargs": {
+     "key": "analytic",
+     "kind": "relu",
+     "width": 512,
+     "lam": 10.0
+    },
+    "seed_from_cell": true
+   },
+   "eval": {
+    "setting": "task_free",
+    "schedule": "eval_points",
+    "eval_batch": 64,
+    "single_per_cap": 8,
+    "canaries_per_row": 16,
+    "persistence": [
+     "mid",
+     "final"
+    ],
+    "fresh_reference": true,
+    "curve_points": 4
+   }
+  }
+ ]
+}

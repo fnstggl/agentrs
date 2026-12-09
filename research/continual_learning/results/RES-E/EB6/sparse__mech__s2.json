@@ -1,0 +1,606 @@
+{
+ "seed": 2,
+ "config": "sparse",
+ "learner": "mech",
+ "wall_s": 11.160511016845703,
+ "privileged": false,
+ "per_phase": [
+  {
+   "phase": 0,
+   "regime": "A",
+   "recurrence": false,
+   "preq_mse": 0.053834054415626144,
+   "preq_mse_first_window": 0.17147710167433544,
+   "end_score_sealed": 0.979565874969218
+  },
+  {
+   "phase": 1,
+   "regime": "B",
+   "recurrence": false,
+   "preq_mse": 0.03701742877398237,
+   "preq_mse_first_window": 0.10952598735142915,
+   "end_score_sealed": 0.9748727812404
+  },
+  {
+   "phase": 2,
+   "regime": "C",
+   "recurrence": false,
+   "preq_mse": 0.047868067754814475,
+   "preq_mse_first_window": 0.15758209332886453,
+   "end_score_sealed": 0.9782945021153192
+  },
+  {
+   "phase": 3,
+   "regime": "A",
+   "recurrence": true,
+   "preq_mse": 0.032684018208903334,
+   "preq_mse_first_window": 0.08850376416605656,
+   "end_score_sealed": 0.9773219957536
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "recurrence": true,
+   "preq_mse": 0.02655754559069982,
+   "preq_mse_first_window": 0.06694391794894629,
+   "end_score_sealed": 0.9731180390523413
+  }
+ ],
+ "savings": [
+  {
+   "phase": 3,
+   "regime": "A",
+   "savings": 0.48387415403054546
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "savings": 0.38878507678595453
+  }
+ ],
+ "preq_mse": 0.039592222948805225,
+ "counts": {
+  "spawns": 2,
+  "revisions": 0,
+  "switches": 3,
+  "reliability": 0,
+  "retracted": 0,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 5,
+  "all_versions": 5,
+  "lineages": 5,
+  "alarms": [
+   {
+    "glr": 3,
+    "bocpd": 3,
+    "cusum": 3,
+    "ppc": 3
+   },
+   {
+    "glr": 2,
+    "bocpd": 2,
+    "cusum": 2,
+    "ppc": 2
+   },
+   {
+    "glr": 0,
+    "bocpd": 0,
+    "cusum": 0,
+    "ppc": 0
+   }
+  ]
+ },
+ "resources": {
+  "n_params_total": 95136,
+  "n_params_active": 89120,
+  "persistent_bytes": 1029888,
+  "archive_bytes": 268800,
+  "stored_samples": 4800,
+  "n_versions": 5
+ },
+ "final_score_current_routing": {
+  "A": 0.3704303227231116,
+  "B": 0.9731180390523413,
+  "C": -0.2840544447321156
+ },
+ "final_retained_oracle_selected": {
+  "A": 0.9765790305672475,
+  "B": 0.96973772800218,
+  "C": 0.9753239277536464
+ },
+ "assignment": {
+  "total": {
+   "incorrect_reuse": 0,
+   "duplicates": 0,
+   "false_discoveries": 0,
+   "n_confirmed": 5,
+   "n_lineages": 5,
+   "n_true": 5,
+   "n_provisional": 0,
+   "unrecovered": 0,
+   "purity": 0.9999300894854586,
+   "ari_mean": 0.9997198357430984
+  },
+  "per_lib": [
+   {
+    "lib": 0,
+    "ari": 0.999159507229295,
+    "n_true": 2,
+    "n_confirmed": 2,
+    "n_provisional": 0,
+    "n_lineages": 2,
+    "purity": 0.9997902684563759,
+    "incorrect_reuse": 0,
+    "duplicates": 0,
+    "false_discoveries": 0,
+    "unrecovered": 0,
+    "contingency": {
+     "0": {
+      "A": 2880,
+      "B": 1
+     },
+     "1": {
+      "B": 1887
+     }
+    }
+   },
+   {
+    "lib": 1,
+    "ari": 1.0,
+    "n_true": 2,
+    "n_confirmed": 2,
+    "n_provisional": 0,
+    "n_lineages": 2,
+    "purity": 1.0,
+    "incorrect_reuse": 0,
+    "duplicates": 0,
+    "false_discoveries": 0,
+    "unrecovered": 0,
+    "contingency": {
+     "0": {
+      "A": 3808
+     },
+     "1": {
+      "C": 960
+     }
+    }
+   },
+   {
+    "lib": 2,
+    "ari": 1.0,
+    "n_true": 1,
+    "n_confirmed": 1,
+    "n_provisional": 0,
+    "n_lineages": 1,
+    "purity": 1.0,
+    "incorrect_reuse": 0,
+    "duplicates": 0,
+    "false_discoveries": 0,
+    "unrecovered": 0,
+    "contingency": {
+     "0": {
+      "A": 4768
+     }
+    }
+   }
+  ]
+ },
+ "delays": {
+  "delays": [
+   16,
+   16,
+   16,
+   16,
+   16
+  ],
+  "missed": 0,
+  "n": 5,
+  "median": 16.0
+ },
+ "events": [
+  {
+   "t": 976,
+   "j": 0,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 961,
+   "score": 71.8318973518801
+  },
+  {
+   "t": 1936,
+   "j": 0,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 1920,
+   "score": 118.26241226324066
+  },
+  {
+   "t": 1936,
+   "j": 1,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 1920,
+   "score": 83.29532098429864
+  },
+  {
+   "t": 2896,
+   "j": 1,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 2880,
+   "score": 103.94797357258676
+  },
+  {
+   "t": 3856,
+   "j": 0,
+   "kind": "switch",
+   "from": 0,
+   "to": 1,
+   "at_row": 3840,
+   "score": 103.28243674905383
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "outputs": [
+    0
+   ],
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2881.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 2,
+     "created": 0,
+     "noise_sd": 0.10619895753135895,
+     "struct": {
+      "P": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "score": 760.7145458571588,
+      "marginal": {
+       "0": 1488.9449289489326,
+       "1": 1424.373923148008,
+       "2": 2527.4263954390526,
+       "3": 1325.8156957990814
+      },
+      "n": 1200
+     },
+     "history": [
+      {
+       "t": 0,
+       "kind": "created",
+       "P": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "parent": null,
+       "root": 0
+      },
+      {
+       "t": 80,
+       "kind": "confirmed",
+       "n": 48.0,
+       "best_merge_bf": null
+      },
+      {
+       "t": 1936,
+       "kind": "reactivated",
+       "output": 0,
+       "at_row": 1920,
+       "score": 118.26241226324066,
+       "from_version": 1
+      }
+     ]
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1887.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 2,
+     "created": 976,
+     "noise_sd": 0.09489793131910358,
+     "struct": {
+      "P": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "score": 718.2530540328837,
+      "marginal": {
+       "0": 1679.9154316966642,
+       "1": 1014.3787269688878,
+       "2": 953.7554703413039,
+       "3": 1389.5142601645152
+      },
+      "n": 1023
+     },
+     "history": [
+      {
+       "t": 976,
+       "kind": "created",
+       "P": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "parent": null,
+       "root": 1
+      },
+      {
+       "t": 976,
+       "kind": "spawn",
+       "output": 0,
+       "at_row": 961,
+       "score": 71.8318973518801,
+       "bf_revise_vs_fresh": 0.0,
+       "from_version": 0
+      },
+      {
+       "t": 1056,
+       "kind": "confirmed",
+       "n": 63.0,
+       "best_merge_bf": -1057.4034493213542
+      },
+      {
+       "t": 3856,
+       "kind": "reactivated",
+       "output": 0,
+       "at_row": 3840,
+       "score": 103.28243674905383,
+       "from_version": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "outputs": [
+    1
+   ],
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 3808.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 2,
+     "created": 0,
+     "noise_sd": 0.09698954314252825,
+     "struct": {
+      "P": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "score": 898.0950023128,
+      "marginal": {
+       "0": 1301.5194547652231,
+       "1": 1495.5746044104785,
+       "2": 2352.9432801732055,
+       "3": 2230.0366068538606
+      },
+      "n": 1200
+     },
+     "history": [
+      {
+       "t": 0,
+       "kind": "created",
+       "P": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "parent": null,
+       "root": 0
+      },
+      {
+       "t": 80,
+       "kind": "confirmed",
+       "n": 48.0,
+       "best_merge_bf": null
+      },
+      {
+       "t": 2896,
+       "kind": "reactivated",
+       "output": 1,
+       "at_row": 2880,
+       "score": 103.94797357258676,
+       "from_version": 1
+      }
+     ]
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 960.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 1,
+     "created": 1936,
+     "noise_sd": 0.121334030964155,
+     "struct": {
+      "P": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "score": 254.01453471747183,
+      "marginal": {
+       "0": 1291.0881950732012,
+       "1": 1176.6924927234215,
+       "2": 598.9751114936411,
+       "3": 580.2736128304267
+      },
+      "n": 768
+     },
+     "history": [
+      {
+       "t": 1936,
+       "kind": "created",
+       "P": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "parent": null,
+       "root": 1
+      },
+      {
+       "t": 1936,
+       "kind": "spawn",
+       "output": 1,
+       "at_row": 1920,
+       "score": 83.29532098429864,
+       "bf_revise_vs_fresh": 0.0,
+       "from_version": 0
+      },
+      {
+       "t": 2000,
+       "kind": "confirmed",
+       "n": 48.0,
+       "best_merge_bf": -1899.9929482950338
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "lib": 2,
+   "outputs": [
+    2
+   ],
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 4768.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "created": 0,
+     "noise_sd": 0.1596153133479313,
+     "struct": {
+      "P": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "score": 212.08705711533977,
+      "marginal": {
+       "0": 590.3498084607216,
+       "1": 1060.813861891945,
+       "2": 821.4887422274859,
+       "3": 1590.8426228477176
+      },
+      "n": 1200
+     },
+     "history": [
+      {
+       "t": 0,
+       "kind": "created",
+       "P": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "parent": null,
+       "root": 0
+      },
+      {
+       "t": 80,
+       "kind": "confirmed",
+       "n": 48.0,
+       "best_merge_bf": null
+      },
+      {
+       "t": 128,
+       "kind": "structure",
+       "old": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "new": [
+        1,
+        3
+       ],
+       "n": 96
+      },
+      {
+       "t": 224,
+       "kind": "structure",
+       "old": [
+        1,
+        3
+       ],
+       "new": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "n": 192
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

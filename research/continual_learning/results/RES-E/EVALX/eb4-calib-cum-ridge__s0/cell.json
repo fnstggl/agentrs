@@ -1,0 +1,62 @@
+{
+ "code_digest": "bb6f4918f2bf35638e9db4f4c714f8d5d5b7477c2c4abe48f88e27598b549b01",
+ "config": "eb4-calib-cum-ridge",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B4"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "task_free",
+  "single_per_cap": 8,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "0ae50230f329e53b848f5fb68a15b5bc501e74a50d051d748624b91af8b95759",
+ "exp_id": "RES-E-EVALX",
+ "git": [
+  "55e4f66e46958af0f87e95fa5f0ecf5e9ad0e13a",
+  true
+ ],
+ "label": "eb4-calib-cum-ridge__s0",
+ "learner": {
+  "factory": "clr.evalx.learners:build",
+  "kwargs": {
+   "key": "analytic",
+   "kind": "relu",
+   "lam": 10.0,
+   "seed": 0,
+   "width": 512
+  }
+ },
+ "manifest_sha256": "b41ad3292da3cc574b936aa8e27921fc0527f71ce65439ab1b046b0dc8a85270",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "public hash of (exp_id, cell) \u2014 no $CLR_SEALED_DIR",
+  "kind": "dev",
+  "seed": 0
+ }
+}

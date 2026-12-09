@@ -1,0 +1,186 @@
+{
+ "seed": 1,
+ "scenario": "null_gauss_hi",
+ "learner": "mech",
+ "wall_s": 5.47761082649231,
+ "T": 3000,
+ "preq_mse": 0.08620729282315989,
+ "preq_mse_by_out": [
+  0.07081584922394901,
+  0.10159873642237055
+ ],
+ "preq_mse_1000_2000": [
+  0.05483909598963439,
+  0.0682502497174734
+ ],
+ "preq_mse_2000_3000": [
+  0.05673797767251134,
+  0.0687262041096577
+ ],
+ "counts": {
+  "spawns": 1,
+  "revisions": 1,
+  "switches": 3,
+  "reliability": 1,
+  "retracted": 2,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 2,
+  "all_versions": 2,
+  "lineages": 2,
+  "alarms": [
+   {
+    "glr": 0,
+    "bocpd": 0,
+    "cusum": 0,
+    "ppc": 0
+   },
+   {
+    "glr": 7,
+    "bocpd": 7,
+    "cusum": 7,
+    "ppc": 2
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 48,
+   "j": 1,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 27,
+   "score": 18.03626885016305
+  },
+  {
+   "t": 64,
+   "j": 1,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 49,
+   "score": 7.286914399392773
+  },
+  {
+   "t": 112,
+   "j": 1,
+   "kind": "switch",
+   "from": 0,
+   "to": 1,
+   "at_row": 97,
+   "score": 10.907156131966119
+  },
+  {
+   "t": 144,
+   "j": 1,
+   "kind": "reliability",
+   "version": 1,
+   "scale": 3.0,
+   "at_row": 120
+  },
+  {
+   "t": 192,
+   "j": 1,
+   "kind": "revise",
+   "from": 1,
+   "to": 2,
+   "at_row": 120,
+   "score": 31.37738483487053
+  },
+  {
+   "t": 192,
+   "kind": "retract",
+   "keep": 0,
+   "gone": 2,
+   "lib": 1,
+   "bf": 30.658246827872887
+  },
+  {
+   "t": 208,
+   "j": 1,
+   "kind": "switch",
+   "from": 0,
+   "to": 1,
+   "at_row": 194,
+   "score": 7.532317497281016
+  },
+  {
+   "t": 208,
+   "kind": "retract",
+   "keep": 0,
+   "gone": 1,
+   "lib": 1,
+   "bf": 27.9604531273381
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.21988607065803006
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 6,
+     "noise_sd": 0.2395157987477648
+    },
+    {
+     "vid": 1,
+     "status": "merged",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 59.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 3,
+     "noise_sd": 0.15505877515441996
+    },
+    {
+     "vid": 2,
+     "status": "merged",
+     "P": [
+      1
+     ],
+     "n": 72.0,
+     "root": 1,
+     "parent": 1,
+     "n_act": 1,
+     "noise_sd": 0.7898788170251948
+    }
+   ]
+  }
+ ]
+}

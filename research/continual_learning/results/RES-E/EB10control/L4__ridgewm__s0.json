@@ -1,0 +1,165 @@
+{
+ "seed": 0,
+ "level": 4,
+ "agent": "ridgewm",
+ "summary": {
+  "agent": "ridgewm",
+  "acc_final": 0.8233436857802401,
+  "acc_final_min": 0.4580577058235617,
+  "n_valid_tasks": 6,
+  "n_tasks": 8,
+  "acc_final_p10": 0.49087501649846665,
+  "forgetting_mean": 0.019767224293219338,
+  "forgetting_max": 0.09764939682014795,
+  "unseen_final": 0.5687697970391793,
+  "unseen_mean_over_rows": 0.2509249312054376,
+  "train_return_mean": 0.33467179792018675,
+  "just_trained_mean": 0.7897069373835965,
+  "wall_s": 83.98763799667358,
+  "resources_final": {
+   "n_params_total": 16390,
+   "n_params_active": 16390,
+   "persistent_bytes": 2129976,
+   "stored_samples": 0,
+   "train_flops": 644163840.0,
+   "notes": "persists (S,B): d^2 + dk float64; fmap from seed"
+  }
+ },
+ "result": {
+  "agent": "ridgewm",
+  "stream": "E-B10-L4[T=8,V=6,ctx=noisy_codes]",
+  "R": [
+   [
+    1.0572681640170853,
+    0.4790116547627298,
+    0.6213417239935195,
+    0.7897069373835965,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    1.2057402296831643,
+    0.4580577058235617,
+    0.5236923271733716,
+    0.9089026065046644,
+    null,
+    0.8606398114227614,
+    0.983029434073917,
+    null
+   ]
+  ],
+  "R_unseen": [
+   [
+    0.26209659862553764,
+    0.5160781908112111,
+    0.857670831513144,
+    -1.9035253594631092
+   ],
+   [
+    0.3456345852672326,
+    0.7517113473143433,
+    0.7668204355356112,
+    0.41091282003953
+   ]
+  ],
+  "R_raw": [
+   [
+    3.5043906769271795,
+    15.501410560757135,
+    -5.926629623664347,
+    0.3091010487865867,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    9.889788845010678,
+    13.474400580019319,
+    -9.370108107369072,
+    11.757647632786195,
+    -184.88999633984523,
+    -17.474556207999616,
+    36.673118251618405,
+    7.744814387265511
+   ]
+  ],
+  "eval_rows": [
+   3,
+   7
+  ],
+  "diag": [
+   null,
+   null,
+   null,
+   0.7897069373835965,
+   null,
+   null,
+   null,
+   null
+  ],
+  "train_return": [
+   -0.23984849786895934,
+   0.7396960474945763,
+   0.44095903760306904,
+   0.667221140341033,
+   null,
+   0.10739067753328961,
+   0.292612382418112,
+   null
+  ],
+  "resources": [
+   {
+    "n_params_total": 16390,
+    "n_params_active": 16390,
+    "persistent_bytes": 2129976,
+    "stored_samples": 0,
+    "train_flops": 322081920.0,
+    "notes": "persists (S,B): d^2 + dk float64; fmap from seed"
+   },
+   {
+    "n_params_total": 16390,
+    "n_params_active": 16390,
+    "persistent_bytes": 2129976,
+    "stored_samples": 0,
+    "train_flops": 644163840.0,
+    "notes": "persists (S,B): d^2 + dk float64; fmap from seed"
+   }
+  ],
+  "wall_s": 83.98763799667358,
+  "meta": {
+   "cfg": {
+    "train_rounds": 3,
+    "n_par": 2,
+    "eval_every": 4,
+    "eval_future": false,
+    "per_step_update": false,
+    "seed": 0
+   },
+   "stream_meta_seed": 0,
+   "R_unseen_raw": [
+    [
+     -125.79185596985583,
+     -82.76578206743795,
+     -22.116602575670168,
+     -436.7304429947362
+    ],
+    [
+     -118.81865381625589,
+     -51.547004675233744,
+     -28.75820869062659,
+     -134.94011430983153
+    ]
+   ]
+  }
+ },
+ "wall_s": 83.98938822746277,
+ "planning_budget": {
+  "pop": 80,
+  "horizon": 8,
+  "iters": 3,
+  "model_rows_per_action": 1920
+ }
+}

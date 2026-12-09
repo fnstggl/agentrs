@@ -1,0 +1,146 @@
+{
+ "seed": 2,
+ "scenario": "drift",
+ "learner": "mech-ppc",
+ "wall_s": 5.451897144317627,
+ "T": 3000,
+ "preq_mse": 0.07517667577746548,
+ "preq_mse_by_out": [
+  0.09284916743684964,
+  0.057504184118081225
+ ],
+ "preq_mse_1000_2000": [
+  0.07723835118459743,
+  0.04140082698791668
+ ],
+ "preq_mse_2000_3000": [
+  0.15439515640712434,
+  0.03343878389092658
+ ],
+ "counts": {
+  "spawns": 0,
+  "revisions": 2,
+  "switches": 0,
+  "reliability": 1,
+  "retracted": 0,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 4,
+  "all_versions": 4,
+  "lineages": 2,
+  "alarms": [
+   {
+    "glr": 6,
+    "bocpd": 6,
+    "cusum": 4,
+    "ppc": 1
+   },
+   {
+    "glr": 1,
+    "bocpd": 1,
+    "cusum": 0,
+    "ppc": 0
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 1264,
+   "j": 0,
+   "kind": "reliability",
+   "version": 0,
+   "scale": 2.0,
+   "at_row": 1216
+  },
+  {
+   "t": 1280,
+   "j": 0,
+   "kind": "revise",
+   "from": 0,
+   "to": 1,
+   "at_row": 1216,
+   "score": 39.02294372123659
+  },
+  {
+   "t": 1808,
+   "j": 0,
+   "kind": "revise",
+   "from": 1,
+   "to": 2,
+   "at_row": 1760,
+   "score": 12.646211523688612
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1216.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.11211275927166774
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 544.0,
+     "root": 0,
+     "parent": 0,
+     "n_act": 1,
+     "noise_sd": 0.19937242211899406
+    },
+    {
+     "vid": 2,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1208.0,
+     "root": 0,
+     "parent": 1,
+     "n_act": 1,
+     "noise_sd": 0.3150085754100481
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.16258989531478396
+    }
+   ]
+  }
+ ]
+}

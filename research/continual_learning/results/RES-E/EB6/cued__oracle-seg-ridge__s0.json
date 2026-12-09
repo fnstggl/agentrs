@@ -1,0 +1,74 @@
+{
+ "seed": 0,
+ "config": "cued",
+ "learner": "oracle-seg-ridge",
+ "wall_s": 3.387782096862793,
+ "privileged": true,
+ "per_phase": [
+  {
+   "phase": 0,
+   "regime": "A",
+   "recurrence": false,
+   "preq_mse": 0.0694642962013731,
+   "preq_mse_first_window": 0.224241682126144,
+   "end_score_sealed": 0.960476455243201
+  },
+  {
+   "phase": 1,
+   "regime": "B",
+   "recurrence": false,
+   "preq_mse": 0.07644974030218095,
+   "preq_mse_first_window": 0.2171435049014759,
+   "end_score_sealed": 0.9693680067709164
+  },
+  {
+   "phase": 2,
+   "regime": "C",
+   "recurrence": false,
+   "preq_mse": 0.051608303057338795,
+   "preq_mse_first_window": 0.1609349477119721,
+   "end_score_sealed": 0.9773587853194019
+  },
+  {
+   "phase": 3,
+   "regime": "A",
+   "recurrence": true,
+   "preq_mse": 0.024591839949749242,
+   "preq_mse_first_window": 0.027591940059829324,
+   "end_score_sealed": 0.9738084675622023
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "recurrence": true,
+   "preq_mse": 0.029352051325519022,
+   "preq_mse_first_window": 0.029574293281506403,
+   "end_score_sealed": 0.9709543630359656
+  }
+ ],
+ "savings": [
+  {
+   "phase": 3,
+   "regime": "A",
+   "savings": 0.876954454683818
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "savings": 0.8638030030190169
+  }
+ ],
+ "preq_mse": 0.05029324616723223,
+ "counts": {},
+ "resources": {},
+ "final_score_current_routing": {
+  "A": null,
+  "B": null,
+  "C": null
+ },
+ "final_retained_oracle_selected": {
+  "A": 0.9738084675622023,
+  "B": 0.9709543630359656,
+  "C": 0.9773587853194019
+ }
+}

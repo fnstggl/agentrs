@@ -1,0 +1,167 @@
+{
+ "seed": 1,
+ "scenario": "abrupt",
+ "learner": "mech-bocpd",
+ "wall_s": 5.588697671890259,
+ "T": 3000,
+ "preq_mse": 0.06522348988109945,
+ "preq_mse_by_out": [
+  0.07192842936469719,
+  0.058518550397501874
+ ],
+ "preq_mse_1000_2000": [
+  0.07161882235047581,
+  0.045389907694706515
+ ],
+ "preq_mse_2000_3000": [
+  0.059090010163752815,
+  0.03728868505960149
+ ],
+ "counts": {
+  "spawns": 2,
+  "revisions": 0,
+  "switches": 2,
+  "reliability": 0,
+  "retracted": 0,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 4,
+  "all_versions": 4,
+  "lineages": 4,
+  "alarms": [
+   {
+    "glr": 2,
+    "bocpd": 2,
+    "cusum": 2,
+    "ppc": 2
+   },
+   {
+    "glr": 2,
+    "bocpd": 2,
+    "cusum": 2,
+    "ppc": 2
+   }
+  ]
+ },
+ "delays": {
+  "delays": [
+   8,
+   8,
+   16,
+   16
+  ],
+  "missed": 0,
+  "n": 4,
+  "median": 12.0
+ },
+ "events": [
+  {
+   "t": 1008,
+   "j": 0,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 1000,
+   "score": 30.773699426129433
+  },
+  {
+   "t": 1008,
+   "j": 1,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 1000,
+   "score": 23.044238877345585
+  },
+  {
+   "t": 2016,
+   "j": 0,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 2000,
+   "score": 48.20447566746843
+  },
+  {
+   "t": 2016,
+   "j": 1,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 2000,
+   "score": 47.4436106537976
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.11621843938932391
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1000.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.13827755795833005
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.08853532187819436
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 1000.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.11627018848170982
+    }
+   ]
+  }
+ ]
+}

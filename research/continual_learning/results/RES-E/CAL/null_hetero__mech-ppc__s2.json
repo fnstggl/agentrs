@@ -1,0 +1,139 @@
+{
+ "seed": 2,
+ "scenario": "null_hetero",
+ "learner": "mech-ppc",
+ "wall_s": 4.804409980773926,
+ "T": 3000,
+ "preq_mse": 0.07228919487128298,
+ "preq_mse_by_out": [
+  0.07848996867125228,
+  0.06608842107131392
+ ],
+ "preq_mse_1000_2000": [
+  0.04989198006302434,
+  0.04782360225885843
+ ],
+ "preq_mse_2000_3000": [
+  0.0490607383324409,
+  0.04842141635108124
+ ],
+ "counts": {
+  "spawns": 1,
+  "revisions": 0,
+  "switches": 1,
+  "reliability": 1,
+  "retracted": 1,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 2,
+  "all_versions": 2,
+  "lineages": 2,
+  "alarms": [
+   {
+    "glr": 2,
+    "bocpd": 2,
+    "cusum": 3,
+    "ppc": 0
+   },
+   {
+    "glr": 0,
+    "bocpd": 0,
+    "cusum": 0,
+    "ppc": 0
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 80,
+   "j": 0,
+   "kind": "reliability",
+   "version": 0,
+   "scale": 1.5,
+   "at_row": 33
+  },
+  {
+   "t": 96,
+   "j": 0,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 33,
+   "score": 18.009157158418567
+  },
+  {
+   "t": 112,
+   "j": 0,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 96,
+   "score": 14.040455597705044
+  },
+  {
+   "t": 112,
+   "kind": "retract",
+   "keep": 1,
+   "gone": 0,
+   "lib": 0,
+   "bf": 19.462832542003067
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "merged",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 49.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.09143973636974809
+    },
+    {
+     "vid": 1,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 3,
+     "noise_sd": 0.20095378508443384
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.1980582231594132
+    }
+   ]
+  }
+ ]
+}

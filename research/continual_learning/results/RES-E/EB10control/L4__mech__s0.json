@@ -1,0 +1,179 @@
+{
+ "seed": 0,
+ "level": 4,
+ "agent": "mech",
+ "summary": {
+  "agent": "mech",
+  "acc_final": 0.6796221395421019,
+  "acc_final_min": 0.20970198875834808,
+  "n_valid_tasks": 6,
+  "n_tasks": 8,
+  "acc_final_p10": 0.23570524446314645,
+  "forgetting_mean": 0.057465920120261006,
+  "forgetting_max": 0.2862494692436175,
+  "unseen_final": 0.0991982831831937,
+  "unseen_mean_over_rows": 0.28912746191123323,
+  "train_return_mean": 0.2619014547582521,
+  "just_trained_mean": 0.49595145800196555,
+  "wall_s": 124.66816830635071,
+  "resources_final": {
+   "n_params_total": 678066,
+   "n_params_active": 561714,
+   "persistent_bytes": 5719440,
+   "archive_bytes": 294912,
+   "stored_samples": 1152,
+   "n_versions": 46
+  }
+ },
+ "result": {
+  "agent": "mech",
+  "stream": "E-B10-L4[T=8,V=6,ctx=noisy_codes]",
+  "R": [
+   [
+    1.1883424332772385,
+    0.9492489042825545,
+    0.11546917350801336,
+    0.49595145800196555,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    1.1321453326445026,
+    0.9468999534373419,
+    0.26170850016794484,
+    0.20970198875834808,
+    null,
+    0.9039273008600958,
+    0.6233497613843784,
+    null
+   ]
+  ],
+  "R_unseen": [
+   [
+    0.39753192672102516,
+    0.7702840843688425,
+    1.0096080214328975,
+    -0.26119746996567395
+   ],
+   [
+    -0.4924329776397573,
+    0.6825254450686438,
+    0.5317559967118444,
+    -0.325055331407956
+   ]
+  ],
+  "R_raw": [
+   [
+    9.141554779560693,
+    60.99047808013362,
+    -23.765564628066283,
+    -27.90562617078921,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    6.724663347343895,
+    60.76324898735826,
+    -18.608625709616774,
+    -55.399413549524475,
+    -190.45809807176656,
+    -13.268113235007215,
+    20.67369547138951,
+    3.04973654235822
+   ]
+  ],
+  "eval_rows": [
+   3,
+   7
+  ],
+  "diag": [
+   null,
+   null,
+   null,
+   0.49595145800196555,
+   null,
+   null,
+   null,
+   null
+  ],
+  "train_return": [
+   -0.020541276134438496,
+   0.5483227033624364,
+   0.09359945379402022,
+   -0.783188237184186,
+   null,
+   0.7908698219814266,
+   0.9423462627302538,
+   null
+  ],
+  "resources": [
+   {
+    "n_params_total": 446970,
+    "n_params_active": 350714,
+    "persistent_bytes": 3723216,
+    "archive_bytes": 147456,
+    "stored_samples": 576,
+    "n_versions": 26
+   },
+   {
+    "n_params_total": 678066,
+    "n_params_active": 561714,
+    "persistent_bytes": 5719440,
+    "archive_bytes": 294912,
+    "stored_samples": 1152,
+    "n_versions": 46
+   }
+  ],
+  "wall_s": 124.66816830635071,
+  "meta": {
+   "cfg": {
+    "train_rounds": 3,
+    "n_par": 2,
+    "eval_every": 4,
+    "eval_future": false,
+    "per_step_update": false,
+    "seed": 0
+   },
+   "stream_meta_seed": 0,
+   "R_unseen_raw": [
+    [
+     -114.48660479592347,
+     -49.08632319783459,
+     -11.00925451402959,
+     -222.57969229880405
+    ],
+    [
+     -188.7750265930023,
+     -60.71336866636664,
+     -45.94256322758218,
+     -230.90641502765342
+    ]
+   ]
+  }
+ },
+ "wall_s": 140.3721992969513,
+ "planning_budget": {
+  "pop": 80,
+  "horizon": 8,
+  "iters": 3,
+  "model_rows_per_action": 1920
+ },
+ "counts": {
+  "spawn": 12,
+  "switch": 6,
+  "revise": 34,
+  "reliability": 3,
+  "confirm": 42,
+  "retract": 6,
+  "merge": 1,
+  "resplit": 1,
+  "struct_change": 60,
+  "tests": 138
+ },
+ "versions_confirmed": 42,
+ "id_updates": 575
+}

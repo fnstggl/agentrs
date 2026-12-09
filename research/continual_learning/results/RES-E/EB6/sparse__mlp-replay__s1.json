@@ -1,0 +1,78 @@
+{
+ "seed": 1,
+ "config": "sparse",
+ "learner": "mlp-replay",
+ "wall_s": 2.037245750427246,
+ "privileged": false,
+ "per_phase": [
+  {
+   "phase": 0,
+   "regime": "A",
+   "recurrence": false,
+   "preq_mse": 0.1488822003384525,
+   "preq_mse_first_window": 0.45185938933145897,
+   "end_score_sealed": 0.9316535853858914
+  },
+  {
+   "phase": 1,
+   "regime": "B",
+   "recurrence": false,
+   "preq_mse": 0.14636761034498397,
+   "preq_mse_first_window": 0.2327259185014671,
+   "end_score_sealed": 0.931631828766663
+  },
+  {
+   "phase": 2,
+   "regime": "C",
+   "recurrence": false,
+   "preq_mse": 0.3121763693086964,
+   "preq_mse_first_window": 0.5492104566783982,
+   "end_score_sealed": 0.774891293231523
+  },
+  {
+   "phase": 3,
+   "regime": "A",
+   "recurrence": true,
+   "preq_mse": 0.11812539411291702,
+   "preq_mse_first_window": 0.24945049002065134,
+   "end_score_sealed": 0.9350586832442379
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "recurrence": true,
+   "preq_mse": 0.14932306029158773,
+   "preq_mse_first_window": 0.23661264191787437,
+   "end_score_sealed": 0.8815188098864933
+  }
+ ],
+ "savings": [
+  {
+   "phase": 3,
+   "regime": "A",
+   "savings": 0.44794664908983817
+  },
+  {
+   "phase": 4,
+   "regime": "B",
+   "savings": -0.01670086186117148
+  }
+ ],
+ "preq_mse": 0.17497492687932753,
+ "counts": {},
+ "resources": {
+  "n_params_total": 17539,
+  "n_params_active": 17539,
+  "persistent_bytes": 246492,
+  "stored_samples": 1000,
+  "transient_samples": 0,
+  "train_flops": 3974676480.0,
+  "notes": "stores up to 1000 raw samples (reservoir)"
+ },
+ "final_score_current_routing": {
+  "A": 0.6031181741357461,
+  "B": 0.8815188098864933,
+  "C": -0.5586062202303264
+ },
+ "final_retained_oracle_selected": {}
+}

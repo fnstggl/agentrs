@@ -1,0 +1,140 @@
+{
+ "seed": 0,
+ "scenario": "null_gauss",
+ "learner": "mech-naive",
+ "wall_s": 5.7436394691467285,
+ "T": 3000,
+ "preq_mse": 0.0385873577819762,
+ "preq_mse_by_out": [
+  0.02935249969643193,
+  0.04782221586752045
+ ],
+ "preq_mse_1000_2000": [
+  0.01778884379822822,
+  0.022908823836819695
+ ],
+ "preq_mse_2000_3000": [
+  0.014277764837486525,
+  0.020681388089219436
+ ],
+ "counts": {
+  "spawns": 1,
+  "revisions": 0,
+  "switches": 2,
+  "reliability": 0,
+  "retracted": 1,
+  "merges": 0,
+  "resplits": 0,
+  "confirmed": 2,
+  "all_versions": 2,
+  "lineages": 2,
+  "alarms": [
+   {
+    "glr": 1,
+    "bocpd": 1,
+    "cusum": 14,
+    "ppc": 0
+   },
+   {
+    "glr": 0,
+    "bocpd": 0,
+    "cusum": 15,
+    "ppc": 0
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 80,
+   "j": 0,
+   "kind": "spawn",
+   "from": 0,
+   "to": 1,
+   "at_row": 40,
+   "score": 13.28109572873643
+  },
+  {
+   "t": 112,
+   "j": 0,
+   "kind": "switch",
+   "from": 1,
+   "to": 0,
+   "at_row": 87,
+   "score": 6.572379263475789
+  },
+  {
+   "t": 176,
+   "j": 0,
+   "kind": "switch",
+   "from": 0,
+   "to": 1,
+   "at_row": 151,
+   "score": 6.81554840416659
+  },
+  {
+   "t": 176,
+   "kind": "retract",
+   "keep": 0,
+   "gone": 1,
+   "lib": 0,
+   "bf": 27.62835997095317
+  }
+ ],
+ "library": [
+  {
+   "lib": 0,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 4,
+     "noise_sd": 0.11323313311586275
+    },
+    {
+     "vid": 1,
+     "status": "merged",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 72.0,
+     "root": 1,
+     "parent": null,
+     "n_act": 2,
+     "noise_sd": 0.06515519895458591
+    }
+   ]
+  },
+  {
+   "lib": 1,
+   "versions": [
+    {
+     "vid": 0,
+     "status": "confirmed",
+     "P": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "n": 2968.0,
+     "root": 0,
+     "parent": null,
+     "n_act": 1,
+     "noise_sd": 0.13299865978519765
+    }
+   ]
+  }
+ ]
+}

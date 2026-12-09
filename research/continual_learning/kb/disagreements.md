@@ -219,3 +219,8 @@
 - [D-ADVMATH-3] SYN-MECH: "action dithering keeps S4 and positivity true by construction" vs ADV-MATH: perturbation
   dithering of a confounded base action stays confounded (V6); only replacement or IV on the logged perturbation works
   — open
+- [D-RESE-1] R2-CAUSAL (X3 well-specified world: Student-t(3) noise of the same variance -> no false spawns) vs
+  R2-ROUTE / THEORY-R2 (heavy tails break T4): RES-E-CAL reconciles both — X3's false spawns under heavy tails appear
+  when the noise scale is comparable to or larger than its tuned noise prior / approximation error (10.2 spawns per
+  3000 rows with sd 0.2; also 20 with Gaussian sd 0.2), not when the noise is small relative to them — reconciled
+  (scale-dependent), [EMP-ours] RES-E-CAL
