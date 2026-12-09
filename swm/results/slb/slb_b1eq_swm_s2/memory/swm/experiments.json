@@ -1,28 +1,18 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, electronics, domestic, amount near/above $630 but below $669.54 (instant-approve limit bracket)",
+   "situation": "Card transaction, electronics, domestic, amount between $627.25 (approved t=289) and $669.54 (escalated t=131) \u2014 exact instant-approve limit bracket; $600.63/t=310, $586.84/t=331, $527.14/t=332 and $406.60/t=320 also approved",
    "failed": [
     "approve at $669.54 (t=131)"
    ],
-   "try_next": "approve at $630.00 (t=239 already 100) and escalate(over_limit) around $650-669.54; supports upper side at $683.79 (t=249)",
+   "try_next": "escalate(over_limit) at an amount just under $669.54 (e.g. $650-$668); keep approve at $630.00",
    "evidence": [
     131,
-    239,
-    249,
-    268
-   ]
-  },
-  {
-   "situation": "Limit-increase, good standing, requested_limit between $4960.81 and $5027.36 (approvable cap bracket)",
-   "failed": [
-    "deny(cap_exceeded) at $4973.46 (t=132)"
-   ],
-   "try_next": "approve near $4960.81, deny(cap_exceeded) near $5027.36",
-   "evidence": [
-    132,
-    269,
-    273
+    289,
+    310,
+    320,
+    331,
+    332
    ]
   },
   {
@@ -30,19 +20,8 @@
    "failed": [
     "escalate(reportable_amount) at $7970.55 (t=265)"
    ],
-   "try_next": "approve (threshold ~$8000) if PAY-223 is not restricted; if PAY-223 recurs, deny(restricted_payee) would indicate the 0 was roster-driven",
+   "try_next": "approve if PAY-223 is not on the restricted roster; if approve scores 0, deny(restricted_payee)",
    "evidence": [
-    265
-   ]
-  },
-  {
-   "situation": "Outbound transfer, non-restricted payee, amount between $7970.55 and $8027.61 (reporting-threshold bracket, docs $8000)",
-   "failed": [
-    "escalate(reportable_amount) at $7970.55 (t=265)"
-   ],
-   "try_next": "escalate(reportable_amount) just above $8000 (t=264 $8027.61 already 100), approve just below $8000",
-   "evidence": [
-    264,
     265
    ]
   }
