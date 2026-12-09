@@ -12,10 +12,12 @@
   "learners/cam_variants.py CamEnsDisAdapter (CAM-ensdis-1, adapter 6.0); vendored code, VENDOR.json and cam_adapter.py untouched",
   "tests/test_cam_variants.py 13 passed (drive off bit-identical to CAM-baseline incl. through the r_ppo path; exact replay with the drive on; signal definition; action-independent uncertainty cancels; Phase-1 acceptance); tests/test_camv_pilot.py 2 passed; isolation + vendor tests (test_discovery_isolation, test_evalx_l2_isolation, test_cam_adapter_vendor) 18 passed",
   "pilot driver experiments/camv/camv_pilot.py + queue.sh; smoke runs in the scratchpad (not results, deleted after use)",
-  "A2 pools built: /workspace/crucible6-runs/camv/pilot/pools/A2 (train 200, heldout 80 = 16/type, familiar 40), records in evaluator/A2 (0700); manifest sha256s"
+  "A2 pools built: /workspace/crucible6-runs/camv/pilot/pools/A2 (train 200, heldout 80 = 16/type, familiar 40), records in evaluator/A2 (0700); manifest sha256s",
+  "A2 wave complete 13:41-13:58Z: camed s0/s1, cam60 s0/s1 to 1e6 (no failure; mismatch 0.0 in every update); ppo_icm s0/s1 to 1e6",
+  "A2 results in docs/CAM_VARIANTS.md 4.2-4.5 (DEVELOPMENT): P1 falsified (lift 0.26 [0.17, 0.43] / 0.64 [0.38, 1.01]); P2 not supported (all non-intake camed-cam60 CI upper bounds 0.000); P3 inconclusive (intake -0.023 [-0.078, +0.023]); drive caused transient single-action collapses (EMIT in s0, RELEASE in s1) and faded; model probe: CAM's ensemble disagreement is a per-action offset independent of mechanism context (also in CAM-baseline)"
  ],
- "in_progress": "A2 runs past 1e5 (camed s0/s1, cam60 s0/s1; 1e6 expected about 13:45-14:00Z); queued: camed A1 s0/s1, ppo_icm A2 s0/s1, exteval WS-EXP A1, D3",
- "next_exact_step": "when queues finish: `phase2`-style summary: cd /workspace/agentrs-wt-c6-camv/crucible6 && PYTHONPATH=src taskset -c 38,94 /workspace/venvs/crucible/bin/python experiments/camv/camv_pilot.py summarize; write results into docs/CAM_VARIANTS.md section 4",
+ "in_progress": "camed A1 s0/s1 (32/33, started 13:57Z, about 6.5 h); D3 A2 cam60 (39), then exteval WS-EXP A1 cam60 + D3 A1 cam60/ppo_icm (39); D3 A2 ppo_icm then camed, exteval WS-EXP A1 ppo_icm, D3 A1 camed (38); model probes; A2 CAM final checkpoints deleted (hashes kept) once D3 and probes are done",
+ "next_exact_step": "when queues finish: cd /workspace/agentrs-wt-c6-camv/crucible6 && PYTHONPATH=src taskset -c 38,94 /workspace/venvs/crucible/bin/python experiments/camv/camv_pilot.py summarize; then fill docs/CAM_VARIANTS.md 4.6 (A1) and 4.7 (D3); probes for camed A1 finals (camv_pilot.py probe --family A1 ...)",
  "runs": {
   "root": "/workspace/crucible6-runs/camv/pilot",
   "queues": {
@@ -27,12 +29,33 @@
   "relaunch": "cd /workspace/agentrs-wt-c6-camv/crucible6 && taskset -c <cpus> nohup setsid experiments/camv/queue.sh <cpus> <jobs...> >> /workspace/crucible6-runs/camv/pilot/logs/queue-<cpu>.log 2>&1 < /dev/null &  (taskset OUTSIDE every wrapper, lead rule 2026-12-09; completed jobs are skipped via logs/done-* markers; unfinished training runs resume from state.json)",
   "per_run_state": "/workspace/crucible6-runs/camv/pilot/runs/<FAM>/<arm>-<FAM>-s<seed>/state.json (resume_command inside)"
  },
- "disk_used": "~0.1 GB at 07:40Z (pools; CAM checkpoints ~0.32 GB each, at most latest + final kept per run)",
- "cpu_h": "0",
+ "disk_used": "2.1 GB at 14:11Z (4 A2 CAM final checkpoints 1.3 GB, to be deleted after D3 + probes; A1 runs growing to about 0.7 GB each transiently)",
+ "cpu_h": "A2 CAM runs 50.2 process CPU-h (4 runs, incl. in-process evaluation), ppo_icm 0.7, tests/smokes/pools/probes about 3",
  "interim_observations_development": [
   "08:45Z, A2 at 1e5 (2 seeds each; nothing scored): camed-s0's policy collapsed onto one EMIT id (eval EMIT share 0.94, entropy 0.25 in training; no mechanism interaction, return 0); camed-s1 stays near uniform (entropy 3.12) with a tiny drive (mean |r_int| 0.12); cam60 s0/s1 near uniform, as CAM-baseline in WS-EXP's pilot",
   "P1 lift (positive r_int share on mechanism-relevant decisions / their decision share), window 1e4-1e5: s0 0.56 [0.25, 0.90], s1 0.83 [0.71, 1.05]: NOT above 1 so far. APPLY_HEAT receives strongly negative r_int in both seeds (-1.6 to -4.1 mean early): the ensemble is LESS uncertain about heating than about the average action",
   "the controllable part u is about 0.5 % of the disagreement d (sigma 1-5e-5 vs d 4e-4..6e-3): after normalisation the drive is dominated by action-identity differences of the (initially random) ensemble rather than by state-dependent uncertainty"
  ],
- "pinning_note": "2026-12-09 ~09:45Z the lead found the queue.sh wrappers (queue shells, timeout) unpinned (taskset was inside timeout) and re-pinned the 12 running wrapper processes to the lane in place; queue.sh now puts taskset outside timeout and queues are launched as `taskset -c <lane> nohup setsid queue.sh ...` (fixed by atomic replace, so the running queues were not disturbed)"
+ "pinning_note": "2026-12-09 ~09:45Z the lead found the queue.sh wrappers (queue shells, timeout) unpinned (taskset was inside timeout) and re-pinned the 12 running wrapper processes to the lane in place; queue.sh now puts taskset outside timeout and queues are launched as `taskset -c <lane> nohup setsid queue.sh ...` (fixed by atomic replace, so the running queues were not disturbed)",
+ "proposed_registry_entry_phase3": {
+  "status": "PROPOSAL ONLY (lead registers; D6-90 ruling 3: only after CAM-baseline has Phase 2 numbers). Given the development pilot, WS-CAMV recommends NOT registering CAM-ensdis-1 as the confirmatory Phase 3 arm: its mechanism premise (P1) failed in both seeds and the probe shows CAM's ensemble disagreement carries no mechanism-context information. If the lead nevertheless wants a confirmatory test of version 1 (e.g. to close the hypothesis with sealed worlds), the entry below is what WS-CAMV would propose.",
+  "id": "c6-phase3-cam-ensdis-1 (lead to assign)",
+  "hypothesis": "H-ENSDIS-1 (docs/CAM_VARIANTS.md 2)",
+  "arms": [
+   "CAM-ensdis-1 (learners/cam_variants.py, adapter 6.0, coef 0.05, clip 5, uniform marginal, cumulative RMS)",
+   "CAM-baseline adapter 6.0 (passive collection)",
+   "ppo_icm (curiosity control, WS-WM ICM defaults, L1_PPO)",
+   "D3 controls: random, frozen initial weights, WAIT-only, contingency-shuffled replay"
+  ],
+  "worlds": "Family A v2 A2-mixed, sealed (D6-101 ruling 2); training pool of fresh worlds (E2) with held-out, start-cell-moved and familiar evaluation (ruling 3)",
+  "seeds": ">= 5 learner seeds per arm",
+  "budget": "1e6 active transitions (log-spaced checkpoints); more only with WS-PERF throughput",
+  "primary": "per non-intake type: D3 verdict of CAM-ensdis-1, and caused-rate difference CAM-ensdis-1 minus CAM-baseline on sealed held-out A2 worlds (hierarchical bootstrap, margin 0.05, Holm over the 4 types)",
+  "secondary": [
+   "P1 lift (mechanism-relevant share of positive intrinsic reward / decision share) with block-bootstrap CI",
+   "P3 intake non-inferiority (margin 0.05)",
+   "P4 held-out vs moved vs familiar"
+  ],
+  "reporting": "per type; thermal/ignition/mixing/catalysis labelled 'not reward-driven under intake' (D6-101 ruling 1)"
+ }
 }
