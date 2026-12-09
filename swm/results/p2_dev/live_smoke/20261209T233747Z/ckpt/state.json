@@ -1,0 +1,92 @@
+{
+ "config": {
+  "briefing_tokens": 1500,
+  "engine": "E4",
+  "exec_max_tokens": 3000,
+  "in_task_learning": true,
+  "l1": null,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 2500,
+  "l2_max_tool_calls": 12,
+  "l2_max_turns": 6,
+  "l2_max_writes": 6,
+  "l3_every": 2,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 40,
+  "max_turns": 20,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true
+ },
+ "episode_ids": [
+  "automationbench:ep0001"
+ ],
+ "feedback_ids": [
+  "automationbench:ep0001:feedback"
+ ],
+ "format": "swm2.core/1",
+ "l3_runs": 0,
+ "n_episodes": 1,
+ "repo_head": "3da5d53f575a14d9f3aa23115d431ee23c01261c",
+ "repo_tree": "8afe7dde13bde035d75784b46a48d81efe3d1c12",
+ "saved": "2026-12-09T23:38:31+00:00",
+ "scopes": [
+  "ab/sales"
+ ],
+ "since_l3": 1,
+ "stream": {},
+ "t": 1,
+ "usage": {
+  "executor": {
+   "cached_tokens": 215296,
+   "calls": 17,
+   "completion_tokens": 3604,
+   "cost_usd": 0.005676888,
+   "latency_s": 23.937464952468872,
+   "prompt_tokens": 234420,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 1,
+   "completion_tokens": 216,
+   "cost_usd": 0.0005149499999999999,
+   "latency_s": 1.3924989700317383,
+   "prompt_tokens": 2569,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 52992,
+   "calls": 6,
+   "completion_tokens": 3206,
+   "cost_usd": 0.003747276,
+   "latency_s": 14.554677248001099,
+   "prompt_tokens": 64090,
+   "reasoning_tokens": 0
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 52992,
+   "calls": 7,
+   "completion_tokens": 3422,
+   "cost_usd": 0.004262226,
+   "latency_s": 15.947176218032837,
+   "prompt_tokens": 66659,
+   "reasoning_tokens": 0
+  }
+ }
+}
