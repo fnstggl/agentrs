@@ -61,7 +61,7 @@ class Adapter:
 
 
 def test_run_swm_and_notes(tmp_path):
-    for mem in ("swm", "notes", "rag", "none"):
+    for mem in ("swm", "notes", "rag", "none", "notes_skills"):
         llm = FakeLLM()
         run = Run(f"t_{mem}", Adapter(), Condition(mem, mem), llm, llm, out_root=tmp_path, workers=2)
         out = run.run([1, 2, 3], [10, 11], checkpoints=[0, 2, 3])

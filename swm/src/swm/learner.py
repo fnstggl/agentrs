@@ -152,7 +152,8 @@ Return JSON {{"edits": [ {{"op": "merge", "ids": [...], "statement": "...", "whe
 
 class Learner:
     def __init__(self, llm: LLMClient, swm: SWM, config: LearnerConfig | None = None,
-                 action_descriptions: dict[str, str] | None = None) -> None:
+                 action_descriptions: dict[str, str] | None = None, action_key: Any = None) -> None:
+        self.action_key = action_key or (lambda name, args: name)
         self.llm = llm
         self.swm = swm
         self.cfg = config or LearnerConfig()
@@ -189,10 +190,11 @@ class Learner:
         calls: list[tuple[str, dict[str, Any], bool, str]] = []
         for s in ep.steps:
             if s.kind == "action":
-                calls.append((s.name, s.args, s.ok, s.obs))
+                calls.append((self.action_key(s.name, s.args), s.args, s.ok, s.obs))
             elif s.kind == "skill":
                 for a in getattr(s, "_actions", []):
-                    calls.append((a["action"], a["args"], a["ok"], json.dumps(a["obs"], default=str)))
+                    calls.append((self.action_key(a["action"], a["args"]), a["args"], a["ok"],
+                                  json.dumps(a["obs"], default=str)))
         if not calls:
             return
         novel: set[str] = set()

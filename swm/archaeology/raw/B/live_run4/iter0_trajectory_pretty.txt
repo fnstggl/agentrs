@@ -1,0 +1,45 @@
+<state 0>
+URL: /contacts/ada-lovelace
+Title: Ada Lovelace - Acme CRM
+
+document: "Ada Lovelace - Acme CRM" {
+  link: "Home", url: "/";
+  link: "Contacts", url: "/contacts";
+  link: "Deals", url: "/deals";
+  main {
+    list: "Tags";
+    textbox: "New tag";
+    button: "Add tag";
+    combobox: "Owner", [use .select_option(option_name) to interact] {
+      option: "unassigned", selected;
+      option: "jordan";
+      option: "sam";
+      option: "alex";
+    };
+
+    button: "Assign owner";
+  };
+};
+
+</state 0>
+
+<reasoning>
+The previous attempt failed only due to a formatting error: the code was not wrapped in the required `async def act(page):` function, so `await` and `page` were undefined. I'll fix this by providing the proper function declaration. The plan: fill the 'New tag' textbox and click 'Add tag', then select 'jordan' from the Owner combobox and click 'Assign owner'. These are the only controls needed to accomplish the task on this page.
+</reasoning>
+
+<code>
+async def act(page):
+    await page.get_by_role("textbox", name="New tag").fill("vip")
+    await page.get_by_role("button", name="Add tag").click()
+    await page.get_by_role("combobox", name="Owner").select_option("jordan")
+    await page.get_by_role("button", name="Assign owner").click()
+</code>
+
+---
+
+<terminate_with_result>
+Successfully added the tag 'vip' and assigned owner 'jordan' to Ada Lovelace.
+</terminate_with_result>
+
+---
+

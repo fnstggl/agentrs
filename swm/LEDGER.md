@@ -47,3 +47,15 @@
   `raw/F2/automationbench_split_seed0.json`. AppWorld usable on CPU (CAM2 adapter works with env vars set).
   OSWorld 2.1 public but infeasible (no KVM, 15 GB image). WebArena infeasible (~400 GB). Merged F2 ($0.158) and
   Team D ($0.005) spend into results/cost_ledger.jsonl.
+- Team E (memory) landed: HippoRAG 2 (`d5c8329`, MIT) ran on CPU with ds-flash + MiniLM (93 tests pass) but is a
+  passage index with untyped triples: no consolidation, conflicts, versioning, scope or executable knowledge; a
+  correction became a second conflicting triple and the reader hallucinated. Its own ablations show graph/PPR gains
+  are small on simple factual lookup at 4k–23k passages. **Decision: do not use HippoRAG as the SWM store**; keep
+  typed rules + lexical retrieval, resolve conflicts at write time (supported by OSU's LLM-Knowledge-Conflict finding
+  of confirmation bias under mixed evidence); adopt its per-source provenance for retraction. Spend ~$0.02 merged.
+- Team C (exploration/curriculum) landed: EarlyExperience pipeline code exists only in commit `f39f970` (MIT; AppWorld,
+  tau-bench, BFCL adapters); its exploration (restore expert state → try K alternatives → record transitions) needs
+  no RL and ran here on CPU for tau-bench (6,340 probes) and BFCL. Neither repo builds an environment map. ACuRL has no
+  licence file → re-implement its success-band curriculum only. tau-bench does not enforce its own policy in the env
+  (policies only via judge). AppWorld data must stay encrypted when redistributed → never commit AppWorld-derived
+  logs in plaintext.

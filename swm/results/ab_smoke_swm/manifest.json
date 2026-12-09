@@ -1,0 +1,49 @@
+{
+ "run_id": "ab_smoke_swm",
+ "benchmark": "automationbench",
+ "condition": {
+  "name": "swm",
+  "memory": "swm",
+  "use_map": true,
+  "use_rules": true,
+  "use_skills": true,
+  "skills_as_markdown": false,
+  "learner_kwargs": {}
+ },
+ "exec_model": "ds-flash",
+ "learn_model": "ds-flash",
+ "max_steps": 40,
+ "git_commit": "4ade24b3b754cd5da86d94e069a02aca599cbdb8",
+ "started": "2026-12-09T02:33:49+00:00",
+ "learn_tasks": [
+  "support.freshdesk_contract_renewal",
+  "operations.safety_certification_gap_analysis"
+ ],
+ "test_tasks": [
+  "sales.zoom_meeting_followup",
+  "sales.create_draft_reply"
+ ],
+ "order_seed": 0,
+ "cap_usd": 0.6,
+ "thinking": "default",
+ "effort": null,
+ "split": "archaeology/raw/F2/automationbench_split_seed0.json",
+ "feedback": "scalar: pass/fail + partial credit",
+ "argv": [
+  "swm/experiments/run_ab.py",
+  "--run-id",
+  "ab_smoke_swm",
+  "--condition",
+  "swm",
+  "--n-learn",
+  "2",
+  "--n-test",
+  "2",
+  "--checkpoints",
+  "0,2",
+  "--cap",
+  "0.6",
+  "--workers",
+  "2"
+ ]
+}

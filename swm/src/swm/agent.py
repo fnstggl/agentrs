@@ -176,13 +176,25 @@ def run_episode(
     swm_token_budget: int = 6000,
     on_step: Callable[[Step], None] | None = None,
     user_turns: list[dict[str, Any]] | None = None,
+    obs_limit: int = 3000,
+    skills_as_markdown: bool = False,
+    action_key: Callable[[str, dict[str, Any]], str] | None = None,
 ) -> Episode:
+    """``obs_limit``: max characters of each tool observation fed back to the model (the same for every
+    condition). ``skills_as_markdown``: ablation R5 -- skills are shown as readable procedures in the prompt
+    but are NOT executable tools."""
     t0 = time.time()
-    system = SYSTEM_BASE
+    system = task.meta.get("system") or SYSTEM_BASE
     swm_text = ""
     if swm is not None:
         swm_text = render_swm(swm, task, include_map=use_map, include_rules=use_rules,
-                              include_skills=use_skills, token_budget=swm_token_budget)
+                              include_skills=use_skills and not skills_as_markdown, token_budget=swm_token_budget)
+        if use_skills and skills_as_markdown:
+            sk = swm.active_skills(task.domain or None)
+            if sk:
+                swm_text += ("\n## Procedures you wrote for recurring work (follow them step by step with the "
+                             "tools; they are not callable)\n" + "\n\n".join(
+                                 f"### {s.name}\n{s.doc}\n```python\n{s.code}\n```" for s in sk))
         if swm_text:
             system += "\n\n" + swm_text
     if extra_system:
@@ -192,10 +204,11 @@ def run_episode(
     if user_turns:
         messages.extend(user_turns)
     tools = list(env.tool_schemas())
-    if swm is not None and use_skills:
+    exec_skills = swm is not None and use_skills and not skills_as_markdown
+    if exec_skills:
         tools += skill_tool_schemas(swm, task.domain or None)
     runtime = None
-    if swm is not None and use_skills:
+    if exec_skills:
         runtime = SkillRuntime(env.execute, {s.name: s.code for s in swm.active_skills(task.domain or None)})
 
     usage = Usage()
@@ -243,19 +256,19 @@ def run_episode(
                 n_skill_actions += len(run.actions)
                 ok = run.ok
                 obs = json.dumps({"ok": run.ok, "result": run.result, "error": run.error,
-                                  "actions_executed": [a["action"] for a in run.actions]}, default=str)
+                                  "actions_executed": [a["action"] for a in run.actions]}, default=str)[:obs_limit]
                 surprise = "" if run.ok else f"skill {sname} failed ({run.error_type}): {run.error[:300]}"
-                st = Step(len(steps), "skill", sname, args, ok, obs[:3000], surprise, len(run.actions))
+                st = Step(len(steps), "skill", sname, args, ok, obs, surprise, len(run.actions))
                 st_actions = run.actions
                 _record_skill_stats(swm, sname, run.ok, run.error)
-                st.obs = obs[:3000]
                 steps.append(st)
                 setattr(st, "_actions", st_actions)
             else:
                 ok, obs = env.execute(name, args)
                 n_actions += 1
-                surprise = _map_surprise(swm, name, ok, obs) if swm is not None else ""
-                st = Step(len(steps), "action", name, args, ok, str(obs)[:3000], surprise)
+                key = action_key(name, args) if action_key else name
+                surprise = _map_surprise(swm, key, ok, obs) if swm is not None else ""
+                st = Step(len(steps), "action", name, args, ok, str(obs)[:obs_limit], surprise)
                 steps.append(st)
             if surprise:
                 surprises.append(f"step {st.i}: {surprise}")

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from .agent import Episode, Task, ToolEnvironment, run_episode
-from .baselines import Memory
+from .baselines import Memory, NotesMemory
 from .learner import Learner, Outcome
 from .llm import LLMClient, SWM_ROOT
 from .store import SWM
@@ -48,6 +48,7 @@ class Condition:
     use_map: bool = True
     use_rules: bool = True
     use_skills: bool = True
+    skills_as_markdown: bool = False  # ablation R5
     learner_kwargs: dict[str, Any] = dataclasses.field(default_factory=dict)
 
 
@@ -82,6 +83,34 @@ class SWMMemory(Memory):
     @usage.setter
     def usage(self, v):  # base __init__ assigns; ignore
         pass
+
+
+class NotesSkillsMemory(SWMMemory):
+    """R4(c): Markdown notes + executable skills (SkillWeaver/ASI-style), without map or rule schema."""
+
+    name = "notes_skills"
+
+    def __init__(self, learner: Learner, cond: Condition, notes: Memory) -> None:
+        super().__init__(learner, cond)
+        self.notes = notes
+
+    def context(self, task: Task) -> str:
+        return self.notes.context(task)
+
+    def learn(self, ep: Episode, outcome: Outcome) -> dict[str, Any]:
+        rec = super().learn(ep, outcome)
+        nrec = self.notes.learn(ep, outcome)
+        rec["cost_usd"] = rec.get("cost_usd", 0.0) + nrec.get("cost_usd", 0.0)
+        rec["notes_added"] = nrec.get("added", "")
+        rec["size_tokens"] = self.size_tokens()
+        return rec
+
+    def size_tokens(self) -> int:
+        return super().size_tokens() + self.notes.size_tokens()
+
+    def save(self, directory: Path) -> None:
+        self.swm.save(directory, snapshot=False)
+        self.notes.save(directory)
 
 
 def git_commit() -> str:
@@ -129,7 +158,7 @@ class Run:
             return NotesMemory(self.learn_llm, consolidate_every=self.cond.learner_kwargs.get("every", 10))  # type: ignore[arg-type]
         if m == "rag":
             return EpisodicRAG()
-        if m == "swm":
+        if m in ("swm", "notes_skills"):
             from .learner import LearnerConfig
 
             cfg = LearnerConfig(**{k: v for k, v in self.cond.learner_kwargs.items()
@@ -138,19 +167,26 @@ class Run:
             cfg.learn_rules = cfg.learn_rules and self.cond.use_rules
             cfg.learn_skills = cfg.learn_skills and self.cond.use_skills
             learner = Learner(self.learn_llm, swm_init.copy() if swm_init else SWM(), cfg,  # type: ignore[arg-type]
-                              self.adapter.action_descriptions())
+                              self.adapter.action_descriptions(), getattr(self.adapter, "action_key", None))
+            if m == "notes_skills":
+                cfg.learn_map = cfg.learn_rules = False
+                return NotesSkillsMemory(learner, self.cond, NotesMemory(self.learn_llm))  # type: ignore[arg-type]
             return SWMMemory(learner, self.cond)
         raise ValueError(m)
 
     # ------------------------------------------------------------------ episodes
     def _episode(self, ref: Any, memory: Memory, phase: str) -> tuple[Episode, Outcome, Any]:
         env, task = self.adapter.make(ref)
+        obs_limit = getattr(self.adapter, "obs_limit", 3000)
         if isinstance(memory, SWMMemory):
             ep = run_episode(self.exec_llm, env, task, swm=memory.swm, max_steps=self.max_steps,
                              use_map=self.cond.use_map, use_rules=self.cond.use_rules,
-                             use_skills=self.cond.use_skills)
+                             use_skills=self.cond.use_skills, skills_as_markdown=self.cond.skills_as_markdown,
+                             extra_system=memory.context(task), obs_limit=obs_limit,
+                             action_key=getattr(self.adapter, "action_key", None))
         else:
-            ep = run_episode(self.exec_llm, env, task, extra_system=memory.context(task), max_steps=self.max_steps)
+            ep = run_episode(self.exec_llm, env, task, extra_system=memory.context(task), max_steps=self.max_steps,
+                             obs_limit=obs_limit)
         outcome = self.adapter.evaluate(ref, env, ep)
         return ep, outcome, env
 
@@ -183,8 +219,7 @@ class Run:
     def evaluate(self, test_refs: list[Any], ckpt: int, repeats: int = 1) -> dict[str, Any]:
         frozen = copy.deepcopy(self.memory) if not isinstance(self.memory, SWMMemory) else None
         if isinstance(self.memory, SWMMemory):
-            frozen = SWMMemory(Learner(self.memory.learner.llm, self.memory.swm.copy(), self.memory.learner.cfg,
-                                       self.memory.learner.actions), self.cond)
+            frozen = self._clone_swm_memory(self.memory)
         jobs = [(r, k) for r in test_refs for k in range(repeats)]
         rows: list[dict[str, Any]] = []
 
@@ -192,8 +227,7 @@ class Run:
             ref, k = rk
             mem = frozen
             if isinstance(frozen, SWMMemory):  # skill stats mutate during runs; isolate per episode
-                mem = SWMMemory(Learner(frozen.learner.llm, frozen.swm.copy(), frozen.learner.cfg,
-                                        frozen.learner.actions), self.cond)
+                mem = self._clone_swm_memory(frozen)
             ep, outcome, _ = self._episode(ref, mem, "test")  # type: ignore[arg-type]
             row = self._row("test", ckpt, ep, outcome, mem, None)  # type: ignore[arg-type]
             row["repeat"] = k
@@ -213,6 +247,12 @@ class Run:
         self._write("checkpoints.jsonl", summ)
         return summ
 
+    def _clone_swm_memory(self, m: SWMMemory) -> SWMMemory:
+        learner = Learner(m.learner.llm, m.swm.copy(), m.learner.cfg, m.learner.actions, m.learner.action_key)
+        if isinstance(m, NotesSkillsMemory):
+            return NotesSkillsMemory(learner, self.cond, copy.deepcopy(m.notes))
+        return SWMMemory(learner, self.cond)
+
     def learn_one(self, ref: Any) -> dict[str, Any]:
         ep, outcome, _ = self._episode(ref, self.memory, "learn")
         fb = self.adapter.feedback(ref, outcome)
@@ -226,7 +266,9 @@ class Run:
 
     def save_memory(self, tag: str) -> None:
         d = self.out / "memory" / tag
-        if isinstance(self.memory, SWMMemory):
+        if isinstance(self.memory, NotesSkillsMemory):
+            self.memory.save(d)
+        elif isinstance(self.memory, SWMMemory):
             self.memory.swm.save(d, snapshot=False)
         else:
             self.memory.save(d)
