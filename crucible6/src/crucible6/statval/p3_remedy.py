@@ -7,7 +7,8 @@ generation only, no bootstrap) and joined, by (i, j), to the stored bootstrap st
 * the per-seed world-averaged AUC of each arm, a_cam[s] and a_x[s] (fsum AUC, as the rule);
 * p_perm: the exact two-sided permutation p-value over the C(10, 5) = 252 re-assignments of the 10 seed values to
   the two arms (valid under H0 of exchangeable seeds given the shared worlds); the smallest value is 2/252;
-* p_welch: Welch's two-sided t-test on the 5 + 5 seed values.
+* p_welch: Welch's two-sided t-test on the 5 + 5 seed values;
+* the 10 per-seed values themselves, so that any other seed-level test can be computed afterwards.
 
     python -m crucible6.statval.p3_remedy run --out DIR --bank-dir DIR [--cells type/name ...]
 """
@@ -53,6 +54,8 @@ def regenerate(b, cell: P.CCell, i: int) -> list:
         ac, ax = P.auc(P.gains(y_cam)).mean(1), P.auc(P.gains(y_x)).mean(1)
         r = seed_tests(ac, ax)
         r.update({"i": i, "j": j, "auc_est": float(P.auc(P.gains(y_cam)).mean() - P.auc(P.gains(y_x)).mean())})
+        r.update({f"a_cam_s{s}": float(ac[s]) for s in range(cell.S)})
+        r.update({f"a_x_s{s}": float(ax[s]) for s in range(cell.S)})
         rows.append(r)
     return rows
 

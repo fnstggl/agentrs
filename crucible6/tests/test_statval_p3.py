@@ -390,3 +390,15 @@ def test_m_star_interpolation(tmp_path, monkeypatch):
     c = R.d3_power_curve(tmp_path, tmp_path)["intake"]
     assert c["m_star"] == pytest.approx(0.05 * (4 + (0.8 - 0.6) / 0.3))
     assert R.d3_power_curve(tmp_path, tmp_path)["thermal"]["m_star"] is None
+
+
+def test_seed_level_permutation_and_welch():
+    from crucible6.statval import p3_remedy as RM
+    assert RM.SPLITS.shape == (252, 10) and np.all(RM.SPLITS.sum(1) == 5)
+    r = RM.seed_tests(np.asarray([1.0, 1.1, 1.2, 1.3, 1.4]), np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]))
+    assert r["p_perm"] == pytest.approx(2 / 252) and r["d_obs"] == pytest.approx(1.0)
+    r = RM.seed_tests(np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]), np.asarray([0.0, 0.1, 0.2, 0.3, 0.4]))
+    assert r["p_perm"] == 1.0 and r["p_welch"] == pytest.approx(1.0)
+    from scipy import stats
+    a, b = np.asarray([0.3, 0.1, 0.5, 0.2, 0.4]), np.asarray([0.1, 0.0, 0.2, 0.15, 0.05])
+    assert RM.seed_tests(a, b)["p_welch"] == pytest.approx(stats.ttest_ind(a, b, equal_var=False).pvalue)
