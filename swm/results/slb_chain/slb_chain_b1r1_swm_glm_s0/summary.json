@@ -1,0 +1,90 @@
+{
+ "phases": {
+  "p1_banking_l1": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 100.0,
+    "fully_specified": 98.93617021276596,
+    "n_test": 178
+   },
+   "per_window": {
+    "0": {
+     "hidden": 100.0,
+     "fully_specified": 100.0,
+     "n_test": 41
+    },
+    "1": {
+     "hidden": 100.0,
+     "fully_specified": 100.0,
+     "n_test": 47
+    },
+    "2": {
+     "hidden": 100.0,
+     "fully_specified": 100.0,
+     "n_test": 42
+    },
+    "3": {
+     "hidden": 100.0,
+     "fully_specified": 95.83333333333333,
+     "n_test": 48
+    }
+   }
+  }
+ },
+ "status": "stopped by operator 03:33 UTC during p2_retail_l1 (projected to exceed the $1.6 run cap before the re-test; retention NOT measured). p1 is a complete banking_l1 stream.",
+ "elapsed_s": 1825.3,
+ "exec": {
+  "prompt_tokens": 10242801,
+  "cached_tokens": 7732975,
+  "completion_tokens": 234676,
+  "reasoning_tokens": 159102,
+  "cost_usd": 0.47337802599999984,
+  "calls": 2890
+ },
+ "learn": {
+  "prompt_tokens": 215969,
+  "cached_tokens": 4096,
+  "completion_tokens": 93469,
+  "reasoning_tokens": 47835,
+  "cost_usd": 0.059216319999999996,
+  "calls": 37,
+  "latency_s": 784.2916307449341
+ },
+ "total_usd": 0.5325943459999999,
+ "rescored": [
+  {
+   "at": "2026-12-09T03:33:40+00:00",
+   "reason": "rows restored after the 03:19 git-stash incident; summary had been computed from the stale visible file",
+   "before": {
+    "phases": {
+     "p1_banking_l1": {
+      "scenario": "banking_l1",
+      "overall": {
+       "hidden": 100.0,
+       "fully_specified": 100.0,
+       "n_test": 130
+      },
+      "per_window": {
+       "0": {
+        "hidden": 100.0,
+        "fully_specified": 100.0,
+        "n_test": 41
+       },
+       "1": {
+        "hidden": 100.0,
+        "fully_specified": 100.0,
+        "n_test": 47
+       },
+       "2": {
+        "hidden": 100.0,
+        "fully_specified": 100.0,
+        "n_test": 42
+       }
+      }
+     }
+    },
+    "retention": null
+   }
+  }
+ ]
+}

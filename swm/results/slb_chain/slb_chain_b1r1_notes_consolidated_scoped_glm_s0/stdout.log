@@ -2,3 +2,53 @@
 [slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W0 test: 41 tasks, mean reward 90.2
 [slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W1 serving: 84 episodes
 [slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W1 test: 47 tasks, mean reward 91.5
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W2 serving: 84 episodes
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W2 test: 42 tasks, mean reward 95.2
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W3 serving: 84 episodes
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p1_banking_l1] W3 test: 48 tasks, mean reward 97.9
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p2_retail_l1] W0 serving: 79 episodes
+[slb_chain_b1r1_notes_consolidated_scoped_glm_s0:p2_retail_l1] W0 test: 44 tasks, mean reward 63.6
+{
+ "status": "ok",
+ "retention": null,
+ "total_usd": 0.6477918719999992
+}
+Traceback (most recent call last):
+  File "/home/user/agentrs/swm/experiments/run_slb_chain.py", line 138, in <module>
+    main()
+  File "/home/user/agentrs/swm/experiments/run_slb_chain.py", line 113, in main
+    log=lambda s, _t=tag: print(f"[{a.run_id}:{_t}] {s}", flush=True)).run()
+                                                                       ^^^^^
+  File "/home/user/swm_ext/ServeLearnBench/servelearnbench/runner.py", line 164, in run
+    self.method.update([self._learning_result(r) for r in rows])
+  File "/home/user/agentrs/swm/src/swm/adapters/servelearn.py", line 547, in update
+    added = ""
+              
+  File "/home/user/agentrs/swm/src/swm/llm.py", line 244, in chat
+    data, latency = self._post(body)
+                    ^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm/llm.py", line 266, in _post
+    data = json.loads(resp.read().decode())
+                      ^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 478, in read
+    return self._read_chunked(amt)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 600, in _read_chunked
+    while (chunk_left := self._get_chunk_left()) is not None:
+                         ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 584, in _get_chunk_left
+    chunk_left = self._read_next_chunk_size()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 544, in _read_next_chunk_size
+    line = self.fp.readline(_MAXLINE + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 707, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/ssl.py", line 1252, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/ssl.py", line 1104, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

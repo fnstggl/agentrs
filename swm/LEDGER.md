@@ -142,3 +142,12 @@
   the cited later episode's parsed actions contain the old decision (the LLM-free map already parses actions). This is
   NOT applied to the frozen learner used in the held-out banking_l2 comparison. It is a candidate v2 to be tested as
   a separately named variant afterwards.
+- 2026-12-09 03:33 UTC — **Retention chains stopped by me (budget).** Retail_l1 costs ≈$0.0017 per episode on GLM
+  (1,104 episodes), so both chains would have hit their $1.6 caps about 60% into retail_l1, before the banking re-test.
+  Both chains also tested *domain-scoped* memories (SWM, scoped notes). Neither can overwrite banking content while
+  learning retail, so their retention result was predictable by construction. The informative baseline is unscoped
+  consolidated notes (one notebook rewritten across domains). Their banking_l1 phases are complete streams and count
+  as extra runs: SWM H 100 / F 98.9; scoped notes H 95.2 / F 92.6. GLM banking_l1 totals: SWM 95.2, 95.2, 100 (mean
+  96.8) vs consolidated notes 95.2, 95.2 (scoped). Retention (F5) moves to DeepSeek: SWM vs unscoped consolidated notes,
+  with a shorter interference phase. OpenRouter spend $3.50 at 03:32; remaining committed: GLM RAG (≈$0.4) and the
+  GLM-executor half of the DS-Pro builder run (≈$0.3).
