@@ -415,3 +415,20 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - Budget: `--cap 0.22` (OpenRouter is at \$5.73 of its \$6 limit; expected ≈ \$0.15). If the cap stops the run, I
     report only the seeds where both memories were examined.
 
+## 15:11 — F11 exam result on the equal-budget banking_l2 memories (registered 14:35)
+- All six memories examined (examinee budget 32,000 per batch), then the no-memory baseline, as registered.
+  Cost \$0.16; OpenRouter \$5.90 of \$6.
+- Adapt: SWM 66.7 / 79.3 / 70.7, notes 64.7 / 82.7 / 68.7, none 2.0. General: SWM 87.3 / 100 / 93.3, notes
+  92.0 / 98.7 / 97.3, none 96.0.
+- **Primary: SWM − notes on adapt +0.2 [−12.2, 12.0]. F11 fails against notes** (needs ≥ +10 with the CI above 0).
+  General −2.4 [−10.4, 5.3].
+- Validity:
+  - SWM s0 has 20/300 unanswered, above the registered 2% bound. One window-0 batch came back as a 159-token reply
+    with no reasoning and no parseable answers; this is a malformed reply, not budget exhaustion. All others: 0.
+  - As registered, it is reported with the answered-only sensitivity (140 questions per slice): adapt +2.9
+    [−9.3, 14.5], general −0.7 [−7.1, 6.0]. Same conclusion.
+- The general-question harm of the earlier banking_l2 exam does not appear with working learners. REPORT §0, §4.5
+  and F11, spec §4.13 and EXPERIMENTS updated.
+- Not done: re-asking a batch that returns no answers. It would be a sensible exam fix, but it was not registered,
+  so it is not applied to this result.
+

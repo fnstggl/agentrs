@@ -22,6 +22,7 @@ def load(name: str) -> dict:
     d = json.loads((ROOT / "results" / "exam" / f"{name}.json").read_text())
     return {"name": name, "correct": {r["qid"]: bool(r["correct"]) for r in d["rows"]},
             "slice": {r["qid"]: r["slice"] for r in d["rows"]},
+            "answered": {r["qid"] for r in d["rows"] if r.get("answer")},
             "unanswered": d.get("unanswered", sum(1 for r in d["rows"] if not r.get("answer")))}
 
 
@@ -36,10 +37,14 @@ def main() -> None:
     p.add_argument("--boot", type=int, default=10000)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default="")
+    p.add_argument("--answered-only", action="store_true",
+                   help="sensitivity: keep only questions every compared memory answered")
     a = p.parse_args()
     A, B = [load(n) for n in a.a], [load(n) for n in a.b]
     common = sorted(set.intersection(*(set(m["correct"]) for m in A + B)))
-    res = {"a": a.a, "b": a.b, "unanswered": {m["name"]: m["unanswered"] for m in A + B}, "slices": {}}
+    if a.answered_only:
+        common = [q for q in common if all(q in m["answered"] for m in A + B)]
+    res = {"a": a.a, "b": a.b, "answered_only": a.answered_only, "unanswered": {m["name"]: m["unanswered"] for m in A + B}, "slices": {}}
     rng = random.Random(a.seed)
     for sl in ("adapt", "general"):
         qids = [q for q in common if A[0]["slice"][q] == sl]

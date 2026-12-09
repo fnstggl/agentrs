@@ -439,7 +439,19 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>—</td>
 <td>0.073</td>
 <td>controlled</td>
-<td>adapt <strong>28.7 / 52.0 / 64.7 / 64.0</strong>; general 66.7 / 70.0 / 96.7 / 88.0 (no memory: 90.7). SWM memory lowers general-question accuracy below no memory <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
+<td>adapt <strong>28.7 / 52.0 / 64.7 / 64.0</strong>; general 66.7 / 70.0 / 96.7 / 88.0 (no memory: 90.7). SWM memory lowers general-question accuracy below no memory <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong> Examinee budget exhaustion as well: unanswered SWM 60 / 20, none 20 of 300 (LEDGER 14:35)</td>
+</tr>
+<tr>
+<td>exam_banking_l2 (equal-budget memories)</td>
+<td>2026-12-09</td>
+<td>exam, 300 questions (150 adapt), held-out scenario; PRE-REGISTERED (LEDGER 14:35); examinee budget 32,000 per batch</td>
+<td>memories of slb_b2eq_swm_s0 / _s1 / _s2, slb_b2eq_notesc_s0 / _s1 / _s2; no memory</td>
+<td>examinee glm-flash</td>
+<td>—</td>
+<td>—</td>
+<td>0.160</td>
+<td>controlled</td>
+<td>adapt SWM <strong>66.7 / 79.3 / 70.7</strong>, notes <strong>64.7 / 82.7 / 68.7</strong>, none 2.0; general 87.3 / 100 / 93.3 vs 92.0 / 98.7 / 97.3, none 96.0. <strong>SWM − notes adapt +0.2 [−12.2, 12.0]</strong>: F11 fails. Unanswered: SWM s0 20/300 (one malformed reply), all others 0</td>
 </tr>
 <tr>
 <td>slb_b2_swmv2_s0 / _s1</td>

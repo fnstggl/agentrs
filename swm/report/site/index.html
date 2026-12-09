@@ -47,6 +47,8 @@ tested it on public benchmarks with their official evaluators, under criteria fi
 <li><strong>Primary, test Hidden:</strong> SWM 80.4 vs notes 84.7, <strong>−4.3 [−10.2, 1.6]</strong>: no difference.</li>
 <li>Fully specified: 99.5 vs 97.8, +1.7 [0.0, 4.2].</li>
 <li>Served Hidden: −0.9 [−7.6, 6.1].</li>
+<li><strong>World-model exam</strong> on the same memories (pre-registered, questions held out from learning): SWM 72.2 vs
+notes 72.0 on hidden-policy questions, +0.2 [−12.2, 12.0]. The memories hold the same knowledge (§4.5).</li>
 <li><strong>Robustness, a third run per method</strong> (registered 13:18 before it ran, reported whatever it showed; 3 + 3
 runs, 2 of 270 blocks without an update): test Hidden <strong>−3.4 [−9.1, 2.3]</strong>, fully specified +0.8 [−1.2, 2.8],
 served Hidden −0.8 [−6.8, 5.2]. Same conclusion.</li>
@@ -803,6 +805,13 @@ depends on the hidden policy.</p>
 <p>The exam ranks the banking_l1 memories in the same order as their test Hidden scores. It measures knowledge held in
 the memory, separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS
 it leads by about 51 points, but that comparison is <em>confounded</em> (§4.0).</p>
+<p><strong>Examinee budget exhaustion (found 14:35, <a href="ledger.html"><code>LEDGER.md</code></a>).</strong> The exam gives the examinee 8,000 tokens per batch of
+20 questions. Some calls spent all of it reasoning and returned no answers, which the grader scores as wrong.</p>
+<ul>
+<li>Unanswered: DS notes s1 40/240 (its 25.0 / 70.0 is partly this) and DS notes s0 2/240. Every GLM-built memory,
+  the none / oracle baselines and the DS SWM memories: 0.</li>
+<li>The GLM comparison above is therefore unaffected.</li>
+</ul>
 <p><strong>banking_l2 (held out), 300 questions (150 adapt), same examinee:</strong></p>
 <table>
 <thead>
@@ -830,11 +839,82 @@ it leads by about 51 points, but that comparison is <em>confounded</em> (§4.0).
 </tr>
 </tbody>
 </table>
-<p>Both memories here come from learners that made no update in most blocks (§4.0), so this is <em>confounded</em>. On these
+<p>Both memories here come from learners that made no update in most blocks (§4.0), so this is <em>confounded</em>. The
+examinee also ran out of budget on some batches (see above): unanswered SWM s0 60/300, SWM s1 20/300, no memory
+20/300, notes 0. On answered questions only, SWM still scores below notes (adapt 37.4 / 54.5 vs 64.7 / 64.0; general
+80.0 / 76.6 vs 96.7 / 88.0; no memory 99.3), so the gap was inflated, not created. On these
 memories, the notes hold more correct policy knowledge than the SWM. The SWM memory also makes the examinee
 <em>worse</em> on general questions, the ones the documents answer: 66.7 and 70.0 vs 90.7 with no memory. This is the same
 harm seen on fully specified test tasks (§4.2), now measured without acting. The notes' 64 on adapt questions vs ≈31
 on hidden test tasks shows that knowledge held in memory does not all reach action.</p>
+<p><strong>banking_l2, equal-budget memories (the valid exam; pre-registered <a href="ledger.html"><code>LEDGER.md</code></a> 14:35, result 15:11).</strong> These are the
+six memories of §4.2b, whose learners updated in 268 of 270 blocks. Same 300 questions, examinee and grader. The
+examinee gets 32,000 tokens per batch for every memory.</p>
+<table>
+<thead>
+<tr>
+<th>memory (DS-built, 32,000-token learners)</th>
+<th>adapt</th>
+<th>general</th>
+<th>unanswered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none (same budget)</td>
+<td>2.0</td>
+<td>96.0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>SWM seeds 0 / 1 / 2</td>
+<td>66.7 / 79.3 / 70.7</td>
+<td>87.3 / 100 / 93.3</td>
+<td>20 / 0 / 0</td>
+</tr>
+<tr>
+<td>consolidated notes seeds 0 / 1 / 2</td>
+<td>64.7 / 82.7 / 68.7</td>
+<td>92.0 / 98.7 / 97.3</td>
+<td>0 / 0 / 0</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>SWM − notes (3 vs 3 memories; bootstrap over memories and paired questions)</th>
+<th>adapt</th>
+<th>general</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all questions (<strong>primary</strong>)</td>
+<td><strong>+0.2 [−12.2, 12.0]</strong> (72.2 vs 72.0)</td>
+<td>−2.4 [−10.4, 5.3] (93.6 vs 96.0)</td>
+</tr>
+<tr>
+<td>questions every memory answered (140 per slice; sensitivity)</td>
+<td>+2.9 [−9.3, 14.5]</td>
+<td>−0.7 [−7.1, 6.0]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>F11 fails against notes on held-out data:</strong> with working learners, the SWM holds as much policy knowledge as the
+  notes, not 10 points more.</li>
+<li><strong>The general-question harm does not appear.</strong> Both memories score within a few points of no memory (96.0) on
+  questions the documents answer. SWM seed 0's 87.3 includes a batch of 20 the examinee returned without answers
+  (a 159-token reply, not budget exhaustion; 93.6 on the questions it answered). Its 20 unanswered questions are
+  above the registered 2% validity bound, so it is reported with the answered-only sensitivity above. The harm seen
+  in the earlier banking_l2 exam belonged to starved learners.</li>
+<li>Exam knowledge (≈72 adapt) and acting (test Hidden 78.7 SWM, 82.1 notes over 3 runs) agree in ranking: neither
+  method is ahead.</li>
+<li>Cost $0.16 (OpenRouter). Files: <code>results/exam/banking_l2__slb_b2eq_*__glm-flash__mt32000.json</code>,
+  <code>results/exam/banking_l2__none__glm-flash__mt32000.json</code>,
+  <code>results/exam_stats_banking_l2_eqbudget_mt32000{,_answered}.json</code>.</li>
+</ul>
 <h3 id="46-ablations-and-variants">4.6 Ablations and variants</h3>
 <ul>
 <li><code>swm_v2</code> (post hoc, opt-in): a claimed policy change must cite a failed episode in the block whose actions back
@@ -1003,7 +1083,7 @@ vs 2,343 / 2,050. No compression advantage.</li>
 </tr>
 <tr>
 <td>F11 predictive world model (+10 over notes)</td>
-<td><strong>fails under GLM</strong> (+2.5 to +4.2 on banking_l1); DS results confounded either way (banking_l1 ≈ +51, banking_l2 notes ahead)</td>
+<td><strong>fails</strong>: under GLM on banking_l1 (+2.5 to +4.2), and on held-out banking_l2 with working DS learners (+0.2 [−12.2, 12.0], pre-registered, 3 + 3 memories). The earlier DS exams were confounded (learner and examinee budgets)</td>
 <td>§4.5. The retrieval and live-access exam arms were not run</td>
 </tr>
 <tr>

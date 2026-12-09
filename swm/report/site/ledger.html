@@ -476,4 +476,59 @@ summary { cursor:pointer; font-weight:600; }
 <li>Files: <code>results/slb_stats_banking_l2_ds-flash_eqbudget3{,_serving}.json</code>,
   <code>results/analysis/slb_b2eq_learning_cost3.json</code>, <code>figures/slb_banking_l2_eqbudget3/</code>. The learner-budget figure
   was refreshed. REPORT §0, §4.2b, §4.8, §5 (F1, F3, F12) and spec §4.13 updated.</li>
+</ul>
+<h2 id="1435-exam-budget-exhaustion-found-pre-registration-of-the-f11-exam-on-the-equal-budget-banking_l2-memories">14:35 — exam budget exhaustion found; PRE-REGISTRATION of the F11 exam on the equal-budget banking_l2 memories</h2>
+<ul>
+<li><strong>Finding (mine, evaluation side).</strong> The world-model exam gives the examinee 8,000 tokens per batch of 20
+  questions. Some calls spent all of it on reasoning and returned no answers, which the grader scores as wrong.
+  Unanswered questions per exam file:<ul>
+<li>banking_l2: SWM s0 60/300, SWM s1 20/300, no memory 20/300; notes s0 / s1 and oracle 0.</li>
+<li>banking_l1: DS notes s1 40/240, DS notes s0 2/240.</li>
+<li>The GLM-built banking_l1 memories and every other file: 0.</li>
+</ul>
+</li>
+<li>Consequences:<ul>
+<li>The GLM exam comparison (F11 "fails under GLM", +2.5 to +4.2) is unaffected.</li>
+<li>The DS exam comparisons were already marked confounded (learner budgets, §4.0). On answered questions only, the
+old banking_l2 SWM memories still score below notes: adapt 37.4 / 54.5 vs 64.7 / 64.0; general 80.0 / 76.6 vs
+96.7 / 88.0. The gap was inflated, not created.</li>
+</ul>
+</li>
+<li>Fix: <code>run_slb_exam.py --max-tokens</code> (default 8000 keeps old results reproducible; a non-default value is added to
+  the file name); every result now records <code>max_tokens</code> and <code>unanswered</code>. New <code>scripts/slb_exam_stats.py</code>.</li>
+<li><strong>Pre-registration (before any of these exam calls):</strong><ul>
+<li>Subjects: the six equal-budget banking_l2 memories, in this order: <code>slb_b2eq_swm_s0</code>, <code>slb_b2eq_notesc_s0</code>,
+<code>_swm_s1</code>, <code>_notesc_s1</code>, <code>_swm_s2</code>, <code>_notesc_s2</code>. After them, the no-memory baseline, if budget remains.</li>
+<li>Exam unchanged: the same 300 questions (seed 0, 150 adapt), examinee glm-flash (thinking, effort high),
+batches of 20, same grader. The only change is an examinee budget of 32,000 tokens per call for every subject.</li>
+<li>Primary: adapt accuracy, SWM (3 memories) − notes (3 memories). The CI is a two-level paired bootstrap
+(<code>scripts/slb_exam_stats.py</code>: memories within group, questions paired; 10,000 draws, seed 0).</li>
+<li>F11 passes against notes only if SWM ≥ notes + 10 and the CI excludes 0. The retrieval and live-access arms F11
+also names are not run, so a pass would be partial.</li>
+<li>Secondary: general accuracy (does the memory hurt questions the documents answer?).</li>
+<li>Validity: unanswered ≤ 2% per subject. Above that, the subject is reported with an answered-only sensitivity.</li>
+<li>Budget: <code>--cap 0.22</code> (OpenRouter is at $5.73 of its $6 limit; expected ≈ $0.15). If the cap stops the run, I
+report only the seeds where both memories were examined.</li>
+</ul>
+</li>
+</ul>
+<h2 id="1511-f11-exam-result-on-the-equal-budget-banking_l2-memories-registered-1435">15:11 — F11 exam result on the equal-budget banking_l2 memories (registered 14:35)</h2>
+<ul>
+<li>All six memories examined (examinee budget 32,000 per batch), then the no-memory baseline, as registered.
+  Cost $0.16; OpenRouter $5.90 of $6.</li>
+<li>Adapt: SWM 66.7 / 79.3 / 70.7, notes 64.7 / 82.7 / 68.7, none 2.0. General: SWM 87.3 / 100 / 93.3, notes
+  92.0 / 98.7 / 97.3, none 96.0.</li>
+<li><strong>Primary: SWM − notes on adapt +0.2 [−12.2, 12.0]. F11 fails against notes</strong> (needs ≥ +10 with the CI above 0).
+  General −2.4 [−10.4, 5.3].</li>
+<li>Validity:<ul>
+<li>SWM s0 has 20/300 unanswered, above the registered 2% bound. One window-0 batch came back as a 159-token reply
+with no reasoning and no parseable answers; this is a malformed reply, not budget exhaustion. All others: 0.</li>
+<li>As registered, it is reported with the answered-only sensitivity (140 questions per slice): adapt +2.9
+[−9.3, 14.5], general −0.7 [−7.1, 6.0]. Same conclusion.</li>
+</ul>
+</li>
+<li>The general-question harm of the earlier banking_l2 exam does not appear with working learners. REPORT §0, §4.5
+  and F11, spec §4.13 and EXPERIMENTS updated.</li>
+<li>Not done: re-asking a batch that returns no answers. It would be a sensible exam fix, but it was not registered,
+  so it is not applied to this result.</li>
 </ul></main></body></html>
