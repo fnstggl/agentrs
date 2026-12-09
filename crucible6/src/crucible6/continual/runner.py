@@ -68,7 +68,12 @@ def learner_factory(kind: str, cfg, hp_overrides: dict | None = None):
     if kind in ("wm_dreamer", "wm_mpc"):
         from ..learners import world_model_adapter as W
         cls = W.WorldModelLearner if kind == "wm_dreamer" else W.WorldModelMPCLearner
-        return lambda s: cls(cfg, int(s))
+
+        def make_wm(s):
+            L = cls(hp_overrides) if hp_overrides is not None else cls()
+            L.initialize(cfg, int(s))
+            return L
+        return make_wm
     raise ValueError(f"unknown learner kind {kind!r}")
 
 
@@ -286,6 +291,12 @@ class StreamRunner:
                 prev.load_checkpoint(Path(st["phases"][str(k - 1)]["final_checkpoint"]["path"]).read_bytes())
             self._supersede(k, st)
             L, info = TR.apply(self.condition, prev, make, self.seed, initial, k)
+            if info.get("prior_inherited") and k > 1 and not isinstance(getattr(L, "meta", None), dict):
+                # adapters that keep no accounting meta in their checkpoints (WS-WM CoreLearner): the harness's
+                # prior experience comes from the unit state (the previous phase's final ledger)
+                L.meta = {"experience": st["phases"][str(k - 1)].get("experience_meta")}
+            elif info.get("prior_inherited") and k > 1 and L.meta.get("experience") is None:
+                L.meta["experience"] = st["phases"][str(k - 1)].get("experience_meta")
             pool, _records = self.worlds.pool(cid)
             wid = _opaque(pool)
             env_key, rollout_key = phase_keys(spec, self.seed, k)
@@ -322,6 +333,8 @@ class StreamRunner:
                                   "agent_environment_transitions": fin["agent_environment_transitions"],
                                   "lifetime_transitions": fin["lifetime_transitions"]},
                 experience=res["experience"], compute=res["compute"], pruned=removed,
+                experience_meta={"lifetime": res["experience"]["lifetime"], "worlds": res["experience"]["worlds"],
+                                 "pretraining": res["experience"]["pretraining"]},
                 finished_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
             self.save_state(st)
             if not completed:

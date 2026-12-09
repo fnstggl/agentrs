@@ -47,6 +47,11 @@ measured), gradient updates and replayed and imagined transitions. Evaluation CP
 evaluator in each evaluation record and subtracted when training computation is reported. Pretraining (data from
 outside Crucible) is None for Track A learners and is reported as such.
 
+Prior experience travels with the learner's accounting metadata (`meta["experience"]`, written by the harness
+at every checkpoint and stored in the checkpoint). Adapters that keep no such metadata in their checkpoints
+(WS-WM `CoreLearner`, R1) receive it from the unit state at each inheriting boundary (the previous phase's final
+ledger), so their lifetime accounting is the same.
+
 ## 2. Stream construction (RECOVERY_DIRECTIVE 15)
 
 ### 2.1 Unfamiliarity

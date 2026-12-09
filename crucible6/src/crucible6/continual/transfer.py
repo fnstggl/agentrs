@@ -31,8 +31,10 @@ class OperatorUnavailable(NotImplementedError):
 
 
 def _is_core_adapter(L) -> bool:
-    from ..learners.baselines import CoreAdapter
-    return isinstance(L, CoreAdapter)
+    """A v5 adapter over a learn.base functional core with a dict learner state (learners.baselines.CoreAdapter:
+    PPO, random, frozen; learners.world_model_adapter.CoreLearner: WS-WM Dreamer / MPC, PPO + curiosity)."""
+    return getattr(L, "core", None) is not None and isinstance(getattr(L, "state", None), dict) and \
+        callable(getattr(L.core, "hparams", None))
 
 
 def _is_cam(L) -> bool:
@@ -112,6 +114,8 @@ def _inherit_meta(prev, new) -> None:
     exp = copy.deepcopy((getattr(prev, "meta", None) or {}).get("experience"))
     if isinstance(getattr(new, "meta", None), dict):
         new.meta["experience"] = exp
+    else:                                  # adapters without accounting meta (WS-WM CoreLearner): attach it
+        new.meta = {"experience": exp}
 
 
 def apply(condition: str, prev, make_learner, seed: int, initial: bytes, phase: int):
