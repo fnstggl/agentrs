@@ -2,15 +2,34 @@
  "workstream": "WS-SK",
  "round": "R1 (Gate 6 groundwork)",
  "branch": "c6/sk-1",
- "base": "origin/feat/crucible-6-universe 8e8905095",
- "head": "(see git log)",
+ "base": "origin/feat/crucible-6-universe 8e8905095, merged origin/feat 6a1c558b0 (D6-95)",
+ "head": "(see git log -1 origin/c6/sk-1)",
  "worktree": "/workspace/agentrs-wt-c6-sk",
  "lane": "32-35,88-91",
  "disk_root": "/workspace/crucible6-runs/sk (cap 2 GB)",
- "done": ["docs/SKILLS.md design (committed before code)"],
- "in_progress": ["learners/hierarchical_adapter.py (Option-PPO) + tests", "src/crucible6/skills/ instrument"],
- "next_exact_step": "implement learners/hierarchical_adapter.py and tests/test_hierarchical_adapter.py",
- "runs": {},
- "disk_used": "0",
- "cpu_h": "0.1"
+ "done": [
+  "docs/SKILLS.md design committed before code (f0a2c6cd4); v1.1 changes logged in its section 12",
+  "learners/hierarchical_adapter.py: Option-PPO (call-and-return options trained with PPO, deliberation cost) + FrozenOptionLearner control; tests/test_hierarchical_adapter.py 6 passed",
+  "src/crucible6/skills/: protocol (v1.1), effects, rollout (frozen policies, skill-conditional interventions), segments (explicit, motif miner, matched placebo), verifier ((0)-(vi), composition / dependency edges, metrics), registry + G10/G11 run records, calibration controllers; tests/test_skills_instrument.py + test_skills_isolation.py 13 passed",
+  "experiments/skills/sk_sanity.py (sanity training driver), sk_calibrate.py, sk_evaluate.py, sk_cam_audit.py"
+ ],
+ "in_progress": [
+  "sanity training queue (option_ppo vs ppo, C-fuel then A-mixed, seeds 0-1, 2e6 transitions each; L1_PPO settings) on 32-34,88-90",
+  "instrument calibration, 3 replicates x 10 cases, on 35,91"
+ ],
+ "next_exact_step": "when calibration finishes: `python experiments/skills/sk_calibrate.py table`; when sanity runs finish: `python experiments/skills/sk_evaluate.py run <run>` for each run, then `summary`; then CAM audit (sk_cam_audit.py on WS-EXP cam-s0 checkpoints 0 and latest)",
+ "runs": {
+  "sanity": {
+   "path": "/workspace/crucible6-runs/sk/runs/<arm>-<family>-s<seed>",
+   "log": "/workspace/crucible6-runs/sk/logs/sanity.log",
+   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=6 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=6' nohup setsid taskset -c 32-34,88-90 /workspace/venvs/crucible/bin/python experiments/skills/sk_sanity.py queue option_ppo:C-fuel:0 ppo:C-fuel:0 option_ppo:C-fuel:1 ppo:C-fuel:1 option_ppo:A-mixed:0 ppo:A-mixed:0 option_ppo:A-mixed:1 ppo:A-mixed:1 --budget 2e6 >> /workspace/crucible6-runs/sk/logs/sanity.log 2>&1 &  (completed runs are skipped; an unfinished one restarts from scratch)"
+  },
+  "calibration": {
+   "path": "/workspace/crucible6-runs/sk/calibration/rep<r>/<case>.json",
+   "log": "/workspace/crucible6-runs/sk/logs/calibration.log",
+   "resume_command": "cd /workspace/agentrs-wt-c6-sk/crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 nohup setsid taskset -c 35,91 /workspace/venvs/crucible/bin/python experiments/skills/sk_calibrate.py run --reps 0,1,2 >> /workspace/crucible6-runs/sk/logs/calibration.log 2>&1 &  (finished cases are skipped)"
+  }
+ },
+ "disk_used": "about 0.05 GB",
+ "cpu_h": "about 1.5"
 }

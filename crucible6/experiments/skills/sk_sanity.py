@@ -126,34 +126,48 @@ def load_pool(family: str, name: str):
 
 
 # ------------------------------------------------------------------------------------------------ learners
-def ppo_hp():
+# declared development variants, applied identically to both arms (name -> PPO hyperparameter overrides)
+VARIANTS = {"": {}, "ent01": {"ent_coef": 0.01}}
+
+
+def ppo_hp(variant: str = ""):
     from crucible6.benchmarks.runner import L1_PPO
     from crucible6.learn.ppo_rnn import PPOHParams
-    return PPOHParams(**L1_PPO)
+    return PPOHParams(**{**L1_PPO, **VARIANTS[variant]})
 
 
-def option_hp():
+def option_hp(variant: str = ""):
     from crucible6.learners.hierarchical_adapter import OptionHParams
-    return OptionHParams.from_ppo(ppo_hp())
+    return OptionHParams.from_ppo(ppo_hp(variant))
+
+
+def split_arm(arm: str) -> tuple:
+    """'option_ppo+ent01' -> ('option_ppo', 'ent01')."""
+    base, _, var = arm.partition("+")
+    if var not in VARIANTS:
+        raise KeyError(f"unknown variant {var!r}")
+    return base, var
 
 
 def make_learner(arm: str, cfg, seed: int):
+    arm, var = split_arm(arm)
     from crucible6.learners.baselines import FrozenLearner
     from crucible6.learners.hierarchical_adapter import FrozenOptionLearner, OptionPPO
     from crucible6.learners.ppo_adapter import RecurrentPPO
     if arm == "ppo":
-        return RecurrentPPO(cfg, seed, hp=ppo_hp())
+        return RecurrentPPO(cfg, seed, hp=ppo_hp(var))
     if arm == "option_ppo":
-        return OptionPPO(cfg, seed, hp=option_hp())
+        return OptionPPO(cfg, seed, hp=option_hp(var))
     if arm == "frozen":
-        return FrozenLearner(cfg, seed, hp=ppo_hp())
+        return FrozenLearner(cfg, seed, hp=ppo_hp(var))
     if arm == "option_ppo_frozen":
-        return FrozenOptionLearner(cfg, seed, hp=option_hp())
+        return FrozenOptionLearner(cfg, seed, hp=option_hp(var))
     raise KeyError(arm)
 
 
 def run_dir(arm: str, family: str, seed: int) -> Path:
-    return ROOT / "runs" / f"{arm}-{family}-s{seed}"
+    base, var = split_arm(arm)
+    return ROOT / "runs" / f"{base}{'_' + var if var else ''}-{family}-s{seed}"
 
 
 # ------------------------------------------------------------------------------------------------ train
@@ -193,6 +207,7 @@ def cmd_train(a) -> dict:
                    world_distribution=wd, signal_mode=MODE, horizon=cfg.horizon, development=True,
                    experiment_id=EXPERIMENT_ID, env_key=1000 + seed, rollout_key=2000 + seed, progress_every_s=120.0,
                    extra={"arm": arm, "family": fam, "phase": "development", "condition": f"{arm}/{fam}",
+                          "hyperparameter_variant": split_arm(arm)[1] or "L1_PPO",
                           "heldout_set": hws.provenance["set_id"], "protocol": "docs/SKILLS.md section 9"})
     atomic_json(st_p, {"status": "running", "started_utc": utc(), "arm": arm, "family": fam, "seed": seed,
                        "budget": budget, "resume_command": resume_command(arm, fam, seed, budget)})
@@ -245,7 +260,7 @@ def main(argv=None):
     p.add_argument("--family", choices=FAMILIES, required=True)
     p.add_argument("--workers", type=int, default=4)
     p = sub.add_parser("train")
-    p.add_argument("--arm", choices=("ppo", "option_ppo"), required=True)
+    p.add_argument("--arm", required=True, help="ppo | option_ppo, optionally +<variant> (VARIANTS)")
     p.add_argument("--family", choices=FAMILIES, required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--budget", default="2e6")
