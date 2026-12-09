@@ -1483,8 +1483,14 @@ def build_all(D: ObservatoryData) -> list:
             if extra:
                 f.notes += [f"Phase 2 records ({exp}) in this figure:"] + extra
     running = [r for r in D.runs if r.header is not None and r.end is None]
+    from . import skills as SK
+    skill_runs = SK.runs(D)
+    skills_done = bool(skill_runs) and all(r.end is not None for r in skill_runs) and \
+        not any(r.by_type("skill_stats") for r in running)
     if running:
         for f in figs:
+            if f.gid in ("G10", "G11") and skills_done:
+                continue                 # drawn only from skill runs, every one of which has ended
             if f.status in (STATUS_MEASURED, STATUS_ZERO) and any(not p.empty and p.status == STATUS_MEASURED
                                                                   for p in f.panels) or f.status == STATUS_ZERO:
                 f.notes.append(f"{len(running)} of {len(D.runs)} run(s) are still IN PROGRESS; values are interim "
