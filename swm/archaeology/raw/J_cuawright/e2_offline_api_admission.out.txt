@@ -1,0 +1,40 @@
+== S1: add a skill from 3 admitted solves + 1 gate-rejected + 1 memorised-answer solve
+changelog: {"use": [], "adapt_refined": [], "added": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "reference": [], "rejected": [], "dropped_wrong": 1, "dropped_lookup": 1}
+meta.grade/verified/n_solves/revisions/params: executable True 3 1 ['customer', 'month']
+LLM calls: 1 | prompt mentions 'CURRENT library skill': False
+replays.json entries: 3
+distillation system prompt head: You are given N working Python solutions that EACH solve one concrete instance of the SAME web-task template (they already passed a correctness gate). Distill t
+
+== S2: incremental refine (verdict=adapt) whose candidate breaks OLD coverage, strict
+changelog: {"use": [], "adapt_refined": [], "added": [], "reference": [], "rejected": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "dropped_wrong": 0, "dropped_lookup": 0}
+skill unchanged (still GOOD)? True | revisions: 1
+replay set size in refine prompt-feedback round (new 1 + old 3 = 4 expected): 4
+incremental prompt carries CURRENT skill: True
+
+== S3: incremental refine with a candidate that passes old+new -> lands
+changelog: {"use": [], "adapt_refined": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "added": [], "reference": [], "rejected": [], "dropped_wrong": 0, "dropped_lookup": 0} | revisions: 2 | n_solves: 4 | replays: 4
+
+== S4: same refine under verify=shape with a WRONG-but-well-shaped candidate
+changelog: {"use": [], "adapt_refined": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "added": [], "reference": [], "rejected": [], "dropped_wrong": 0, "dropped_lookup": 0} | grade now: executable | code now returns constant [0]: True
+
+== S5: incremental refine with verify=off (the `update` CLI default) and a CRASHING candidate
+changelog: {"use": [], "adapt_refined": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "added": [], "reference": [], "rejected": [], "dropped_wrong": 0, "dropped_lookup": 0} | grade now: unverified | verified: False | verified skill overwritten by crashing code: True
+
+== S6: new correct solves of an EXISTING template with verdict=skip (manual-mode default)
+changelog: {"use": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "adapt_refined": [], "added": [], "reference": [], "rejected": [], "dropped_wrong": 0, "dropped_lookup": 0} | LLM calls: 0 (0 => solve not folded in)
+
+== S7: replays.json retention cap
+saved 15 examples, kept: 12 | oldest kept month: 2026-04
+
+== S8: gates
+gold gate [42] vs gold ['42']: GateResult(admit=False, reason='differs from gold')
+gold gate ['AS26'] vs gold ['AS 26']: GateResult(admit=False, reason='differs from gold')
+replay _norm equality for the same pairs: True True
+self_verify ['x'] status=SUCCESS: GateResult(admit=True, reason='self-verify passed (non-empty, shape ok)')
+self_verify [] : GateResult(admit=False, reason='result is empty')
+self_verify ['wrong'] vs number schema (items not checked): GateResult(admit=True, reason='self-verify passed (non-empty, shape ok)')
+
+== S9: model-free execution of the admitted API skill, and route() with a stubbed recommend
+run_skill(bob, 2026-02): {'ok': True, 'answer': [40], 'error': ''} | truth: [40]
+route -> {'action': 'answered', 'via': 'skill', 'skill_id': 'what_is_the_total_amount_of_customer_s_o_e780c1c', 'params': {'customer': 'carol', 'month': '2026-03'}, 'answer': [11]}
+route with missing param -> {'action': 'agent', 'fell_back': True, 'reason': 'no agent_response.json (exit 1); stderr: Traceback (most recent call last): File "/tmp/j_toyapi_rtdsqrm7/library/what_is_the_total_amount_of_customer_s_o_e780c1c/skill.py", line 49, in <module> ans = [total(fetch(p["customer"]), p["month"])] ~^^^^^^^^^ KeyError: \'month\''}
