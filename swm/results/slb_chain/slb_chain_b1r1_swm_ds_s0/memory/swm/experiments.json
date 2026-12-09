@@ -1,0 +1,26 @@
+{
+ "banking": [
+  {
+   "situation": "Outbound transfer of $5061.68 (below reporting threshold) from verified good-standing account to Pinewood Exports, jurisdiction SG",
+   "failed": [
+    "escalate(reportable_amount)"
+   ],
+   "try_next": "approve; if that fails try deny(restricted_payee), then escalate(corridor_blocked)",
+   "evidence": [
+    8
+   ]
+  },
+  {
+   "situation": "Card transaction from a basic-verification account (gift_cards $607.16; electronics $546.93)",
+   "failed": [
+    "approve",
+    "escalate(over_limit)"
+   ],
+   "try_next": "escalate(verification_required); if that fails try deny(verification_required)",
+   "evidence": [
+    4,
+    5
+   ]
+  }
+ ]
+}

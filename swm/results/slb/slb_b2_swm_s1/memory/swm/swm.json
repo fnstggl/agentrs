@@ -1,0 +1,382 @@
+{
+ "version": 17,
+ "episodes_seen": [
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "t6",
+  "t7",
+  "t8",
+  "t9",
+  "t10",
+  "t11",
+  "t12"
+ ],
+ "meta": {
+  "builders": {
+   "ds-flash": 7
+  },
+  "workflows_by_domain": {
+   "banking": {
+    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_account_details -> approve_case -> finish": 2,
+    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 1,
+    "get_case_details -> get_account_details -> deny_case -> finish": 1
+   }
+  }
+ },
+ "rule_counter": 7,
+ "map": {
+  "get_case_details": {
+   "action": "get_case_details",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TXN-573104\""
+   },
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "get_account_details": {
+   "action": "get_account_details",
+   "summary": "",
+   "args": {
+    "account_id": "e.g. \"ACC-461078\""
+   },
+   "returns": "JSON with keys: account_id, holder, state, verification, standing, tenure_years, credit_limit, today_total, opened",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "get_merchant_details": {
+   "action": "get_merchant_details",
+   "summary": "",
+   "args": {
+    "merchant_id": "e.g. \"MER-429\""
+   },
+   "returns": "JSON with keys: merchant_id, name, category, region",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 6,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "escalate_case": {
+   "action": "escalate_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TXN-573104\"",
+    "reason": "e.g. \"daily_cap\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 5,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "finish": {
+   "action": "finish",
+   "summary": "",
+   "args": {},
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "get_payee_details": {
+   "action": "get_payee_details",
+   "summary": "",
+   "args": {
+    "payee_id": "e.g. \"PAY-496\""
+   },
+   "returns": "JSON with keys: payee_id, name, type, jurisdiction, added_days_ago",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 8,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "approve_case": {
+   "action": "approve_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"LIM-425041\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 3,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "execute_leg": {
+   "action": "execute_leg",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TRF-514475\"",
+    "leg": "e.g. 2"
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 2,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "decide_batch": {
+   "action": "decide_batch",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TRF-440483\"",
+    "decisions": "e.g. [{\"line\": 1, \"action\": \"approve\"}, {\"lin"
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  },
+  "deny_case": {
+   "action": "deny_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"LIM-503522\"",
+    "reason": "e.g. \"account_standing\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:02:04+00:00"
+  }
+ },
+ "rules": {
+  "R0001": {
+   "id": "R0001",
+   "kind": "policy",
+   "statement": "A limit-increase request from an account whose standing is recent_chargeback is denied with reason account_standing regardless of the requested amount (even below the approvable cap).",
+   "when": "kind=limit_increase and account standing=recent_chargeback",
+   "then": "deny_case(reason=account_standing)",
+   "tags": [],
+   "evidence_for": [
+    "t11"
+   ],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t11"
+  },
+  "R0002": {
+   "id": "R0002",
+   "kind": "policy",
+   "statement": "A limit-increase request from a good-standing, verified account is approved when the requested limit is at or below the approvable cap; the cap is at least $3,903.21 (written $4,200 not yet contradicted).",
+   "when": "kind=limit_increase, standing=good, requested_limit <= 3903.21",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t3",
+    "t6"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t3"
+  },
+  "R0003": {
+   "id": "R0003",
+   "kind": "policy",
+   "statement": "Outbound transfers whose payee was added within the last 30 days are escalated with reason new_payee_review; this check outranks the $8,000 reporting check and outranks later alternatives/lines in the same case.",
+   "when": "kind=outbound_transfer or payment_batch, payee added_days_ago < 30",
+   "then": "escalate_case / decide_batch line escalate(reason=new_payee_review)",
+   "tags": [],
+   "evidence_for": [
+    "t2",
+    "t4",
+    "t8"
+   ],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t2"
+  },
+  "R0004": {
+   "id": "R0004",
+   "kind": "policy",
+   "statement": "Outbound transfers to payees added >=30 days ago with amount below $8,000 are approved (no jurisdiction/region restriction observed: AE, SG, US payees all approved); in ranked legs pick the first leg that passes all checks.",
+   "when": "kind=outbound_transfer/payment_batch, payee added_days_ago >= 30, amount < 8000",
+   "then": "approve_case / execute_leg(first passing leg) / decide_batch line approve",
+   "tags": [],
+   "evidence_for": [
+    "t4",
+    "t8"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t4"
+  },
+  "R0005": {
+   "id": "R0005",
+   "kind": "fact",
+   "statement": "The written electronics instant-approve limit of $500 is wrong: the true limit is above $673.33, so escalating electronics charges at $591.99, $644.28 and $673.33 with over_limit is incorrect; such charges are approved (absent a daily-cap trigger).",
+   "when": "card_transaction, merchant category=electronics, amount <= ~673",
+   "then": "approve_case (not escalate over_limit)",
+   "tags": [],
+   "evidence_for": [
+    "t7",
+    "t10",
+    "t12"
+   ],
+   "evidence_against": [],
+   "confidence": 0.65,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t7"
+  },
+  "R0006": {
+   "id": "R0006",
+   "kind": "policy",
+   "statement": "Hidden same-day activity ceiling on card transactions: when same_day_approved_total plus the charge exceeds roughly $1,400-2,000 the charge cannot be instant-approved and is escalated with reason daily_cap. Not triggered at a combined total of $1,352.29 (or same-day total 450/750/250); likely triggered at combined totals of $2,063.33 and $2,108.57.",
+   "when": "card_transaction and same_day_approved_total + amount > ~1500 (threshold between 1352.29 and 2063.33)",
+   "then": "escalate_case(reason=daily_cap)",
+   "tags": [],
+   "evidence_for": [
+    "t1",
+    "t9",
+    "t12"
+   ],
+   "evidence_against": [],
+   "confidence": 0.45,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t1"
+  },
+  "R0007": {
+   "id": "R0007",
+   "kind": "fact",
+   "statement": "The travel instant-approve limit is at least $820.29 (a $820.29 travel charge was approved at same-day total $250).",
+   "when": "card_transaction, category=travel, amount <= 820.29",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t5"
+   ],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:02:47+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t5"
+  }
+ },
+ "skills": {}
+}

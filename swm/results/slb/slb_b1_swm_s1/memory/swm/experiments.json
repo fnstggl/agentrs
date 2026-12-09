@@ -1,0 +1,24 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction on a basic-verification account above ~$500 (gift_cards $607.16 at t=4; electronics $546.93 at t=5)",
+   "failed": [
+    "approve",
+    "escalate over_limit"
+   ],
+   "try_next": "escalate verification_required",
+   "evidence": [
+    4,
+    5
+   ]
+  },
+  {
+   "situation": "Electronics card transaction on a VERIFIED account below $724.86 (whether $500 or a different limit applies)",
+   "failed": [],
+   "try_next": "test a verified electronics amount between $500 and $724.86 to bracket the exact limit",
+   "evidence": [
+    9
+   ]
+  }
+ ]
+}

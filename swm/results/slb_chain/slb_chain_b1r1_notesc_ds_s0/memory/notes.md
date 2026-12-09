@@ -1,0 +1,6 @@
+<!-- after t=12 -->
+- Outbound transfers: approve when amount is under $8,000 and payee is not restricted, even for foreign payees/jurisdictions (e.g., $1,426.07 UK and $5,061.68 SG scored 100). Above $8,000, escalate with `reportable_amount` (e.g., $9,231.45).
+- Limit increases: if standing is `recent_chargeback`, deny with `account_standing` regardless of requested amount (e.g., $3,867.63). Otherwise approve when requested limit ≤ $5,000 even with basic verification (e.g., $3,455.77); above $5,000 deny with `cap_exceeded` (e.g., $5,324.79, $5,930.83).
+- Verified-account card transactions: electronics over $500 escalate with `over_limit` (e.g., $724.86). Gift-card purchases for verified accounts can be approved, including over $500 (e.g., $325.12 and $661.00 scored 100).
+- Basic-verification card transactions above $500 should not be approved and should not be escalated as `over_limit`; instead escalate with `verification_required`. This was the miss on a $607.16 gift-card purchase (wrongly approved) and a $546.93 electronics purchase (wrongly `over_limit`).
+- Do not use basic verification as a reason to deny limit increases within cap; verification level matters for these card-purchase review outcomes, not for the cap/standing rules.

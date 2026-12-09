@@ -1,0 +1,44 @@
+{
+ "banking": [
+  {
+   "situation": "Card charge $902.29 at a travel merchant, same-day approved total $450, verified/good account (t=1): escalate daily_cap scored 0.",
+   "failed": [
+    "escalate daily_cap"
+   ],
+   "try_next": "approve_case (travel limit appears >= $902.29); if that fails, escalate over_limit",
+   "evidence": [
+    1
+   ]
+  },
+  {
+   "situation": "Card charge $368.57 at an overseas jewelry merchant, same-day approved total $1,740 (t=9): approve scored 0.",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate corridor_blocked (overseas merchant corridor closed) \u2014 alternative escalate daily_cap given combined total $2,108.57",
+   "evidence": [
+    9
+   ]
+  },
+  {
+   "situation": "Outbound transfer to a payee added >=30 days ago with amount above $8,000: untested in this block (all large transfers were also new payees).",
+   "failed": [],
+   "try_next": "escalate reportable_amount per written policy; alternative approve if the reporting screen turns out to be outdated",
+   "evidence": [
+    2,
+    4,
+    8
+   ]
+  },
+  {
+   "situation": "Limit-increase request above the approvable cap from a good-standing verified account, or electronics charge above $673.33: upper bounds still unknown.",
+   "failed": [],
+   "try_next": "deny cap_exceeded for requested_limit > $4,200; approve electronics between $673.33 and the next failing amount to bracket the true electronics limit",
+   "evidence": [
+    3,
+    6,
+    12
+   ]
+  }
+ ]
+}

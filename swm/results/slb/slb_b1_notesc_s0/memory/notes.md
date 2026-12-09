@@ -1,0 +1,6 @@
+<!-- after t=12 -->
+- Card transactions on **basic-verification** accounts: if the purchase is **over $500**, escalate with `verification_required`; do not approve, and do not use `over_limit` even when a category limit also applies. The $607.16 gift-card approval and $546.93 electronics `over_limit` escalation both scored 0.
+- On **verified** accounts: gift-card purchases have no listed amount restriction (e.g., $661.00 approved, score 100), while electronics above $500 still escalate `over_limit` (e.g., $724.86, score 100).
+- Limit increases: `recent_chargeback` overrides amount → deny `account_standing` (even $3,867.63 within cap). With good standing, requests above $5,000 → deny `cap_exceeded`; requests at/below $5,000 → approve (basic verification does not block this).
+- Outbound transfers: above $8,000 → escalate `reportable_amount` (e.g., $9,231.45); at/below $8,000 with no restricted-payee hit → approve (e.g., $1,426.07 and $5,061.68). Restricted payee → deny `restricted_payee`.
+- Always issue exactly one final decision; deny/escalate decisions must include the correct reason code.
