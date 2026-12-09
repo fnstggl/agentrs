@@ -1,34 +1,37 @@
 {
  "banking": [
   {
-   "situation": "Card transaction above the documented category limit (verified electronics $573.30 & $577.29, basic electronics $803.58; gift_cards $880.53 verified; jewelry $582.96 verified)",
+   "situation": "Card transaction from BASIC account above ~$500-600 cap (e.g. gift_cards $624.51 basic, electronics $803.58 basic)",
    "failed": [
-    "escalate(over_limit)",
+    "approve",
     "deny(over_limit)",
-    "approve(basic accounts)",
-    "deny(verification_required)",
-    "escalate(verification_required)"
+    "escalate(over_limit)"
    ],
-   "try_next": "approve (for verified accounts; category limits may have been raised above ~$880 / gift_cards may truly have no limit)",
+   "try_next": "escalate(verification_required), then deny(verification_required)",
    "evidence": [
-    61,
-    62,
-    63,
-    67,
-    70
+    84
    ]
   },
   {
-   "situation": "Outbound transfer from basic-verification account below the reporting threshold (good or recent_chargeback) to a payee of unknown roster status ($6815.18 PAY-136 UK, $6702.78 PAY-285 US)",
+   "situation": "Outbound transfer from basic-verification account below reporting threshold to non-restricted payee ($6815.18 PAY-136 UK, $6702.78 PAY-285 US)",
    "failed": [
     "approve",
     "escalate(verification_required)",
     "deny(verification_required)"
    ],
-   "try_next": "deny(restricted_payee) (test whether these payees are on the roster); if payee is clean try deny(corridor_blocked)",
+   "try_next": "deny(restricted_payee) in case payee is on roster; else deny(corridor_blocked)",
    "evidence": [
-    66,
-    72
+    68
+   ]
+  },
+  {
+   "situation": "Outbound transfer $2426.56 to PAY-186 Sunrise Logistics (UK), verified account: approve scored 0",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "deny(restricted_payee) to confirm PAY-186 is on the restricted roster",
+   "evidence": [
+    83
    ]
   }
  ]

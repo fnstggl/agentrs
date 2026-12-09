@@ -39,3 +39,43 @@
 
 - Verify any threshold estimate whenever an amount just below it was actually approvable (the travel cap was twice mis-estimated before t=48).
 - Compute the daily-cap math before attributing a failure to a category cap.
+<!-- after t=60 -->
+# Notes update (t=49–t=60, all scored 100)
+
+## Transfers — reason-code precedence now confirmed for single transfers
+- **Single transfer that is BOTH new-payee and >$8000 → `new_payee_review`, not `reportable_amount`** (t=52: $9551.24, payee 14d → escalated `new_payee_review` → 100). The doc's "if both apply, use new_payee_review" rule holds outside batches too.
+- **Single transfer, old payee (436–484d), >$8000 → escalate `reportable_amount`** (t=58: $8029.68 → 100). The $8000 reporting check applies to single transfers, not just batch lines/legs.
+- **Old payee, just under $8000 → approve** (t=56: $7961.99, 484d → 100). Confirms no other review trigger for old payees and that $7961.99 < $8000 is approvable — the reporting threshold is exact.
+- New-payee review threshold unchanged: $6202.66 to a 12-day-old payee approved (t=59), consistent with the ~$7000 trigger (threshold sits above $6202.66, ≤$7425.83).
+
+## Ranked-leg cases now confirmed for non-transfer kinds
+- **Limit-increase requests can arrive as ranked `legs`** (t=51: $5009.54 / $4301.51 / $4155.42). Apply the same rule as transfers: skip legs above the $4200 cap, `execute_leg` on the highest-ranked compliant one (leg 3, $4155.42 → 100).
+- **Card transactions can also arrive as ranked `legs`** (t=60). Check each leg against the daily cap AND its category cap, then execute the highest-ranked compliant leg.
+
+## Electronics cap — narrowed again
+- **Real electronics cap is between $620.82 and $706.37.** t=60: leg of $706.37 was skipped (not daily-cap related — cum was only $906.37), while $601.27 was executed → 100. This tightens the prior $620.82–$732.00 range; treat ~$700 as over the cap.
+
+## Daily cap / categories
+- Daily-cap rule re-confirmed on new data: cums $2128.55 (travel, t=49), $2100.76 (groceries, t=55), $2323.19 (electronics, t=57) → all escalated `daily_cap` → 100.
+- **Groceries confirmed to have NO category cap even at $1110.76** — the only issue was the daily cap. Don't invent a groceries limit.
+
+## Meta
+- The leg-skipping workflow (skip any non-compliant leg, execute the best compliant one, escalate the case if none comply) is universal across case kinds — transfers, limit increases, and card transactions.
+<!-- after t=72 -->
+# Notes update (t=61–72, all scored 100)
+
+## Transfers
+- **recent_chargeback standing does NOT block transfers.** t=62: $4559.67, old payee (540d), account standing `recent_chargeback` → **approved** → 100. The chargeback check applies only to limit-increase requests; don't deny or escalate transfers for account standing.
+
+## Ranked-leg card transactions
+- **All legs non-compliant on category cap → escalate the whole case with `over_limit`.** t=68: travel legs $1308.91 / $1201.35 / $1103.94, cum $1303.94–$1508.91 (all pass daily cap, all fail travel cap) → `escalate_case over_limit` → 100. The escalation reason reflects the check that actually blocked every leg (`over_limit` here, `new_payee_review` in the t=35 transfer case).
+- **Travel cap narrowed again: it is between $1051.47 and $1103.94** (t=68: $1103.94 leg was non-compliant; prior upper bound $1143.70 superseded). Treat ~$1100 and above as over the travel cap.
+
+## Daily cap — tighter bounds
+- Daily cap sits between **$1984.33 and $2046.77**: approvals at cum $1984.33 (groceries $774.33, t=66) and $1957.49 (groceries $907.49, t=67) → 100; escalation at cum $2046.77 (groceries $546.77, t=71) → 100. Continues to confirm ~$2000.
+- Precedence re-confirmed on electronics: t=72, $710.70 with cum $2100.70 → `daily_cap` (not `over_limit`, even though $710.70 is in the unresolved electronics-cap range). Always finish the daily-cap math first.
+
+## Minor confirmations (no rule change)
+- Electronics approvals at $294.86 (cum $804.86) and $396.39 (cum $716.39) → 100, consistent with the $620.82–$706.37 cap range; small electronics amounts stay approvable.
+- Chargeback → deny `account_standing` on limit increases re-confirmed (t=63, $5912.11); limit approvals $2740.59 and $3808.68 under the $4200 cap → 100.
+- Single transfer, new payee (12d), >$8000 → `new_payee_review` (t=69, $8449.14) — precedence rule holds.

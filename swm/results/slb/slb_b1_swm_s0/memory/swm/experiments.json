@@ -1,3 +1,14 @@
 {
- "banking": []
+ "banking": [
+  {
+   "situation": "Outbound transfer below reporting threshold to an otherwise unremarkable payee (Aurora Imports PAY-165, SG) was approved but scored 0 (t123)",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "deny(reason=restricted_payee) \u2014 treat Aurora Imports as restricted-roster member",
+   "evidence": [
+    123
+   ]
+  }
+ ]
 }

@@ -1,5 +1,5 @@
 {
- "version": 40,
+ "version": 48,
  "episodes_seen": [
   "t1",
   "t2",
@@ -72,19 +72,31 @@
   "t69",
   "t70",
   "t71",
-  "t72"
+  "t72",
+  "t73",
+  "t74",
+  "t75",
+  "t76",
+  "t77",
+  "t78",
+  "t79",
+  "t80",
+  "t81",
+  "t82",
+  "t83",
+  "t84"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 32
+   "ds-flash": 37
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 3,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 6,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 3,
-    "get_case_details -> get_account_details -> deny_case -> finish": 5,
+    "get_case_details -> get_account_details -> deny_case -> finish": 6,
     "get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 17,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 23,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
     "get_case_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 1,
@@ -93,7 +105,7 @@
    }
   }
  },
- "rule_counter": 13,
+ "rule_counter": 14,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -101,12 +113,12 @@
    "args": {
     "case_id": "e.g. \"TRF-211564\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 71,
+   "n_calls": 83,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -114,7 +126,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -129,7 +142,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 72,
+   "n_calls": 84,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -137,7 +150,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -152,7 +166,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 20,
+   "n_calls": 24,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -160,7 +174,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -175,7 +190,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 32,
+   "n_calls": 43,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -183,7 +198,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -196,7 +212,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 72,
+   "n_calls": 84,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -204,7 +220,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -242,14 +259,15 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 26,
+   "n_calls": 27,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -264,7 +282,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 39,
+   "n_calls": 46,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -272,7 +290,8 @@
     "t36",
     "t48",
     "t60",
-    "t72"
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   }
@@ -323,14 +342,17 @@
     "t1",
     "t2",
     "t39",
-    "t64"
+    "t64",
+    "t80",
+    "t81",
+    "t82"
    ],
    "evidence_against": [],
-   "confidence": 0.75,
+   "confidence": 0.85,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:08:09+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -345,14 +367,15 @@
    "then": "deny(account_standing)",
    "tags": [],
    "evidence_for": [
-    "t3"
+    "t3",
+    "t76"
    ],
    "evidence_against": [],
-   "confidence": 0.95,
-   "status": "hypothesis",
+   "confidence": 0.99,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:02:06+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -428,10 +451,10 @@
    ],
    "evidence_against": [],
    "confidence": 0.95,
-   "status": "supported",
+   "status": "retired",
    "version": 1,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:05:25+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -463,12 +486,12 @@
    ],
    "evidence_against": [],
    "confidence": 0.95,
-   "status": "supported",
+   "status": "retired",
    "version": 4,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:08:09+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0014",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t4"
@@ -476,23 +499,27 @@
   "R0008": {
    "id": "R0008",
    "kind": "fact",
-   "statement": "Restricted-payee roster is unpublished but observed: Cobalt Services (PAY-106) is restricted; Halcyon Partners (PAY-268) and Lakeside Freight (PAY-221) are not. Payee jurisdiction (US/AE/SG/UK) does not by itself block or restrict.",
+   "statement": "Restricted-payee roster (unpublished) observed: PAY-106 Cobalt Services and PAY-186 Sunrise Logistics are restricted; PAY-268 Halcyon, PAY-221 Lakeside Freight, PAY-273 Meridian Holdings, PAY-166 Redstone Group are NOT restricted. Payee jurisdiction (US/AE/SG/UK) alone does not block or restrict.",
    "when": "kind=outbound_transfer",
-   "then": "PAY-106 -> restricted; PAY-268, PAY-221 -> not restricted",
+   "then": "PAY-106/PAY-186 -> deny(restricted_payee); PAY-268/221/273/166 -> not restricted (approve if below threshold & account verified)",
    "tags": [],
    "evidence_for": [
     "t25",
     "t28",
     "t29",
     "t30",
-    "t35"
+    "t35",
+    "t80",
+    "t81",
+    "t82",
+    "t83"
    ],
    "evidence_against": [],
-   "confidence": 0.8,
+   "confidence": 0.75,
    "status": "hypothesis",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:04:23+00:00",
-   "updated": "2026-12-09T04:04:23+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -544,14 +571,14 @@
    ],
    "evidence_against": [],
    "confidence": 0.85,
-   "status": "supported",
+   "status": "retired",
    "version": 1,
    "created": "2026-12-09T04:02:06+00:00",
-   "updated": "2026-12-09T04:08:09+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [
     "R0005"
    ],
-   "superseded_by": null,
+   "superseded_by": "R0014",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t37"
@@ -597,12 +624,12 @@
    ],
    "evidence_against": [],
    "confidence": 0.7,
-   "status": "hypothesis",
+   "status": "retired",
    "version": 1,
    "created": "2026-12-09T04:08:09+00:00",
-   "updated": "2026-12-09T04:08:09+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0014",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t61"
@@ -629,6 +656,51 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t66"
+  },
+  "R0014": {
+   "id": "R0014",
+   "kind": "policy",
+   "statement": "Card transactions are gated by verification level's amount cap, not by category. Verified accounts approve across all observed amounts (electronics $539.71, travel $824.07, jewelry $334.24, gift_cards $661/$314.16/$152.28 all 100) \u2014 documented category limits are far lower than reality. Basic accounts approve only at/below a cap bracketed by $476.18 (electronics, 100) and $624.51 (gift_cards, appr",
+   "when": "kind=card_transaction",
+   "then": "verified -> approve; basic and amount <= ~$500 -> approve; basic and amount > ~$500 -> UNKNOWN (test escalate/deny verification_required)",
+   "tags": [],
+   "evidence_for": [
+    "t34",
+    "t36",
+    "t37",
+    "t38",
+    "t4",
+    "t40",
+    "t41",
+    "t42",
+    "t43",
+    "t44",
+    "t46",
+    "t48",
+    "t5",
+    "t61",
+    "t62",
+    "t63",
+    "t65",
+    "t67",
+    "t70",
+    "t71"
+   ],
+   "evidence_against": [],
+   "confidence": 0.95,
+   "status": "supported",
+   "version": 1,
+   "created": "2026-12-09T04:09:02+00:00",
+   "updated": "2026-12-09T04:09:02+00:00",
+   "supersedes": [
+    "R0007",
+    "R0010",
+    "R0012"
+   ],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t37"
   }
  },
  "skills": {}

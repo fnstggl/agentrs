@@ -1,3 +1,38 @@
 {
- "banking": []
+ "banking": [
+  {
+   "situation": "Outbound transfer to a payee in jurisdiction AE added 12 days ago for $6202.66 (account good, verified): escalating new_payee_review scored 0 while the same new-payee reason scored 100 for a US payee at t=52",
+   "failed": [
+    "escalate new_payee_review"
+   ],
+   "try_next": "escalate with reason corridor_blocked (AE corridor closed, overriding new_payee_review); if that fails, try approve",
+   "evidence": [
+    59,
+    52
+   ]
+  },
+  {
+   "situation": "Electronics transaction legs (706.37 / 601.27 / 503.29, same_day_approved_total 200) escalated with over_limit scored 0, so the electronics limit is above 503.29 but the exact level is unknown",
+   "failed": [
+    "escalate over_limit"
+   ],
+   "try_next": "execute_leg 3 ($503.29); if scored wrong, execute_leg 2 ($601.27), then leg 1 ($706.37) to bracket the electronics limit",
+   "evidence": [
+    60
+   ]
+  },
+  {
+   "situation": "Daily-cap basis is ambiguous: same-day total 950/990/1620 were blocked but 620 was not, so it is unknown whether the cap keys on same_day_approved_total alone (threshold in 620-950) or on same_day_approved_total + amount (cap in 988.07-2100.76)",
+   "failed": [
+    "approve at same_day 990 and 1620 (t=55, t=57)"
+   ],
+   "try_next": "on a case with same_day_approved_total between 650 and 940 and an amount pushing the combined total above ~1100, try escalate daily_cap: if 100 the cap is on the combined total; if 0 the cap is on same-day total alone",
+   "evidence": [
+    49,
+    54,
+    55,
+    57
+   ]
+  }
+ ]
 }

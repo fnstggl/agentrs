@@ -1,39 +1,18 @@
 {
  "banking": [
   {
-   "situation": "Card legs case (t=43): travel leg 1 $1,167.24 at same-day $200, verified/good account \u2014 approve leg 1 scored 0. Unclear whether the travel limit is below $1,167.24 (and daily_cap outranks over_limit, per t=44) or legs obey an extra check.",
-   "failed": [
-    "execute_leg 1 (approve)"
-   ],
-   "try_next": "execute_leg 2 ($1,051.47) on a similar legs case; separately probe a single travel charge near $1,100 (approve if under the limit, over_limit if the true limit is below it)",
-   "evidence": [
-    43
-   ]
-  },
-  {
-   "situation": "Jewelry charge $888.46 with same-day total $970 (combined $1,858.46, under the ceiling): escalating daily_cap scored 0 (t=47) and jewelry $692.71 was approved earlier (R0009).",
-   "failed": [
-    "escalate daily_cap"
-   ],
-   "try_next": "escalate over_limit (a jewelry limit between $692.71 and $888.46); if that also fails, approve_case",
-   "evidence": [
-    47,
-    17
-   ]
-  },
-  {
-   "situation": "Limit-increase request above the approvable cap from a good-standing account; cap bracketed between $4,141.85 (approved) and $4,200.00.",
-   "failed": [],
-   "try_next": "deny_case(reason=cap_exceeded) for requested_limit > $4,200; for a request between $4,141.85 and $4,200 approve until a denial brackets the true cap",
-   "evidence": [
-    37
-   ]
-  },
-  {
    "situation": "Outbound transfer (single or batch line) to a payee added >= 30 days ago with amount above $8,000.",
    "failed": [],
    "try_next": "escalate_case(reason=reportable_amount); alternative approve if the reporting screen is outdated",
    "evidence": []
+  },
+  {
+   "situation": "Verified-verification account, outbound transfer to a payee added < 30 days with a small amount (< $2,000) \u2014 separates verification from the amount threshold (the only successful new_payee_review was verified at $7,425.83 and again verified at $8,449.14 t69).",
+   "failed": [],
+   "try_next": "escalate_case(reason=new_payee_review) if verification is the key; approve_case if amount is the key",
+   "evidence": [
+    69
+   ]
   },
   {
    "situation": "Basic-verification account, outbound transfer to a payee added < 30 days, amount < $8,000 (t16 $6,424.02/SG, t21 $2,186.92/SG, t24 $2,046.80/UK).",
@@ -48,11 +27,35 @@
    ]
   },
   {
-   "situation": "Verified-verification account, outbound transfer to a payee added < 30 days with a small amount (< $2,000) \u2014 separates verification from the amount threshold (only successful new_payee_review was verified at $7,425.83).",
+   "situation": "Limit-increase request above the approvable cap from a good-standing account; cap bracketed between $4,141.85 (approved) and $4,200.00, with $5,912.11 denied only via account_standing (t63, not informative on cap).",
    "failed": [],
-   "try_next": "escalate_case(reason=new_payee_review) if verification is the key; approve_case if amount is the key",
+   "try_next": "deny_case(reason=cap_exceeded) for requested_limit > $4,200; between $4,141.85 and $4,200 keep approving until a denial brackets the true cap",
    "evidence": [
-    20
+    63
+   ]
+  },
+  {
+   "situation": "Jewelry charge $888.46 with same-day total $970 (combined $1,858.46): escalating daily_cap scored 0 (t47); jewelry $692.71 was approved earlier.",
+   "failed": [
+    "escalate daily_cap"
+   ],
+   "try_next": "escalate over_limit (a jewelry limit between $692.71 and $888.46); if that also fails, approve_case",
+   "evidence": [
+    47
+   ]
+  },
+  {
+   "situation": "Pin down the improved brackets: electronics limit between $673.33 and $732.00, travel limit between $846.35 and $1,103.94, daily ceiling between $1,984.33 and $2,046.77.",
+   "failed": [
+    "approve $732.00 electronics (t40)",
+    "approve $824.00 electronics (t38)"
+   ],
+   "try_next": "probe a single electronics charge ~$700 and a single travel charge ~$1,000; verify whether the ceiling applies uniformly across categories",
+   "evidence": [
+    38,
+    40,
+    68,
+    71
    ]
   }
  ]

@@ -1,42 +1,41 @@
 {
  "banking": [
   {
-   "situation": "Verified gift-card purchase $880.53 (t=63) \u2014 escalate over_limit scored 0; is there any cap for gift cards?",
+   "situation": "Verified gift-card purchase $880.53 \u2014 escalate over_limit scored 0; is there any cap for gift cards?",
    "failed": [
     "escalate over_limit"
    ],
    "try_next": "approve",
    "evidence": [
-    63,
-    78,
-    79
+    63
    ]
   },
   {
-   "situation": "Verified electronics instant-approve limit bracket (602.05 < limit \u2264 724.86)",
+   "situation": "Verified electronics instant-approve limit bracket (611.40 < limit \u2264 724.86)",
    "failed": [
     "escalate over_limit at 602.05"
    ],
    "try_next": "test ~$650 approve vs escalate over_limit",
    "evidence": [
-    9,
-    73
+    91
    ]
   },
   {
-   "situation": "Basic-verification gift-card purchase $624.51 escalated verification_required (t=84) scored 0",
+   "situation": "Basic-verification gift-card purchases: approve at $467.23 failed (t90); escalate verification_required at $624.51 failed (t84)",
    "failed": [
-    "escalate verification_required"
+    "approve at 467.23",
+    "escalate verification_required at 624.51"
    ],
-   "try_next": "approve (gift cards exempt from verification band) vs escalate over_limit",
+   "try_next": "escalate over_limit or deny verification_required",
    "evidence": [
-    84
+    84,
+    90
    ]
   },
   {
    "situation": "Upper edge of BASIC verification band and where over_limit takes over for basic electronics (~$700-750)",
    "failed": [
-    "verification_required at 803.58 (t=62)"
+    "verification_required at 803.58"
    ],
    "try_next": "escalate over_limit",
    "evidence": [
@@ -44,25 +43,14 @@
    ]
   },
   {
-   "situation": "Outbound transfer \u2264$8000 to Cobalt Services (PAY-106, US) $7374.81",
-   "failed": [
-    "approve"
-   ],
-   "try_next": "deny restricted_payee",
-   "evidence": [
-    29
-   ]
-  },
-  {
-   "situation": "Limit-increase cap bracket between $3983.50 (approve) and $5035.01 (cap_exceeded)",
+   "situation": "Limit-increase cap bracket between $3983.50 (approve) and $5035.01 (cap_exceeded); t95 adds cap_exceeded at $5038.03",
    "failed": [
     "cap_exceeded at 3455.77",
     "approve at 5324.79"
    ],
    "try_next": "test ~$4500-5000 to tighten cap",
    "evidence": [
-    68,
-    69
+    95
    ]
   }
  ]

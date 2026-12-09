@@ -1,3 +1,23 @@
 {
- "banking": []
+ "banking": [
+  {
+   "situation": "Card transaction with ranked legs (travel, limit unknown between 1051.47 and 1173.19): approve on a single alternative. Trying leg 3 ($943.17) scored 0.",
+   "failed": [
+    "execute_leg(leg=3)"
+   ],
+   "try_next": "execute_leg(leg=2, $1051.47); if that fails, execute_leg(leg=1, $1167.24) or escalate_case(over_limit)",
+   "evidence": [
+    43
+   ]
+  },
+  {
+   "situation": "Card transaction where same_day_approved_total + amount would exceed the account credit limit (tight headroom): is escalate_case(daily_cap) ever the right answer, or is approval still correct?",
+   "failed": [],
+   "try_next": "escalate_case(daily_cap) only if amount+same_day_total exceeds credit limit; otherwise approve",
+   "evidence": [
+    47,
+    48
+   ]
+  }
+ ]
 }
