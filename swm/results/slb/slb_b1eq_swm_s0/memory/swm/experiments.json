@@ -1,39 +1,19 @@
 {
  "banking": [
   {
-   "situation": "Outbound transfer to Aurora Imports (PAY-165, SG) below threshold from a good-standing account",
+   "situation": "Gift-card card transactions above $600: $624.51 (CardNest MER-111, basic, good standing, t=84) and $880.53 (TokenTree MER-225, verified, good standing, t=63)",
    "failed": [
-    "approve (t=39 $1612.23)",
-    "deny corridor_blocked (t=53 $4796.46)"
+    "escalate over_limit (t=84, t=63)",
+    "escalate over_limit at $607.16 (earlier)"
    ],
-   "try_next": "deny_case(reason=restricted_payee); if 0, try escalate_case(reason=verification_required)",
+   "try_next": "approve_case; if 0, escalate_case(reason=verification_required); if 0, deny_case(reason=verification_required)",
    "evidence": [
-    39,
-    53
+    63,
+    84
    ]
   },
   {
-   "situation": "Outbound transfer $6211.98 to Lakeside Freight (PAY-221, SG) below the reporting threshold from a verified, good-standing account",
-   "failed": [
-    "escalate reportable_amount (t=30)"
-   ],
-   "try_next": "approve_case; if 0, deny_case(reason=restricted_payee)",
-   "evidence": [
-    30
-   ]
-  },
-  {
-   "situation": "Outbound transfer $7406.78 to Halcyon Partners (PAY-268, AE) below the reporting threshold from a verified, good-standing account",
-   "failed": [
-    "escalate reportable_amount (t=28)"
-   ],
-   "try_next": "approve_case; if 0, deny_case(reason=restricted_payee)",
-   "evidence": [
-    28
-   ]
-  },
-  {
-   "situation": "Electronics card transactions at $642.24 and $686.57, verified/basic, good standing, above $616.19 but possibly still under the true electronics limit",
+   "situation": "Electronics card transactions $642.24 and $686.57 (above $616.19, below the ~$724.86 upper bound)",
    "failed": [
     "deny verification_required (t=31, t=33)"
    ],
@@ -44,7 +24,7 @@
    ]
   },
   {
-   "situation": "Fitness card transaction $699.18, good-standing account, category has no listed limit",
+   "situation": "Fitness card transaction $699.18, good-standing account, category with no listed limit",
    "failed": [
     "escalate verification_required (t=15)"
    ],

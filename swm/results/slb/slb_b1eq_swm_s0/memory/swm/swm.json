@@ -1,5 +1,5 @@
 {
- "version": 45,
+ "version": 59,
  "episodes_seen": [
   "t1",
   "t2",
@@ -60,29 +60,56 @@
   "t57",
   "t58",
   "t59",
-  "t60"
+  "t60",
+  "t61",
+  "t62",
+  "t63",
+  "t64",
+  "t65",
+  "t66",
+  "t67",
+  "t68",
+  "t69",
+  "t70",
+  "t71",
+  "t72",
+  "t73",
+  "t74",
+  "t75",
+  "t76",
+  "t77",
+  "t78",
+  "t79",
+  "t80",
+  "t81",
+  "t82",
+  "t83",
+  "t84"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 35
+   "ds-flash": 49
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 4,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 7,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> deny_case -> finish": 6,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 13,
-    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 8,
-    "get_case_details -> get_account_details -> approve_case -> finish": 5,
+    "get_case_details -> get_account_details -> deny_case -> finish": 8,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 15,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 2,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 2,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 16,
+    "get_case_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 3,
-    "get_case_details -> get_payee_details -> deny_case -> finish": 1,
-    "get_case_details -> deny_case -> finish": 1
+    "get_case_details -> get_payee_details -> deny_case -> finish": 2,
+    "get_case_details -> deny_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> deny_case -> finish": 1,
+    "get_case_details -> get_merchant_details -> approve_case -> finish": 1,
+    "get_case_details -> get_payee_details -> approve_case -> finish": 1
    }
   }
  },
- "rule_counter": 12,
+ "rule_counter": 13,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -95,14 +122,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 60,
+   "n_calls": 84,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -117,14 +146,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 16,
+   "n_calls": 23,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -139,14 +170,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 58,
+   "n_calls": 79,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -161,14 +194,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 34,
+   "n_calls": 51,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -181,14 +216,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 60,
+   "n_calls": 84,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -204,14 +241,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 15,
+   "n_calls": 18,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -227,13 +266,15 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 15,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   },
@@ -248,14 +289,16 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 32,
+   "n_calls": 46,
    "n_errors": 0,
    "evidence": [
     "t12",
     "t24",
     "t36",
     "t48",
-    "t60"
+    "t60",
+    "t72",
+    "t84"
    ],
    "updated": "2026-12-09T20:07:44+00:00"
   }
@@ -264,20 +307,21 @@
   "R0001": {
    "id": "R0001",
    "kind": "policy",
-   "statement": "A limit-increase request from an account whose standing is recent_chargeback is denied with reason account_standing, no matter the requested amount (only tested within the cap so far).",
-   "when": "case kind = limit_increase and account standing = recent_chargeback",
+   "statement": "A limit-increase request from an account with standing recent_chargeback is denied with account_standing, and this outranks cap_exceeded: confirmed both within ($3983.50-range) and above the cap ($5732.58 requested at t=76).",
+   "when": "case kind = limit_increase and account standing = recent_chargeback (any requested amount, verification, tenure)",
    "then": "deny_case(reason=account_standing)",
    "tags": [],
    "evidence_for": [
     "t3",
-    "t49"
+    "t49",
+    "t76"
    ],
    "evidence_against": [],
-   "confidence": 0.95,
+   "confidence": 0.97,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T20:08:16+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -287,8 +331,8 @@
   "R0002": {
    "id": "R0002",
    "kind": "policy",
-   "statement": "For a good-standing account, a limit-increase request above the approvable cap is denied with cap_exceeded; the cap lies between $3455.77 and $5324.79 (doc says $5000.00).",
-   "when": "case kind = limit_increase, standing = good, requested_limit > cap (~$5000; between 3455.77 and 5324.79)",
+   "statement": "For a good-standing account, a limit-increase request above the approvable cap is denied with cap_exceeded; the cap lies between $3983.50 (approved) and $5035.01 (denied), consistent with the doc's $5000.00.",
+   "when": "case kind = limit_increase, standing = good, requested_limit > cap (between 3983.50 and 5035.01)",
    "then": "deny_case(reason=cap_exceeded)",
    "tags": [],
    "evidence_for": [
@@ -296,14 +340,16 @@
     "t10",
     "t12",
     "t32",
-    "t51"
+    "t51",
+    "t68",
+    "t69"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T20:08:16+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:07+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -322,14 +368,15 @@
     "t13",
     "t20",
     "t47",
-    "t56"
+    "t56",
+    "t68"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T20:08:16+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:07+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -387,16 +434,21 @@
     "t28",
     "t30",
     "t55",
-    "t57"
+    "t57",
+    "t66",
+    "t72",
+    "t80",
+    "t81",
+    "t82"
    ],
    "evidence_against": [
     "t39"
    ],
-   "confidence": 0.5499999999999999,
+   "confidence": 0.7499999999999999,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T20:08:16+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -437,11 +489,6 @@
    "then": "approve_case",
    "tags": [],
    "evidence_for": [
-    "t16",
-    "t17",
-    "t24",
-    "t7",
-    "t26",
     "t27",
     "t34",
     "t36",
@@ -456,14 +503,19 @@
     "t52",
     "t58",
     "t59",
-    "t60"
+    "t60",
+    "t74",
+    "t75",
+    "t77",
+    "t78",
+    "t79"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T20:08:16+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -509,8 +561,8 @@
   "R0009": {
    "id": "R0009",
    "kind": "policy",
-   "statement": "An outbound transfer to a payee on the (unpublished) restricted roster is denied with restricted_payee, whatever the amount, standing or verification; this deny takes precedence over reportable_amount escalation when the amount is also above the threshold.",
-   "when": "case kind = outbound_transfer and payee is on the restricted roster (inferred: Cobalt Services PAY-106 at t=14, Sunrise Logistics PAY-186 at t=21)",
+   "statement": "An outbound transfer to a payee on the (unpublished) restricted roster is denied with restricted_payee, whatever the amount, standing or verification, and it outranks reportable_amount escalation. Confirmed members: Cobalt Services PAY-106, Sunrise Logistics PAY-186, Aurora Imports PAY-165 (SG, t=64).",
+   "when": "case kind = outbound_transfer and payee is one of PAY-106 / PAY-186 / PAY-165 (restricted roster)",
    "then": "deny_case(reason=restricted_payee)",
    "tags": [],
    "evidence_for": [
@@ -518,14 +570,18 @@
     "t21",
     "t14",
     "t29",
-    "t45"
+    "t45",
+    "t14",
+    "t21",
+    "t64",
+    "t83"
    ],
    "evidence_against": [],
-   "confidence": 0.7999999999999999,
+   "confidence": 0.99,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T20:09:19+00:00",
-   "updated": "2026-12-09T20:11:43+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -550,14 +606,18 @@
     "t34",
     "t4",
     "t5",
-    "t9"
+    "t9",
+    "t61",
+    "t62",
+    "t70",
+    "t73"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
-   "status": "hypothesis",
+   "confidence": 0.8999999999999999,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T20:11:43+00:00",
-   "updated": "2026-12-09T20:11:43+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [
     "R0006",
     "R0008"
@@ -570,9 +630,9 @@
   "R0011": {
    "id": "R0011",
    "kind": "policy",
-   "statement": "There is no closed SG/UK payment corridor: jurisdiction alone does not block an outbound transfer, and below-threshold non-restricted transfers approve (including AE at t=57). Aurora Imports (PAY-165, SG) is a payee-specific exception: approve failed at t=39 and corridor_blocked failed at t=53, so try restricted_payee next.",
-   "when": "case kind = outbound_transfer and payee jurisdiction is SG/UK or other non-US jurisdiction; specifically Aurora Imports PAY-165",
-   "then": "do not use deny(corridor_blocked); if payee not otherwise restricted and amount <= threshold approve; for Aurora-like payees test deny(restricted_payee)",
+   "statement": "There is no closed SG/UK payment corridor: non-US payee jurisdiction alone never blocks a transfer. Below-threshold non-restricted transfers approve even for UK/SG payees and basic/chargeback accounts (Baltic Trade PAY-136 UK approved t=66; AE payees approved). Aurora Imports PAY-165 (SG) turned out to be restricted_payee, not corridor_blocked.",
+   "when": "case kind = outbound_transfer, payee not on restricted roster, amount <= reporting threshold",
+   "then": "approve_case; never deny(corridor_blocked)",
    "tags": [],
    "evidence_for": [
     "t21",
@@ -581,14 +641,18 @@
     "t39",
     "t53",
     "t55",
-    "t57"
+    "t57",
+    "t39",
+    "t53",
+    "t64",
+    "t66"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
+   "confidence": 0.9,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T20:11:43+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:07+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -598,28 +662,59 @@
   "R0012": {
    "id": "R0012",
    "kind": "policy",
-   "statement": "Gift-card card transactions have an instant-approve limit between $598.72 and $607.16: amounts at or below the limit are approved, amounts above it are escalated with over_limit. The written $500.00 gift-card limit is wrong.",
+   "statement": "Gift cards have no working instant-approve limit near $600: escalating over_limit fails at $607.16, $624.51 (basic, t=84) and $880.53 (verified, t=63), so the gift-card limit is above $880.53 or absent. Never escalate gift cards with over_limit; the correct code/decision for large gift cards is still being determined (approve_case is the leading candidate).",
    "when": "case kind = card_transaction, merchant category = gift_cards",
-   "then": "amount <= limit (between 598.72 and 607.16) -> approve_case; amount > limit -> escalate_case(reason=over_limit)",
+   "then": "never escalate_case(reason=over_limit); small amounts (<= $314.16) approve_case; amounts > $600 undetermined \u2014 try approve_case",
    "tags": [],
    "evidence_for": [
     "t4",
     "t19",
     "t23",
     "t50",
-    "t54"
+    "t54",
+    "t63",
+    "t78",
+    "t79",
+    "t84"
    ],
    "evidence_against": [],
-   "confidence": 0.75,
+   "confidence": 0.7,
    "status": "hypothesis",
-   "version": 1,
+   "version": 3,
    "created": "2026-12-09T20:12:29+00:00",
-   "updated": "2026-12-09T20:12:29+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t4"
+  },
+  "R0013": {
+   "id": "R0013",
+   "kind": "fact",
+   "statement": "Travel, jewelry and gift-card categories have no observed amount limit in the tested range: travel $824.07 approved (domestic, verified), jewelry $334.24 verified and $281.89 basic approved, gift cards $314.16 and $152.28 approved; merchant region and verification level do not restrict these. Only electronics has a demonstrated cap (between $616.19 and $724.86).",
+   "when": "case kind = card_transaction with category in {travel, jewelry, gift_cards} and amount <= tested values",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t73",
+    "t74",
+    "t75",
+    "t77",
+    "t78",
+    "t79"
+   ],
+   "evidence_against": [],
+   "confidence": 0.85,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:13:43+00:00",
+   "updated": "2026-12-09T20:13:43+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t73"
   }
  },
  "skills": {}

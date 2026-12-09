@@ -24,3 +24,6 @@
 - Groceries: approve; verified $462.44 scored 100, with no `over_limit` issue.
 <!-- after t=72 -->
 - Aurora Imports (PAY-165): latest below-threshold $5,634.85 approval scored 0; do not simply approve below $8,000. Prior `corridor_blocked` denial at $4,796.46 also scored 0, so treat Aurora as restricted/blocked and deny with `restricted_payee` (not `corridor_blocked` or `reportable_amount`) unless newer evidence contradicts.
+<!-- after t=84 -->
+- Basic gift-card purchases >$500: latest $624.51 at CardNest escalated as `over_limit` scored 0; do NOT use `over_limit` (supersedes earlier basic-gift-card over_limit guidance). Policy docs say gift cards have no amount restriction and are available to all tiers, so approve unless another blocker.
+- Meridian Holdings (PAY-273, AE) is not restricted/blocked: $7,533.16 below-threshold outbound transfer approved (100); normal $8,000 threshold applies.

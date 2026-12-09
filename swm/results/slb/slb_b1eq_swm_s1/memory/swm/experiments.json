@@ -1,12 +1,27 @@
 {
  "banking": [
   {
-   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount far above ~$710 (observed approval ceiling)",
+   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above the ~$686.59 observed approval ceiling",
    "failed": [],
-   "try_next": "approve_case (very large verified-tier gift-card amounts may hit an undiscovered limit; if a 0 occurs try escalate_case(over_limit))",
+   "try_next": "approve_case (verified gift cards approved at $686.59; if a 0 occurs at a larger amount, try escalate_case(over_limit) with a hidden gift-card ceiling)",
    "evidence": [
-    78,
-    79
+    112
+   ]
+  },
+  {
+   "situation": "card_transaction, category=electronics, amount between $640.83 and $686.57",
+   "failed": [],
+   "try_next": "approve_case while approved; escalate_case(over_limit) once an approve scores 0 \u2014 this brackets the exact electronics limit (currently [640.83, 686.57), consistent with escalate at $734.97)",
+   "evidence": [
+    114
+   ]
+  },
+  {
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $475.83 (e.g. $800-$1500), account verified/good",
+   "failed": [],
+   "try_next": "approve_case (domestic jewelry has no observed limit; if 0, try escalate_case(over_limit) with a hidden jewelry cap)",
+   "evidence": [
+    110
    ]
   }
  ]
