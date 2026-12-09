@@ -1,0 +1,58 @@
+{
+ "status": "ok",
+ "elapsed_s": 16.3,
+ "overall": {
+  "hidden": 65.47619047619048,
+  "fully_specified": 95.74468085106383,
+  "n_test": 178
+ },
+ "per_window": {
+  "0": {
+   "hidden": 81.25,
+   "fully_specified": 100.0,
+   "n_test": 41
+  },
+  "1": {
+   "hidden": 50.0,
+   "fully_specified": 91.30434782608695,
+   "n_test": 47
+  },
+  "2": {
+   "hidden": 80.0,
+   "fully_specified": 100.0,
+   "n_test": 42
+  },
+  "3": {
+   "hidden": 58.333333333333336,
+   "fully_specified": 91.66666666666667,
+   "n_test": 48
+  }
+ },
+ "n_serving": 336,
+ "serving_mean_reward": 0.8095238095238095,
+ "exec": {
+  "prompt_tokens": 567007,
+  "cached_tokens": 513856,
+  "completion_tokens": 7041,
+  "reasoning_tokens": 4118,
+  "cost_usd": 0.025109837999999995,
+  "calls": 38
+ },
+ "learn": null,
+ "total_usd": 1.5301,
+ "truncated": false,
+ "history": [
+  {
+   "part": 1,
+   "status": "stopped: run cap reached: $1.5010 > $1.5 (170/178 test tasks done)",
+   "total_usd": 1.505,
+   "note": "rows restored after the 03:19 git-stash incident and rescored before resuming"
+  },
+  {
+   "part": 2,
+   "status": "ok",
+   "total_usd": 0.0251,
+   "note": "official Runner --resume (cap $0.15): finished the last 8 W3 test tasks"
+  }
+ ]
+}
