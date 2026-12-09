@@ -241,4 +241,44 @@ Experiment id `c6-camv-dev-pilot-1`, DEVELOPMENT. Driver `experiments/camv/camv_
 
 ## 4. Results
 
-(Filled in after the runs. Negative results are reported as such.)
+Development data. Negative results are reported as such. Nothing here is registered or confirmatory.
+
+### 4.1 Software verification (implementation; not evidence about learning)
+
+* **CAM-baseline untouched.** No vendored file, VENDOR.json or `cam_adapter.py` is edited; `sl_import.load()`
+  verifies every vendored sha256; `CamAdapter("CAM-baseline")` still builds sl's own `PPO` class; training
+  CAM-baseline before and after constructing and training a CAM-ensdis-1 learner in the same process gives identical
+  actions, parameters and Adam state (`test_vendor_and_cam_baseline_are_untouched`). An AST check refuses any
+  assignment to an attribute of the adapter or vendored modules in `cam_variants.py`.
+* **Drive off = CAM-baseline, bit for bit.** With `intrinsic={"coef": 0}` the signal is still computed and reported,
+  and over 96 steps with scripted deaths (adapter 6.0 drops) every action, every update's statistics (pg, vf, ent, wm,
+  kl, clipfrac, mismatch, adv_std, ret_mean, rows, discarded transitions), every parameter digest and every Adam-state
+  digest equal CAM-baseline's; the experience records are equal on all of CAM's keys. The same holds with the
+  combined-reward plumbing forced on at coefficient 0 (the PPO subclass swaps rewards for GAE and replay), so the
+  plumbing itself is exact (`test_drive_off_is_bit_identical_to_cam_baseline[off, off-through-r_ppo-path]`).
+* **Drive on.** Actions are identical to CAM-baseline's up to the first update (the drive acts only through PPO's
+  reward); parameters differ from the first update on; sl's replay `mismatch` stays below 1e-6 at every update
+  (exact replay, because the replay sees the declared reward the belief saw); the normaliser counts exactly the active
+  training decisions.
+* **Signal as specified.** The split-layer disagreement equals `SLCore.wm` evaluated per candidate (rtol 1e-4);
+  u = d(chosen) - mean over candidates exactly; sigma is the cumulative RMS over active decisions; r_int is clipped
+  and zero for inactive actors. With every member's action columns zeroed (predictions independent of the action),
+  u = 0 for every actor although the disagreement itself is positive: action-independent uncertainty earns nothing.
+* **Phase-1 acceptance** (tests/test_v5_conformance.py style): learner inputs and actions identical with the
+  evaluator stream on and off; every action valid; ObjectRunner training updates parameters; save -> load -> save
+  byte-identical (also mid-segment, into a learner of another seed) and identical acting after restore; FrozenEvaluator
+  and FrozenView evaluation leave knowledge_state() (normaliser included) unchanged; the frozen control
+  (learning False) never changes parameters, Adam state or the normaliser; exact accounting: observed = learned +
+  dropped + open + complete-not-yet-learned; the extra forward pass is counted in inference_flops. CAM-baseline
+  refuses CAM-ensdis-1 checkpoints and vice versa (and different coefficients refuse each other).
+* **Pilot driver.** The evaluator-side concentration observer leaves learning byte-identical (checkpoint bytes with
+  and without it) and its join with the learner's own r_int is checked at every step (same active mask, same actions;
+  a mismatch would stop the run) (`tests/test_camv_pilot.py`).
+* **In the pilot itself:** the frozen evaluations of `camed` and `cam60` at checkpoint 0 (same seed, so the same
+  initial network) are identical world for world on all three sets for both seeds: evaluation of the variant acts
+  exactly as CAM-baseline at equal weights.
+
+Tests run (taskset on the lane, `-p no:cacheprovider`): `tests/test_cam_variants.py` 13 passed;
+`tests/test_camv_pilot.py` 2 passed; `tests/test_discovery_isolation.py`, `tests/test_evalx_l2_isolation.py`,
+`tests/test_cam_adapter_vendor.py` 18 passed. No existing source file was modified, so no other module imports
+changed code.
