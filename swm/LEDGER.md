@@ -177,3 +177,17 @@
   against the cited episode's parsed actions; the unit test also asserts that default `swm` behaviour is
   unchanged. `--provider-margin` was also added, and the GLM banking_l2 runs (swm, notes_c; GLM builds and
   executes) were launched with the OpenRouter guard at $5.50 ($3.93 spent).
+- 2026-12-09 04:28 UTC — **Second container restart (≈04:24; the VM was replaced).** It interrupted 15 runs mid-stream.
+  Finished before it: DS banking_l1 blind, oracle, swm ×2; DS banking_l2 blind, oracle; the 3 transplants. Rows
+  files were intact (every line valid JSON). All 15 were resumed at 04:28 with the official Runner's `--resume`
+  (`experiments/slb_resume.py`; chains gained `--resume`). What resuming means for a learner: the resumed
+  learner starts empty and rebuilds its memory by replaying `update()` over the recorded served episodes, block by
+  block, then continues the stream. Test rows recorded before the restart were produced with the pre-restart memory,
+  which is kept in `memory_pre_restart_0424/`. Later windows use the rebuilt memory. The rebuild re-runs the learner
+  model on identical inputs, so it is a second sample of the same learner, not a different method. Every resumed run
+  is marked "resumed" in EXPERIMENTS.md, and the analysis reports with and without resumed runs where it matters.
+  Unmetered spend lost at the restart (the ledger flushes every 40 calls): at most ≈$0.02 per run.
+  **GLM banking_l2:** these episodes cost ≈$0.0015 each (≈$1.35 per full run, twice my estimate), so both full
+  runs do not fit under the OpenRouter cap ($4.71 spent). Both were resumed with run caps of $0.45 and one shared
+  guard that stops OpenRouter at $5.65. They will stop at about the same point, and they are compared only on
+  windows both completed (labelled truncated).
