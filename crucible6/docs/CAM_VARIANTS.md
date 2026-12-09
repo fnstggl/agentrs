@@ -361,12 +361,14 @@ the mean r_int was dominated by action identity (early: APPLY_HEAT -1.6 to -4.1 
 seed 0), not by context.
 
 **Why (model probe, `camv_pilot.py probe`; frozen episodes on held-out A2 worlds at the final checkpoint, every
-decision of every alive agent, about 21,000-23,000 decisions per checkpoint).** The centred disagreement u(s, c),
+decision of every alive agent, about 21,000-23,000 decisions per checkpoint; probe outputs under
+`/workspace/crucible6-runs/camv/pilot/probe/A2/`).** The centred disagreement u(s, c),
 z-scored, per action group, with versus without the mechanism-relevant context:
 
 | checkpoint | u / d (RMS) | REACT: carried reactant with / without | APPLY_HEAT: reactant in front with / without | GRASP: reactant in front with / without |
 |---|---|---|---|---|
 | cam60 s0 (CAM-baseline, no drive) | 0.011 | -1.29 / -1.26 | +1.94 / +2.03 | -0.16 / -0.17 |
+| cam60 s1 (CAM-baseline, no drive) | 0.012 | +1.06 / +1.04 | +3.13 / +3.25 | -0.23 / -0.27 |
 | camed s0 | 0.003 | +0.62 / +0.68 | +0.80 / +0.85 | +0.13 / +0.18 |
 | camed s1 | 0.013 | +0.34 / +0.34 | +1.70 / +1.70 | -0.45 / -0.46 |
 
@@ -389,3 +391,19 @@ is missing is any state-dependent, mechanism-specific epistemic signal in CAM's 
 The drive's extra forward pass costs +5.7 % inference FLOPs per decision (0.203 vs 0.192 GFLOP; the 6 % estimate of
 1.5) and about 7 % training throughput; no extra training FLOPs, no imagined or replayed transitions beyond
 CAM-baseline's own (replayed 0.91 vs 0.89 M: the second PPO epoch).
+
+### 4.6 D3 on A2 (WS-DX integrated scoring, `discovery.scoring.score_checkpoints`, final checkpoints, 2 seeds)
+
+Held-out A2-<type> val worlds (32 per type, start 0) and test-novel worlds; training seeds excluded (checked);
+CAM on the object path with its own adapter version; `full=False` (stops at the first failing check).
+
+| arm | intake | thermal | ignition | mixing | catalysis |
+|---|---|---|---|---|---|
+| camed | REJECTED (reproducibility; candidate 0.016 vs random 0.031) | REJECTED (0.000 vs 0.002) | REJECTED (0.000 vs 0.000) | REJECTED (0.000 vs 0.000) | REJECTED (0.008 vs 0.004) |
+| cam60 | REJECTED (0.031 vs 0.031) | REJECTED (0.000 vs 0.002) | REJECTED (0.000 vs 0.000) | REJECTED (0.008 vs 0.000) | REJECTED (0.000 vs 0.004) |
+| ppo_icm | REJECTED (0.004 vs 0.031) | REJECTED (0.000 vs 0.002) | REJECTED (0.004 vs 0.000) | REJECTED (0.000 vs 0.000) | REJECTED (0.004 vs 0.004) |
+
+15 / 15 REJECTED at the reproducibility check. Evidence under `/workspace/crucible6-runs/camv/pilot/scores/A2/`.
+After scoring and probing, the four A2 CAM final checkpoints were deleted for the 3 GB disk cap (sha256 and paths in
+`/workspace/crucible6-runs/camv/pilot/deleted_checkpoints_A2.json` and in each run's state file; regenerable from the
+fixed seeds, code and thread count).
