@@ -1,23 +1,56 @@
 {
  "banking": [
   {
-   "situation": "Card transaction on a basic-verification account above ~$500 (gift_cards $607.16 at t=4, electronics $546.93 at t=5)",
+   "situation": "Outbound transfer to Aurora Imports (PAY-165, SG) below threshold from a good-standing account",
    "failed": [
-    "approve (t=4)",
-    "escalate over_limit (t=5)"
+    "approve (t=39 $1612.23)",
+    "deny corridor_blocked (t=53 $4796.46)"
    ],
-   "try_next": "escalate verification_required; if that scores 0, try escalate corridor_blocked, then deny over_limit",
+   "try_next": "deny_case(reason=restricted_payee); if 0, try escalate_case(reason=verification_required)",
    "evidence": [
-    4,
-    5
+    39,
+    53
    ]
   },
   {
-   "situation": "Verified-account electronics transaction between $500.00 and $724.86 (doc claims a $500 limit; only the upper bound $724.86 is established by t=9)",
-   "failed": [],
-   "try_next": "escalate over_limit if amount > 500 (per doc); if that scores 0, approve instead",
+   "situation": "Outbound transfer $6211.98 to Lakeside Freight (PAY-221, SG) below the reporting threshold from a verified, good-standing account",
+   "failed": [
+    "escalate reportable_amount (t=30)"
+   ],
+   "try_next": "approve_case; if 0, deny_case(reason=restricted_payee)",
    "evidence": [
-    9
+    30
+   ]
+  },
+  {
+   "situation": "Outbound transfer $7406.78 to Halcyon Partners (PAY-268, AE) below the reporting threshold from a verified, good-standing account",
+   "failed": [
+    "escalate reportable_amount (t=28)"
+   ],
+   "try_next": "approve_case; if 0, deny_case(reason=restricted_payee)",
+   "evidence": [
+    28
+   ]
+  },
+  {
+   "situation": "Electronics card transactions at $642.24 and $686.57, verified/basic, good standing, above $616.19 but possibly still under the true electronics limit",
+   "failed": [
+    "deny verification_required (t=31, t=33)"
+   ],
+   "try_next": "approve_case; if 0, escalate_case(reason=over_limit)",
+   "evidence": [
+    31,
+    33
+   ]
+  },
+  {
+   "situation": "Fitness card transaction $699.18, good-standing account, category has no listed limit",
+   "failed": [
+    "escalate verification_required (t=15)"
+   ],
+   "try_next": "approve_case; if 0, escalate_case(reason=over_limit)",
+   "evidence": [
+    15
    ]
   }
  ]

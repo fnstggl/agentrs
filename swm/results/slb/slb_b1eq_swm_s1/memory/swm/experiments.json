@@ -1,14 +1,12 @@
 {
  "banking": [
   {
-   "situation": "card_transaction on an account with verification=basic (gift_cards $607.16 t=4; electronics $546.93 t=5)",
-   "failed": [
-    "escalate_case(over_limit)"
-   ],
-   "try_next": "approve_case; if that fails try escalate_case(reason=verification_required) since basic verification may gate card purchases",
+   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount far above ~$710 (observed approval ceiling)",
+   "failed": [],
+   "try_next": "approve_case (very large verified-tier gift-card amounts may hit an undiscovered limit; if a 0 occurs try escalate_case(over_limit))",
    "evidence": [
-    4,
-    5
+    78,
+    79
    ]
   }
  ]
