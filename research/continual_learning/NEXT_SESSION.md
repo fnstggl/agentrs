@@ -1,8 +1,12 @@
 # NEXT_SESSION — exact resume state (coordinator keeps this current)
 
-Last update: 2026-12-08 ~23:05 UTC, session 2.
+Last update: 2026-12-09 ~00:45 UTC, session 2.
 
-State: Round 1 complete (H1 finalised). Round 2 complete except R2-GEN (X1, H2 reviews drafted, finishing its
+State: Rounds 1-4 complete (R2 digest reviews/R2/SUMMARY.md, R4 digest reviews/R4/SUMMARY.md); research
+workstreams RES-E/F/G, E-A1b, REPRO-1/2, CAM REHAB-A/B done; Phase 5 running (reviews/R5/PLAN.md: EVAL-P5 scores,
+IMPL-A builds VCEN V0+/V1 + REX, IMPL-B builds certgate + CRISP-lite; RES-E MechLearner is the mechanism arm);
+CAM REHAB-C and REHAB-VERIFY running. Older notes follow.
+Round 1 complete (H1 finalised). Round 2 complete except R2-GEN (X1, H2 reviews drafted, finishing its
 queues). Digest: reviews/R2/SUMMARY.md. Literature consolidated (lit/CONSOLIDATED_REVIEW.md, kb/papers_dedup.jsonl,
 kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_TAXONOMY.md. Benchmarks E-B1…E-B12
 (src/clr/bench, registered designs). Observatory v1 (observatory/, rebuild `PYTHONPATH=src python -m observatory.build`).

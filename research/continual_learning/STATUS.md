@@ -52,6 +52,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | ADV-CAM | K (R4) | Round 4: implementability and CAM path of VMWM, CRISP | reviews/R4/ | 97 | DONE (both CAM paths not ready: VMWM proceed with changes (silence triggers false drift, no operator, unearned authority); CRISP CAM path rejected as specified (binary zero-heavy outcomes pin the head; certificates not computable in CAM coordinates)) |
 | EVAL-P5 | J (R5) | evaluator byte/CPU accounting, baselines, sealed screening manifests, runs + scores every arm, R5 REPORT | src/clr/evalx, src/clr/baselines, results/R5, reviews/R5 | 48, 51, 52, 54 | running |
 | IMPL-A | H→impl (R5) | implements VCEN V0+/V1 and REX as evalx learners (non-designer, never scores) | src/clr/candidates/{vcen,rex} | 49, 97 | running |
+| IMPL-B | H→impl (R5) | implements certgate (RES-G certified gated features) and CRISP-lite (design rule + labelled post-hoc 100-nat rule) for E-B7/E-B3 | src/clr/candidates/{certgate,crisp} | 98-99 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs
 simple alternatives on the hardened evaluator, Observatory (Part 5 §31), CAM-REHAB items 6, 9, 10.
