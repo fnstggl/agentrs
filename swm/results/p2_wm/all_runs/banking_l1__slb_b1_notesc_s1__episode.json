@@ -2,36 +2,37 @@
  "n_transitions": 2150,
  "n_episodes": 336,
  "n_slots": 3964,
- "seconds": 2.0,
+ "seconds": 8.8,
  "model": {
   "transitions": 2150,
-  "hypotheses": 704,
+  "hypotheses": 1958,
   "status": {
-   "supported": 229,
-   "refuted": 176,
-   "live": 299
+   "supported": 596,
+   "refuted": 170,
+   "live": 477,
+   "retired": 715
   },
   "events": {
-   "novel": 8,
-   "mispredicted": 93,
-   "hypothesis_refuted": 369,
-   "drift_suspected": 100
+   "novel": 9,
+   "mispredicted": 87,
+   "hypothesis_refuted": 669,
+   "drift_suspected": 271
   },
   "proposals": {
-   "calls": 213,
-   "proposed": 3211,
-   "accepted": 704
+   "calls": 924,
+   "proposed": 13495,
+   "accepted": 1958
   }
  },
  "overall": {
   "wm": {
    "n": 3964,
-   "acc": 0.9745,
-   "logloss": 0.0916,
-   "brier": 0.0174,
-   "ece": 0.0183,
-   "coverage": 0.9912,
-   "acc_covered": 0.9801
+   "acc": 0.9758,
+   "logloss": 0.0892,
+   "brier": 0.0165,
+   "ece": 0.0165,
+   "coverage": 0.9934,
+   "acc_covered": 0.9804
   },
   "freq_global": {
    "n": 3964,
@@ -60,11 +61,11 @@
    "wm": {
     "n": 336,
     "acc": 0.8125,
-    "logloss": 0.4526,
-    "brier": 0.1344,
-    "ece": 0.0421,
-    "coverage": 0.9911,
-    "acc_covered": 0.8138
+    "logloss": 0.4383,
+    "brier": 0.1294,
+    "ece": 0.0194,
+    "coverage": 0.9821,
+    "acc_covered": 0.8212
    },
    "freq_global": {
     "n": 336,
@@ -91,12 +92,12 @@
   "shape": {
    "wm": {
     "n": 1814,
-    "acc": 0.9802,
-    "logloss": 0.1059,
-    "brier": 0.0119,
-    "ece": 0.0345,
-    "coverage": 0.984,
-    "acc_covered": 0.9916
+    "acc": 0.9829,
+    "logloss": 0.1032,
+    "brier": 0.011,
+    "ece": 0.0341,
+    "coverage": 0.9906,
+    "acc_covered": 0.9905
    },
    "freq_global": {
     "n": 1814,
@@ -124,9 +125,9 @@
    "wm": {
     "n": 1814,
     "acc": 0.9989,
-    "logloss": 0.0105,
+    "logloss": 0.0107,
     "brier": 0.0012,
-    "ece": 0.0019,
+    "ece": 0.002,
     "coverage": 0.9983,
     "acc_covered": 0.9994
    },
@@ -198,7 +199,7 @@
     "bin": "3-5",
     "n": 9,
     "wm": 0.7778,
-    "wm_ll": 0.4503,
+    "wm_ll": 0.4831,
     "freq_global": 0.6667,
     "freq_global_ll": 0.7547,
     "freq_action": 0.8889,
@@ -211,7 +212,7 @@
     "bin": "6-10",
     "n": 15,
     "wm": 0.8667,
-    "wm_ll": 0.2951,
+    "wm_ll": 0.308,
     "freq_global": 0.8,
     "freq_global_ll": 0.515,
     "freq_action": 0.8667,
@@ -223,34 +224,34 @@
    {
     "bin": "11-20",
     "n": 30,
-    "wm": 0.7333,
-    "wm_ll": 0.5454,
+    "wm": 0.7667,
+    "wm_ll": 0.5264,
     "freq_global": 0.6,
     "freq_global_ll": 0.7408,
     "freq_action": 0.8,
     "freq_action_ll": 0.6198,
     "freq_sig": 0.8333,
     "freq_sig_ll": 0.5499,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9667
    },
    {
     "bin": "21-50",
     "n": 90,
     "wm": 0.9222,
-    "wm_ll": 0.2728,
+    "wm_ll": 0.2634,
     "freq_global": 0.8444,
     "freq_global_ll": 0.4686,
     "freq_action": 0.8,
     "freq_action_ll": 0.3599,
     "freq_sig": 0.9111,
     "freq_sig_ll": 0.246,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9889
    },
    {
     "bin": "51-100",
     "n": 56,
-    "wm": 0.6786,
-    "wm_ll": 0.6472,
+    "wm": 0.6607,
+    "wm_ll": 0.6166,
     "freq_global": 0.6429,
     "freq_global_ll": 0.6984,
     "freq_action": 0.6964,
@@ -263,14 +264,14 @@
     "bin": "101+",
     "n": 127,
     "wm": 0.8346,
-    "wm_ll": 0.408,
+    "wm_ll": 0.3911,
     "freq_global": 0.7874,
     "freq_global_ll": 0.5231,
     "freq_action": 0.7874,
     "freq_action_ll": 0.5238,
     "freq_sig": 0.7874,
     "freq_sig_ll": 0.5102,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9921
    }
   ],
   "shape": [
@@ -278,7 +279,7 @@
     "bin": "0-0",
     "n": 8,
     "wm": 0.0,
-    "wm_ll": 5.2803,
+    "wm_ll": 6.1008,
     "freq_global": 0.0,
     "freq_global_ll": 3.6175,
     "freq_action": 0.0,
@@ -304,7 +305,7 @@
     "bin": "2-2",
     "n": 8,
     "wm": 0.75,
-    "wm_ll": 0.8124,
+    "wm_ll": 0.8209,
     "freq_global": 0.0,
     "freq_global_ll": 3.2974,
     "freq_action": 0.625,
@@ -317,66 +318,66 @@
     "bin": "3-5",
     "n": 24,
     "wm": 0.6667,
-    "wm_ll": 0.988,
+    "wm_ll": 0.9746,
     "freq_global": 0.125,
     "freq_global_ll": 3.4937,
     "freq_action": 0.5417,
     "freq_action_ll": 0.9388,
     "freq_sig": 0.7917,
     "freq_sig_ll": 0.6377,
-    "wm_coverage": 0.875
+    "wm_coverage": 0.8333
    },
    {
     "bin": "6-10",
     "n": 40,
-    "wm": 0.9,
-    "wm_ll": 0.4321,
+    "wm": 0.875,
+    "wm_ll": 0.4343,
     "freq_global": 0.125,
     "freq_global_ll": 3.1714,
     "freq_action": 0.65,
     "freq_action_ll": 0.7441,
     "freq_sig": 0.975,
     "freq_sig_ll": 0.2102,
-    "wm_coverage": 0.8
+    "wm_coverage": 0.9
    },
    {
     "bin": "11-20",
     "n": 80,
-    "wm": 0.925,
-    "wm_ll": 0.3501,
+    "wm": 0.9625,
+    "wm_ll": 0.2929,
     "freq_global": 0.125,
     "freq_global_ll": 3.1886,
     "freq_action": 0.6375,
     "freq_action_ll": 0.7793,
     "freq_sig": 0.975,
     "freq_sig_ll": 0.167,
-    "wm_coverage": 0.925
+    "wm_coverage": 0.9875
    },
    {
     "bin": "21-50",
     "n": 240,
-    "wm": 0.9917,
-    "wm_ll": 0.1021,
+    "wm": 1.0,
+    "wm_ll": 0.0792,
     "freq_global": 0.125,
     "freq_global_ll": 3.0956,
     "freq_action": 0.6708,
     "freq_action_ll": 0.7072,
     "freq_sig": 0.9958,
     "freq_sig_ll": 0.0522,
-    "wm_coverage": 0.9875
+    "wm_coverage": 1.0
    },
    {
     "bin": "51-100",
     "n": 300,
-    "wm": 0.9933,
-    "wm_ll": 0.0552,
+    "wm": 0.9967,
+    "wm_ll": 0.0512,
     "freq_global": 0.1667,
     "freq_global_ll": 2.5298,
     "freq_action": 0.7867,
     "freq_action_ll": 0.526,
     "freq_sig": 0.9967,
     "freq_sig_ll": 0.0343,
-    "wm_coverage": 0.9967
+    "wm_coverage": 1.0
    },
    {
     "bin": "101+",
@@ -501,7 +502,7 @@
     "bin": "101+",
     "n": 1106,
     "wm": 0.9991,
-    "wm_ll": 0.0071,
+    "wm_ll": 0.0073,
     "freq_global": 0.9991,
     "freq_global_ll": 0.0078,
     "freq_action": 0.9991,
@@ -518,7 +519,7 @@
     "bin": "0-0",
     "n": 12,
     "wm": 0.5,
-    "wm_ll": 1.4893,
+    "wm_ll": 1.5538,
     "freq_global": 0.5,
     "freq_global_ll": 1.3767,
     "freq_action": 0.5,
@@ -530,8 +531,8 @@
    {
     "bin": "1-1",
     "n": 12,
-    "wm": 0.6667,
-    "wm_ll": 0.5858,
+    "wm": 0.75,
+    "wm_ll": 0.4485,
     "freq_global": 0.6667,
     "freq_global_ll": 0.7274,
     "freq_action": 0.6667,
@@ -544,7 +545,7 @@
     "bin": "2-2",
     "n": 10,
     "wm": 0.9,
-    "wm_ll": 0.2878,
+    "wm_ll": 0.2891,
     "freq_global": 0.8,
     "freq_global_ll": 0.5141,
     "freq_action": 0.9,
@@ -557,20 +558,20 @@
     "bin": "3-5",
     "n": 30,
     "wm": 0.8,
-    "wm_ll": 0.395,
+    "wm_ll": 0.3786,
     "freq_global": 0.7333,
     "freq_global_ll": 0.6035,
     "freq_action": 0.8333,
     "freq_action_ll": 0.433,
     "freq_sig": 0.8667,
     "freq_sig_ll": 0.4124,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9667
    },
    {
     "bin": "6-10",
     "n": 46,
     "wm": 0.8478,
-    "wm_ll": 0.3937,
+    "wm_ll": 0.3881,
     "freq_global": 0.8261,
     "freq_global_ll": 0.5044,
     "freq_action": 0.8043,
@@ -583,20 +584,20 @@
     "bin": "11-20",
     "n": 61,
     "wm": 0.918,
-    "wm_ll": 0.3272,
+    "wm_ll": 0.2864,
     "freq_global": 0.7705,
     "freq_global_ll": 0.5538,
     "freq_action": 0.7869,
     "freq_action_ll": 0.4584,
     "freq_sig": 0.8689,
     "freq_sig_ll": 0.2908,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9836
    },
    {
     "bin": "21-50",
     "n": 61,
-    "wm": 0.7377,
-    "wm_ll": 0.5239,
+    "wm": 0.6885,
+    "wm_ll": 0.5959,
     "freq_global": 0.7213,
     "freq_global_ll": 0.5911,
     "freq_action": 0.7213,
@@ -608,21 +609,21 @@
    {
     "bin": "51-100",
     "n": 58,
-    "wm": 0.7414,
-    "wm_ll": 0.5528,
+    "wm": 0.8103,
+    "wm_ll": 0.4142,
     "freq_global": 0.7069,
     "freq_global_ll": 0.6133,
     "freq_action": 0.7069,
     "freq_action_ll": 0.6257,
     "freq_sig": 0.7069,
     "freq_sig_ll": 0.6268,
-    "wm_coverage": 1.0
+    "wm_coverage": 0.9828
    },
    {
     "bin": "101+",
     "n": 46,
-    "wm": 0.9348,
-    "wm_ll": 0.2248,
+    "wm": 0.8913,
+    "wm_ll": 0.289,
     "freq_global": 0.8696,
     "freq_global_ll": 0.4336,
     "freq_action": 0.8696,
@@ -637,7 +638,7 @@
     "bin": "0-0",
     "n": 26,
     "wm": 0.1154,
-    "wm_ll": 3.5395,
+    "wm_ll": 3.7763,
     "freq_global": 0.0,
     "freq_global_ll": 4.1971,
     "freq_action": 0.0769,
@@ -650,46 +651,46 @@
     "bin": "1-1",
     "n": 25,
     "wm": 0.84,
-    "wm_ll": 0.5891,
+    "wm_ll": 0.5756,
     "freq_global": 0.0,
     "freq_global_ll": 3.6921,
     "freq_action": 0.32,
     "freq_action_ll": 1.4294,
     "freq_sig": 1.0,
     "freq_sig_ll": 0.2877,
-    "wm_coverage": 0.76
+    "wm_coverage": 0.72
    },
    {
     "bin": "2-2",
     "n": 23,
-    "wm": 0.7826,
-    "wm_ll": 0.646,
+    "wm": 0.8261,
+    "wm_ll": 0.5385,
     "freq_global": 0.0,
     "freq_global_ll": 3.4894,
     "freq_action": 0.3478,
     "freq_action_ll": 1.3039,
     "freq_sig": 1.0,
     "freq_sig_ll": 0.1823,
-    "wm_coverage": 0.7391
+    "wm_coverage": 1.0
    },
    {
     "bin": "3-5",
     "n": 69,
-    "wm": 0.942,
-    "wm_ll": 0.3134,
+    "wm": 1.0,
+    "wm_ll": 0.2092,
     "freq_global": 0.0435,
     "freq_global_ll": 3.4362,
     "freq_action": 0.3768,
     "freq_action_ll": 1.2473,
     "freq_sig": 1.0,
     "freq_sig_ll": 0.1086,
-    "wm_coverage": 0.8986
+    "wm_coverage": 1.0
    },
    {
     "bin": "6-10",
     "n": 111,
     "wm": 1.0,
-    "wm_ll": 0.1208,
+    "wm_ll": 0.1115,
     "freq_global": 0.045,
     "freq_global_ll": 3.3475,
     "freq_action": 0.4505,
@@ -834,7 +835,7 @@
     "bin": "21-50",
     "n": 429,
     "wm": 1.0,
-    "wm_ll": 0.0008,
+    "wm_ll": 0.0011,
     "freq_global": 1.0,
     "freq_global_ll": 0.0016,
     "freq_action": 1.0,
@@ -847,7 +848,7 @@
     "bin": "51-100",
     "n": 450,
     "wm": 1.0,
-    "wm_ll": 0.001,
+    "wm_ll": 0.0012,
     "freq_global": 1.0,
     "freq_global_ll": 0.0017,
     "freq_action": 1.0,
@@ -875,99 +876,99 @@
   {
    "bin": "0-24",
    "n": 49,
-   "wm": 0.6735,
-   "wm_ll": 1.6218,
+   "wm": 0.6939,
+   "wm_ll": 1.7191,
    "freq_global": 0.4898,
    "freq_global_ll": 1.6808,
    "freq_action": 0.4082,
    "freq_action_ll": 2.9552,
    "freq_sig": 0.5306,
    "freq_sig_ll": 2.7891,
-   "wm_coverage": 0.6327
+   "wm_coverage": 0.6531
   },
   {
    "bin": "25-49",
    "n": 45,
    "wm": 0.8222,
-   "wm_ll": 0.5952,
+   "wm_ll": 0.5741,
    "freq_global": 0.5556,
    "freq_global_ll": 1.5672,
    "freq_action": 0.6,
    "freq_action_ll": 1.098,
    "freq_sig": 0.8222,
    "freq_sig_ll": 0.7182,
-   "wm_coverage": 0.9111
+   "wm_coverage": 0.9333
   },
   {
    "bin": "50-99",
    "n": 94,
-   "wm": 0.9574,
-   "wm_ll": 0.1741,
+   "wm": 0.9681,
+   "wm_ll": 0.1489,
    "freq_global": 0.5957,
    "freq_global_ll": 1.3316,
    "freq_action": 0.7553,
    "freq_action_ll": 0.6262,
    "freq_sig": 0.9681,
    "freq_sig_ll": 0.1659,
-   "wm_coverage": 0.9681
+   "wm_coverage": 1.0
   },
   {
    "bin": "100-199",
    "n": 184,
-   "wm": 0.9457,
-   "wm_ll": 0.1558,
+   "wm": 0.9565,
+   "wm_ll": 0.1351,
    "freq_global": 0.6087,
    "freq_global_ll": 1.3432,
    "freq_action": 0.7989,
    "freq_action_ll": 0.4448,
    "freq_sig": 0.9783,
    "freq_sig_ll": 0.1348,
-   "wm_coverage": 0.9674
+   "wm_coverage": 0.9946
   },
   {
    "bin": "200-399",
    "n": 369,
    "wm": 0.9783,
-   "wm_ll": 0.069,
+   "wm_ll": 0.0702,
    "freq_global": 0.5962,
    "freq_global_ll": 1.3032,
    "freq_action": 0.8266,
    "freq_action_ll": 0.443,
    "freq_sig": 0.9919,
    "freq_sig_ll": 0.0697,
-   "wm_coverage": 0.9946
+   "wm_coverage": 0.9919
   },
   {
    "bin": "400-799",
    "n": 743,
-   "wm": 0.9785,
-   "wm_ll": 0.0674,
+   "wm": 0.9771,
+   "wm_ll": 0.0679,
    "freq_global": 0.5922,
    "freq_global_ll": 1.266,
    "freq_action": 0.8156,
    "freq_action_ll": 0.452,
    "freq_sig": 0.9771,
    "freq_sig_ll": 0.0744,
-   "wm_coverage": 0.9987
+   "wm_coverage": 1.0
   },
   {
    "bin": "800-1599",
    "n": 1482,
-   "wm": 0.9825,
-   "wm_ll": 0.0597,
+   "wm": 0.9838,
+   "wm_ll": 0.0544,
    "freq_global": 0.5945,
    "freq_global_ll": 1.2735,
    "freq_action": 0.8165,
    "freq_action_ll": 0.4538,
    "freq_sig": 0.9804,
    "freq_sig_ll": 0.0608,
-   "wm_coverage": 0.9993
+   "wm_coverage": 0.9987
   },
   {
    "bin": "1600-3199",
    "n": 998,
    "wm": 0.987,
-   "wm_ll": 0.0479,
+   "wm_ll": 0.048,
    "freq_global": 0.6253,
    "freq_global_ll": 1.2296,
    "freq_action": 0.8657,
@@ -1008,7 +1009,7 @@
    "bin": "50-99",
    "n": 6,
    "wm": 0.6667,
-   "wm_ll": 0.525,
+   "wm_ll": 0.608,
    "freq_global": 1.0,
    "freq_global_ll": 0.3731,
    "freq_action": 0.6667,
@@ -1021,7 +1022,7 @@
    "bin": "100-199",
    "n": 16,
    "wm": 0.6875,
-   "wm_ll": 0.5587,
+   "wm_ll": 0.6026,
    "freq_global": 0.6875,
    "freq_global_ll": 0.6968,
    "freq_action": 0.75,
@@ -1034,20 +1035,20 @@
    "bin": "200-399",
    "n": 31,
    "wm": 0.871,
-   "wm_ll": 0.3105,
+   "wm_ll": 0.326,
    "freq_global": 0.7097,
    "freq_global_ll": 0.628,
    "freq_action": 0.9032,
    "freq_action_ll": 0.3936,
    "freq_sig": 0.9355,
    "freq_sig_ll": 0.308,
-   "wm_coverage": 1.0
+   "wm_coverage": 0.9677
   },
   {
    "bin": "400-799",
    "n": 57,
-   "wm": 0.7544,
-   "wm_ll": 0.5266,
+   "wm": 0.7368,
+   "wm_ll": 0.5197,
    "freq_global": 0.7018,
    "freq_global_ll": 0.622,
    "freq_action": 0.7368,
@@ -1059,21 +1060,21 @@
   {
    "bin": "800-1599",
    "n": 118,
-   "wm": 0.8051,
-   "wm_ll": 0.4749,
+   "wm": 0.8136,
+   "wm_ll": 0.4195,
    "freq_global": 0.7542,
    "freq_global_ll": 0.5655,
    "freq_action": 0.7119,
    "freq_action_ll": 0.5765,
    "freq_sig": 0.7797,
    "freq_sig_ll": 0.5043,
-   "wm_coverage": 1.0
+   "wm_coverage": 0.9831
   },
   {
    "bin": "1600-3199",
    "n": 102,
    "wm": 0.8824,
-   "wm_ll": 0.3124,
+   "wm_ll": 0.317,
    "freq_global": 0.8137,
    "freq_global_ll": 0.4965,
    "freq_action": 0.8529,
@@ -1085,11 +1086,11 @@
  ],
  "reward_failures": {
   "wm": {
-   "fail_precision": 0.6338,
-   "fail_recall": 0.5556,
-   "tp": 45,
-   "fp": 26,
-   "fn": 36
+   "fail_precision": 0.6341,
+   "fail_recall": 0.642,
+   "tp": 52,
+   "fp": 30,
+   "fn": 29
   },
   "freq_global": {
    "fail_precision": null,
@@ -1115,10 +1116,10 @@
   "n_fail": 81
  },
  "surprise_events": {
-  "novel": 8,
-  "mispredicted": 93,
-  "hypothesis_refuted": 369,
-  "drift_suspected": 100
+  "novel": 9,
+  "mispredicted": 87,
+  "hypothesis_refuted": 669,
+  "drift_suspected": 271
  },
  "run": "slb_b1_notesc_s1",
  "scenario": "banking_l1",
@@ -1128,23 +1129,23 @@
   "IF always THEN reward = 1.0  [255/336, live]",
   "IF action = \"approve_case\" AND account.verification = \"verified\" THEN reward = 1.0  [132/154, supported]",
   "IF action = \"approve_case\" AND account.verification != \"basic\" THEN reward = 1.0  [132/154, supported]",
+  "IF action = \"approve_case\" AND t > 4.0 THEN reward = 1.0  [179/226, live]",
   "IF action = \"approve_case\" THEN reward = 1.0  [180/228, live]",
   "IF action = \"approve_case\" AND args.case_id#prefix = \"TXN\" AND account.verification = \"verified\" AND merchant.region = \"domestic\" THEN reward = 1.0  [85/86, supported]",
-  "IF action = \"approve_case\" AND missing(payee.jurisdiction) THEN reward = 1.0  [139/169, supported]",
   "IF action = \"approve_case\" AND missing(case.payee_id) THEN reward = 1.0  [139/169, supported]",
   "IF action = \"approve_case\" AND missing(#payee) THEN reward = 1.0  [139/169, supported]",
   "IF action = \"approve_case\" AND account.state != \"GA\" THEN reward = 1.0  [161/204, live]",
+  "IF action = \"approve_case\" AND t > 39 THEN reward = 1.0  [161/205, live]",
   "IF action = \"approve_case\" AND t > 40 THEN reward = 1.0  [160/204, live]",
-  "IF action = \"approve_case\" AND merchant.region = \"domestic\" THEN reward = 1.0  [104/121, supported]",
-  "IF action = \"approve_case\" AND args.case_id#prefix = \"TXN\" AND account.verification = \"verified\" THEN reward = 1.0  [89/99, supported]"
+  "IF action = \"approve_case\" AND merchant.region = \"domestic\" THEN reward = 1.0  [104/121, supported]"
  ],
  "top_status_hypotheses": [
   "IF always THEN status = \"ok\"  [1813/1814, supported]",
+  "IF action = \"read_docs\" AND args.doc != \"doc\" THEN status = \"ok\"  [537/537, supported]",
+  "IF action = \"read_docs\" AND args.section != \"policy\" THEN status = \"ok\"  [537/537, supported]",
   "IF action = \"read_docs\" THEN status = \"ok\"  [537/538, supported]",
-  "IF action = \"get_case_details\" THEN status = \"ok\"  [336/336, supported]",
-  "IF action = \"get_account_details\" THEN status = \"ok\"  [319/319, supported]",
-  "IF action = \"get_account_details\" AND args.account_id#prefix = \"ACC\" THEN status = \"ok\"  [319/319, supported]",
-  "IF action = \"get_case_details\" AND args.case_id#prefix = \"TRF\" THEN status = \"ok\"  [94/94, supported]"
+  "IF action = \"read_docs\" AND args.doc = \"policy\" THEN status = \"ok\"  [365/365, supported]",
+  "IF action = \"get_case_details\" THEN status = \"ok\"  [336/336, supported]"
  ],
  "top_effect_hypotheses": []
 }

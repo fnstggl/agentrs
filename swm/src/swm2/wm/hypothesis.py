@@ -156,8 +156,8 @@ _ALLOWED_NODES = (
     ast.Slice, ast.Call, ast.keyword, ast.Attribute, ast.List, ast.Tuple, ast.Dict, ast.Set, ast.ListComp,
     ast.SetComp, ast.GeneratorExp, ast.DictComp, ast.comprehension, ast.Pass, ast.Expr, ast.And, ast.Or, ast.Not,
     ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Is, ast.IsNot, ast.Add, ast.Sub,
-    ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.USub, ast.UAdd, ast.Pow,
-)
+    ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.USub, ast.UAdd,
+)  # no Pow: 9**9**9 would hang the scorer
 _ALLOWED_ATTRS = {"get", "keys", "values", "items", "lower", "upper", "startswith", "endswith", "strip", "split",
                   "count", "index"}
 _SAFE_BUILTINS: dict[str, Any] = {k: __builtins__[k] if isinstance(__builtins__, dict) else getattr(__builtins__, k)
@@ -165,6 +165,16 @@ _SAFE_BUILTINS: dict[str, Any] = {k: __builtins__[k] if isinstance(__builtins__,
                                             "any", "all", "set", "tuple", "list", "sorted", "isinstance", "dict",
                                             "range", "enumerate", "zip")}
 _SAFE_BUILTINS.update({"True": True, "False": False, "None": None})
+
+
+def _bounded_range(*a: int) -> range:
+    r = range(*a)
+    if len(r) > 10_000:
+        raise ProgramError("range too large")
+    return r
+
+
+_SAFE_BUILTINS["range"] = _bounded_range
 
 
 class ProgramError(ValueError):
@@ -188,6 +198,10 @@ def validate_program(src: str) -> ast.Module:
             if node.decorator_list:
                 raise ProgramError("decorators not allowed")
             names.add(node.name)
+    for node in ast.walk(tree):  # only call our own functions, safe builtins, or whitelisted methods
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id not in names \
+                and node.func.id not in _SAFE_BUILTINS:
+            raise ProgramError(f"call to {node.func.id}() not allowed")
     if not {"applies", "predict"} <= names:
         raise ProgramError("program must define applies(state, action, args) and predict(state, action, args)")
     for node in tree.body:

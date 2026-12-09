@@ -49,7 +49,7 @@ class WMConfig:
     recent_window: int = 300
     old_weight: float = 0.5
     refute_min_wrong: int = 2
-    refute_acc: float = 0.34
+    refute_acc: float = 0.5
     supported_n: int = 3
     supported_acc: float = 0.8
     accept_acc: float = 0.75
@@ -59,6 +59,8 @@ class WMConfig:
     drift_min_support: int = 4
     drift_streak: int = 2
     propose_on_uncertain: bool = True
+    propose_on_contradiction: bool = True  # a correct prediction that still refuted a credible rule: refine it
+    max_reexplain: int = 2  # per observation: support cases of newly refuted rules handed back to the proposers
     unseen_mass: float = 0.02
     doc_actions: tuple[str, ...] = ("read_docs",)
 
@@ -420,11 +422,12 @@ class WorldModel:
                 if a == b or keys[a] == keys[b]:
                     continue
                 s2 = self.stats[h2]
-                if s2.n < self._min_override(self.hyps[h2]) or (s2.A & ~s1.A):
+                if s2.n < self._min_override(self.hyps[h2]):
                     continue
-                if s2.c < self.cfg.override_acc * s2.n:  # an exception must itself be (nearly) consistent
+                if s2.c < self.cfg.override_acc * s2.n:  # the winner must itself be (nearly) consistent
                     continue
-                if s2.c - (s1.C & s2.A).bit_count() >= 1:
+                shared = s1.A & s2.A  # head to head on the cases both applied to (all of h2's if it specialises h1)
+                if shared and (s2.C & shared).bit_count() - (s1.C & shared).bit_count() >= 1:
                     overridden[h1] = h2
                     break
         return [x for x in app if x[0] not in overridden], overridden
@@ -443,12 +446,15 @@ class WorldModel:
         surv, overridden = self._survivors(app, recent) if app else ([], {})
         best: dict[str, tuple[float, str, Any]] = {}
         support: dict[str, list[tuple[float, str]]] = defaultdict(list)
+        acc_of: dict[str, float] = {}
         for hid, pv in surv:
             k = vkey(pv)
             lw = self.log_weight(hid)
             support[k].append((lw, hid))
-            cur = best.get(k)
-            if cur is None or (lw, -self.hyps[hid].dl(), hid) > (cur[0], -self.hyps[cur[1]].dl(), cur[1]):
+            local = self.store.action_bits.get(q.action) if self.hyps[hid].action is None else None
+            acc_of[hid] = self._acc_eff(self.stats[hid], recent, local)
+            cur = best.get(k)  # representative of a value: the most reliable hypothesis, then the best supported
+            if cur is None or (acc_of[hid], lw, hid) > (acc_of[cur[1]], cur[0], cur[1]):
                 best[k] = (lw, hid, pv)
         # sleeping-experts mixture: the best surviving hypothesis per value, plus the always-awake frequency
         # baseline with log-weight 0 (the reference every log_weight is measured against)
@@ -460,8 +466,7 @@ class WorldModel:
         dist: dict[str, float] = defaultdict(float)
         for k, (_lw, hid, _pv) in best.items():
             pi = wts[k] / z
-            local = self.store.action_bits.get(q.action) if self.hyps[hid].action is None else None
-            acc = self._acc_eff(self.stats[hid], recent, local)
+            acc = acc_of[hid]
             dist[k] += pi * acc
             rest = pi * (1 - acc)
             others = [o for o in known if o != k]
@@ -516,10 +521,13 @@ class WorldModel:
         return SurpriseEvent(id=f"S{self._event_n:05d}", kind=kind, transition_id=tr.id, target=target,
                              action=tr.action, t=tr.t, **kw)
 
-    def _score_new(self, i: int, targets: Iterable[str]) -> tuple[list[tuple[str, str, str]], list[str]]:
-        """Update evidence of every hypothesis in scope of transition i. Returns status changes and drift ids."""
+    def _score_new(self, i: int, targets: Iterable[str]
+                   ) -> tuple[list[tuple[str, str, str]], list[str], dict[str, list[str]]]:
+        """Update evidence of every hypothesis in scope of transition i. Returns status changes, drift ids and,
+        per target, the credible hypotheses (consistent so far: >= 2 cases, acc >= accept_acc) it contradicted."""
         tr = self.store.transitions[i]
         changes, drifting = [], []
+        contradicted: dict[str, list[str]] = defaultdict(list)
         for target in targets:
             for hid in self._candidates(target, tr.action):
                 h = self.hyps[hid]
@@ -527,6 +535,8 @@ class WorldModel:
                 if not ap:
                     continue
                 st = self.stats[hid]
+                if not ok and st.n >= 2 and st.c >= self.cfg.accept_acc * st.n:
+                    contradicted[target].append(hid)
                 st.add(i, ok, tr.t, self.base_lp.get((i, target), 0.0))
                 ch = self._update_status(hid)
                 if ch:
@@ -535,7 +545,7 @@ class WorldModel:
                         and st.c_before_streak >= self.cfg.drift_min_support
                         and st.c_before_streak / max(1, st.n - st.streak_wrong) >= 0.85):
                     drifting.append(hid)
-        return changes, drifting
+        return changes, drifting, contradicted
 
     def observe(self, tr: Transition, prediction: Prediction | None = None, propose: bool = True) -> ObservationReport:
         """Record a transition. The pre-observation prediction (made here if not given) is compared with the
@@ -566,7 +576,7 @@ class WorldModel:
 
     def _process(self, i: int, targets: list[str], pred: Prediction, propose: bool) -> ObservationReport:
         tr = self.store.transitions[i]
-        changes, drifting = self._score_new(i, targets)
+        changes, drifting, contradicted = self._score_new(i, targets)
         events: list[SurpriseEvent] = []
         new_ids: list[str] = []
         for target in targets:
@@ -581,7 +591,8 @@ class WorldModel:
                 ev = self._new_event("mispredicted", tr, target, observed=obs, predicted=tp.value, p_observed=p,
                                      score=bits(p), hypothesis_ids=list(tp.hypothesis_ids),
                                      details={"confidence": tp.confidence, "abstained": tp.abstained})
-            trigger = ev is not None or (tp.abstained and self.cfg.propose_on_uncertain)
+            trigger = (ev is not None or (tp.abstained and self.cfg.propose_on_uncertain)
+                       or (bool(contradicted.get(target)) and self.cfg.propose_on_contradiction))
             if propose and trigger:
                 ids = self._run_proposers(i, target, ev)
                 if ev is not None:
@@ -589,11 +600,33 @@ class WorldModel:
                 new_ids += ids
             if ev is not None:
                 events.append(ev)
+        # Counterexample-guided refinement of the *other side*: a refuted rule, or a credible rule this case
+        # contradicted, leaves the cases it explained in need of a sharper explanation, so its latest support
+        # case goes back to the proposers (bounded by max_reexplain per observation).
+        done: set[tuple[int, str]] = set()
+
+        def reexplain(hid: str, ev: SurpriseEvent | None) -> list[str]:
+            h = self.hyps[hid]
+            sup = [j for j in iter_bits_desc(self.stats[hid].C) if j != i][:1]
+            if not (propose and sup) or len(done) >= self.cfg.max_reexplain or (sup[0], h.target) in done:
+                return []
+            done.add((sup[0], h.target))
+            if ev is not None:
+                ev.details["reexplained"] = self.store.transitions[sup[0]].id
+            return self._run_proposers(sup[0], h.target, ev)
+
         for hid, old, new in changes:
             if new == "refuted":
                 h = self.hyps[hid]
-                events.append(self._new_event("hypothesis_refuted", tr, h.target, hypothesis_ids=[hid],
-                                              observed=tr.outcome.get(h.target), details={"was": old}))
+                ev = self._new_event("hypothesis_refuted", tr, h.target, hypothesis_ids=[hid],
+                                     observed=tr.outcome.get(h.target), details={"was": old})
+                ev.new_hypothesis_ids = reexplain(hid, ev)
+                new_ids += ev.new_hypothesis_ids
+                events.append(ev)
+        if self.cfg.propose_on_contradiction:
+            for target, hids in contradicted.items():
+                for hid in sorted(hids, key=lambda h: (-self.stats[h].c, h))[:1]:
+                    new_ids += reexplain(hid, None)
         for hid in drifting:
             h, st = self.hyps[hid], self.stats[hid]
             ev = self._new_event("drift_suspected", tr, h.target, hypothesis_ids=[hid], observed=tr.outcome[h.target],
@@ -629,8 +662,12 @@ class WorldModel:
     # ============================================================== experiments
     def experiment_scores(self, queries: Iterable[Query], target: str,
                           cost: Callable[[Query], float] | None = None) -> list[ExperimentScore]:
-        """Rank candidate queries by expected information gain about the competing hypotheses: the entropy of
-        the weighted vote of all live hypotheses that apply (overridden ones down-weighted), minus cost."""
+        """Rank candidate queries by expected information gain about which hypothesis is right (BALD):
+        ``EIG(q) = H(sum_e pi_e P_e) - sum_e pi_e H(P_e)`` over the experts that apply at ``q`` -- every live
+        hypothesis (posterior weight ``exp(log_weight)``; untested ones their prior ``exp(-lam DL)``; overridden
+        ones x0.25) and the frequency baseline. A hypothesis is a noisy expert ("my value with probability acc"),
+        so experts that are already known to be unreliable contribute little, and re-asking a settled question
+        scores low. Minus ``cost(q)`` if given."""
         out = []
         recent = self.store.recent_mask(self.cfg.recent_window)
         for q in queries:
@@ -640,20 +677,42 @@ class WorldModel:
                 continue
             tested = [x for x in app if self.stats[x[0]].n >= self.cfg.min_support]
             _, overridden = self._survivors(tested, recent) if tested else ([], {})
-            votes: dict[str, float] = defaultdict(float)
+            base = self.store.values.get((target, q.action), {})
+            values = sorted(set(base) | {vkey(pv) for _, pv in app})
+            experts: list[tuple[float, dict[str, float]]] = []
             by_val: dict[str, list[str]] = defaultdict(list)
+            lws = []
             for hid, pv in app:
-                w = self._weight(hid, recent) if self.stats[hid].n else 0.5 * math.exp(-self.hyps[hid].dl())
+                st = self.stats[hid]
+                lw = self.log_weight(hid) if st.n else -self.cfg.lam * self.hyps[hid].dl()
                 if hid in overridden:
-                    w *= 0.25
+                    lw += math.log(0.25)
+                lws.append(lw)
+            m = max(lws + [0.0])
+            for (hid, pv), lw in zip(app, lws):
                 k = vkey(pv)
-                votes[k] += w
                 by_val[k].append(hid)
-            z = sum(votes.values()) or 1.0
-            dist = {k: v / z for k, v in votes.items()}
-            eig = -sum(p * math.log2(p) for p in dist.values() if p > 0)
-            refutes = {k: sorted(h for k2, hs in by_val.items() if k2 != k for h in hs)[:20] for k in dist}
-            out.append(ExperimentScore(q, target, eig, {k: round(v, 4) for k, v in dist.items()}, refutes, len(app),
+                local = self.store.action_bits.get(q.action) if self.hyps[hid].action is None else None
+                acc = self._acc_eff(self.stats[hid], recent, local)
+                others = [v for v in values if v != k]
+                pe = {k: acc if others else 1.0}
+                for o in others:
+                    pe[o] = (1 - acc) / len(others)
+                experts.append((math.exp(lw - m), pe))
+            if base:
+                nb = sum(base.values())
+                zb = nb + 0.5 * len(base)
+                experts.append((math.exp(-m), {v: (base.get(v, 0) + 0.5) / zb if v in base else 0.0 for v in values}))
+            z = sum(w for w, _ in experts) or 1.0
+            mix: dict[str, float] = defaultdict(float)
+            cond = 0.0
+            for w, pe in experts:
+                for v, p in pe.items():
+                    mix[v] += w / z * p
+                cond += w / z * -sum(p * math.log2(p) for p in pe.values() if p > 0)
+            eig = max(0.0, -sum(p * math.log2(p) for p in mix.values() if p > 0) - cond)
+            refutes = {k: sorted(h for k2, hs in by_val.items() if k2 != k for h in hs)[:20] for k in by_val}
+            out.append(ExperimentScore(q, target, eig, {k: round(v, 4) for k, v in mix.items()}, refutes, len(app),
                                        cost(q) if cost else 0.0))
         out.sort(key=lambda e: (-e.score, json.dumps(e.query.to_dict(), sort_keys=True, default=str)))
         return out

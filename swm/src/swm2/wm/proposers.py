@@ -141,12 +141,10 @@ class EnumerativeProposer:
                 above = [c[p] for c in contrasts if _num(c.get(p)) and c[p] > val]
                 below = [c[p] for c in contrasts if _num(c.get(p)) and c[p] < val]
                 if above:
-                    cth = simplest_in(val, min(above), consts)
-                    if cth is not None:
+                    for cth in _gap_thresholds(val, min(above), consts):
                         lits.append(Lit("le", p, cth))
                 if below:
-                    cth = simplest_in(max(below), val, consts)
-                    if cth is not None:
+                    for cth in _gap_thresholds(max(below), val, consts):
                         lits.append(Lit("gt", p, cth))
         present_in_contrasts = {p for c in contrasts for p in c}
         for p in sorted(present_in_contrasts - set(x)):
@@ -207,6 +205,21 @@ class EnumerativeProposer:
             out.append(Hypothesis(target=h.target, lits=tuple(base + [Lit("le", "t", c)]), pred=dict(h.pred),
                                   proposer="enum", parents=(hid,), rationale=f"dated: held until t={c}"))
         return out
+
+
+def _gap_thresholds(lo: float, hi: float, consts: list[float]) -> list[float]:
+    """Competing cut points for a boundary known only to lie in [lo, hi): the simplest number in the gap, the
+    simplest in each half, and the tight cut at ``lo`` (the boundary sits right at the last case on this side).
+    Keeping rival thresholds alive is what lets experiment selection bisect the gap."""
+    out: list[float] = []
+    mid = (lo + hi) / 2
+    for a, b in ((lo, hi), (lo, mid), (mid, hi)):
+        c = simplest_in(a, b, consts)
+        if c is not None and lo <= c < hi and c not in out:
+            out.append(c)
+    if lo not in out:
+        out.append(lo)
+    return out
 
 
 def _num(v: Any) -> bool:

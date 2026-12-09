@@ -59,3 +59,45 @@ class ToyShop:
     def transition_for(self, q: Query, tid: str) -> Transition:
         return Transition(id=tid, episode=tid, step=0, action=q.action, args=q.args, pre=q.pre,
                           outcome=self.refund_outcome(q.pre, q.args, q.t or 0.0), t=q.t)
+
+
+def active_learning_comparison(thresholds=(230, 170, 640, 75, 455, 333, 812, 95), n_random: int = 10,
+                               cap: int = 40) -> dict[str, Any]:
+    """Probes needed until every grid point (amount 10..1000) gets a confident, correct reward prediction:
+    BALD-selected probes vs uniformly random probes. Starts from two observations (amount 50 and 900)."""
+    import statistics
+
+    from swm2.wm.model import WorldModel
+
+    def run(thr: float, strategy: str, seed: int = 0) -> int:
+        env, wm, rng = ToyShop(threshold=thr), WorldModel(), random.Random(seed)
+        grid = [env.query(float(a)) for a in range(10, 1001, 10)]
+        for k, a in enumerate([50.0, 900.0]):
+            wm.observe(env.transition_for(env.query(a), f"init{k}"))
+
+        def solved() -> bool:
+            for q in grid:
+                tp = wm.predict(q, ["reward"])["reward"]
+                if tp.abstained or tp.value != env.refund_outcome(q.pre, q.args, 0)["reward"]:
+                    return False
+            return True
+
+        steps = 0
+        while not solved() and steps < cap:
+            q = wm.experiment_scores(grid, "reward")[0].query if strategy == "eig" else rng.choice(grid)
+            wm.observe(env.transition_for(q, f"p{steps}"))
+            steps += 1
+        return steps
+
+    rows = []
+    for thr in thresholds:
+        rnd = [run(thr, "random", s) for s in range(n_random)]
+        rows.append({"threshold": thr, "eig_probes": run(thr, "eig"), "random_median": statistics.median(rnd),
+                     "random_unsolved_at_cap": sum(r >= cap for r in rnd), "random": rnd})
+    return {"cap": cap, "grid": "amount 10..1000 step 10", "rows": rows}
+
+
+if __name__ == "__main__":
+    import json
+
+    print(json.dumps(active_learning_comparison(), indent=1))

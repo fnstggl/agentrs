@@ -180,21 +180,29 @@ class EpisodeState:
 
     # ------------------------------------------------------------------ entity identification
     def _identify(self, action: str, obj: dict[str, Any], args: dict[str, Any]) -> tuple[str, str]:
-        for typ in sorted(self.flat, key=lambda ty: -self._recency(ty)):  # a known entity re-observed?
-            v = obj.get(f"{typ}_id")
-            if v is not None and str(v) in self.flat[typ]:
-                return typ, str(v)
+        """Entity type and id of a returned object. Order of evidence: the action's own entity name
+        (``get_case_details`` + ``case_id``); a known entity whose id is an argument of the call (a write acting
+        on it); a known entity whose ``<type>_id`` comes first in the object (its own key, not a foreign key);
+        then a generic ``id``; then the first ``*_id`` key."""
         name = entity_name(action)
-        if f"{name}_id" in obj:
+        if f"{name}_id" in obj and not isinstance(obj[f"{name}_id"], (dict, list)):
             return name, str(obj[f"{name}_id"])
-        if "id" in obj:
-            return name, str(obj["id"])
         argvals = {str(v) for _, v in _scalar_args(args)}
+        known = [(k[:-3], str(v)) for k, v in obj.items()
+                 if isinstance(k, str) and k.endswith("_id") and not isinstance(v, (dict, list))
+                 and str(v) in self.flat.get(k[:-3], {})]
+        for typ, eid in known:
+            if eid in argvals:
+                return typ, eid
+        if known:
+            return known[0]
+        if "id" in obj and not isinstance(obj["id"], (dict, list)):
+            return name, str(obj["id"])
         for k, v in obj.items():
-            if k.endswith("_id") and str(v) in argvals:
+            if isinstance(k, str) and k.endswith("_id") and str(v) in argvals:
                 return k[:-3], str(v)
         for k, v in obj.items():
-            if k.endswith("_id"):
+            if isinstance(k, str) and k.endswith("_id") and not isinstance(v, (dict, list)):
                 return k[:-3], str(v)
         return name, json.dumps(args, sort_keys=True, default=str)[:80]
 
