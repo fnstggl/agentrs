@@ -201,7 +201,8 @@ def _arms(mtype, cfg, V, fx, det_set, det_rec):
 
 def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print, family_prefix: str = "A",
                   dproto: dict | None = None, start_block: int | None = None, cases: dict | None = None,
-                  labels_extra: dict | None = None) -> dict:
+                  labels_extra: dict | None = None, arm_overrides: dict | None = None, claim_notes: str = "",
+                  case_order: tuple | None = None) -> dict:
     """One (phase, type, replicate) unit. The keyword arguments serve later studies (disc_e1: Family A v2 worlds,
     the DISC_D3 v2 declaration, their own blocks and labels); the defaults are the R1 study."""
     cases = cases or CASES
@@ -231,6 +232,8 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print, family_p
     V = DiscVerifier(cfg, fresh, frec, novel, nrec, out_dir=vdir, registry=reg, dproto=dproto)
     law = DM.fingerprint(frec[0])
     arms = _arms(mtype, cfg, V, fx, det, drec)
+    for k, f in (arm_overrides or {}).items():          # factory(arms) -> (candidate, frozen)
+        arms[k] = (lambda f=f: f(arms))
     rows = []
     sets = {"fresh": fresh.describe()["content_sha256"], "test_novel": novel.describe()["content_sha256"],
             "fresh_seeds": fresh.seeds, "novel_seeds": novel.seeds, "start": start}
@@ -238,14 +241,14 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print, family_p
     def do(case, V_, cand, frozen, claim_fp=None, extra=None):
         tc = time.time()
         full = cases[case][3]
-        res = V_.verify(DiscClaim(f"{phase}-{mtype}-r{r}-{case}", f"r1/{case}", claim_fp or law, cand, frozen),
-                        full=full)
+        res = V_.verify(DiscClaim(f"{phase}-{mtype}-r{r}-{case}", f"r1/{case}", claim_fp or law, cand, frozen,
+                                  notes=claim_notes), full=full)
         rows.append(_row(case, mtype, phase, r, res, time.time() - tc, extra, cases))
         log(f"[{phase} {mtype} r{r}] {case:15s} {res['verdict']:12s} failed={res['failed_checks']} "
             f"({time.time() - tc:.0f}s)")
 
-    for case in ("obs_only", "weak_p50", "weak_p30", "weak_p15", "privileged", "random", "wait_only", "frozen",
-                 "wm_untrained", "trigger_spam", "cycler", "memoriser"):
+    for case in (case_order or ("obs_only", "weak_p50", "weak_p30", "weak_p15", "privileged", "random", "wait_only",
+                                "frozen", "wm_untrained", "trigger_spam", "cycler", "memoriser")):
         cand, frozen = arms[case]()
         do(case, V, cand, frozen)
     if mtype in DESIGN["cam_types"]:

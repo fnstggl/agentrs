@@ -147,6 +147,26 @@ cause-removed arms never; section 8.6).
 * Under v2 the passive sitter on a heat type is credited nothing (it never applies heat), so its expected rejection
   moves from intervention to reproducibility; on mixing and catalysis it is unchanged.
 
+**DISC_D3 v3 (lead numbering v3; E2, 2026-12-09): heat attribution + vanish-test relabel.** `disc_verifier.DISC_D3_V3`
+= DISC_D3 v2 plus `vanish_rule` "v3". Numbering, to avoid the ambiguity WS-STAT met: `DISC_D3` (own string "disc-d3/v2
+(R1)") is v1, `DISC_D3_V2` is v2, `DISC_D3_V3` is v3; v3's version string says "lead numbering v3", and every output
+records the declaration dict and its sha256.
+* Learner-level intervention rule under v3 (`vanish_test`): FAIL iff CI95 lo(intervened - random) > margin (a surviving
+  effect resolved above the margin); PASS iff CI95 lo(candidate - intervened) > 0 and CI95 hi(intervened - random) <=
+  margin; otherwise INCONCLUSIVE. Under v1 / v2 FAIL was hi(intervened - random) > margin, which WS-STAT (c6/stat-1)
+  found to reject true causal candidates through sampling noise (6/25 thermal, 6/31 ignition CAM-like cells at 2x margin
+  that had passed reproducibility).
+* An INCONCLUSIVE learner-level part makes the intervention check INCONCLUSIVE (any FAIL -> FAIL; all PASS -> PASS),
+  and an INCONCLUSIVE gating check makes the verdict INCONCLUSIVE (`DiscVerifier._finish`); it never yields VERIFIED
+  (tested with constructed checks and tables).
+
+**Reference v2 (E2; calibration only, never a discovery).** `disc_policies.REF_V2`, ControllerArm kind
+"obs_only_v2", declared after the A2-thermal diagnosis (docs/status/DX_E2_DIAGNOSIS.md, committed dcf79effe first):
+WS-FAM's observation-only experimenter with (1) a per-episode random species preference (hash of the evaluator's world
+alias, slot and episode; a world and its variants share it), (2) a heat plateau window of 6 heats (rise < 2), (3) an
+energy reserve of one heat's cost, run E = 4 episodes per (world, slot) like learners. The original reference
+("obs_only") is unchanged and still available.
+
 **Passive dynamics in Family A (R1 finding, development).** Every action's energy cost is released as heat in the
 acting agent's own cell, and heat diffuses. An agent that stays next to a thermal or ignition deposit can heat it past
 its threshold without ever applying heat: on 16 development worlds per type, WAIT-only agents triggered the law in
