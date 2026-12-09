@@ -84449,7 +84449,7 @@
  "experiment_id": "c6-phase2-dev-pilot-1",
  "full_summary": {
   "path": "summary_full.json.gz",
-  "sha256": "2403d0dbe5950edef2043e79716e84764eb5c7431250660f1a9785234fb84961"
+  "sha256": "204e8c5ca8ef08f511527b3947bc43c697609e82450c533282d51a058f49adae"
  },
  "generalization_headline": {
   "cam60@0": {
@@ -88281,7 +88281,7 @@
    }
   }
  },
- "generated_utc": "2026-12-09T18:06:44Z",
+ "generated_utc": "2026-12-09T19:40:10Z",
  "learns_at_all": {
   "cam": {
    "caused_vs_init": {
@@ -89345,13 +89345,13 @@
  },
  "protocol": "experiments/discovery/phase2/PROTOCOL.md",
  "registry": {
-  "candidates": 146,
-  "candidates_sha256": "1b4acbf3d985378bcadc6e05014a62172f33d11c4009915b872a41d2f0b8d0d6",
+  "candidates": 149,
+  "candidates_sha256": "ce1c8825b1005aaabda2cb285d27733375a806279431be9e1dab1758bf5ad0c3",
   "check": {
-   "candidates.jsonl": 291,
+   "candidates.jsonl": 298,
    "verified.jsonl": 0
   },
-  "outcomes": 145,
+  "outcomes": 149,
   "path": "/workspace/crucible6-runs/exp/phase2/registry",
   "verified": 0
  },
@@ -92977,6 +92977,38 @@
     "kind": null,
     "mtype": "ignition",
     "verdict": "REJECTED"
+   },
+   {
+    "arm": "cam60",
+    "budget": 1000000,
+    "failed_checks": [
+     "reproducibility",
+     "generalization",
+     "attribution"
+    ],
+    "kind": null,
+    "mtype": "mixing",
+    "verdict": "REJECTED"
+   },
+   {
+    "arm": "cam60",
+    "budget": 1000000,
+    "failed_checks": [
+     "reproducibility",
+     "generalization",
+     "attribution"
+    ],
+    "kind": null,
+    "mtype": "catalysis",
+    "verdict": "REJECTED"
+   },
+   {
+    "arm": "cam60",
+    "budget": 1000000,
+    "failed_checks": null,
+    "kind": "capability",
+    "mtype": null,
+    "verdict": null
    }
   ],
   "feat-d694/d3-frozen-1000000": [
@@ -95400,5 +95432,5 @@
    ]
   }
  },
- "source_commit": "2d683c7dc8c5d42ceb2f6d9be3970b723af9d66f"
+ "source_commit": "29b92c72baec55acde37a5e6f1963f03fa0c7c5f"
 }
