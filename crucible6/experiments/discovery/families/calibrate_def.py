@@ -46,9 +46,26 @@ def compact(cal: dict) -> dict:
                                                       ("evaluated", "roles_identified", "all_distinguished",
                                                        "threshold_max_undistinguished_delta", "n_alternatives")}
                                                      if r.get("identifiability") else None)} for r in pw]
-    for pol, d in out.get("direct", {}).items():
-        d["discoverability"] = [{k: row[k] for k in row if k != "renewal_mc_se"} for row in d["discoverability"]]
+    def trim(d):
+        for key in ("discoverability", "discoverability_observed"):
+            if key in d:
+                d[key] = [{k: row[k] for k in row if k != "renewal_mc_se"} for row in d[key]]
+    for name, d in out.get("direct", {}).items():
+        if "discoverability" in d or "world_episodes" in d:          # family D: {policy: summary}
+            trim(d)
+        else:                                                          # families E / F: {variant: {policy: summary}}
+            for dd in d.values():
+                trim(dd)
     return out
+
+
+def write_compact(dst: Path, results: Path, fam: str):
+    cal = json.loads(dst.read_text())
+    comp = compact(cal)
+    comp["full_record_sha256"] = hashlib.sha256(dst.read_bytes()).hexdigest()
+    comp["full_record_path"] = str(dst)
+    results.mkdir(parents=True, exist_ok=True)
+    (results / f"{fam}.json").write_text(json.dumps(comp, indent=1, sort_keys=True, default=str))
 
 
 def main():
@@ -83,7 +100,11 @@ def main():
     for fam in a.families:
         dst = out / f"{fam}.json"
         if dst.exists():
-            log(f"{fam}: exists, skipped (resume)")
+            if not (Path(a.results) / f"{fam}.json").exists():
+                write_compact(dst, Path(a.results), fam)
+                log(f"{fam}: exists, compact summary written from the full record (resume)")
+            else:
+                log(f"{fam}: exists, skipped (resume)")
             continue
         c0, w0 = cpu_seconds(), time.time()
         letter = fam.split("-", 1)[0]
@@ -101,12 +122,7 @@ def main():
         tmp = out / f"{fam}.json.tmp"
         tmp.write_text(json.dumps(cal, sort_keys=True, default=str))
         os.replace(tmp, dst)
-        full_sha = hashlib.sha256(dst.read_bytes()).hexdigest()
-        comp = compact(cal)
-        comp["full_record_sha256"] = full_sha
-        comp["full_record_path"] = str(dst)
-        Path(a.results).mkdir(parents=True, exist_ok=True)
-        (Path(a.results) / f"{fam}.json").write_text(json.dumps(comp, indent=1, sort_keys=True, default=str))
+        write_compact(dst, Path(a.results), fam)
         log(f"{fam}: done in {time.time() - w0:.0f}s, {cpu_seconds() - c0:.0f} CPU-s")
 
 
