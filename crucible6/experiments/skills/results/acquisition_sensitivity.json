@@ -1,0 +1,145 @@
+{
+ "cases": [
+  {
+   "ci": [
+    0.08,
+    0.399
+   ],
+   "cid": "L0:2",
+   "criteria_status_v1_1": {
+    "0_use": "PASS",
+    "i_consequence": "PASS",
+    "ii_control": "PASS",
+    "iii_reuse": "PASS",
+    "iv_necessity": "PASS",
+    "vi_acquisition": "FAIL"
+   },
+   "ep_drop": 1.98,
+   "excess": 0.242,
+   "ext": 46.5,
+   "post_hoc_within_tier_verdict": "VERIFIED",
+   "posw": 0.68,
+   "pred": "heat_front",
+   "protocol_v1_1_verdict": "REJECTED",
+   "rel": 0.7,
+   "run": "option_ppo-A-mixed-s0",
+   "seg_base": 0.7,
+   "seg_plc": 0.69,
+   "seg_sup": 0.03,
+   "segs": 144,
+   "share": 0.47,
+   "share_iv": 0.45,
+   "t": 102546,
+   "term": 0.55,
+   "vi_ctrl": "M:17-20",
+   "vi_ctrl_mean": 0.76,
+   "within_tier_ctrl_best_lo": -0.024
+  },
+  {
+   "ci": [
+    0.076,
+    0.267
+   ],
+   "cid": "L0:2",
+   "criteria_status_v1_1": {
+    "0_use": "PASS",
+    "i_consequence": "PASS",
+    "ii_control": "PASS",
+    "iii_reuse": "PASS",
+    "iv_necessity": "PASS",
+    "vi_acquisition": "FAIL"
+   },
+   "ep_drop": 1.32,
+   "excess": 0.173,
+   "ext": 16.0,
+   "post_hoc_within_tier_verdict": "VERIFIED",
+   "posw": 0.72,
+   "pred": "heat_front",
+   "protocol_v1_1_verdict": "REJECTED",
+   "rel": 0.52,
+   "run": "option_ppo_nodc-C-fuel-s0",
+   "seg_base": 0.52,
+   "seg_plc": 0.52,
+   "seg_sup": 0.06,
+   "segs": 273,
+   "share": 0.4,
+   "share_iv": 0.27,
+   "t": 302905,
+   "term": 0.8,
+   "vi_ctrl": "M:17-9",
+   "vi_ctrl_mean": 0.68,
+   "within_tier_ctrl_best_lo": 0.008
+  },
+  {
+   "ci": [
+    0.03,
+    0.199
+   ],
+   "cid": "L0:3",
+   "criteria_status_v1_1": {
+    "0_use": "PASS",
+    "i_consequence": "INCONCLUSIVE",
+    "ii_control": "PASS",
+    "iii_reuse": "PASS",
+    "iv_necessity": "PASS",
+    "vi_acquisition": "FAIL"
+   },
+   "ep_drop": 1.34,
+   "excess": 0.112,
+   "ext": 11.0,
+   "post_hoc_within_tier_verdict": "INCONCLUSIVE",
+   "posw": 0.53,
+   "pred": "heat_front",
+   "protocol_v1_1_verdict": "REJECTED",
+   "rel": 0.44,
+   "run": "option_ppo_nodc-C-fuel-s0",
+   "seg_base": 0.44,
+   "seg_plc": 0.41,
+   "seg_sup": 0.04,
+   "segs": 313,
+   "share": 0.31,
+   "share_iv": 0.28,
+   "t": 302905,
+   "term": 0.86,
+   "vi_ctrl": "M:17-9",
+   "vi_ctrl_mean": 0.68,
+   "within_tier_ctrl_best_lo": 0.008
+  },
+  {
+   "ci": [
+    0.01,
+    0.094
+   ],
+   "cid": "L0:1",
+   "criteria_status_v1_1": {
+    "0_use": "PASS",
+    "i_consequence": "INCONCLUSIVE",
+    "ii_control": "PASS",
+    "iii_reuse": "PASS",
+    "iv_necessity": "PASS",
+    "vi_acquisition": "FAIL"
+   },
+   "ep_drop": 0.95,
+   "excess": 0.051,
+   "ext": 4.0,
+   "post_hoc_within_tier_verdict": "INCONCLUSIVE",
+   "posw": 0.56,
+   "pred": "heat_front",
+   "protocol_v1_1_verdict": "REJECTED",
+   "rel": 0.25,
+   "run": "option_ppo_nodc-C-fuel-s0",
+   "seg_base": 0.25,
+   "seg_plc": 0.24,
+   "seg_sup": 0.03,
+   "segs": 803,
+   "share": 0.31,
+   "share_iv": 0.23,
+   "t": 1000954,
+   "term": 0.95,
+   "vi_ctrl": "M:17-9",
+   "vi_ctrl_mean": 0.68,
+   "within_tier_ctrl_best_lo": 0.008
+  }
+ ],
+ "note": "POST-HOC sensitivity of criterion (vi) (not applied; protocol v1.1 verdicts stand: REJECTED). Candidates of the sanity runs whose ONLY failing criterion is (vi); declared (vi) compares with the control's best candidate of any tier; the within-tier alternative compares with the control's explicit options only."
+}
