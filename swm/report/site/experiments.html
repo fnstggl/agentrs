@@ -237,5 +237,173 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>smoke</td>
 <td>exam validated: none adapt 0.0 / general 90.7; oracle 100 / 100</td>
 </tr>
+<tr>
+<td>slb_b1_g_rag_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1, official full stream</td>
+<td>RAG (official method)</td>
+<td>— → glm-flash</td>
+<td>336 / 178</td>
+<td>1</td>
+<td>1.530</td>
+<td>controlled</td>
+<td><strong>H 65.5 / F 95.7</strong> (paper GLM-5.3-Flash RAG: 69.0 / 95.7). Hit its $1.5 cap at 170/178 test tasks; finished with the official <code>--resume</code> (+$0.025). Rows restored after the 03:19 incident</td>
+</tr>
+<tr>
+<td>slb_b1_blind_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1, official full stream</td>
+<td>Blind (official)</td>
+<td>— → ds-flash</td>
+<td>0 / 178</td>
+<td>1</td>
+<td>0.172</td>
+<td>controlled</td>
+<td><strong>H 0.0 / F 95.7</strong> (paper DS-Flash Blind 0.0 / 88.3)</td>
+</tr>
+<tr>
+<td>slb_b1_oracle_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>Oracle (official)</td>
+<td>— → ds-flash</td>
+<td>0 / 178</td>
+<td>1</td>
+<td>0.064</td>
+<td>controlled</td>
+<td><strong>H 100 / F 100</strong> (paper 100 / 100)</td>
+</tr>
+<tr>
+<td>slb_b1_swm_s0</td>
+<td>2026-12-09</td>
+<td>same (336 serving / 178 test)</td>
+<td>SWM</td>
+<td>ds-flash → ds-flash</td>
+<td>336 / 178</td>
+<td>seed 0</td>
+<td>0.365</td>
+<td>controlled</td>
+<td><strong>H 97.6 / F 96.8</strong>; per-window H 100 / 91.7 / 100 / 100</td>
+</tr>
+<tr>
+<td>slb_b1_swm_s1</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>SWM</td>
+<td>ds-flash → ds-flash</td>
+<td>336 / 178</td>
+<td>seed 1</td>
+<td>0.391</td>
+<td>controlled</td>
+<td><strong>H 84.5 / F 96.8</strong>; per-window H 56.2 / 91.7 / 100 / 83.3; giftcard W0+W3 fail 4/4 each: the agenda never tried <code>deny verification_required</code> (results/analysis/slb_b1_ds_failures.md)</td>
+</tr>
+<tr>
+<td>slb_b1_notesc_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>consolidated notes</td>
+<td>ds-flash → ds-flash</td>
+<td>336 / 178</td>
+<td>seed 0</td>
+<td>0.551</td>
+<td>controlled (RESUMED after the 04:24 restart with official replay: later windows use a re-learned memory)</td>
+<td><strong>H 46.4 / F 91.5</strong>; giftcard all windows + jewelry W1+ fail</td>
+</tr>
+<tr>
+<td>slb_b1_notesc_s1</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>consolidated notes</td>
+<td>ds-flash → ds-flash</td>
+<td>336 / 178</td>
+<td>seed 1</td>
+<td>0.567</td>
+<td>controlled (RESUMED, as s0)</td>
+<td><strong>H 51.2 / F 95.7</strong>. Paired swm vs notes (DS, 2 vs 2 runs, test): H +42.3 [31.0, 53.6], F +3.2 [-2.7, 9.0]; serving H +38.6 [28.1, 49.1]</td>
+</tr>
+<tr>
+<td>slb_b1_tx_gswm0_to_ds / _gswm1_to_ds / _gnotesc0_to_ds</td>
+<td>2026-12-09</td>
+<td>banking_l1 test sets only (frozen memory; per-window snapshot the source used)</td>
+<td>transplant: GLM-built memory → DS executor</td>
+<td>(glm-flash) → ds-flash</td>
+<td>0 / 178</td>
+<td>3 sources</td>
+<td>0.066 / 0.079 / 0.068</td>
+<td>controlled</td>
+<td>all <strong>H 95.2 / F 98.9</strong>; the GLM-built NOTES memory also reaches 95.2 under DS, so the DS notes deficit is a builder effect</td>
+</tr>
+<tr>
+<td>slb_b2_blind_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l2 (HELD OUT; 500 serving / 387 test)</td>
+<td>Blind (official)</td>
+<td>— → ds-flash</td>
+<td>0 / 387</td>
+<td>1</td>
+<td>0.588</td>
+<td>controlled</td>
+<td><strong>H 23.1 / F 90.5</strong> (paper 19.4 / 82.1)</td>
+</tr>
+<tr>
+<td>slb_b2_oracle_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>Oracle (official)</td>
+<td>— → ds-flash</td>
+<td>0 / 387</td>
+<td>1</td>
+<td>0.216</td>
+<td>controlled</td>
+<td><strong>H 100 / F 100</strong></td>
+</tr>
+<tr>
+<td>slb_b2_g_swm_glm_s0</td>
+<td>2026-12-09</td>
+<td>banking_l2, official full stream</td>
+<td>SWM</td>
+<td>glm-flash → glm-flash</td>
+<td>stopped in W2</td>
+<td>seed 0</td>
+<td>0.830</td>
+<td>truncated (run cap; OpenRouter nearly exhausted). Resumed once at 04:28 with official replay</td>
+<td>complete windows only: H W0 54.3 / W1 48.6; F 87.2 / 82.5</td>
+</tr>
+<tr>
+<td>slb_b2_g_notesc_glm_s0</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>consolidated notes</td>
+<td>glm-flash → glm-flash</td>
+<td>stopped in W3</td>
+<td>seed 0</td>
+<td>0.849</td>
+<td>truncated (as above)</td>
+<td>H W0 40.0 / W1 62.2 / W2 58.3; F 59.0 / 85.0 / 90.0. Single seed, truncated: no claim</td>
+</tr>
+<tr>
+<td>(aborted) slb_chain_b1r1_*_ds_s0, first start</td>
+<td>2026-12-09</td>
+<td>chain</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>~0</td>
+<td>aborted (container restart at 04:00 before any row; directories deleted, relaunched)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>exam_banking_l1 (DS memories)</td>
+<td>2026-12-09</td>
+<td>exam, 240 questions (120 adapt), graded vs hidden policy</td>
+<td>memories of slb_b1_swm_s0 / _s1 / slb_b1_notesc_s0 / _s1</td>
+<td>examinee glm-flash (same as for the GLM memories)</td>
+<td>—</td>
+<td>—</td>
+<td>0.048</td>
+<td>controlled</td>
+<td>adapt <strong>94.2 / 76.7 / 43.3 / 25.0</strong>; general 97.5 / 90.8 / 96.7 / 70.0. Same order as their test Hidden scores (97.6 / 84.5 / 46.4 / 51.2)</td>
+</tr>
 </tbody>
 </table></main></body></html>

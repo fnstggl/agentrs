@@ -181,4 +181,70 @@ summary { cursor:pointer; font-weight:600; }
   96.8) vs consolidated notes 95.2, 95.2 (scoped). Retention (F5) moves to DeepSeek: SWM vs unscoped consolidated notes,
   with a shorter interference phase. OpenRouter spend $3.50 at 03:32; remaining committed: GLM RAG (≈$0.4) and the
   GLM-executor half of the DS-Pro builder run (≈$0.3).</li>
+<li>2026-12-09 03:38 UTC — <strong>Post-hoc finding on banking_l1 (GLM builds and executes), and a pre-registered secondary
+  metric.</strong> Test scores tie (SWM 96.8 over 3 runs vs consolidated notes 95.2 over 2; paired Hidden diff +1.6, 95% CI
+  [−4.0, 7.1]). Performance <em>while serving</em> differs: mean reward over the 114 hidden-dependent served episodes is
+  SWM 89.5 vs notes 78.5, paired per served episode (the same stream for every method): +11.0 [4.5, 18.4]. On the 222
+  fully specified served episodes: +7.8 [3.5, 12.3] (<code>scripts/slb_stats.py --phase serving --include-chains
+  --merge notes_consolidated_scoped@glm-flash=notes_consolidated@glm-flash</code>; scoped and unscoped notes are the same
+  method on a one-scenario stream). Most of the gap is in W0 (SWM 68–77 vs notes 32–50, <code>scripts/slb_serving.py</code>):
+  the SWM adapts faster. Notes also lose fully specified served cases, i.e. their notes sometimes override correct
+  documentation. I found this after seeing the data, so on banking_l1 it is exploratory. <strong>Pre-registered now, before
+  any banking_l2 or DeepSeek banking_l1 result exists:</strong> secondary metric = served-episode mean reward (hidden,
+  fully specified), paired per served episode, seeds pooled. "SWM adapts faster online" is claimed only where its CI
+  excludes 0. The primary metric is unchanged (test Hidden).</li>
+<li>2026-12-09 04:02 UTC — <strong>Container restart at 04:00:02; everything relaunched 04:01.</strong> The restart killed all launchers.
+  The two DeepSeek retention chains had started 2 s earlier and had written only their config lines; their empty
+  directories were deleted and the chains restarted (unmetered spend from those 2 s: &lt; $0.01). Its log is kept as
+  <code>results/slb_chain/wave_chain_ds.aborted_by_container_restart.log</code>. No other run had started. Running from 04:01,
+  off-peak, all with the learner code frozen at <code>bcfaed8</code> (diff to the code they loaded: 0 lines):<ul>
+<li>banking_l1 on DeepSeek, 7 runs: blind, oracle, swm ×2, notes_c ×2, swm built by DS-Pro.</li>
+<li>banking_l2 held-out on DeepSeek, 6 runs: blind, oracle, swm ×2, notes_c ×2.</li>
+<li>3 transplants: GLM-built memories → DS executor.</li>
+<li>2 retention chains: banking_l1 → retail_l1 W0–1 → re-test, swm vs unscoped notes_c.</li>
+</ul>
+</li>
+</ul>
+<p>Then, after they had loaded: <strong><code>swm_v2</code></strong> (opt-in, separately named) was added, with change claims verified
+  against the cited episode's parsed actions; the unit test also asserts that default <code>swm</code> behaviour is
+  unchanged. <code>--provider-margin</code> was also added, and the GLM banking_l2 runs (swm, notes_c; GLM builds and
+  executes) were launched with the OpenRouter guard at $5.50 ($3.93 spent).
+- 2026-12-09 04:28 UTC — <strong>Second container restart (≈04:24; the VM was replaced).</strong> It interrupted 15 runs mid-stream.
+  Finished before it: DS banking_l1 blind, oracle, swm ×2; DS banking_l2 blind, oracle; the 3 transplants. Rows
+  files were intact (every line valid JSON). All 15 were resumed at 04:28 with the official Runner's <code>--resume</code>
+  (<code>experiments/slb_resume.py</code>; chains gained <code>--resume</code>). What resuming means for a learner: the resumed
+  learner starts empty and rebuilds its memory by replaying <code>update()</code> over the recorded served episodes, block by
+  block, then continues the stream. Test rows recorded before the restart were produced with the pre-restart memory,
+  which is kept in <code>memory_pre_restart_0424/</code>. Later windows use the rebuilt memory. The rebuild re-runs the learner
+  model on identical inputs, so it is a second sample of the same learner, not a different method. Every resumed run
+  is marked "resumed" in EXPERIMENTS.md, and the analysis reports with and without resumed runs where it matters.
+  Unmetered spend lost at the restart (the ledger flushes every 40 calls): at most ≈$0.02 per run.
+  <strong>GLM banking_l2:</strong> these episodes cost ≈$0.0015 each (≈$1.35 per full run, twice my estimate), so both full
+  runs do not fit under the OpenRouter cap ($4.71 spent). Both were resumed with run caps of $0.45 and one shared
+  guard that stops OpenRouter at $5.65. They will stop at about the same point, and they are compared only on
+  windows both completed (labelled truncated).</p>
+<h2 id="0447-ds-banking_l1-learners-complete">04:47 — DS banking_l1 learners complete</h2>
+<ul>
+<li>swm s0/s1 hidden 97.6 / 84.5, FS 96.8 / 96.8. notes_consolidated s0/s1 hidden 46.4 / 51.2, FS 91.5 / 95.7 (both notes runs resumed after the 04:24 restart: windows after the resume point use a memory rebuilt by replaying update() over done serving rows).</li>
+<li>Paired bootstrap (tasks × runs), test phase: Hidden +42.3 [31.0, 53.6], FS +3.2 [-2.7, 9.0]. Serving phase (secondary, pre-registered 03:38 for l2; post-hoc here): Hidden +38.6 [28.1, 49.1], FS +1.8 [-1.6, 5.4].</li>
+<li>slb_stats.py fix: between_run_sd skipped runs with no rows in a category (transplants have no serving rows) — previously ZeroDivisionError.</li>
+<li>Spend at 04:47: DeepSeek $9.92 / 20, OpenRouter $5.32 / 6.</li>
+</ul>
+<h2 id="0541-third-container-restart-0530-resume-by-restoring-learner-state-no-re-learning">05:41 — third container restart (~05:30); resume by RESTORING learner state (no re-learning)</h2>
+<ul>
+<li>All 9 live DS runs and both GLM runs died. The GLM l2 runs had already stopped at their run caps ($0.45 each; planned truncation, OpenRouter at $5.61 / 6), so they are not resumed.</li>
+<li>New opt-in resume path (<code>--restore-memory</code>, <code>_RestoreMixin</code> in the SLB adapter): the official Runner still replays the completed serving blocks, but blocks the learner's own learning_log records are fast-forwarded with NO LLM call; at the last logged block the learner's saved state (SWM: the per-block snapshot + experiments.json; unscoped notes: the logged context text) is loaded and must render exactly the logged context text, or the run stops. Blocks the rows hold but the log does not are learned normally. Tests: tests/test_servelearn_adapter.py (restore fast-forwards without learning; mismatched replay refused). The learner algorithm is unchanged.</li>
+<li>Why: the 04:28 resumes used the official replay, which RE-RUNS all learning (re-rolled memory + learner cost charged again). From now on a restart does not change what a run has learned. Runs resumed at 04:28 keep the memory rebuilt then (documented as a limitation).</li>
+<li>First SWM attempt failed safely (no LLM calls): learner-call error lines in learning_log ("block": "t348") were read as block records; fixed (only integer blocks), relaunched.</li>
+<li>slb_resume.py: cap now computed from the ORIGINAL cap (max over all manifests) minus ledger spend (before, a second resume would subtract earlier spend twice); <code>--restore</code> (backup copy of memory, kept in place); <code>--not-before HH:MM</code>.</li>
+<li>Launched now (off-peak until 06:00): b2 swm s0/s1 (31 / 30 blocks restored), b2 notesc s0/s1 (38 / 45 restored). These are the pre-registered held-out comparison.</li>
+<li>Deferred to 10:00 UTC (DeepSeek off-peak; peak price is 2x): b2 swmv2 s0/s1, b1 swm_pro_s0, both chains. Dry-run check (scripts/slb_restore_check.py: scratch copy, LLM disabled, stop at first new episode) passed for all five.</li>
+<li>Chains: remaining cap raised to $0.45 each (original 1.20 − ~$0.97 booked, part of it the 04:28 replay re-learning); still far inside the $20 DeepSeek limit.</li>
+<li>Spend at restart: DeepSeek $12.69 / 20 (ledger flushes every 40 calls, so up to 40 calls per killed run may be unbooked), OpenRouter $5.61 / 6.</li>
+</ul>
+<h2 id="0554-exam-on-ds-banking_l1-memories-loader-bug-fixed-first">05:54 — exam on DS banking_l1 memories; loader bug fixed first</h2>
+<ul>
+<li>Bug found before running: three readers of learning_log.jsonl (exam memory loader, TransplantMethod, site builder) took every line with a "block" key, including learner-call error lines ("block": "t348"). For logs with error lines this shifts which block's memory is used per window. Fixed (integer blocks only). Not affected: every earlier exam and transplant (their GLM source logs contain 0 error lines). The DS swm logs contain 2 each, so the fix mattered for this exam.</li>
+<li>Exam (examinee glm-flash, 240 q): adapt swm 94.2 / 76.7, notes_c 43.3 / 25.0; general 97.5 / 90.8 / 96.7 / 70.0. Cost $0.048 (OpenRouter now ≈ $5.66 / 6).</li>
+<li>b2 notes_c s0 / s1 finished (restored at 05:39): W4 test 61.2 / 58.8.</li>
 </ul></main></body></html>
