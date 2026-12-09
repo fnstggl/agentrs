@@ -483,3 +483,31 @@ def test_cam_adapter_versions_are_separate_arms(P, tmp_path):
     from crucible6.telemetry.loader import load_run
     lv = load_run(root / "runs" / "cam60-s1" / "run_record.jsonl").lines[0]["learner_version"]
     assert lv["adapter_version"] == "6.0" and lv["arm"] == "cam60" and "defect" not in lv
+
+
+def test_registry_annotation_labels_cam_records_without_rewriting(P, tmp_path):
+    """REV_PHASE2_PILOT item 7: CAM registry records get their adapter label from a separate annotation keyed by the
+    record's hash; the hash-chained registry itself is not touched."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import registry as RG
+    root = tmp_path / "r"
+    root.mkdir()
+    for d in ("pools", "evaluator"):
+        (root / d).symlink_to(P._root / d)
+    for arm in ("cam", "cam60"):
+        P.cmd_train(_args(root=root, arm=arm, seed=1, max_transitions=40))
+    _, ws, recs = P.load_pool("d3-fresh-intake", root)
+    reg = RG.Registry(root / "registry")
+    for arm in ("cam", "cam60", "ppo"):
+        reg.append_candidate(RG.make_record(
+            discovery_id=f"t-{arm}", learner_id=f"{P.EXPERIMENT_ID}/{arm}", architecture_commit="x",
+            discovery_level="D3", fingerprint=DM.fingerprint(recs[0]), checkpoint_hash="0" * 64,
+            evaluation_seed_commitment=ws.content_sha256(), record_type="candidate"))
+    before = (root / "registry" / "candidates.jsonl").read_bytes()
+    ann = P.registry_adapter_annotations(root)
+    assert (root / "registry" / "candidates.jsonl").read_bytes() == before
+    got = {r["arm"]: r for r in ann["records"]}
+    assert set(got) == {"cam", "cam60"}
+    assert got["cam"]["adapter_label"] == P.CAM_LABELS["5.0"] and got["cam60"]["adapter_label"] == P.CAM_LABELS["6.0"]
+    lines = [json.loads(x) for x in before.decode().splitlines()]
+    assert {r["record_sha256"] for r in ann["records"]} == {x["extension"]["record_sha256"] for x in lines[:2]}

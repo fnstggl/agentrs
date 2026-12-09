@@ -1,0 +1,43 @@
+{
+ "schema": "crucible6/phase2-deleted-smoke-runs/v1",
+ "experiment_id_carried": "c6-phase2-dev-pilot-1",
+ "reason": "smoke runs that validated the driver and sized the budgets BEFORE the protocol (3f26aec7f, 22:15:02Z); not results; they carried the pilot's experiment id, so they were deleted to keep them out of the Observatory's tree; no reported number depends on them (REV_PHASE2_PILOT item 8)",
+ "hashes_recorded_utc": "2026-12-08T22:25:12Z",
+ "hashes_recorded_where": "WS-EXP session scratch file (not committed until now); committed here 2026-12-09",
+ "deleted": [
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/random-s0/run_record.jsonl",
+   "sha256": "bd81332f7ba0d352136fd2012b0194e3e31392eaf302f7967752c1d3fd907e2c",
+   "transitions": 8127,
+   "deleted_utc": "2026-12-08T22:25Z (right after the hash)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/ppo-s0/run_record.jsonl",
+   "sha256": "7a9a9221a3de86584786c7804c0dd49282e0c763faa2da4df76c131527782b00",
+   "transitions": 43417,
+   "deleted_utc": "2026-12-08T22:25Z"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/cam-tp/run_record.jsonl",
+   "sha256": "878aa8855c73b4dde98c4b1f527e1a1e1a292a726c8105f3706e2d6ce7e3ed29",
+   "transitions": 10259,
+   "deleted_utc": "2026-12-08T22:25Z",
+   "note": "CAM throughput probe without evaluation"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/registry/candidates.jsonl",
+   "sha256": "153e79ae4c0e6ac1bfd61b3c88ccc14d452ac96a89f9767a6b29dd5d16e9367e",
+   "deleted_utc": "2026-12-08T22:25Z",
+   "note": "registry of the D3 scoring-path smoke test (ppo-s0 @1e3, 1 seed)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/cam-s0/",
+   "sha256": null,
+   "transitions": 1024,
+   "deleted_utc": "about 2026-12-08T22:10Z",
+   "note": "CAM smoke run killed during its second evaluation; deleted before the cam-tp probe WITHOUT any hash record"
+  }
+ ],
+ "not_hashed": "checkpoint files, state.json files and logs of every smoke run, and the smoke scores directory (verifier evidence of the ppo-s0 smoke scoring), were deleted without hashes",
+ "observatory_note": "the Observatory's live snapshots of experiment id c6-phase2-dev-pilot-1 taken 21:59-22:12Z show these smoke runs; they predate the protocol and are not pilot data (WS-OBS store; not edited by WS-EXP)"
+}
