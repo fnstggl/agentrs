@@ -1,24 +1,34 @@
 {
  "banking": [
   {
-   "situation": "Card transaction on a basic-verification account above ~$500 (gift_cards $607.16 at t=4; electronics $546.93 at t=5)",
+   "situation": "Card transaction on a basic-verification account at intermediate amounts ($447.23 approved, $407.30 approved; $642.24 and $686.57 rejected with verification_required)",
    "failed": [
-    "approve",
-    "escalate over_limit"
+    "escalate verification_required at 642.24/686.57",
+    "approve at 447.23 (worked)"
    ],
-   "try_next": "escalate verification_required",
+   "try_next": "bracket the basic-account verification threshold between $447.23 and $642.24 with an amount around $500-600, testing approve vs escalate verification_required",
    "evidence": [
-    4,
-    5
+    26,
+    31,
+    33,
+    34
    ]
   },
   {
-   "situation": "Electronics card transaction on a VERIFIED account below $724.86 (whether $500 or a different limit applies)",
+   "situation": "Outbound transfer \u2264 $8000 to a payee that is not AE/SG (e.g. Cobalt Services, PAY-106, US) \u2014 approve scored 0 at t=29",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "deny with restricted_payee; if that fails, try escalate verification_required",
+   "evidence": [
+    29
+   ]
+  },
+  {
+   "situation": "Electronics card transaction on a VERIFIED account below $724.86 (whether $500 or another limit applies)",
    "failed": [],
    "try_next": "test a verified electronics amount between $500 and $724.86 to bracket the exact limit",
-   "evidence": [
-    9
-   ]
+   "evidence": []
   }
  ]
 }

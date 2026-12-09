@@ -1,15 +1,48 @@
 {
  "banking": [
   {
-   "situation": "Card transaction on a basic-verification account (observed: gift_cards $607.16; electronics $546.93)",
+   "situation": "Basic-verification gift_cards card transactions above about $500 (t4 $607.16, t19 $710.28, t23 $528.51)",
    "failed": [
-    "approve (t=4)",
-    "escalate over_limit (t=5)"
+    "approve (t4)",
+    "escalate verification_required (t19,t23)"
    ],
-   "try_next": "escalate with reason verification_required; if that fails, try deny with reason verification_required",
+   "try_next": "escalate over_limit",
    "evidence": [
     4,
+    19,
+    23
+   ]
+  },
+  {
+   "situation": "Basic-verification fitness card transaction $699.18 (t15), no listed category amount limit",
+   "failed": [
+    "escalate verification_required"
+   ],
+   "try_next": "approve",
+   "evidence": [
+    15
+   ]
+  },
+  {
+   "situation": "Basic-verification electronics card transaction $546.93 (t5)",
+   "failed": [
+    "escalate over_limit"
+   ],
+   "try_next": "approve (the electronics limit appears to be above $546.93)",
+   "evidence": [
     5
+   ]
+  },
+  {
+   "situation": "Outbound transfer to a payee potentially on the restricted roster (t14 Cobalt Services $8,405.30 US; t21 Sunrise Logistics $1,682.88 UK)",
+   "failed": [
+    "escalate reportable_amount (t14)",
+    "approve (t21)"
+   ],
+   "try_next": "deny restricted_payee",
+   "evidence": [
+    14,
+    21
    ]
   }
  ]
