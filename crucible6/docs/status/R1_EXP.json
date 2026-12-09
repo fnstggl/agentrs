@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/exp-1",
  "base": "origin/c6/integ-d692 4ae05cd9c",
- "head": "35afed6db",
+ "head": "c6/exp-1 4e32c51ba (+ this status commit); c6/exp-wm 2c08cfec3",
  "worktree": "/workspace/agentrs-wt-c6-exp",
  "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
  "experiment_id": "c6-phase2-dev-pilot-1",
@@ -18,14 +18,17 @@
   "smoke runs deleted after use (sha256 of their run records kept in the WS-EXP report); they carried the pilot's experiment id",
   "ppo-s0 completed to 1e7 (23:29Z)",
   "D3 (integrated verifier) random@1e6 and frozen@1e6, 3 seeds, all five types: 10/10 REJECTED (known negatives; scores/d3-{random,frozen}-1000000.json)",
-  "C6-CAM-1 caveat implemented (35afed6db): CAM adapter label 'v5.0 (stale chunks after deaths)', version, implementation and module sha256 in every CAM run record (run_start learner_version for runs started after 35afed6db; runs/<run>/annotations.json for all, cam-s0's written post hoc); run groups by --tag; summarize/score refuse mixed adapter versions; PROTOCOL.md addendum A"
+  "C6-CAM-1 caveat implemented (35afed6db): CAM adapter label 'v5.0 (stale chunks after deaths)', version, implementation and module sha256 in every CAM run record (run_start learner_version for runs started after 35afed6db; runs/<run>/annotations.json for all, cam-s0's written post hoc); run groups by --tag; summarize/score refuse mixed adapter versions; PROTOCOL.md addendum A",
+  "ppo s0-s2 completed to 1e7; D3 (integrated verifier) ppo@1e5, @1e6, @1e7: 15/15 REJECTED",
+  "lead 2026-12-09: arms 5-6 added (amendment B) and CAM adapter 6.0 arm cam60 (amendment C) on c6/exp-wm, committed and pushed before their runs; MKL_DYNAMIC=FALSE for every new run (cam-s1 via its relaunched L1 waiter)"
  ],
  "in_progress": [
-  "L1: cam-s0 (v5.0; ~1e5 at 23:42Z; expected done ~02:40Z), then cam-s1 (v5.0; ~06:35Z)",
-  "L2: ppo-s1 (expected ~00:30Z), ppo-s2 (~01:30Z), then cam-s2 (v5.0; ~05:25Z)",
-  "score queue (109-111): ppo@1e5, ppo@1e6, ppo@1e7, cam@1e5, cam@1e6 (each waits for its checkpoints)"
+  "L1 40-43,106-108: cam-s0 (adapter 5.0) to ~02:40Z; then waiter 2376600 starts cam-s1 (adapter 5.0, exp-1 code, MKL_DYNAMIC=FALSE) to ~06:40Z; then (waiter 2439155) feat-verifier score queue cam@1e5, cam@1e6, cam60@1e5, cam60@1e6",
+  "L2 44-47,109-111: cam-s2 (adapter 5.0) to ~05:10Z; then waiter 2439153 starts cam60-s2 on 44-45 (to ~13:00Z)",
+  "exp-1 score queue 109-111: cam@1e5, cam@1e6 (integrated verifier; waits for checkpoints)",
+  "WM lane 36-37,92-93 chain (log logs/lane-WM.log): wm_dreamer s0-2, wm_dreamer_frozen s0-2, ppo_icm s0-2 (1e6 each, ~03:30Z) -> exp-wm score queue (wm_dreamer@1e5/@1e6 with in-context D1/D2, wm_dreamer_frozen@1e6, ppo_icm@1e5/@1e6, feat-verifier re-score of random/frozen@1e6, ppo@1e5/@1e6/@1e7) -> cam60 s0 (36,92) and s1 (37,93) packed, torch threads 2 (to ~13:00Z)"
  ],
- "next_exact_step": "when runs and the score queue finish: `phase2_pilot.py summarize`, copy compact scores to results/, write docs/PHASE2_PILOT.md; CAM rerun per cam_rerun_plan when c6/cam-4 lands",
+ "next_exact_step": "when every chain is done: from /workspace/agentrs-wt-c6-exp-wm/crucible6 run `phase2_pilot.py summarize`, copy compact scores to results/, write docs/PHASE2_PILOT.md (arms 1-4; arms 5-6 separately; cam 5.0 and cam60 6.0 as separate arms)",
  "runs": {
   "lane L1 (40-43,106-108)": {
    "jobs": [
@@ -56,7 +59,8 @@
    ],
    "log": "/workspace/crucible6-runs/exp/phase2/logs/score-queue.log",
    "relaunch_command": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 109-111 ppo:100000 ppo:1000000 ppo:10000000 cam:100000 cam:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue.log 2>&1 < /dev/null &  (drop jobs whose scores/d3-<arm>-<budget>.json already holds all five types)"
-  }
+  },
+  "resume": "any unfinished run: its state.json resume_command (exp-1 runs from /workspace/agentrs-wt-c6-exp, arms 5-6 and cam60 from /workspace/agentrs-wt-c6-exp-wm; MKL_DYNAMIC=FALSE for every run after 2026-12-09); a whole lane: rerun its launch_lane.sh job list (completed runs are skipped, unfinished ones resumed)"
  },
  "paths": {
   "root": "/workspace/crucible6-runs/exp/phase2",
@@ -81,6 +85,11 @@
   "recommendation": "packed, 5 seeds, as soon as c6/cam-4 is on feat and merged here; if it lands before cam-s2 v5.0 starts on L2 (~01:30Z), dropping cam-s2 v5.0 (2 v5.0 seeds remain, the D3 minimum) frees L2 about 4 h earlier",
   "needed_code": "a --cam-threads (or the fixed adapter's own packing config) option in phase2_pilot.py train/score/eval, recorded in run_start and refused when mixed within a group; KEEP_TARGETS for camv51 = 1e5, 1e6 + latest",
   "disk": "v5.0 keeps about 1.4 GB per seed (0, 1e5, 3e5, 1e6 + latest); 5 rerun seeds at about 1 GB each need v5.0 pruned to its 1e5 / 1e6 checkpoints (hashes recorded) after its scoring, to stay under 8 GB",
-  "commands": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh ... (per seed: train --arm cam --tag v51 --seed <s>), then score_queue.sh ... camv51:100000 camv51:1000000"
+  "commands": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh ... (per seed: train --arm cam --tag v51 --seed <s>), then score_queue.sh ... camv51:100000 camv51:1000000",
+  "status": "superseded by amendment C: cam60 = CAM adapter 6.0 (c6/cam-4), 3 seeds to 1e6, packed (1 physical core + HT, torch threads 2)"
+ },
+ "branches": {
+  "c6/exp-1": "arms 1-4 (random, frozen, ppo, cam = CAM adapter 5.0); runs from /workspace/agentrs-wt-c6-exp",
+  "c6/exp-wm": "2c08cfec3 = c6/exp-1 + origin/feat 8e8905095 + origin/c6/wm-1 72bead1bc + origin/c6/cam-4 18c430878; arms 5-6 (wm_dreamer, wm_dreamer_frozen, ppo_icm) and cam60 (CAM adapter 6.0); feat-verifier scoring; worktree /workspace/agentrs-wt-c6-exp-wm; PROTOCOL amendments B and C"
  }
 }
