@@ -1,116 +1,244 @@
-# CLR — interim scientific report (session 2, 2026-12-09 ~01:30 UTC)
+# CLR — scientific report (session 2)
 
-**Status: INTERIM.** Written by the coordinator from committed artefacts before the Round-5 sealed comparisons
-(reviews/R5/) and the integrated CAM variants (cam_rehab/C/) have reported. Every answer below is provisional and
-points to its evidence; nothing here is a Round-5 result. Evidence tags follow README rule 5. "Dev" = development
-seeds, in-process unless stated; "evalx" = the independent process-separated evaluator (src/clr/evalx).
+**Status: v2, 2026-12-09 ~06:20 UTC.** The Round 5 sealed screening is complete and is the main evidence here
+(`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed). Three pieces are still
+running, and the sections that depend on them say so:
+- the Round 6 byte-matched 10-seed confirmation (`reviews/R6/`);
+- the final REHAB-C analysis (`results/cam_rehab/C/REPORT.md`, currently interim: rehab arms at n = 5 seeds while
+  groups 8/10/4/11 finish);
+- its independent check, REHAB-C-VERIFY.
+
+Evidence tags follow README rule 5. "Sealed" means seeds drawn from a salt outside the repository, never seen by any
+learner or tuner and recorded only as commitments. "Byte-matched" means within the same evaluator-measured state
+budget in every seed. Intervals are 95 % t-intervals over seeds of paired differences.
+
+## 0. Bottom line
+
+1. **What works, exactly and verifiably:**
+   - *Restricted model classes.* A linear readout over fixed or versioned features, trained by cumulative sufficient
+     statistics, is exactly joint-equivalent, restart-safe and, with exact accumulation, bitwise order-invariant.
+     On the benchmark built for it (E-B1) the exact learners (REX-0, REX-C, VCEN V0+) score **1.000 vs 0.856** for
+     the best byte-matched baseline (kNN): paired +0.144 [0.133, 0.154], 5 sealed seeds, within 1 MiB.
+     [EMP-ours R5; THM-src/ours]
+   - *Protected computations.* Declared protected computations can be made tamper-evident and fail-closed.
+     [EMP-ours RES-F]
+2. **No candidate beats strong matched baselines in general.**
+   - At the 1 MiB budget, the best byte-matched baseline wins or ties every other family:
+     - replay on E-B4, E-B5, E-B8 and E-B9;
+     - DER++ or replay on E-B12 at every budget;
+     - kNN on E-B7;
+     - exact ridge on E-B3;
+     - discounted ridge on E-B6.
+   - Every candidate "win" outside E-B1 comes from an arm that uses more state than the budget (Pareto points, not
+     matched):
+     - E-B4: the label-free mechanism learner *given the public typed layout* (+0.164, 1.5 MiB);
+     - E-B3: CRISP and VCEN *given the declared schema* (+0.07 to +0.09, 2.5-7.9 MB).
+   - Round 6 is testing whether these survive byte-matching and a schema-matched baseline.
+3. **Where structure helps:**
+   - On E-B4 the mechanism learner with the layout generalises to novel compositions (0.907 vs replay 0.245).
+   - On E-B6, versioned learners re-use old regimes when they recur (savings 0.83-0.88 vs discounted ridge −0.47),
+     although final current-regime accuracy ties (0.971 vs 0.971).
+   - These are real advantages *conditional on given structure*. Without the layout the same mechanism learner
+     collapses (E-B4: −0.321, forgetting 1.29).
+4. **CAM Live learning (research copy, never deployed):**
+   - CAM-type neural learning improves verified returns over its own initial parameters on the informative task, but
+     never beats a kNN memory of the same verified experience.
+   - The only arms that beat both are the mechanism-library arms. Their planner is given the goal's reward function
+     by a hand-coded parse; whether the advantage survives a matched control is being checked (REHAB-C-VERIFY).
+   - See §4.
+
+**Classification (v2):** "Exact cumulative learning in restricted model classes" and "Exact protected-computation
+retention". "Near-zero observed behavioural forgetting in specified environments" holds on E-B7 at sealed seeds,
+but a plain kNN baseline achieves it as well (forgetting 0.001) with a higher score, so it is not a property unique
+to any candidate. Not reached: "general cumulative intelligence", and "outperforms strong matched baselines".
 
 ## 1. What was done (sessions 1-2)
 
-Round 1 (19 teams, session 1): literature A-E, CAM Live and other-learner audits, first-principles theory, ICL
-mathematics and reproduction, retention definitions and verifier, 22 neural baselines, causal-world benchmarks, six
-architecture proposals (X1 AEN, X2 LACE, X3 VFML, H1 HDAM, H2 PSM, H3 exact projection + keyed superposition).
-Session 2: recovery (RECOVERY.md); H1 finalised; Round 2 (12 cross-examinations + a 79-row theorem audit;
-reviews/R2/SUMMARY.md); independent reproductions (reviews/repro/REPRO-1, REPRO-2); E-A1b; consolidated literature
-(lit/CONSOLIDATED_REVIEW.md, 499 deduplicated papers, kb/lit_matrix.csv); theory of routing impossibility and a
-forgetting taxonomy (theory/); hardened evaluator with 12 negative controls (src/clr/evalx); benchmark suite E-B1…E-B12
-(src/clr/bench); research workstreams RES-E (mechanism discovery), RES-F (routing, protection, constrained learning),
-RES-G (feature registry, exact evidence, solvers, sparse memory); Round 3 (four designs: VCEN, VMWM, REX, CRISP);
-Round 4 (adversarial review; reviews/R4/SUMMARY.md); Phase-5 implementations (src/clr/candidates); CAM Live learning
-rehabilitation (cam_rehab/A, B; independent verification reviews/repro/REHAB-VERIFY_*); the Continual Learning
-Observatory (observatory/).
+**Session 1 — Round 1 (19 teams):**
+- literature A-E;
+- audits of CAM Live and other learners;
+- first-principles theory;
+- ICL mathematics and reproduction;
+- retention definitions and a verifier;
+- 22 neural baselines;
+- causal-world benchmarks;
+- six architecture proposals (X1-X3, H1-H3).
 
-## 2. Provisional answers to the fourteen verdict questions (DIRECTIVE Part 5 §35)
+**Session 2:**
+- **Recovery and catch-up:** recovery (RECOVERY.md); H1 finalised; Round 2 (12 cross-examinations plus a
+  79-row theorem audit); independent reproductions REPRO-1 and REPRO-2; E-A1b; consolidated literature (499
+  deduplicated papers).
+- **Theory:** routing impossibility; a forgetting taxonomy.
+- **Infrastructure:** a hardened process-separated evaluator `clr.evalx` v1.4 (sealed seeds, 12+ negative controls,
+  evaluator-measured bytes and CPU, hash-chained registry); benchmarks E-B1…E-B12.
+- **Research workstreams:** RES-E (mechanisms), RES-F (routing / protection / constrained learning), RES-G (feature
+  registry, exact evidence, sparse memory).
+- **Design rounds:** Round 3 (VCEN, VMWM, REX, CRISP); Round 4 (adversarial review).
+- **Implementations:** IMPL-A (VCEN V0+/V1, REX-0/C) and IMPL-B (certgate, CRISP-lite), by non-designers.
+- **Round 5:** EVAL-P5 ran baselines and candidates under one byte rule, with 8 configurations per arm tuned on dev
+  seeds. 21 manifests and 273 frozen predictions were registered before any sealed run.
+- **CAM Live learning rehabilitation (Part 6):** REHAB-A, REHAB-B, REHAB-VERIFY, REHAB-C.
+- **Tooling:** Observatory (`PYTHONPATH=src python -m observatory.build`: 117 pages, 2,798 runs, 0 warnings);
+  REPRODUCE.md.
+
+## 2. Round 5 sealed screening (5 paired sealed seeds per family)
+
+Source: `reviews/R5/REPORT.md` §0 and §2. "best baseline" = the best byte-matched baseline arm among replay, DER++,
+exact RF ridge, discounted ridge and kNN, at 1 MiB. Δ = the best candidate's paired difference.
+
+| family (what it tests) | best baseline | best candidate arm | Δ vs best baseline | candidate bytes | reading |
+|---|---|---|---|---|---|
+| E-B1 exact compatible learning | kNN 0.856 | REX-0 / REX-C / V0+ 1.000 | **+0.144 [0.133, 0.154]** | ≤ 1 MiB | exact learning wins where its model class is right |
+| E-B3 generalisation under protected updates | ridge 0.848 | CRISP-posthoc100-schema 0.941 | +0.094 [0.072, 0.115] | 2.4 MiB, schema given | unmatched; best schema-free matched candidate CRISP-posthoc100 +0.039 [0.031, 0.047] at 1.2 MiB (post-hoc rule, over budget) |
+| E-B4 hidden recurring mechanisms | replay 0.764 | mech-layout 0.928 | +0.164 [0.135, 0.192] | 1.5 MiB, layout given | without layout −1.09; VCEN V0+/V1 −0.18 / −0.09 |
+| E-B5 contextual conflict | replay 0.687 | REX-0 0.679 | −0.008 [−0.043, 0.028] | ≤ 1 MiB | tie; on the indistinguishable level V1 is within 0.015 of the Bayes bound (VCEN P5.5 held) |
+| E-B6 revision and recurrence | discounted ridge 0.979 | V1 0.981 | +0.002 [−0.003, 0.007] | 3.4 MiB | tie on accuracy; versioned savings 0.88 (V1), 0.83 (mech) vs −0.47 |
+| E-B7 feature expansion | kNN 0.898 | certgate 0.893 | −0.005 [−0.026, 0.017] | ≤ 1 MiB | tie; CRISP-design forgetting 0.000 but score −0.104 vs kNN |
+| E-B8 1,000 shifts | replay 0.937 | V0+-schema 0.921 | −0.016 [−0.027, −0.005] | 11.5 MiB | baseline wins; REX-0 −0.042 matched |
+| E-B9 novel causal compositions | replay 0.846 | REX-0 0.796 | −0.050 [−0.065, −0.034] | ≤ 1 MiB | baseline wins; REX-C crashed on 5 of 10 cells |
+| E-B12 fixed-memory frontier | DER++/replay (0.65 / 0.86 / 0.94 at 64K / 256K / 1M) | REX-0 (0.34 / 0.70 / 0.89) | −0.31 / −0.16 / −0.05 | matched | baseline dominates the frontier |
+
+Further results:
+- **Pre-registered predictions** (273 frozen, `reviews/R5/REPORT.md` §4), as claim-for-design held / refuted / not
+  testable:
+  - VCEN 8 / 11 / 36;
+  - REX 9 / 8 / 13 (+2 held on mean only);
+  - CRISP 1 / 6 / 27;
+  - RES-E mechanism learner 4 / 2 / 9;
+  - VMWM 0 / 0 / 70 (not built).
+  "Not testable" mostly means the arm or benchmark level was not in the screening set (V2-V6, E-B2, Round-1 arms).
+- **Persistence (E-B11):** every arm restarted bitwise at every restart point (1,000/1,000 cells; save → SIGKILL →
+  fresh process → load).
+- **Accounting:** the evaluator measured state bytes itself. 45/1,000 cells under-reported their bytes, all of them
+  the RES-E mechanism-learner wrapper, so all comparisons use the measured bytes.
+- **Level-3 (all five checks):** no arm passes the registered checks in any family except under the post-hoc
+  float-noise tolerance (R5-DEC-8, decided after seeing results). Under that tolerance REX-0, REX-C and V0+ pass on
+  E-B1 only.
+
+## 3. Round 6 (pending)
+
+Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candidate is given declared structure:
+- E-B4 mech-layout;
+- E-B3 CRISP-schema / V1 / V0+-schema;
+- E-B7 certgate / CRISP;
+- E-B6.
+
+`reviews/R6/PLAN.md` (registered before running) and `reviews/R6/REPORT.md` when done. This section is updated then.
+
+## 4. CAM Live learning rehabilitation (Part 6; research copy at 316 k parameters, never deployed)
+
+- **REHAB-A** built a faithful CPU-scale research copy (`cam_rehab/common/camlive_c8db8c48a`, byte-identical CAM
+  blobs) and reproduced the audit's failure modes [EMP-ours, reproduced by REHAB-VERIFY]:
+  - per-decision steps make up 86 % of step length;
+  - authority stays at 0;
+  - the promotion gate misses warm-start degradation.
+- **REHAB-B** built:
+  - a unified learning operator over every write path (bitwise; it missed the Python RNG and the train/eval flag,
+    both fixed in REHAB-C);
+  - information-gated updates;
+  - a versioned analytic head;
+  - a lineage gate (an oracle-capability gate, 2/5 false blocks);
+  - fresh-process persistence (bitwise).
+- **REHAB-C (interim; final numbers pending)**, with held-out verified returns, paired, family label withheld:
+  - *Existing CAM's learned parameters vs its initial state, markov:* +0.42 [0.29, 0.55] (n = 20). On recurring and
+    delayed they make no significant difference.
+  - *kNN retrieval over the same verified experience vs existing CAM, markov:* kNN wins by +0.21 [0.10, 0.31]
+    (n = 20). No CAM-type neural learner beats both its initial parameters and kNN on any task (existing CAM,
+    rehabilitated CAM, REX-CAM).
+  - *Rehabilitated CAM vs existing CAM:* no significant difference yet; at n = 5 the intervals are wide.
+  - *REX-CAM (item 10):* not refuted against existing CAM. Its decisions survive archive deletion and a hard-kill
+    fresh-process reload bitwise in 61/61 cells.
+  - *Mechanism-library arms (RES-E MechLearner + a planner):* beat both their reset state and kNN on recurring
+    (+0.18 [0.04, 0.32]) and delayed (+0.31 [0.22, 0.41]). The planner is handed the goal's reward function by
+    parsing the public goal vector, which CAM's learners must learn from outcomes. REHAB-C-VERIFY is testing a
+    matched control.
+  - *Warm-start drift:* existing CAM's parameter drift across warm starts is directed, not a random walk.
+
+## 5. Answers to the fourteen verdict questions (DIRECTIVE Part 5 §35)
 
 1. **Which categories of forgetting have been eliminated?**
-   - *Optimisation-induced forgetting relative to the joint objective* — eliminated for models linear in their
-     parameters over fixed or explicitly versioned features: cumulative sufficient statistics reproduce joint ridge
-     [THM-src/ours; EMP-ours E-A1 0/84 violations; reproduced independently ≤ 7.2e-13, REPRO-1]. In float64 this is
-     tolerance equality; with integer/exactly-rounded accumulation the statistics are bitwise order-, chunk- and
-     merge-invariant [THM-ours + EMP-ours RES-G; R2-NUM].
-   - *Silent corruption of declared protected computations* — eliminated structurally when the full dependency
-     closure is checksummed and an out-of-band ledger is kept: 0 silent outcomes across every §17 attack, serialised
-     state forgery, CPU dispatch, threads and `python -O` [EMP-ours RES-F red team]; an H2-style digest missed 27/40
-     and output probes 7/40.
-   - *Loss across process restarts* — eliminated in every system tested: bitwise kill-and-restart 48/48 (evalx
-     validation), REHAB-B B5 (independently reproduced), RES-E, REX/VCEN/CRISP implementations [EMP-ours].
-   - **Not eliminated:** capacity-induced interference (exact joint statistics still forget when new data compete
-     for shared features: E-B7 exact dense backfill = joint retraining to 7e-12 yet forgets 0.46-1.74 [EMP-ours
-     RES-G]; RET-G Thm 3); representation drift when features themselves must change; routing-induced forgetting
-     where regimes are observationally indistinguishable (provably impossible to avoid, §5); forgetting off the
-     protected sample set (§3).
-2. **Which guarantees are mathematically established?** Joint-objective equivalence of additive sufficient statistics
-   for finite-span losses (X1 Thm 1, correct; its scope is broader than claimed — Gaussian with unknown variance,
-   Poisson, quartic losses are exactly additive [THM-ours THEORY-R2, R2-NUM]); exact preservation of protected
-   samples' outputs by projecting the *final* optimiser displacement onto each layer's protected-input annihilator,
-   for SGD/momentum/Adam/AdamW (verified in rational arithmetic, REPRO-1); bitwise invariance of a protected
-   computation whose closure is unchanged and whose execution is deterministic (H2 Thm 1 under its operating
-   conditions; RES-F closure manifests); bitwise retention on certified-zero gated regions (RES-G Case-1 admission,
-   CRISP G1); routing impossibility and its quantitative lower bounds (theory/ROUTING_IMPOSSIBILITY.md). THEORY-R2
-   found 8 of 79 stated guarantees in the six proposals wrong and 17 overbroad; Round 4 found further errors in the
-   Round-3 designs (VCEN G2.3, VMWM G3/G4) [reviews/R2/THEORY-R2.md, reviews/R4/ADV-MATH_*].
-3. **Which hold only on finite protected sample sets?** All projection/null-space protection (H3, OGD/GPM-type,
-   final-displacement projection): off-probe drift 0.15-0.84 (REPRO-1); E-B3 via evalx: protected-sample outputs
-   exact for every protected learner while fresh old-task scores fall 0.07 ('both' projection) to 0.76-1.19 below
-   them [EMP-ours RES-F]. H2 slot protection: protection radius ~0.006 of input norm, 0/3,840 fresh inputs certified
-   [R2-GEN]. CRISP box certificates protect boxes, not capabilities: a dilated later gate cost one capability per
-   seed 0.69/1.16 R² while every certificate held [ADV-EMP].
-4. **Which capabilities generalise to unseen instances?** Certified gated features retained *fresh* phase-1 inputs
-   on E-B7 (forgetting 0.00-0.04 [RES-G evalx dev]; CRISP-0c sealed: 3,072/3,072 fresh phase-1 inputs bitwise in 3/3
-   seeds and again on fresh seeds 6-8 [SYN-WILD, ADV-EMP]) — support locality, not exactness, did the retaining.
-   Exact RF ridge without protection generalised best on every E-B3 split [RES-F]. Structured (tensor-product /
-   conjunctive) features generalise to novel combinations when the structure is given (H1 TPR, CRISP's evidence-chosen
-   tensor family, X2 at its budget); without the task descriptor in the input every learner on the compositional
-   stream scores R² < 0 [REPRO-2].
-5. **Can it keep learning after prolonged training?** Replay-MLP stayed steady over 10,000 shifts on E-B8 while
-   cumulative ridge degraded (0.76 → 0.55; −0.05 on new mechanisms) [BENCH calibration, dev]. Exact projection kills
-   plasticity unless gradients fed to the optimiser are projected too ('both': just-trained 0.07→0.52 and
-   0.38→0.84 on H3's own streams, exactness unchanged) [RES-F, R2-PROT]. CAM's research copy shows no loss of
-   functional plasticity despite a 65-69% stable-rank drop [REHAB-A]. Long-horizon (≥ 1,000 shifts) evidence for any
-   candidate is pending.
-6. **Can it discover reusable nonlinear representations?** Not demonstrated. X1's discovery finds the right subspace
-   but admits it as one joint family (no compositional generalisation, nMSE 0.87 vs oracle 0.002) [R2-GEN];
-   the literature shows no scalable label-free demonstration either [lit/CONSOLIDATED_REVIEW.md Q7].
-7. **Can it infer mechanisms without privileged identities?** Partly. RES-E's label-free learner recovered the true
-   number of versions on E-B6 in 15/15 runs (purity ≥ 0.999) and exactly K mechanisms on E-B4 given the public typed
-   layout; RES-F's Bayesian router reached R² 0.982 vs oracle 0.984 when history is informative. It fails at
-   assigning contexts to variables (0.28-0.61 correct) and on queries with no cue [EMP-ours dev]. Every Round-1
-   mechanism success had used evaluator windows, boundaries, codes or descriptors [R2-ROUTE, REPRO-2].
-8. **Contradictory and changing mechanisms?** Versioning handles change-and-return where averaging cannot (cumulative
-   ridge averages, replay revises but gains no recurrence savings): RES-E prequential MSE 0.067 vs discounted ridge
-   0.148 and replay 0.326 on E-B6; REX-C 0.970 with savings 0.74 [dev]. Robust spawning is needed under heavy tails,
-   noise-scale jumps and drift (X3 failed; RES-E and VMWM's change core fixed it on dev). Indistinguishable regimes
-   remain impossible (§5).
-9. **Does growth track mechanisms rather than experiences?** On E-B6 the version count equalled the truth; X2's
-   "mechanisms × cells" claim fails outside its saturating toy (statistics V^4.1, ledger 6.8× at 3,000 tasks)
-   [R2-CAP]; CRISP's regions grow 1.2-1.4 per shift [ADV-EMP]. Inconclusive overall.
-10. **Does knowledge survive complete restarts?** Yes, bitwise, for every system with a complete state_dict
-    (answer 1).
-11. **Does it improve CAM's actual decisions?** Not established. In a faithful CPU-sized research copy, CAM's
-    parametric learning beats the frozen model by +0.34 [0.10, 0.57] on new families but is *worse* than kNN
-    retrieval (−0.30 [−0.56, −0.03]) [REHAB-VERIFY on fresh seeds; REHAB-A's +0.94 was a normalisation artefact].
-    The audit's failure modes reproduce (per-decision steps 86% of step length, authority 0, warm-start degradation
-    missed by the promotion gate); a lineage gate would have blocked degraded checkpoints (0/76 vs CAM 16/22) but is an
-    oracle-capability gate with 2/5 false blocks [REHAB-B, REHAB-VERIFY]. Integrated variants: pending (REHAB-C).
-12. **Does it outperform strong matched baselines?** Pending Round 5. Evidence so far: at genuinely matched memory
-    simple replay matched or beat several exact designs (H3 router case; E-B12 calibration; REX's "byte-matched"
-    advantage partly an accounting error [ADV-FAIR]).
-13. **Fundamental limitations remaining:** the protection-vs-generalisation tension is real (finite-sample protection
-    does not protect capabilities; exact joint statistics do not retain); locality-based retention needs a pool-vs-
-    isolate rule nobody has solved (no rule tested works on both E-B7 and E-B3) [SYN-WILD, ADV-EMP]; label-free
-    routing is bounded by information in the history; nonlinear representation learning without an archive or
-    drift remains undemonstrated; 12-nines retention can only be argued structurally, never measured.
-14. **Strongest defensible claim (interim):** within restricted model classes (linear readouts over fixed or versioned
-    features), cumulative learning is exactly joint-equivalent and can be made bitwise reproducible and restart-
-    safe; declared protected computations can be made tamper-evident and fail-closed; and certified-locality
-    gating retained fresh old-task inputs on a feature-expansion benchmark in development runs. Whether any candidate
-    beats matched replay end-to-end is the open question Round 5 tests.
+   - *Optimisation-induced forgetting relative to the joint objective*, for models linear in their parameters over
+     fixed or versioned features. Cumulative statistics reproduce joint ridge [THM; E-A1 0/84 violations; REPRO-1
+     ≤ 7.2e-13]. This is bitwise with exact accumulation and a tolerance in float64. On sealed E-B1 the exact
+     learners' forgetting is 0.000 at 1.000 accuracy.
+   - *Silent corruption of declared protected computations*, given a checksummed closure plus an out-of-band
+     ledger: 0 silent outcomes over every attack [RES-F].
+   - *Loss across process restarts*: 1,000/1,000 sealed cells bitwise.
+   - **Not eliminated:**
+     - capacity interference: on E-B7, exact backfill equals joint retraining and still forgets 0.46-1.74, and
+       every exact learner forgets 0.70-1.09 at sealed seeds;
+     - representation drift;
+     - routing-induced forgetting between indistinguishable regimes (impossible, theory/ROUTING_IMPOSSIBILITY.md;
+       on E-B4 nocue the Bayes bound is 0.189 and the best learners only reach it);
+     - forgetting off protected sample sets.
+2. **Which guarantees are mathematically established?**
+   - joint equivalence of additive sufficient statistics (X1 Thm 1, scope broader than claimed);
+   - exact protected-sample preservation by projecting the final optimiser displacement, for SGD, momentum, Adam
+     and AdamW;
+   - bitwise invariance of a protected computation with an unchanged closure;
+   - bitwise retention on certified-zero gated regions;
+   - routing impossibility with quantitative bounds.
 
-**Interim classification:** "Exact cumulative learning in restricted model classes" and "Exact protected-computation
-retention". "Near-zero observed behavioural forgetting in specified environments" is a candidate for E-B7 only,
-pending sealed-seed confirmation through evalx.
+   THEORY-R2 found 8 of 79 stated guarantees wrong and 17 overbroad; Round 4 found more in VCEN and VMWM.
+3. **Which hold only on finite protected sample sets?** All projection protection: off-probe drift 0.15-0.84.
+   H2-style slot protection. CRISP box certificates, which protect boxes, not capabilities.
+4. **Which capabilities generalise to unseen instances?**
+   - Novel compositions, when the structure is given: E-B4 mech-layout scores 0.907 on novel compositions vs replay
+     0.245 (sealed).
+   - Fresh old-task inputs under certified gating on E-B7, and CRISP-design with 0.000 forgetting on fresh inputs
+     (sealed); but kNN retains as well.
+   - Without the descriptor or layout every learner fails on compositional streams.
+5. **Can it keep learning after prolonged training?**
+   - Over 1,000 shifts (E-B8, sealed) replay keeps 0.937. The candidates keep 0.69-0.92 and none exceeds replay.
+   - The exact learners' late acquisition stays at fresh level (E-B1).
+   - CAM's research copy keeps functional plasticity.
+   - 10,000-shift candidate runs were not done.
+6. **Can it discover reusable nonlinear representations?** Not demonstrated.
+7. **Can it infer mechanisms without privileged identities?** Partly.
+   - Label-free version recovery works on E-B6: current-regime accuracy tied with the best baseline, with large
+     recurrence savings.
+   - Mechanism identification on E-B4 needs the public typed layout: with it 0.928, without it −0.321.
+   - It fails when there is no cue (the Bayes bound).
+8. **Contradictory and changing mechanisms?** Versioned learners re-use recurring regimes (savings 0.83-0.88) where
+   averaging and discounting cannot. Indistinguishable regimes stay impossible.
+9. **Does growth track mechanisms rather than experiences?**
+   - On E-B6 the version count equalled the truth: 3 ± 1 per slot in 5/5 seeds (VCEN P6.2 held).
+   - Elsewhere VCEN's versions per slot ran 3-5 where 1 was predicted (P1.3 refuted), and V1's state grew to 3.5-29
+     MiB.
+   - Mixed.
+10. **Does knowledge survive complete restarts?** Yes, bitwise, for every arm (§2).
+11. **Does it improve CAM's actual decisions?** Not established for neural parametric learning: it beats the initial
+    parameters on one task, but never beats verified-experience retrieval. Mechanism-library learning beats both on
+    history-dependent tasks, with a known confound under test (§4). Nothing was deployed.
+12. **Does it outperform strong matched baselines?** Only on E-B1, the exact-compatible family. Elsewhere it ties or
+    loses at matched bytes; the unmatched wins are under Round 6 confirmation (§2-3).
+13. **Fundamental limitations remaining:**
+    - protection vs generalisation;
+    - the pool-vs-isolate rule (unsolved);
+    - routing bounded by the information available;
+    - structure must be given (layout or schema) for the mechanism and compositional wins;
+    - the candidates' state growth (3.5-240 MiB unsized);
+    - no demonstrated nonlinear representation learning without an archive or drift.
+14. **Strongest defensible claim:** within restricted model classes, cumulative learning is exactly joint-equivalent,
+    bitwise-restartable, and beats strong matched baselines on the benchmark where that class is correct.
+    Mechanism-versioned learners add recurrence savings and, given a public typed layout, compositional
+    generalisation. Outside these conditions, simple replay and retrieval remain as good or better at equal memory.
 
-## 3. Where to look
-Round digests: reviews/R2/SUMMARY.md, reviews/R4/SUMMARY.md; decisions: reviews/R5/PLAN.md, DECISIONS.md; knowledge
-base: kb/claims.md, kb/disagreements.md, kb/open_questions.md; status: STATUS.md; resume: NEXT_SESSION.md;
-Observatory: `PYTHONPATH=src python -m observatory.build` then observatory/site/index.html.
+## 6. Threats to validity
+
+- **Seeds.** 5 sealed seeds per family in Round 5 (Round 6 uses 10).
+- **Tuning.** One dev tuning seed per family, 8 configurations per arm, the same for all arms.
+- **CPU-scale benchmarks.** The CAM research copy has 316 k parameters vs 85.6 M live.
+- **Post-hoc choices.** R5-DEC-8 (trend tolerance) and the CRISP post-hoc 100-nat rule are labelled wherever used.
+- **Builder and evaluator separation.** The evaluator was written by a team that also wrote baselines (EVAL-P5);
+  candidates were implemented by non-designers. Reproductions REPRO-1, REPRO-2 and REHAB-VERIFY were independent.
+  REHAB-C's results await REHAB-C-VERIFY.
+
+## 7. Where to look
+
+- Round digests: reviews/R2/SUMMARY.md, reviews/R4/SUMMARY.md; Round 5: reviews/R5/REPORT.md, PLAN.md,
+  DECISIONS.md.
+- CAM: results/cam_rehab/C/REPORT.md, cam_rehab/A|B/RESULTS.md, reviews/repro/REHAB-VERIFY_INDEX.md.
+- Knowledge base: kb/claims.md, kb/disagreements.md, kb/open_questions.md.
+- Status: STATUS.md; resume: NEXT_SESSION.md; reproduce: REPRODUCE.md.
+- Observatory: `PYTHONPATH=src python -m observatory.build`, then observatory/site/index.html.
