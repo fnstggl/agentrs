@@ -38,6 +38,7 @@ import protocol as PR  # noqa: E402
 P2_RUNS = Path("/workspace/crucible6-runs/exp/phase2/runs")
 DEV_START = 90000
 SPECS = {"ppo": PR.ARM_SPECS["ppo"], "frozen": PR.ARM_SPECS["frozen"], "ppo_icm": PR.ARM_SPECS["ppo_icm"],
+         "wm_dreamer": PR.ARM_SPECS["wm_dreamer"],                 # the registered DreamerHParams() defaults
          "wm_dreamer_p2hp": {"arm": "wm_dreamer", "dreamer_hp": "PHASE2_HP", "frozen": False},
          "cam": PR.ARM_SPECS["cam"]}
 # name: (spec key, phase-2 run prefix, target, phase-2 seeds, type, W, full)
@@ -49,6 +50,8 @@ CONFIGS = {
     "frozen-init-catalysis": ("frozen", "frozen", 0, (0, 1, 2), "catalysis", 16, True),
     "cam60-1e5-intake": ("cam", "cam60", 100_000, (0, 1), "intake", 8, True),
     "cam60-1e5-thermal": ("cam", "cam60", 100_000, (0, 1), "thermal", 8, True),
+    "cam60-1e5-ignition-w4": ("cam", "cam60", 100_000, (0, 1), "ignition", 4, True),     # WS-REV's added case
+    "wm_dreamer-defaults-init-intake": ("wm_dreamer", None, 0, (0, 1, 2), "intake", 16, True),   # registered hp
 }
 SCALE = {"scale-ppo-1e6": ("ppo", "ppo", 1_000_000, (0, 1, 2), "intake"),
          "scale-cam60-1e5": ("cam", "cam60", 100_000, (0,), "intake")}
@@ -117,8 +120,11 @@ def run_config(name, out: Path) -> dict:
     fresh, frec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "val", start=DEV_START)
     novel, nrec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "test-novel", start=DEV_START)
     cfg = fresh.cfg
-    blobs, sha = blobs_of(prefix, target, seeds)
     iblobs = init_blobs(spec, cfg, seeds)
+    if prefix is None:                         # no development checkpoint of this configuration: initial weights
+        blobs, sha = dict(iblobs), {s: hashlib.sha256(b).hexdigest() for s, b in iblobs.items()}
+    else:
+        blobs, sha = blobs_of(prefix, target, seeds)
     tag_c, tag_i = f"{key}@{target}", f"{key}@init"
     fp = DM.fingerprint(frec[0])
     res = {"config": name, "spec": spec, "target": target, "phase2_runs": [f"{prefix}-s{s}" for s in seeds],

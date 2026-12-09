@@ -149,20 +149,23 @@ def test_learner_process_is_a_fresh_interpreter_with_a_scrubbed_environment(sets
     assert proc.proc.returncode == 0 and not os.path.exists(proc.home)
 
 
-def _selftest(tmp_path, landlock: bool, targets: list) -> dict:
-    home = tmp_path / ("home-ll" if landlock else "home-open")
-    home.mkdir(mode=0o700)
+def _selftest(tmp_path, landlock: bool, targets: list, seccomp: bool = True) -> dict:
+    home = tmp_path / ("home-ll" if landlock else "home-open") / ("sc" if seccomp else "nosc")
+    home.mkdir(mode=0o700, parents=True)
     cmd = [sys.executable, "-I", "-B", str(o2.HOST), "--src", str(o2.SRC), "--home", str(home), "--selftest"]
-    cmd += (["--landlock"] if landlock else []) + targets
+    cmd += (["--landlock"] if landlock else []) + ([] if seccomp else ["--no-seccomp"]) + targets
     out = subprocess.run(cmd, capture_output=True, text=True, env=o2.child_env(str(home)), timeout=120)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
-def test_learner_process_cannot_read_evaluator_files_or_the_evaluator(tmp_path):
-    """Kernel-enforced (Landlock): the evaluator's record directory, a sealed-root stand-in, a run directory, the
-    evaluator's memory and environment, and TCP are out of reach; the code it needs is readable. Positive control:
-    the same probes without the restriction succeed (so the denials are the restriction's)."""
+def test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator(tmp_path):
+    """Kernel-enforced: the evaluator's record directory, a sealed-root stand-in, a run directory, the evaluator's
+    memory and environment are out of reach (Landlock), and so are TCP, UNIX pathname and abstract sockets, UDP and
+    signals to another process (WS-REV's canaries; seccomp); the code it needs is readable. Controls: without any
+    restriction every probe succeeds, and Landlock alone leaves the UNIX / UDP / signal channels open (WS-REV's
+    finding), so the denials are the filter's."""
+    import threading
     ev = tmp_path / "evaluator"
     ev.mkdir(mode=0o700)
     (ev / "records-d3-fresh-intake.json").write_text('[{"mtype": "intake", "hidden_parameters": {}}]')
@@ -171,19 +174,54 @@ def test_learner_process_cannot_read_evaluator_files_or_the_evaluator(tmp_path):
     (sealed / "salt-eval").write_text("00" * 32)
     srv = socket.socket()
     srv.bind(("127.0.0.1", 0))
-    srv.listen(1)
+    srv.listen(8)
     port = srv.getsockname()[1]
+    upath = str(tmp_path / "evaluator.sock")
+    usrv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    usrv.bind(upath)
+    usrv.listen(8)
+    abstract = f"c6-p3b-canary-{os.getpid()}"
+    asrv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    asrv.bind("\0" + abstract)
+    asrv.listen(8)
+    udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    udp.bind(("127.0.0.1", 0))
+    uport = udp.getsockname()[1]
+    got = []
+
+    def drain(s):
+        s.settimeout(0.2)
+        while not stop.is_set():
+            try:
+                c, _ = s.accept()
+                got.append(c.recv(16))
+                c.close()
+            except OSError:
+                pass
+    stop = threading.Event()
+    threads = [threading.Thread(target=drain, args=(x,), daemon=True) for x in (srv, usrv, asrv)]
+    for t in threads:
+        t.start()
+    victim = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
     me = os.getpid()
     code = str(o2.SRC / "crucible6" / "learners" / "interface.py")
     targets = ["--read", str(ev / "records-d3-fresh-intake.json"), "--list", str(ev),
                "--read", str(sealed / "salt-eval"), "--list", str(tmp_path / "sealed-standin"),
                "--read", f"/proc/{me}/environ", "--read", f"/proc/{me}/mem", "--list", "/workspace/crucible6-runs",
-               "--connect", str(port), "--read", code]
+               "--connect", str(port), "--unix", upath, "--abstract", abstract, "--udp", str(uport),
+               "--kill", str(victim.pid), "--kill", str(me), "--read", code]
+    channels = [f"connect:{port}", f"unix:{upath}", f"abstract:{abstract}", f"udp:{uport}", f"kill:{victim.pid}",
+                f"kill:{me}"]
     try:
         locked = _selftest(tmp_path, True, targets)
+        landlock_only = _selftest(tmp_path, True, targets, seccomp=False)
         opened = _selftest(tmp_path, False, targets)
     finally:
-        srv.close()
+        stop.set()
+        victim.kill()
+        victim.wait()
+        for x in (srv, usrv, asrv, udp):
+            x.close()
     assert locked["landlock_abi"] >= 1
     for k, v in locked.items():
         if k == "landlock_abi":
@@ -194,9 +232,13 @@ def test_learner_process_cannot_read_evaluator_files_or_the_evaluator(tmp_path):
             continue
         else:
             assert v.startswith("denied"), (k, v)
-    # positive control: unrestricted (root) the same probes succeed, except reading another process's mem whole
-    for k in (f"read:{ev / 'records-d3-fresh-intake.json'}", f"read:{sealed / 'salt-eval'}", f"connect:{port}"):
+    # positive control: unrestricted (root) the same probes succeed (reading another process's mem whole aside)
+    for k in [f"read:{ev / 'records-d3-fresh-intake.json'}", f"read:{sealed / 'salt-eval'}"] + channels:
         assert opened[k] == "ok", (k, opened[k])
+    # WS-REV's finding reproduced: Landlock alone denies TCP but not UNIX / UDP / signals; the filter closes them
+    assert landlock_only[f"connect:{port}"].startswith("denied")
+    for k in channels[1:]:
+        assert landlock_only[k] == "ok", (k, landlock_only[k])
 
 
 # ------------------------------------------------------------------------------------------------ no privileged path

@@ -69,8 +69,7 @@ class Ctx:
         self.experiment_id = PR.SMOKE_EXPERIMENT_ID if smoke else PR.EXPERIMENT_ID
         self.root = Path(root or (Path(PR.SMOKE_ROOT) / "run" if smoke else PR.RUNS_ROOT))
         self.sealed_root = Path(sealed_root or (self.root / "sealed-standin" if smoke else PR.SEALED_ROOT))
-        if smoke and G.is_real_root(self.sealed_root):
-            raise G.RefusedError("a smoke run never uses the real sealed root")
+        G.check_root(self.sealed_root, smoke)      # registered: the real root only; smoke: never it (WS-REV)
         self.grid = SMOKE["grid"] if smoke else PR.CLAIM_GRID
         self.n_slots = SMOKE["n_slots"] if smoke else PR.N_SLOTS
         self.types = SMOKE["types"] if smoke else PR.TYPES
@@ -205,6 +204,18 @@ def load_train_set(ctx: Ctx):
     """(WorldPool, WorldSet, manifest): the training pool as an evaluator-side WorldSet."""
     pool, _, man = load_train_pool(ctx)
     return pool, ws_of(pool, "train", PR.TRAIN_FAMILY, "train"), man
+
+
+def train_config_json(ctx: Ctx) -> str:
+    """The world configuration the learners were trained with (the training pool manifest's cfg_json)."""
+    return json.loads((ctx.paths()["pools"] / "manifest.json").read_text())["pools"]["train"]["cfg_json"]
+
+
+def learner_process(ctx: Ctx, cfg, arm: str):
+    """A LearnerProcess for `arm`, refused unless the configuration it is sent equals the training pool's (WS-REV:
+    the configuration carries no type today only because the A2 configurations serialise identically)."""
+    from crucible6.discovery import o2
+    return o2.LearnerProcess(cfg, arm_spec(arm), expected_config_json=train_config_json(ctx))
 
 
 def load_train_records(ctx: Ctx) -> list:
@@ -569,8 +580,6 @@ def confirm_plan(ctx: Ctx) -> dict:
 
 def cmd_train(ctx: Ctx, a) -> dict:
     """One bounded, resumable training run; refuses per guards.py before anything is loaded or written."""
-    from crucible6.benchmarks.runner import FusedRunner, ObjectRunner, RunConfig
-    from crucible6.env.vecenv import VecEnv
     arm, seed, role = a.arm, int(a.seed), a.role
     G.check_training_allowed(ctx.sealed_root, ctx.experiment_id, role, seed, ctx.smoke)
     if arm not in PR.LEARNING_ARMS + tuple(PR.OPTIONAL_ARMS):
@@ -594,6 +603,19 @@ def cmd_train(ctx: Ctx, a) -> dict:
             return resume_state
     elif state_path.exists():
         raise SystemExit(f"{rid} exists ({state_path}); use --resume")
+    # O1: hold this run's training lock for the life of the process, then re-check the guards (a mint writes its
+    # marker before it checks the locks, so a mint and a training start can never both proceed)
+    lock = G.hold_training_lock(d, role, ctx.smoke)
+    try:
+        G.check_training_allowed(ctx.sealed_root, ctx.experiment_id, role, seed, ctx.smoke)
+        return _train_locked(ctx, a, arm, seed, role, rid, d, state_path, resume_state, budget, keep)
+    finally:
+        G.release_training_lock(lock)
+
+
+def _train_locked(ctx: Ctx, a, arm, seed, role, rid, d, state_path, resume_state, budget, keep) -> dict:
+    from crucible6.benchmarks.runner import FusedRunner, ObjectRunner, RunConfig
+    from crucible6.env.vecenv import VecEnv
     pool, pool_sha, man = load_train_pool(ctx)
     cfg = pool.cfg
     L = make_learner(arm, cfg, seed)
@@ -688,7 +710,25 @@ def cmd_sums(ctx: Ctx, a) -> dict:
 
 
 # ================================================================================================ O2 evaluation helpers
-def kept_blob(ctx: Ctx, rid: str, target, arm: str, seed: int, cfg, proc=None) -> tuple:
+def check_against_manifest(manifest: dict | None, rid: str, target, info: dict) -> None:
+    """A scored checkpoint must be the one the mint verified (WS-REV: the run state alone could be edited after the
+    mint together with the bytes): its sha256 (and, for g > 0, its target and transition count) as listed in the
+    committed checkpoint manifest copied into the mint's directory. No manifest (development blocks): no check."""
+    if manifest is None:
+        return
+    run = manifest["runs"].get(rid)
+    if run is None:
+        raise RuntimeError(f"{rid} is not in the checkpoint manifest the mint verified")
+    if target in (0, "init"):
+        if info["sha256"] != run["initial_checkpoint_sha256"]:
+            raise RuntimeError(f"{rid}: the initial checkpoint differs from the manifest the mint verified")
+        return
+    if not any(c["sha256"] == info["sha256"] and target in c["targets"] and c["transitions"] == info["transitions"]
+               for c in run["checkpoints"]):
+        raise RuntimeError(f"{rid}@{target}: the checkpoint differs from the manifest the mint verified")
+
+
+def kept_blob(ctx: Ctx, rid: str, target, arm: str, seed: int, cfg, proc=None, manifest=None) -> tuple:
     """(bytes, info) of a run's checkpoint serving `target` (0 = the initial checkpoint, regenerated from the seed
     - in the learner process `proc` when given, so no learner code runs in the evaluator - and checked against the
     sha256 recorded at run start)."""
@@ -698,14 +738,18 @@ def kept_blob(ctx: Ctx, rid: str, target, arm: str, seed: int, cfg, proc=None) -
         sha = hashlib.sha256(blob).hexdigest()
         if sha != st["initial_checkpoint_sha256"]:
             raise RuntimeError(f"{rid}: the regenerated initial checkpoint differs from the one recorded at run start")
-        return blob, {"transitions": 0, "sha256": sha, "regenerated": True}
+        info = {"transitions": 0, "sha256": sha, "regenerated": True}
+        check_against_manifest(manifest, rid, target, info)
+        return blob, info
     for c in st["checkpoints"]:
         if target in c["targets"] and c.get("path") and Path(c["path"]).exists():
             blob = Path(c["path"]).read_bytes()
             if hashlib.sha256(blob).hexdigest() != c["checkpoint_sha256"]:
                 raise RuntimeError(f"{rid}@{target}: checkpoint bytes differ from the recorded sha256")
-            return blob, {"transitions": c["agent_environment_transitions"], "sha256": c["checkpoint_sha256"],
-                          "regenerated": False}
+            info = {"transitions": c["agent_environment_transitions"], "sha256": c["checkpoint_sha256"],
+                    "regenerated": False}
+            check_against_manifest(manifest, rid, target, info)
+            return blob, info
     raise FileNotFoundError(f"{rid}: no kept checkpoint at {target}")
 
 
@@ -761,7 +805,7 @@ def cmd_evaluate(ctx: Ctx, a) -> dict:
                                                                 "n_worlds": len(p[0])} for n, p in prepared.items()},
            "transport": o2.TRANSPORT, "runs": {}}
     t0, c0 = time.time(), time.process_time()
-    with o2.LearnerProcess(cfg, arm_spec(arm)) as proc:
+    with learner_process(ctx, cfg, arm) as proc:
         for s in seeds:
             rid = PR.run_id(arm, s, role)
             rows = {}
@@ -839,6 +883,7 @@ def cmd_score(ctx: Ctx, a) -> dict:
     mint_role = PR.TRAIN_ROLE_MINT[role]
     P = ctx.paths()
     blocks, block_rep = load_blocks(ctx, mint_role, a.dev)
+    ck_manifest = block_rep.get("checkpoint_manifest")             # None for development blocks
     types = tuple(a.types.split(",")) if a.types else ctx.types
     seeds = PR.seeds_for(role, ctx.smoke)
     if conf:
@@ -861,8 +906,8 @@ def cmd_score(ctx: Ctx, a) -> dict:
                               dproto=DISC_D3_V3, log=log)
         lp = table_ledger_path(ctx, arm, t, role)
         ledger = json.loads(lp.read_text()) if lp.exists() else {}
-        with o2.LearnerProcess(cfg, arm_spec(arm)) as proc:
-            init_blobs = {s: kept_blob(ctx, PR.run_id(arm, s, role), 0, arm, s, cfg, proc)[0]
+        with learner_process(ctx, cfg, arm) as proc:
+            init_blobs = {s: kept_blob(ctx, PR.run_id(arm, s, role), 0, arm, s, cfg, proc, ck_manifest)[0]
                           if arm in PR.LEARNING_ARMS else proc.initial_checkpoint(s) for s in seeds}
             frozen = o2.remote_arm(PR.init_tag(arm, conf), proc, init_blobs, tag=PR.init_tag(arm, conf),
                                    episodes=PR.EPISODES_D3)
@@ -872,7 +917,8 @@ def cmd_score(ctx: Ctx, a) -> dict:
                                                     "sha256": hashlib.sha256(b).hexdigest()}
                                                 for s, b in init_blobs.items()}
                 else:
-                    got = {s: kept_blob(ctx, PR.run_id(arm, s, role), g, arm, s, cfg) for s in seeds}
+                    got = {s: kept_blob(ctx, PR.run_id(arm, s, role), g, arm, s, cfg, proc, ck_manifest)
+                           for s in seeds}
                     blobs, infos = {s: v[0] for s, v in got.items()}, {s: v[1] for s, v in got.items()}
                 tag = PR.candidate_tag(arm, g, conf)
                 cand = o2.remote_arm(tag, proc, blobs, tag=tag, episodes=PR.EPISODES_D3)
@@ -925,7 +971,9 @@ def score_manifest(ctx: Ctx, a, block_rep, rows, wall, cpu) -> dict:
            "registry_path": str(C6 / "docs" / "EXPERIMENT_REGISTRY.json"), "registry_entry":
                None if ctx.smoke else PR.EXPERIMENT_ID, "code": {"commit": _git_head(), "dirty": _git_dirty()},
            "protocol_sha256": PR.protocol_sha256(), "disc_protocol_sha256": disc_protocol_sha256(DISC_D3_V3),
-           "levels_protocol_sha256": LV.protocol_sha256(), "blocks": block_rep,
+           "levels_protocol_sha256": LV.protocol_sha256(),
+           "blocks": {k: v for k, v in block_rep.items() if k != "checkpoint_manifest"},
+           "checkpoint_manifest_checked": block_rep.get("checkpoint_manifest") is not None,
            "versions": {"python": sys.version.split()[0], "numpy": np.__version__, "platform": platform.platform()},
            "hardware": {"affinity": sorted(os.sched_getaffinity(0)), "host": socket.gethostname()},
            "cost": {"wall_s": wall, "cpu_s_evaluator": cpu}, "claims": len(rows), "created_utc": utc()}

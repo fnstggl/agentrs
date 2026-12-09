@@ -39,8 +39,19 @@ def _main(root, *argv):
     return D.main(["--smoke", "--root", str(root), "--sealed-root", str(Path(root) / "sealed-standin"), *argv])
 
 
+@pytest.fixture(scope="module", autouse=True)
+def real_root_standin(tmp_path_factory):
+    """protocol.SEALED_ROOT is replaced by a temporary stand-in for the whole module (as WS-REV did): no guard, Ctx
+    or sealing call in these tests resolves, stats or opens the real sealed root."""
+    mp = pytest.MonkeyPatch()
+    standin = tmp_path_factory.mktemp("real-root-standin")
+    mp.setattr(PR, "SEALED_ROOT", str(standin))
+    yield standin
+    mp.undo()
+
+
 @pytest.fixture(scope="module")
-def run(tmp_path_factory):
+def run(tmp_path_factory, real_root_standin):
     """Smoke pools (development blocks) and trained ppo / cam (small test configuration) runs, built once."""
     mp = pytest.MonkeyPatch()
     mp.setitem(PR.ARM_SPECS, "cam", {"arm": "cam", "cam": {"adapter_version": "6.0", "overrides": TINY_CAM}})
@@ -310,9 +321,9 @@ def test_confirmation_path_runs_only_for_a_planned_discovery(run):
 
 
 # ------------------------------------------------------------------------------------------------ sealing
-def _fake_runs(runs_root: Path, role: str, arms=PR.LEARNING_ARMS, status="completed"):
+def _fake_runs(runs_root: Path, role: str, arms=PR.LEARNING_ARMS, status="completed", smoke=True):
     for arm in arms:
-        for s in PR.seeds_for(role, True):
+        for s in PR.seeds_for(role, smoke):
             rid = PR.run_id(arm, s, role)
             d = runs_root / "runs" / rid
             (d / "checkpoints").mkdir(parents=True, exist_ok=True)
@@ -384,7 +395,7 @@ def test_salts_train_pool_mint_and_verified_load_against_a_temporary_root(tmp_pa
                           "--smoke", "train", "--role", "primary"])
     try:
         time.sleep(0.5)
-        with pytest.raises(SEAL.SealError, match="training processes are alive"):
+        with pytest.raises(SEAL.SealError, match="training is alive"):
             SEAL.mint(root, "eval", runs, mf, repo, **kw)
     finally:
         p.kill()
@@ -702,3 +713,179 @@ def test_the_inference_method_is_one_swappable_component(tmp_path):
     assert v(Fixed(0.001, -1.0))["verdict"] == "NO DIFFERENT"
     assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, **kw)["contrasts"]["intake|ppo"][
         "inference"].startswith("hierarchical-bootstrap")
+
+
+
+# ------------------------------------------------------------------------------------------------ WS-REV guard fixes
+def test_rev_a_a_registered_run_refuses_any_sealed_root_but_the_real_one(tmp_path, real_root_standin):
+    """WS-REV bypass (a): with the eval receipt in the real root, a registered run pointed at another root trained."""
+    exp = PR.EXPERIMENT_ID
+    rp = G.receipt_path(G.sealed_dir(real_root_standin, exp), "eval")
+    rp.parent.mkdir(parents=True, exist_ok=True)
+    rp.write_text("{}")
+    try:
+        assert any("receipt exists" in r for r in G.training_refusals(real_root_standin, exp, "primary", 50, False))
+        other = tmp_path / "other-root"
+        other.mkdir()
+        r = G.training_refusals(other, exp, "primary", 50, False)
+        assert any("real sealed root only" in x for x in r)
+        with pytest.raises(G.RefusedError, match="real sealed root"):
+            D.Ctx(False, tmp_path / "runs", other)
+        assert D.Ctx(False, tmp_path / "runs").sealed_root == Path(PR.SEALED_ROOT)
+        with pytest.raises(SEAL.SealError, match="real sealed root"):
+            SEAL.init_salts(other, exp)
+        with pytest.raises(SEAL.SealError, match="real sealed root"):
+            SEAL.mint(other, "eval", tmp_path / "runs", tmp_path / "m.json", tmp_path, exp)
+        with pytest.raises(SystemExit):
+            SEAL.main(["verify", "--role", "eval", "--sealed-root", str(other)])
+    finally:
+        rp.unlink()
+
+
+def test_rev_b_a_symlink_to_the_real_root_is_the_real_root(tmp_path, real_root_standin):
+    """WS-REV bypass (b): a smoke run reached the real root through a symlink (string comparison)."""
+    link = tmp_path / "link-to-real"
+    os.symlink(real_root_standin, link)
+    assert G.is_real_root(link) and G.is_real_root(link / "disc" / "x") and G.is_exact_real_root(link)
+    assert any("real sealed root" in x for x in G.training_refusals(link, PR.SMOKE_EXPERIMENT_ID, "primary", 950,
+                                                                     True))
+    with pytest.raises(G.RefusedError):
+        D.Ctx(True, tmp_path / "runs", link)
+    with pytest.raises(SEAL.SealError):
+        SEAL.init_salts(link, PR.SMOKE_EXPERIMENT_ID)
+
+
+def test_rev_c_live_training_is_seen_in_both_argv_forms_and_through_its_lock(tmp_path):
+    """WS-REV bypass (c): a training process started with '--role=primary' was invisible to the mint's scan. Both
+    forms are read now, and every training run holds an flock the mint checks."""
+    procs = []
+    try:
+        for argv in (["--role", "primary"], ["--role=primary"]):
+            procs.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)",
+                                           str(P3 / "phase3_driver.py"), "--smoke", "train", *argv]))
+        time.sleep(0.5)
+        live = G.running_training_processes("primary", True)
+        assert all(p.pid in live for p in procs)
+    finally:
+        for p in procs:
+            p.kill()
+            p.wait()
+    runs = tmp_path / "runs-root"
+    d = runs / "runs" / "ppo-s950"
+    holder = subprocess.Popen([sys.executable, "-c", "import fcntl, os, sys, time; d = sys.argv[1]; "
+                               "os.makedirs(d, exist_ok=True); fd = os.open(d + '/training.lock', os.O_RDWR | "
+                               "os.O_CREAT); fcntl.flock(fd, fcntl.LOCK_EX); print('held', flush=True); "
+                               "time.sleep(60)", str(d)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == "held"
+        assert G.held_training_locks(runs, "primary") == ["ppo-s950"] and G.held_training_locks(runs, "confirm") == []
+        assert any("lock ppo-s950" in r for r in G.mint_refusals("eval", True, runs))
+        assert not G.mint_refusals("confirm", True, runs)
+        with pytest.raises(G.RefusedError, match="another process trains"):
+            G.hold_training_lock(d, "primary", True)
+    finally:
+        holder.kill()
+        holder.wait()
+    assert G.held_training_locks(runs, "primary") == []                   # released when the process ended
+    fd = G.hold_training_lock(d, "primary", True)                         # and this process can take it
+    assert G.held_training_locks(runs, "primary") == ["ppo-s950"]
+    G.release_training_lock(fd)
+    assert G.held_training_locks(runs, "primary") == []
+
+
+def _registered_flow(tmp_path, real_root_standin):
+    """Registered-id salts, a 5-world training pool and committed fake runs on the stand-in real root."""
+    root, runs, exp = Path(real_root_standin), tmp_path / "runs-root", PR.EXPERIMENT_ID
+    sd = G.sealed_dir(root, exp)
+    if not (sd / "salts-receipt.json").exists():
+        SEAL.init_salts(root, exp)
+    if not (runs / "pools" / "manifest.json").exists():
+        SEAL.build_train_pool(root, runs, exp, n=5)
+    _fake_runs(runs, "primary", smoke=False)
+    repo = tmp_path / "repo"
+    repo.mkdir(exist_ok=True)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@example.invalid")
+    _git(repo, "config", "user.name", "t")
+    ctx = D.Ctx(False, runs)
+    mf = repo / "checkpoints-primary.json"
+    D.cmd_sums(ctx, type("A", (), {"role": "primary", "out": str(mf)})())
+    _git(repo, "add", mf.name)
+    _git(repo, "commit", "-qm", "manifest")
+    return root, runs, exp, sd, repo, mf
+
+
+def test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_salt(tmp_path, real_root_standin,
+                                                                                    monkeypatch):
+    """WS-REV (d): a registered mint without --require-pushed went ahead; it is mandatory now. (e): the mint wrote
+    nothing that closed training until after world selection; it now writes MINTING before it reads any salt, and
+    re-checks live training immediately before writing."""
+    root, runs, exp, sd, repo, mf = _registered_flow(tmp_path, real_root_standin)
+    kw = dict(experiment_id=exp, n=2, types=("intake",), smoke=False)
+    with pytest.raises(SEAL.SealError, match="no remote branch"):
+        SEAL.mint(root, "eval", runs, mf, repo, require_pushed=False, **kw)       # the flag cannot switch it off
+    assert not (sd / "eval" / G.MARKER).exists()
+    # (e) the marker exists, and closes training, when the salt is read
+    seen = {}
+    real_read = SEAL.read_salt
+    real_git = SEAL.git_committed
+
+    def spy_read(sdir, experiment_id, role, registered=None):
+        seen["marker"] = (sdir / role / G.MARKER).exists()
+        seen["refusals"] = G.training_refusals(root, exp, "primary", 50, False)
+        return real_read(sdir, experiment_id, role, registered)
+    monkeypatch.setattr(SEAL, "git_committed", lambda path, repo_, require_pushed=False: dict(
+        real_git(path, repo_, False), pushed=True))                              # stand-in for a pushed commit
+    monkeypatch.setattr(SEAL, "read_salt", spy_read)
+    # a training run that starts DURING the mint (it takes its lock while worlds are being selected): nothing is
+    # written and the marker stays, so training stays closed
+    real_select = SEAL.select
+    lock = {}
+
+    def select_while_training_starts(*a, **k):
+        if "fd" not in lock:
+            lock["fd"] = G.hold_training_lock(runs / "runs" / "ppo-s50", "primary", False)
+        return real_select(*a, **k)
+    monkeypatch.setattr(SEAL, "select", select_while_training_starts)
+    with pytest.raises(SEAL.SealError, match="started during the mint"):
+        SEAL.mint(root, "eval", runs, mf, repo, **kw)
+    G.release_training_lock(lock["fd"])
+    assert seen["marker"] and any("mint has started" in r for r in seen["refusals"])
+    assert (sd / "eval" / G.MARKER).exists() and not (sd / "eval" / "sets").exists()
+    assert any("mint has started" in r for r in G.training_refusals(root, exp, "primary", 50, False))
+    with pytest.raises(SEAL.SealError, match="mint was started"):
+        SEAL.mint(root, "eval", runs, mf, repo, **kw)                            # never silently re-minted
+    # a clean mint (marker removed by the lead after review): receipt, the copied manifest, the scorer's check
+    os.remove(sd / "eval" / G.MARKER)
+    monkeypatch.setattr(SEAL, "select", real_select)
+    rec = SEAL.mint(root, "eval", runs, mf, repo, **kw)
+    assert rec["checkpoint_manifest"]["git"]["pushed"] is True
+    sets, rep = SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
+    man = json.loads(mf.read_text())
+    assert rep["checkpoint_manifest"] == man
+    ck = man["runs"]["ppo-s50"]["checkpoints"][0]
+    D.check_against_manifest(man, "ppo-s50", 1000, {"sha256": ck["sha256"], "transitions": ck["transitions"]})
+    with pytest.raises(RuntimeError, match="differs from the manifest"):
+        D.check_against_manifest(man, "ppo-s50", 1000, {"sha256": "0" * 64, "transitions": ck["transitions"]})
+    with pytest.raises(RuntimeError, match="initial checkpoint differs"):
+        D.check_against_manifest(man, "ppo-s50", 0, {"sha256": "1" * 64, "transitions": 0})
+    with pytest.raises(RuntimeError, match="not in the checkpoint manifest"):
+        D.check_against_manifest(man, "ppo-s99", 1000, {"sha256": ck["sha256"], "transitions": 1000})
+    f = sd / "eval" / "checkpoint-manifest.json"
+    f.write_bytes(f.read_bytes() + b" ")
+    with pytest.raises(SEAL.SealError, match="copied checkpoint manifest"):
+        SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
+
+
+def test_rev_config_sent_to_the_learner_process_must_be_the_training_configuration(run):
+    from crucible6.config import WorldConfig
+    from crucible6.discovery import o2
+    ctx = D.Ctx(True, run)
+    good = D.train_config_json(ctx)
+    cfg = WorldConfig.from_json(good)
+    other = json.loads(good)
+    other["horizon"] = int(other["horizon"]) + 1
+    with pytest.raises(o2.LearnerProcessError, match="training configuration"):
+        o2.LearnerProcess(cfg, PR.ARM_SPECS["random"], expected_config_json=json.dumps(other))
+    with D.learner_process(ctx, cfg, "random") as proc:
+        assert proc.pid != os.getpid()
