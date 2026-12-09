@@ -7,10 +7,11 @@ few integer operations. Python ints are the bitsets (``int.bit_count`` is popcou
 from __future__ import annotations
 
 import dataclasses
+import gzip
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import IO, Any, Iterable, Iterator
 
 from .features import value_kind
 from .records import Query, Transition
@@ -28,6 +29,14 @@ def iter_bits_desc(x: int) -> Iterator[int]:
         i = x.bit_length() - 1
         yield i
         x ^= 1 << i
+
+
+def open_text(path: str | Path) -> IO[str]:
+    """Open ``path`` for reading, or ``path.gz`` if only the gzipped file exists (archived models)."""
+    p = Path(path)
+    if not p.exists() and Path(str(p) + ".gz").exists():
+        return gzip.open(str(p) + ".gz", "rt")
+    return p.open()
 
 
 class TransitionStore:
@@ -117,7 +126,7 @@ class TransitionStore:
     @staticmethod
     def load_jsonl(path: Path) -> list[Transition]:
         out = []
-        with Path(path).open() as f:
+        with open_text(path) as f:
             for line in f:
                 if line.strip():
                     out.append(Transition.from_dict(json.loads(line)))

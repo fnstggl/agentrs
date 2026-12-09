@@ -277,6 +277,14 @@ def test_shim_clearenv_and_control_vars(tmp_path):
                          env=env, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == ["KEEP"]
+    # pid 1 (the shim's init) still holds the caller's environment: the command must not be able to read it
+    out = subprocess.run([str(bwrap), "--clearenv", "--unshare-pid", "--proc", "/proc", "--ro-bind", "/usr", "/usr",
+                          "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--", PY, "-I", "-c",
+                          "import os\ntry:\n print(len(open('/proc/1/environ','rb').read()))\n"
+                          "except OSError as e: print(e.strerror)"],
+                         env=env, capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "Permission denied"
 
 
 # ----------------------------------------------------------------------------------------------- /proc

@@ -61,6 +61,7 @@ OPEN_TREE_CLONE, OPEN_TREE_CLOEXEC = 1, 0o2000000
 MOVE_MOUNT_F_EMPTY_PATH = 0x4
 MOUNT_ATTR_RDONLY, MOUNT_ATTR_NOSUID, MOUNT_ATTR_NODEV, MOUNT_ATTR_IDMAP = 0x1, 0x2, 0x4, 0x00100000
 PR_SET_PDEATHSIG, PR_CAPBSET_DROP, PR_SET_SECUREBITS, PR_SET_NO_NEW_PRIVS, PR_CAP_AMBIENT = 1, 24, 28, 38, 47
+PR_SET_DUMPABLE = 4
 PR_CAP_AMBIENT_CLEAR_ALL = 4
 # NOROOT(+LOCKED) | NO_SETUID_FIXUP(+LOCKED) | KEEP_CAPS_LOCKED | NO_CAP_AMBIENT_RAISE(+LOCKED)
 SECUREBITS_LOCKDOWN = 0b11101111
@@ -813,6 +814,11 @@ def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd):
         os.close(proc_fd)
     os.close(sync_w)
     os.close(back_r)
+    # pid 1 holds the caller's environment (bwrap semantics: the shim inherits it before --clearenv applies to the
+    # command). The command already cannot read /proc/1/environ (it has no capabilities; commoncap refuses), and
+    # a non-dumpable pid 1 additionally needs CAP_SYS_PTRACE in the caller's namespace. The command forked before
+    # this, and exec resets dumpability anyway.
+    _prctl(PR_SET_DUMPABLE, 0)
     # init: forward termination signals to the command, reap everything, leave with the command's status
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT, signal.SIGUSR1, signal.SIGUSR2):
         signal.signal(sig, lambda s, _f: _forward(child, s))

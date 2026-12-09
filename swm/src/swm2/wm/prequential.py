@@ -18,7 +18,8 @@ the per-slot log (``slots``), so learning curves can be re-binned offline.
 
 CLI::
 
-    python -m swm2.wm.prequential --scenario banking_l1 --runs slb_b1eq_swm_s0 --out swm/src/swm2/wm/eval_out
+    python -m swm2.wm.prequential --scenario banking_l1 --runs slb_b1eq_swm_s0 --out results/p2_wm/primary
+    python -m swm2.wm.prequential aggregate results/p2_wm/all_runs
 """
 from __future__ import annotations
 

@@ -34,7 +34,7 @@ from typing import Any, Callable, Iterable
 from .hypothesis import Hypothesis, same
 from .records import (MISSING, Prediction, Query, SurpriseEvent, TargetPrediction, Transition, bits, unkey,
                       vkey)
-from .store import FeatureStats, TransitionStore, iter_bits_desc
+from .store import FeatureStats, TransitionStore, iter_bits_desc, open_text
 
 LIVE = ("candidate", "live", "supported")
 
@@ -809,9 +809,9 @@ class WorldModel:
             for e in self.events:
                 f.write(json.dumps(e.to_dict(), default=str) + "\n")
         meta = {"format": "swm2.wm/1", "config": dataclasses.asdict(self.cfg), "constants": sorted(self.constants),
-                "summary": self.summary(), "calibration": self.calib.summary(),
-                "base_logp": [[i, k, lp] for (i, k), lp in sorted(self.base_lp.items())]}
+                "summary": self.summary(), "calibration": self.calib.summary()}
         (d / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
+        (d / "base_logp.json").write_text(json.dumps([[i, k, lp] for (i, k), lp in sorted(self.base_lp.items())]))
         return d
 
     @classmethod
@@ -822,18 +822,24 @@ class WorldModel:
         cfg = WMConfig(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in meta["config"].items()})
         wm = cls(proposers=proposers, config=cfg)
         wm.constants = set(meta.get("constants", []))
-        stored_lp = {(int(i), k): float(lp) for i, k, lp in meta.get("base_logp", [])}
+        stored_lp: dict[tuple[int, str], float] = {}
+        if (d / "base_logp.json").exists() or (d / "base_logp.json.gz").exists():
+            with open_text(d / "base_logp.json") as f:
+                stored_lp = {(int(i), k): float(lp) for i, k, lp in json.load(f)}
         for tr in TransitionStore.load_jsonl(d / "transitions.jsonl"):
             lps = {k: wm._base_logp(k, tr.action, v) for k, v in tr.outcome.items() if v is not None}
             i = wm.store.add(tr)
             for k, lp in lps.items():  # recorded prequential values (they depend on arrival order) win
                 wm.base_lp[(i, k)] = stored_lp.get((i, k), lp)
             wm.features.update(wm.store.queries[i].view)
-        for hd in json.loads((d / "hypotheses.json").read_text()):
+        with open_text(d / "hypotheses.json") as f:
+            hyp_dicts = json.load(f)
+        for hd in hyp_dicts:
             h = Hypothesis.from_dict(hd)
             st = wm._score_full(h)
             stored = hd.get("stats", {})
-            if stored and (stored.get("n"), stored.get("correct")) != (st.n, st.c):
+            # retired hypotheses stop being scored when retired; re-scoring brings them up to date instead
+            if stored and h.status != "retired" and (stored.get("n"), stored.get("correct")) != (st.n, st.c):
                 raise ValueError(f"re-scoring {h.id} gave {st.c}/{st.n}, stored {stored.get('correct')}/"
                                  f"{stored.get('n')}")
             wm.hyps[h.id] = h
@@ -841,9 +847,10 @@ class WorldModel:
             if h.status != "retired":
                 for b in wm._bucket(h):
                     wm.index[b].append(h.id)
-        if (d / "events.jsonl").exists():
-            for line in (d / "events.jsonl").read_text().splitlines():
-                if line.strip():
-                    wm.events.append(SurpriseEvent.from_dict(json.loads(line)))
+        if (d / "events.jsonl").exists() or (d / "events.jsonl.gz").exists():
+            with open_text(d / "events.jsonl") as f:
+                for line in f:
+                    if line.strip():
+                        wm.events.append(SurpriseEvent.from_dict(json.loads(line)))
         wm._event_n = len(wm.events)
         return wm

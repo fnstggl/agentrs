@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/user/swm_ext/venvs/hermit/bin/python
+rootdir: /home/user/swm_ext/hermit
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 16 items
+
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_set_up_for_passes_the_backend_check[codex] PASSED [  6%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_set_up_for_passes_the_backend_check[claude] PASSED [ 12%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_set_up_for_passes_the_backend_check[claude-code] PASSED [ 18%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_set_up_for_passes_the_backend_check[pi] PASSED [ 25%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_not_set_up_for_is_refused_at_setup[react] PASSED [ 31%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_not_set_up_for_is_refused_at_setup[mini-swe-agent] PASSED [ 37%]
+tests/methods/mwm/test_mwm_evolver.py::test_a_learner_on_a_cli_mwm_is_not_set_up_for_is_refused_at_setup[dsh] PASSED [ 43%]
+tests/methods/mwm/test_mwm_evolver.py::test_bootstrap_review_mounts_and_records PASSED [ 50%]
+tests/methods/mwm/test_mwm_evolver.py::test_failing_tool_is_parked_and_reported PASSED [ 56%]
+tests/methods/mwm/test_mwm_evolver.py::test_failed_session_restores_the_adapter PASSED [ 62%]
+tests/methods/mwm/test_mwm_evolver.py::test_editing_serving_code_discards_the_session PASSED [ 68%]
+tests/methods/mwm/test_mwm_evolver.py::test_deployment_parameter_and_a_shell_only_channel PASSED [ 75%]
+tests/methods/mwm/test_mwm_on_claude.py::test_the_mwm_learner_runs_on_the_evolvers_cli PASSED [ 81%]
+tests/methods/mwm/test_mwm_on_claude.py::test_mwm_keeps_an_unlimited_plan_wait PASSED [ 87%]
+tests/methods/mwm/test_mwm_on_claude.py::test_mwm_sessions_use_the_login_root_its_preflight_checked PASSED [ 93%]
+tests/methods/mwm/test_mwm_on_pi.py::test_the_mwm_learner_runs_on_pi_with_its_bound_model PASSED [100%]
+
+============================= 16 passed in 57.25s ==============================
