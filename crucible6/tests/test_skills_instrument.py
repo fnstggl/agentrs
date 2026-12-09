@@ -199,7 +199,9 @@ def test_verifier_end_to_end_positive_and_negative(sets, tmp_path):
     from crucible6.visualization import figures as FG
     from crucible6.visualization.dataset import collect
     D = collect(telemetry_roots=[tmp_path / "rec"], include_historical=False, source_commit="test")
-    assert len(D.runs) == 1 and D.runs[0].by_type("skill_stats")
+    # WS-OBS round 4 (D6-105): skill-instrument runs form their own group (D.skills) and never enter the main runs
+    assert D.runs == [] and D.skills is not None
+    assert len(D.skills.runs) == 1 and D.skills.runs[0].by_type("skill_stats")
     g10, g11 = FG.g10(D), FG.g11(D)
     assert g10.status == FG.STATUS_MEASURED and g11.status == FG.STATUS_MEASURED
     assert {r["skill_id"] for r in g11.rows} == {c for c, x in v.items() if x == "VERIFIED"}

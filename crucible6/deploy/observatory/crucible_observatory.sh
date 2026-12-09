@@ -26,9 +26,12 @@ SNAPSHOT="${OBS_SNAPSHOT:-${OBS_HOME}/snapshot/latest.html}"
 PORT="${OBS_PORT:-17311}"
 # colon-separated [kind=]path roots; the kind labels the root, the evidence class comes from the records
 R=/workspace/crucible6-runs
-TELEMETRY_ROOTS="${OBS_TELEMETRY_ROOTS:-phase2=${R}/exp:persist=${R}/persist:continual=${R}/cl}"
+TELEMETRY_ROOTS="${OBS_TELEMETRY_ROOTS:-phase2=${R}/exp:persist=${R}/persist:continual=${R}/cl:skills=${R}/sk/records}"
 REGISTRY_ROOTS="${OBS_REGISTRY_ROOTS:-phase2=${R}/exp:persist=${R}/persist:continual=${R}/cl:dx=${R}/dx/registry}"
 REPLAYS="${OBS_REPLAYS_DIR:-${OBS_HOME}/replays}"
+# Observatory-owned evaluator-side replay records of the Phase 2 pilot's frozen checkpoints, regenerated (only what is
+# missing) before each report; set OBS_PHASE2_REPLAYS= (empty) to turn it off
+PHASE2_REPLAYS="${OBS_PHASE2_REPLAYS-${REPLAYS}/phase2}"
 
 args=()
 IFS=: read -r -a _t <<< "${TELEMETRY_ROOTS}"
@@ -36,11 +39,13 @@ for r in "${_t[@]}"; do [ -n "$r" ] && args+=(--telemetry-root "$r"); done
 IFS=: read -r -a _g <<< "${REGISTRY_ROOTS}"
 for r in "${_g[@]}"; do [ -n "$r" ] && args+=(--registry-root "$r"); done
 [ -d "${REPLAYS}" ] && args+=(--replays "${REPLAYS}")
+[ -n "${PHASE2_REPLAYS}" ] && args+=(--phase2-replays-out "${PHASE2_REPLAYS}" \
+    --phase2-runs-root "${OBS_PHASE2_RUNS_ROOT:-${R}/exp/phase2}")
 
 mkdir -p "${REPORTS}" "$(dirname "${SNAPSHOT}")"
 cd "${C6_DIR}" || { echo "crucible_observatory: ${C6_DIR} missing"; exit 1; }
 export CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-    PYTHONPATH=src MPLCONFIGDIR="${STATE}/mpl"
+    MKL_DYNAMIC=FALSE PYTHONPATH=src MPLCONFIGDIR="${STATE}/mpl"
 exec taskset -c "${OBS_CPUS:-104-105}" /workspace/venvs/crucible/bin/python -u scripts/observatory_service.py \
     --root "${REPORTS}" --host 127.0.0.1 --port "${PORT}" --state-dir "${STATE}" \
     --token-file "${STATE}/token" --create-token --snapshot-path "${SNAPSHOT}" \

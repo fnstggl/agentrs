@@ -115,6 +115,9 @@ PYTHONPATH=src taskset -c 104-105 /workspace/venvs/crucible/bin/python scripts/o
   rename) and only when the experiment's content digest changed.
 * `--standalone`: one offline HTML file (plotly.js and figure images inlined).
 * `--watch N`: poll every N seconds and regenerate on new milestones (section 4).
+* `--phase2-replays-out DIR` (round 4): first regenerate the missing evaluator-side replay records of the Phase 2
+  pilot's frozen checkpoints under DIR (idempotent; section 9.4); `--replays` directories are also searched for
+  trajectory records.
 * plotly.js is not committed: report pages load `reports/assets/plotly.min.js`, which the generator writes there
   (git-ignored) and the server also serves from the installed package. Without it every figure falls back to its
   static SVG.
@@ -168,8 +171,8 @@ through an SSH local forward. No existing supervisor program, Caddy or portal en
 | bind | `127.0.0.1:17311` (`OBS_PORT`) |
 | CPUs | `taskset -c 104-105` inside the wrapper (`OBS_CPUS`); report generation at nice 10; no GPU |
 | code | `OBS_C6_DIR` (default `/workspace/agentrs-wt-c6-obs-deploy/crucible6`, a detached checkout of a pushed c6/obs-2 commit; after the lead merges, point it at a feat checkout) |
-| reads (read-only) | run records and Universe epoch files under `OBS_TELEMETRY_ROOTS` (default `phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl`, `kind=path` entries); WS-DX stores under `OBS_REGISTRY_ROOTS` (the same plus `dx=/workspace/crucible6-runs/dx/registry`); the committed historical evidence |
-| writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache); `OBS_HOME` = `/workspace/crucible6-runs/obs` |
+| reads (read-only) | run records and Universe epoch files under `OBS_TELEMETRY_ROOTS` (default `phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl:skills=/workspace/crucible6-runs/sk/records`, `kind=path` entries; `skills` since round 4); WS-DX stores under `OBS_REGISTRY_ROOTS` (`phase2`, `persist`, `continual` plus `dx=/workspace/crucible6-runs/dx/registry`); the Phase 2 pilot's checkpoints and pools (round 4 replays, sha256-checked); the committed historical evidence |
+| writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache), and (round 4, `OBS_PHASE2_REPLAYS`, default `OBS_HOME/replays/phase2`; empty = off) the Phase 2 replay records; `OBS_HOME` = `/workspace/crucible6-runs/obs` |
 | auth | token in `OBS_HOME/state/token` (0600, random, created on first start; never served, never committed) |
 | logs | supervisor stdout -> `/var/log/portal/crucible_observatory.log` |
 
@@ -370,3 +373,133 @@ A Universe whose run is not engineering would be drawn in the main G15 instead.
 G04 (any grouping) now compares fresh learners with each other condition separately (continual, weight_only,
 frozen_weights) and does not estimate a cell censored in both conditions (the ratio would be 1 by construction).
 G06 shows relative retention as NOT MEASURED when no capability was acquired.
+
+## 9. R1 round 4: the Phase 2 pilot (nested metrics, the pilot's statistics, binding labels, replays), skills root
+
+Governing rulings: DECISION_LOG D6-101 rulings 1 and 3, D6-102; the independent review REV_PHASE2_PILOT (WS-REV,
+c6/rev-1) limits what a Phase 2 figure may imply. Gate 2 asks that the first comparative experiment's graphs and replay
+evidence are generated automatically; for `c6-phase2-dev-pilot-1` both now are.
+
+### 9.1 Nested evaluation metrics with the pilot's own statistics (`visualization/phase2.py`)
+
+An experiment is a **Phase 2 experiment** when its competence evaluations carry WS-EXP's nested set metrics
+(`metrics.sets.<heldout|novel|familiar>.overall` and `.by_mtype`) and per-world records `<set>|<world>` with the
+world's mechanism type. Nothing is computed differently from the pilot (`phase2_pilot.py` summarize):
+* an arm is the run_start `condition` (the pilot's run group), its seeds the runs' learner seeds; the evaluation of a
+  seed at a checkpoint TARGET (1e3 ... 1e6; 1e7 for PPO) is the first one whose `targets` include it;
+* mean, per-seed means and CI95 from the [seed, world] matrix of the per-world records (hierarchical bootstrap of
+  evalx.l1a2, 2,000 resamples, NaN cells -> the world's mean) under the pilot's OWN stream labels
+  (`phase2/<arm>@<target>/<set>/<metric>[/<type>]`, `/vr` vs the random arm at target 0, `/vi` paired with the same
+  seeds' initial weights); the screen (caused minus random, CI95 lower bound > 0.05) and "learns at all" (PROTOCOL 8)
+  as the pilot implements them; held-out minus familiar gaps with the pilot's seeded generator;
+* **equal to `results/summary.json`**: all 2,262 comparison rows of the 7 completed arms (every checkpoint, set,
+  metric and type), every generalisation gap and every learns-at-all verdict match to the last bit (checked on the
+  real records; `tests/test_obs_phase2.py` checks a compact extract of the real records in
+  `tests/data/obs_phase2_pilot_extract.json.gz` always, and the whole run tree against an in-tree summary.json when both
+  exist).
+
+Arms in progress (cam60) are drawn with only the checkpoints that exist; an arm's "final" point is the largest target
+all its seeds reached. An arm never pools CAM adapter versions (a group that mixed them would be split by version).
+
+### 9.2 Figures and where they appear
+
+* **P2-01** learning curves over checkpoints: held-out return [CI], familiar return beside it (ruling 3), held-out
+  return minus the same seeds' initial weights (paired), held-out caused rate;
+* **P2-02** held-out, familiar and novel side by side at each arm's final checkpoint (and PPO at 1e6, the budget every
+  other arm reached), the held-out minus familiar gap, and the start-cell-moved condition as NOT MEASURED (the pilot
+  recorded none);
+* **P2-03** held-out caused rate per mechanism type (each type titled with its reward status under the declared
+  signal) and a caused-minus-random heatmap with CI95 and the screen;
+* **G09** for a Phase 2 experiment: held-out beside familiar and novel (caused, return) at the largest budget every
+  COMPLETED arm reached with all seeds (1e6), with the pilot's numbers; arms in progress in a separate panel, NOT
+  experience-matched; architectures without a run record stay NOT MEASURED;
+* **G13** zero-shot generalisation (familiar / held-out / novel) of the frozen checkpoints; adaptation NOT MEASURED;
+* the dashboard's **Phase 2 pilot** section: the labels, one row per arm (final checkpoint: held-out return [CI],
+  vs initial weights, familiar, novel, held-out caused, learns at all, screen passes), P2-01..P2-03, the replays;
+* `phase2_comparisons.csv` (every P2 value with its interval, per seed) and metrics.json `phase2` (arms, CAM
+  adapter identity, final values, learns at all, screen, registry counts, labels).
+
+### 9.3 Labels every Phase 2 figure carries
+
+From the records where they are recorded, otherwise from the cited ruling (`phase2.labels`; notes of every P2 figure
+and of every other figure whose rows, panels or caption draw the experiment, e.g. G09, G13, G14, S01-S05; the key
+ones also in the caption, the legend and the axis labels, so the static PNG / SVG carries them):
+* DEVELOPMENT DATA (run_start phase), not confirmatory;
+* `cam` = CAM-baseline adapter 5.0 with defect C6-CAM-1 (run_start / run_config.extra learner_version, or the run
+  directory's post-hoc annotations.json for cam-s0); `cam60` = adapter 6.0 (C6-CAM-1 fixed); never pooled; legends
+  and axis categories read e.g. `cam [CAM 5.0, C6-CAM-1] @1M`;
+* under the declared signal `intake` (evaluator.signal), thermal, ignition, mixing and catalysis are "not reward-driven
+  under the declared intake signal" (D6-101 ruling 1), in the type panels' titles;
+* verified discoveries shown as 0, with the experiment's registry outcome counts (e.g. 124 verification outcomes, all
+  rejected); anything not run is NOT MEASURED and not drawn; an arm without run_end is IN PROGRESS;
+* recorded caveats (wm_dreamer's hp_selection and amendment B; PPO's 10x planned budget) and the review's findings:
+  D3 power at this design (effects below about 0.15-0.20 undetectable), 3-seed CIs somewhat too narrow, ppo_icm's
+  thermal firings passive under the v1 attribution, no held-out-competence claim for wm_dreamer.
+
+### 9.4 Replay evidence (`visualization/phase2_replays.py`, `scripts/observatory_phase2_replays.py`)
+
+The pilot wrote no trajectory records. The generator regenerates them with the existing evaluator-side recorder
+(`discovery/trajectory.py`, the records the replay viewer reads) from the pilot's frozen checkpoints, read-only and
+sha256-checked against the run records' checkpoint and evaluation records:
+* per run the initial checkpoint and the final one (largest target with a kept checkpoint and an evaluation; PPO also
+  1e6); a run still training gets its latest kept, evaluated checkpoint and later invocations add new ones;
+* the same 5 held-out worlds for every arm: the first world of each mechanism type in the pool's order (fixed before
+  any behaviour is seen), so every record has the same WorldSet content hash and the side-by-side view works;
+* fused arms (random, frozen, ppo, wm_dreamer, wm_dreamer_frozen, ppo_icm; all 3 seeds): the recorded evaluation is
+  re-run EXACTLY (whole held-out set tiled 4x, the evaluator's policy key, detector and ticks); the per-world caused /
+  return / ep_len of ALL 80 held-out worlds must equal the run record's evaluation, and the record keeps episode copy 0
+  of the 5 worlds. 39 / 39 records reproduce exactly;
+* CAM arms (about 6 GB RSS each): seed 0 only, one episode per chosen world, 2 torch threads, after a MemAvailable
+  check (>= 16 GB); a RE-RUN of the frozen checkpoint, not the recorded episode: the page shows the recorded per-world
+  values beside the replay's, never in their place;
+* written to `/workspace/crucible6-runs/obs/replays/phase2/<run>/t<target>/` (Observatory-owned; never a run
+  directory; temp dir + rename; `index.json`); idempotent (same checkpoint sha256 and generator version -> skipped).
+  The service runs it before each report (`OBS_PHASE2_REPLAYS`, default `${OBS_HOME}/replays/phase2`; empty = off),
+  so cam60's 1e6 checkpoint is replayed automatically when it appears.
+
+Pages (built at every generation from the records found under the telemetry roots and the `--replays` directories):
+`replays/phase2/phase2-world-<world>.html` (every arm's final checkpoint, seed 0, on one held-out world, synchronised
+by tick; listed under "side by side") and `replays/phase2/phase2-arm-<arm>.html` (initial vs final on the 5 worlds;
+the representative failure of an ended arm with 0 verified discoveries; an arm still running is IN PROGRESS, not a
+failure). Every page carries the Phase 2 labels, the record's mode (exact re-run / CAM re-run), the checkpoint hashes
+and the recorded-vs-replay table. Generic representative failures and CAM-vs-baseline pages are now per condition, so
+two CAM adapter versions are never one "cam" family.
+
+### 9.5 Skills records root (`visualization/skills.py`)
+
+`skills=/workspace/crucible6-runs/sk/records` (WS-SK's skill-instrument runs, experiment `c6-sk-dev-sanity-1`) is a
+telemetry root. A run is a skill-instrument run from its RECORDS (run_config.evaluated_run_id, or skill_stats without
+any checkpoint / evaluation / progress record); its evidence class stays the one `evidence.classify` gives
+(development). Skill-instrument runs form `ObservatoryData.skills`: they appear in G10 (validated skills: 0, drawn at
+0), G11 ("0 validated skills: no hierarchy to draw"), the dashboard's Skill evidence section and metrics.json
+`skills` (verified skills 0), and never in the main runs, the Phase 2 comparisons, the headline counts, the
+per-experiment versions or benchmark_curves.csv.
+
+### 9.6 Deployment (the lead; the running service is not touched by WS-OBS)
+
+The wrapper's default roots gain `skills=${R}/sk/records`, and `OBS_PHASE2_REPLAYS` (default on) passes
+`--phase2-replays-out` to the service, which checks it against the read roots (write confinement) and hands it to the
+report child. Install as in section 4.1 (`install` the wrapper, `supervisorctl reread`, `supervisorctl restart
+crucible_observatory`; never `supervisorctl update`).
+
+### 9.7 Verification (2026-12-09, development data)
+
+A full report was rendered with every root (`phase2`, `persist`, `continual`, `skills`, the `dx` registry and the
+Observatory's replays) to `/workspace/crucible6-runs/obs-dev/render-obs4/` and compared with the live
+`reports-live/latest/metrics.json`. To separate code from data, the deployed code (c298f5dc5), feat's base (6c7909e10)
+and this round's code were also rendered on one frozen copy of the inputs (`obs-dev/inputs-snapshot/`, `snap-*`):
+* **data drift** (same deployed code, live 10:59Z vs ~10:55Z): only cam60's counters (runs still training), the
+  coverage table's completed transitions, G08 / S01 rows from cam60's newer progress records, two G09 rows of cam60
+  and the budgets caption field;
+* **code merged on feat by others** since the deployed commit: ENG-G04 (WS-CL) draws forward transfer per capability
+  and position (rows 18 -> 36);
+* **this round** (identical inputs): new `phase2` and `skills` blocks, P2-01..P2-03 and `phase2_comparisons.csv`;
+  G09's Phase 2 panels replaced (headline caused / return at the matched 3e5 incl. cam60-s2 alone, and each run's
+  latest evaluation -> held-out beside familiar and novel at 1e6 for the completed arms plus cam60 apart, IN
+  PROGRESS); every old G09 value is still there (all 16 old means equal the P2-01 values at 3e5; the intervals now use
+  the pilot's streams, and a 1-seed point has no interval, as in the pilot); G13 gains the Phase 2 zero-shot panel
+  (HISTORICAL L4-T kept); G10 shows the 12 skill-instrument runs with 0 validated skills; the Phase 2 labels are added
+  to the notes of G01, G02, G08, G12, G14, G15 and S01-S05. Unchanged on identical inputs: `headline`, `runs`,
+  `architecture_coverage`, `historical`, `engineering`, `universes`, benchmark_curves.csv and every other figure's
+  rows; no figure lost a value (the only panels removed are two NOT MEASURED placeholders now filled and the G09
+  panels above).

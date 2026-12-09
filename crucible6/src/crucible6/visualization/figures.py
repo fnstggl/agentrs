@@ -193,8 +193,21 @@ def facets(D: ObservatoryData, need=None) -> list:
     return out[-MAX_FACETS:]
 
 
+def adapter_tag(r) -> str:
+    """' (CAM adapter 5.0, C6-CAM-1)' etc. for a CAM run whose records name its adapter version; '' otherwise."""
+    if r.header is None or r.header["architecture"]["family"] != "cam":
+        return ""
+    from .phase2 import cam_identity
+    c = cam_identity(r) or {}
+    v = c.get("version")
+    if v is None:
+        return ""
+    d = re.match(r"\s*(C6-[A-Z]+-\d+)", str(c.get("defect") or ""))
+    return f" (CAM adapter {v}" + (f", defect {d.group(1)}" if v == "5.0" and d else "") + ")"
+
+
 def run_label(r) -> str:
-    return f"{r.header['condition']} s{r.header.get('learner_seed')}"
+    return f"{r.header['condition']}{adapter_tag(r)} s{r.header.get('learner_seed')}"
 
 
 def _hist(D: ObservatoryData, hid: str):
@@ -813,7 +826,7 @@ def group_label(r) -> str:
     """Short display label of a run's comparison group: name@version-tail [condition] (full key in hovers)."""
     a = r.header["architecture"]
     v = str(a["version"]).rsplit("/", 1)[-1]
-    return f"{a['name']}@{v} [{r.header['condition']}]"
+    return f"{a['name']}@{v} [{r.header['condition']}]{adapter_tag(r)}"
 
 
 def coverage(D: ObservatoryData) -> list:
@@ -857,10 +870,19 @@ def g09(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G09", FIGURES["G09"]
     panels, rows, status, cap = [], [], STATUS_NOT_MEASURED, empty_caption("no D0-D5 experiment yet")
     fs = facets(D, lambda r: _final_competence(r) is not None)
-    allruns, waiting = [], []
+    allruns, waiting, p2_notes = [], [], []
+    from . import phase2 as P2
+    p2_exps = set(P2.experiments(D))
     for exp, runs in fs:
         every = [r for r in D.runs_for(exp) if r.header is not None]      # incl. runs with no evaluation yet
         allruns += every
+        if exp in p2_exps:              # nested set metrics: the pilot's own statistics, sets side by side
+            pp, pr, pn = P2.g09_panels(D, exp)
+            panels += pp
+            rows += pr
+            p2_notes.extend(n for n in pn if n not in p2_notes)
+            status = STATUS_MEASURED
+            continue
         groups = defaultdict(list)
         for r in runs:
             groups[group_label(r)].append(r)
@@ -958,13 +980,23 @@ def g09(D: ObservatoryData) -> FigureSpec:
         notes.append("Bars compare each group at the largest budget target every group has reached (matched "
                      "experience, from the evaluation records' targets); a panel without one says so. Completed "
                      "budgets and run status per architecture are in each bar's hover and in the caption.")
+    if p2_notes:
+        notes.append("Phase 2 experiments (nested set metrics): bars are the pilot's own numbers (hierarchical "
+                     "bootstrap with its stream labels, equal to results/summary.json) at the largest budget every "
+                     "COMPLETED arm reached with all seeds; arms IN PROGRESS are drawn apart at their latest all-seed "
+                     "target (NOT experience-matched). Held-out is always beside familiar and novel.")
+        notes += p2_notes
     return FigureSpec(gid, fn, title, status, panels, cap, rows=rows, notes=notes)
 
 
 # ------------------------------------------------------------------------------------------------ G10 / G11
+SKILL_METRICS = ("n_candidates", "n_rejected", "n_motor_routines", "n_inconclusive", "useful_events_V")
+
+
 def g10(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G10", FIGURES["G10"]
-    runs = [r for r in D.runs if r.by_type("skill_stats")]
+    from . import skills as SK
+    runs = SK.runs(D)
     if not runs:
         return FigureSpec(gid, fn, title, STATUS_NOT_MEASURED, [Panel(
             "Validated reusable skills", status=STATUS_NOT_MEASURED,
@@ -982,8 +1014,11 @@ def g10(D: ObservatoryData) -> FigureSpec:
                 extra[k].append((r, s["at_agent_environment_transitions"], v))
             rows.append({"figure": gid, "run_id": r.run_id, "t": s["at_agent_environment_transitions"],
                          "n_validated_skills": s["n_validated_skills"], **(s.get("metrics") or {})})
-    panels = [Panel("Validated reusable skills", "agent-environment transitions", "skills", series)]
-    for k in sorted(extra)[:5]:
+    nver = sum(SK.verified_skills(r) or 0 for r in runs)
+    panels = [Panel(f"Validated reusable skills: {nver} at the latest evaluation of {len(runs)} run(s) "
+                    "(0 is drawn at 0)", "agent-environment transitions of the evaluated checkpoint", "skills",
+                    series)]
+    for k in ([m for m in SKILL_METRICS if m in extra] + [m for m in sorted(extra) if m not in SKILL_METRICS])[:5]:
         by = defaultdict(lambda: ([], []))
         for r, t, v in extra[k]:
             by[r.run_id][0].append(t)
@@ -991,24 +1026,41 @@ def g10(D: ObservatoryData) -> FigureSpec:
         panels.append(Panel(k, "agent-environment transitions", k,
                             [Series("line", rid, xs, ys, color=SLOTS[i % 8]) for i, (rid, (xs, ys)) in
                              enumerate(sorted(by.items()))]))
-    return FigureSpec(gid, fn, title, STATUS_MEASURED, panels, caption_for(runs, "per-run values"), rows=rows)
+    inst = [r for r in runs if SK.is_skill_instrument(r)]
+    notes = [f"Verified (validated) skills: {nver}; a skill counts only when WS-SK's protocol validates it (latent "
+             "clusters or repeated action sequences never count)."]
+    if inst:
+        notes.append(f"{len(inst)} skill-instrument run(s) (experiments "
+                     f"{', '.join(sorted({r.experiment_id or '?' for r in inst}))}): evaluator-side measurements of "
+                     "other runs' checkpoints (run_config.evaluated_run_id: "
+                     + ", ".join(sorted({str(SK.evaluated_run(r)) for r in inst})) + "). Evidence class "
+                     + ", ".join(sorted({str(getattr(r, 'evidence_class', None)) for r in inst}))
+                     + " (from the records); never part of the Phase 2 discovery comparisons, the headline counts or "
+                       "benchmark_curves.csv.")
+    return FigureSpec(gid, fn, title, STATUS_MEASURED, panels, caption_for(runs, "per-run values"), rows=rows,
+                      notes=notes)
 
 
 def g11(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G11", FIGURES["G11"]
+    from . import skills as SK
     skills = []
-    for r in D.runs:
+    for r in SK.runs(D):
         ss = [s for s in r.by_type("skill_stats") if s.get("skills")]
         if ss:
             skills += [dict(s, _run=r.run_id) for s in ss[-1]["skills"]]
     if not skills:
+        sr = SK.runs(D)
+        nver = sum(SK.verified_skills(r) or 0 for r in sr)
+        msg = (f"{nver} validated skills in the latest skill_stats of {len(sr)} run(s): no skill hierarchy to draw."
+               if sr else "No learned skills, policies or verified capabilities with recorded reuse, composition or "
+                          "dependency evidence exist yet.")
         return FigureSpec(gid, fn, title, STATUS_NOT_MEASURED, [Panel(
-            "Skill / mechanism hierarchy", status=STATUS_NOT_MEASURED,
-            message="No learned skills, policies or verified capabilities with recorded reuse, composition or "
-                    "dependency evidence exist yet.")], empty_caption("no skill experiment yet"), svg_only=True)
-    return FigureSpec(gid, fn, title, STATUS_MEASURED, [], caption_for([r for r in D.runs if r.by_type(
-        "skill_stats")], "none"), rows=[{"figure": gid, **{k: v for k, v in s.items() if k != "evidence"}}
-                                        for s in skills], svg_only=True)
+            "Skill / mechanism hierarchy", status=STATUS_NOT_MEASURED, message=msg)],
+            caption_for(sr, "none") if sr else empty_caption("no skill experiment yet"), svg_only=True)
+    return FigureSpec(gid, fn, title, STATUS_MEASURED, [], caption_for(SK.runs(D), "none"),
+                      rows=[{"figure": gid, **{k: v for k, v in s.items() if k != "evidence"}} for s in skills],
+                      svg_only=True)
 
 
 # ------------------------------------------------------------------------------------------------ G12
@@ -1134,6 +1186,17 @@ def g13(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G13", FIGURES["G13"]
     panels, rows, status, cap = [], [], STATUS_NOT_MEASURED, empty_caption("no D0-D5 experiment yet")
     runs = [r for r in D.runs if any(e["kind"] == "generalization" for e in r.by_type("evaluation"))]
+    from . import phase2 as P2
+    p2_notes = []
+    for exp in P2.experiments(D)[-MAX_FACETS:]:
+        pp, pr = P2.g13_panels(D, exp)
+        panels += pp
+        rows += pr
+        p2_notes += [n for n in P2.labels(D, exp) if n not in p2_notes]
+        status = STATUS_MEASURED
+        if not runs:
+            cap = P2.caption(D, exp, P2.stats_for(D, exp), "zero-shot generalisation of frozen checkpoints: "
+                             "held-out (test-same) and novel (test-novel) beside familiar (training layouts)")
     if runs:
         groups = defaultdict(list)
         for r in runs:
@@ -1156,7 +1219,7 @@ def g13(D: ObservatoryData) -> FigureSpec:
                             [Series("bar", "mean", xs, ys, lo, hi, color=SLOTS[0])], categorical_x=True))
         status = STATUS_MEASURED
         cap = caption_for(runs, "95% bootstrap over learner seeds")
-    else:
+    elif not p2_notes:
         panels.append(Panel("Unseen layouts / parameters / materials / compositions / laws",
                             status=STATUS_NOT_MEASURED, message="No 'generalization' evaluations recorded by any "
                                                                 "discovery-protocol run."))
@@ -1172,7 +1235,7 @@ def g13(D: ObservatoryData) -> FigureSpec:
             status = STATUS_HISTORICAL
             cap = _hist_caption(h, "zero-shot (zs_pt) vs adapted 2.62M (ptft_mid) / 5.24M (ptft); fresh SCRATCH at "
                                 "the same budgets; random", HIER)
-    return FigureSpec(gid, fn, title, status, panels, cap, rows=rows)
+    return FigureSpec(gid, fn, title, status, panels, cap, rows=rows, notes=p2_notes)
 
 
 # ------------------------------------------------------------------------------------------------ G14
@@ -1409,11 +1472,25 @@ def build_all(D: ObservatoryData) -> list:
     """Every figure (G01-G15, then the supplementary S01-S05 of extra_figures); a figure drawn from live runs while
     any of them has no run_end is marked IN PROGRESS (its values are interim) and says how many runs are still
     running."""
+    from . import phase2 as P2
     from .extra_figures import build_supplementary
-    figs = [b(D) for b in BUILDERS.values()] + build_supplementary(D)
+    figs = [b(D) for b in BUILDERS.values()] + build_supplementary(D) + P2.build_phase2(D)
+    for f in figs:                      # every figure that draws a Phase 2 experiment carries its binding labels
+        if f.gid.startswith("P2-"):
+            continue
+        for exp in P2.mentions(f, D):
+            extra = [n for n in P2.labels(D, exp) if n not in f.notes]
+            if extra:
+                f.notes += [f"Phase 2 records ({exp}) in this figure:"] + extra
     running = [r for r in D.runs if r.header is not None and r.end is None]
+    from . import skills as SK
+    skill_runs = SK.runs(D)
+    skills_done = bool(skill_runs) and all(r.end is not None for r in skill_runs) and \
+        not any(r.by_type("skill_stats") for r in running)
     if running:
         for f in figs:
+            if f.gid in ("G10", "G11") and skills_done:
+                continue                 # drawn only from skill runs, every one of which has ended
             if f.status in (STATUS_MEASURED, STATUS_ZERO) and any(not p.empty and p.status == STATUS_MEASURED
                                                                   for p in f.panels) or f.status == STATUS_ZERO:
                 f.notes.append(f"{len(running)} of {len(D.runs)} run(s) are still IN PROGRESS; values are interim "

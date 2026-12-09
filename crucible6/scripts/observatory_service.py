@@ -18,7 +18,8 @@ One process, run by supervisor as `crucible_observatory` (deploy/observatory/):
 * the service state (watcher, last generation, errors) is written atomically to <state-dir>/service.json and
   served at /status.
 
-Write confinement: the service writes only the reports root, the snapshot file and the state directory. It refuses to
+Write confinement: the service writes only the reports root, the snapshot file, the state directory and (with
+--phase2-replays-out, through the report child) the Observatory's own Phase 2 replay records. It refuses to
 start when any of them lies inside a telemetry or registry root, or when a telemetry / registry root contains one of
 them (it would read its own output), so it can never write into a run directory or a learner path. The token file
 lives in the state directory, which is never served.
@@ -95,6 +96,9 @@ def report_command(a) -> list:
         cmd += ["--registry-root", str(r)]
     for r in a.replays:
         cmd += ["--replays", str(r)]
+    if getattr(a, "phase2_replays_out", None):
+        cmd += ["--phase2-replays-out", str(a.phase2_replays_out), "--phase2-runs-root",
+                str(getattr(a, "phase2_runs_root", "/workspace/crucible6-runs/exp/phase2"))]
     if a.snapshot_path:
         cmd += ["--standalone", str(a.snapshot_path), "--standalone-max-bytes", str(int(a.snapshot_max_bytes))]
     return cmd
@@ -105,7 +109,8 @@ def child_env(a) -> dict:
     env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TZ") if k in os.environ}
     env.update(HOME=str(Path(a.state_dir).resolve()), PYTHONPATH=str(C6 / "src"), OMP_NUM_THREADS="1",
                MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", CUDA_VISIBLE_DEVICES="", JAX_PLATFORMS="cpu",
-               MPLBACKEND="Agg", MPLCONFIGDIR=str(Path(a.state_dir).resolve() / "mpl"), PYTHONDONTWRITEBYTECODE="1")
+               MPLBACKEND="Agg", MPLCONFIGDIR=str(Path(a.state_dir).resolve() / "mpl"), PYTHONDONTWRITEBYTECODE="1",
+               MKL_DYNAMIC="FALSE", XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2")
     return env
 
 
@@ -194,6 +199,10 @@ def main(argv=None) -> int:
                     help="immutable per-experiment versions at most this often unless a run ended")
     ap.add_argument("--versions-max-bytes", type=float, default=600e6,
                     help="no new version once the reports root holds this many bytes (WS-OBS disk cap 1 GB)")
+    ap.add_argument("--phase2-replays-out", default=None,
+                    help="regenerate missing Phase 2 replay records here before each report (idempotent); a written "
+                         "path, so it must not overlap a telemetry or registry root")
+    ap.add_argument("--phase2-runs-root", default="/workspace/crucible6-runs/exp/phase2")
     ap.add_argument("--no-watch", action="store_true", help="serve only")
     a = ap.parse_args(argv)
     state_dir = Path(a.state_dir)
@@ -204,7 +213,8 @@ def main(argv=None) -> int:
         Path(a.snapshot_path).parent.mkdir(parents=True, exist_ok=True)
         if a.snapshot_root is None:
             a.snapshot_root = str(Path(a.snapshot_path).parent)
-    writes = [Path(a.root), state_dir] + ([Path(a.snapshot_path).parent] if a.snapshot_path else [])
+    writes = [Path(a.root), state_dir] + ([Path(a.snapshot_path).parent] if a.snapshot_path else []) + \
+        ([Path(a.phase2_replays_out)] if a.phase2_replays_out else [])
     try:
         check_confinement(writes, root_paths(a.telemetry_root + a.registry_root))
         if a.token_file and not _inside(Path(a.token_file), state_dir):
@@ -215,6 +225,7 @@ def main(argv=None) -> int:
             "service": SERVICE, "pid": os.getpid(), "started_at": now(), "host": a.host, "port": a.port,
             "reports_root": str(Path(a.root).resolve()), "snapshot_path": a.snapshot_path,
             "telemetry_roots": a.telemetry_root, "registry_roots": a.registry_root, "poll_s": a.poll,
+            "phase2_replays_out": a.phase2_replays_out,
             "min_interval_s": a.min_interval, "auth": "none (TEST MODE)" if a.no_auth else "token",
             "watch": not a.no_watch, "source_dir": str(C6), "cpu_affinity": sorted(os.sched_getaffinity(0)),
             "generations_ok": 0, "generations_failed": 0})

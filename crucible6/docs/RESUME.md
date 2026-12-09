@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 12:45Z (D6-104; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 14:10Z (D6-105; R1 round continuing).
 
 ## 1. Read order
 
@@ -30,7 +30,8 @@ Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.jso
 | WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 2: C6-SCI-3 size validation in the Phase 3 scope (Family A v2 banks, blocks 60000-63999; evaluation waits for DISC_D3 v3) |
 | WS-CAMV | c6/camv-1 | /workspace/agentrs-wt-c6-camv | 32-33,38-39,88-89,94-95 | pilot of CAM-ensdis-1 (CAM's own ensemble disagreement as experimentation drive) vs CAM-baseline 6.0 vs ppo_icm |
 | WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle; borrows a lane for its cam60 section) | reviews of C6-SCI-3 and of the Phase 2 pilot done (cb9716e43); cam60 section pending |
-| (free) | - | - | 28-29,84-85 | free since WS-OBS round 4 finished |
+| WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | Families D-F development learner pilot (Gate 7): random, frozen, PPO, ppo_icm to 1e6, wm_dreamer to 3e5; descriptive |
+| WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | 34-35,90-91 (borrowed from idle WS-STAT; docs work) | Phase 3 preregistration DRAFT with marked slots |
 | lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, full suites, records |
 
 Done and merged into feat: WS-LI (c6/li-1), WS-PERF (c6/cam-3), WS-CAM (c6/cam-4, adapter 6.0), WS-WM (c6/wm-1),
@@ -40,14 +41,9 @@ WS-SK (c6/sk-1: skill instrument), WS-DIAG (c6/diag-1), WS-DX R1/E1 (c6/dx-2 f86
 
 ## 4. Unmerged work
 
-* Next merge batch (one full suite):
-  * c6/obs-4 976ea7005 (WS-OBS round 4: Phase 2 figures P2-01..03, labels, 43 replay records, skills root);
-  * c6/rev-1 cb9716e43 (reviews);
-  * the lead's tests/conftest.py C6-TEST-2 guard;
-  * c6/exp-wm review fixes, once pushed.
-  After it passes, the lead deploys the Observatory (the steps are in the c6/obs-4 report: detach the deploy checkout at
-  the merged feat sha, install the wrapper, `supervisorctl reread && supervisorctl restart crucible_observatory`; never
-  `update`).
+* Merged in D6-105: c6/obs-4 976ea7005, c6/rev-1 cb9716e43, the C6-TEST-2 guard. The Observatory is redeployed
+  from the merged feat (OBSERVATORY.md sections 4 and 9).
+* Next: the c6/exp-wm review fixes plus cam60 results; WS-DX E2 (DISC_D3 v3); WS-STAT round 2; WS-G7; WS-P3 draft.
 * List unmerged R1 work at any time:
   `for b in exp-1 exp-wm dx-2 stat-1 camv-1 rev-1; do echo "$b $(git rev-list --count origin/feat/crucible-6-universe..origin/c6/$b 2>/dev/null)"; done`
 
