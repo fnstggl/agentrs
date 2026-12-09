@@ -199,12 +199,12 @@ the paper's SkillOpt replayed served tasks, and the authors flag that as unreali
 
 ## 5. Official evaluator, scoring and cost
 
-* **Retail/Banking verifier** (`engine/verifier.py:267-377`): reward = r_state AND r_answer.
+* **Retail/Banking verifier** (`engine/verifier.py:99-209`): reward = r_state AND r_answer.
   - r_state: SHA-256 of the canonicalised final DB equals the hash of a clean DB with the ground-truth tool
-    actions replayed (`replay_gt`, l.270-299). The same per-episode DB view is applied
+    actions replayed (`replay_gt`, l.102-131). The same per-episode DB view is applied
     (`engine/env.py:16-48`): an episode sees only its own order or case.
   - r_answer: exactly one `finish`; a refusal must use one of the accepted codes; value answers are
-    compared after canonicalisation (l.318-353).
+    compared after canonicalisation (l.150-185).
   - Banking decisions are one-shot, so tools cannot be enumerated to find the answer
     (`banking/tools.py:1-7`).
 * **Pitch:** an LLM judge (default `accounts/fireworks/models/glm-5p3-flash`, high effort, temperature 0;
@@ -484,12 +484,12 @@ and peak prices are 2×.
      calls) and `.answer`;
    - `test_set(w)`: the test tasks with ground truth;
    - `data`: the full world, including every case and order;
-   - plus `registry` and `config` in Retail (`retail/l1/timeline.py:47-62`, `banking/l1/world.py:868-879`).
+   - plus `registry` and `config` in Retail (`retail/l1/timeline.py:48-61`, `banking/l1/world.py:868-879`).
 
    Our adapter must whitelist only `meta.domain`, `meta.system_prompt`, tool `get_info()`, `policy_md`,
    `workflow_md` and `docs_toc`, and must drop the reference to the bundle.
 2. **The `task` object passed to `context()` is the full ground-truth Task.** Never read `task.z`,
-   `task.actions`, `task.answer`, `task.stage` or `task.gt` (`engine/types.py:142-154`).
+   `task.actions`, `task.answer`, `task.stage` or `task.gt` (`engine/types.py:19-31`).
 3. **Task ids leak labels.**
    - Pitch ids encode window and slice, e.g. `pitch_L2_w5_reopen_prod_0407_sv` (216/216 ids checked).
    - Retail L2/L3 serving ids encode the rule family and the raw world-event time, e.g.
