@@ -1,5 +1,5 @@
 {
- "version": 186,
+ "version": 189,
  "episodes_seen": [
   "t1",
   "t2",
@@ -496,28 +496,32 @@
   "t493",
   "t494",
   "t495",
-  "t496"
+  "t496",
+  "t497",
+  "t498",
+  "t499",
+  "t500"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 154
+   "ds-flash": 157
   },
   "workflows_by_domain": {
    "banking": {
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 60,
-    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 12,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 13,
     "get_case_details -> get_account_details -> approve_case -> finish": 34,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 8,
-    "get_case_details -> get_account_details -> deny_case -> finish": 36,
+    "get_case_details -> get_account_details -> deny_case -> finish": 37,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 52,
     "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 26,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 7,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 13,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> escalate_case -> finish": 3,
-    "get_case_details -> get_account_details -> execute_leg -> finish": 15,
-    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 14,
+    "get_case_details -> get_account_details -> execute_leg -> finish": 16,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 15,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 31,
     "get_case_details -> get_merchant_details -> escalate_case -> finish": 8,
     "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 4,
@@ -545,15 +549,14 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 496,
+   "n_calls": 500,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -562,7 +565,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -577,10 +581,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 443,
+   "n_calls": 447,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -589,7 +592,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -632,10 +636,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 200,
+   "n_calls": 201,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -644,7 +647,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -657,10 +661,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 496,
+   "n_calls": 500,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -669,7 +672,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -684,10 +688,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 176,
+   "n_calls": 178,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -696,7 +699,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -711,10 +715,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 195,
+   "n_calls": 196,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -723,7 +726,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -739,10 +743,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 41,
+   "n_calls": 42,
    "n_errors": 0,
    "evidence": [
-    "t324",
     "t348",
     "t360",
     "t384",
@@ -751,7 +754,8 @@
     "t412",
     "t424",
     "t448",
-    "t472"
+    "t472",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -795,10 +799,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 40,
+   "n_calls": 41,
    "n_errors": 0,
    "evidence": [
-    "t348",
     "t360",
     "t384",
     "t400",
@@ -807,7 +810,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   }
@@ -1705,7 +1709,6 @@
    "then": "evaluate first passing leg/line; else kind-specific fallback; apply limit-increase cap/standing and outbound/payment-batch amount/payee-age rules",
    "tags": [],
    "evidence_for": [
-    "t422",
     "t424",
     "t425",
     "t430",
@@ -1724,7 +1727,8 @@
     "t464",
     "t467",
     "t469",
-    "t485"
+    "t485",
+    "t498"
    ],
    "evidence_against": [
     "t244",
@@ -1737,7 +1741,7 @@
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T08:59:02+00:00",
-   "updated": "2026-12-09T09:02:53+00:00",
+   "updated": "2026-12-09T09:03:18+00:00",
    "supersedes": [
     "R0006",
     "R0017",
@@ -1805,7 +1809,6 @@
    "then": "recent chargeback -> deny_case(account_standing); else approve if requested_limit <= cap in [3765.77,3807.68); else deny_case(cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t458",
     "t403",
     "t404",
     "t403",
@@ -1824,14 +1827,15 @@
     "t482",
     "t486",
     "t489",
-    "t492"
+    "t492",
+    "t499"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T08:59:59+00:00",
-   "updated": "2026-12-09T09:02:53+00:00",
+   "updated": "2026-12-09T09:03:18+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1857,14 +1861,17 @@
     "t473",
     "t483",
     "t485",
-    "t495"
+    "t495",
+    "t497",
+    "t498",
+    "t500"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 2,
    "created": "2026-12-09T08:59:59+00:00",
-   "updated": "2026-12-09T09:02:53+00:00",
+   "updated": "2026-12-09T09:03:18+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",

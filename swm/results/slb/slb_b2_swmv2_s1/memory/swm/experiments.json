@@ -6,14 +6,16 @@
     "deny_case(cap_exceeded) at 3765.77 (t=458) scored 0",
     "approve_case at 3807.68 basic/good (t=472) scored 0",
     "approve_case at 3903.72 verified/good (t=403) scored 0",
-    "deny_case(cap_exceeded) at 4092.15 verified/good (t=489) scored 100 (consistent, no narrowing)"
+    "deny_case(cap_exceeded) at 4092.15 verified/good (t=489) scored 100 (consistent, no narrowing)",
+    "deny_case(cap_exceeded) at 4523.37 verified/good (t=499) scored 100 (consistent, no narrowing)"
    ],
    "try_next": "approve_case at ~3770-3785 and deny_case(cap_exceeded) at ~3790-3805, testing both basic and verified accounts",
    "evidence": [
     458,
     472,
-    486,
-    489
+    403,
+    489,
+    499
    ]
   },
   {
@@ -27,9 +29,7 @@
    "evidence": [
     384,
     426,
-    434,
-    487,
-    494
+    434
    ]
   },
   {
@@ -41,9 +41,7 @@
    "try_next": "approve_case at ~$445-455 and escalate_case(over_limit) at ~$458-462, domestic merchant",
    "evidence": [
     416,
-    429,
-    490,
-    493
+    429
    ]
   },
   {
@@ -55,8 +53,7 @@
    "try_next": "approve_case at ~1148-1152 travel and escalate_case(over_limit) at ~1156-1159",
    "evidence": [
     413,
-    419,
-    488
+    419
    ]
   },
   {
@@ -69,7 +66,9 @@
    "evidence": [
     247,
     456,
-    485
+    497,
+    498,
+    500
    ]
   },
   {
