@@ -347,3 +347,13 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   held-out scenario. SWM gets there for less money. F1 (SWM beats notes) is **not supported**. This agrees with the
   one earlier clean comparison (GLM banking_l1, +1.6 [−4.4, 7.1]).
 - DeepSeek spend $22.61 of $26.
+
+## 13:18 — third seed for the equal-budget banking_l2 comparison (robustness, within the $26 limit)
+- Why: F12 asks for ≥ 3 runs per arm, and the registered comparison has 2 + 2. The user asked why nothing was running. This run fits the remaining DeepSeek budget ($3.39).
+- Runs: `slb_b2eq_swm_s2`, `slb_b2eq_notesc_s2`, seed 2. Settings identical to 10:21: learner budget 32,000 for both, same code. The learner code is unchanged since 35145c1; the later commits touch only stats and figure scripts and docs.
+- Caps: SWM $1.15, notes $1.55, provider margin 0.4, so the global stop is at $25.60. Worst case $25.31.
+- Reporting rule, fixed now:
+  - The registered 2 + 2 result (−4.3 [−10.2, 1.6]) stays the primary result.
+  - The 3 + 3 result is reported next to it as a robustness check, whatever it shows.
+  - Same validity rule (≤ 10% blocks without an update).
+  - If either run stops on its cap, both seed-2 runs are reported only on the windows both completed.
