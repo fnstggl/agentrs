@@ -286,3 +286,10 @@
   capabilities stay box-separable enough that CRISP pools instead of pinning or fragmenting?
 - [Q-ADVCAM-4] What kind-aware consistency test and absolute band floor let CRISP keep its sealed-region guarantee
   on binary/count outcomes without freezing under silence or suppressing onsets?
+- [Q-ADVMATH-1] What finite-sample, prior-corrected routability certificate (cross-fitted D_B or a two-sample test with
+  a stated error) should replace VCEN's (R-a), and what is its power at the bench's window sizes?
+- [Q-ADVMATH-2] Is there a frequentist false-spawn bound for VMWM's gate-triggered candidates that keeps fast detection
+  (statistic after the gate) — and how much detection delay does excluding the trigger cost on CD-SUITE?
+- [Q-ADVMATH-3] For CAM, which action sources see context the world model does not (S4 audit), and can their actions be
+  logged with exogenous replacement dithering at acceptable cost?
+- [Q-ADVMATH-4] Should "not worth it" predictions be re-registered as equivalence tests with stated power before Round 5?

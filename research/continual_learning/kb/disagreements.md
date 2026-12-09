@@ -210,3 +210,12 @@
   anchors in the promotion gate vs ADV-CAM: certificates are relative to the last certification (G3), so data that
   pass the kappa*sigma test (any binary label at p near 1/2) re-certify a region; slow destructive revision or labelling
   faults pass every certificate, and REHAB-B's LineageGate (historical best) must stay in front — open
+- [D-ADVMATH-1] SYN-VCEN: "Do not version what you cannot route" is a corollary of RI Cor R1.2/R1.3 [THM-ours] vs
+  ADV-MATH: it is a design heuristic; pooling destroys recoverable knowledge if a distinguishing channel appears later
+  (C6), and as specified (R-a/R-b) it neither blocks unroutable versions (C2c, C3) nor guarantees routability (C2a, b) —
+  open
+- [D-ADVMATH-2] SYN-VCEN: G1.4 sealed versions recoverable within β = 0 vs ADV-MATH: selecting the right snapshot among
+  O(M log n) needs β = O(B² log(N/δ)/ε²) labelled samples; β = 0 is an oracle choice — open
+- [D-ADVMATH-3] SYN-MECH: "action dithering keeps S4 and positivity true by construction" vs ADV-MATH: perturbation
+  dithering of a confounded base action stays confounded (V6); only replacement or IV on the logged perturbation works
+  — open
