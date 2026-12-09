@@ -7,7 +7,7 @@
   "worktree": "/workspace/agentrs-wt-c6-cl",
   "lane": "taskset -c 28-29,84-85 (4 logical CPUs)",
   "disk_root": "/workspace/crucible6-runs/cl (cap 2 GB)",
-  "state": "engineering demo c6-cl-demo-1 RUNNING (launched 2026-12-09 ~00:20Z from aea70df5f, clean tree)",
+  "state": "R1 scope complete (protocol, code, tests, engineering demo); awaiting lead review and merge",
   "done": [
     "branch c6/cl-1 from origin/feat/crucible-6-universe 05f96d33a; merged origin/c6/li-1 60268de42 (FrozenEvaluator modes) and origin/c6/dx-2 4807578cc (discovery/scoring.py, the same commit the lead merged locally as cc28c686a)",
     "docs/CONTINUAL_PROTOCOL.md: stream construction, CRIT-B / CRIT-D3, acquisition intervals, censoring-aware estimators, retention states, conditions, superlearning rule, isolation, records, demo declaration",
@@ -15,25 +15,26 @@
     "visualization/figures.py g04: additive branch that plots WS-CL censoring-aware summaries (metrics.forward_transfer) when present; old behaviour unchanged otherwise",
     "experiments/continual/cl_demo.py: plan / run / confirm / analyse / report",
     "tests: test_continual_estimators.py, test_continual_spec.py, test_continual_stream.py; test_obs_report.py, test_obs_supplementary.py, test_obs_replay.py re-run after the g04 change (29 passed)",
-    "transfer operators extended to WS-WM CoreLearner (weight_only keeps weight-like `extra`, replay_flush empties `extra.rb`) and exercised on CAM (tiny); runner gives adapters without accounting meta (WS-WM) their prior from the unit state; tests/test_continual_operators.py (5 passed)"
+    "transfer operators extended to WS-WM CoreLearner (weight_only keeps weight-like `extra`, replay_flush empties `extra.rb`) and exercised on CAM (tiny); runner gives adapters without accounting meta (WS-WM) their prior from the unit state; tests/test_continual_operators.py (5 passed)",
+    "engineering demo c6-cl-demo-1 COMPLETED (2026-12-09 00:19-02:00Z; stream runs at aea70df5f, analysis / report at d6fd46f7c): 12 units x 3 phases, lifetime accounting exact in every unit, phase 1 bit-identical across conditions (4/4), every acquisition right-censored (PPO at chance, as in WS-EXP Phase 2), FT NOT ESTIMABLE everywhere, CRIT-D3 REJECTED (reproducibility) 6/6, G03 / G04 / G06 / G07 MEASURED in the Observatory report of the demo root; compact copies in experiments/continual/results/c6-cl-demo-1/ (ENGINEERING EVIDENCE ONLY)"
   ],
-  "in_progress": [
-    "engineering demo c6-cl-demo-1: 2 replicates x 2 seeds x (continual, fresh, weight_only), then CRIT-D3 at phase finals (continual), analysis, Observatory report"
-  ],
-  "next_exact_step": "wait for the demo (status: /workspace/crucible6-runs/cl/demo-1/status.json, log logs/demo.log); if it stopped, re-run runs[0].resume_command (completed units and phases are skipped)",
+  "in_progress": [],
+  "next_exact_step": "none pending; on lead request: (1) add /workspace/crucible6-runs/cl to the live Observatory's OBS_TELEMETRY_ROOTS (WS-OBS); (2) a real continual pilot once some learner shows uncensored fresh acquisition on Family A / C (see proposed_entries_for_lead)",
   "runs": [
     {
       "experiment_id": "c6-cl-demo-1",
       "label": "ENGINEERING EVIDENCE ONLY (development)",
       "path": "/workspace/crucible6-runs/cl/demo-1",
-      "state": "running",
+      "state": "completed",
       "status_file": "/workspace/crucible6-runs/cl/demo-1/status.json",
       "log": "/workspace/crucible6-runs/cl/demo-1/logs/demo.log",
-      "resume_command": "cd /workspace/agentrs-wt-c6-cl/crucible6 && nohup setsid env CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=4' PYTHONPATH=src taskset -c 28-29,84-85 timeout 21600 /workspace/venvs/crucible/bin/python experiments/continual/cl_demo.py all >> /workspace/crucible6-runs/cl/demo-1/logs/demo.log 2>&1 < /dev/null &"
+      "resume_command": "cd /workspace/agentrs-wt-c6-cl/crucible6 && nohup setsid env CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=4' PYTHONPATH=src taskset -c 28-29,84-85 timeout 21600 /workspace/venvs/crucible/bin/python experiments/continual/cl_demo.py all >> /workspace/crucible6-runs/cl/demo-1/logs/demo.log 2>&1 < /dev/null &",
+      "results": "experiments/continual/results/c6-cl-demo-1/ (README.md, summary.json, acquisition.csv, retention_matrix.csv, determinism.json, figures/, MANIFEST.sha256)",
+      "observatory_report": "/workspace/crucible6-runs/cl/demo-1/observatory/latest (python experiments/continual/cl_demo.py report)"
     }
   ],
-  "disk_used": "0",
-  "cpu_h": "about 1.0 (probe, smoke runs, tests)",
+  "disk_used": "177 MB under /workspace/crucible6-runs/cl (demo-1: worlds, chance caches, phase-final checkpoints 3.2 MB each, run records, analysis, Observatory report)",
+  "cpu_h": "about 5.7 on the lane: demo 3.6 (2.5 of it checkpoint evaluation) + D3 0.3 + analysis / report 0.1; smoke runs about 0.5; tests about 1.1; probe 0.05",
   "proposed_entries_for_lead": [
     {
       "id_proposed": "CL-A4-<learner>-continual-v1 (NOT for registration yet)",
@@ -47,6 +48,17 @@
   ],
   "tests": {
     "command": "cd crucible6 && OMP_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2' CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider tests/test_continual_estimators.py tests/test_continual_spec.py tests/test_continual_stream.py tests/test_continual_operators.py",
-    "last_result": "53 passed (test_continual_stream 14 + estimators 27 + spec 12, 1 thread on CPU 85, 516 s, after the runner change); test_continual_operators 5 passed; test_obs_report + test_obs_supplementary + test_obs_replay 29 passed after the g04 change"
-  }
+    "last_result": "final code (d6fd46f7c + results): tests/test_continual_stream.py, test_continual_estimators.py, test_continual_spec.py, test_continual_operators.py: 58 passed (-n 2, 278 s, lane 28-29,84-85); test_obs_report + test_obs_supplementary + test_obs_replay: 29 passed after the g04 change (figures.py unchanged since)"
+  },
+  "open_issues": [
+    "visualization/figures.py g04 is WS-OBS's file: the additive summary branch needs WS-OBS / lead acceptance (without it G04 pools every non-fresh condition and takes a ratio of means of censoring budgets)",
+    "the live Observatory reads only OBS_TELEMETRY_ROOTS (default /workspace/crucible6-runs/exp); CL records are under /workspace/crucible6-runs/cl (depth 5, within max_depth 6)",
+    "memory_only_adaptation with k-episode same-world trials on the object path (CAM trained with trial_episodes > 1) is not implemented; for fused cores it equals frozen_weights",
+    "joint (multi-task reference) and shuffled_feedback conditions are specified (protocol 7) but not implemented",
+    "chain_success (Family C) re-implements gen.disc.detect's chain_credit rule from rollout provenance: unit-tested on synthetic arrays only; a tick-by-tick cross-check against gen.disc.detect is open; no Family C stream has run",
+    "CRIT-B operating characteristics as an ACQUISITION criterion (false acquisitions over many checkpoints, detection delay) are assumed from the WS-DX calibration, not measured",
+    "at a phase boundary the stream record has two checkpoints at the same cumulative count (end of phase k, start of k+1); the Observatory heatmap keeps the later one, which matters for fresh / permuted (new learner)",
+    "checkpoint evaluation dominates cost (about 70% of demo CPU): long streams should evaluate non-current capabilities on a sparser declared schedule (protocol 2.3 allows it; unmeasured cells stay unmeasured)",
+    "WS-WM learners: operators unit-tested on the Dreamer core; no WS-WM stream has run through StreamRunner (WS-WM not yet validated); CAM: operators unit-tested on a tiny CAM; no CAM stream has run (about 104 transitions/s)"
+  ]
 }
