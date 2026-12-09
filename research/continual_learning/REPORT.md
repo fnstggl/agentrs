@@ -1,12 +1,10 @@
 # CLR — scientific report (session 2)
 
-**Status: v3, 2026-12-09 ~07:45 UTC.** The Round 5 sealed screening is complete and is the main evidence here
-(`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed). The CAM workstream is final:
-- REHAB-C's results (`results/cam_rehab/C/REPORT.md`);
-- its independent review (REHAB-C-VERIFY);
-- the CAM integration report (`cam_rehab/INTEGRATION_REPORT.md`).
-
-Still running: the Round 6 byte-matched 10-seed confirmation (`reviews/R6/`); §3 is updated when it reports.
+**Status: FINAL for session 2, 2026-12-09 ~08:30 UTC.** All three evidence streams are complete:
+- the Round 5 sealed screening (`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed);
+- the Round 6 byte-matched confirmation (`reviews/R6/REPORT.md`: 880 cells, 10 new paired sealed seeds per family,
+  0 failed);
+- the CAM workstream: REHAB-C's results, REHAB-C-VERIFY and `cam_rehab/INTEGRATION_REPORT.md`.
 
 Evidence tags follow README rule 5. "Sealed" means seeds drawn from a salt outside the repository, never seen by any
 learner or tuner and recorded only as commitments. "Byte-matched" means within the same evaluator-measured state
@@ -33,7 +31,16 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
      matched):
      - E-B4: the label-free mechanism learner *given the public typed layout* (+0.164, 1.5 MiB);
      - E-B3: CRISP and VCEN *given the declared schema* (+0.07 to +0.09, 2.5-7.9 MB).
-   - Round 6 is testing whether these survive byte-matching and a schema-matched baseline.
+   - **Round 6** (10 new sealed seeds; baselines given the candidate's measured bytes; on E-B3 / E-B4 also given the
+     same public layout) removed almost all of them:
+     - E-B3: all reversed, tied or post hoc. VCEN V0+-schema and V1 are reversed at matched bytes. CRISP-design-schema
+       ties ridge at 4 MiB and loses to the layout-given ridge. CRISP-posthoc100-schema (post-hoc rule) ties the
+       layout-given ridge.
+     - E-B7: certgate is equivalent to kNN.
+     - E-B6: V1 and REX-C are equivalent to discounted ridge.
+     - **E-B4 is the one surviving advantage outside E-B1.** The mechanism learner beats replay at matched 2 MiB by
+       +0.202 [0.172, 0.232], and beats a replay given the same public layout by a small margin, +0.028 [0.016, 0.040].
+       The layout alone recovers about 86 % of the gap.
 3. **Where structure helps:**
    - On E-B4 the mechanism learner with the layout generalises to novel compositions (0.907 vs replay 0.245).
    - On E-B6, versioned learners re-use old regimes when they recur (savings 0.83-0.88 vs discounted ridge −0.47),
@@ -51,10 +58,15 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
      - On markov, mech loses to kNN.
    - See §4.
 
-**Classification (v2):** "Exact cumulative learning in restricted model classes" and "Exact protected-computation
-retention". "Near-zero observed behavioural forgetting in specified environments" holds on E-B7 at sealed seeds,
-but a plain kNN baseline achieves it as well (forgetting 0.001) with a higher score, so it is not a property unique
-to any candidate. Not reached: "general cumulative intelligence", and "outperforms strong matched baselines".
+**Classification (final, session 2):**
+- **Reached:** "Exact cumulative learning in restricted model classes" and "Exact protected-computation retention".
+- **Holds, but not uniquely:** "Near-zero observed behavioural forgetting in specified environments" holds on E-B7
+  at sealed seeds. A plain kNN baseline achieves it as well (forgetting 0.001) with an equal or higher score, so it
+  is not a property of any candidate.
+- **Not reached:**
+  - "outperforms strong matched baselines": only on E-B1, plus a small residual margin on E-B4 given a public layout;
+  - "general cumulative intelligence";
+  - "genuine parametric learning that improves CAM's decisions".
 
 ## 1. What was done (sessions 1-2)
 
@@ -81,8 +93,10 @@ to any candidate. Not reached: "general cumulative intelligence", and "outperfor
 - **Implementations:** IMPL-A (VCEN V0+/V1, REX-0/C) and IMPL-B (certgate, CRISP-lite), by non-designers.
 - **Round 5:** EVAL-P5 ran baselines and candidates under one byte rule, with 8 configurations per arm tuned on dev
   seeds. 21 manifests and 273 frozen predictions were registered before any sealed run.
+- **Round 6 (R6-CONFIRM):** byte-matched confirmation, 10 new paired sealed seeds, new layout-given baselines.
+  6 manifests and 28 frozen predictions were registered before running.
 - **CAM Live learning rehabilitation (Part 6):** REHAB-A, REHAB-B, REHAB-VERIFY, REHAB-C.
-- **Tooling:** Observatory (`PYTHONPATH=src python -m observatory.build`: 117 pages, 2,798 runs, 0 warnings);
+- **Tooling:** Observatory (`PYTHONPATH=src python -m observatory.build`: 125 pages, 3,678 runs, 0 warnings);
   REPRODUCE.md.
 
 ## 2. Round 5 sealed screening (5 paired sealed seeds per family)
@@ -119,15 +133,32 @@ Further results:
   float-noise tolerance (R5-DEC-8, decided after seeing results). Under that tolerance REX-0, REX-C and V0+ pass on
   E-B1 only.
 
-## 3. Round 6 (pending)
+## 3. Round 6 byte-matched confirmation (10 new paired sealed seeds per family)
 
-Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candidate is given declared structure:
-- E-B4 mech-layout;
-- E-B3 CRISP-schema / V1 / V0+-schema;
-- E-B7 certgate / CRISP;
-- E-B6.
+Source: `reviews/R6/REPORT.md` §1, generated from raw files; `reviews/R6/PLAN.md` was registered before running.
+The comparator is R5's best baseline re-sized to the candidate's matched budget: its measured R5 maximum, rounded up
+to 2 / 4 / 8 / 16 MiB. "Layout-given" = ridge / replay / kNN given the same public `x_layout` as the candidate
+(`experiments/R6-PLAN/learners/r6lb.py`). Verdict rule: advantage if lo > 0, reversed if hi < 0, equivalent if
+inside ±0.02.
 
-`reviews/R6/PLAN.md` (registered before running) and `reviews/R6/REPORT.md` when done. This section is updated then.
+| family | candidate | vs best baseline @1 MiB | vs best baseline @matched | vs layout-given @matched | verdict |
+|---|---|---|---|---|---|
+| E-B4 | mech-layout (RES-E MechLearner + public layout) | +0.202 [0.172, 0.232] | +0.202 [0.172, 0.232] (2 MiB) | **+0.028 [0.016, 0.040]** | advantage at matched bytes; small over layout-given replay |
+| E-B3 | CRISP-design-schema | +0.067 [0.048, 0.086] | +0.001 [−0.019, 0.022] (4 MiB) | −0.023 [−0.040, −0.005] | advantage only at unmatched bytes |
+| E-B3 | CRISP-posthoc100-schema (post-hoc rule) | +0.087 [0.078, 0.095] | +0.021 [0.016, 0.026] (4 MiB) | −0.003 [−0.008, 0.002] | ties the layout-given ridge |
+| E-B3 | VCEN V0+-schema | +0.063 [0.054, 0.073] | −0.022 [−0.028, −0.017] (8 MiB) | −0.040 [−0.046, −0.033] | reversed |
+| E-B3 | VCEN V1 (schema-free) | +0.051 [0.041, 0.061] | −0.049 [−0.057, −0.042] (16 MiB) | — | reversed |
+| E-B7 | certgate | −0.001 [−0.017, 0.014] | same (128 KiB) | n/a | equivalent to kNN |
+| E-B7 | CRISP-posthoc100 | −0.137 [−0.192, −0.083] | same (512 KiB) | n/a | reversed (forgetting 0.001) |
+| E-B6 | VCEN V1 | +0.007 [0.002, 0.012] | −0.000 [−0.004, 0.004] (4 MiB) | n/a | equivalent |
+| E-B6 | REX-C | −0.000 [−0.005, 0.004] | −0.003 [−0.006, 0.001] (4 MiB) | n/a | equivalent |
+
+Further results:
+- **Frozen predictions:** 20 of 28 held and 8 were refuted.
+- **What a budget actually binds:** at ≥ 1 MiB the replay, DER++ and kNN buffers already hold the entire stream on
+  all four families, and network width is capped at 128. Larger budgets therefore only widen ridge.
+  - The 1 MiB comparisons are against baselines with complete memory of the stream.
+  - E-B12 (64 KiB / 256 KiB) is where memory binds, and there the baselines still dominate (§2).
 
 ## 4. CAM Live learning rehabilitation (Part 6; research copy at 316 k parameters, never deployed)
 
@@ -207,7 +238,8 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
    H2-style slot protection. CRISP box certificates, which protect boxes, not capabilities.
 4. **Which capabilities generalise to unseen instances?**
    - Novel compositions, when the structure is given: E-B4 mech-layout scores 0.907 on novel compositions vs replay
-     0.245 (sealed).
+     0.245 (sealed). In Round 6 a replay given the same public layout recovered about 86 % of mech-layout's overall
+     margin, leaving +0.028.
    - Fresh old-task inputs under certified gating on E-B7, and CRISP-design with 0.000 forgetting on fresh inputs
      (sealed); but kNN retains as well.
    - Without the descriptor or layout every learner fails on compositional streams.
@@ -220,7 +252,8 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
 7. **Can it infer mechanisms without privileged identities?** Partly.
    - Label-free version recovery works on E-B6: current-regime accuracy tied with the best baseline, with large
      recurrence savings.
-   - Mechanism identification on E-B4 needs the public typed layout: with it 0.928, without it −0.321.
+   - Mechanism identification on E-B4 needs the public typed layout: with it 0.928, without it −0.321. With the layout
+     it keeps a small margin over a layout-given replay at matched bytes (+0.028 [0.016, 0.040], Round 6).
    - It fails when there is no cue (the Bayes bound).
 8. **Contradictory and changing mechanisms?** Versioned learners re-use recurring regimes (savings 0.83-0.88) where
    averaging and discounting cannot. Indistinguishable regimes stay impossible.
@@ -239,8 +272,12 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
     - Independent controls show that on the delayed task this is the hand-coded goal parse, not learning.
     - Learned versioned mechanism statistics are needed only where old regimes recur (§4).
     - Nothing was deployed.
-12. **Does it outperform strong matched baselines?** Only on E-B1, the exact-compatible family. Elsewhere it ties or
-    loses at matched bytes; the unmatched wins are under Round 6 confirmation (§2-3).
+12. **Does it outperform strong matched baselines?**
+    - On E-B1, the exact-compatible family: +0.144.
+    - On E-B4, given the public layout: +0.202 over replay at matched bytes, +0.028 over a replay given the same
+      layout.
+    - Everywhere else the candidate ties or loses at matched bytes and matched structure (Round 6: E-B3 reversed /
+      tied, E-B6 and E-B7 equivalent; Round 5: E-B5, E-B8, E-B9 and E-B12 lost or tied).
 13. **Fundamental limitations remaining:**
     - protection vs generalisation;
     - the pool-vs-isolate rule (unsolved);
@@ -250,12 +287,20 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
     - no demonstrated nonlinear representation learning without an archive or drift.
 14. **Strongest defensible claim:** within restricted model classes, cumulative learning is exactly joint-equivalent,
     bitwise-restartable, and beats strong matched baselines on the benchmark where that class is correct.
-    Mechanism-versioned learners add recurrence savings and, given a public typed layout, compositional
-    generalisation. Outside these conditions, simple replay and retrieval remain as good or better at equal memory.
+    Mechanism-versioned learners add recurrence savings, and given a public typed layout they keep a small margin
+    over equally informed replay at equal memory (E-B4, 10 sealed seeds). Outside these conditions, simple replay
+    and retrieval remain as good or better at equal memory and equal information.
 
 ## 6. Threats to validity
 
-- **Seeds.** 5 sealed seeds per family in Round 5 (Round 6 uses 10).
+- **Seeds.** 5 sealed seeds per family in Round 5; 10 new ones in Round 6 for the families where a candidate won or
+  tied.
+- **Budgets mostly do not bind.** At ≥ 1 MiB the replay and kNN buffers already hold the entire stream on the
+  screening families. "Byte-matched" there means "baselines with full memory"; only E-B12 tests a binding budget.
+- **Benchmark artefacts flagged by the evaluator:**
+  - E-B3 cells carry `privileged_context_in_x` for every arm, the same for all;
+  - E-B7 sealed seed 0 shares one row between training and the sealed split, again for all arms (`train_eval_overlap`);
+  - VCEN on E-B3 / E-B6 is flagged `routing_impure`.
 - **Tuning.** One dev tuning seed per family, 8 configurations per arm, the same for all arms.
 - **CPU-scale benchmarks.** The CAM research copy has 316 k parameters vs 85.6 M live.
 - **Post-hoc choices.** R5-DEC-8 (trend tolerance) and the CRISP post-hoc 100-nat rule are labelled wherever used.
@@ -266,8 +311,9 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
 ## 7. Where to look
 
 - Round digests: reviews/R2/SUMMARY.md, reviews/R4/SUMMARY.md; Round 5: reviews/R5/REPORT.md, PLAN.md,
-  DECISIONS.md.
-- CAM: results/cam_rehab/C/REPORT.md, cam_rehab/A|B/RESULTS.md, reviews/repro/REHAB-VERIFY_INDEX.md.
+  DECISIONS.md; Round 6: reviews/R6/REPORT.md, PLAN.md.
+- CAM: cam_rehab/INTEGRATION_REPORT.md (start here); results/cam_rehab/C/REPORT.md; cam_rehab/A|B/RESULTS.md;
+  reviews/repro/REHAB-VERIFY_INDEX.md; reviews/repro/REHAB-C-VERIFY_INDEX.md.
 - Knowledge base: kb/claims.md, kb/disagreements.md, kb/open_questions.md.
 - Status: STATUS.md; resume: NEXT_SESSION.md; reproduce: REPRODUCE.md.
 - Observatory: `PYTHONPATH=src python -m observatory.build`, then observatory/site/index.html.

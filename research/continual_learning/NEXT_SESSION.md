@@ -13,20 +13,23 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
-## In flight (read first; 2026-12-09 ~07:55 UTC)
-- Done this session: Round 5 sealed screening (reviews/R5/REPORT.md), REHAB-C final (results/cam_rehab/C/REPORT.md),
-  REHAB-C-VERIFY (reviews/repro/REHAB-C-VERIFY_INDEX.md), CAM integration report (cam_rehab/INTEGRATION_REPORT.md),
-  REPRODUCE.md, REPORT.md v3 (only §3 Round 6 open).
-- **R6-CONFIRM** running (CPUs 48-52, 54-55, 97-103): byte-matched, 10 new paired sealed seeds, layout-given baselines.
-  Status: `PYTHONPATH=src python experiments/R6-PLAN/drive6.py status $(cat experiments/R6-PLAN/ORDER.txt)`. Relaunch
-  after an interruption: `CLR_SEALED_DIR=<sealed dir, see coordinator memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6
-  bash experiments/R6-PLAN/launch6.sh` (resumable; graceful stop: touch experiments/R6-PLAN/STOP). Report:
-  `PYTHONPATH=src python reviews/R6/make_report6.py` -> reviews/R6/REPORT.md. Then: commit results/R6-* (items.npz
-  ignored), merge reviews/R6/KB_ENTRIES.md, update REPORT.md §0/§2/§3/Q12 and the classification, rebuild the
-  Observatory, `python3 kb/tools/make_reproduce.py`.
-- Open follow-ups (not started): remove regime ids from eval episode ids in cam_rehab/C/rehab_c/tasks.py; seal context /
-  retrieval memories in the operator; an outcome-learned-goal arm (Q-RCV-1); repair REX-C's E-B9 IndexError
-  (rex/learner.py `_try_commit`) only as a labelled post-hoc rerun; V2-V6, E-B2, long-horizon (10,000-shift) runs.
+## State at the end of session 2 (2026-12-09 ~08:30 UTC) — nothing running
+- Final: REPORT.md (classification + 14 verdict answers), reviews/R5/REPORT.md (1,005 sealed cells), reviews/R6/REPORT.md
+  (880 cells, byte-matched, 10 new sealed seeds), cam_rehab/INTEGRATION_REPORT.md, results/cam_rehab/C/REPORT.md,
+  reviews/repro/REHAB-C-VERIFY_INDEX.md, REPRODUCE.md, Observatory (`PYTHONPATH=src python -m observatory.build`).
+- Local only (gitignored, regenerable): results/**/items.npz, R5 tuning detail, C2 run*.npz, B5 state.npz,
+  observatory/site/.
+- Open follow-ups, by value:
+  1. E-B4 is the one non-trivial surviving win (+0.028 over layout-given replay): rerun with more seeds and a
+     layout-given DER++ / kNN, and test whether the margin comes from versioned statistics (two-version routed ridge).
+  2. CAM: an arm that learns goal semantics from outcomes (Q-RCV-1); seal the context / retrieval memories in the
+     operator; remove regime ids from eval episode ids (cam_rehab/C/rehab_c/tasks.py); a non-oracle lineage capability
+     measure; a CAM-scale (85.6 M) rerun of the decisive Stage F contrasts.
+  3. Benchmarks: budgets that bind (buffers hold the whole stream at >= 1 MiB); fix E-B7's train/sealed overlap (seed 0,
+     one row); E-B2 and the E-B5 observable/noisy/missing levels; 10,000-shift long-horizon runs.
+  4. REX-C's E-B9 IndexError (rex/learner.py `_try_commit`): repair only as a labelled post-hoc rerun.
+  5. Optional: move experiments/R6-PLAN/learners/r6lb.py (layout-given baselines) into src/clr/baselines (shared code;
+     R6 pinned it by sha256).
 
 Resume steps:
 1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; `git status` — commit any

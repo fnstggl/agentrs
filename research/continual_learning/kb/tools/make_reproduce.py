@@ -16,13 +16,15 @@ CMD_KEYS = ("train_command", "eval_command", "analysis_command", "report_command
 def section(group):
     return {"CAM-REHAB": "CAM Live learning rehabilitation (Part 6; research copies only)",
             "R5": "Round 5 decisive comparisons (evalx, sealed seeds)",
+            "R6": "Round 6 byte-matched confirmation (evalx, 10 new sealed seeds; `bash experiments/R6-PLAN/launch6.sh`, "
+                  "report `python reviews/R6/make_report6.py`)",
             "RES": "Round 1-3 research teams (RES-E mechanisms, RES-F protection/routing, RES-G components)",
             "E": "Benchmark generator manifests and E-A1/E-A1b",
             "EVALX": "Evaluator validation (negative controls)"}.get(group, "Other")
 
 
 def group_of(exp):
-    for g in ("CAM-REHAB", "R5", "RES", "EVALX"):
+    for g in ("CAM-REHAB", "R5", "R6", "RES", "EVALX"):
         if exp.startswith(g):
             return g
     return "E" if exp.startswith("E-") else "other"
@@ -47,7 +49,7 @@ def main():
            "Commands are quoted exactly as registered in each manifest. `<cpu>` = one CPU of your lane; "
            "`<dir outside the repository>` = your own sealed-salt directory (section 3). Run from the research root "
            "unless the command starts with `cd`.", ""]
-    for g in ("R5", "CAM-REHAB", "RES", "E", "EVALX", "other"):
+    for g in ("R5", "R6", "CAM-REHAB", "RES", "E", "EVALX", "other"):
         if g not in rows:
             continue
         out += [f"### {section(g)}", ""]

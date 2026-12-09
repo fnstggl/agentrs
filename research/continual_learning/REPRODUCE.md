@@ -310,6 +310,68 @@ CLR_SEALED_DIR=<dir outside the repository> PYTHONPATH=src taskset -c <cpu> pyth
 
 - eval_command: the evaluator scores inside the run; tables: python reviews/R5/make_report.py
 
+### Round 6 byte-matched confirmation (evalx, 10 new sealed seeds; `bash experiments/R6-PLAN/launch6.sh`, report `python reviews/R6/make_report6.py`)
+
+**R6-CONF-EB3** — `experiments/R6-CONF-EB3/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+**R6-CONF-EB4** — `experiments/R6-CONF-EB4/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+**R6-CONF-EB6** — `experiments/R6-CONF-EB6/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+**R6-CONF-EB7** — `experiments/R6-CONF-EB7/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+**R6-TUNE-EB3L** — `experiments/R6-TUNE-EB3L/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+**R6-TUNE-EB4L** — `experiments/R6-TUNE-EB4L/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r6 PYTHONPATH=src taskset -c <cpu> python experiments/R6-PLAN/drive6.py work --worker <k> $(cat experiments/R6-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
 ### CAM Live learning rehabilitation (Part 6; research copies only)
 
 **CAM-REHAB-A1** — `experiments/CAM-REHAB-A1/manifest.json`
@@ -476,6 +538,48 @@ REHABC_CPU=<cpu> taskset -c <cpu> python cam_rehab/C/scripts/c2_randomwalk.py --
 
 ```bash
 python cam_rehab/C/scripts/analyze_c2.py
+```
+
+**CAM-REHAB-VC1** — `experiments/CAM-REHAB-VC1/manifest.json`
+
+- train_command:
+
+```bash
+cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 taskset -c 96 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc1_run.py --phase primary --seeds 100-119 (then --phase secondary, then optionally --phase markov)
+```
+
+- eval_command:
+
+```bash
+cd research/continual_learning && taskset -c 96 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc1_analyze.py
+```
+
+**CAM-REHAB-VC2** — `experiments/CAM-REHAB-VC2/manifest.json`
+
+- train_command:
+
+```bash
+cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=src taskset -c 99 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc2_run.py --phase persist; then --phase rex --seeds 100-119
+```
+
+- eval_command:
+
+```bash
+cd research/continual_learning && PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc_analyze.py
+```
+
+**CAM-REHAB-VC3** — `experiments/CAM-REHAB-VC3/manifest.json`
+
+- train_command:
+
+```bash
+cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc3_run.py --seeds 100-119
+```
+
+- eval_command:
+
+```bash
+cd research/continual_learning && PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc3_analyze.py
 ```
 
 ### Round 1-3 research teams (RES-E mechanisms, RES-F protection/routing, RES-G components)
