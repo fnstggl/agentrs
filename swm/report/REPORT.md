@@ -338,6 +338,12 @@ The exam ranks the banking_l1 memories in the same order as their test Hidden sc
 the memory, separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS
 it leads by about 51 points, but that comparison is *confounded* (§4.0).
 
+**Examinee budget exhaustion (found 14:35, `LEDGER.md`).** The exam gives the examinee 8,000 tokens per batch of
+20 questions. Some calls spent all of it reasoning and returned no answers, which the grader scores as wrong.
+- Unanswered: DS notes s1 40/240 (its 25.0 / 70.0 is partly this) and DS notes s0 2/240. Every GLM-built memory,
+  the none / oracle baselines and the DS SWM memories: 0.
+- The GLM comparison above is therefore unaffected.
+
 **banking_l2 (held out), 300 questions (150 adapt), same examinee:**
 
 | memory (DS-built) | adapt | general |
@@ -346,7 +352,10 @@ it leads by about 51 points, but that comparison is *confounded* (§4.0).
 | SWM seeds 0 / 1 | 28.7 / 52.0 | 66.7 / 70.0 |
 | consolidated notes seeds 0 / 1 | 64.7 / 64.0 | 96.7 / 88.0 |
 
-Both memories here come from learners that made no update in most blocks (§4.0), so this is *confounded*. On these
+Both memories here come from learners that made no update in most blocks (§4.0), so this is *confounded*. The
+examinee also ran out of budget on some batches (see above): unanswered SWM s0 60/300, SWM s1 20/300, no memory
+20/300, notes 0. On answered questions only, SWM still scores below notes (adapt 37.4 / 54.5 vs 64.7 / 64.0; general
+80.0 / 76.6 vs 96.7 / 88.0; no memory 99.3), so the gap was inflated, not created. On these
 memories, the notes hold more correct policy knowledge than the SWM. The SWM memory also makes the examinee
 *worse* on general questions, the ones the documents answer: 66.7 and 70.0 vs 90.7 with no memory. This is the same
 harm seen on fully specified test tasks (§4.2), now measured without acting. The notes' 64 on adapt questions vs ≈31
