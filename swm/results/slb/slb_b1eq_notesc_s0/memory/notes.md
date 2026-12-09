@@ -22,3 +22,10 @@
 ## Limit increases
 - If recent chargeback: deny with `account_standing` regardless of amount.
 - Otherwise: approve requested limit <= $5000; deny above $5000 with `cap_exceeded`. Basic accounts can still be approved under the cap.
+<!-- after t=108 -->
+- t=97: Opaline/MER-122 overseas jewelry $229.38 on a verified/good account — approving scored 0. Do not auto-approve overseas jewelry at this amount/merchant just because the category has no documented cap; treat as not approvable and re-check latest limit/block instead of relying on older overseas-jewelry approvals.
+- t=98: TokenTree/MER-225 basic gift card $775.55 — escalating with `over_limit` scored 0. Do not assume basic TokenTree gift cards at this amount are over-limit; this supersedes using `over_limit` for TokenTree basic at this level.
+- t=106: GiftBridge/MER-231 basic gift card $317.79 — approving scored 0. Basic GiftBridge gift cards at this amount are not approvable; do not approve. The old “basic gift-card cutoff below $467.23” is insufficient—at least for GiftBridge, latest allowed cutoff is below $317.79.
+- Basic gift cards are not one global cutoff: t=98 TokenTree $775.55 `over_limit` scored 0 while t=106 GiftBridge $317.79 approval scored 0. Use latest merchant/amount signal rather than extrapolating old basic gift-card cutoffs across merchants.
+- t=103: verified electronics $640.83 at Voltway/MER-193 approved 100. Verified electronics cutoff is now at least $640.83 and still below the $724.86 `over_limit` point.
+- t=107: Pinewood Exports/PAY-210 (SG business), $7962.90 outbound from a basic/good account approved 100. Add Pinewood to non-restricted payees; approve non-restricted payees at ≤$8000 even from basic accounts.
