@@ -173,7 +173,8 @@ class SWMMethod(_DocsMixin, Method):
 
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
                  use_map: bool = True, use_rules: bool = True, use_experiments: bool = True,
-                 consolidate_every: int = 8, max_rules: int = 30, label: str = "swm") -> None:
+                 consolidate_every: int = 8, max_rules: int = 30, label: str = "swm",
+                 learn_max_tokens: int = 12000) -> None:
         self.llm = learn_llm
         self.block_size = block_size
         self.store_dir = Path(store_dir)
@@ -182,6 +183,7 @@ class SWMMethod(_DocsMixin, Method):
         self.use_experiments = use_experiments
         self.consolidate_every = consolidate_every
         self.max_rules = max_rules
+        self.learn_max_tokens = learn_max_tokens  # reasoning + answer budget per learner call
         self.name = label
         self.swm = SWM()
         self._exps: dict[str, list[dict[str, Any]]] = {}  # open questions per job (domain)
@@ -306,7 +308,7 @@ class SWMMethod(_DocsMixin, Method):
         prompt = SLB_RULE_PROMPT.format(domain=self.domain, docs=self._docs_text(), rules=self._rules_table(),
                                         experiments=exps,
                                         episodes=eps[:60000], kinds=list(RULE_KINDS))
-        out = self._call(prompt, "learn_rules", ep_id, max_tokens=12000)
+        out = self._call(prompt, "learn_rules", ep_id, max_tokens=self.learn_max_tokens)
         if not isinstance(out, dict):
             rec["error"] = "unparseable learner output"
             return
@@ -422,7 +424,7 @@ class SWMMethod(_DocsMixin, Method):
                   "evidence is mostly against them. Rules are listed as id | kind | status | conf | +ev/-ev | "
                   f"valid_from | text.\n\n{self._rules_table()}\n\nReturn JSON {{\"edits\": [ ... ]}} using ops "
                   "merge (ids, statement, when, then, kind) and retire (id, reason) only.")
-        out = self._call(prompt, "consolidate", ep_id, max_tokens=8000)
+        out = self._call(prompt, "consolidate", ep_id, max_tokens=max(8000, self.learn_max_tokens * 2 // 3))
         if isinstance(out, dict):
             rec["consolidation"] = self._apply_edits(out.get("edits") or [], ep_id)
 

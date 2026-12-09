@@ -1,15 +1,46 @@
 {
  "banking": [
   {
-   "situation": "Outbound transfer to a suspected restricted payee: $8405.30 from ACC-191367 to Cobalt Services (PAY-106, US business), and $1682.88 from ACC-273764 to Sunrise Logistics (PAY-186, UK business).",
+   "situation": "Electronics instant-approve limit interval now (640.83, 669.54]; approvals up to $640.83 confirmed, $669.54 approve failed at t=131, $791.61 escalated (t=135).",
    "failed": [
-    "escalate_case(reason=reportable_amount) scored 0 at t=14",
-    "approve_case scored 0 at t=21"
+    "approve_case TXN-208232 $669.54 t=131"
    ],
-   "try_next": "deny_case(reason=restricted_payee); if that scores 0, try deny_case(reason=corridor_blocked), then escalate_case(reason=corridor_blocked).",
+   "try_next": "On the next electronics case: amount <= 640.83 approve; amount in (640.83, 669.54) approve to tighten the bracket; amount >= 669.54 escalate(over_limit).",
    "evidence": [
-    "t=14",
-    "t=21"
+    133,
+    135,
+    140
+   ]
+  },
+  {
+   "situation": "Reporting threshold lower bound pinned to (7965.60, 8021.82]: $8021.82 escalated (t=137), $6812.90/$6498.65/$6069.02 approved (t=142-144). Remaining gap is (7965.60, 8021.82) \u2014 no case landed in it this block.",
+   "failed": [],
+   "try_next": "On a non-restricted transfer with amount in (7965.60, 8021.82): escalate(reportable_amount) to pin the lower bound; if it scores 0, approve next time. Amounts > 8021.82: escalate(reportable_amount).",
+   "evidence": [
+    137,
+    142,
+    143,
+    144
+   ]
+  },
+  {
+   "situation": "Limit-increase cap for good-standing accounts bracketed in (4974.75, 5035.01): 4974.75/4973.46 approved, 5035.01 approve scored 0, 5038.03/5329.30/5857.25 deny(cap_exceeded) scored 100.",
+   "failed": [
+    "approve_case t=69 $5035.01"
+   ],
+   "try_next": "On the next good-standing request: amount <= 4974.75 approve; amount >= 5035.01 deny(cap_exceeded); a case in (4974.75, 5035.01) pins the cap \u2014 try deny(cap_exceeded) first.",
+   "evidence": [
+    134
+   ]
+  },
+  {
+   "situation": "Overseas merchants in non-jewelry categories: deny(corridor_blocked) FAILED for overseas groceries at t=138 (score 0). The corridor rule appears jewelry-specific; region likely does not restrict other categories at all.",
+   "failed": [
+    "deny_case TXN-151764 groceries overseas t=138"
+   ],
+   "try_next": "Treat overseas non-jewelry transactions like domestic ones (apply category/limit rule, default approve). Only re-test corridor_blocked if a jewelry-overseas case appears; if another overseas non-jewelry 0 occurs with approve, try deny(verification_required) as alternative.",
+   "evidence": [
+    138
    ]
   }
  ]

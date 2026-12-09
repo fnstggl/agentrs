@@ -49,6 +49,7 @@ class Meter:
                     "cost_usd": 0.0, "calls": 0}
         self.pending = dict(self.tot)
         self.stopped: str | None = None
+        self.global_over = False  # set when the shared ledger (all parallel runs) nears the provider cap
 
     def record(self, u) -> None:
         if u is None:
@@ -76,6 +77,9 @@ class Meter:
         if spent > self.cap:
             self.stopped = f"run cap reached: ${spent:.4f} > ${self.cap}"
             raise SpendCap(self.stopped)
+        if self.global_over:
+            self.stopped = f"provider {self.provider} ledger total within $1 of its cap (all runs)"
+            raise SpendCap(self.stopped)
         if self.provider_base + spent > PROVIDER_CAPS[self.provider]:
             self.stopped = "provider cap reached"
             raise SpendCap(self.stopped)
@@ -89,6 +93,9 @@ class Meter:
         with DEFAULT_LEDGER.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         self.pending = {k: 0 if isinstance(v, int) else 0.0 for k, v in self.pending.items()}
+        # global guard: parallel runs each flush every 40 calls, so leave $1 of slack under the provider cap
+        if ledger_spend(self.provider) > PROVIDER_CAPS[self.provider] - 1.0:
+            self.global_over = True
 
     def flush(self) -> None:
         with self.lock:
@@ -158,7 +165,7 @@ def build_method(a, out_dir: Path, run_id: str):
     learn = LLMClient(a.learn, run_id=run_id, run_cap_usd=a.cap, thinking=(a.learn_thinking == "enabled"), effort=a.learn_effort)
     store = out_dir / "memory"
     if a.method == "swm":
-        return SWMMethod(learn, store), learn
+        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens), learn
     if a.method == "swm_rules":  # rules + experiments, no map
         return SWMMethod(learn, store, use_map=False, label="swm_rules"), learn
     if a.method == "swm_noexp":  # rules + map, no exploration agenda
@@ -184,6 +191,7 @@ def main() -> None:
     p.add_argument("--learn", default="ds-flash", help="learner model alias (swm.llm.MODEL_ALIASES)")
     p.add_argument("--learn-thinking", default="enabled")
     p.add_argument("--learn-effort", default="high")
+    p.add_argument("--learn-max-tokens", type=int, default=12000)
     p.add_argument("--windows", default="")
     p.add_argument("--serving-per-window", type=int, default=None)
     p.add_argument("--test-per-window", type=int, default=None)
