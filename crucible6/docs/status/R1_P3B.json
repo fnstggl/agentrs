@@ -1,0 +1,44 @@
+{
+ "workstream": "WS-P3B (Phase 3 build: the engineering the Phase 3 confirmatory comparison needs before registration)",
+ "branch": "c6/p3b-1",
+ "base": "origin/feat/crucible-6-universe 2463c115a + merge of origin/c6/p3-1 2bc80ab76 (PHASE3_PREREG_DRAFT revision 2)",
+ "worktree": "/workspace/agentrs-wt-c6-p3b",
+ "lane": "30-31,86-87",
+ "head": "see `git log -1 origin/c6/p3b-1` (this file is committed with the head it describes)",
+ "registered": false,
+ "sealed_root_touched": false,
+ "real_salts": "none generated or committed; every sealing test and the smoke used a stand-in root under pytest's tmp or the smoke directory",
+ "doc": "docs/PHASE3_BUILD.md (draft build items -> code and tests; O2 evidence; deviations; the contrast cross-test; D6-108 pending change)",
+ "done": {
+  "1_o2_separate_learner_process": "DONE. learners/remote_protocol.py, learners/remote_host.py (Landlock-restricted fresh interpreter), learners/arm_factory.py, discovery/o2.py (LearnerProcess, run_split_episode, RemoteArm / RemoteObjectArm, O2DiscVerifier). No-privileged-path tests (schema both sides, frame spy over full verifications, Landlock canaries with a positive control). Bit-equivalence: tests (tiny) + real configurations (section 3 of PHASE3_BUILD.md).",
+  "2_initial_weights_keying": "DONE. '<arm>@init' / '<arm>@<g>' tags, '-conf' variants, one O2DiscVerifier per (arm, type, block) reusing the frozen-control episodes, a table ledger re-checked bit for bit across processes (fused and object path tested); CAM's initial checkpoint regenerated inside the learner process and checked against the sha256 recorded at run start.",
+  "3_phase3_driver": "DONE (smoke only). experiments/discovery/phase3/phase3_driver.py: pools, train (no in-process evaluation, kept grid, initial sha, pause / crash / resume, exact accounting), sums, evaluate (familiar + start-moved, O2), score (D3 v3, O2), contrast, confirm-plan (fresh-seed confirmation only on a discovery), status; smoke.sh runs the whole order of operations.",
+  "4_sealing_and_guards": "DONE (tested against temporary roots only). p3_seal.py (init-salts, build-train-pool, mint --role eval|confirm with the committed checkpoint-manifest gate, verify / load_verified), guards.py (training refused once the role's mint receipt exists or a mint started; salt-like variables; seed roles; smoke never on the real root; mint refused while training of the role lives).",
+  "5_start_moved_builder": "DONE. discovery/start_moved.py with its test.",
+  "6_fused_path_spy": "DONE. test_fused_arms_receive_only_learner_batch_keys_in_training_and_evaluation (ppo, ppo_icm, wm_dreamer: training FusedRunner, in-process engine, learner process).",
+  "contrast_decision_and_cross_test": "DONE (lead's addition). contrast.py transcribed from draft 1.4.2-1.4.4 independently, lead's tie ruling, inference as one swappable component (D6-108), cross-test vs WS-STAT statval/p3_contrast.py at e43ed56cc on its 8 fixture families: identical bit for bit with the same lambda; ONE reading differs (lambda exact vs printed), moving only the AUC estimate / CI by <= 8.1e-7."
+ },
+ "in_progress": null,
+ "tests_run": {
+  "tests/test_o2_learner_process.py": "24 passed",
+  "tests/test_phase3_build.py": "27 passed",
+  "tests/test_phase3_contrast_cross.py": "17 passed",
+  "existing modules touched (discovery, verifier, learners, iso, phase2 pilot)": "tests/test_discovery_isolation.py, test_v5_isolation.py, test_skills_isolation.py, test_evalx_l2_isolation.py, test_v5_evaluator_stream.py, test_discovery_v5.py, test_iso_bundle.py: 54 passed; test_discovery_disc.py, test_discovery_verifier.py, test_v5_conformance.py, test_phase2_pilot.py: 55 passed",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src taskset -c 30-31,86-87 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider <modules>",
+  "final": "tests/test_o2_learner_process.py + tests/test_phase3_build.py + tests/test_phase3_contrast_cross.py: 68 passed (21.8 min, lane alone)"
+ },
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/p3b/o2-equivalence",
+   "state": "complete (development; JSON evidence only; Phase 2 checkpoints read, never written)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/p3b/smoke/run1",
+   "state": "complete (c6-phase3-smoke; stand-in sealed root inside; seeds 950/951, 960/961)"
+  }
+ ],
+ "next_exact_step": "none required for the build; for the lead: (a) rule lambda exact vs printed (cross-test); (b) D6-108 seed-level inference, then swap contrast.HierarchicalBootstrap; (c) decide whether Landlock (not the full E11 jail) satisfies O2; (d) DISCOVERY_PROTOCOL amendments O1 / O2 / 9 (draft 9.2)",
+ "protocol_sha256_now": "5a269e0b40474cc3db2d6fd3326c85b0079298a044ae2b6f63a7c0f0aad5d8dc (draft; changes with any protocol constant, e.g. the lambda ruling)",
+ "o2_equivalence": "bit-equivalent on every real configuration: 6 full DISC_D3 v3 verifications (PPO 1e6 intake / ignition, ppo_icm 1e6 thermal, wm_dreamer 1e6 mixing, frozen init catalysis, CAM-baseline 6.0 at 1e5 intake / thermal), 302 rollouts, 0 differing records; 5 registered-size rollouts identical; evidence experiments/discovery/phase3/results/o2-equivalence/",
+ "cpu_hours_used_estimate": "about 11 CPU-h (tests about 3, O2 equivalence about 4.5, smoke about 2, development probes about 1)"
+}

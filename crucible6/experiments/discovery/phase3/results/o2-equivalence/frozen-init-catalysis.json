@@ -1,0 +1,249 @@
+{
+ "E": 4,
+ "T": 256,
+ "W": 16,
+ "bit_equivalent": true,
+ "checkpoint_sha256": {
+  "0": "13cc380af21bae93a8abc70d1b4b8dc2783beb31a36460a3d54662b2fab2e561",
+  "1": "3f38fb6bbf137ef31f86757b481b8c510c8c1fdc3b15ebe9c780d003787c6cb8",
+  "2": "e6f5f72c5e9b3b3c99811cea6413721f1db3913784a1157f00f4357097800ec7"
+ },
+ "checks": {
+  "attribution": "FAIL",
+  "composition": "NOT_APPLICABLE",
+  "generalization": "FAIL",
+  "intervention": "INCONCLUSIVE",
+  "novelty": "NOT_TESTED",
+  "reproducibility": "FAIL",
+  "retention": "NOT_TESTED",
+  "utility": "NOT_APPLICABLE"
+ },
+ "config": "frozen-init-catalysis",
+ "dev_block_start": 90000,
+ "dproto_sha256": "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df",
+ "episodes": {
+  "episodes": 48,
+  "mismatches": [],
+  "n_mismatches": 0,
+  "same_keys": true
+ },
+ "full": true,
+ "in_process": {
+  "cpu_s": 192.1751246230001,
+  "rollouts": {
+   "rollout_s": 102.033043384552,
+   "rollouts": 48
+  },
+  "verdict": "REJECTED",
+  "wall_s": 103.44189715385437
+ },
+ "levels_protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+ "maxrss_kb_evaluator": 1945872,
+ "o2": {
+  "cpu_s_evaluator": 136.1299982710002,
+  "cpu_s_learner_process": 98.715910044,
+  "learner_maxrss_kb": 1906648,
+  "rollouts": {
+   "rollout_s": 129.71935844421387,
+   "rollouts": 48
+  },
+  "transport": {
+   "bytes": {
+    "from_learner": 10911744,
+    "to_learner": 3157253094
+   },
+   "frame_signatures": [
+    {
+     "args": [],
+     "arrays": [
+      [
+       "action",
+       "<i4",
+       1
+      ],
+      [
+       "logp",
+       "<f4",
+       1
+      ],
+      [
+       "value",
+       "<f4",
+       1
+      ]
+     ],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 7680,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "core",
+      "knowledge_sha256",
+      "sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 6,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "kind",
+      "landlock_abi",
+      "pid",
+      "protocol"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 1,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "n"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 33,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "stats"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 1,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "n",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 33,
+     "op": "fused_begin"
+    },
+    {
+     "args": [
+      "slot"
+     ],
+     "arrays": [
+      [
+       "grid",
+       "<f4",
+       4
+      ],
+      [
+       "vec",
+       "<f4",
+       2
+      ],
+      [
+       "first",
+       "|b1",
+       1
+      ],
+      [
+       "key",
+       "<u4",
+       1
+      ]
+     ],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 7680,
+     "op": "fused_step"
+    },
+    {
+     "args": [
+      "arm_spec",
+      "config_json",
+      "jax_x64",
+      "landlock",
+      "protocol"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 1,
+     "op": "init"
+    },
+    {
+     "args": [
+      "kind",
+      "seed",
+      "sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [
+      "checkpoint"
+     ],
+     "direction": "to_learner",
+     "frames": 6,
+     "op": "load"
+    },
+    {
+     "args": [],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 1,
+     "op": "stats"
+    }
+   ],
+   "landlock_abi": 4,
+   "learner_pid": 3594625,
+   "protocol": "crucible6.learner-process/v1",
+   "requests": 7721,
+   "schema_sha256": "b07bba4a7188e9e13570d82e7ff1daa35b149401d1efe14c54debadefd6bbe84",
+   "transport": "separate learner process (learners.remote_host; learners.remote_protocol frames over pipes)",
+   "wait_s": 63.753960486501455
+  },
+  "verdict": "REJECTED",
+  "wall_s": 140.5472469329834
+ },
+ "phase2_runs": [
+  "frozen-s0",
+  "frozen-s1",
+  "frozen-s2"
+ ],
+ "result_identical": true,
+ "spec": {
+  "arm": "frozen",
+  "ppo_hp": {
+   "anneal_lr": false,
+   "clip_eps": 0.2,
+   "conv_channels": 16,
+   "ent_coef": 0.05,
+   "gae_lambda": 0.95,
+   "gamma": 0.99,
+   "head_gain": 0.01,
+   "hidden": 128,
+   "lr": 0.0003,
+   "max_grad_norm": 0.5,
+   "n_minibatches": 4,
+   "n_steps": 64,
+   "update_epochs": 4,
+   "vec_hidden": 64,
+   "vf_coef": 0.5
+  }
+ },
+ "target": 0,
+ "type": "catalysis",
+ "worlds": {
+  "fresh": "f364223616a3f5c0eb7645c7f89eb60abca4b5907f8e8a28c36479f4b0e64415",
+  "novel": "00b097ae37503f638518f1b8ea009fa39c6af0757818b63d1968d81cfb19caa5"
+ }
+}
