@@ -1113,6 +1113,114 @@ def concentration_summary(fam: str, root=None) -> dict:
     return out
 
 
+def cmd_probe(a) -> dict:
+    """EVALUATOR-SIDE model probe (development): does CAM's own ensemble disagreement, at a checkpoint, depend on
+    mechanism-relevant context? Frozen object-path episodes on a set (FrozenView; knowledge_state checked); at every
+    decision of every alive actor the disagreement d(s, c) of every candidate action c is computed from the actor's
+    current belief (the variant's split-layer computation, applied to any CAM checkpoint, CAM-baseline's included),
+    beside the evaluator-side context (reactant of the live law in the front cell, reactant carried, any matter in
+    front). Reports, per action group, the mean centred disagreement u(s, c) = d(s, c) - mean_c' d(s, c') in states
+    with and without the relevant context (z-scored by the overall RMS of u)."""
+    import jax
+    import jax.numpy as jnp
+    from crucible6 import schema
+    from crucible6.discovery import rollout as RO
+    from crucible6.env.experience import Transition
+    from crucible6.env.observation import ObservationLayout
+    from crucible6.env.signals import signal
+    from crucible6.learners.cam_variants import CamEnsDisAdapter
+    from crucible6.learners.interface import FrozenView
+    fam, arm = a.family, a.arm
+    _, ws, recs = load_set(fam, a.set, a.root)
+    cfg = ws.cfg
+    if a.ckpt:
+        path = Path(a.ckpt)
+    else:
+        st = json.loads((run_dir(fam, f"{arm}-{fam}-s{a.seed}", a.root) / "state.json").read_text())
+        path = Path(st["latest_checkpoint"]["path"])
+    blob = path.read_bytes()
+    L = make_learner(arm, cfg, a.seed)
+    L.load_checkpoint(blob)
+    if not hasattr(L, "_cand_ids"):                                  # CAM-baseline: the same candidate labels
+        sl = L.sl
+        labels = list(L.space.labels)[: sl.featurize.MAX_CAND]
+        L._cand_ids = __import__("torch").as_tensor(np.stack([L._label_ids(x) for x in labels]))
+    before = L.knowledge_state()
+    fv = FrozenView(L)
+    obs_fn, tick = RO._world_fns(cfg, None)
+    obs_fn, tick = jax.jit(obs_fn), jax.jit(tick)
+    pp, ps = ws.padded()
+    aux = {k: np.asarray(v) for k, v in __import__("crucible6.discovery.disc_metric", fromlist=["x"]).record_aux(
+        recs).items()}
+    state = {k: jnp.asarray(v) for k, v in ps.items()}
+    layout = ObservationLayout(cfg)
+    B, A = len(ws), cfg.n_agents
+    T = int(a.ticks or cfg.horizon)
+    fv.reset_episode_state(None)
+    dirs = np.asarray(schema.DIRS)
+    reac = np.stack([np.asarray(pp["rx_reactants"])[b, int(aux["rx"][b])] > 0 for b in range(B)])     # [B, K]
+    rows = []
+    obs = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, state)).items()}
+    for t in range(T):
+        o5 = layout.split({k: v.reshape((B * A,) + v.shape[2:]) for k, v in obs.items()})
+        act = fv.act(o5)
+        d_all = CamEnsDisAdapter.ensemble_disagreement_all(L, L.state).numpy()              # [B*A, C]
+        s0 = {k: np.asarray(v) for k, v in jax.device_get(state).items()}
+        alive = s0["agent_alive"] > 0
+        pos, dr = s0["agent_pos"].astype(int), s0["agent_dir"].astype(int)
+        fr = pos + dirs[dr]
+        H, W = s0["cell_matter"].shape[1:3]
+        inb = (fr[..., 0] >= 0) & (fr[..., 0] < H) & (fr[..., 1] >= 0) & (fr[..., 1] < W)
+        fy, fx = np.clip(fr[..., 0], 0, H - 1), np.clip(fr[..., 1], 0, W - 1)
+        fm = s0["cell_matter"][np.arange(B)[:, None], fy, fx] * inb[..., None]
+        front_reac = np.any((fm > 0) & reac[:, None, :], -1)
+        carry_reac = np.any((s0["agent_carry"] > 0) & reac[:, None, :], -1)
+        front_matter = np.any(fm > 0, -1)
+        mt = np.repeat(np.asarray([MTYPES.index(r["mtype"]) for r in recs])[:, None], A, 1)
+        sel = alive.reshape(-1)
+        rows.append(np.concatenate([d_all[sel], np.stack([front_reac.reshape(-1)[sel], carry_reac.reshape(-1)[sel],
+                                                          front_matter.reshape(-1)[sel], mt.reshape(-1)[sel]], 1)],
+                                   1))
+        phys = np.asarray(act.physical_action_id, np.int32).reshape(B, A)
+        s1, rec, _, _ = tick(pp, state, jnp.asarray(phys), {})
+        r = np.asarray(signal(jnp, cfg, MODE, state, s1))
+        obs2 = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, s1)).items()}
+        alive1 = np.asarray(s1["agent_alive"]) > 0
+        valid = np.asarray(rec["valid"], bool)
+        fv.observe(Transition(o5, act, layout.split({k: v.reshape((B * A,) + v.shape[2:]) for k, v in obs2.items()}),
+                              np.where(valid, r, 0.0).reshape(-1).astype(np.float32), (valid & ~alive1).reshape(-1),
+                              (valid & alive1).reshape(-1) if t == T - 1 else np.zeros(B * A, bool),
+                              valid.reshape(-1)))
+        state, obs = s1, obs2
+        if not alive1.any():
+            break
+    fv.close()
+    if L.knowledge_state() != before:
+        raise RuntimeError("probe changed the learner's knowledge state")
+    X = np.concatenate(rows, 0)
+    C = len(GID)
+    d, ctx = X[:, :C], X[:, C:].astype(int)
+    u = d - d.mean(1, keepdims=True)
+    rms = float(np.sqrt(np.mean(u ** 2)))
+    out = {"arm": arm, "family": fam, "seed": int(a.seed), "set": a.set, "checkpoint": str(path),
+           "checkpoint_sha256": hashlib.sha256(blob).hexdigest(), "decisions": int(len(X)), "ticks": T,
+           "mean_d": float(d.mean()), "rms_u": rms, "u_over_d": rms / max(float(d.mean()), 1e-30), "groups": {}}
+    for g, ids in GROUPS.items():
+        ug = u[:, ids].mean(1) / max(rms, 1e-30)
+        cell = {"all": float(ug.mean())}
+        for name, k in (("front_reactant", 0), ("carried_reactant", 1), ("front_matter", 2)):
+            on = ctx[:, k] == 1
+            cell[name] = {"with": float(ug[on].mean()) if on.any() else None, "without": float(ug[~on].mean()),
+                          "n_with": int(on.sum())}
+        out["groups"][g] = cell
+    f = Path(a.root or ROOT) / "probe" / fam / f"{arm}-s{a.seed}-{a.set}-{out['checkpoint_sha256'][:12]}.json"
+    atomic_json(f, out)
+    log(json.dumps({g: {k: (round(v["with"], 3) if isinstance(v, dict) and v["with"] is not None else v)
+                        for k, v in c.items()} for g, c in out["groups"].items()}))
+    log(f"probe -> {f}")
+    return out
+
+
 def cmd_status(a) -> dict:
     out = {}
     for f in sorted((Path(a.root or ROOT) / "runs").glob("*/*/state.json")):
@@ -1151,12 +1259,19 @@ def main(argv=None):
     p.add_argument("--seeds", default="0,1")
     p.add_argument("--target", type=lambda s: s if s == "final" else int(float(s)), default="final")
     p.add_argument("--types", default=None)
+    p = sub.add_parser("probe")
+    p.add_argument("--family", required=True, choices=sorted(FAMILIES))
+    p.add_argument("--arm", required=True, choices=CAM_ARMS)
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--set", default="heldout")
+    p.add_argument("--ckpt", default=None)
+    p.add_argument("--ticks", type=int, default=None)
     sub.add_parser("summarize")
     sub.add_parser("status")
     a = ap.parse_args(argv)
     a.root = Path(a.root) if a.root else None
     return {"pools": cmd_pools, "train": cmd_train, "exteval": cmd_exteval, "score": cmd_score,
-            "summarize": cmd_summarize, "status": cmd_status}[a.cmd](a)
+            "summarize": cmd_summarize, "status": cmd_status, "probe": cmd_probe}[a.cmd](a)
 
 
 if __name__ == "__main__":
