@@ -32,7 +32,7 @@ Papers (arXiv abstracts fetched 2026-12-09):
    - The Playwright coupling sits in: the prompts; `code_verification.check_code` and `type_checking.find_type_errors`, which type-check skills against `playwright.async_api.Page`; `sanity_check_code`; `environment/*`, which includes locator-repair recovery; and the explore loop's `browser.context.tracing` and go-home URL logic.
 2. **It can use DeepSeek with no code change, but needs a JSON-robustness shim.** **[ran]**
    - Set `OPENAI_BASE_URL=https://api.deepseek.com`, `OPENAI_API_KEY=$DEEPSEEK_API_KEY` and model `deepseek-flash`. `deepseek-flash` accepted `response_format=json_schema` and image parts; it correctly answered "Red" for a red test image.
-   - It does **not** enforce the schema. About 15 of ~75 agent calls in the live runs returned prose instead of JSON; the built-in 5× retry absorbed these. One returned JSON lacked a required key, which crashed the whole explore run (`explore.py:130`, `KeyError`).
+   - It does **not** enforce the schema. 15 of the 67 logged live-run calls returned prose instead of JSON; the built-in 5× retry absorbed these. One returned JSON lacked a required key, which crashed the whole explore run (`explore.py:130`, `KeyError`).
    - A 25-line validate-and-reprompt wrapper fixed this.
 3. **I ran the full explore loop end to end on a local toy website with a real headless Chromium and `deepseek-flash`.** **[ran]**
    - Iteration 0 proposed "add a tag and assign an owner", solved it, was judged successful, and synthesized the skill `add_tag_and_assign_owner(page, contact_slug, tag, owner)` on the first attempt with no violations.
@@ -59,7 +59,7 @@ Papers (arXiv abstracts fetched 2026-12-09):
 
 ### 2.1 Layout and size
 - The repo has 77 files and is 62 MB, of which `.git` is 59 MB (a GIF in history).
-- Core is about 3,300 lines in `skillweaver/`, plus 5 shipped skill libraries in `skillnet/{cms,gitlab,map,reddit,shopping}/*_kb_post_code.py` (437 functions in total).
+- Core is about 3,300 lines in `skillweaver/`, plus 5 shipped skill libraries in `skillnet/{cms,gitlab,map,reddit,shopping}/*_kb_post_code.py` (438 functions in total).
 
 Key modules:
 
@@ -176,7 +176,7 @@ In B2 the adapter replaced the Playwright sentences in the base prompt and type-
 Skill format:
 - `async def name(page, arg: str, ...)` with a docstring (description, Args, Usage log). The body starts with `await page.goto("/relative")` and uses `get_by_role` locators.
 - Allowed parameter annotations are `str|int|float|bool|list[...]|Union|Literal` (`generate_schema.py:7-38`). Unannotated parameters become `string`. Defaults are **not** modelled: every parameter is "required" in the schema.
-- `get_json_schema_from_function` (`knowledge_base.py:34-68`) parses an `Arguments:` docstring block into parameter descriptions. `get_tools_for_openai(_responses)` exports each skill as a strict OpenAI function tool (`:408-417`) **[ran: 437/437 shipped functions exported]**.
+- `get_json_schema_from_function` (`knowledge_base.py:34-68`) parses an `Arguments:` docstring block into parameter descriptions. `get_tools_for_openai(_responses)` exports each skill as a strict OpenAI function tool (`:408-417`) **[ran: 438/438 shipped functions exported]**.
 - `get_browser_use_controller` (`:475-597`) `exec`s the library and registers each skill as a browser-use `@controller.action`. This is a second adapter showing that the library is framework-portable.
 
 **The shipped `skillnet/` libraries were not produced by the released validator [ran: static analysis].**
@@ -246,7 +246,7 @@ Each exploration iteration writes `iter_N/` containing:
 - `anthropic` is imported but no Anthropic client is ever created. It is effectively OpenAI-protocol only.
 - Calls use `chat.completions.create` with `response_format={"type":"json_schema", strict}`. Images are base64 data URLs with `detail:"high"`. There are 5 tries with backoff 4 → 30 s, and an `asyncio.Semaphore(10)` per LM.
 - **DeepSeek [ran]**: env vars only. `deepseek-flash` accepted `json_schema` and images.
-  - Schema adherence is not guaranteed. In live runs about 15 of ~75 agent calls returned prose or "Extra data" and needed internal retries, and 1 response missed a required key, which crashed run 1 at `explore.py:130`.
+  - Schema adherence is not guaranteed. In live runs 15 of 67 logged calls returned prose or "Extra data" and needed internal retries, and 1 response missed a required key, which crashed run 1 at `explore.py:130`.
   - Mitigation used: a wrapper that validates required keys and re-prompts with the schema (`raw/B/scripts/t12_explore_live.py`). After adding it, no further key violations were recorded across ~66 calls.
   - It reports reasoning tokens. Reasoning-heavy outputs make synthesis about 2–2.6k completion tokens per call.
 
@@ -282,7 +282,7 @@ Each exploration iteration writes `iter_N/` containing:
 | # | what | result | DeepSeek tokens in/out | $ |
 |---|---|---|---|---|
 | 0 | `uv pip install -r requirements.txt`; import every module | all core modules import; eval modules fail (2.12) | – | 0 |
-| 1 | load 5 shipped libraries; export tool schemas; `increment_test_count` | 437 functions parse and export; 0 visible with hide_unverified; KeyError on update | – | 0 |
+| 1 | load 5 shipped libraries; export tool schemas; `increment_test_count` | 438 functions parse and export; 0 visible with hide_unverified; KeyError on update | – | 0 |
 | 2 | `check_code` good/bad cases, `_apply` versioning, `sanity_check_codegen_code`, `fix_code_formatting` | behaved as described in 2.4/2.6 | – | 0 |
 | 3 | `codegen_do` on a duck-typed JSON tool environment | works (2.3) | – | 0 |
 | 4 | probes: json_schema, json_object, image | all accepted | 588 / 111 | 0.0003 |
@@ -393,4 +393,4 @@ SkillWeaver code references "Beyond Browsing" (API-Based-Agent; `evaluate_single
    - the stale eval harness.
 6. **Verified (measured).** Retrieval sends every skill docstring to the LLM; that was 19k tokens for 113 skills. For a growing world model, index skills by preconditions and affordances (which state or entity types they apply to), or by embeddings, and send only the candidates.
 7. **Inferred.** SkillWeaver's proposer imagined features that are not on the page when grounded only in the current screen. The SWM environment map should feed proposal ("propose skills over affordances actually observed in the map"). This is the integration point between the map and the skill library that NeoCognition describes and SkillWeaver lacks.
-8. **Verified.** `deepseek-flash` can drive the whole loop: synthesis passed the static validator on the first attempt in 3 of 3 controlled runs, and one live run completed explore, synthesis and test. Budget about $0.05 per 10-step explore iteration and $0.003–0.008 per synthesis call at peak list price. Always add the JSON-validation shim.
+8. **Verified.** `deepseek-flash` can drive the whole loop: synthesis passed the static validator on the first attempt in 3 of 4 runs (A, B2, live run 4). The exception, B1, needed 2 attempts because the Playwright-typed validator rejected a non-browser skill. One live run completed explore, synthesis and test. Budget about $0.05 per 10-step explore iteration and $0.003–0.008 per synthesis call at peak list price. Always add the JSON-validation shim.

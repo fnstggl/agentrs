@@ -59,3 +59,12 @@
   licence file → re-implement its success-band curriculum only. tau-bench does not enforce its own policy in the env
   (policies only via judge). AppWorld data must stay encrypted when redistributed → never commit AppWorld-derived
   logs in plaintext.
+- Team B (SkillWeaver `f2a63d6`, MIT) landed: pipeline propose→practice→LLM-judge→synthesise Python→static check→
+  "test" (= no exception) traced; library/executor/retrieval/LLM wrapper are generic and ran against a toy JSON tool env
+  via a ~35-line adapter with ds-flash; full live loop ran on a toy site with headless Chromium. **No pre/postconditions or
+  verification** ("tested" = no exception; a half-applied change was left behind). Defects: code failing validation 10x
+  still merged; semantic knowledge never written; embedding retrieval never called; upstream WebArena eval broken
+  (missing module) and WebArena infeasible here. ASI (CC BY-SA) idea worth re-implementing: replay the task with the new
+  skill and revert it if the judge fails. Decision: keep our sandboxed skill format (adds require/check pre/post
+  conditions, budgets, composition) and adopt SkillWeaver's propose/practice + ASI's replay-admission ideas; do not
+  depend on SkillWeaver code (browser-coupled prompts/validator). Spend $0.142 merged.
