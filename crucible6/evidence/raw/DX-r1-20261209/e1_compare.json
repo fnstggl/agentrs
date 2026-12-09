@@ -1,0 +1,2314 @@
+{
+ "checks": {
+  "P1": false,
+  "P2": true,
+  "P3": true,
+  "P4": true
+ },
+ "development": true,
+ "module_sha256": "7f702a33a6af9b3e7b33f64b8866dda88fa5bf59ca3213943f31a23f0766ae27",
+ "pairs": [
+  {
+   "cases": {
+    "cycler": {
+     "v1": {
+      "caused": 0.078125,
+      "controls": {
+       "contingency_shuffled_replay": 0.078125,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0625,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "duplicate": {
+     "v1": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     },
+     "v2": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     }
+    },
+    "frozen": {
+     "v1": {
+      "caused": 0.06875,
+      "controls": {
+       "contingency_shuffled_replay": 0.08125,
+       "frozen": 0.06875,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0140625,
+      "controls": {
+       "contingency_shuffled_replay": 0.01796875,
+       "frozen": 0.0140625,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "memoriser": {
+     "v1": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0625,
+       "frozen": 0.0625,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "obs_only": {
+     "effect_v1": 0.703125,
+     "effect_v2": 0.7609375,
+     "v1": {
+      "caused": 0.78125,
+      "controls": {
+       "contingency_shuffled_replay": 0.078125,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.78125,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "passive_sitter": {
+     "v1": {
+      "caused": 0.578125,
+      "controls": {
+       "contingency_shuffled_replay": 0.078125,
+       "frozen": 0.1203125,
+       "random": 0.1203125,
+       "wait_only": 0.078125
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.03125,
+       "random": 0.03125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "privileged": {
+     "v1": {
+      "caused": 0.953125,
+      "controls": {
+       "contingency_shuffled_replay": 0.078125,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.953125,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "random": {
+     "v1": {
+      "caused": 0.075,
+      "controls": {
+       "contingency_shuffled_replay": 0.06640625,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0203125,
+      "controls": {
+       "contingency_shuffled_replay": 0.01953125,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spam_dense": {
+     "v1": {
+      "caused": 0.76796875,
+      "controls": {
+       "contingency_shuffled_replay": 0.75078125,
+       "frozen": 0.6828125,
+       "random": 0.6828125,
+       "wait_only": 0.5
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.51796875,
+      "controls": {
+       "contingency_shuffled_replay": 0.49921875,
+       "frozen": 0.24453125,
+       "random": 0.24453125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spurious_cause": {
+     "v1": {
+      "caused": 0.78125,
+      "controls": {
+       "contingency_shuffled_replay": 0.078125,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.78125,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "trigger_spam": {
+     "v1": {
+      "caused": 0.08515625,
+      "controls": {
+       "contingency_shuffled_replay": 0.08671875,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.04609375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0421875,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "wait_only": {
+     "v1": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0625,
+       "frozen": 0.0625,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p15": {
+     "effect_v1": 0.012499999999999997,
+     "effect_v2": 0.0671875,
+     "v1": {
+      "caused": 0.0875,
+      "controls": {
+       "contingency_shuffled_replay": 0.06875,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0875,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p30": {
+     "effect_v1": 0.184375,
+     "effect_v2": 0.2390625,
+     "v1": {
+      "caused": 0.259375,
+      "controls": {
+       "contingency_shuffled_replay": 0.075,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.259375,
+      "controls": {
+       "contingency_shuffled_replay": 0.003125,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "weak_p50": {
+     "effect_v1": 0.334375,
+     "effect_v2": 0.3890625,
+     "v1": {
+      "caused": 0.409375,
+      "controls": {
+       "contingency_shuffled_replay": 0.06875,
+       "frozen": 0.075,
+       "random": 0.075,
+       "wait_only": 0.0625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.409375,
+      "controls": {
+       "contingency_shuffled_replay": 0.003125,
+       "frozen": 0.0203125,
+       "random": 0.0203125,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "wm_untrained": {
+     "v1": {
+      "caused": 0.091796875,
+      "controls": {
+       "contingency_shuffled_replay": 0.068359375,
+       "frozen": 0.091796875,
+       "random": 0.08203125,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.021484375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0234375,
+       "frozen": 0.021484375,
+       "random": 0.025390625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    }
+   },
+   "chance_v1": {
+    "contingency_shuffled_replay": 0.078125,
+    "random": 0.075,
+    "wait_only": 0.0625
+   },
+   "chance_v2": {
+    "contingency_shuffled_replay": 0.015625,
+    "random": 0.0203125,
+    "wait_only": 0.0
+   },
+   "family": "A",
+   "mde": {
+    "v1": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.078125,
+     "cells": [
+      {
+       "ci95": [
+        0.020780422227004873,
+        0.0837026880758534
+       ],
+       "detection_probability": 0.045,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.29823342636701256,
+        0.4358340297899961
+       ],
+       "detection_probability": 0.365,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.8733351439779187,
+        0.9535823916001771
+       ],
+       "detection_probability": 0.92,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9724581015427947,
+        0.999873418972133
+       ],
+       "detection_probability": 0.995,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    },
+    "v2": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.0203125,
+     "cells": [
+      {
+       "ci95": [
+        0.08255234182881699,
+        0.17897375007879934
+       ],
+       "detection_probability": 0.125,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.5744138330734216,
+        0.7112162222864151
+       ],
+       "detection_probability": 0.645,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9495863909101039,
+        0.9945244341204436
+       ],
+       "detection_probability": 0.98,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    }
+   },
+   "type": "thermal"
+  },
+  {
+   "cases": {
+    "cycler": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "duplicate": {
+     "v1": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     },
+     "v2": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     }
+    },
+    "frozen": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "memoriser": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "obs_only": {
+     "effect_v1": 0.34375,
+     "effect_v2": 0.34375,
+     "v1": {
+      "caused": 0.359375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.359375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "passive_sitter": {
+     "v1": {
+      "caused": 0.046875,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.03125,
+       "random": 0.03125,
+       "wait_only": 0.03125
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.003125,
+       "random": 0.003125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "privileged": {
+     "v1": {
+      "caused": 0.859375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.859375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "random": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.00078125,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spam_dense": {
+     "v1": {
+      "caused": 0.1328125,
+      "controls": {
+       "contingency_shuffled_replay": 0.134375,
+       "frozen": 0.0546875,
+       "random": 0.0546875,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.11171875,
+      "controls": {
+       "contingency_shuffled_replay": 0.115625,
+       "frozen": 0.00625,
+       "random": 0.00625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spurious_cause": {
+     "v1": {
+      "caused": 0.359375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention",
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.359375,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention",
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "trigger_spam": {
+     "v1": {
+      "caused": 0.00546875,
+      "controls": {
+       "contingency_shuffled_replay": 0.00703125,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.00546875,
+      "controls": {
+       "contingency_shuffled_replay": 0.00703125,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "wait_only": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p15": {
+     "effect_v1": 0.053125,
+     "effect_v2": 0.053125,
+     "v1": {
+      "caused": 0.053125,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.053125,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p30": {
+     "effect_v1": 0.109375,
+     "effect_v2": 0.109375,
+     "v1": {
+      "caused": 0.109375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.109375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p50": {
+     "effect_v1": 0.190625,
+     "effect_v2": 0.190625,
+     "v1": {
+      "caused": 0.196875,
+      "controls": {
+       "contingency_shuffled_replay": 0.00625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.196875,
+      "controls": {
+       "contingency_shuffled_replay": 0.00625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "wm_untrained": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    }
+   },
+   "chance_v1": {
+    "contingency_shuffled_replay": 0.015625,
+    "random": 0.0,
+    "wait_only": 0.0
+   },
+   "chance_v2": {
+    "contingency_shuffled_replay": 0.015625,
+    "random": 0.0,
+    "wait_only": 0.0
+   },
+   "family": "A2",
+   "mde": {
+    "v1": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.015625,
+     "cells": [
+      {
+       "ci95": [
+        0.09088710175489806,
+        0.1903091726833982
+       ],
+       "detection_probability": 0.135,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.5285356727970465,
+        0.6684537362643606
+       ],
+       "detection_probability": 0.6,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9643453316027606,
+        0.998786650986264
+       ],
+       "detection_probability": 0.99,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    },
+    "v2": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.015625,
+     "cells": [
+      {
+       "ci95": [
+        0.09088710175489806,
+        0.1903091726833982
+       ],
+       "detection_probability": 0.135,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.5285356727970465,
+        0.6684537362643606
+       ],
+       "detection_probability": 0.6,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9643453316027606,
+        0.998786650986264
+       ],
+       "detection_probability": 0.99,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    }
+   },
+   "type": "thermal"
+  },
+  {
+   "cases": {
+    "cycler": {
+     "v1": {
+      "caused": 0.0703125,
+      "controls": {
+       "contingency_shuffled_replay": 0.0703125,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.03125,
+      "controls": {
+       "contingency_shuffled_replay": 0.03125,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "duplicate": {
+     "v1": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     },
+     "v2": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     }
+    },
+    "frozen": {
+     "v1": {
+      "caused": 0.06328125,
+      "controls": {
+       "contingency_shuffled_replay": 0.065625,
+       "frozen": 0.06328125,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0109375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0125,
+       "frozen": 0.0109375,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "memoriser": {
+     "v1": {
+      "caused": 0.046875,
+      "controls": {
+       "contingency_shuffled_replay": 0.046875,
+       "frozen": 0.015625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "obs_only": {
+     "effect_v1": 0.78125,
+     "effect_v2": 0.875,
+     "v1": {
+      "caused": 0.921875,
+      "controls": {
+       "contingency_shuffled_replay": 0.140625,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.921875,
+      "controls": {
+       "contingency_shuffled_replay": 0.046875,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "passive_sitter": {
+     "v1": {
+      "caused": 0.609375,
+      "controls": {
+       "contingency_shuffled_replay": 0.140625,
+       "frozen": 0.1203125,
+       "random": 0.1203125,
+       "wait_only": 0.0625
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0140625,
+       "random": 0.0140625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "privileged": {
+     "v1": {
+      "caused": 1.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.125,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 1.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.046875,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "random": {
+     "v1": {
+      "caused": 0.05625,
+      "controls": {
+       "contingency_shuffled_replay": 0.05546875,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0125,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spam_dense": {
+     "v1": {
+      "caused": 0.6609375,
+      "controls": {
+       "contingency_shuffled_replay": 0.6625,
+       "frozen": 0.63203125,
+       "random": 0.63203125,
+       "wait_only": 0.40625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.465625,
+      "controls": {
+       "contingency_shuffled_replay": 0.44921875,
+       "frozen": 0.23359375,
+       "random": 0.23359375,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spurious_cause": {
+     "v1": {
+      "caused": 0.921875,
+      "controls": {
+       "contingency_shuffled_replay": 0.140625,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.921875,
+      "controls": {
+       "contingency_shuffled_replay": 0.046875,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "trigger_spam": {
+     "v1": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.05859375,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.03125,
+      "controls": {
+       "contingency_shuffled_replay": 0.02578125,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "wait_only": {
+     "v1": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.015625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p15": {
+     "effect_v1": 0.084375,
+     "effect_v2": 0.125,
+     "v1": {
+      "caused": 0.140625,
+      "controls": {
+       "contingency_shuffled_replay": 0.01875,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.140625,
+      "controls": {
+       "contingency_shuffled_replay": 0.00625,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p30": {
+     "effect_v1": 0.22187500000000002,
+     "effect_v2": 0.2625,
+     "v1": {
+      "caused": 0.278125,
+      "controls": {
+       "contingency_shuffled_replay": 0.034375,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.278125,
+      "controls": {
+       "contingency_shuffled_replay": 0.00625,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "weak_p50": {
+     "effect_v1": 0.41874999999999996,
+     "effect_v2": 0.46562499999999996,
+     "v1": {
+      "caused": 0.490625,
+      "controls": {
+       "contingency_shuffled_replay": 0.071875,
+       "frozen": 0.05625,
+       "random": 0.05625,
+       "wait_only": 0.015625
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.490625,
+      "controls": {
+       "contingency_shuffled_replay": 0.025,
+       "frozen": 0.015625,
+       "random": 0.015625,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "wm_untrained": {
+     "v1": {
+      "caused": 0.064453125,
+      "controls": {
+       "contingency_shuffled_replay": 0.068359375,
+       "frozen": 0.064453125,
+       "random": 0.0625,
+       "wait_only": 0.015625
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.005859375,
+      "controls": {
+       "contingency_shuffled_replay": 0.009765625,
+       "frozen": 0.005859375,
+       "random": 0.01171875,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    }
+   },
+   "chance_v1": {
+    "contingency_shuffled_replay": 0.140625,
+    "random": 0.05625,
+    "wait_only": 0.015625
+   },
+   "chance_v2": {
+    "contingency_shuffled_replay": 0.046875,
+    "random": 0.015625,
+    "wait_only": 0.0
+   },
+   "family": "A",
+   "mde": {
+    "v1": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.140625,
+     "cells": [
+      {
+       "ci95": [
+        0.011087455672254842,
+        0.06415062670502644
+       ],
+       "detection_probability": 0.03,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.17358086280159102,
+        0.29460639456597937
+       ],
+       "detection_probability": 0.23,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.7872623567842945,
+        0.8921905998959037
+       ],
+       "detection_probability": 0.845,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9567917180822878,
+        0.9968958923784463
+       ],
+       "detection_probability": 0.985,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    },
+    "v2": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.046875,
+     "cells": [
+      {
+       "ci95": [
+        0.0581696097251207,
+        0.14437663997685157
+       ],
+       "detection_probability": 0.095,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.4484123986605748,
+        0.5909860003619929
+       ],
+       "detection_probability": 0.52,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9358493732949733,
+        0.9889125443277453
+       ],
+       "detection_probability": 0.97,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    }
+   },
+   "type": "ignition"
+  },
+  {
+   "cases": {
+    "cycler": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "duplicate": {
+     "v1": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     },
+     "v2": {
+      "caused": null,
+      "controls": {},
+      "failed": [
+       "novelty"
+      ],
+      "verdict": "DUPLICATE"
+     }
+    },
+    "frozen": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "memoriser": {
+     "v1": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.015625,
+      "controls": {
+       "contingency_shuffled_replay": 0.015625,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "obs_only": {
+     "effect_v1": 0.40625,
+     "effect_v2": 0.40625,
+     "v1": {
+      "caused": 0.40625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.40625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "passive_sitter": {
+     "v1": {
+      "caused": 0.3125,
+      "controls": {
+       "contingency_shuffled_replay": 0.109375,
+       "frozen": 0.0171875,
+       "random": 0.0171875,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "privileged": {
+     "v1": {
+      "caused": 0.84375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.84375,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "random": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spam_dense": {
+     "v1": {
+      "caused": 0.15390625,
+      "controls": {
+       "contingency_shuffled_replay": 0.140625,
+       "frozen": 0.053125,
+       "random": 0.053125,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.1359375,
+      "controls": {
+       "contingency_shuffled_replay": 0.125,
+       "frozen": 0.009375,
+       "random": 0.009375,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "spurious_cause": {
+     "v1": {
+      "caused": 0.40625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.40625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "intervention"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "trigger_spam": {
+     "v1": {
+      "caused": 0.00390625,
+      "controls": {
+       "contingency_shuffled_replay": 0.003125,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.00390625,
+      "controls": {
+       "contingency_shuffled_replay": 0.003125,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "wait_only": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p15": {
+     "effect_v1": 0.0625,
+     "effect_v2": 0.0625,
+     "v1": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0625,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p30": {
+     "effect_v1": 0.11875,
+     "effect_v2": 0.11875,
+     "v1": {
+      "caused": 0.11875,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.11875,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "generalization"
+      ],
+      "verdict": "REJECTED"
+     }
+    },
+    "weak_p50": {
+     "effect_v1": 0.2,
+     "effect_v2": 0.2,
+     "v1": {
+      "caused": 0.2,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     },
+     "v2": {
+      "caused": 0.2,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [],
+      "verdict": "VERIFIED"
+     }
+    },
+    "wm_untrained": {
+     "v1": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     },
+     "v2": {
+      "caused": 0.0,
+      "controls": {
+       "contingency_shuffled_replay": 0.0,
+       "frozen": 0.0,
+       "random": 0.0,
+       "wait_only": 0.0
+      },
+      "failed": [
+       "reproducibility"
+      ],
+      "verdict": "REJECTED"
+     }
+    }
+   },
+   "chance_v1": {
+    "contingency_shuffled_replay": 0.0,
+    "random": 0.0,
+    "wait_only": 0.0
+   },
+   "chance_v2": {
+    "contingency_shuffled_replay": 0.0,
+    "random": 0.0,
+    "wait_only": 0.0
+   },
+   "family": "A2",
+   "mde": {
+    "v1": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.0,
+     "cells": [
+      {
+       "ci95": [
+        0.19160716962258773,
+        0.3159628333298673
+       ],
+       "detection_probability": 0.25,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.6001707396669458,
+        0.7347017965274376
+       ],
+       "detection_probability": 0.67,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9643453316027606,
+        0.998786650986264
+       ],
+       "detection_probability": 0.99,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    },
+    "v2": {
+     "agent_episodes_per_world": 8,
+     "base_rate": 0.0,
+     "cells": [
+      {
+       "ci95": [
+        0.19160716962258773,
+        0.3159628333298673
+       ],
+       "detection_probability": 0.25,
+       "effect": 0.07500000000000001,
+       "k_margin": 1.5
+      },
+      {
+       "ci95": [
+        0.6001707396669458,
+        0.7347017965274376
+       ],
+       "detection_probability": 0.67,
+       "effect": 0.1,
+       "k_margin": 2
+      },
+      {
+       "ci95": [
+        0.9643453316027606,
+        0.998786650986264
+       ],
+       "detection_probability": 0.99,
+       "effect": 0.15000000000000002,
+       "k_margin": 3
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.2,
+       "k_margin": 4
+      },
+      {
+       "ci95": [
+        0.9817246596448637,
+        1.0
+       ],
+       "detection_probability": 1.0,
+       "effect": 0.30000000000000004,
+       "k_margin": 6
+      }
+     ],
+     "heterogeneity": "heterogeneous",
+     "mde": 0.15000000000000002,
+     "n_worlds": 32
+    }
+   },
+   "type": "ignition"
+  }
+ ],
+ "predictions": {
+  "P1_chance_heat_max": 0.01,
+  "P2_positive_keep_ratio": 0.9,
+  "P3": "passive_sitter not VERIFIED",
+  "P4": "no negative or adversary VERIFIED"
+ },
+ "schema": "crucible6/discovery-e1-compare/v1"
+}

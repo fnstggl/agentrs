@@ -1,0 +1,56 @@
+{
+ "development": true,
+ "incidents": [
+  "both power shards died at 00:22Z (LLVM: unable to allocate section memory) after 10 units; resumed one process per type; finished units were not re-run",
+  "an orchestration script waited on a self-matching pgrep pattern (22:34-23:14Z idle); later waits use PIDs"
+ ],
+ "not_committed": "per-claim verifier outputs (verify trees, about 30 MB) stay under the run directories; their tree hashes are above",
+ "round": "R1 + E1",
+ "runs": {
+  "e1 (DISC_D3 v2, 08:00-08:59Z)": {
+   "dir": "/workspace/crucible6-runs/dx/r1/e1",
+   "labels_commit": "b2ca59db4",
+   "rows_tree": {
+    "files": 9,
+    "tree_sha256": "47202087a7eb77e5f36cffa52380aee0a731872e8ae588048546fd2578538544"
+   },
+   "source": "frozen copy of b2ca59db4",
+   "verify_tree": {
+    "files": 144,
+    "tree_sha256": "0712d035c757e8e5635b14a813661581296d354582ccc2be8c9580b587aae54e"
+   }
+  },
+  "pcal v1 (pred/v1 scorer, 23:14-23:36Z)": {
+   "dir": "/workspace/crucible6-runs/dx/r1/pcal",
+   "labels_commit": "caa0026bd",
+   "verify_tree": {
+    "files": 180,
+    "tree_sha256": "3d8994603cf508d5aee30483e91ac509e4a2d2874803217f27d13851600bbb01"
+   }
+  },
+  "pcal v2 (pred/v2 scorer, 23:36Z-00:05Z)": {
+   "dir": "/workspace/crucible6-runs/dx/r1/pcal2",
+   "labels_commit": "2bc6e0ed3",
+   "verify_tree": {
+    "files": 180,
+    "tree_sha256": "40c80ba9f1e46f6c17df130c97eadde8449f30538cbfd7898c7d7e7b6dcc7198"
+   }
+  },
+  "study (calibration 22:25-22:57Z, power 23:14Z-00:22Z and 06:53-07:59Z)": {
+   "dir": "/workspace/crucible6-runs/dx/r1/study",
+   "label_module_sha256": "1f01cff7930c80c949a69d7dcb6bbf1bcf4e4808ac41e902247d0cec1fdfefae",
+   "labels_commit": "caa0026bd",
+   "power_resume_source": "frozen copy of 4807578cc (byte-identical disc_study.py)",
+   "rows_tree": {
+    "files": 25,
+    "tree_sha256": "c454e8a19f75022a045af739cc6f42cd1fa90b41b0c4d2943ec50090cce8e256"
+   },
+   "verify_tree": {
+    "files": 400,
+    "tree_sha256": "6e497d119cc28c464d16a961e0896f7c4f818be6df708d958cc6c7f65527f047"
+   }
+  }
+ },
+ "schema": "crucible6/evidence-manifest/v1",
+ "workstream": "WS-DX"
+}
