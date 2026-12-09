@@ -1,6 +1,6 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (09:45 UTC):
+Running now (09:16 UTC):
 - AutomationBench pilot `ab_pilot_swm_s0` (learning tasks 9–12, then the frozen checkpoint-12 test).
 - Queued for 10:01 UTC (`results/slb/_launch/pilot_eqbudget_1001.sh`): equal-budget learner pilot, banking_l2 W0,
   swm and notes_consolidated, `--learn-max-tokens 32000` each, cap $0.45 each.

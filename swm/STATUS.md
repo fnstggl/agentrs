@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-09 09:40 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
+Last updated 2026-12-09 09:16 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
 (reason); **not started**. "Done" never means a unit test only.
 
 ## Deliverables (from the brief, §16)
