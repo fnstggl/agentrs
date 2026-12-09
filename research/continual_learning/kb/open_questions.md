@@ -332,3 +332,12 @@
 - [Q-EVALP5-2] A "fresh learner per task" arm evaluated by rows is meaningless when the evaluator calls end_task
   (and the arm resets) before the row; its acquisition must be read from the within-segment curve (EVAL-P5 selection
   deviation, registry 2026-12-09). Should the evaluator take boundary-setting rows BEFORE end_task?
+- [Q-REHABC-1] Is the C0 gate's false-recurrence rate a property of MechLearner's detector under misspecification
+  (threshold / gated mechanisms, clipping, hidden lagged actions) or of the statistic itself? A count/binary likelihood
+  or variance floor (ADV-CAM item 5) and a stationary-null calibration per task should be tried before using C0 as a gate.
+- [Q-REHABC-2] mech's advantage combines (a) a world model with versioned mechanisms, (b) a planner that reads the
+  typed goal, (c) fixed authority. Which part carries it? A `mech` arm with the goal learned from verified outcomes only,
+  and REX-CAM / CAM with the same planner on their own predictions, would separate them.
+- [Q-REHABC-3] Why does the betting test grant authority to no learned arm on delayed and almost none on recurring
+  although the full-authority policies of mech / REX gain there? (bet_increment uses the immediate verified reward of the
+  executed decision; with delayed effects the immediate reward of decision t is caused by decision t-1.)
