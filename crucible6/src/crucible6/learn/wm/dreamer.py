@@ -123,6 +123,13 @@ def legacy_hparams(hp: dict) -> dict:
     return dict(LEGACY_HPARAMS, **hp)
 
 
+# The configuration WS-WM proposes for Phase 2 arms (learners.world_model_adapter.make_wm_learner): the c0138fd20
+# pilot-selected defaults plus the R1 changes (reward / continuation heads on (s_t, a_t) and the model's own predicted
+# next state, internal-vector reconstruction weighted to the grid's size, DreamerV3's replay value loss); evidence
+# and its limits in docs/WM_LEARNERS.md (development data only).
+PHASE2_HP = DreamerHParams(head_input="both", vec_coef=25.0, repval_coef=0.3)
+
+
 @dataclass(frozen=True)
 class _Core:
     wm: WorldModel

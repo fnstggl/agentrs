@@ -330,3 +330,18 @@ def test_predict_action_effect_as_the_capability_scorer_calls_it(kind, pool):
     assert bad.status == "failed"
     pf = call_capability(fv, "predict_future", [{k: v[0] for k, v in obs.items()}] * 2, [1, 2, 3], 3)
     assert pf.status == "ok" and np.asarray(pf.value["reward"]).shape == (3, 1)
+
+
+def test_phase2_factories():
+    from crucible6.learn.wm.dreamer import PHASE2_HP
+    from crucible6.learners.curiosity_adapter import make_curiosity_learner
+    from crucible6.learners.world_model_adapter import make_wm_learner
+    L = make_wm_learner("wm_dreamer", CFG, 3, WM)
+    F = make_wm_learner("wm_dreamer_frozen", CFG, 3, WM)
+    assert L.trains and not F.trains and L.core.hp == WM and _leaves_equal(L.state["params"], F.state["params"])
+    assert make_wm_learner("wm_mpc", CFG, 3, WM).name == "wm_mpc"
+    assert make_wm_learner("wm_dreamer", CFG, 3).core.hp == PHASE2_HP
+    C = make_curiosity_learner("ppo_icm", CFG, 3, PPO)
+    assert C.name == "ppo_icm" and C.core.inner.hp == PPO and C.seed == 3
+    with pytest.raises(ValueError):
+        make_wm_learner("dreamer", CFG, 0)

@@ -55,3 +55,12 @@ class CuriosityLearner(CoreLearner):
                  if self.kind == "icm" else "RND: fixed random target, trained predictor; bonus = prediction error")
         return ["recurrent PPO (clipped surrogate, two value heads: extrinsic / intrinsic, GAE)", bonus,
                 "intrinsic return normalised by a running std; Adam"]
+
+
+def make_curiosity_learner(name: str, config, seed: int, ppo_hp, icm=None, rnd=None):
+    """A ready v5 learner for a Phase 2 arm: "ppo_icm" or "ppo_rnd". ppo_hp: the learn.PPOHParams of the recurrent-PPO
+    arm it is compared with (same PPO numerics; only the learner's own curiosity bonus differs); icm / rnd: the bonus
+    hyperparameters (None: learn.wm.icm.ICMHParams() / learn.rnd.RNDHParams() defaults)."""
+    if name not in ("ppo_icm", "ppo_rnd"):
+        raise ValueError(f"unknown curiosity learner {name!r}")
+    return CuriosityLearner(name.split("_", 1)[1], ppo_hp, icm, rnd, config=config, seed=seed)

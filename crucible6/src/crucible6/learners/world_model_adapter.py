@@ -436,3 +436,20 @@ class WorldModelMPCLearner(WorldModelLearner):
 
     def training_mechanisms(self) -> list:
         return super().training_mechanisms() + ["acting: CEM planning over the learned model"]
+
+
+# ---------------------------------------------------------------------------------------------- factories (WS-EXP)
+def make_wm_learner(name: str, config, seed: int, hp=None):
+    """A ready v5 learner for a Phase 2 arm: "wm_dreamer", "wm_dreamer_frozen" (its matched untrained control) or
+    "wm_mpc"; hp: learn.wm.DreamerHParams (None: learn.wm.dreamer.PHASE2_HP). Run it with
+    benchmarks.runner.FusedRunner (exact counters from core.accounting) and evaluate with FrozenEvaluator(fe_eval,
+    lambda: make_wm_learner(name, config, seed, hp))."""
+    from ..learn.wm.dreamer import PHASE2_HP
+    hp = PHASE2_HP if hp is None else hp
+    if name == "wm_dreamer":
+        return WorldModelLearner(hp, config=config, seed=seed)
+    if name == "wm_dreamer_frozen":
+        return WorldModelLearner(hp, config=config, seed=seed, frozen=True)
+    if name == "wm_mpc":
+        return WorldModelMPCLearner(hp, config=config, seed=seed)
+    raise ValueError(f"unknown WS-WM learner {name!r}")
