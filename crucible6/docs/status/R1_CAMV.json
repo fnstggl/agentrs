@@ -1,0 +1,18 @@
+{
+ "workstream": "WS-CAMV (CAM architectural variants)",
+ "round": "R1 (D6-101 ruling 5)",
+ "branch": "c6/camv-1",
+ "base": "origin/feat/crucible-6-universe 2ec9be891",
+ "worktree": "/workspace/agentrs-wt-c6-camv",
+ "lane": "32-33,38-39,88-89,94-95 (4 physical cores: 32/88, 33/89, 38/94, 39/95)",
+ "run_root": "/workspace/crucible6-runs/camv (cap 3 GB)",
+ "head": "see `git log -1 origin/c6/camv-1` (this file is committed with the head it describes)",
+ "done": [
+  "design doc docs/CAM_VARIANTS.md sections 1-3 (variant CAM-ensdis-1, signal, guards, fixed coefficients, unchanged parts, compute accounting, hypothesis H-ENSDIS-1 with falsification readings, pilot protocol) committed before any code or run"
+ ],
+ "in_progress": "implementation of learners/cam_variants.py (CamEnsDisAdapter) and tests/test_cam_variants.py",
+ "next_exact_step": "implement CamEnsDisAdapter; bit-identity test (variant off == CAM-baseline); Phase-1 acceptance tests; then experiments/camv/camv_pilot.py",
+ "runs": {},
+ "disk_used": "0",
+ "cpu_h": "0"
+}
