@@ -506,3 +506,23 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
 - Caps: SWM \$0.55, notes \$0.70, provider margin 0.4, so the global stop is at \$28.55. Worst case \$1.25:
   ledger \$27.72, real spend under the \$2.40 balance.
 
+## 21:12 — banking_l1 third seed (robustness, registered 20:47)
+- Runs: `slb_b1eq_swm_s2` H 97.6 / FS 100 (\$0.345); `slb_b1eq_notesc_s2` H 84.5 / FS 97.9 (\$0.448). Both are valid
+  (0/28 blocks without an update) and finished under their caps.
+- 3 + 3, paired bootstrap:
+  - test Hidden **+10.7 [3.6, 17.9]**;
+  - FS +1.1 [−1.1, 3.9];
+  - serving Hidden +12.9 [6.4, 19.9].
+- Between-run SD on Hidden: SWM 7.7, notes 1.4.
+- As registered, the 2 + 2 result (+9.5 [1.2, 18.5]) stays primary. The 3 + 3 agrees: on banking_l1 SWM is more
+  accurate than notes with working learners. Every SWM run (85.7, 100, 97.6) scores above every notes run (82.1,
+  84.5, 84.5).
+- Again mostly the gift-card rule. The seed-2 notes run misses it in all four windows (4 / 4 / 3 / 1 of 4); seed-2
+  SWM misses it only in W0 (2/4).
+- Cost over 3 + 3: SWM learned for 47% less (\$0.09 vs \$0.17), acted for 20% less, and the whole run cost 29% less
+  (\$0.35 vs \$0.49).
+- Spend: DeepSeek ledger \$27.27; DeepSeek reports a \$1.61 balance. OpenRouter \$5.90 of \$6. Nothing is running.
+- Not established: why SWM finds the gift-card rule more often. A plausible mechanism is that its explicit
+  experiment agenda tries other (action, reason) pairs after a failure, where notes keep repeating a failed choice.
+  I did not test this; a check would compare, per failed gift-card episode, the next choice each learner prescribes.
+

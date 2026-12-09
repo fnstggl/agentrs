@@ -25,3 +25,4 @@ See `results/cost_ledger.jsonl` (append-only) and the summary written by `python
 | 11:55 | $22.61 | $5.73 | $0 | equal-budget pilot ($0.45) and the pre-registered replication ($4.52 for 4 runs) done; limit $26 |
 | 14:33 | $24.76 | $5.73 | $0 | third seed of the replication done ($2.15 for 2 runs). Headroom under the $25.60 global stop: $0.84 |
 | 15:11 | $24.76 | $5.90 | $0 | F11 exam on the six equal-budget memories plus no-memory baseline ($0.16, OpenRouter). OpenRouter headroom: $0.10 |
+| 21:12 | $27.27 | $5.90 | $0 | equal-budget banking_l1 rerun, 3 + 3 runs ($2.51). DeepSeek reports $1.61 left in the account |

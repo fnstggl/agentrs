@@ -61,9 +61,11 @@ against $1.16–1.45 (3 runs each). SWM's memory is no smaller.</li>
 </li>
 <li><strong>On the development scenario (banking_l1) SWM is ahead, with the same equal budgets</strong> (pre-registered, 2 + 2
   runs, §4.1b): test Hidden <strong>+9.5 [1.2, 18.5]</strong>, served +14.5 [6.6, 22.8].<ul>
-<li>The lead comes from the early windows and mostly from one hidden rule (gift cards).</li>
-<li>It is not held-out evidence: I built the learners on this scenario.</li>
-<li>Between-run variation is as large as the difference. A third seed per arm is running.</li>
+<li>A registered third run per method confirms it: 3 + 3, <strong>+10.7 [3.6, 17.9]</strong>; every SWM run scores above every
+notes run.</li>
+<li>The lead comes mostly from one hidden rule (gift cards), which notes keep missing.</li>
+<li>It is not held-out evidence: I built the learners on this scenario. On the held-out scenario the same
+comparison shows no advantage (above), so this is an advantage on the scenario the design was developed on.</li>
 </ul>
 </li>
 <li><strong>Under GLM-5.3-Flash on banking_l1</strong> (the one clean early comparison): test Hidden <strong>+1.6 [−4.4, 7.1]</strong>, no
@@ -395,7 +397,7 @@ served-reward curve, memory size and learning cost per block, Hidden vs cost. CS
   DS-Flash: Hidden 78.6, FS 87.2 (per window H 75 / 41.7 / 100 / 100). That is below both DS-Flash-built SWM runs
   (97.6, 84.5). One seed; no claim that a stronger builder helps here.</li>
 </ul>
-<h3 id="41b-banking_l1-equal-learner-budgets-pre-registered-rerun-ledgermd-2006-result-2047">4.1b banking_l1, equal learner budgets (pre-registered rerun, <a href="ledger.html"><code>LEDGER.md</code></a> 20:06; result 20:47)</h3>
+<h3 id="41b-banking_l1-equal-learner-budgets-pre-registered-rerun-ledgermd-2006-result-2047-third-seed-2112">4.1b banking_l1, equal learner budgets (pre-registered rerun, <a href="ledger.html"><code>LEDGER.md</code></a> 20:06; result 20:47; third seed 21:12)</h3>
 <p>Same stream and models as the DS rows of §4.1. The only change: every learner call gets 32,000 tokens, as in
 §4.2b. Registered before the runs as a 2 + 2 comparison, cut from 3 + 3 because of the DeepSeek account balance.
 All four runs are valid (0 of 28 blocks without an update each).</p>
@@ -489,13 +491,76 @@ All four runs are valid (0 of 28 blocks without an update each).</p>
 <li>Between-run SD on Hidden is 10.1 for SWM and 1.7 for notes, as large as the difference.</li>
 <li>With 2 runs per arm the bootstrap barely samples run-to-run variance.</li>
 <li>On held-out banking_l2 the same comparison shows no SWM advantage (§4.2b: −4.3 [−10.2, 1.6]; 3 + 3: −3.4).</li>
-<li>A third seed per arm is running as a registered robustness check.</li>
 </ul>
 </li>
+<li><strong>Robustness: a third run per method</strong> (<code>slb_b1eq_swm_s2</code>, <code>slb_b1eq_notesc_s2</code>; registered after the 2 + 2 result
+  and before these runs, reported whatever they showed; both valid).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>run (seed 2)</th>
+<th>Hidden</th>
+<th>FS</th>
+<th>per-window Hidden</th>
+<th>run cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM</td>
+<td>97.6</td>
+<td>100</td>
+<td>88 / 100 / 100 / 100</td>
+<td>$0.35</td>
+</tr>
+<tr>
+<td>consolidated notes</td>
+<td>84.5</td>
+<td>97.9</td>
+<td>69 / 83 / 85 / 96</td>
+<td>$0.45</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>comparison (3 vs 3 runs, paired)</th>
+<th>phase</th>
+<th>Hidden</th>
+<th>FS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM − notes</td>
+<td>test</td>
+<td><strong>+10.7 [3.6, 17.9]</strong></td>
+<td>+1.1 [−1.1, 3.9]</td>
+</tr>
+<tr>
+<td>SWM − notes</td>
+<td>serving</td>
+<td><strong>+12.9 [6.4, 19.9]</strong></td>
+<td>−1.1 [−3.8, 1.5]</td>
+</tr>
+</tbody>
+</table>
+<pre><code>- The result holds: every SWM run (85.7, 100, 97.6) scores above every notes run (82.1, 84.5, 84.5). Between-run
+SD on Hidden: SWM 7.7, notes 1.4.
+- The gift-card rule again carries most of it. Seed-2 notes misses it in every window (4 / 4 / 3 / 1 of 4);
+seed-2 SWM misses it only in W0 (2 of 4).
+- Why SWM finds it more often is not established. A plausible mechanism, untested: the explicit experiment agenda
+tries other (action, reason) pairs after a failure, where notes keep prescribing the failed choice.
+- Over 3 + 3, SWM learned for 47% less, acted for 20% less and its whole run cost 29% less ($0.35 vs $0.49).
+</code></pre>
+<ul>
 <li><strong>Cost.</strong> SWM learned for 50% less ($0.09 vs $0.18 mean), acted for 22% less ($0.26 vs $0.33), and its whole
   run cost 32% less. Memory at the end: SWM 1,506 / 1,102 tokens, notes 1,344 / 1,204.</li>
-<li>Files: <code>figures/slb_banking_l1_eqbudget/</code>, <code>results/slb_stats_banking_l1_ds-flash_eqbudget{,_serving}.json</code>,
-  <code>results/analysis/slb_b1eq_learning_cost.json</code>.</li>
+<li>Files: <code>figures/slb_banking_l1_eqbudget/</code> (2 + 2), <code>figures/slb_banking_l1_eqbudget3/</code> (3 + 3),
+  <code>results/slb_stats_banking_l1_ds-flash_eqbudget{,3}{,_serving}.json</code>,
+  <code>results/analysis/slb_b1eq_learning_cost{,3}.json</code>.</li>
 </ul>
 <h3 id="42-banking_l2-held-out-pre-registered-5-windows-500-served-387-test-186-hidden-dependent">4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test (186 hidden-dependent)</h3>
 <p>Builder = executor = DeepSeek-V4.1-Flash. Pre-registered (<a href="ledger.html"><code>LEDGER.md</code></a> 03:38): primary metric = test Hidden, SWM vs
@@ -1145,7 +1210,7 @@ vs 2,343 / 2,050. No compression advantage.</li>
 <tr>
 <td>F1 SWM beats notes, builder = executor = DS-Flash</td>
 <td><strong>fails</strong> (valid, pre-registered, held out)</td>
-<td>equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference (third seed, 3 + 3: −3.4 [−9.1, 2.3]); SWM test cost per task ≈ 0.72× notes' (0.74× over 3 + 3), not ≤ 0.5× (§4.2b). On the development scenario with equal budgets SWM is ahead, +9.5 [1.2, 18.5] (§4.1b, 2 + 2, not held out). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0)</td>
+<td>equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference (third seed, 3 + 3: −3.4 [−9.1, 2.3]); SWM test cost per task ≈ 0.72× notes' (0.74× over 3 + 3), not ≤ 0.5× (§4.2b). On the development scenario with equal budgets SWM is ahead, +9.5 [1.2, 18.5] (§4.1b, 2 + 2; 3 + 3: +10.7 [3.6, 17.9]; not held out). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0)</td>
 </tr>
 <tr>
 <td>F2 small models learn to frontier level</td>
@@ -1199,8 +1264,8 @@ vs 2,343 / 2,050. No compression advantage.</li>
 </tr>
 <tr>
 <td>F12 reproducibility</td>
-<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6. Equal-budget banking_l2, now 3 + 3: SD 4.2 (SWM) and 7.2 (notes) ≥ the −3.4 difference, and the 2 + 2 and 3 + 3 results agree (−4.3, −3.4; both CIs span 0). Equal-budget banking_l1 (2 + 2): SD 10.1 (SWM) and 1.7 (notes) vs the +9.5 difference, so not yet shown to reproduce; third seed running. The old DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded</td>
-<td>3 runs per arm on equal-budget banking_l2 (F12's minimum); 2–3 elsewhere</td>
+<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6. Equal-budget banking_l2, now 3 + 3: SD 4.2 (SWM) and 7.2 (notes) ≥ the −3.4 difference, and the 2 + 2 and 3 + 3 results agree (−4.3, −3.4; both CIs span 0). Equal-budget banking_l1, 3 + 3: SD 7.7 (SWM) and 1.4 (notes); the 2 + 2 (+9.5 [1.2, 18.5]) and 3 + 3 (+10.7 [3.6, 17.9]) results agree, and every SWM run scores above every notes run. The old DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded</td>
+<td>3 runs per arm on equal-budget banking_l2 and banking_l1 (F12's minimum); 2–3 elsewhere</td>
 </tr>
 </tbody>
 </table>

@@ -183,6 +183,10 @@ Design decisions, each graded:
     - **Knowledge (exam, F11):** on the same memories the world-model exam gives SWM 72.2 vs notes 72.0 on
       hidden-policy questions (+0.2 [−12.2, 12.0]), and neither memory hurts questions the documents answer. The
       structure does not make the memory hold more correct knowledge.
+    - **Development scenario (banking_l1), same equal budgets:** SWM is more accurate, +9.5 [1.2, 18.5] (2 + 2,
+      pre-registered) and +10.7 [3.6, 17.9] (3 + 3). Most of it is one hidden rule (gift cards) that notes keep
+      missing. The design was developed on this scenario, so the held-out result above is the one that bears on
+      the architecture; the difference between the two is itself a finding: the advantage did not transfer.
     - **Conclusion for this version:** as a prompt-only memory (map + rules + agenda), the SWM's structure buys
       cost, not accuracy, over well-fed consolidated notes. An accuracy advantage, if there is one, has to come from
       parts not tested here: executable skills (§4.7 of the report: none admitted yet) or retrieval of only the

@@ -33,9 +33,11 @@ tested it on public benchmarks with their official evaluators, under criteria fi
     against \$1.16–1.45 (3 runs each). SWM's memory is no smaller.
 - **On the development scenario (banking_l1) SWM is ahead, with the same equal budgets** (pre-registered, 2 + 2
   runs, §4.1b): test Hidden **+9.5 [1.2, 18.5]**, served +14.5 [6.6, 22.8].
-  - The lead comes from the early windows and mostly from one hidden rule (gift cards).
-  - It is not held-out evidence: I built the learners on this scenario.
-  - Between-run variation is as large as the difference. A third seed per arm is running.
+  - A registered third run per method confirms it: 3 + 3, **+10.7 [3.6, 17.9]**; every SWM run scores above every
+    notes run.
+  - The lead comes mostly from one hidden rule (gift cards), which notes keep missing.
+  - It is not held-out evidence: I built the learners on this scenario. On the held-out scenario the same
+    comparison shows no advantage (above), so this is an advantage on the scenario the design was developed on.
 - **Under GLM-5.3-Flash on banking_l1** (the one clean early comparison): test Hidden **+1.6 [−4.4, 7.1]**, no
   difference. SWM led while serving there (+11.0 [4.4, 18.6]), but that comparison was
   chosen post hoc and did not replicate on banking_l2 (−0.9).
@@ -191,7 +193,7 @@ served-reward curve, memory size and learning cost per block, Hidden vs cost. CS
   DS-Flash: Hidden 78.6, FS 87.2 (per window H 75 / 41.7 / 100 / 100). That is below both DS-Flash-built SWM runs
   (97.6, 84.5). One seed; no claim that a stronger builder helps here.
 
-### 4.1b banking_l1, equal learner budgets (pre-registered rerun, `LEDGER.md` 20:06; result 20:47)
+### 4.1b banking_l1, equal learner budgets (pre-registered rerun, `LEDGER.md` 20:06; result 20:47; third seed 21:12)
 Same stream and models as the DS rows of §4.1. The only change: every learner call gets 32,000 tokens, as in
 §4.2b. Registered before the runs as a 2 + 2 comparison, cut from 3 + 3 because of the DeepSeek account balance.
 All four runs are valid (0 of 28 blocks without an update each).
@@ -222,11 +224,31 @@ All four runs are valid (0 of 28 blocks without an update each).
   - Between-run SD on Hidden is 10.1 for SWM and 1.7 for notes, as large as the difference.
   - With 2 runs per arm the bootstrap barely samples run-to-run variance.
   - On held-out banking_l2 the same comparison shows no SWM advantage (§4.2b: −4.3 [−10.2, 1.6]; 3 + 3: −3.4).
-  - A third seed per arm is running as a registered robustness check.
+- **Robustness: a third run per method** (`slb_b1eq_swm_s2`, `slb_b1eq_notesc_s2`; registered after the 2 + 2 result
+  and before these runs, reported whatever they showed; both valid).
+
+  | run (seed 2) | Hidden | FS | per-window Hidden | run cost |
+  |---|---|---|---|---|
+  | SWM | 97.6 | 100 | 88 / 100 / 100 / 100 | \$0.35 |
+  | consolidated notes | 84.5 | 97.9 | 69 / 83 / 85 / 96 | \$0.45 |
+
+  | comparison (3 vs 3 runs, paired) | phase | Hidden | FS |
+  |---|---|---|---|
+  | SWM − notes | test | **+10.7 [3.6, 17.9]** | +1.1 [−1.1, 3.9] |
+  | SWM − notes | serving | **+12.9 [6.4, 19.9]** | −1.1 [−3.8, 1.5] |
+
+  - The result holds: every SWM run (85.7, 100, 97.6) scores above every notes run (82.1, 84.5, 84.5). Between-run
+    SD on Hidden: SWM 7.7, notes 1.4.
+  - The gift-card rule again carries most of it. Seed-2 notes misses it in every window (4 / 4 / 3 / 1 of 4);
+    seed-2 SWM misses it only in W0 (2 of 4).
+  - Why SWM finds it more often is not established. A plausible mechanism, untested: the explicit experiment agenda
+    tries other (action, reason) pairs after a failure, where notes keep prescribing the failed choice.
+  - Over 3 + 3, SWM learned for 47% less, acted for 20% less and its whole run cost 29% less (\$0.35 vs \$0.49).
 - **Cost.** SWM learned for 50% less (\$0.09 vs \$0.18 mean), acted for 22% less (\$0.26 vs \$0.33), and its whole
   run cost 32% less. Memory at the end: SWM 1,506 / 1,102 tokens, notes 1,344 / 1,204.
-- Files: `figures/slb_banking_l1_eqbudget/`, `results/slb_stats_banking_l1_ds-flash_eqbudget{,_serving}.json`,
-  `results/analysis/slb_b1eq_learning_cost.json`.
+- Files: `figures/slb_banking_l1_eqbudget/` (2 + 2), `figures/slb_banking_l1_eqbudget3/` (3 + 3),
+  `results/slb_stats_banking_l1_ds-flash_eqbudget{,3}{,_serving}.json`,
+  `results/analysis/slb_b1eq_learning_cost{,3}.json`.
 
 ### 4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test (186 hidden-dependent)
 Builder = executor = DeepSeek-V4.1-Flash. Pre-registered (`LEDGER.md` 03:38): primary metric = test Hidden, SWM vs
@@ -503,7 +525,7 @@ held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (
 ## 5. Pre-registered criteria F1–F12
 | ID | status | evidence |
 |---|---|---|
-| F1 SWM beats notes, builder = executor = DS-Flash | **fails** (valid, pre-registered, held out) | equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference (third seed, 3 + 3: −3.4 [−9.1, 2.3]); SWM test cost per task ≈ 0.72× notes' (0.74× over 3 + 3), not ≤ 0.5× (§4.2b). On the development scenario with equal budgets SWM is ahead, +9.5 [1.2, 18.5] (§4.1b, 2 + 2, not held out). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0) |
+| F1 SWM beats notes, builder = executor = DS-Flash | **fails** (valid, pre-registered, held out) | equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference (third seed, 3 + 3: −3.4 [−9.1, 2.3]); SWM test cost per task ≈ 0.72× notes' (0.74× over 3 + 3), not ≤ 0.5× (§4.2b). On the development scenario with equal budgets SWM is ahead, +9.5 [1.2, 18.5] (§4.1b, 2 + 2; 3 + 3: +10.7 [3.6, 17.9]; not held out). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0) |
 | F2 small models learn to frontier level | not tested as specified | no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3). A DS-Pro builder did not beat DS-Flash (78.6 vs 97.6 / 84.5, one seed) |
 | F3 cost advantage after full accounting | **passes**: in the valid replication SWM is cheaper in all three pairs (learning + 100 test tasks \$0.29 / \$0.32 / \$0.36 vs \$0.52 / \$0.41 / \$0.46); under GLM cheaper on the mean (3 of 4 pairs) | §4.8, §4.2b |
 | F4 generalisation to unseen mechanisms | not tested | SLB test sets reuse the serving mechanisms; the exam varies amounts and categories only |
@@ -514,7 +536,7 @@ held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (
 | F9 reliability (pass^4, perturbations) | not tested | — |
 | F10 less thinking needed | not tested | — |
 | F11 predictive world model (+10 over notes) | **fails**: under GLM on banking_l1 (+2.5 to +4.2), and on held-out banking_l2 with working DS learners (+0.2 [−12.2, 12.0], pre-registered, 3 + 3 memories). The earlier DS exams were confounded (learner and examinee budgets) | §4.5. The retrieval and live-access exam arms were not run |
-| F12 reproducibility | GLM banking_l1: between-run SD 2.75 > difference 1.6. Equal-budget banking_l2, now 3 + 3: SD 4.2 (SWM) and 7.2 (notes) ≥ the −3.4 difference, and the 2 + 2 and 3 + 3 results agree (−4.3, −3.4; both CIs span 0). Equal-budget banking_l1 (2 + 2): SD 10.1 (SWM) and 1.7 (notes) vs the +9.5 difference, so not yet shown to reproduce; third seed running. The old DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded | 3 runs per arm on equal-budget banking_l2 (F12's minimum); 2–3 elsewhere |
+| F12 reproducibility | GLM banking_l1: between-run SD 2.75 > difference 1.6. Equal-budget banking_l2, now 3 + 3: SD 4.2 (SWM) and 7.2 (notes) ≥ the −3.4 difference, and the 2 + 2 and 3 + 3 results agree (−4.3, −3.4; both CIs span 0). Equal-budget banking_l1, 3 + 3: SD 7.7 (SWM) and 1.4 (notes); the 2 + 2 (+9.5 [1.2, 18.5]) and 3 + 3 (+10.7 [3.6, 17.9]) results agree, and every SWM run scores above every notes run. The old DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded | 3 runs per arm on equal-budget banking_l2 and banking_l1 (F12's minimum); 2–3 elsewhere |
 
 ## 6. Limitations
 - **Benchmarks.** OSWorld and WebArena are infeasible here (no KVM, ~400 GB images). ApprenticeBench, NeoCognition's

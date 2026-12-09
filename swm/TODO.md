@@ -1,14 +1,15 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (20:08 UTC): equal-budget banking_l1 rerun, 2 + 2 (`slb_b1eq_*`, pre-registered 20:06). DeepSeek $24.76 by the ledger; the account balance ($4.07) is the real limit, global stop at $28.55. OpenRouter $5.90 of $6.
+Running now (21:12 UTC): nothing. DeepSeek ledger $27.27; the account reports $1.61 left. OpenRouter $5.90 of $6.
 
-Done since 10:00: F11 exam on the six equal-budget banking_l2 memories (pre-registered; +0.2 [−12.2, 12.0], F11
-fails; REPORT §4.5); examinee budget exhaustion in the earlier exams found and documented; third seed of the
-equal-budget banking_l2 replication (3 + 3: −3.4 [−9.1, 2.3]); opt-in learner retry (`--learn-retries`);
-equal-budget pilot; pre-registered replication; bootstrap determinism fix; AB feasibility pilot.
+Done since 10:00: equal-budget banking_l1 rerun (pre-registered; 2 + 2 +9.5 [1.2, 18.5], 3 + 3 +10.7 [3.6, 17.9]:
+SWM ahead on the development scenario; REPORT §4.1b); F11 exam on the six equal-budget banking_l2 memories
+(+0.2 [−12.2, 12.0], F11 fails); examinee budget exhaustion found; third banking_l2 seed (3 + 3: −3.4 [−9.1, 2.3]);
+opt-in learner retry; equal-budget pilot and replication; bootstrap fix; AB pilot.
 
-Next (items 2–3 need budget beyond what is left; a third banking_l1 seed needs a DeepSeek top-up):
-1. Equal-budget banking_l1 rerun (running): validity check, stats, docs when it finishes.
+Next (items 2–3 need budget beyond what is left):
+1. Why SWM finds banking_l1's gift-card rule and notes do not (agenda exploration?): compare, per failed gift-card
+   episode, the next choice each learner prescribes. Analysis only, no spend.
 2. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
    checkpoint-0 runs, more tasks) before any claim.
 3. Exam: re-ask a batch that returns no answers (one malformed reply cost SWM s0 20 questions), registered before

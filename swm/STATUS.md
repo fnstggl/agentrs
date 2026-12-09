@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-09 15:11 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
+Last updated 2026-12-09 21:12 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
 (reason); **not started**. "Done" never means a unit test only.
 
 ## Deliverables (from the brief, §16)
@@ -14,7 +14,7 @@ Last updated 2026-12-09 15:11 UTC. Legend: **done** = implemented and verified b
 | 6 | upstream integration + licence attribution | done: official SLB runner/agent/verifier used unchanged; AB tools + rubric imported; fetch script | `src/swm/adapters/`, `scripts/fetch_upstream.sh` |
 | 7 | adapters to public benchmarks | done: ServeLearnBench, AutomationBench, CAM2 environments. Infeasible here: OSWorld, WebArena (no KVM / disk); ApprenticeBench unreleased; SkillWeaver / AppWorld not run (budget, see TODO) | `src/swm/adapters/` |
 | 8 | reproducible baselines | done on SLB: Blind, Oracle, RAG (official methods); consolidated notes (scoped and unscoped); transplants | `experiments/suite_*.txt`, `EXPERIMENTS.md` |
-| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS; first test confounded by learner budget exhaustion), the pre-registered equal-budget banking_l2 replication (valid; SWM = notes on accuracy, SWM cheaper; third seed per arm added as a robustness check, same result), retention chains (DS), swm_v2, DS-Pro builder, AB feasibility pilot | `EXPERIMENTS.md`, `results/` |
+| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS; first test confounded by learner budget exhaustion), the pre-registered equal-budget banking_l2 replication (valid; SWM = notes on accuracy, SWM cheaper; third seed per arm added as a robustness check, same result), the pre-registered equal-budget banking_l1 rerun (3 + 3; SWM more accurate on the development scenario, +10.7 [3.6, 17.9]), retention chains (DS), swm_v2, DS-Pro builder, AB feasibility pilot | `EXPERIMENTS.md`, `results/` |
 | 10 | learning curves and comparative graphs | partial: 17 figures from real runs (4 sets of 4 plus the learner no-update chart) with CSVs. Fewer than the 24 the brief asks for | `figures/` |
 | 11 | retention / forgetting evaluations | partial: DS chains done, no forgetting for either method (SWM 100 → 100, notes 89.6 → 89.6); one seed each; GLM chains stopped for budget | `results/slb_chain/` |
 | 12 | generalisation and counterfactual prediction evaluations | partial: world-model exam on 7 banking_l1 memories, on the first (budget-confounded) banking_l2 memories and, pre-registered, on the six equal-budget banking_l2 memories (F11 fails: +0.2 [−12.2, 12.0]); held-out scenario test done. Unseen-mechanism split (F4) not built | `results/exam/`, `src/swm/eval/slb_exam.py` |
