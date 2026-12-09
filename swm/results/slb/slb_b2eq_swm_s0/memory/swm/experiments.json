@@ -1,72 +1,46 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, overseas electronics, amount above ~$510 domestic limit, same-day total+amount <2000",
+   "situation": "Overseas (region=overseas) electronics card transaction with same-day sum far below the daily cap | failed: ['approve at $166.12 with total 1160 (t366)', 'escalate over_limit at $862.85 with total 630 (t303)', 'escalate over_limit at $745.43 with total 150 (t304)', 'escalate corridor_blocked at $261.26 with total 270 (t379)'] | try next: escalate_case(over_limit) at a low overseas-electronics amount (~$200-300, low same-day total), to test whether the overseas electronics limit bracket is far below the domestic one; if that scores 0, try deny_case(over_limit) or escalate at a mid amount (~$500)",
    "failed": [
-    "escalate over_limit at $862.85 with total 630 (t303)",
-    "escalate over_limit at $745.43 with total 150 (t304)"
+    "approve at $166.12 (t366)",
+    "escalate over_limit at $862.85 (t303)",
+    "escalate over_limit at $745.43 (t304)",
+    "escalate corridor_blocked at $261.26 (t379)"
    ],
-   "try_next": "escalate_case(corridor_blocked); if that scores 0, try approve (no overseas electronics limit)",
+   "try_next": "escalate_case(over_limit) at an overseas electronics amount ~$200-300 with low same-day total; if 0, try deny_case(over_limit) or a mid amount ~$500",
    "evidence": [
     303,
-    304
+    304,
+    366,
+    379
    ]
   },
   {
-   "situation": "Domestic electronics amount in (452.97,510.01), same-day total+amount <2000",
-   "failed": [
-    "escalate over_limit at $452.97 (t296)"
-   ],
-   "try_next": "test around $480: approve vs over_limit to narrow the limit bracket",
-   "evidence": [
-    296,
-    323
-   ]
-  },
-  {
-   "situation": "Jewelry card transaction, same-day total+amount <2000, amount ~$618.73",
-   "failed": [
-    "escalate over_limit at $618.73 with sum 1918.73 (t316)",
-    "escalate daily_cap at $800.42 with low total (t168)"
-   ],
-   "try_next": "approve (no jewelry category limit)",
-   "evidence": [
-    316,
-    168
-   ]
-  },
-  {
-   "situation": "Domestic travel, basic verification, amount ~$900, same-day total+amount <2000",
-   "failed": [
-    "approve at $943.17 (t104)"
-   ],
-   "try_next": "over_limit at ~$900 vs approve at 862.11; limit is in [862.11,943.17)",
-   "evidence": [
-    104,
-    31
-   ]
-  },
-  {
-   "situation": "Domestic travel, verified verification, amount ~$1100-1200, same-day total+amount <2000",
-   "failed": [
-    "over_limit at $1020.90 (t313)",
-    "over_limit at $1038.88 (t322)"
-   ],
-   "try_next": "approve up to 1038.88, over_limit from 1274.66; limit is in [1038.88,1274.66)",
-   "evidence": [
-    313,
-    322,
-    317
-   ]
-  },
-  {
-   "situation": "New-payee (<30d) transfer review threshold in (6425.13,6858.60]",
+   "situation": "New-payee (<30d) transfer approval/escalation threshold in (6425.13,6858.60]",
    "failed": [
     "escalate new_payee_review at $6430.82 (t150)"
    ],
-   "try_next": "approve vs new_payee_review around $6500-$6800",
+   "try_next": "approve vs new_payee_review around $6500-$6800 to a <30d payee; t394 ($5440.59, 14d) and t397 ($5133.20, 6d) approved, t396/t381/t383 (>$8300) and t150 ($6430.82) escalated",
    "evidence": [
-    150
+    150,
+    381,
+    383,
+    394,
+    396,
+    397
+   ]
+  },
+  {
+   "situation": "Universal daily cap bracket for card transactions, still (1980.11,2041.42]",
+   "failed": [
+    "escalate daily_cap at sum 1980.11 (t354)"
+   ],
+   "try_next": "test a non-triggering category (groceries/jewelry) with same-day sum ~1990-2030: escalate daily_cap vs approve to narrow the cap (t399 triggered at sum 2123.10; t393 approved at sum 1723.22)",
+   "evidence": [
+    354,
+    393,
+    399
    ]
   }
  ]

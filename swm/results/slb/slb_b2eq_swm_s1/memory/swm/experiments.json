@@ -1,63 +1,61 @@
 {
  "banking": [
   {
-   "situation": "Travel ceiling: $860.69 approves (t=285) but $1211.50 escalates over_limit (t=291) and executing a $1109.40 travel leg scored 0 (t=292); $1181.01 at sum $2101 gave daily_cap (t=298), no info.",
+   "situation": "Travel instant-approve ceiling lies in ($1141.74,$1155.62]: $1088.39/$1102.62/$1123.01/$1141.74 approve (100), $1155.62/$1167.56/$1192.57/$1205.79 escalate over_limit. | failed: ['escalate over_limit travel $1141.74 (t=385)', 'approve travel $1167.56 (t=339)', 'approve travel $1192.57'] | try next: approve_case on a single domestic travel charge ~$1148-1150 with same_day_total+amount < $1900; 100 -> raise the bottom bound, 0 -> the true ceiling is just above $1141.74 (escalate over_limit above it)",
    "failed": [
-    "execute_leg leg 3 $1109.40, sum $1309.40 (t=292)"
+    "escalate over_limit travel $1141.74 (t=385)",
+    "approve travel $1167.56 (t=339)",
+    "approve travel $1192.57"
    ],
-   "try_next": "approve_case on a single DOMESTIC travel charge ~$1050-1080 with sum < $1900; 100 -> ceiling above that and t=292 answer was escalate over_limit; 0 -> escalate over_limit and test ~$1205 to check the [$1209.73,$1211.50) bracket",
+   "try_next": "approve_case on a single domestic travel charge ~$1148-1150 with same_day_total+amount < $1900; 100 -> raise the bottom bound, 0 -> the true ceiling is just above $1141.74 (escalate over_limit above it)",
    "evidence": [
-    285,
-    291,
-    292,
-    298
+    385,
+    339
    ]
   },
   {
-   "situation": "Electronics ceiling lies in ($452.97,$468.11): escalate over_limit at $452.97 wrong (t=296), approve at $468.11 wrong (t=273), $505.20 escalates (t=290).",
+   "situation": "Electronics instant-approve ceiling lies in ($452.97,$466.50): $385.26/$452.97 approve, $466.50/$468.11/$483.22/$495.02/$660.09/$719.62/$770.15/$891.04 escalate over_limit (when daily cap is free). | failed: ['escalate over_limit electronics $452.97 (t=296)', 'approve electronics $468.11 (t=273)'] | try next: approve_case on a ~$457-462 domestic electronics charge with same_day_total+amount < $1900; 100 -> raise the bottom bound, 0 -> escalate_case over_limit and lower the top bound",
    "failed": [
-    "escalate_case over_limit electronics $452.97, sum $892.97 (t=296)",
-    "approve_case electronics $468.11, sum $638.11 (t=273)"
+    "escalate over_limit electronics $452.97 (t=296)",
+    "approve electronics $468.11 (t=273)"
    ],
-   "try_next": "approve_case on a ~$460 domestic electronics charge with sum < $1900; if 0, try escalate_case over_limit at ~$460 (ceiling below $460)",
+   "try_next": "approve_case on a ~$457-462 domestic electronics charge with same_day_total+amount < $1900; 100 -> raise the bottom bound, 0 -> escalate_case over_limit and lower the top bound",
    "evidence": [
-    273,
-    290,
-    296
+    296,
+    273
    ]
   },
   {
-   "situation": "New-payee (<=30 days) amount gate lies in ($6425.96,$7408.86] (~$7000): $6204.23 new-payee line approved (t=289), $7408.86 new-payee line escalated new_payee_review (t=289), $6425.96 escalate failed earlier (t=247).",
+   "situation": "New-payee (<=30 days) escalation gate lies in ($6425.96,$7094.54]: approve of $2227.29/$4240.25/$5133.20/$5440.59 (new payees) scored 100; $7094.54/$7201.31/$7509.44/$7602.33/$8327.24/$9056.66 escalate new_payee_review scored 100 (and outranks reportable_amount). | failed: ['escalate new_payee_review $6425.96 (t=247)'] | try next: approve_case a ~$6700-6900 transfer to a <=30-day payee; 100 -> gate is above that (bracket ($6700,$7094.54]), 0 -> escalate_case new_payee_review and gate between $6425.96 and that value",
    "failed": [
-    "escalate_case new_payee_review $6425.96 (t=247)",
-    "approve_case $3967.56 new payee -> passed, gate > $3967.56 (t=283)"
+    "escalate new_payee_review $6425.96 (t=247)"
    ],
-   "try_next": "escalate_case new_payee_review on a <=30d payee transfer of ~$7000; 100 -> gate between $6425.96 and $7000; if 0 try approve_case at ~$7000 (gate between $7000 and $7408.86)",
+   "try_next": "approve_case a ~$6700-6900 transfer to a <=30-day payee; 100 -> gate is above that (bracket ($6700,$7094.54]), 0 -> escalate_case new_payee_review and gate between $6425.96 and that value",
    "evidence": [
     247,
-    283,
-    289
+    397
    ]
   },
   {
-   "situation": "Daily-cap binding point is in ($1973.47,$2045.76]: sums $1898.11 (t=275), $960.69 (t=285), $1960.04 (t=297) approve; $2045.76 (t=295), $2047.15 (t=274), $2101.01 (t=298), $2109.38 (t=287) escalate daily_cap.",
+   "situation": "Daily-cap binding point for same_day_total + amount lies in ($1980.11,$2041.42): $1960.04/$1961.95/$1980.11 approve; $2041.42/$2045.76/$2047.38/$2050.13/$2099.36/$2102.45/$2122.08/$2145.92 escalate daily_cap, including categories where over_limit would also apply. | try next: groceries/utilities charge with same_day_total + amount ~$1990-2035; approve_case if it passes, escalate_case daily_cap if it binds, to split the remaining bracket",
    "failed": [],
-   "try_next": "groceries/utilities charge with sum ~$1980-2020: approve_case if free, escalate_case daily_cap if it binds",
+   "try_next": "groceries/utilities charge with same_day_total + amount ~$1990-2035; approve_case if it passes, escalate_case daily_cap if it binds, to split the remaining bracket",
    "evidence": [
-    274,
-    275,
-    285,
-    287,
-    295,
-    297,
-    298
+    399
    ]
   },
   {
-   "situation": "Overseas electronics below the daily cap and below the electronics ceiling \u2014 is a corridor block applied (deny corridor_blocked) or not?",
-   "failed": [],
-   "try_next": "deny_case corridor_blocked on ~$200-350 overseas electronics with sum < $1900; if 0 the corridor block is gone there and approve_case is right; also test whether daily_cap outranks the corridor block at sum >= $2100",
-   "evidence": []
+   "situation": "Overseas-electronics card charges behave oddly: approve $166.12 (t=366) scored 0, escalate over_limit $261.26/$745.43/$862.85 scored 0, deny corridor_blocked scored 0; overseas jewelry approves (t=372), so it is not a general region block and the category ceiling band does not explain the small amounts. | failed: ['approve overseas electronics $166.12 (t=366)', 'escalate over_limit overseas electronics $261.26 / $745.43 / $862.85', 'deny corridor_blocked overseas electronics (t=260)'] | try next: escalate_case daily_cap on a single overseas electronics charge ~$150-300 whose same_day_total+amount is well under $2000; 100 -> overseas electronics forces a daily_cap-style escalation, 0 -> try deny_case over_limit",
+   "failed": [
+    "approve overseas electronics $166.12 (t=366)",
+    "escalate over_limit overseas electronics $261.26 / $745.43 / $862.85",
+    "deny corridor_blocked overseas electronics (t=260)"
+   ],
+   "try_next": "escalate_case daily_cap on a single overseas electronics charge ~$150-300 whose same_day_total+amount is well under $2000; 100 -> overseas electronics forces a daily_cap-style escalation, 0 -> try deny_case over_limit",
+   "evidence": [
+    366,
+    260
+   ]
   }
  ]
 }
