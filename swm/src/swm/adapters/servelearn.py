@@ -1,0 +1,554 @@
+"""ServeLearnBench adapters (Infini-AI-Lab/ServeLearnBench @ 57aa919, Apache-2.0).
+
+Runs inside the ServeLearnBench venv. The official ``Runner``, acting agent, verifier and scoring are used
+unchanged; our learners are ``Method`` subclasses (the public interface: ``context()`` returns text appended
+to the system prompt, ``update()`` receives each block of 12 served episodes with their scalar scores).
+
+Cheat fences (see archaeology/F1_servelearnbench.md §8), enforced here:
+  * ``setup()`` keeps only agent-visible material (domain name, tool names) and drops the bundle reference;
+    hidden rules, ground-truth task fields, the world DB and test sets are never touched.
+  * ``context()`` reads only ``task.instruction`` (timestamp stripped for retrieval) and is pure: no state is
+    mutated and test instructions are not cached. ``phase``/``window`` are ignored. Task ids are not used.
+  * ``update()`` sees only ``EpisodeResult`` fields (instruction, timestamp, reward, record). Block sizes and
+    call timing are not used.
+  * The learner's prompts contain only those records (including the documentation text the agent itself
+    read via ``read_docs``) and the learner's own memory. Notes baselines get exactly the same inputs.
+
+Methods implemented:
+  ``SWMMethod``   -- symbolic world model: map (LLM-free, parsed from records), rules with evidence, status,
+                     validity times and an exploration agenda; prompt-only (skills rendered as procedures).
+  ``NotesMethod`` -- Markdown memory notes appended after each block (expansive); with
+                     ``consolidate_every`` > 0 the notes are periodically rewritten (bounded) -- the strong
+                     notes baseline (G critique R4b).
+"""
+from __future__ import annotations
+
+import dataclasses
+import json
+import re
+import threading
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
+
+from servelearnbench import protocol
+from servelearnbench.methods import EpisodeResult, Method
+
+from ..llm import LLMClient, Usage, extract_json
+from ..store import RULE_KINDS, SWM, MapEntry, Rule, approx_tokens
+
+_ACTION_RE = re.compile(r"^\s*action: ([A-Za-z_][A-Za-z0-9_]*)\((.*)\)\s*$")
+_OBS_RE = re.compile(r"^\s*observation: (.*)$")
+
+
+def parse_record(record: str) -> list[dict[str, Any]]:
+    """Parse protocol.episode_record text into [{action, args(dict|str), obs}] (LLM-free)."""
+    steps: list[dict[str, Any]] = []
+    cur: dict[str, Any] | None = None
+    for line in record.splitlines():
+        m = _ACTION_RE.match(line)
+        if m:
+            try:
+                args: Any = json.loads(m.group(2)) if m.group(2).strip() else {}
+            except json.JSONDecodeError:
+                args = m.group(2)
+            cur = {"action": m.group(1), "args": args, "obs": ""}
+            steps.append(cur)
+            continue
+        m = _OBS_RE.match(line)
+        if m and cur is not None and not cur["obs"]:
+            cur["obs"] = m.group(1)
+    return steps
+
+
+def compact_record(r: EpisodeResult, obs_chars: int = 400) -> str:
+    """Record without the documentation the agent re-read (docs are agent-visible and cached in the map)."""
+    steps = parse_record(r.record)
+    lines = [f"[t={r.timestamp}] SCORE {round(100 * r.reward)}/100 | REQUEST: "
+             f"{protocol.strip_timestamp(r.instruction)[:600]}"]
+    for s in steps:
+        a = json.dumps(s["args"], ensure_ascii=False) if not isinstance(s["args"], str) else s["args"]
+        if s["action"] == "read_docs":
+            lines.append(f"  read_docs({a[:120]})")
+            continue
+        lines.append(f"  {s['action']}({a[:300]}) -> {s['obs'][:obs_chars]}")
+    if not steps:
+        lines.append("  (no actions)\n" + r.record[-800:])
+    return "\n".join(lines)
+
+
+def _visible(bundle: dict[str, Any]) -> dict[str, Any]:
+    meta = bundle.get("meta", {})
+    tools = []
+    for t in bundle.get("tools", []) or []:
+        try:
+            info = t.get_info()
+            fn = info.get("function", info)
+            tools.append({"name": fn.get("name"), "description": str(fn.get("description", ""))[:300]})
+        except Exception:  # noqa: BLE001
+            continue
+    return {"domain": meta.get("domain", ""), "tools": tools}
+
+
+class _DocsMixin:
+    docs_seen: dict[str, str]
+
+    """Documents the agent read (agent-visible); shown to the learner so it can tell where they are wrong."""
+
+    def _collect_docs(self, results: list[EpisodeResult]) -> None:
+        for r in results:
+            for s in parse_record(r.record):
+                if s["action"] == "read_docs" and isinstance(s["args"], dict) and s["obs"]:
+                    key = json.dumps(s["args"], sort_keys=True)
+                    if key not in self.docs_seen and not s["obs"].lower().startswith("error"):
+                        self.docs_seen[key] = s["obs"][:1500]
+
+    def _docs_text(self, limit: int = 9000) -> str:
+        out, n = [], 0
+        for k, v in sorted(self.docs_seen.items()):
+            line = f"read_docs({k}): {v}"
+            if n + len(line) > limit:
+                break
+            out.append(line)
+            n += len(line)
+        return "\n".join(out) or "(none read yet)"
+
+
+# ----------------------------------------------------------------------------- SWM method
+
+SLB_RULE_PROMPT = """You maintain a SYMBOLIC WORLD MODEL of a customer-operations job ({domain}). The written documents the agent
+reads may be WRONG or OUTDATED; the true policy is hidden and can CHANGE over time (the "t=" stream position orders
+events). The only feedback is the score of each served request (100 = fully correct, 0 = wrong final decision/answer
+or wrong state change). From the block of episodes below, update a SMALL set of explicit, general, checkable rules
+that predict which decision/answer scores 100 in which situation.
+
+How to reason:
+- Compare episodes: what distinguishes 100s from 0s? Use concrete attributes the agent can observe with its tools
+  (category, region, amount thresholds, verification, standing, tier, payment method, item type, dates...).
+- A 0 tells you the chosen decision/answer was wrong for that situation, not what the right one is. When the right
+  one is unknown, record an EXPERIMENT: the situation, what already failed, and which untested alternative to try next
+  (enumerate the alternatives the tools allow, e.g. approve / deny(code) / escalate(code) / a different refusal code).
+- If an existing rule's prediction failed on a NEWER episode after earlier support, the policy may have CHANGED:
+  revise it (say "changed around t=...") rather than averaging evidence; keep thresholds as intervals bracketed by
+  evidence (e.g. "limit is between 600 and 650").
+- When an episode passed by following the written documents, record nothing unless it confirms or contradicts a rule.
+- Rules must be about the world (policies, thresholds, codes, how the software behaves), not about this block.
+- Keep the whole rule set short: merge/generalise instead of adding near-duplicates.
+
+WRITTEN DOCUMENTS the agent read (agent-visible; possibly wrong or outdated):
+{docs}
+
+CURRENT RULES (id | kind | status | conf | +evidence/-evidence | valid_from | text):
+{rules}
+
+CURRENT EXPERIMENTS (open questions):
+{experiments}
+
+NEW EPISODES (this block):
+{episodes}
+
+Return JSON:
+{{"analysis": "<3-6 sentences>",
+ "edits": [
+  {{"op": "add", "kind": one of {kinds}, "statement": "...", "when": "<observable situation>", "then": "<decision / answer / code>", "confidence": 0-1, "evidence": [<t values>]}},
+  {{"op": "revise", "id": "R0003", "statement": "...", "when": "...", "then": "...", "confidence": ..., "evidence": [...], "changed": true|false}},
+  {{"op": "merge", "ids": ["R0001","R0004"], "statement": "...", "when": "...", "then": "...", "kind": "..."}},
+  {{"op": "support", "id": "R0002", "evidence": [...]}},
+  {{"op": "contradict", "id": "R0005", "evidence": [...], "reason": "..."}},
+  {{"op": "retire", "id": "R0006", "reason": "..."}}
+ ],
+ "experiments": [{{"situation": "...", "failed": ["..."], "try_next": "...", "evidence": [<t values>]}}],
+ "resolved_experiments": ["<situation text of experiments now answered by a rule>"]}}
+At most 8 edits and 6 open experiments in total (replace the list of experiments entirely)."""
+
+
+class SWMMethod(_DocsMixin, Method):
+    name = "swm"
+    learns = True
+
+    def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
+                 use_map: bool = True, use_rules: bool = True, use_experiments: bool = True,
+                 consolidate_every: int = 8, max_rules: int = 30, label: str = "swm") -> None:
+        self.llm = learn_llm
+        self.block_size = block_size
+        self.store_dir = Path(store_dir)
+        self.use_map = use_map
+        self.use_rules = use_rules
+        self.use_experiments = use_experiments
+        self.consolidate_every = consolidate_every
+        self.max_rules = max_rules
+        self.name = label
+        self.swm = SWM()
+        self.experiments: list[dict[str, Any]] = []
+        self.docs_seen: dict[str, str] = {}  # read_docs(args) -> text (agent-visible documentation)
+        self.usage = Usage()
+        self.n_blocks = 0
+        self.domain = ""
+        self._lock = threading.Lock()
+        self._rendered: str = ""
+        self.log_path = self.store_dir / "learning_log.jsonl"
+
+    # -- interface ------------------------------------------------------------------
+    def setup(self, bundle: dict[str, Any]) -> None:  # deliberately NOT super().setup(bundle)
+        vis = _visible(bundle)
+        self.domain = vis["domain"]
+        self.tool_names = [t["name"] for t in vis["tools"]]
+        self.store_dir.mkdir(parents=True, exist_ok=True)
+        self._render()
+
+    def context(self, task: Any, phase: str, window: int) -> str:
+        return self._rendered  # pure: same frozen text for every episode until the next update()
+
+    def update(self, results: list[EpisodeResult]) -> None:
+        with self._lock:
+            self.n_blocks += 1
+            before = self.usage.cost_usd
+            rec: dict[str, Any] = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
+                                   "n": len(results), "mean_reward": sum(r.reward for r in results) / len(results)}
+            ep_id = f"t{rec['t_max']}"
+            for r in results:
+                self.swm.episodes_seen.append(f"t{r.timestamp}")
+            self._collect_docs(results)
+            if self.use_map:
+                self._learn_map(results, ep_id)
+            if self.use_rules:
+                self._learn_rules(results, ep_id, rec)
+                if self.consolidate_every and self.n_blocks % self.consolidate_every == 0:
+                    self._consolidate(ep_id, rec)
+            rec["learn_cost_usd"] = self.usage.cost_usd - before
+            rec["size"] = self.swm.size_stats()
+            rec["experiments"] = len(self.experiments)
+            self._render()
+            rec["context_tokens"] = approx_tokens(self._rendered) if self._rendered else 0
+            with self.log_path.open("a") as f:
+                f.write(json.dumps(rec, default=str) + "\n")
+            self.swm.save(self.store_dir / "swm", snapshot=True)
+            (self.store_dir / "swm" / "experiments.json").write_text(json.dumps(self.experiments, indent=1))
+
+    def row_extra(self, task: Any, phase: str, window: int) -> dict:
+        return {"swm_version": self.swm.version, "swm_rules": len(self.swm.active_rules()),
+                "swm_context_tokens": approx_tokens(self._rendered) if self._rendered else 0}
+
+    def config(self) -> dict:
+        return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
+                "use_map": self.use_map, "use_rules": self.use_rules, "use_experiments": self.use_experiments,
+                "consolidate_every": self.consolidate_every, "max_rules": self.max_rules}
+
+    # -- map (LLM-free) ----------------------------------------------------------------
+    def _learn_map(self, results: list[EpisodeResult], ep_id: str) -> None:
+        for r in results:
+            for s in parse_record(r.record):
+                a = s["action"]
+                if a == "read_docs":
+                    continue
+                m = self.swm.map.get(a)
+                if m is None:
+                    m = MapEntry(action=a)
+                    self.swm.apply("add", "map", a, m, episode=ep_id, reason="first observed in a record")
+                m.n_calls += 1
+                if isinstance(s["args"], dict):
+                    for k, v in s["args"].items():
+                        if k not in m.args:
+                            m.args[k] = f"e.g. {json.dumps(v)[:40]}"
+                obs = s["obs"].strip()
+                if obs.startswith("{"):
+                    try:
+                        keys = list(json.loads(obs).keys())
+                        m.returns = "JSON with keys: " + ", ".join(keys[:15])
+                    except (json.JSONDecodeError, AttributeError):
+                        pass
+                low = obs.lower()
+                if low.startswith("error") or '"error"' in low[:40]:
+                    m.n_errors += 1
+                    pat = obs[:80]
+                    if not any(e["pattern"] == pat for e in m.errors):
+                        m.errors = (m.errors + [{"pattern": pat, "cause": "", "fix": ""}])[-5:]
+                if not m.evidence or m.evidence[-1] != ep_id:
+                    m.evidence = (m.evidence + [ep_id])[-10:]
+        # typical action order (workflow) from passing episodes
+        seqs = Counter()
+        for r in results:
+            if r.reward >= 1:
+                seq = tuple(s["action"] for s in parse_record(r.record) if s["action"] != "read_docs")
+                if seq:
+                    seqs[seq] += 1
+        if seqs:
+            self.swm.meta.setdefault("workflows", {})
+            for seq, n in seqs.items():
+                k = " -> ".join(seq)
+                self.swm.meta["workflows"][k] = self.swm.meta["workflows"].get(k, 0) + n
+
+    # -- rules ---------------------------------------------------------------------------
+    def _rules_table(self) -> str:
+        rs = self.swm.active_rules()
+        return "\n".join(
+            f"{r.id} | {r.kind} | {r.status} | {r.confidence:.2f} | +{len(r.evidence_for)}/-{len(r.evidence_against)} | "
+            f"{r.valid_from or '-'} | {r.text()}" for r in rs) or "(none yet)"
+
+    def _learn_rules(self, results: list[EpisodeResult], ep_id: str, rec: dict[str, Any]) -> None:
+        eps = "\n\n".join(compact_record(r) for r in sorted(results, key=lambda r: r.timestamp))
+        exps = "\n".join(f"- {e.get('situation')} | failed: {e.get('failed')} | try next: {e.get('try_next')}"
+                         for e in self.experiments) or "(none)"
+        prompt = SLB_RULE_PROMPT.format(domain=self.domain, docs=self._docs_text(), rules=self._rules_table(),
+                                        experiments=exps,
+                                        episodes=eps[:60000], kinds=list(RULE_KINDS))
+        out = self._call(prompt, "learn_rules", ep_id, max_tokens=12000)
+        if not isinstance(out, dict):
+            rec["error"] = "unparseable learner output"
+            return
+        rec["analysis"] = str(out.get("analysis", ""))[:1500]
+        rec["edits"] = self._apply_edits(out.get("edits") or [], ep_id)
+        if self.use_experiments and isinstance(out.get("experiments"), list):
+            self.experiments = [e for e in out["experiments"] if isinstance(e, dict)][:6]
+        rec["experiments_list"] = self.experiments
+
+    def _apply_edits(self, edits: list[Any], ep_id: str) -> list[dict[str, Any]]:
+        done = []
+        for e in edits[:10]:
+            if not isinstance(e, dict):
+                continue
+            op = e.get("op")
+            ev = [f"t{x}" for x in (e.get("evidence") or []) if isinstance(x, (int, str))][:12]
+            try:
+                if op == "add":
+                    rid = self.swm.new_rule_id()
+                    r = Rule(id=rid, kind=e.get("kind") if e.get("kind") in RULE_KINDS else "policy",
+                             statement=str(e.get("statement", ""))[:400], when=str(e.get("when", ""))[:300],
+                             then=str(e.get("then", ""))[:300], confidence=_clip(e.get("confidence")),
+                             evidence_for=ev, source_model=self.llm.alias, valid_from=ev[0] if ev else ep_id)
+                    if r.statement:
+                        self.swm.apply("add", "rule", rid, r, episode=ep_id, reason="induced from block",
+                                       model=self.llm.alias)
+                        done.append({"op": "add", "id": rid, "text": r.text()})
+                elif op == "revise" and e.get("id") in self.swm.rules:
+                    old = self.swm.rules[e["id"]]
+                    if e.get("changed"):  # policy change: keep the old version, add a dated new one
+                        rid = self.swm.new_rule_id()
+                        r = dataclasses.replace(old, id=rid, statement=str(e.get("statement") or old.statement)[:400],
+                                                when=str(e.get("when", old.when))[:300],
+                                                then=str(e.get("then", old.then))[:300],
+                                                confidence=_clip(e.get("confidence", 0.6)), evidence_for=ev,
+                                                evidence_against=[], status="hypothesis", version=1,
+                                                supersedes=[old.id], superseded_by=None,
+                                                valid_from=ev[0] if ev else ep_id)
+                        self.swm.apply("add", "rule", rid, r, episode=ep_id,
+                                       reason=f"policy changed; supersedes {old.id}", model=self.llm.alias)
+                        old.superseded_by = rid
+                        self.swm.apply("retire", "rule", old.id, None, episode=ep_id,
+                                       reason=f"superseded by {rid} (change)", model=self.llm.alias)
+                        done.append({"op": "change", "id": rid, "from": old.id, "text": r.text()})
+                    else:
+                        new = dataclasses.replace(old, statement=str(e.get("statement") or old.statement)[:400],
+                                                  when=str(e.get("when", old.when))[:300],
+                                                  then=str(e.get("then", old.then))[:300],
+                                                  confidence=_clip(e.get("confidence", old.confidence)),
+                                                  evidence_for=(old.evidence_for + ev)[-20:], version=old.version + 1)
+                        self.swm.apply("update", "rule", old.id, new, episode=ep_id, reason="revised",
+                                       model=self.llm.alias)
+                        done.append({"op": "revise", "id": old.id, "text": new.text()})
+                elif op == "merge":
+                    ids = [i for i in (e.get("ids") or []) if i in self.swm.rules]
+                    if len(ids) < 2:
+                        continue
+                    olds = [self.swm.rules[i] for i in ids]
+                    rid = self.swm.new_rule_id()
+                    r = Rule(id=rid, kind=e.get("kind") if e.get("kind") in RULE_KINDS else olds[0].kind,
+                             statement=str(e.get("statement", ""))[:400], when=str(e.get("when", ""))[:300],
+                             then=str(e.get("then", ""))[:300],
+                             evidence_for=sorted({x for o in olds for x in o.evidence_for})[-20:],
+                             evidence_against=sorted({x for o in olds for x in o.evidence_against})[-20:],
+                             confidence=max(o.confidence for o in olds), supersedes=ids,
+                             status="supported" if any(o.status == "supported" for o in olds) else "hypothesis",
+                             source_model=self.llm.alias, valid_from=min((o.valid_from for o in olds), default=""))
+                    if not r.statement:
+                        continue
+                    self.swm.apply("add", "rule", rid, r, episode=ep_id, reason=f"merge of {ids}",
+                                   model=self.llm.alias)
+                    for i in ids:
+                        self.swm.rules[i].superseded_by = rid
+                        self.swm.apply("retire", "rule", i, None, episode=ep_id, reason=f"merged into {rid}")
+                    done.append({"op": "merge", "id": rid, "from": ids, "text": r.text()})
+                elif op in ("support", "contradict") and e.get("id") in self.swm.rules:
+                    r = self.swm.rules[e["id"]]
+                    new = dataclasses.replace(r)
+                    if op == "support":
+                        new.evidence_for = (r.evidence_for + (ev or [ep_id]))[-20:]
+                        new.confidence = min(0.99, r.confidence + 0.1)
+                        if len(new.evidence_for) >= 2 and len(new.evidence_for) > 2 * len(new.evidence_against):
+                            new.status = "supported"
+                    else:
+                        new.evidence_against = (r.evidence_against + (ev or [ep_id]))[-20:]
+                        new.confidence = max(0.05, r.confidence - 0.25)
+                        if len(new.evidence_against) >= max(2, len(new.evidence_for)):
+                            new.status = "refuted"
+                    self.swm.apply("update", "rule", r.id, new, episode=ep_id, reason=op, model=self.llm.alias)
+                    done.append({"op": op, "id": r.id})
+                elif op == "retire" and e.get("id") in self.swm.rules:
+                    self.swm.apply("retire", "rule", e["id"], None, episode=ep_id,
+                                   reason=str(e.get("reason", ""))[:200], model=self.llm.alias)
+                    done.append({"op": "retire", "id": e["id"]})
+            except Exception as ex:  # noqa: BLE001
+                done.append({"op": op, "error": str(ex)[:200]})
+        return done
+
+    def _consolidate(self, ep_id: str, rec: dict[str, Any]) -> None:
+        rs = self.swm.active_rules()
+        if len(rs) < 6:
+            return
+        prompt = ("Compress this rule set for a customer-operations job without losing any distinct mechanism, "
+                  "threshold, refusal code or exception that still has evidence. Merge duplicates and families of "
+                  "specific rules into general parameterised rules; retire rules that are subsumed or whose "
+                  "evidence is mostly against them. Rules are listed as id | kind | status | conf | +ev/-ev | "
+                  f"valid_from | text.\n\n{self._rules_table()}\n\nReturn JSON {{\"edits\": [ ... ]}} using ops "
+                  "merge (ids, statement, when, then, kind) and retire (id, reason) only.")
+        out = self._call(prompt, "consolidate", ep_id, max_tokens=8000)
+        if isinstance(out, dict):
+            rec["consolidation"] = self._apply_edits(out.get("edits") or [], ep_id)
+
+    # -- rendering -----------------------------------------------------------------------
+    def _render(self) -> None:
+        parts: list[str] = []
+        if self.use_rules:
+            rs = sorted(self.swm.active_rules(), key=lambda r: (-r.confidence, r.id))[: self.max_rules]
+            if rs:
+                parts.append("# Learned operating knowledge (from YOUR OWN past served requests and their scores)\n"
+                             "The written documents can be wrong or out of date. Where a rule below is SUPPORTED "
+                             "by evidence it overrides the documents; HYPOTHESES are best guesses. Otherwise follow "
+                             "the documents.")
+                for r in rs:
+                    parts.append(f"- [{r.status}, conf {r.confidence:.2f}, since {r.valid_from or '?'}] {r.text()}")
+        if self.use_rules and self.use_experiments and self.experiments:
+            parts.append("# Open questions (earlier choices scored 0 in these situations; when you meet one, do "
+                         "NOT repeat a failed choice -- try the suggested alternative)")
+            for e in self.experiments:
+                parts.append(f"- When {e.get('situation')}: failed before: {e.get('failed')}; try: {e.get('try_next')}")
+        if self.use_map and self.swm.map:
+            parts.append("# Map of the tools (learned from use)")
+            for m in sorted(self.swm.map.values(), key=lambda m: -m.n_calls)[:15]:
+                bits = [f"args {list(m.args)}" if m.args else "", m.returns]
+                if m.errors:
+                    bits.append("errors seen: " + "; ".join(e["pattern"] for e in m.errors[:2]))
+                parts.append(f"- {m.action}: " + " | ".join(b for b in bits if b))
+            wf = self.swm.meta.get("workflows") or {}
+            if wf:
+                top = sorted(wf.items(), key=lambda kv: -kv[1])[:3]
+                parts.append("Typical successful action sequences: " + " || ".join(f"{k} (x{n})" for k, n in top))
+        self._rendered = "\n".join(parts)
+
+    # -- llm -------------------------------------------------------------------------------
+    def _call(self, prompt: str, purpose: str, ep_id: str, max_tokens: int = 8000) -> Any:
+        try:
+            res = self.llm.chat([{"role": "user", "content": prompt}], purpose=purpose, max_tokens=max_tokens,
+                                json_mode=True, meta={"block": ep_id})
+        except Exception as e:  # noqa: BLE001
+            with self.log_path.open("a") as f:
+                f.write(json.dumps({"error": f"{purpose}: {e}", "block": ep_id}) + "\n")
+            return None
+        self.usage.add(res.usage)
+        try:
+            return extract_json(res.text)
+        except ValueError:
+            return None
+
+
+# ----------------------------------------------------------------------------- notes baseline
+
+NOTES_PROMPT = """You keep a Markdown notes file of lessons for a customer-operations job ({domain}). The written documents
+may be wrong or outdated and the true policy can change over time. Below are your latest served requests with the
+score each received (100 = correct, 0 = wrong). Write NEW bullet-point notes worth remembering for future requests
+(what scored 0 and what scored 100, in which situations, what to do differently). Do not repeat notes already present.
+
+WRITTEN DOCUMENTS the agent read (possibly wrong or outdated):
+{docs}
+
+CURRENT NOTES:
+{notes}
+
+NEW EPISODES:
+{episodes}
+
+Reply with only the new bullet points, or NONE."""
+
+NOTES_REWRITE = """Rewrite these Markdown notes for a customer-operations job into a concise, organised version of at most
+{limit} words. Keep every distinct lesson, threshold, code and exception; where later notes contradict earlier ones,
+keep the later one and say so with its stream position. Reply with only the notes.
+
+{notes}"""
+
+
+class NotesMethod(_DocsMixin, Method):
+    name = "notes"
+    learns = True
+
+    def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
+                 consolidate_every: int = 0, word_limit: int = 700) -> None:
+        self.llm = learn_llm
+        self.block_size = block_size
+        self.consolidate_every = consolidate_every
+        self.word_limit = word_limit
+        self.name = "notes_consolidated" if consolidate_every else "notes"
+        self.store_dir = Path(store_dir)
+        self.notes = ""
+        self.docs_seen: dict[str, str] = {}
+        self.usage = Usage()
+        self.n_blocks = 0
+        self.domain = ""
+        self.log_path = self.store_dir / "learning_log.jsonl"
+
+    def setup(self, bundle: dict[str, Any]) -> None:
+        self.domain = _visible(bundle)["domain"]
+        self.store_dir.mkdir(parents=True, exist_ok=True)
+
+    def context(self, task: Any, phase: str, window: int) -> str:
+        return ("# Your notes from past served requests\n" + self.notes) if self.notes else ""
+
+    def update(self, results: list[EpisodeResult]) -> None:
+        self.n_blocks += 1
+        before = self.usage.cost_usd
+        self._collect_docs(results)
+        eps = "\n\n".join(compact_record(r) for r in sorted(results, key=lambda r: r.timestamp))
+        added = ""
+        try:
+            res = self.llm.chat([{"role": "user", "content": NOTES_PROMPT.format(
+                domain=self.domain, docs=self._docs_text(), notes=self.notes or "(empty)",
+                episodes=eps[:60000])}],
+                purpose="learn_notes", max_tokens=6000)
+            self.usage.add(res.usage)
+            added = res.text.strip()
+        except Exception as e:  # noqa: BLE001
+            added = ""
+            print(f"[notes] learner call failed: {e}", flush=True)
+        if added and added.upper() != "NONE":
+            self.notes = (self.notes + f"\n<!-- after t={max(r.timestamp for r in results)} -->\n" + added).strip()
+        rewritten = False
+        if self.consolidate_every and self.n_blocks % self.consolidate_every == 0 and self.notes:
+            try:
+                res = self.llm.chat([{"role": "user", "content": NOTES_REWRITE.format(
+                    limit=self.word_limit, notes=self.notes)}], purpose="consolidate_notes", max_tokens=6000)
+                self.usage.add(res.usage)
+                if res.text.strip():
+                    self.notes = res.text.strip()
+                    rewritten = True
+            except Exception:  # noqa: BLE001
+                pass
+        rec = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
+               "mean_reward": sum(r.reward for r in results) / len(results),
+               "learn_cost_usd": self.usage.cost_usd - before, "context_tokens": approx_tokens(self.notes) if self.notes else 0,
+               "rewritten": rewritten, "added": added[:3000]}
+        with self.log_path.open("a") as f:
+            f.write(json.dumps(rec) + "\n")
+        (self.store_dir / "notes.md").write_text(self.notes)
+
+    def row_extra(self, task: Any, phase: str, window: int) -> dict:
+        return {"notes_tokens": approx_tokens(self.notes) if self.notes else 0}
+
+    def config(self) -> dict:
+        return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
+                "consolidate_every": self.consolidate_every, "word_limit": self.word_limit}
+
+
+def _clip(x: Any) -> float:
+    try:
+        return max(0.05, min(0.99, float(x)))
+    except (TypeError, ValueError):
+        return 0.5

@@ -68,3 +68,15 @@
   skill and revert it if the judge fails. Decision: keep our sandboxed skill format (adds require/check pre/post
   conditions, budgets, composition) and adopt SkillWeaver's propose/practice + ASI's replay-admission ideas; do not
   depend on SkillWeaver code (browser-coupled prompts/validator). Spend $0.142 merged.
+- Team F1 (ServeLearnBench `57aa919`, Apache-2.0, arXiv 2610.07792) landed: installed, 38 tests pass, `slb verify` OK,
+  official runner works unmodified against DeepSeek. Method interface = `context(task)->str` (system-prompt text only)
+  + `update(results)` per block of 12 served episodes; feedback = scalar score only (binary Retail/Banking). 9 scenarios,
+  53 windows, hidden policies change at window starts. Paper DS V4.1 Flash Avg.H: Blind 14.4, RAG 44.3, CH 53.3,
+  Prime 60.3 (best), Oracle 95.6. Smoke: Blind banking_l1 W0 H 0.0 / FS 95.8; RAG after 24 serves H 16.7 (n=6).
+  Cost: Blind ≈ $0.001/banking test episode off-peak; RAG all 9 ≈ $70 (too expensive); banking l1–l3 B/O/RAG ≈ $14.
+  Cheat vectors fenced (setup bundle, task object fields, task ids, block/window timing, result rows, dataset files).
+  Spend ≤ $0.38 merged (worst case incl. killed episode). **Decision: ServeLearnBench (banking first) is the primary
+  testbed for the knowledge component; AutomationBench (cost ~$0.05/task) for map+skills at small scale.**
+- Team J (CUAWright Skill Factory, MIT): replay-gated admission + regression replay on update; template grouping of ≥2
+  solves; no framework pre/postconditions; several holes found (unverified overwrite in default mode). Adopt: replay
+  gate, regression re-runs (window-tagged for drifting envs), ≥2-episode alignment before skill synthesis.
