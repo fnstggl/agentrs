@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 19:05Z (D6-109; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 23:00Z (D6-112; R1 round continuing).
 
 ## 1. Read order
 
@@ -25,20 +25,17 @@ Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.jso
 
 | WS | branch | worktree | lane | state |
 |---|---|---|---|---|
-| WS-EXP | c6/exp-wm (contains c6/exp-1) | /workspace/agentrs-wt-c6-exp-wm | 36-37,40-47,92-93,106-111 | Phase 2 pilot arms 1-6 done (0 discoveries); cam60 (CAM adapter 6.0) training, done about 16:00Z, then scoring and PHASE2_PILOT.md sections 0/5 |
-| WS-P3B | c6/p3b-1 | /workspace/agentrs-wt-c6-p3b | 30-31,86-87 | round 2: WS-REV build fixes (guards fail closed, seccomp on sockets/kill/ptrace, config and manifest checks, registry records); O2 bit-equivalent (D6-108) |
-| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 4: validating the seed-level Phase 3 contrast redesign (permutation test failed unequal-shape stress; studentized permutation diagnostic; floor selection; S sensitivity); hard cap 3.5 CPU-h |
-| WS-CAMV | c6/camv-1 | /workspace/agentrs-wt-c6-camv | 32-33,38-39,88-89,94-95 | pilot of CAM-ensdis-1 (CAM's own ensemble disagreement as experimentation drive) vs CAM-baseline 6.0 vs ppo_icm |
-| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3 r1/r2, Phase 2 pilot, Phase 3 draft, Phase 3 build (cd7c88f5a); cam60 section pending; agent context nearly full, so a fresh reviewer may be needed |
-| WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | queue running unattended (ppo; ppo_icm and wm_dreamer queued; about 20:30-21:30Z); agent stood down; steps after the queue in R1_G7.json; found C6-FAM-1 |
-| WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | (idle) | Phase 3 prereg DRAFT revision 2 (2bc80ab76) resolves every review item; open slots listed in its section 11 |
-| lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, full suites, records |
+| WS-P3B | c6/p3b-1 | /workspace/agentrs-wt-c6-p3b | 40-43,106-108 | Phase 3 build COMPLETE (rounds 1-4); round 4 ae82fbd7b (mark-incomplete, confirm-mint gating) merges next |
+| WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | Families D-F pilot queue running unattended (ppo, ppo_icm, wm_dreamer); agent stood down; steps 2-4 in R1_G7.json once the queue ends; found C6-FAM-1 |
+| lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, suites, records |
+
+Free lanes: 30-31,86-87; 32-33,38-39,88-89,94-95; 34-35,90-91; 36-37,92-93; 44-47,109-111 (WS-EXP, WS-CAMV, WS-STAT, WS-REV/REV2/REV3, WS-P3 are finished).
 
 Done and merged into feat: WS-LI (c6/li-1), WS-PERF (c6/cam-3), WS-CAM (c6/cam-4, adapter 6.0), WS-WM (c6/wm-1),
-WS-CL (c6/cl-1), WS-PERSIST (c6/persist-1), WS-OBS (c6/obs-2, c6/obs-3), WS-FAM (c6/fam-2: Families D-F, A v2),
-WS-SK (c6/sk-1: skill instrument), WS-DIAG (c6/diag-1), WS-DX R1/E1/E2 (c6/dx-2 1adb878b5; DISC_D3 v3), WS-STAT round 1
-(c6/stat-1 3b7459679), Phase 2 pilot arms 1-6 (c6/exp-wm c6c0c9f29), WS-OBS round 4 (c6/obs-4, deployed), Phase 3 draft
-revision 1 (c6/p3-1 9ab2a664e). Decisions: DECISION_LOG D6-92 .. D6-106.
+WS-CL (c6/cl-1), WS-PERSIST (c6/persist-1), WS-OBS (c6/obs-2, c6/obs-3, c6/obs-4 deployed), WS-FAM (c6/fam-2),
+WS-SK (c6/sk-1), WS-DIAG (c6/diag-1), WS-DX (c6/dx-2; DISC_D3 v3), WS-STAT rounds 1-6 (c6/stat-1), Phase 2 pilot COMPLETE
+(c6/exp-wm + c6/exp-wm-fix; reviewed: c6/rev-1, c6/rev-3), WS-CAMV (c6/camv-1; CAM-ensdis-1 negative), Phase 3 draft
+revision 5 (c6/p3-1), Phase 3 build rounds 1-3 (c6/p3b-1), final review (c6/rev-2). Decisions: DECISION_LOG D6-92 .. D6-112.
 
 ## 4. Unmerged work
 

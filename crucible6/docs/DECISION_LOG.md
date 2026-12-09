@@ -3735,3 +3735,366 @@ procedure, before registration. The confirmation budget is re-checked against fr
 * Still to do before registration, by the same procedure if Phase 3 needs the space: acceptance/E8 (2.6 GB) and
   m3-pilots (8.4 GB).
 
+
+## D6-110 Phase 3 build round 2 (WS-REV fixes, seccomp, final contrast rule cross-tested); scorer registry bug found and fixed; Phase 2 unaffected (2026-12-09)
+
+**WS-P3B round 2** (c6/p3b-1 2683a04cf; PHASE3_BUILD.md sections 8-9; about 3.5 of 8 CPU-h). The real sealed root
+was never opened, created, listed or stat'ed; every guard test uses a module-wide stand-in.
+
+**1. O1 guards.** All of WS-REV's bypasses now fail closed, each with a test:
+* registered runs, mints and the salt/pool/verify commands refuse any non-real sealed root;
+* `is_real_root` uses realpath;
+* the training scan parses `--role=X`, and every training run holds an exclusive `training.lock` that the mint
+  honours;
+* `--require-pushed` is forced for registered mints;
+* the MINTING marker is written before any salt read, with a re-check before writing. Training re-checks after taking
+  its lock. A failed mint keeps training closed until the owner reviews it.
+
+**2. O2 channels closed.** `restrict()` adds seccomp: no sockets or socket calls; no kill/tkill/tgkill/sigqueue to
+other pids; no ptrace or reading other processes' memory or fds.
+* Canaries: REV's UNIX-path, abstract, UDP and kill probes now fail. They succeed unrestricted, and stay open under
+  Landlock alone, which reproduces REV.
+* Torch, CAM and bit-equivalence are unaffected. The remaining disclosed channel is `stat()` of a guessed path.
+
+**3-4.** The learner config must equal the pool's `cfg_json`. The scorer checks every scored checkpoint, initial
+included, against the manifest copy the mint verified (sha in the receipt).
+
+**5. Registry records,** in the existing schema; the Observatory renders them, and smoke records are flagged and never
+counted.
+* **Bug found:** the round-1 Phase 3 scorer built its verifier WITHOUT a registry. Novelty, a gating D3 check, was
+  then NOT_TESTED, so no claim could ever have come out VERIFIED (it would read INCONCLUSIVE). It is fixed.
+* **Lead check: the Phase 2 pilot is NOT affected.** phase2_pilot.py passes `registry=reg` to DiscVerifier (line
+  1009), and the novelty check is PASS in all 104 Phase 2 D3 rows. Every REJECTED came from genuinely failing checks.
+* Only Phase 3 smoke runs used the buggy scorer.
+
+**6.** D1/D2 are cut (`protocol.D1_D2`; no driver command can invoke them, tested).
+
+**7.** `compute-view` is implemented (descriptive).
+
+**8.** The equivalence script is ready for the registration commit, with new configurations:
+* a VERIFIED path: an evidence-only scripted observation-only intake policy, never a Phase 3 arm, VERIFIED on
+  A2-intake;
+* the registered `DreamerHParams()` wm_dreamer;
+* REV's CAM A2-ignition case.
+
+A check run with seccomp on: all bit-equivalent (31, 48 and 48 rollouts, 0 mismatches). It is the first VERIFIED
+verdict compared end to end through O2.
+
+**9. The final contrast rule** is the default (`contrast.SeedPermutation`, rule "d6-109"; S = 6, seeds 50-55 and
+60-65). The per-type m* is a slot (provisional 0.15).
+* Cross-test against WS-STAT 801785793 (API v3, 8 families): verdicts, flags, S and every p-value EXACTLY equal.
+  556/621 fields are bit-identical; the rest differ by at most 3e-12.
+* No differing readings. The implementation choices are listed: mean-difference statistic; |T| ≥ |T_obs|; exact
+  shares with no +1; one-sided sign-flip floor; Holm on p_ND; sd with ddof 1.
+
+**Not done (recommended):** Landlock for training processes. It isn't cheap, because numpy threads start at import
+and git is needed for provenance. Training stays procedurally isolated (interface plus spy tests), as the draft
+accepts.
+
+Tests: 124 passed, and the cross-test module 26/26.
+
+**WS-STAT round 5** (STAT_PHASE3_R5.md; pre-specification bd6469ec8; table section 9.4, scope statement section 10;
+evidence STAT-P3-R5-20261209, 2.08 MB; about 2.0 of the 4.0 CPU-h cap; no deviations; c6/stat-1 bcd7673bc). The final
+rule is validated at S = 6.
+
+**(a) D3 per-claim size at S = 6, VALIDATED on every type:**
+* full rule at the boundary 0.32-0.72%; null 0%;
+* repro and generalisation least-favourable readings 0.2-2.5%;
+* FH binding frozen control 1.9-3.4% (mixing extended: 3.23% at n = 8,000);
+* vanish 0.95-1.10%.
+
+**(b) m* at S = 6:** intake 0.233, thermal 0.162, ignition 0.165, mixing 0.225, catalysis 0.216.
+
+**(c) Per-type fresh-seed confirmation:** 0/250 (A4) and 0.60% [0.22, 1.30] (FH, full rule) per arm; 6-arm upper bound
+3.55%. Power 3.5-15.5% at 2× and 66.5-98.5% at 4×.
+
+**(d) The final rule end to end** (the registration's table):
+* **HOLDS:**
+  * F1 equal-shape (including FH on every arm, CAM only, or competitors only): 3.62-4.23%;
+  * F1 nobody-learns: 0%;
+  * F2 under Holm over 12: 2.70-2.73% (F2 a9: 4.95%);
+  * false NO DIFFERENT in every late-learning and margin cell: 0%.
+* **VIOLATED:** F1 a9 6.02% [5.31, 6.81] and a10 6.20% [5.47, 6.99], unequal shape (spread ratio about 1.6), with the
+  d3 floor.
+* Without the floor: false NO DIFFERENT up to 29.2%; a9/a10 7.9-10.7%.
+* Power, F1: against a non-learner 2.4% at 2× and 34.3% at 4×; both learn 13.0% at 2× and 57.8% at 4×.
+* Power, F2: against a non-learner 16.9% / 99.1% for any verdict in the family; both learn 54.4% / 99.1%.
+* The CI agreement condition never bound a verdict. Its miscoverage is 4.4-5.9% under location shifts and 6.4-16.8%
+  otherwise.
+
+**Rulings:**
+1. **C6-SCI-3 scope extended to S = 6** (round 5 section 10, cited verbatim beside REV_C6SCI3_A2 section 7). It
+   excludes the O2 path until its bit-equivalence evidence is regenerated at the registration commit, real learners,
+   and seed × world interaction. A final independent review covers rounds 3-5 before registration.
+2. **The unequal-shape error is a disclosed limitation, with no change to the rule:**
+   * F1 directional error 6.0-6.2% per family with the d3 floor in the extreme a9/a10 stress (κ 2 vs κ 8, spread ratio
+     about 1.6);
+   * every directional verdict reports both arms' per-seed spread and their ratio;
+   * a verdict is LABELLED "shape-sensitive" when the ratio exceeds 1.4. The label never changes a verdict, so it
+     needs no validation. It goes into the registry entry.
+3. WS-P3 writes draft revision 4, filling the round-5 slots, the S = 6 scope, the table and the label rule.
+   WS-P3B fills `protocol.M_STAR_BY_TYPE` (missing m* becomes an error) and adds the label, with a no-verdict-change
+   test.
+4. Then a FINAL independent review of the whole registration package by a fresh reviewer (the earlier reviewer's
+   context is exhausted): draft revision 4, the build (rounds 1-2), WS-STAT rounds 3-5, and the registry entry.
+
+**Suites:** the first D6-110 batch suite (c6/rev-1 cd7c88f5a, c6/stat-1 bcd7673bc, c6/p3b-1 2683a04cf, c6/p3-1 2af709698) gave 2134 passed and 17 FAILED, all in tests/test_phase3_contrast_cross.py: its r2 tests read the in-tree fixture, which is now v3. It was NOT pushed. It was fixed by WS-P3B round 3 (R3, pinned fixtures) and re-tested with the D6-111 batch.
+
+
+## D6-111 Final pre-registration review of Phase 3: READY WITH CONDITIONS; FASTER/SLOWER registered as a distributional claim; Phase 2 complete (2026-12-09)
+
+**WS-REV2, final review** (`docs/reviews/REV_PHASE3_FINAL.md`, c6/rev-2 e01c8f657; a fresh reviewer; about 0.6 CPU-h;
+stand-in sealed root only). Verdict: READY WITH CONDITIONS.
+
+CONFIRMED:
+* draft and code agree on the contrast rule, families, Holm, floor and m*, S = 6, seeds, grid, λ, ties, fresh-seed
+  confirmation and the D1/D2 cut. The two contrast implementations agree exactly on the v3 fixtures with the
+  registered m* and on 300 new families;
+* the round-5 table and the FH confirmation figures recompute;
+* sealing, isolation and order: no path to minting early, training after a mint, or evaluator data through O2
+  (19 + 13 tests and stand-in probes);
+* feasibility: 504 CPU-h expected, about 29 h wall, about 37 GB RAM for 6 concurrent CAM runs.
+
+**The substantive finding (R1).** The exact permutation test is valid at 5% for "the arms' seed-outcome DISTRIBUTIONS
+differ", not for a mean difference. Running the registered rule end to end on a synthetic model with BIMODAL seeds
+(each seed learns or doesn't; equal expected learning), the F1 directional error was:
+* 11.1% [9.7, 12.5] with CAM bimodal;
+* 17.9% with CAM bimodal and competitors just above m*;
+* 27.3% with competitors bimodal;
+* 4.6% in the homogeneous control.
+
+The "shape-sensitive" label fires on 62% of verdicts in the equal-shape control and misses 23-33% of the false ones.
+The registered "6.0-6.2%" therefore understates the mean-direction error.
+
+Other problems:
+* the cross-test fails in the merged tree (fixture v3 at the r2 path);
+* `tau_contrast` keeps a bootstrap verdict;
+* the label is set on every record;
+* Holm's treatment of a missing member is unstated;
+* `cmd_sums --role confirm` crashes when a control arm is in the plan;
+* the registry entry is incomplete (limitations, the interval on the 3.55% bound, the INCOMPLETE rules, the HOLDS
+  definition, untuned-defaults disclosures, an O2 evidence slot);
+* nothing binds the O2 equivalence evidence to the registration commit, and salts are not checked against the
+  registry commitment;
+* SysV IPC is open (it leads to other processes, not to evaluator data);
+* stale text and protocol fields;
+* disk: the confirmation branch does not close.
+
+**Rulings:**
+1. **FASTER/SLOWER is a DISTRIBUTIONAL claim.** The exact test that CAM's and the competitor's seed-outcome
+   distributions differ, at 5%, with direction from the mean difference.
+   * It is never reported as a bounded statement about mean learning speed.
+   * The mean-direction error under unequal seed shape is disclosed as NOT bounded, with measured examples: κ 2 vs 8
+     gives 6.0-6.2% with d3; REV2's bimodal cases give 11.1-27.3%; and WS-STAT round 6 measured the same structure on the Family A v2 intake bank (STAT_PHASE3_R6.md;
+     pre-specification f19154b95; c6/stat-1 6a037bd72; 0.045 CPU-h):
+     * control 4.00% [3.41, 4.65];
+     * CAM bimodal 11.10% [10.14, 12.11];
+     * CAM bimodal near m* 17.88% [16.70, 19.10];
+     * competitors bimodal 28.68% [27.28, 30.10].
+     These agree with REV2's synthetic figures within 1.4 points. False verdicts arise only when 0 or at least 5
+     of the 6 seeds click.
+   * Every directional verdict reports each arm's six per-seed values.
+2. **The shape-sensitive and degenerate-spread labels are DROPPED**; raw per-seed reporting stays.
+3. **WS-P3B round 3** (lane 40-43,106-108, freed by WS-EXP; about 6 CPU-h):
+   * labels removed and `claim_type` added;
+   * the cross-test fixed in the merged tree;
+   * the tau bootstrap verdict removed (per-seed tau only);
+   * O2 evidence bound to commit, tree hashes, protocol_sha256 and schema hash, stored outside the pinned trees;
+   * salts checked against the registry commitment;
+   * INCOMPLETE counted as p = 1 in Holm;
+   * control arms skipped in confirmation, with a test for the crash;
+   * protocol declaration cleanup;
+   * SysV IPC added to seccomp;
+   * registered-mode overrides refused;
+   * a pruned CAM resume state if feasible.
+4. **WS-P3 draft revision 5:**
+   * the distributional wording;
+   * label removal;
+   * an O2 evidence slot and the stated order;
+   * registry completeness;
+   * stale text fixed;
+   * prerequisites updated;
+   * registration refused while any `[[SLOT` remains.
+5. **The lead's prerequisites:**
+   * archive E8 and m3-pilots losslessly, re-measure disk, and plan the confirmation branch's disk;
+   * write the DISCOVERY_PROTOCOL amendments (O1, O2, section 9);
+   * record D6-110 and D6-111;
+   * merge the cam60 section and its reviews;
+   * a lane of at least 14 CPUs at run time.
+
+**Phase 2 pilot: COMPLETE** (WS-EXP c6/exp-wm a6a85521c).
+* 8 arms × 3 seeds, 24 runs, 51.0M real transitions; 149 claims, all REJECTED (105 D3, 22 D1, 22 D2); 0 verified.
+  About 240 CPU-h.
+* **cam60** (CAM-baseline adapter 6.0, the C6-CAM-1 fix): held-out return vs initial weights is -0.006
+  [-0.054, 0.043]. It fails "learns at all" at all 7 checkpoints, passes the screen in none of 40 cells, and every
+  D3/D1/D2 verdict is REJECTED.
+* **WS-REV3's independent review** (`docs/reviews/REV_PHASE2_CAM60.md`, c6/rev-3 af7dc133c) confirmed:
+  * order: amendment C was pushed before any cam60 run; all runs are from 2c08cfec3, clean;
+  * 74 cam60 quantities recomputed from raw records, exactly;
+  * the dropped-transition accounting, from the adapter's counters;
+  * all nine earlier fixes.
+* It required four WORDING fixes (R1-R4), applied by a separate editor on c6/exp-wm-fix:
+  * "fixing C6-CAM-1 did not change the outcome" holds only for the declared criteria. At 3 seeds the adapter
+    difference cannot be powered (-0.013 [-0.070, 0.041]); cam60's agents live 11.2 ticks longer [3.7, 21.9]; and
+    adapter 6.0 changes more than the defect (about 91% of transitions learned, about half as many updates, 2
+    threads);
+  * "effects above about 0.04 are excluded" is nominal; the seed-level thermal upper bound is 0.063;
+  * cam60's +18.1-tick survival change is stated;
+  * per-type "not reward-driven" labels.
+
+**Gate 2 is MET** once the wording fixes are merged: CAM (adapter 5.0 and 6.0), recurrent PPO, random and frozen
+completed a common development benchmark. The Observatory draws its graphs and replays automatically (D6-105).
+Zero discoveries is reported as the result.
+
+**WS-P3 draft revision 5** (c6/p3-1 58ecf826c; DRAFT — NOT REGISTERED; the registry entry re-validates on a scratch
+copy, 19 slots, all administrative or from the evidence run).
+* All of D6-111 is implemented:
+  * the distributional FASTER/SLOWER claim;
+  * the measured mean-direction errors as limitations (round 6, with REV2 as corroboration);
+  * the label removed and per-seed values reported;
+  * the O2 evidence slot and its order (generated at the final code commit C, stored under evidence/raw outside the
+    pinned trees; registration is refused without it);
+  * salts checked against the commitments;
+  * INCOMPLETE counted as p = 1, with Holm always over the fixed family size;
+  * the 6-arm bound 3.55% [1.32, 7.56] (at most 8.4% at A4);
+  * the HOLDS/VIOLATED definitions;
+  * the untuned-defaults disclosures;
+  * section 7 rewritten as 16 prerequisite rows;
+  * registration refused while any `[[SLOT` remains.
+
+**Ruling: a run that can never complete.** A Phase 3 run is declared INCOMPLETE after an unrecoverable error, or after
+three failed resume attempts from its last kept checkpoint. Host or infrastructure failures can always be resumed and
+do not count.
+* An INCOMPLETE run is never replaced with a new seed (the seed lists are fixed).
+* Its kept checkpoints are scored and reported descriptively only.
+* Its family member counts as p = 1 in Holm (already ruled).
+* The lead records it as a deviation in the DECISION_LOG.
+
+**Disk prerequisite met (lead, 20:3x-20:41Z, lane 24-27,80-83 at nice 10).** acceptance/E8 (8 runs, 513,596 files)
+and m3-pilots (14 run directories, 991 files) were archived losslessly by the D6-109 procedure. Every run reports
+missing 0, extra 0, mismatched 0 (22/22), and the archive checksums were re-checked.
+* E8: 2.6 GB became 0.05 GB of archives (the 513k small .mm files compress well).
+* m3-pilots: run directories became 3.8 GB of archives.
+* Loose top-level files (earlier raw tarballs and SHA256SUMS) were left untouched.
+* Records: `evidence/archives/acceptance-E8/ARCHIVE.json` (per-run manifest sha256 only; the 17.9 MB of compressed
+  manifests stay beside the archives on disk) and `evidence/archives/m3-pilots/ARCHIVE.json` plus its zstd manifests
+  (88 KB; decompressed and scanned for secrets: 0).
+* **Free disk: 32 GB (17 GB usable above the reserve).** That covers the primary's 11.2 GB. The confirmation
+  branch's up to 10 GB is covered by the draft's rule that the primary CAM checkpoints are archived losslessly before
+  any confirmation re-training, with a disk re-measurement at that point.
+
+**DISCOVERY_PROTOCOL amendments written** (section 14):
+* A1: arm-level, interval-censored discovery time with fresh-seed confirmation; the per-seed Kaplan-Meier stays a
+  development tool.
+* A2: the sealing order and guards.
+* A3: O2 resolved, with the residual `stat()`.
+* A4: DISC_D3 v3 for confirmatory use.
+* O10 closed for the Phase 3 scope, and O11 handled.
+
+**WS-P3B round 3** (c6/p3b-1 451c994bd; about 1.5 CPU-h; nothing registered, minted, trained or scored; the sealed
+root untouched). All REV2 code items and every nice-to-have are done.
+* The labels are removed. Every answered record carries `claim_type` ("distributional, direction by mean difference"
+  for FASTER/SLOWER) and the raw six per-seed AUC gains, and the decision is shown unchanged by these additions.
+* The cross-test is pinned by `git show` to WS-STAT v1 (e43ed56cc), v2 (bcd7673bc) and v3 (801785793), plus v3
+  re-run with the registered m*. It gives 35/35 in a trial merge.
+* `tau_contrast` is descriptive only.
+* `o2_equivalence.py` stamps commit, porcelain status, tree hashes, protocol_sha256 and schema hash. It refuses a
+  dirty tree and refuses output inside the pinned trees. Its default output is
+  `/workspace/crucible6-runs/p3/o2-evidence/<commit>/`.
+* Salts are checked against the registry entry's commitments before MINTING and on every registered verified load.
+* Missing or INCOMPLETE members enter Holm as p = 1.
+* Control arms are skipped in confirmation sums and the manifest check; a confirmed control is INVALID (REV2's crash
+  is reproduced and fixed).
+* The protocol declaration is cleaned (protocol_sha256 now 4dd02b69…).
+* Seccomp also blocks the SysV IPC calls, including use-by-id, with canaries.
+* Registered-mode overrides are refused.
+* A pruned CAM resume state every 250k transitions, so a crash costs at most 250k; kept checkpoints are bit-identical
+  with and without it.
+* O2 bit-equivalence after the seccomp change: ppo (48 rollouts) and cam60 (31), 0 differing records.
+* Tests: 47 + 35 + 24 passed.
+
+**WS-P3B round 4** (small): a lead-only `mark-incomplete` command, with resume-attempt counting and tests, and
+`mint --role confirm` requiring a verified eval receipt and arms matching the confirm plan (REV2 D5).
+
+**Merged in this batch** (one suite):
+* c6/p3b-1 451c994bd;
+* c6/p3-1 58ecf826c (draft revision 5, which brings c6/stat-1 6a037bd72);
+* c6/rev-2 e01c8f657 (final review);
+* c6/rev-3 af7dc133c (cam60 review; it brings c6/exp-wm a6a85521c);
+* c6/exp-wm-fix 06d607360 (Phase 2 wording fixes);
+* c6/camv-1 3c6f94736;
+* lead commit 100b00f99 (DISCOVERY_PROTOCOL section 14 and the E8/m3-pilots archive records).
+
+**Suite for D6-110..D6-112 (merges: c6/p3b-1 451c994bd, c6/p3-1 58ecf826c with c6/stat-1 6a037bd72, c6/rev-2 e01c8f657, c6/rev-3 af7dc133c with c6/exp-wm a6a85521c, c6/exp-wm-fix 06d607360, c6/camv-1 3c6f94736, lead 100b00f99; 24-27,80-83, -n 7): 2185 passed, 27 skipped, 8 xfailed, 0 failed (64 min).** WS-P3B round 4 (ae82fbd7b) and WS-G7 merge in the next batch.
+
+
+## D6-112 CAM-improved variant #1 (CAM-ensdis-1): hypothesis not supported, mechanism premise falsified; not registered (2026-12-09)
+
+**WS-CAMV** (c6/camv-1 3e5826f48; `docs/CAM_VARIANTS.md`, design f1ff63d97 committed before any code; development
+data; about 90 CPU-h).
+
+**Design.** CAM-ensdis-1 v1 subclasses CAM-baseline adapter 6.0 (fast implementation).
+* The intrinsic signal is the variance of CAM's own 3 next-embedding predictors for the chosen action, minus the
+  uniform mean over the 22 candidates.
+* It is normalised by the cumulative RMS, clipped at ±5, and weighted 0.05 into the GAE/value reward only. Every CAM
+  input (belief, memory, world-model reward target) keeps the declared reward.
+* Network, parameters (25,521,102), PPO and its hyperparameters are unchanged. The two models refuse each other's
+  checkpoints.
+
+**Bit-identity** with the drive off (coefficient 0): equal to CAM-baseline over 96 steps (actions, update statistics,
+parameter and Adam digests). Step-0 evaluations are identical world for world. Tests: 13 + 2 + 18.
+
+**Results (1e6, held-out, 2 seeds per arm):**
+* **A2-mixed:** CAM-ensdis-1 is no better than CAM-baseline on any type. Intake caused is 0.008 vs 0.031 (diff
+  −0.023 [−0.078, +0.023]); every heat, mixing and catalysis type is 0 for both. The REACT share fell (−0.041) and
+  episodes got shorter (−11.2 ticks).
+* **A v1:** the heat-type rates sit at the passive-heat chance level.
+* D3: 30/30 REJECTED (reproducibility), for CAM-ensdis-1, cam60 and ppo_icm on A2 and A v1.
+
+**The mechanism premise (P1) is FALSIFIED.**
+* The lift of the intrinsic reward on mechanism-relevant decisions is 0.26-0.92, never above 1, and CAM-ensdis-1
+  made 35-45% fewer mechanism-relevant interactions than baseline.
+* A model probe shows why: CAM's ensemble disagreement varies with the action by only 0.15-1.7% of its size, as a
+  fixed per-action offset that does not depend on whether the agent faces or carries a reactant. This holds for
+  CAM-baseline too.
+* The normalisation turned that offset into unit-scale rewards, which drove transient single-action collapses (EMIT
+  or RELEASE, set by the seed's initial network). The drive then faded, either as the disagreement decayed or when a
+  burst inflated the normaliser.
+
+**Rulings:**
+1. CAM-ensdis-1 is NOT registered. Phase 3 proceeds with CAM-baseline (adapter 6.0) only.
+2. **Probe-first gate.** Any future CAM variant built on a model-derived intrinsic signal must first show, in a short
+   development run, that the signal carries state-dependent, mechanism-relevant information (WS-CAMV's model probe,
+   pre-declared threshold) before any behavioural pilot.
+3. CAM-ensdis-2 (a per-action baseline of u, warm-up, a burst-proof normaliser; possibly bootstrapped ensemble members
+   or a front-cell target, which change CAM's world-model training) is a separately named variant and needs its own
+   design commit. Changing CAM internals is allowed for a named variant; CAM-baseline stays immutable. It is deferred
+   until after the Phase 3 registration.
+4. This finding answers part of RECOVERY_DIRECTIVE section 23 ("investigate why"). CAM's world-model ensemble, as
+   trained, carries almost no state-dependent uncertainty, so the experimentation drive that D6-101 ruling 5 hoped
+   for is not available from it without changing how the ensemble is trained.
+
+**Deviations:**
+* **Evidence deletion.** WS-CAMV deleted the four A2 CAM final (1e6) checkpoints after D3 and the probes, keeping their
+  sha256s (`/workspace/crucible6-runs/camv/pilot/deleted_checkpoints_A2.json`), to stay under its disk cap. This
+  breaks the standing rule never to delete evidence needed to reproduce a reported claim. 
+  * **What survives:** no A2 CAM checkpoint at any step (camed and cam60, seeds 0-1). The pre-declared retention rule
+    (CAM_VARIANTS 3.3, for the 3 GB cap) also removed every intermediate checkpoint (steps 0 to 3e5) of all 8 runs
+    right after its in-process evaluation. Kept: every checkpoint's sha256 (state.json and run_record.jsonl), the
+    run records, the evaluation JSONs, the D3 evidence and registries, the probe outputs and concentration.json.
+  * **Determinism test (lead-approved, 0.11 CPU-h):** re-running camed-A2-s0 from a clean checkout of the recorded
+    commit 2d8ab6d51, with the recorded seeds, MKL_DYNAMIC=FALSE, torch threads 2, tcmalloc, the fast implementation
+    and a single segment, reproduces the recorded sha256 BIT FOR BIT at step 0 (1d8bcfe2…) and at 10,057
+    transitions (14a00d3d…). The deleted checkpoints are therefore regenerable by re-training (about 45-50 CPU-h for
+    the 4 finals). Not regenerated now: development data, a negative result.
+  * CAM_VARIANTS.md section 4.8 records the deviation (c6/camv-1 3c6f94736).
+  * Positive side effect: CAM-baseline training is deterministic at full scale under fixed settings, which supports
+    exact crash recovery and reproduction in Phase 3.
+  * From now on: checkpoints that back a reported verdict or probe are archived losslessly (D6-109 procedure), never
+    deleted. A disk cap is a reason to archive, not to delete.
+* Wrapper pinning: `queue.sh` had taskset inside timeout until the lead re-pinned it about 09:45Z; fixed in d6f210cb5.
+* A stray 156-byte `/cam60.log` at the filesystem root, from a broken smoke launch. The built-in safety check refused
+  its removal; it is left for the owner.
+* A CAM adapter latent issue, noted for WS-CAM with no result affected: calling `set_evaluation_mode(True)` plus
+  `reset_episode_state(None)` on a TRAINING learner before its first evaluation act marks the last training step as a
+  trial end.
