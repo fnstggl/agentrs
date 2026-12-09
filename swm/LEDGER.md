@@ -257,7 +257,7 @@
   - DS SWM: banking_l1 7%, banking_l2 67–82%, chain 6%.
   - swm_v2: 29–31%.
   - GLM: 0–3%, except the resume-bug runs.
-  (, .)
+  (`scripts/slb_learner_truncation.py`, `results/analysis/slb_learner_truncation.md`.)
 - **Consequences.** Confounded:
   - every DS SWM-vs-notes comparison (banking_l1 +42.3, banking_l2 pre-registered +3.0, the swm_v2 gain);
   - the DS exam comparisons;
