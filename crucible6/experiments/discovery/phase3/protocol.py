@@ -152,6 +152,9 @@ FAMILIES = {"F1": {"types": ("intake",), "competitors": COMPETITORS, "confirmato
                    "confirmatory": False}}
 DISC_D3_V3_SHA256 = "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df"
 NUMERIC_ENV = {"MKL_DYNAMIC": "FALSE", "CUDA_VISIBLE_DEVICES": "", "JAX_PLATFORMS": "cpu"}
+# lead ruling (round 2; D6-102: D1 / D2 cannot detect weak positives at this design): descriptive D1 / D2 are CUT from
+# Phase 3; no driver command scores them
+D1_D2 = "CUT from Phase 3 (lead, WS-P3B round 2)"
 
 
 def declaration() -> dict:
@@ -168,7 +171,7 @@ def declaration() -> dict:
             "margin": MARGIN, "tie_tolerance": TIE_TOL, "checkpoint_sums": "math.fsum, ascending checkpoints",
             "bootstrap": BOOTSTRAP, "m_star_provisional": M_STAR_PROVISIONAL,
             "seed_rule": SEED_RULE, "equiv_decades": EQUIV_DECADES, "families": FAMILIES,
-            "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV,
+            "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV, "d1_d2": D1_D2,
             "labels": {"salt_commitment": salt_commitment_label("<exp>", "<role>"),
                        "seed": seed_label("<exp>", "<role>", "<family>", "<split>", "<salt>", 0)[:-1] + "<i>",
                        "candidate_tag": "<arm>[-conf]@<g>", "init_tag": "<arm>[-conf]@init",

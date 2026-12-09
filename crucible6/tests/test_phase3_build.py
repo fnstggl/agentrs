@@ -889,3 +889,92 @@ def test_rev_config_sent_to_the_learner_process_must_be_the_training_configurati
         o2.LearnerProcess(cfg, PR.ARM_SPECS["random"], expected_config_json=json.dumps(other))
     with D.learner_process(ctx, cfg, "random") as proc:
         assert proc.pid != os.getpid()
+
+
+# ------------------------------------------------------------------------------------------------ registry, D1/D2, compute
+def test_scorer_writes_registry_records_once_and_the_observatory_renders_them(run, tmp_path):
+    """Lead round 2 item 5: the scorer writes candidate + verification_outcome records (existing schema) once per
+    claim; a confirmed claim writes verified records (one per primary seed run); the Observatory reads and renders
+    them (explicit store paths; under a smoke root they would be flagged as smoke and never counted)."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import registry as RG
+    from crucible6.visualization import dataset as DS
+    from crucible6.visualization import report as RP
+    ctx = D.Ctx(True, run)
+    _main(run, "score", "--arm", "ppo", "--role", "primary", "--dev", "--types", "intake")
+    reg = D.registry(ctx)
+    reg.check()                                                            # both hash chains intact
+    cands = reg.candidates()
+    for g in ctx.grid:
+        did = D.claim_discovery_id(ctx, "ppo", "primary", "intake", g, DM.fingerprint(
+            D.load_blocks(ctx, "eval", True)[0]["F-intake"][1][0])["law_key"])
+        kinds = [r["extension"]["record_type"] for r in cands if r["discovery_id"] == did or
+                 r["extension"].get("answers") == did]
+        assert kinds == ["candidate", "verification_outcome"], kinds
+        assert reg.outcome_of(did)["verification_status"] in ("rejected", "inconclusive", "verified")
+    n = len(cands)
+    _main(run, "score", "--arm", "ppo", "--role", "primary", "--dev", "--types", "intake")
+    assert len(reg.candidates()) == n                                      # a re-scoring does not append again
+    # a confirmed claim (synthetic VERIFIED verdicts: the smoke learners verify nothing)
+    blocks = D.load_blocks(ctx, "confirm", True)[0]
+    F, frec = blocks["Fc-intake"]
+    fp = DM.fingerprint(frec[0])
+    p = ctx.paths()["scores"] / "d3-ppo-primary-intake.json"
+    prim = json.loads(p.read_text())
+    saved = p.read_text()
+    assert [r["g"] for r in prim["rows"]] == list(ctx.grid)
+    prim["rows"][1]["verdict"] = "VERIFIED"                               # first VERIFIED at the second claim point
+    p.write_text(json.dumps(prim))
+    try:
+        res = {"verdict": "VERIFIED", "checks": {c: {"status": "PASS"} for c in ("novelty", "reproducibility",
+                                                                                "intervention", "generalization",
+                                                                                "attribution", "utility")},
+               "protocol_sha256": "x" * 64, "disc_protocol_sha256": PR.DISC_D3_V3_SHA256, "scores": {}}
+        g, prev = ctx.grid[1], ctx.grid[0]
+        infos = {s: {"sha256": "c" * 64, "transitions": g} for s in PR.SMOKE_CONFIRM_SEEDS}
+        assert D.register_claim(ctx, "ppo", "confirm", "intake", prev, res, infos, F, fp, "commit", prev).get(
+            "verified_records", []) == []                                    # not the first VERIFIED checkpoint
+        out = D.register_claim(ctx, "ppo", "confirm", "intake", g, res, infos, F, fp, "commit", g)
+        assert len(out["verified_records"]) == len(PR.SMOKE_PRIMARY_SEEDS)
+        ver = reg.verified()
+        assert {r["learner_id"] for r in ver} == {f"ppo-s{s}" for s in PR.SMOKE_PRIMARY_SEEDS}
+        assert all(r["verification_interval"] == {"checkpoint": f"ppo@{g}", "after_transitions": prev,
+                                                  "by_transitions": g} for r in ver)
+        assert all(r["extension"]["verification"]["T_VER"] == [prev, g] for r in ver)
+        assert D.register_claim(ctx, "ppo", "confirm", "intake", g, res, infos, F, fp, "commit", g)["written"] is False
+    finally:
+        p.write_text(saved)
+    # the Observatory reads and renders them
+    Dset = DS.collect(telemetry_roots=[str(ctx.paths()["runs"])], candidate_paths=[str(reg.root / reg.CANDIDATES)],
+                      verified_paths=[str(reg.root / reg.VERIFIED)], include_historical=False,
+                      generated_at="2026-12-09T00:00:00Z", source_commit="test")
+    assert len(Dset.candidates.records) == len(reg.candidates())
+    ids = {r["discovery_id"] for r in Dset.verified_discoveries}
+    assert ids == {r["discovery_id"] for r in ver}
+    from crucible6.visualization.figures import verified_for
+    run950 = next(r for r in Dset.runs if r.run_id == "ppo-s950")
+    assert [x["discovery_id"] for x in verified_for(Dset, run950)]
+    res = RP.generate(tmp_path / "reports", Dset, plotly=False)
+    html_all = "".join(f.read_text(errors="replace") for f in Path(res["latest"]).rglob("*.html"))
+    assert any(i in html_all for i in ids)
+    # found under a registry root above a smoke directory, the same stores are flagged (never counted)
+    assert "smoke" in Path(run).name
+    flagged = DS.collect(registry_roots=[str(Path(run).parent)], include_historical=False, generated_at="x",
+                         source_commit="t")
+    assert flagged.verified.records
+    assert not flagged.verified_discoveries
+
+
+def test_d1_d2_are_cut_and_never_invoked():
+    src = (P3 / "phase3_driver.py").read_text()
+    assert "capability_scoring" not in src and "predictive" not in src and "predict_action_effect" not in src
+    assert PR.declaration()["d1_d2"].startswith("CUT")
+
+
+def test_compute_view_reads_the_run_records(run):
+    out = _main(run, "compute-view")
+    rows = out["ppo-s950"]["checkpoints"]
+    assert rows and rows[0]["transitions"] == 0 and out["ppo-s950"]["chain_errors"] == 0
+    assert all(b["cpu_hours"] >= a["cpu_hours"] and b["transitions"] >= a["transitions"] for a, b in zip(rows,
+                                                                                                         rows[1:]))
+    assert rows[-1]["training_flops"] is not None

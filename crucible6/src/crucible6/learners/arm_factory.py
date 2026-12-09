@@ -11,6 +11,7 @@ JSON (the learner's own identity: architecture and hyperparameters, never anythi
     {"arm": "wm_dreamer", "dreamer_hp": "defaults" | "PHASE2_HP" | {...}, "frozen": false}
     {"arm": "cam", "cam": {"variant": "CAM-baseline", "adapter_version": "6.0", "impl": "fast",
                            "overrides": {...} | null}}
+    {"arm": "scripted_intake"}            # EVIDENCE-ONLY scripted reference (learners.scripted_adapter); never an arm
 
     L = make(spec, config, seed)          # a fresh, initialised learner (no checkpoint loaded)
 """
@@ -21,12 +22,13 @@ import dataclasses
 import hashlib
 import json
 
-ARMS = ("random", "frozen", "ppo", "ppo_icm", "wm_dreamer", "cam")
+ARMS = ("random", "frozen", "ppo", "ppo_icm", "wm_dreamer", "cam", "scripted_intake")
 SPEC_KEYS = {"random": set(), "frozen": {"ppo_hp"}, "ppo": {"ppo_hp"}, "ppo_icm": {"ppo_hp", "icm_hp"},
-             "wm_dreamer": {"dreamer_hp", "frozen"}, "cam": {"cam"}}
+             "wm_dreamer": {"dreamer_hp", "frozen"}, "cam": {"cam"}, "scripted_intake": set()}
 CAM_KEYS = {"variant", "adapter_version", "impl", "overrides"}
 PATH = {"random": "fused", "frozen": "fused", "ppo": "fused", "ppo_icm": "fused", "wm_dreamer": "fused",
-        "cam": "object"}
+        "cam": "object", "scripted_intake": "fused"}
+EVIDENCE_ONLY = ("scripted_intake",)   # never a Phase 3 arm: the O2 equivalence's VERIFIED-path reference
 
 
 class SpecError(ValueError):
@@ -97,6 +99,9 @@ def make(spec: dict, config, seed: int):
         from .world_model_adapter import make_wm_learner
         name = "wm_dreamer_frozen" if spec.get("frozen") else "wm_dreamer"
         return make_wm_learner(name, config, seed, _dreamer_hp(spec.get("dreamer_hp", "PHASE2_HP")))
+    if arm == "scripted_intake":
+        from .scripted_adapter import ScriptedIntake
+        return ScriptedIntake(config, seed)
     if arm == "cam":
         from .cam_adapter import CamAdapter
         c = dict(spec.get("cam") or {})

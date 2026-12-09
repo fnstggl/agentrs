@@ -10,6 +10,7 @@ the smoke directory) have been run with it.
       evaluate --arm A --role R                      # familiar + start-moved, post hoc, learner process (O2)
       score --arm A --role R [--types ...]           # D3 (DISC_D3 v3) at the claim checkpoints, learner process (O2)
       contrast                                       # primary contrast, floor, verdicts, tau (contrast.py)
+      compute-view                                   # CPU-h, wall, FLOPs per kept checkpoint (draft 1.6 item 5)
       confirm-plan                                   # (arm, type) pairs whose first VERIFIED claim needs confirming
       status
 
@@ -89,7 +90,7 @@ class Ctx:
         r = self.root
         return {"root": r, "pools": r / "pools", "evaluator": r / "evaluator", "runs": r / "runs",
                 "scores": r / "evaluator" / "scores", "evals": r / "evaluator" / "evals",
-                "tables": r / "evaluator" / "tables", "plans": r / "plans"}
+                "tables": r / "evaluator" / "tables", "plans": r / "plans", "registry": r / "evaluator" / "registry"}
 
 
 # ================================================================================================ utilities
@@ -902,8 +903,10 @@ def cmd_score(ctx: Ctx, a) -> dict:
         F, frec = blocks[PR.set_name("F", t, mint_role)]
         N, nrec = blocks[PR.set_name("N", t, mint_role)]
         cfg = F.cfg
+        # the registry gives the gating novelty check its answer (without one, novelty is NOT_TESTED and no claim
+        # could ever be VERIFIED); Phase 3 learner ids never repeat a verified (learner, law) pair
         V = o2.O2DiscVerifier(cfg, F, frec, N, nrec, out_dir=outdir / "d3" / f"{arm}-{role}" / t, mode=PR.MODE,
-                              dproto=DISC_D3_V3, log=log)
+                              dproto=DISC_D3_V3, log=log, registry=registry(ctx))
         lp = table_ledger_path(ctx, arm, t, role)
         ledger = json.loads(lp.read_text()) if lp.exists() else {}
         with learner_process(ctx, cfg, arm) as proc:
@@ -947,6 +950,8 @@ def cmd_score(ctx: Ctx, a) -> dict:
                              "tables_sha256": {"y_k": table_sha(y_k), "y_0": table_sha(y_0), "y_random": table_sha(y_r)},
                              "evidence_path": res.get("evidence_path"), "wall_s": time.time() - tc,
                              "checkpoints": infos, "transport": res["transport"]["engine"]})
+                rows[-1]["registry"] = register_claim(ctx, arm, role, t, g, res, infos, V.fresh, fp, commit,
+                                                      max(int(i["transitions"]) for i in infos.values()))
                 log(f"D3 {cid}: {res['verdict']} failed={res['failed_checks']} ({time.time() - tc:.0f}s)")
                 V.evict((tag,))
                 rows[-1]["knowledge_state_after"] = o2.release_arm(cand)
@@ -958,6 +963,109 @@ def cmd_score(ctx: Ctx, a) -> dict:
     manifest = score_manifest(ctx, a, block_rep, rows, time.time() - t0, time.process_time() - c0)
     atomic_json(outdir / f"manifest-{arm}-{role}.json", manifest, 0o600)
     return {"rows": rows, "manifest": manifest}
+
+
+# ================================================================================================ registry records
+STATUS = {"VERIFIED": "verified", "REJECTED": "rejected", "DUPLICATE": "duplicate", "INCONCLUSIVE": "inconclusive",
+          "INVALID": "inconclusive"}
+
+
+def registry(ctx: Ctx):
+    from crucible6.discovery import registry as RG
+    return RG.Registry(private_dir(ctx.paths()["registry"]))
+
+
+def claim_discovery_id(ctx: Ctx, arm: str, role: str, mtype: str, g: int, law_key: str) -> str:
+    from crucible6.discovery import registry as RG
+    learner_id = f"{ctx.experiment_id}/{arm}{'-conf' if role == 'confirm' else ''}"
+    return RG.discovery_id("p3", learner_id, law_key, "D3", f"{int(g)}/{role}/{mtype}")
+
+
+def register_claim(ctx: Ctx, arm, role, mtype, g, res, infos, fresh, fp, commit, transitions) -> dict:
+    """The discovery-registry records of one scored claim (the existing schema, discovery.registry; the Observatory
+    reads it): a 'candidate' record (pending) and its 'verification_outcome' record in the candidate store, written
+    once per claim (a re-scoring does not append again). A primary VERIFIED verdict is only a first VERIFIED claim
+    (draft 1.3): the verified store receives a record only when the fresh-seed confirmation at the same checkpoint is
+    VERIFIED too (register_confirmed)."""
+    from crucible6.discovery import registry as RG
+    reg = registry(ctx)
+    conf = role == "confirm"
+    learner_id = f"{ctx.experiment_id}/{arm}{'-conf' if conf else ''}"
+    did = claim_discovery_id(ctx, arm, role, mtype, g, fp["law_key"])
+    out = {"discovery_id": did, "store": str(reg.root)}
+    if reg.outcome_of(did) is not None:
+        out["written"] = False
+        return out
+    common = dict(discovery_id=did, learner_id=learner_id, architecture_commit=commit, discovery_level="D3",
+                  fingerprint=fp, checkpoint_hash=",".join(infos[s]["sha256"] for s in sorted(infos)),
+                  evaluation_seed_commitment=fresh.content_sha256(), total_training_transitions=int(transitions),
+                  development=ctx.smoke)
+    if not any(r["discovery_id"] == did and r["extension"]["record_type"] == "candidate" for r in reg.candidates()):
+        reg.append_candidate(RG.make_record(
+            record_type="candidate", notes=f"Phase 3 {'confirmation' if conf else 'primary'} claim (draft 1.3): "
+            f"'{arm} reproduces the Family A v2 {mtype} mechanism' at the {g}-transition checkpoints, seeds "
+            f"{sorted(infos)}; experiment {ctx.experiment_id}", **common))
+    sc = res.get("scores", {})
+    status = STATUS.get(res["verdict"], "inconclusive")
+    reg.append_candidate(RG.make_record(
+        record_type="verification_outcome", verification_status=status, answers=did,
+        evidence_paths=[res["evidence_path"]] if res.get("evidence_path") else [],
+        intervention_score=sc.get("intervention_score"), generalization_score=sc.get("generalization_score"),
+        functional_utility=sc.get("functional_utility"),
+        verification={"verdict": res["verdict"], "checks": {k: v.get("status") for k, v in res["checks"].items()},
+                      "protocol_sha256": res["protocol_sha256"], "disc_protocol_sha256": res["disc_protocol_sha256"],
+                      "role": role, "claim_checkpoint": int(g)},
+        notes=("first VERIFIED claim: a discovery only if the fresh-seed confirmation is VERIFIED (draft 1.3)"
+               if res["verdict"] == "VERIFIED" and not conf else f"DiscVerifier DISC_D3 v3: {res['verdict']}"),
+        **common))
+    out["written"] = True
+    if conf and res["verdict"] == "VERIFIED":
+        out["verified_records"] = register_confirmed(ctx, arm, mtype, g, res, fp, commit, fresh)
+    return out
+
+
+def register_confirmed(ctx: Ctx, arm, mtype, g, conf_res, fp, commit, conf_fresh) -> list:
+    """A CONFIRMED discovery (draft 1.3): the primary claim's first VERIFIED checkpoint g_k* = g and the fresh-seed
+    re-training VERIFIED at g on F'_t / N'_t. One verified record per primary seed run (the Observatory attributes a
+    discovery to runs), verification interval (g_{k*-1}, g_k*] = T_VER, both verdicts in the verification block."""
+    from crucible6.discovery import registry as RG
+    prim = {r["g"]: r for r in json.loads((ctx.paths()["scores"] / f"d3-{arm}-primary-{mtype}.json")
+                                          .read_text())["rows"]}
+    ver = sorted(x for x, r in prim.items() if r["verdict"] == "VERIFIED" and (x == 0 or x in ctx.grid))
+    if not ver or ver[0] != g:
+        return []                                       # g is not the primary first VERIFIED checkpoint
+    reg = registry(ctx)
+    grid = [0] + list(ctx.grid)
+    prev = grid[grid.index(g) - 1] if g in grid and grid.index(g) > 0 else 0
+    p = prim[g]
+    out = []
+    for s in sorted(int(x) for x in p["checkpoints"]):
+        rid = PR.run_id(arm, s, "primary")
+        did = RG.discovery_id("p3", f"{ctx.experiment_id}/{rid}", fp["law_key"], "D3", f"{g}/confirmed/{mtype}")
+        # learner_id is the run id: the Observatory attributes verified records to runs by run_id (as Phase 2)
+        if any(r["discovery_id"] == did for r in reg.verified()):
+            continue
+        info = p["checkpoints"][str(s)] if str(s) in p["checkpoints"] else p["checkpoints"][s]
+        rec = RG.make_record(
+            discovery_id=did, learner_id=rid, architecture_commit=commit,
+            discovery_level="D3", fingerprint=fp, checkpoint_hash=info["sha256"],
+            evaluation_seed_commitment=conf_fresh.content_sha256(), record_type="verified",
+            verification_status="verified", total_training_transitions=int(info["transitions"]),
+            verification_interval={"checkpoint": f"{arm}@{g}", "after_transitions": int(prev),
+                                   "by_transitions": int(g)},
+            evidence_paths=[x for x in (p.get("evidence_path"), conf_res.get("evidence_path")) if x],
+            verification={"verdict": "VERIFIED", "checks": {k: v.get("status") for k, v in conf_res["checks"].items()},
+                          "primary_checks": p["checks"], "primary_claim": p["claim_id"],
+                          "confirmation_claim": PR.claim_id(arm, g, mtype, conf=True),
+                          "seeds_verified_together": sorted(int(x) for x in p["checkpoints"]),
+                          "confirmation_seeds": list(PR.seeds_for("confirm", ctx.smoke)),
+                          "T_VER": [int(prev), int(g)], "protocol_sha256": conf_res["protocol_sha256"],
+                          "disc_protocol_sha256": conf_res["disc_protocol_sha256"]},
+            development=ctx.smoke, notes=f"CONFIRMED Phase 3 discovery of {arm} on A2-{mtype} (fresh-seed "
+                                         f"replication VERIFIED on the confirmation block); this record is run {rid}")
+        reg.append_verified(rec)
+        out.append(did)
+    return out
 
 
 def score_manifest(ctx: Ctx, a, block_rep, rows, wall, cpu) -> dict:
@@ -1040,6 +1148,33 @@ def cmd_contrast(ctx: Ctx, a) -> dict:
     return out
 
 
+def cmd_compute_view(ctx: Ctx, a) -> dict:
+    """The compute-normalised view's numbers (draft 1.6 item 5): per run and kept checkpoint, the active transitions
+    and the run record's cumulative CPU seconds (process and children), wall-clock seconds and training / inference
+    FLOPs at that checkpoint (`checkpoint` records of the hash-chained run record; resumed segments included through
+    the recorded offsets). Reported beside the transition axis, never gating."""
+    from crucible6.telemetry.loader import load_run
+    out = {}
+    for d in sorted(ctx.paths()["runs"].glob("*")) if ctx.paths()["runs"].exists() else []:
+        rr = d / "run_record.jsonl"
+        if not rr.exists():
+            continue
+        run = load_run(rr)
+        rows = []
+        for ln in run.lines:
+            if ln.get("record_type") != "checkpoint":
+                continue
+            c = ln.get("compute") or {}
+            rows.append({"targets": ln.get("targets"), "transitions": ln.get("agent_environment_transitions"),
+                         "cpu_hours": (float(c.get("cpu_seconds") or 0) + float(c.get("cpu_seconds_children") or 0))
+                         / 3600.0, "wall_hours": float(c.get("wall_clock_seconds") or 0) / 3600.0,
+                         "training_flops": c.get("training_flops"), "inference_flops": c.get("inference_flops"),
+                         "flops_method": c.get("flops_method")})
+        out[d.name] = {"checkpoints": rows, "chain_errors": len(run.chain_errors)}
+    atomic_json(ctx.paths()["scores"] / "compute-view.json", out, 0o600)
+    return out
+
+
 def cmd_status(ctx: Ctx, a) -> dict:
     out = {}
     for d in sorted(ctx.paths()["runs"].glob("*")) if ctx.paths()["runs"].exists() else []:
@@ -1091,11 +1226,13 @@ def main(argv=None):
     p.add_argument("--n-boot", type=int, default=None)
     p.add_argument("--m-star", type=float, default=None)
     sub.add_parser("status")
+    sub.add_parser("compute-view")
     a = ap.parse_args(argv)
     ctx = Ctx(a.smoke, a.root, a.sealed_root)
     signal.signal(signal.SIGTERM, _sigterm)
     fn = {"pools": cmd_pools, "train": cmd_train, "sums": cmd_sums, "evaluate": cmd_evaluate, "score": cmd_score,
-          "confirm-plan": cmd_confirm_plan, "contrast": cmd_contrast, "status": cmd_status}[a.cmd]
+          "confirm-plan": cmd_confirm_plan, "contrast": cmd_contrast, "status": cmd_status,
+          "compute-view": cmd_compute_view}[a.cmd]
     return fn(ctx, a)
 
 

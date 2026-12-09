@@ -13,6 +13,13 @@ cached rollout record is bit-identical (same cache keys; every table is computed
 of each path. `scale` units time single rollouts at the registered block size (W = 64, E = 4).
 
     o2_equivalence.py run --out /workspace/crucible6-runs/p3b/o2-equivalence [--only NAME,...]
+
+At the REGISTRATION commit (WS-REV; lead round 2 item 8), from a clean worktree of that commit, alone on the lane:
+    cd crucible6 && CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src \
+      taskset -c <lane> /workspace/venvs/crucible/bin/python experiments/discovery/phase3/o2_equivalence.py run \
+      --out /workspace/crucible6-runs/p3/o2-equivalence-<registration commit>
+(every configuration below: the five fused, the three CAM, the registered DreamerHParams() wm_dreamer and the
+VERIFIED scripted path, then the two registered-size timing units; about 3 CPU-h)
     o2_equivalence.py summary --out DIR
 """
 from __future__ import annotations
@@ -39,6 +46,8 @@ P2_RUNS = Path("/workspace/crucible6-runs/exp/phase2/runs")
 DEV_START = 90000
 SPECS = {"ppo": PR.ARM_SPECS["ppo"], "frozen": PR.ARM_SPECS["frozen"], "ppo_icm": PR.ARM_SPECS["ppo_icm"],
          "wm_dreamer": PR.ARM_SPECS["wm_dreamer"],                 # the registered DreamerHParams() defaults
+         "scripted_intake": {"arm": "scripted_intake"},            # EVIDENCE-ONLY: a policy that VERIFIES
+         "random": PR.ARM_SPECS["random"],
          "wm_dreamer_p2hp": {"arm": "wm_dreamer", "dreamer_hp": "PHASE2_HP", "frozen": False},
          "cam": PR.ARM_SPECS["cam"]}
 # name: (spec key, phase-2 run prefix, target, phase-2 seeds, type, W, full)
@@ -52,7 +61,12 @@ CONFIGS = {
     "cam60-1e5-thermal": ("cam", "cam60", 100_000, (0, 1), "thermal", 8, True),
     "cam60-1e5-ignition-w4": ("cam", "cam60", 100_000, (0, 1), "ignition", 4, True),     # WS-REV's added case
     "wm_dreamer-defaults-init-intake": ("wm_dreamer", None, 0, (0, 1, 2), "intake", 16, True),   # registered hp
+    # a VERIFIED verdict end to end through the learner process (WS-REV): the evidence-only scripted observation-only
+    # intake policy against the random arm as its frozen control; development block 90200+
+    "scripted-intake-verified": ("scripted_intake", None, 0, (0, 1, 2), "intake", 16, True),
 }
+FROZEN_SPEC = {"scripted-intake-verified": "random"}     # configuration -> the frozen control's spec key (else own)
+DEV_START_OF = {"scripted-intake-verified": 90200}
 SCALE = {"scale-ppo-1e6": ("ppo", "ppo", 1_000_000, (0, 1, 2), "intake"),
          "scale-cam60-1e5": ("cam", "cam60", 100_000, (0,), "intake")}
 
@@ -117,37 +131,46 @@ def run_config(name, out: Path) -> dict:
     from crucible6.discovery.disc_verifier import DISC_D3_V3, DiscClaim, DiscVerifier, disc_protocol_sha256
     key, prefix, target, seeds, mtype, W, full = CONFIGS[name]
     spec = SPECS[key]
-    fresh, frec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "val", start=DEV_START)
-    novel, nrec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "test-novel", start=DEV_START)
+    start = DEV_START_OF.get(name, DEV_START)
+    fresh, frec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "val", start=start)
+    novel, nrec = DM.family_set(PR.TYPE_FAMILY[mtype], W, "test-novel", start=start)
     cfg = fresh.cfg
+    fkey = FROZEN_SPEC.get(name, key)
+    fspec = SPECS[fkey]
     iblobs = init_blobs(spec, cfg, seeds)
+    fblobs = init_blobs(fspec, cfg, seeds)
     if prefix is None:                         # no development checkpoint of this configuration: initial weights
         blobs, sha = dict(iblobs), {s: hashlib.sha256(b).hexdigest() for s, b in iblobs.items()}
     else:
         blobs, sha = blobs_of(prefix, target, seeds)
-    tag_c, tag_i = f"{key}@{target}", f"{key}@init"
+    tag_c, tag_i = f"{key}@{target}", f"{fkey}@init"
     fp = DM.fingerprint(frec[0])
     res = {"config": name, "spec": spec, "target": target, "phase2_runs": [f"{prefix}-s{s}" for s in seeds],
            "checkpoint_sha256": sha, "type": mtype, "W": W, "E": LV.VERIFIER["disc_episodes_per_world"],
            "T": cfg.horizon, "full": full, "dproto_sha256": disc_protocol_sha256(DISC_D3_V3),
            "levels_protocol_sha256": LV.protocol_sha256(), "worlds": {"fresh": fresh.content_sha256(),
                                                                        "novel": novel.content_sha256()},
-           "dev_block_start": DEV_START}
+           "dev_block_start": start, "frozen_spec": fspec}
     claim = f"o2eq-{name}"
     # in-process (calibrated) path
     t0, c0 = time.time(), time.process_time()
-    V1 = DiscVerifier(cfg, fresh, frec, novel, nrec, dproto=DISC_D3_V3)
+    from crucible6.discovery.registry import Registry
+    regs = out / "registries" / name                  # a fresh, empty registry per path: novelty is a gating check
+    V1 = DiscVerifier(cfg, fresh, frec, novel, nrec, dproto=DISC_D3_V3, registry=Registry(regs / "in_process"))
     r1 = V1.verify(DiscClaim(claim, "o2eq", fp, in_process_arm(spec, cfg, blobs, tag_c),
-                             in_process_arm(spec, cfg, iblobs, tag_i)), full=full)
+                             in_process_arm(fspec, cfg, fblobs, tag_i)), full=full)
     res["in_process"] = {"wall_s": time.time() - t0, "cpu_s": time.process_time() - c0, "verdict": r1["verdict"],
                          "rollouts": dict(V1.timing)}
     log(f"{name}: in-process {r1['verdict']} {res['in_process']['wall_s']:.0f}s")
     # separate learner process
     t0, c0 = time.time(), time.process_time()
-    V2 = o2.O2DiscVerifier(cfg, fresh, frec, novel, nrec, dproto=DISC_D3_V3)
-    with o2.LearnerProcess(cfg, spec) as proc:
+    V2 = o2.O2DiscVerifier(cfg, fresh, frec, novel, nrec, dproto=DISC_D3_V3, registry=Registry(regs / "o2"))
+    import contextlib
+    with contextlib.ExitStack() as stack:
+        proc = stack.enter_context(o2.LearnerProcess(cfg, spec))
+        fproc = proc if fspec == spec else stack.enter_context(o2.LearnerProcess(cfg, fspec))
         r2 = V2.verify(DiscClaim(claim, "o2eq", fp, o2.remote_arm(tag_c, proc, blobs, tag=tag_c),
-                                 o2.remote_arm(tag_i, proc, iblobs, tag=tag_i)), full=full)
+                                 o2.remote_arm(tag_i, fproc, fblobs, tag=tag_i)), full=full)
         st = proc.stats()
         tr = proc.transport()
     res["o2"] = {"wall_s": time.time() - t0, "cpu_s_evaluator": time.process_time() - c0,
