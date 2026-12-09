@@ -1,0 +1,66 @@
+{
+ "package": "clr.candidates.certgate",
+ "implementer": "IMPL-B (designed nothing here, scores nothing)",
+ "source_arm": "RES-G certified gated features (certzero) from experiments/RES-G-EB7: clr.components ExpansionLearner[certzero], reused unchanged",
+ "scope": "regression only (ExpansionLearner); smoke-tested on E-B7 (calib, gap r2=1.1, overlap) and E-B3 calib",
+ "status": "READY: tests/test_candidates_b.py pass; dev-seed-0 smoke through clr.evalx in smoke/",
+ "arms": {
+  "certgate": {
+   "factory": "clr.candidates.certgate:build",
+   "label": "candidate certgate (RES-G certified gated features; exact ridge base + Case-1 box-certified admissions) (main, schema-free)",
+   "families": [
+    "E-B7 (zero = calib, overlap; gap r2=1.1 control)",
+    "E-B3 (calib, nodesc)"
+   ],
+   "fixed_kwargs": {
+    "base_width": 256,
+    "cand_width": 64,
+    "min_dev_gain": 0.1
+   },
+   "grid": [
+    {
+     "base": "affine",
+     "lam": 0.001
+    },
+    {
+     "base": "affine",
+     "lam": 0.1
+    },
+    {
+     "base": "affine",
+     "lam": 1.0
+    },
+    {
+     "base": "affine",
+     "lam": 10.0
+    },
+    {
+     "base": "rf",
+     "lam": 0.001
+    },
+    {
+     "base": "rf",
+     "lam": 0.1
+    },
+    {
+     "base": "rf",
+     "lam": 1.0
+    },
+    {
+     "base": "rf",
+     "lam": 10.0
+    }
+   ]
+  }
+ },
+ "grid_rule": "exactly 8 configurations (R5-DEC-1): base {affine = RES-G-EB7's declared-map base, rf = exact RF-ridge base of 256 ReLU features} x lam {1e-3, 1e-1, 1, 10}; base is a per-family choice inside the 8 (R5-DEC-2). cand_width 64 / min_dev_gain 0.1 = RES-G's tuned certzero setting (results/RES-G/eb7_tuning.json); other kwargs = RES-G defaults (check_every 160, window 320, probes 128, max_admissions 4, gate_margin 0.5).",
+ "learner_kwargs_from_evaluator": "seed (seed_from_cell); nothing else.",
+ "bytes": "dev smoke (seed 0): E-B7 affine base 86 KB, E-B3 rf base 0.98 MB (measured by the evaluator); rf base with 256 features ~0.6-1 MB",
+ "optional_extensions": {
+  "diagnostics(x)": "admitted families with their box certificates; inputs_in_evicted_history_box + per-input mask"
+ },
+ "dev_seeds_used_by_IMPL-B": "0-4 (tests on reduced configs; smoke and RF-base probe on seed 0). Seeds 100-199 and 1000 untouched.",
+ "compute": "dev seed 0 through clr.evalx: 19-31 s per cell",
+ "batch_invariance": "predict is RES-G's BLAS path: single vs mixed equal within tolerance, not bitwise",
+ "smoke": "src/clr/candidates/certgate/smoke/*.json (dev seed 0; table in src/clr/candidates/IMPL-B_PROGRESS.md)"
+}

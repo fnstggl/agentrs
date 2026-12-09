@@ -316,3 +316,13 @@
   protocol-conditional, like the schema-conditional arms?
 - [Q-IMPLA-3] The REX-C "refuse" K_max policy keeps every readout intact but leaves an over-capacity regime unlearned by
   any readout; is a counted scratch readout (never promoted) preferable for EVAL-P5's §11 E/H accounting?
+- [Q-IMPLB-1] (EVAL) BC.2 per capability: should the evaluator call the learners' `diagnostics(x)` with each old
+  capability's fresh inputs at every row (CRISP-lite returns per input: box grade, in_gate, unchanged_since_seal;
+  certgate: in evicted-history box)? `clr.evalx` currently never calls `diagnostics`; CRISP-lite's own per-row monitor
+  pools all queried inputs (it cannot tell which belong to an old capability).
+- [Q-IMPLB-2] Is there an exclusion geometry that removes the gap counterexample without the phase-2 cost of the 0.5
+  margin (C-IMPLB-3) — a smaller margin, a coverage envelope per capability, or gating new blocks only on the new
+  data's support (ADV-EMP O2's other candidates)? The margin is a named Round-4 change and is not in the R5 grid.
+- [Q-IMPLB-3] Does a richer shared family (concat RF, in the R5 grid) rescue CRISP on E-B7 overlap, where the affine
+  family cannot fit the phase-1 sub-box trends (DESIGN §8.2 item 5)? Smoke, dev seed 0, affine family: crisp-design
+  phase-1 −0.48 / phase-2 0.32 with evalx flags no_acquisition and plasticity_below_fresh; crisp-posthoc100 0.06 / 0.57.

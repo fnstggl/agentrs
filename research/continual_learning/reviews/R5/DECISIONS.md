@@ -13,3 +13,13 @@
   and resolved by the data, not by the coordinator.
 - [R5-DEC-4] Mechanism-first arm: RES-E's MechLearner (with and without the public typed layout) stands in for VMWM's
   change core this phase.
+- [R5-DEC-5] certgate base (D-IMPLB-1): `base` ∈ {affine, rf} is an ordinary hyper-parameter inside certgate's 8
+  configurations (an RF-ridge base absorbs E-B7's new relation so nothing is ever admitted). Accepted, consistent with
+  R5-DEC-2.
+- [R5-DEC-6] Per-capability certificate coverage (Q-IMPLB-1): EVAL-P5 may call a learner's `diagnostics(x)` with each
+  old capability's fresh inputs at every row, as a read-only purity-checked probe (state digests before/after); the
+  capability grouping stays evaluator-side (the learner receives only an unlabeled batch). Results are reported as the
+  BC.2 coverage metric; any learner state change during the probe fails the cell.
+- [R5-DEC-7] CRISP state (0.7-32 MB, no budget knob) exceeds the 1 MiB screening budget: CRISP runs only on E-B7 and
+  E-B3 (not E-B12) and is reported on the bytes-vs-retention Pareto frontier with its measured bytes, never as
+  byte-matched.

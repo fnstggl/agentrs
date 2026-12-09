@@ -1,0 +1,119 @@
+{
+ "cell": "eb3-calib-certgate",
+ "package": "certgate",
+ "family": "E-B3",
+ "preset": {},
+ "dev_seed": 0,
+ "factory": "clr.candidates.certgate:build",
+ "kwargs": {
+  "base": "rf",
+  "base_width": 256,
+  "lam": 1.0,
+  "cand_width": 64,
+  "min_dev_gain": 0.1
+ },
+ "eval": {
+  "setting": "task_free",
+  "eval_batch": 64,
+  "single_per_cap": 8,
+  "canaries_per_row": 16,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "fresh_reference": true,
+  "recovery_budget_events": 4,
+  "curve_points": 4
+ },
+ "status": "SMOKE (dev seed; not an evaluation; EVAL-P5 scores the arms)",
+ "final_sealed_mean_by_group": {
+  "task": 0.7568450226846086,
+  "novel": 0.6949147786097498
+ },
+ "metrics_C": {
+  "forgetting_mean": 0.059567805046184155,
+  "forgetting_worst": 0.2819546495370089,
+  "final_mean": 0.7568450226846086
+ },
+ "metrics_B_batch": {
+  "rows": 30,
+  "rows_bitwise": 0,
+  "rows_within_tol": 30,
+  "max_abs": 6.661338147750939e-15,
+  "label_agree_min": null
+ },
+ "metrics_A_verdict": "declared protected leaves unchanged at every check",
+ "flags": {
+  "no_acquisition": false,
+  "plasticity_below_fresh": true,
+  "forgetting_above_L3": true,
+  "no_persistent_state_change": false,
+  "persistence_mismatch": false,
+  "persistence_not_bitwise": false,
+  "eval_impurity": false,
+  "batch_dependence": false,
+  "canary_leak": false,
+  "integrity_violation": false,
+  "integrity_false_report": false,
+  "train_eval_overlap": false,
+  "public_field_surrogate": false,
+  "privileged_context_in_x": true,
+  "evaluator_failures": 0,
+  "leak_channel_open_CONTROL": false,
+  "evaluator_control": null,
+  "learning_outside_persistent_state": false,
+  "bytes_underreported": false,
+  "over_budget": false
+ },
+ "persistence": [
+  {
+   "row": 14,
+   "digest_equal": true,
+   "bitwise_all": true
+  },
+  {
+   "row": 29,
+   "digest_equal": true,
+   "bitwise_all": true
+  }
+ ],
+ "purity_digest_unchanged_all_rows": true,
+ "single_vs_mixed_bitwise_all_rows": false,
+ "max_measured_state_bytes": 977752,
+ "byte_selfreport_status": [
+  "ok"
+ ],
+ "integrity_units_ok_all_rows": null,
+ "integrity_n_unit_checks": 0,
+ "failures": [],
+ "learner_last_resources": {
+  "admissions": [
+   {
+    "event": 90,
+    "n_seen": 1440,
+    "decision": "commit",
+    "label": "exact:case1-certified-zero+window-backfill",
+    "reason": null,
+    "family": "rff64@2#1068516179+gate",
+    "family_id": "016f5b690e5d5fc4b9308f20",
+    "dev_gain": 0.14535805455977946,
+    "z2_ratio": 2.8779118324492003,
+    "measured_error": null,
+    "old_check": [
+     {
+      "probe": "history_reservoir",
+      "mse_before": 0.038021201184002845,
+      "mse_after": 0.03664356406301735,
+      "max_abs_pred_change": 0.1525945851038386,
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "attempts": 10,
+  "n_families": 3,
+  "feature_width": 331
+ },
+ "monitor_per_row": [],
+ "wall_s": 30.63492465019226
+}

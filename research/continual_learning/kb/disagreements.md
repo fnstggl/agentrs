@@ -232,3 +232,11 @@
   E-B4 schema-free (23-42 blocked events per slot, dev s0, final code); IMPL-A implements ADV-MATH's form (plus a blocked-row
   buffer that lets later evidence raise the candidate's usage) and offers `routability="off"` — open; EVAL-P5's arms
   decide.
+- [D-IMPLB-1] certgate's base: the brief says "an exact RF-ridge base"; RES-G's E-B7 arm (the configuration the brief
+  points to) uses the affine declared map, and with an RF base the certificate mechanism is inert on E-B7 (C-IMPLB-4).
+  IMPL-B put base ∈ {affine, rf} into the 8-configuration grid (R5-DEC-2: per-family choices inside the 8, selected on
+  dev seeds) instead of fixing either — open for the coordinator / EVAL-P5.
+- [D-IMPLB-2] DESIGN §6 builds CRISP on Component B (`LinearEvidence`: evidence ids, de-duplication, retraction);
+  IMPL-B built CRISP-lite on plain float64 statistics like the prototype, so the port is bitwise-checkable against
+  CRISP-0c and stores no per-event ledger (G6) — at the price of no evidence-level de-duplication or retraction.
+  Status: open (no Round-5 family replays or retracts evidence).
