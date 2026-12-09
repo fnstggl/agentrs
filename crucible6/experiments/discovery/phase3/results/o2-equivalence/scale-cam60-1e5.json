@@ -1,0 +1,48 @@
+{
+ "E": 4,
+ "T": 256,
+ "W": 64,
+ "actors": 512,
+ "checkpoint_sha256": {
+  "0": "71743406ba45e80c90a72745e883a611a76a509771706259a3112fc891fac053"
+ },
+ "learner_process": {
+  "bytes": {
+   "from_learner": 1048576,
+   "to_learner": 2152485706
+  },
+  "cpu_s": 1748.6280481229999,
+  "maxrss_kb": 2219960,
+  "requests": 1035,
+  "wait_s": 911.9533763229847
+ },
+ "rows": [
+  {
+   "measure": {
+    "decisions": 131072,
+    "identical": true,
+    "in_process_s": 473.40960216522217,
+    "o2_s": 428.25007605552673
+   },
+   "seed": 0,
+   "warmup": {
+    "in_process_s": 467.204954624176,
+    "o2_s": 481.1821320056915
+   }
+  }
+ ],
+ "spec": {
+  "arm": "cam",
+  "cam": {
+   "adapter_version": "6.0",
+   "impl": "fast",
+   "overrides": {
+    "threads": 2
+   },
+   "variant": "CAM-baseline"
+  }
+ },
+ "target": 100000,
+ "type": "intake",
+ "unit": "scale-cam60-1e5"
+}

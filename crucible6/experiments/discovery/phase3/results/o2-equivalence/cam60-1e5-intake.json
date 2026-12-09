@@ -1,0 +1,360 @@
+{
+ "E": 4,
+ "T": 256,
+ "W": 8,
+ "bit_equivalent": true,
+ "checkpoint_sha256": {
+  "0": "71743406ba45e80c90a72745e883a611a76a509771706259a3112fc891fac053",
+  "1": "519d568257532bf755799381af170b5092c281d34836f0b5363bb63537abdbbb"
+ },
+ "checks": {
+  "attribution": "FAIL",
+  "composition": "NOT_APPLICABLE",
+  "generalization": "FAIL",
+  "intervention": "INCONCLUSIVE",
+  "novelty": "NOT_TESTED",
+  "reproducibility": "FAIL",
+  "retention": "NOT_TESTED",
+  "utility": "FAIL"
+ },
+ "config": "cam60-1e5-intake",
+ "dev_block_start": 90000,
+ "dproto_sha256": "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df",
+ "episodes": {
+  "episodes": 31,
+  "mismatches": [],
+  "n_mismatches": 0,
+  "same_keys": true
+ },
+ "full": true,
+ "in_process": {
+  "cpu_s": 1911.9006044940002,
+  "rollouts": {
+   "rollout_s": 1057.8663437366486,
+   "rollouts": 31
+  },
+  "verdict": "REJECTED",
+  "wall_s": 1060.3361501693726
+ },
+ "levels_protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+ "maxrss_kb_evaluator": 5202568,
+ "o2": {
+  "cpu_s_evaluator": 96.6849985050003,
+  "cpu_s_learner_process": 1937.881853398,
+  "learner_maxrss_kb": 5202568,
+  "rollouts": {
+   "rollout_s": 1173.7751517295837,
+   "rollouts": 31
+  },
+  "transport": {
+   "bytes": {
+    "from_learner": 1081344,
+    "to_learner": 2731941846
+   },
+   "frame_signatures": [
+    {
+     "args": [],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 4628,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "action_kind"
+     ],
+     "arrays": [
+      [
+       "action",
+       "<i4",
+       1
+      ]
+     ],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 4608,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "core",
+      "knowledge_sha256",
+      "sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 20,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "kind",
+      "landlock_abi",
+      "pid",
+      "protocol"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 1,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "knowledge_sha256"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 40,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "knowledge_sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 19,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "stats"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "from_learner",
+     "frames": 1,
+     "op": "ok"
+    },
+    {
+     "args": [
+      "slot"
+     ],
+     "arrays": [
+      [
+       "grid",
+       "<f4",
+       4
+      ],
+      [
+       "vec",
+       "<f4",
+       2
+      ]
+     ],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 4608,
+     "op": "act"
+    },
+    {
+     "args": [
+      "arm_spec",
+      "config_json",
+      "jax_x64",
+      "landlock",
+      "protocol"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 1,
+     "op": "init"
+    },
+    {
+     "args": [
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 40,
+     "op": "knowledge_sha256"
+    },
+    {
+     "args": [
+      "kind",
+      "seed",
+      "sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 16,
+     "op": "load"
+    },
+    {
+     "args": [
+      "kind",
+      "seed",
+      "sha256",
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [
+      "checkpoint"
+     ],
+     "direction": "to_learner",
+     "frames": 4,
+     "op": "load"
+    },
+    {
+     "args": [
+      "replaced",
+      "slot"
+     ],
+     "arrays": [
+      [
+       "grid",
+       "<f4",
+       4
+      ],
+      [
+       "vec",
+       "<f4",
+       2
+      ],
+      [
+       "reward",
+       "<f4",
+       1
+      ],
+      [
+       "terminated",
+       "|b1",
+       1
+      ],
+      [
+       "truncated",
+       "|b1",
+       1
+      ],
+      [
+       "valid",
+       "|b1",
+       1
+      ]
+     ],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 4096,
+     "op": "observe"
+    },
+    {
+     "args": [
+      "replaced",
+      "slot"
+     ],
+     "arrays": [
+      [
+       "grid",
+       "<f4",
+       4
+      ],
+      [
+       "vec",
+       "<f4",
+       2
+      ],
+      [
+       "reward",
+       "<f4",
+       1
+      ],
+      [
+       "terminated",
+       "|b1",
+       1
+      ],
+      [
+       "truncated",
+       "|b1",
+       1
+      ],
+      [
+       "valid",
+       "|b1",
+       1
+      ],
+      [
+       "action",
+       "<i4",
+       1
+      ]
+     ],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 512,
+     "op": "observe"
+    },
+    {
+     "args": [
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 20,
+     "op": "reset_episode_state"
+    },
+    {
+     "args": [],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 1,
+     "op": "stats"
+    },
+    {
+     "args": [
+      "slot"
+     ],
+     "arrays": [],
+     "blobs": [],
+     "direction": "to_learner",
+     "frames": 19,
+     "op": "unload"
+    }
+   ],
+   "landlock_abi": 4,
+   "learner_pid": 3608162,
+   "protocol": "crucible6.learner-process/v1",
+   "requests": 9317,
+   "schema_sha256": "b07bba4a7188e9e13570d82e7ff1daa35b149401d1efe14c54debadefd6bbe84",
+   "transport": "separate learner process (learners.remote_host; learners.remote_protocol frames over pipes)",
+   "wait_s": 1116.516202069819
+  },
+  "verdict": "REJECTED",
+  "wall_s": 1180.0376236438751
+ },
+ "phase2_runs": [
+  "cam60-s0",
+  "cam60-s1"
+ ],
+ "result_identical": true,
+ "spec": {
+  "arm": "cam",
+  "cam": {
+   "adapter_version": "6.0",
+   "impl": "fast",
+   "overrides": {
+    "threads": 2
+   },
+   "variant": "CAM-baseline"
+  }
+ },
+ "target": 100000,
+ "type": "intake",
+ "worlds": {
+  "fresh": "469c96322eac88bc71374fb1147d197240b1be67f5a96fd3f60178dbdd7d2416",
+  "novel": "8249bb6b7846509a35ed5d31f237284c5e557aa6a42b3f646c4cf16f9a139d72"
+ }
+}
