@@ -7,10 +7,24 @@
  "lane": "28-29,84-85 (4 logical CPUs)",
  "disk_cap": "2 GB under /workspace/crucible6-runs/diag",
  "scope": "why learners fail on mixed Family A in the Phase 2 development pilot (RECOVERY_DIRECTIVE section 23): read the pilot evidence (read-only), bounded diagnostic experiments, docs/DIAGNOSIS_PHASE2.md. DEVELOPMENT ONLY; nothing registered.",
- "done": [],
- "in_progress": ["building diagnostic pools (mixL 3000, int200, intL 3000, ign200) under /workspace/crucible6-runs/diag/pools"],
- "next_exact_step": "after pools: throughput probe, evalpilot for random/frozen/ppo, then the training runs listed in runs",
- "runs": {},
+ "done": [
+  "pools built (mixL 3000 A-mixed train worlds from dev seed index 200; int200/intL intake-type A-mixed train worlds; ign200), disjoint from every WS-EXP evaluation set (manifest /workspace/crucible6-runs/diag/pools/manifest.json)",
+  "instrumented evaluator reproduces WS-EXP's pilot heldout numbers exactly (ppo-s0 @0, @4096, @1e7; random/frozen s0 @0)",
+  "tiny8-s0 (PPO, pilot HP, 8 pilot training worlds, 1e6): memorisation positive control done"
+ ],
+ "in_progress": [
+  "queue A (28,84): /workspace/crucible6-runs/diag/jobs-A.txt (log logs/queue-A.log)",
+  "queue B (29,85): /workspace/crucible6-runs/diag/jobs-B.txt (log logs/queue-B.log)"
+ ],
+ "next_exact_step": "let both queues finish; then analyze.py all; write docs/DIAGNOSIS_PHASE2.md",
+ "runs": {
+  "queues": {
+   "A": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 28,84 /workspace/crucible6-runs/diag/jobs-A.txt >> logs/queue-A.log 2>&1 < /dev/null &",
+   "B": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 29,85 /workspace/crucible6-runs/diag/jobs-B.txt >> logs/queue-B.log 2>&1 < /dev/null &",
+   "note": "a queue skips job lines listed in <jobfile>.done; a train job resumes from its run's latest checkpoint (runs/<run>/state.json resume_command); a job killed mid-run is re-run from the top of its line"
+  },
+  "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)"
+ },
  "disk_used": "0",
  "cpu_h": "about 0.2"
 }

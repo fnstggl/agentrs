@@ -161,7 +161,38 @@ def my_pool(name: str):
     return pool, ws, json.loads(rp.read_text())
 
 
+def variant(name: str):
+    """'<set>~relabel' (consistent species relabelling of params, state and record), '<set>~redraw' (agents moved to
+    other free reachable cells with new headings), '<set>~nuis' (both; WS-DX's nuisance_set). Evaluator-side
+    transforms of evaluation worlds (discovery.disc_variants); (None, WorldSet, records)."""
+    from crucible6.discovery import disc_variants as DV
+    from crucible6.discovery import worlds as WD
+    base, kind = name.split("~")
+    _, ws, recs = any_pool(base)
+    if kind == "nuis":
+        return (None,) + DV.nuisance_set(ws, recs)
+    rng = DV._rng(ws, kind, 0)
+    K = ws.cfg.chemistry.n_species
+    P, S, R = [], [], []
+    for p, st, rec in zip(ws.params, ws.states, recs):
+        if kind == "relabel":
+            perm = DV._perm(rng, K)
+            p2, s2 = WD.relabel_species(ws.cfg, p, st, perm)
+            P.append(p2)
+            S.append(s2)
+            R.append(DV.relabel_record(rec, perm))
+        elif kind == "redraw":
+            P.append(p)
+            S.append(DV.agent_redraw_reachable(ws.cfg, p, st, rng))
+            R.append(rec)
+        else:
+            raise ValueError(kind)
+    return (None,) + DV._set(ws, P, S, R, kind)
+
+
 def any_pool(name: str):
+    if "~" in name:
+        return variant(name)
     if "@" in name:                                       # "<pool>@<lo>-<hi>": worlds lo..hi-1 of a pool
         base, rg = name.split("@")
         lo, hi = (int(x) for x in rg.split("-"))
@@ -614,7 +645,7 @@ def cmd_evalpilot(a):
     for n, p, sha in sel:
         if sha256_file(p) != sha:
             raise RuntimeError(f"{p}: sha256 differs from WS-EXP's state")
-    out_dir = ROOT / "evals" / "pilot" / run
+    out_dir = ROOT / "evals" / f"pilot{a.tag}" / run
     return eval_ckpts(a.arm, cfg, a.seed, [(n, p) for n, p, _ in sel], parse_sets(a.sets), out_dir)
 
 
@@ -632,8 +663,123 @@ def cmd_evalrun(a):
         want = [int(float(x)) for x in a.at.split(",")]
         ck = [ck[0]] + [c for c in ck[1:] if any(c[0] >= w and c[0] - w < 50_000 for w in want)] + \
             ([ck[-1]] if "last" in a.at else [])
-    out_dir = ROOT / "evals" / "runs" / a.run
+    out_dir = ROOT / "evals" / f"runs{a.tag}" / a.run
     return eval_ckpts("ppo", cfg, st["seed"], ck, parse_sets(a.sets), out_dir, hp=hp)
+
+
+def cmd_traj(a):
+    """Representative FAILURE trajectories for the Observatory (OBSERVATORY 5.1): evaluator-side discovery trajectory
+    records (discovery.trajectory, header.json + trajectory.npz; the standard rollout engine, so no learner
+    internals) of a pilot checkpoint (READ-ONLY) on a world set, one episode per world, written under
+    /workspace/crucible6-runs/diag/trajectories/<id>/ (0700). The per-world summary lists, per world, whether any
+    agent caused the primary manifestation, the credited chemistry and the episode lengths."""
+    import jax.numpy as jnp
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import rollout as RO
+    from crucible6.discovery import trajectory as TR
+    from crucible6.gen import disc
+    from crucible6.learners.interface import FrozenView
+    cfg = disc.family_config("A-mixed")
+    run = f"{a.arm}-s{a.seed}"
+    st = json.loads((EXP / "runs" / run / "state.json").read_text())
+    ck = min(st["checkpoints"], key=lambda c: abs(int(c["agent_environment_transitions"]) - int(float(a.at))))
+    blob = Path(ck["path"]).read_bytes()
+    assert hashlib.sha256(blob).hexdigest() == ck["checkpoint_sha256"]
+    _, ws, recs = any_pool(a.set)
+    L = make_learner(a.arm, cfg, a.seed)
+    L.load_checkpoint(blob)
+    fv = FrozenView(L)
+    core = fv.fused_core()
+    ep = RO.run_episode(cfg, core, core.policy_params(fv.state), ws,
+                        RO.policy_key(f"crucible6/diag/traj/{a.set}/{run}"), detector=DM.attributed_detector(cfg),
+                        aux={k: jnp.asarray(v) for k, v in DM.record_aux(recs).items()})
+    fv.close()
+    n = int(ck["agent_environment_transitions"])
+    tid = f"{run}-{n}-{a.set.replace(':', '_')}"
+    tr = TR.from_episode(ep, ws, run_id=f"c6-phase2-dev-pilot-1/{run}", learner_id=a.arm,
+                         checkpoint={"id": ck["checkpoint_sha256"], "transitions": n}, source="evaluation")
+    tr.header["label"] = "WS-DIAG representative failure trajectory (development; pilot checkpoint read-only)"
+    d = TR.save(tr, ROOT / "trajectories" / tid)
+    tot = ep.totals()
+    alive0 = ep.rec["valid"][0].astype(bool)
+    rows = []
+    for w in range(len(ws)):
+        rows.append({"world": w, "alias": ws.aliases[w], "mtype": recs[w]["mtype"],
+                     "caused_any_agent": bool(tot["caused"][w][alive0[w]].any()),
+                     "net_chem": [int(x) for x in tot["net_chem"][w]], "ep_len": [int(x) for x in tot["ep_len"][w]],
+                     "react_tries": [int(x) for x in tot["react_tries"][w]],
+                     "world_trigger_tick": (int(np.argmax(ep.world["disc_trigger"][:, w])) + 1)
+                     if ep.world["disc_trigger"][:, w].any() else None})
+    atomic_json(d / "summary.json", {"trajectory_id": tid, "checkpoint_sha256": ck["checkpoint_sha256"],
+                                     "transitions": n, "set": a.set, "worlds": rows,
+                                     "trajectory_npz_sha256": sha256_file(d / "trajectory.npz")})
+    log(f"trajectory {tid}: {d}")
+
+
+def event_delays(rec: dict, mt: np.ndarray, E: int) -> dict:
+    """Trigger-to-effect delays per mechanism type (evaluator side), from one evaluation's per-tick records:
+    * rewarded REACT (credited > 0): ticks since the agent's carry last became non-empty (its first successful GRASP
+      of the load it REACTs) -- the span the declared signal's credit has to bridge;
+    * attributed primary manifestation of a cell-firing law: ticks since the agent's first successful APPLY_HEAT in
+      the episode (None when it never heated: metabolic-heat events)."""
+    v = rec["valid"].astype(bool)
+    act = rec["actions"]
+    ok = rec["ok"].astype(bool) & v
+    carry = rec["carry_units"].astype(np.int64)
+    cred = np.where(v, rec["credited"], 0)
+    caused = rec["disc_agents"].astype(bool) & v
+    T, B, A = v.shape
+    mtw = np.tile(mt, E)
+    out = {t: {"react_delay": [], "fire_after_heat": [], "fire_without_heat": 0} for t in MTYPES}
+    for b in range(B):
+        t = str(mtw[b])
+        for j in range(A):
+            last_load, first_heat = None, None
+            for k in range(T):
+                if not v[k, b, j]:
+                    break
+                if k > 0 and carry[k, b, j] > 0 and carry[k - 1, b, j] == 0:
+                    last_load = k
+                if cred[k, b, j] > 0 and last_load is not None:
+                    out[t]["react_delay"].append(k - last_load + 1)
+                if act[k, b, j] == 17 and ok[k, b, j] and first_heat is None:
+                    first_heat = k
+                if caused[k, b, j]:
+                    if first_heat is None:
+                        out[t]["fire_without_heat"] += 1
+                    else:
+                        out[t]["fire_after_heat"].append(k - first_heat + 1)
+    res = {}
+    for t, d in out.items():
+        rd, fh = np.asarray(d["react_delay"]), np.asarray(d["fire_after_heat"])
+        res[t] = {"rewarded_reacts": int(len(rd)), "react_delay_median": float(np.median(rd)) if len(rd) else None,
+                  "react_delay_p90": float(np.percentile(rd, 90)) if len(rd) else None,
+                  "caused_ticks_after_heat": int(len(fh)),
+                  "fire_after_first_heat_median": float(np.median(fh)) if len(fh) else None,
+                  "caused_ticks_without_any_heat": int(d["fire_without_heat"])}
+    return res
+
+
+def cmd_delays(a):
+    from crucible6.gen import disc
+    cfg = disc.family_config("A-mixed")
+    out = {}
+    for spec in a.ckpts.split(","):
+        arm, seed, at = spec.split(":")
+        run = f"{arm}-s{seed}"
+        st = json.loads((EXP / "runs" / run / "state.json").read_text())
+        ck = min(st["checkpoints"], key=lambda c: abs(int(c["agent_environment_transitions"]) - int(float(at))))
+        blob = Path(ck["path"]).read_bytes()
+        assert hashlib.sha256(blob).hexdigest() == ck["checkpoint_sha256"]
+        for nm, ep in parse_sets(a.sets):
+            _, ws, recs = any_pool(nm)
+            _, rec, _ = evaluate(arm, cfg, int(seed), blob, None if arm == "random" else blob, ws, recs, ep,
+                                 f"crucible6/diag/delays/{nm}/{arm}/s{seed}")
+            out[f"{run}@{ck['agent_environment_transitions']}|{nm}"] = event_delays(
+                rec, np.asarray([r["mtype"] for r in recs]), ep)
+            log(f"delays {run} {nm}: " + json.dumps({t: (v["rewarded_reacts"], v["react_delay_median"])
+                                                     for t, v in list(out.values())[-1].items()}))
+    atomic_json(ROOT / "evals" / "delays.json", out)
 
 
 def cmd_status(a):
@@ -669,13 +815,24 @@ def main(argv=None):
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--at", default=None)
     p.add_argument("--sets", default=None)
+    p.add_argument("--tag", default="")
     p = sub.add_parser("evalrun")
     p.add_argument("--run", required=True)
     p.add_argument("--at", default=None)
     p.add_argument("--sets", default=None)
+    p.add_argument("--tag", default="")
+    p = sub.add_parser("delays")
+    p.add_argument("--ckpts", required=True)
+    p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
+    p = sub.add_parser("traj")
+    p.add_argument("--arm", required=True)
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--at", required=True)
+    p.add_argument("--set", default="exp:heldout")
     sub.add_parser("status")
     a = ap.parse_args(argv)
     return {"pools": cmd_pools, "train": cmd_train, "evalpilot": cmd_evalpilot, "evalrun": cmd_evalrun,
+            "traj": cmd_traj, "delays": cmd_delays,
             "status": cmd_status}[a.cmd](a)
 
 
