@@ -131,3 +131,14 @@
   (stale) file, so their summaries are recomputed afterwards from the restored rows with the official scorer
   (`scripts/slb_resummarise.py`, which records the old values under `rescored`). Rule from now on: no `git stash` or
   checkout while runs are live. The banking_l1 exam check passed (question-set hash unchanged).
+- 2026-12-09 03:28 UTC — **Failure analysis, banking_l1 GLM** (`scripts/slb_failures.py`, adapt test tasks failed /
+  total per family and window). Blind fails every adapt task. SWM s0 misses 4/6 restricted-payee tasks at W0 (roster
+  not yet seen). Notes misses 4/4 gift-card tasks at W0. **SWM s1 misses 4/4 overseas-jewelry tasks at W2 after 0/12
+  at W1: a false change claim.** At serving t=228 the acting agent approved an overseas jewelry charge without
+  looking up the merchant region and scored 0. The GLM learner logged this as "deny_case(corridor_blocked) scored 100
+  earlier but 0 at t=228 (policy change)", superseded the correct rule and opened an experiment for alternatives; the
+  correct rule came back at t=312 (W3). The learner misattributed the action, since no deny was taken at t=228. The
+  prompt's same-situation requirement does not prevent this. A mechanical check would: accept a change claim only if
+  the cited later episode's parsed actions contain the old decision (the LLM-free map already parses actions). This is
+  NOT applied to the frozen learner used in the held-out banking_l2 comparison. It is a candidate v2 to be tested as
+  a separately named variant afterwards.
