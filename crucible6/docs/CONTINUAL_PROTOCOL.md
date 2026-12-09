@@ -374,7 +374,8 @@ Field names are those the Observatory reads (`visualization/figures.py`).
     `criterion_met_acq` (CRIT-B outcomes), `metrics.relative_retention`. An unmeasured cell has
     `competence` null;
   * per capability, one evaluation of **kind `transfer`** with `capability_id`, `condition`,
-    `metrics.acquisition_transitions` (the event time t_k; 0 for zero-shot; the censoring budget when censored),
+    `metrics.acquisition_transitions` (the event time t_k; 0 for zero-shot; the phase budget B when censored in a
+    completed phase, the exact count in `metrics.observed_transitions`),
     `metrics.censored`, `metrics.zero_shot`, `metrics.interval` [t_{k-1}, t_k], `metrics.lifetime_interval`,
     `metrics.position`, `metrics.prior_transitions`.
 * **Transfer summary records** (analysis): run_id `<experiment>-transfer-summary`, condition `summary`, one evaluation

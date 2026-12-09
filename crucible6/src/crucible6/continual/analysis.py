@@ -346,8 +346,10 @@ def write_stream_record(unit: dict, ret: list, outcomes: list) -> Path:
                                                       else r["stream"]),
                     evaluation_transitions=0,
                     evaluation_distribution={"family": a["capability"], "split": "development",
-                                             "role": "E_acq (val)"},
-                    metrics={"acquisition_transitions": int(t), "censored": not bool(a["event"]),
+                                             "role": "E_acq (val)", "n_worlds": spec.n_acq_worlds},
+                    metrics={"acquisition_transitions": int(min(t, a["budget"]) if (not a["event"] and a["completed"])
+                                                            else t),
+                             "observed_transitions": int(t), "censored": not bool(a["event"]),
                              "zero_shot": a["status"] == "zero_shot", "status": a["status"],
                              "interval": a["interval"], "lifetime_interval": a["lifetime_interval"],
                              "position": a["position"], "prior_transitions": a["prior"], "budget": a["budget"],
@@ -404,7 +406,8 @@ def write_summary_record(root: Path, experiment_id: str, units: list, tables: di
                 w.write("evaluation", kind="transfer", capability_id=(t[key] if key == "capability"
                                                                       else f"position {t[key]}"),
                         condition=t["condition"], at_agent_environment_transitions=0, evaluation_transitions=0,
-                        evaluation_distribution={"family": str(t[key]), "split": "development"},
+                        evaluation_distribution={"family": str(t[key]), "split": "development",
+                                                 "n_worlds": units[0]["spec"].n_acq_worlds},
                         metrics={"forward_transfer": ft}, **snap)
         w.write("run_end", termination_reason="analysis", status="completed", **snap)
     finally:
