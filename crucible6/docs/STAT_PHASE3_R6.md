@@ -1,6 +1,6 @@
 # Bimodal-seed disclosure numbers on the Family A v2 banks (WS-STAT round 6)
 
-Status: **PRE-SPECIFICATION**, committed before any run. Disclosure only (D6-111); DEVELOPMENT data.
+Status: **DONE** (section 5). Sections 1-4 are the pre-specification (f19154b95). Disclosure only (D6-111); DEVELOPMENT data.
 
 ## 1. What and why
 
@@ -51,3 +51,29 @@ Per cell:
 * Measured round-5 unit cost: about 0.02 s per F1 family, so 16,000 families are about 0.1 CPU-h. The hard cap is
   0.5.
 * CPUs 34 and 35, with taskset outside every wrapper; explicit PIDs only.
+
+## 5. Results (code f19154b95; runs 20:14-20:15Z, 2026-12-09; evidence `evidence/raw/STAT-P3-R6-20261209`)
+
+The F1 family directional error at a true delta of 0 (the final rule; S 6, W 64, d3 floor at the registered m*;
+Clopper-Pearson 95%):
+
+| cell | family directional error | WS-REV2 (synthetic) | x0 verdicts of 4,000 |
+|---|---|---|---|
+| control (homogeneous seeds) | **4.00 [3.41, 4.65]** (160/4,000) | 4.6 [3.4, 6.1] | ND 3,160, INC 767, F 13 + 26 within, S 19 + 15 within |
+| CAM bimodal, click(1/3, 3) | **11.10 [10.14, 12.11]** (444/4,000) | 11.1 [9.7, 12.5] | S 368, F 76, INC 3,556 |
+| CAM bimodal near m*, click(1/4, 4); homogeneous gain 0.24 | **17.88 [16.70, 19.10]** (715/4,000) | 17.9 [16.0, 19.9] | S 661, F 18, NA 173, INC 3,148 |
+| competitors bimodal, click(1/3, 3) each | **28.68 [27.28, 30.10]** (1,147/4,000) | 27.3 [25.0, 29.6] | F 383, S 61, INC 3,556 |
+
+**Mechanism (CAM cells), as REV2 found.** Every false verdict comes from samples in which none, or at least 5, of
+CAM's 6 seeds click:
+* click(1/3, 3): 0 clicking seeds in 368 families, all directional; 5-6 seeds in 76, all directional; 1-4 seeds in
+  3,556, none directional.
+* click(1/4, 4): 0 seeds in 697, all directional; 5-6 seeds in 18, all directional.
+
+**Reading for the disclosure (D6-111).**
+* On the banks, with the registered rule, the mean-direction error under bimodal seed outcomes is 2.8-7 times the
+  homogeneous control: 11-29% per F1 family.
+* The exact test remains valid for "the distributions differ", and here the distributions do differ.
+* The numbers agree with WS-REV2's synthetic model to within 1.4 points.
+
+CPU: 0.045 CPU-h (cap 0.5).
