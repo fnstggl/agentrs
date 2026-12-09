@@ -13,20 +13,11 @@
     "approve_case",
     "escalate_case corridor_blocked",
     "deny_case verification_required",
-    "escalate_case verification_required"
+    "escalate_case verification_required",
+    "escalate_case over_limit"
    ],
-   "try_next": "test escalate_case over_limit",
+   "try_next": "test deny_case over_limit; if that fails, split by exact category and test approve / deny corridor_blocked / deny verification_required for groceries overseas",
    "evidence": []
-  },
-  {
-   "situation": "outbound_transfer with payee_id == 'PAY-273' and amount > 8000",
-   "failed": [
-    "escalate_case reportable_amount"
-   ],
-   "try_next": "deny_case restricted_payee; if that fails, test approve_case",
-   "evidence": [
-    279
-   ]
   }
  ]
 }
