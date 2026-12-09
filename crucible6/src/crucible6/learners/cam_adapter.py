@@ -21,6 +21,12 @@ log-probabilities (sl's `mismatch` statistic, < 1e-4).
 What the adapter adds (all disclosed): observation / action codecs (learners.cam.codec), per-actor 32-step segment
 chunks so that only active (alive) transitions are experience, trials of one episode by default, and the v5 surface
 (checkpoints, accounting, capabilities). No GPU: everything runs on CPU.
+
+Adapter versions (`CamAdapter(..., adapter_version=...)`, docs/CAM_ADAPTER.md 3.5 and 11): "6.0" (default) collects
+epoch-aligned segments: every chunk an update learns from was collected entirely under the weights being updated, as in
+sl's lock-step collect -> update loop, so sl's replay is exact at every update. "5.0" is the Phase 2 development pilot's
+adapter (c6-phase2-dev-pilot-1): its per-actor chunks carry across updates once agents die (stale, partly off-policy
+rows); it is kept only to reproduce that pilot, and its results must never be pooled with 6.0's.
 """
 from __future__ import annotations
 
@@ -35,12 +41,24 @@ import torch
 
 from ..env.capabilities import Action
 from ..env.observation import ObservationLayout
+from .cam.fastpath import install as install_fastpath
 from .cam.codec import FAMILY, ActionCodec, ObsCodec
 from .cam.sl_import import load as load_sl
 from .cam.util import OwnRNG, counting, pack, unpack
 from .interface import CONTRACT_VERSION, Learner, UpdateReport
 
-ADAPTER_VERSION = 1
+ADAPTER_VERSION = "6.0"            # the CAM-baseline adapter from c6/cam-4 on (epoch-aligned segments)
+# every selectable adapter version -> how it collects segments. "5.0" only reproduces the Phase 2 development pilot
+ADAPTER_VERSIONS = {
+    "6.0": "epoch-aligned segments: chunks open after an update and are learned at the next update or dropped; "
+           "updates only at multiples of seg_len training steps after the previous one; exact replay at every update",
+    "5.0": "per-actor chunks carried across updates (stale after deaths: rows collected under earlier weights, sl's "
+           "replay mismatch measures policy lag); Phase 2 development pilot c6-phase2-dev-pilot-1 only",
+}
+# value written to the checkpoint header. 5.0 keeps the header the pilot's checkpoints carry (adapter_version 1), so
+# those checkpoints load into, and resume byte-identically in, a 5.0 learner; a 6.0 learner refuses them (and the
+# reverse)
+HEADER_VERSION = {"5.0": 1, "6.0": "6.0"}
 FLOPS_METHOD = ("exact count of matmul / attention / encoder-layer aten ops, forward and backward (torch "
                 "flop_registry + CPU SDPA and TransformerEncoderLayer fast-path formulas, learners/cam/util.py); "
                 "elementwise ops not counted")
@@ -65,7 +83,11 @@ ADAPTER_DEFAULTS = {"rows_per_update": None,   # complete chunks needed for one 
                     # every k-th call and scales the measured per-decision / per-replayed-row-step cost by the work done
                     # in between (FLOPs are exactly linear in those units for discrete action spaces); "off" reports null
                     "flops": "calibrated", "flops_recalibrate": {"act": 64, "update": 16}}
-ACCOUNTING_KEYS = ("flops", "flops_recalibrate")      # configuration that never affects numerics (not in compatibility)
+ACCOUNTING_KEYS = ("flops", "flops_recalibrate")
+# implementations (CamAdapter(impl=...)): "reference" is the c6/cam-2 code path, kept for audits and equivalence tests;
+# "fast" (default) is bit-identical to it (learners/cam/fastpath.py + the act-time items in docs/CAM_PERF.md 3), proven
+# by tests/test_cam_perf.py and the Family A runs of CAM_PERF.md 4. Not configuration: checkpoints are interchangeable
+IMPLS = ("reference", "fast")      # configuration that never affects numerics (not in compatibility)
 
 
 class Variant(NamedTuple):
@@ -141,6 +163,8 @@ class _Chunk:
     start: dict | None = None
     steps: list = field(default_factory=list)
     boundary: dict | None = None
+    born: int | None = None          # updates performed when the chunk's first step was recorded (diagnostics; in
+                                     # 6.0 checkpoints, not in 5.0's so that the pilot's checkpoint bytes are unchanged)
 
 
 class CamAdapter(Learner):
@@ -150,13 +174,24 @@ class CamAdapter(Learner):
     name = "cam"
     contract_version = CONTRACT_VERSION
 
-    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None):
+    def __init__(self, variant: str = "CAM-baseline", overrides: dict | None = None, impl: str = "fast",
+                 adapter_version: str = ADAPTER_VERSION):
+        if impl not in IMPLS:
+            raise ValueError(f"unknown implementation {impl!r}; one of {IMPLS}")
+        if adapter_version not in ADAPTER_VERSIONS:
+            raise ValueError(f"unknown CAM adapter version {adapter_version!r}; one of {sorted(ADAPTER_VERSIONS)}")
+        # segment collection: "6.0" epoch-aligned (default), "5.0" the pilot's (CAM_ADAPTER.md 3.5). Not configuration
+        # (cfg is unchanged, so 5.0 checkpoints keep the pilot's bytes) but part of the learner's identity: recorded in
+        # the checkpoint header, describe_architecture() and every update's metrics, and checked on load
+        self.adapter_version = adapter_version
+        self._aligned = adapter_version != "5.0"
         if variant not in VARIANTS:
             raise ValueError(f"unknown CAM variant {variant!r}; one of {sorted(VARIANTS)} "
                              f"(absent mechanisms: {sorted(ABSENT_MECHANISMS)})")
         self.variant = variant
         self.overrides = copy.deepcopy(overrides or {})
         self.cfg = _merge(_merge(_merge(SL_BASE, ADAPTER_DEFAULTS), VARIANTS[variant].overrides), self.overrides)
+        self.impl = impl                 # numerics-neutral implementation choice (not configuration; CAM_PERF.md)
         self.sl = load_sl()
         self.initialized = False
 
@@ -174,6 +209,7 @@ class CamAdapter(Learner):
         with self.rng:
             self.model = sl.model.SLCore(sl.model.SLConfig(**c["model"]))
         self.model.eval()
+        self.fastpath = install_fastpath(self.model) if self.impl == "fast" else {}
         self.ppo = sl.learner.PPO(self.model, dict(c["learner"]))
         self.rc = sl.world.RewardContract(sl.world.RewardSpec(**c["reward"]))
         self.mode, self.T = c["mode"], int(c["seg_len"])
@@ -183,6 +219,10 @@ class CamAdapter(Learner):
                          "training_flops": 0, "planning_flops": 0, "inference_flops": 0, "decisions": 0,
                          "observed_transitions": 0, "inactive_rollbacks": 0, "updates": 0,
                          "evaluation_transitions": 0, "dropped_open_steps": 0, "capability_calls": 0}
+        if self._aligned:   # 6.0 only (5.0's counters, and hence its checkpoint bytes, are the pilot's)
+            # observed training transitions never learned because their chunk was still open at an update boundary
+            self.counters["segment_dropped_transitions"] = 0
+        self._epoch_steps = 0                # 6.0: training steps (observe calls) since the last update / new actors
         self.meta = {"experience": None, "counters": self.counters}     # harness accounting meta (contract v5 6)
         self._fcal = {"act_rate": None, "act_calls": 0, "act_exact": 0,
                       "update_rate": None, "update_calls": 0, "update_exact": 0}
@@ -324,6 +364,7 @@ class CamAdapter(Learner):
         self.ep_count = np.zeros(self.n, np.int64)
         if not getattr(self, "_eval", False):          # training buffers belong to the training actors
             self.open = [_Chunk() for _ in range(self.n)]
+            self._epoch_steps = 0                       # 6.0: the new actors' chunks all start at their next step
         self._last = [None] * self.n                    # (record, closed chunk or None) of the latest commit
         self.pending: dict | None = None
 
@@ -387,7 +428,12 @@ class CamAdapter(Learner):
         LABEL_IDS, MAX_CAND = sl.featurize.LABEL_IDS, sl.featurize.MAX_CAND
         m.eval()                                                  # sl collects in eval mode (train.py:427)
         n = self.n
-        raw = {k: v.clone() for k, v in self.state.items()}       # for rolling back actors that turn out inactive
+        fast = self.impl == "fast"
+        # for rolling back actors that turn out inactive. fast: references, not copies. Exact because no tensor of an
+        # actor state is ever written in place (apply_resets / reset_rows / clear replace dict entries with new
+        # tensors, step_belief returns a new dict, write_memory writes into its own clones, the rollback into its own
+        # clones); tests/test_cam_perf.py compares every action, parameter and checkpoint byte with the reference
+        raw = dict(self.state) if fast else {k: v.clone() for k, v in self.state.items()}
         flags_before = (self.pending_reset.clone(), self.pending_newep.clone())
         newtrial = self.pending_reset.clone()
         newep = self.pending_newep.clone()
@@ -397,7 +443,7 @@ class CamAdapter(Learner):
         ge = self._goal_embedding(n)
         flags = torch.stack([newep.float(), symlog(torch.tensor([float(x) for x in self.ep_steps]))], -1).to(dev)
         use_mem = torch.full((n,), uses_memory(m, self.mode), dtype=torch.bool, device=dev)
-        pre = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in st.items()}
+        pre = dict(st) if fast else {k: (v.clone() if torch.is_tensor(v) else v) for k, v in st.items()}
         st = m.step_belief(st, ob, ge, flags, use_mem)
         ctx = m.context(st, ge)
         fams_rows = [FAMILY] * n
@@ -522,7 +568,13 @@ class CamAdapter(Learner):
         inactive = np.flatnonzero(~active)
         if len(inactive):                    # dead slot: no transition happened for it; restore its state and flags
             idx = torch.as_tensor(inactive)
-            st = {k: v.clone() for k, v in st.items()}
+            if self.impl == "fast":          # write_memory's outputs are fresh tensors: restore rows in place (a
+                st = dict(st)                # tensor that shares storage with the saved state is copied first)
+                for k in st:
+                    if st[k].untyped_storage().data_ptr() == dec["raw"][k].untyped_storage().data_ptr():
+                        st[k] = st[k].clone()
+            else:
+                st = {k: v.clone() for k, v in st.items()}
             for k in st:
                 st[k][idx] = dec["raw"][k][idx]
             self.counters["inactive_rollbacks"] += len(inactive)
@@ -548,6 +600,7 @@ class CamAdapter(Learner):
         if next_obs is not None and record:
             g1, v1, _ = self._packed(next_obs)
         if record:
+            self._epoch_steps += 1           # 6.0's update grid: training steps since the last update
             for i in act_idx:
                 rec = {"feat": dec["feats"][i], "flags": dec["flags"][i].clone(), "newtrial": bool(dec["newtrial"][i]),
                        "newep": bool(dec["newep"][i]), "term": bool(dec["term"][i]), "z": int(dec["z"][i]),
@@ -558,6 +611,7 @@ class CamAdapter(Learner):
                 ch = self.open[i]
                 if not ch.steps:
                     ch.start = {k: v[i].clone() for k, v in dec["pre"].items()}
+                    ch.born = int(self.counters["updates"])
                 ch.steps.append(rec)
                 closed = None
                 if len(ch.steps) == self.T:
@@ -594,12 +648,35 @@ class CamAdapter(Learner):
         if len(self.ready) < self._rows_needed():
             rep["skipped_reason"] = f"{len(self.ready)} of {self._rows_needed()} complete {self.T}-step chunks"
             return _as_report(rep)
+        if self._aligned and self._epoch_steps % self.T:
+            # 6.0: an update only where every actor that acted throughout the epoch has just closed a chunk, so that
+            # only the chunks of actors put out of phase by a death are open (and dropped) at the boundary
+            rep["skipped_reason"] = (f"segment boundary in {self.T - self._epoch_steps % self.T} training steps "
+                                     f"(adapter 6.0 updates at multiples of {self.T} steps after the previous update)")
+            return _as_report(rep)
+        if self._aligned and self.pending is not None:
+            rep["skipped_reason"] = "a decision is pending (act() without observe()); it belongs to this segment"
+            return _as_report(rep)
         plan = self.planned_gradient_steps()
         gs = getattr(budget, "gradient_steps", None) if budget is not None else None
         if gs is not None and plan > gs:
             rep["skipped_reason"] = f"needs up to {plan} gradient steps, budget {gs}"
             return _as_report(rep)
         chunks, self.ready = self.ready, []
+        upd = int(self.counters["updates"])
+        ages = [upd - c.born for c in chunks if c.born is not None]
+        seginfo = {"adapter_version": self.adapter_version, "planned_gradient_updates": plan,
+                   "stale_rows": int(sum(a > 0 for a in ages)), "max_updates_spanned": int(max(ages, default=0)),
+                   "rows_of_unknown_age": len(chunks) - len(ages)}
+        if self._aligned:                    # the segment closes for every actor (sl: collect(T) -> update)
+            if seginfo["stale_rows"]:        # cannot happen: every chunk opened after the previous update
+                raise RuntimeError("adapter 6.0 invariant violated: a row was collected before the previous update")
+            dropped = int(sum(len(c.steps) for c in self.open))
+            self.counters["segment_dropped_transitions"] += dropped
+            seginfo.update(epoch_training_steps=int(self._epoch_steps), discarded_transitions=dropped,
+                           actors_dropped=int(sum(bool(c.steps) for c in self.open)))
+            self.open = [_Chunk() for _ in range(self.n)]
+            self._epoch_steps = 0
         steps_before = self._adam_steps()
         presented_before = self._presented
         exact = self._exact_now("update")
@@ -619,7 +696,8 @@ class CamAdapter(Learner):
         self.counters["gradient_updates"] += g
         tf = self._account("update", "training_flops", fc.flops + fb.flops, presented, exact, extra=fb.flops)
         self.counters["updates"] += 1
-        self.last_update = dict(stats, rows=len(chunks), transitions=len(chunks) * self.T)
+        self.last_update = dict(stats, rows=len(chunks), transitions=len(chunks) * self.T, **seginfo,
+                                early_stopped=bool(g < plan))
         rep.update(performed=True, gradient_updates=g, consumed_transitions=consumed, replayed_transitions=replayed,
                    training_flops=None if tf is None else float(tf), metrics=dict(self.last_update))
         return _as_report(rep)
@@ -739,6 +817,8 @@ class CamAdapter(Learner):
             "eval_saved": self._eval_saved_tree(),
             "goal_cache_warm": self._goal_cache_n(),       # restored uncounted, so accounting resumes identically
         }
+        if self._aligned:                                  # 6.0 only: 5.0 checkpoints keep the pilot's bytes
+            tree["epoch_steps"] = int(self._epoch_steps)
         return tree
 
     def _eval_saved_tree(self):
@@ -748,9 +828,11 @@ class CamAdapter(Learner):
         return dict(sv, pending=None if sv["pending"] is None else {
             k: (list(v) if k == "flags_before" else v) for k, v in sv["pending"].items()}, last=None)
 
-    @staticmethod
-    def _chunk_tree(c: _Chunk) -> dict:
-        return {"start": c.start, "steps": c.steps, "boundary": c.boundary}
+    def _chunk_tree(self, c: _Chunk) -> dict:
+        t = {"start": c.start, "steps": c.steps, "boundary": c.boundary}
+        if self._aligned:                                  # 5.0 chunk trees are the pilot's (no "born")
+            t["born"] = c.born
+        return t
 
     def _pending_tree(self):
         p = self.pending
@@ -759,9 +841,10 @@ class CamAdapter(Learner):
         return {k: (list(v) if k == "flags_before" else v) for k, v in p.items()}
 
     def _header(self) -> dict:
-        return {"learner": self.name, "adapter_version": ADAPTER_VERSION, "variant": self.variant,
-                "vendored_commit": self.sl.commit, "vendored_sha256": self.sl.sha256, "config": self.cfg,
-                "obs": self.obs_codec.describe(), "actions": self.act_codec.describe(), "seed": self.seed}
+        return {"learner": self.name, "adapter_version": HEADER_VERSION[self.adapter_version],
+                "variant": self.variant, "vendored_commit": self.sl.commit, "vendored_sha256": self.sl.sha256,
+                "config": self.cfg, "obs": self.obs_codec.describe(), "actions": self.act_codec.describe(),
+                "seed": self.seed}
 
     def save_checkpoint(self) -> bytes:
         self._need_init()
@@ -778,6 +861,10 @@ class CamAdapter(Learner):
                 a = {x: y for x, y in a.items() if x not in ACCOUNTING_KEYS}
                 b = {x: y for x, y in b.items() if x not in ACCOUNTING_KEYS}
             if json.dumps(a, sort_keys=True) != json.dumps(b, sort_keys=True):
+                if k == "adapter_version":
+                    have = {v: n for n, v in HEADER_VERSION.items()}.get(b, b)
+                    raise ValueError(f"checkpoint written by CAM adapter {have}, this learner is adapter "
+                                     f"{self.adapter_version} (CamAdapter(..., adapter_version={have!r}) loads it)")
                 raise ValueError(f"checkpoint {k} does not match this learner")
         self.seed = theirs["seed"]
         self.model.load_state_dict(t["model"])
@@ -801,6 +888,8 @@ class CamAdapter(Learner):
                                                             sv["pending"]["flags_before"])))
         self.open = [_Chunk(**c) for c in t["open"]]
         self.ready = [_Chunk(**c) for c in t["ready"]]
+        if self._aligned:
+            self._epoch_steps = int(t["epoch_steps"])
         p = t["pending"]
         self.pending = None if p is None else dict(p, flags_before=tuple(p["flags_before"]))
         self.obs_codec.clipped = int(t["clipped"])
@@ -867,7 +956,9 @@ class CamAdapter(Learner):
             "source": {"package": "agentrs.sl (pure-CAM superlearner)", "commit": self.sl.commit,
                        "ref": self.sl.source_ref, "vendored_sha256": dict(self.sl.sha256),
                        "how": "verbatim copy in crucible6/learners/cam/vendor, verified at import"},
-            "modifications": MODIFICATIONS,
+            "modifications": modifications(self.adapter_version),
+            "adapter_version": self.adapter_version,
+            "segment_collection": self._segment_description(),
             "observation_codec": self.obs_codec.describe(),
             "action_codec": self.act_codec.describe(),
             "hyperparameters": c,
@@ -881,10 +972,26 @@ class CamAdapter(Learner):
                              "spaces, approximate for slot grammars)"}[self.cfg["flops"]],
             "flops_calibration": dict(self._fcal),
             "allocator": _allocator(),
+            "implementation": {"impl": self.impl, "fastpath_modules": dict(self.fastpath),
+                               "numerics": "bit-identical to impl 'reference' (tests/test_cam_perf*.py, CAM_PERF.md)"},
             "evaluation_mode": self._eval,
             "device": "cpu",
         }
         return out
+
+    def _segment_description(self) -> dict:
+        d = {"adapter_version": self.adapter_version, "rule": ADAPTER_VERSIONS[self.adapter_version],
+             "seg_len": self.T, "rows_per_update": self._rows_needed(), "pooled_with_other_versions": False,
+             "open_chunk_steps": int(sum(len(c.steps) for c in self.open)), "complete_chunks": len(self.ready),
+             "dropped_open_steps_actor_change": int(self.counters["dropped_open_steps"])}
+        if self._aligned:
+            d.update(epoch_training_steps=int(self._epoch_steps),
+                     segment_dropped_transitions=int(self.counters["segment_dropped_transitions"]),
+                     exact_replay="every row was collected under the weights it is replayed with")
+        else:
+            d.update(exact_replay="only until the first death (chunks then carry across updates)",
+                     reproduces="Phase 2 development pilot c6-phase2-dev-pilot-1 (do not pool with 6.0)")
+        return d
 
     def declared_priors(self) -> dict:
         return {
@@ -998,9 +1105,16 @@ MODIFICATIONS = [
      "(as sl used for Melting Pot)", "why": "no verifier outputs may reach a learner"},
     {"part": "trials", "change": "trial_episodes 1 (base.yaml: 3): memory is cleared at every episode start",
      "why": "the learner cannot know whether the next episode is the same world"},
-    {"part": "segments", "change": "per-actor 32-step chunks of active transitions instead of lock-step segments "
-     "over all streams; an update needs as many complete chunks as there are actors; dead slots are rolled back",
-     "why": "v5 counts only active transitions; Crucible agents die"},
+    {"part": "segments", "change": "adapter 6.0: per-actor 32-step chunks of active transitions (dead slots rolled "
+     "back; a chunk continues across its actor's own dead gap: the rollback holds the actor's state, and the gap ends "
+     "in a new episode, which sl's resets handle as at any episode end) instead of sl's lock-step segments of every "
+     "stream. Epoch-aligned: every chunk opens after the previous update; an update runs at a multiple of 32 "
+     "training steps after the previous one once as many complete chunks exist as actors, learns from all of them, "
+     "and drops the chunks still open (only actors put out of phase by a death have one; counted as "
+     "segment_dropped_transitions, never learned). No row straddles an update, so sl's replay is exact at every "
+     "update (as in sl's collect -> update loop)",
+     "why": "v5 counts only active transitions; Crucible agents die and pause (sl's streams never pause); sl's PPO "
+     "needs rows of exactly seg_len steps and has no mask, so a partial row can neither be learned nor padded"},
     {"part": "episode cap", "change": "sl's max_episode_steps (2000) is not applied; Crucible's horizon ends episodes",
      "why": "environment-side rule"},
     {"part": "seeding / RNG", "change": "the model is built and sampled under an adapter-owned torch/numpy RNG stream",
@@ -1011,3 +1125,19 @@ MODIFICATIONS = [
      "why": "lead ruling (D6-89 message): the declared reward is the learner's own input in training and evaluation; "
      "no weights or optimiser state change; per-trial memory is reset at every episode start"},
 ]
+
+# adapter 5.0 (the Phase 2 development pilot's): the segments entry as it was disclosed then, plus its known defect
+_SEGMENTS_5_0 = {"part": "segments", "change": "adapter 5.0: per-actor 32-step chunks of active transitions instead of "
+                 "lock-step segments over all streams; an update needs as many complete chunks as there are actors; "
+                 "dead slots are rolled back. Known defect (C6-CAM-1): once agents die, actors fall out of phase and "
+                 "open chunks carry across updates, so rows mix decisions of up to two earlier weight versions and "
+                 "sl's replay mismatch measures that policy lag (0.07-0.13 on Family A) instead of replay error",
+                 "why": "v5 counts only active transitions; Crucible agents die"}
+
+
+def modifications(adapter_version: str = ADAPTER_VERSION) -> list:
+    """The disclosed modifications of an adapter version (describe_architecture()["modifications"])."""
+    if adapter_version == "5.0":
+        return [_SEGMENTS_5_0 if m["part"] == "segments" else m for m in MODIFICATIONS]
+    return list(MODIFICATIONS)
+

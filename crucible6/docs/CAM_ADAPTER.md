@@ -4,10 +4,16 @@ The real CAM baseline chosen in `docs/CAM_AUDIT.md` is the pure-CAM superlearner
 This document is how it is connected to Crucible's v5 learner protocol, and every modification that needed.
 
 * Code:
-  * `src/crucible6/learners/cam_adapter.py`: `CamAdapter`, `VARIANTS`, `ABSENT_MECHANISMS`, `MODIFICATIONS`;
-  * `src/crucible6/learners/cam/`: `sl_import.py`, `codec.py`, `util.py`, `vendor/`.
-* Tests: `tests/test_cam_adapter.py`, `tests/test_cam_adapter_vendor.py`.
-* Branch: `c6/cam-1`.
+  * `src/crucible6/learners/cam_adapter.py`: `CamAdapter`, `VARIANTS`, `ABSENT_MECHANISMS`, `MODIFICATIONS`,
+    `ADAPTER_VERSIONS`;
+  * `src/crucible6/learners/cam/`: `sl_import.py`, `codec.py`, `util.py`, `fastpath.py`, `vendor/`.
+* Tests: `tests/test_cam_adapter.py`, `tests/test_cam_adapter_vendor.py`, `tests/test_cam_adapter_chunks.py`,
+  `tests/test_cam_perf.py`.
+* Branches: `c6/cam-1` (adapter), `c6/cam-2` (speed), `c6/cam-3` (exact fast path), `c6/cam-4` (adapter 6.0,
+  section 3.5).
+* **Adapter version: 6.0** (epoch-aligned segments, section 3.5). The Phase 2 development pilot
+  (c6-phase2-dev-pilot-1) ran adapter 5.0, whose rows go stale after deaths (defect C6-CAM-1). 5.0 stays selectable
+  only to reproduce that pilot. Results of the two versions are not pooled.
 
 **Status: development.**
 
@@ -158,22 +164,158 @@ embedding that enters the belief and the world model, as for any multi-slot sl a
 * With trials of one episode, CAM-no-cross-episode-memory and CAM-trial-objective are identical to the baseline.
   They are declared so and are not run in Phase 2 (lead ruling).
 
-### 3.5 Segments of active transitions
+### 3.5 Segments of active transitions (adapter 6.0; defect C6-CAM-1 in 5.0)
 
-sl collects lock-step segments, T = 32 steps x every stream. Crucible agents die and their slots stay inactive until
-the world resets, and the v5 contract counts only active transitions. So:
+The adapter has two selectable segment-collection versions, `CamAdapter(..., adapter_version=...)`:
 
-* **Inactive slots.** A slot that turns out inactive in `observe()` is rolled back: belief, memory, skill and pending
-  flags return to their state before `act()`. It contributes no transition.
-* **Chunks.** Each actor collects its own 32-step chunk of active transitions. The chunk keeps its starting state,
-  which is exactly sl's `pre` state, after resets. It also keeps the boundary state for the bootstrap value.
-* **Update cadence.** An update runs when as many complete chunks exist as there are actors. That is the same amount
-  of data as sl's segment with that many streams, and identical when nothing dies. The rows go to `PPO.update`
-  unchanged.
-* **Data per update.** At 64 actors it is 2,048 transitions and 4 gradient steps (2 epochs x 2 minibatches of 32
-  rows).
-* **Dead actors.** One actor may contribute consecutive chunks while others are dead. PPO treats rows as independent
-  streams, so this is valid; the row's start state is its collection-time state.
+| version | status | rule |
+|---|---|---|
+| **6.0** | default, the CAM-baseline adapter from c6/cam-4 on | epoch-aligned segments (3.5c) |
+| 5.0 | only to reproduce the Phase 2 development pilot (c6-phase2-dev-pilot-1) | per-actor chunks carried across updates (3.5b) |
+
+The version is part of the learner's identity, not of its configuration: it is in the checkpoint header (5.0 keeps the
+pilot's header value `adapter_version: 1`, 6.0 writes `"6.0"`), in `describe_architecture()["adapter_version"]` and
+`["segment_collection"]` (hence in every run record's `run_start.architecture`), and in every update's metrics. A
+learner refuses a checkpoint of the other version, so results of the two are never pooled silently.
+
+#### 3.5a What the original does (sl at 190daabe6; ground truth)
+
+Read from the vendored files (`learners/cam/vendor/agentrs/sl/`) and, read-only, `git show 190daabe6:src/agentrs/sl/train.py`
+(not vendored).
+
+1. **The loop.** `SLTrainer.train_iter` (train.py:420-444) is `seg = self.runner.collect(c.seg_len)` with the model in
+   eval mode (427-429), then `stats = self.learner.update(seg, ...)` in train mode (430, 438). `seg_len` is 32
+   (configs/sl/base.yaml). One `Runner` lives for the whole run (train.py:265, 422-425): the next segment continues
+   the same worlds and recurrent state. Every iteration counts `seg_len x runner.n` interactions (440).
+2. **A segment is lock-step.** `Runner.collect(T)` (runner.py:354-363) calls `_act` T times. Each `_act` makes one
+   decision for **every** stream (runner.py:179, `index` over all streams; 272-275 executes all of them). sl has no
+   inactive stream: every stream decides at every step. The segment is `T` steps x `n` streams, plus:
+   * `start`: the state before the first decision, after its resets (`pre`, runner.py:189-194);
+   * `boot`: the value of each stream's next state under the same weights, zero where the next decision starts a new
+     trial (`bootstrap_values`, runner.py:365-381).
+3. **Episode ends inside a segment.** A stream is not cut at an episode end; it continues into the next episode in
+   the same segment.
+   * A world ends its episode when every controlled agent reports done in the same step (runner.py:309-316). In a
+     multi-agent world where only some agents are done, nothing is reset (`continue`, runner.py:315-316), and the
+     done agents' streams keep acting in the running world.
+   * When the episode ends, the next trial is a new task (`pending_reset` + `pending_newep`, runner.py:325-337) or the
+     next episode of the same task (`reset_world`, `pending_newep`, runner.py:338-342).
+   * The reset is applied at the stream's next decision, inside the segment, by `apply_resets` (runner.py:186-189,
+     420-430), and recorded as that step's `newtrial` / `newep` flags (runner.py:346). The learner's replay applies
+     the same resets at the same step (learner.py:81), so the row runs straight through episode and trial boundaries.
+   * `trial_end` (runner.py:350) cuts the GAE bootstrap (learner.py:21-32, 188), and with `episode_returns` so does
+     `done` (learner.py:189-190). Nothing is cut out, padded or masked.
+4. **What one update may use.** Exactly the segment just collected, nothing older and nothing later. `PPO.update`
+   (learner.py:181-238) computes GAE and normalises advantages over the whole segment, then runs 2 epochs of
+   minibatches of `mb_streams` rows. Each minibatch replays its rows from `seg["start"]` under the current weights
+   (`_replay`, learner.py:64-152). The weights at the first minibatch are the ones that collected the segment, so
+   `mismatch` (learner.py:209-211, the mean |log-prob difference| of the first minibatch) is pure floating-point
+   replay error, about 4e-8 (section 2). KL early stopping (learner.py:233) sees only the update's own policy change.
+5. **Alignment.** Segments are aligned to updates by construction (collect T, update, collect T, ...). No decision is
+   learned twice, none is skipped, and no segment straddles an update. The next segment's start state is the
+   runner's state, computed under the previous weights; that is state, not data, and is replayed from as stored.
+
+#### 3.5b Why Crucible needs a change, and adapter 5.0's defect
+
+Crucible differs from sl in two ways:
+
+* **Agents die and their slots pause.** In VecEnv an agent that dies is absent (`valid` false) until its world
+  resets, when every agent is dead or at the horizon. A paused slot makes no decision, and contract v5 counts only
+  active transitions.
+* **sl's PPO has no mask.** Every row must be exactly `seg_len` steps of real decisions. A dead slot can be neither a
+  decision nor padding: padding would enter every loss term and the replayed recurrence.
+
+So a stream's decisions are its active steps, and each actor reaches 32 decisions at its own pace.
+
+**Adapter 5.0 (the pilot's).**
+
+* Each actor collects its own 32-step chunk of active transitions. Dead slots are rolled back. A chunk continues
+  across its actor's dead gap, which is exact (the rollback holds the state, and the gap ends in a new episode whose
+  resets are recorded as in 3.5a.3).
+* An update ran as soon as as many complete chunks existed as actors, at any step, and open chunks were kept.
+* Once an actor dies, actors fall out of phase. The trigger then fires off the grid on which the surviving actors'
+  chunks close, so their open chunks straddle the update. The next update learns rows begun under earlier weights.
+* Measured by WS-PERF on Family A (64 actors; CAM_PERF.md 8): updates 1-4 had no stale chunk and `mismatch` 4-5e-8.
+  From update 5 on, 54-63 of 64 rows began before the previous update (up to two updates back), and `mismatch` was
+  0.07-0.13.
+* PPO's ratio still used each step's behaviour log-probability, so the updates were valid but partly off-policy.
+  `mismatch` no longer tested replay, and KL early stopping saw the lag.
+* This is defect C6-CAM-1.
+
+#### 3.5c Adapter 6.0: epoch-aligned segments
+
+An *epoch* is the time between two updates. The rules:
+
+1. **Chunks.** As in 5.0: per-actor chunks of exactly `seg_len` active transitions. A chunk's start state is sl's
+   `pre` of its first decision and its boundary state is the actor's state after its last decision. Dead slots are
+   rolled back and never recorded. A chunk continues across its actor's own dead gap, as above.
+2. **A chunk never outlives its epoch.** Every chunk opens after the previous update (`_Chunk.born` records the
+   update count; 6.0 raises if a row with `born` < updates were ever presented to an update).
+3. **When an update runs.** At the end of a training step whose count since the previous update is a multiple of
+   `seg_len` (the *grid*), once at least `rows_per_update` (default: the number of actors) complete chunks exist.
+   * On the grid, every actor that acted throughout the epoch has just closed a chunk. Only actors put out of phase
+     by a death (they died, or were dead at the epoch start and revived) can hold an open chunk.
+   * If too few rows exist on a grid point, collection continues to the next grid point (rows only accumulate;
+     nothing is dropped between grid points).
+   * `update()` also refuses while a decision is pending (act() without observe()).
+4. **What the update learns.** All complete chunks of the epoch, as one sl segment (`PPO.update` unchanged).
+5. **What is dropped.** The chunks still open at the update are dropped. Their transitions were observed (the
+   harness counts them as experience) but are never presented to a loss. They are counted in
+   `segment_dropped_transitions` and in each update's `discarded_transitions`.
+6. **No deaths, no difference.** Without deaths every actor closes a chunk on every grid point. 6.0 then runs
+   exactly sl's loop (collect 32 x n, update) and is bit-identical to 5.0 (tested).
+
+Consequences, all tested (tests/test_cam_adapter_chunks.py):
+
+* No row straddles an update. sl's replay is exact at every update, after deaths too: `mismatch` stays at
+  float32 replay error: at most 1.5e-7 over 110 full-configuration updates on Family A with real deaths
+  (9.3), 1e-8 to 6e-8 with the small test configuration. It is again a test of exact replay.
+* Active-transition accounting stays exact: observed = learned + dropped + still open + complete-not-yet-learned.
+  No dead slot is recorded.
+
+**Residual deviations from sl, unavoidable with dead slots and an unmasked PPO:**
+
+* **Dropped transitions.** The partial chunks of out-of-phase actors at each update are not learned. sl learns every
+  decision. The alternatives are worse:
+  * learning them later makes rows off-policy (5.0's defect);
+  * padding them adds fake steps to the loss and the recurrence;
+  * waiting for every actor to close a chunk discards the excess of the others.
+  * The update is placed on the grid so that only out-of-phase actors lose data.
+  * Measured on Family A: 9.2-9.4 % of observed transitions (9.3). Agents there die every ~135 ticks, and the first
+    to die waits for its partner.
+  * A possible refinement, not implemented: rows could be joined across actors at trial boundaries. A trial start
+    clears belief, memory, previous action and reward; the previous skill enters only the forced termination term,
+    which is masked. So such joins would replay exactly, and a dead actor's tail could complete another actor's
+    chunk. This is estimated, not measured, to recover only about a third of the drop. Rows would then mix actors,
+    a further departure from sl's per-stream rows.
+* **Rows per update and update cadence.** sl's segment always has n rows, one per stream, every 32 steps. In 6.0:
+  * an epoch is 32 steps with n rows while all actors are in phase;
+  * after a death it typically lasts 64 steps, with up to about 2n rows. Surviving actors then contribute two
+    consecutive chunks; the second starts from the collection-time state after the first, as sl's next segment
+    would. Out-of-phase actors' complete chunks are included too.
+  * Adam steps per learned transition are unchanged (2 epochs x rows / 32). The deviation is a larger, less frequent
+    update around deaths: advantage normalisation and KL early stopping run over that larger segment.
+  * On Family A, 80-84 % of epochs lasted 64 steps, with 101-102 rows on average (9.3).
+  * Updating every 32 steps with fewer rows would keep sl's cadence. It would drop an out-of-phase actor's partial
+    chunk at every grid point instead of letting it complete across the gap, roughly 2.5x the loss (estimate). The
+    row threshold `rows_per_update` stays configurable.
+* **A row may span an actor's dead gap.** Its decisions are consecutive for the actor but not in environment time.
+  The gap always ends in a new episode with the resets sl applies at an episode end (with one-episode trials, a new
+  trial clears belief and memory). This is the Crucible counterpart of sl's "the stream continues into the next
+  episode in the same row". sl has no counterpart of the pause itself.
+* **Environment side, not the adapter.** In sl's multi-agent worlds a done agent keeps acting until the world resets
+  (3.5a.3). A dead Crucible agent cannot act. That is a property of the worlds.
+
+5.0 and 6.0 share everything else: codecs, decision procedure, rollback, resets, PPO and hyperparameters.
+
+#### 3.5d Impact (development data)
+
+Section 9.3. In summary:
+
+* 5.0's rows were 87-88 % stale, and its `mismatch` reached 0.2. 6.0 replays exactly at every update (at most
+  1.5e-7).
+* 6.0 drops about 9 % of observed transitions and makes fewer, larger updates.
+* At 2e5 transitions no learning difference is detectable (n = 2).
 
 ### 3.6 Reward contract: declared reward only
 
@@ -254,14 +396,21 @@ section 9).
 * every actor's belief, memory, skill, pending flags and episode counters;
 * the discount reference;
 * the counters, the FLOP calibration and the harness's experience meta;
-* every open and complete chunk with its states;
+* every open and complete chunk with its states (6.0: and the update count at which it began);
+* 6.0 only: the number of training steps since the last update (the update grid, 3.5c);
 * a pending acted-but-unobserved step;
 * whether the goal embedding was cached; it is restored without FLOPs, so accounting resumes identically;
 * any saved training episode state while in evaluation mode.
 
-Save → load → save is byte-identical, including from a learner with a different seed. Both learners then act
-identically (tested). Loading refuses a checkpoint whose variant, configuration, layout or vendored code differs. The accounting-only
-keys `flops` and `flops_recalibrate` are excluded from that check.
+Save → load → save is byte-identical, including from a learner with a different seed, and mid-segment (open and
+complete chunks, dead actors). Both learners then act and update identically (tested).
+
+Loading refuses a checkpoint whose adapter version, variant, configuration, layout or vendored code differs. The
+accounting-only keys `flops` and `flops_recalibrate` are excluded from that check.
+
+A 5.0 learner writes exactly the pilot adapter's bytes and loads the pilot's checkpoints (tested against the pilot's
+code, 4ae05cd9c). A 6.0 learner refuses them with a message naming `adapter_version="5.0"`. So frozen evaluation of a
+pilot checkpoint needs `CamAdapter(..., adapter_version="5.0")`.
 
 ## 7. Accounting
 
@@ -288,6 +437,11 @@ FLOP modes (`flops`, instrumentation only; numerics are identical in every mode,
 Also reported:
 
 * `observed_transitions`, `evaluation_transitions`, `decisions` and `inactive_rollbacks`;
+* 6.0: `segment_dropped_transitions`, the observed transitions whose chunk was still open at an update (3.5c). Every
+  update's `UpdateReport.metrics` carries `discarded_transitions` (same meaning, that update), `stale_rows`
+  (rows begun before the previous update: always 0 in 6.0), `max_updates_spanned`, `rows`,
+  `planned_gradient_updates`, `early_stopped` (KL early stopping cut the second epoch), `epoch_training_steps` and
+  `adapter_version`. In both versions `consumed_transitions` = rows x 32 and only active transitions are recorded;
 * external memory in bytes: per-actor belief + episodic memory of about 200 KB, and the experience buffer.
 
 ## 8. Isolation
@@ -359,6 +513,13 @@ This held for the old code, the new code and the new code with tcmalloc. The sha
 * **What limits it.** CAM's own update is the remaining limit: about 1.17 GFLOP per learned transition (2 epochs of
   recurrent replay through a 2-layer transformer over about 110 tokens), at about 190 GFLOP/s on 4 cores.
 
+### 9.1a Exact fast path (WS-PERF, c6/cam-3)
+
+`CamAdapter(..., impl="fast")`, the default since c6/cam-3, is bit-identical to the code path above (kept as
+`impl="reference"`): exact hash-table gradient accumulation and attention in-projection backward
+(`learners/cam/fastpath.py`) and act-time state sharing. About 1.13x end to end at 64 actors on Family A; equivalence
+evidence, profile, CPU scaling and sizing in `docs/CAM_PERF.md`.
+
 ### 9.2 Resources
 
 | quantity | value |
@@ -366,6 +527,75 @@ This held for the old code, the new code and the new code with tcmalloc. The sha
 | inference | 0.19 GFLOP per decision |
 | update | 1.17 GFLOP per learned transition |
 | peak RSS | 4.1 GB with glibc, 4.4-4.7 GB with tcmalloc |
+
+### 9.3 Adapter 6.0 vs 5.0: paired impact study (DEVELOPMENT data, 2 seeds)
+
+**Setup.**
+
+* Driver: `bench/cam_chunks_impact.py`. Summary with learning curves in 25k-transition bins:
+  `bench/results/cam_chunks_impact_20261209.json`. Raw logs: `/workspace/crucible6-runs/cam/cam4/impact/`.
+* CAM-baseline, unchanged apart from the adapter version, on the Phase 2 pilot's training environment:
+  * its Family A train pool (A-mixed, 200 development worlds; npz sha256 `0cbf26b3...`, checked);
+  * VecEnv, 32 world slots x 2 agents = 64 actors, signal `intake`, horizon 256, order shuffle, env key 1000 + seed;
+  * per step, ObjectRunner's order: act, step, observe, resets, update.
+* 2 learner seeds x {5.0, 6.0} x 2e5 active transitions, the four runs concurrent, each on one physical core + its
+  hyperthread (CPUs 32/88, 33/89, 34/90, 35/91), torch threads 2, tcmalloc.
+* Return and lifetime are evaluator-side (VecEnv info `ep_return`, `ep_len` at each agent episode end). They are
+  never shown to the learner.
+* Pairing: the seed-0 pair is bit-identical up to its first death (update statistics equal through update 3). The
+  seed-1 pair already differed at update 1. That was a run-to-run floating-point difference in the 6.0-s1 process,
+  not an adapter difference: four fresh processes of the same configuration (both versions, four CPU pairs) all
+  reproduced 5.0-s1's update 1 exactly. Open issue 5 in section 11.
+
+| quantity (per run, 2e5 transitions) | 5.0 s0 | 6.0 s0 | 5.0 s1 | 6.0 s1 |
+|---|---:|---:|---:|---:|
+| updates | 96 | 55 | 95 | 55 |
+| rows per update, mean (range) | 64.8 (64-78) | 100.9 (64-126) | 64.9 (64-83) | 102.3 (64-126) |
+| epochs of 32 / 64 steps | - | 11 / 44 | - | 9 / 46 |
+| Adam steps | 445 | 394 | 454 | 388 |
+| rows begun before the previous update (stale) | 88.1 % | 0 | 87.1 % | 0 |
+| updates with a stale row (first one) | 92 (update 5) | 0 | 91 (update 5) | 0 |
+| max updates a row spanned | 3 | 0 | 3 | 0 |
+| sl replay `mismatch`, median / max | 0.042 / 0.20 | 6.1e-8 / 1.2e-7 | 0.034 / 0.23 | 9.0e-8 / 1.5e-7 |
+| updates with `mismatch` > 1e-6 | 92 of 96 | 0 of 55 | 91 of 95 | 0 of 55 |
+| observed transitions learned | 99.5 % | 88.8 % | 98.6 % | 90.0 % |
+| dropped (open chunk at an update) | - | 18,396 (9.2 %) | - | 18,809 (9.4 %) |
+| approx KL, mean over updates | 0.0165 | 0.0062 | 0.0184 | 0.0164 |
+| clip fraction, mean | 0.141 | 0.060 | 0.151 | 0.188 |
+| KL early-stop rate | 3.1 % | 0 % | 4.2 % | 5.5 % |
+| agent episodes | 1,457 | 1,427 | 1,470 | 1,491 |
+| declared return per agent episode, all / second half (SE) | 0.032 / 0.050 (0.017) | 0.034 / 0.036 (0.015) | 0.051 / 0.048 (0.018) | 0.024 / 0.015 (0.009) |
+| lifetime in ticks, all / second half (SE) | 134.7 / 136.8 (0.3) | 136.4 / 139.7 (0.3) | 133.0 / 132.6 (0.3) | 131.0 / 129.2 (0.4) |
+| throughput, observed / learned transitions per s | 47.1 / 46.9 | 50.9 / 45.2 | 47.9 / 47.2 | 51.1 / 46.0 |
+| wall s (update s) | 4,245 (3,494) | 3,929 (3,179) | 4,176 (3,425) | 3,913 (3,150) |
+
+**What it shows.**
+
+1. **Fidelity: it matters.**
+   * Under 5.0, 87-88 % of all rows were begun under earlier weights, from update 5 on, up to three updates back.
+     sl's replay `mismatch` (median 0.03-0.04, up to 0.23) measured that policy lag, not replay error.
+   * 5.0's PPO was therefore a partly off-policy variant of sl's. Its KL and clip-fraction statistics, and the KL
+     early stopping, included the lag. In seed 0, removing the lag lowers mean KL 2.7x and clip fraction 2.4x
+     (about 10x in the later bins). Seed 1 does not show this; its 6.0 run's policy kept changing more (n = 2, no
+     conclusion).
+   * Under 6.0 every update replays exactly (`mismatch` 1.5e-7 at most over 110 updates, the full 25.5 M-parameter
+     configuration, real Family A deaths). This is sl's own property.
+2. **Cost of exactness in Family A.**
+   * Agents die every ~135 ticks, and the first-dying agent of a world waits for its partner, so about 14-15 actors
+     are out of phase at a typical update.
+   * Their open chunks, 9.2-9.4 % of all observed transitions, are dropped (3.5c, residual deviations).
+   * Updates become fewer and larger: 55 updates of about 101 rows, mostly 64-step epochs, instead of 95-96 updates
+     of about 65 rows.
+   * Adam steps per learned transition are the same: 2.2e-3 in 6.0, 2.3e-3 in 5.0.
+   * Observed throughput is 8 % higher because less is learned. Learned transitions per second are about 3 % lower.
+3. **Learning outcome at 2e5 transitions: no detectable difference.**
+   * Declared return is sparse: 1.4-2.1 % of agent episodes have a non-zero return.
+   * Return and lifetime differ between the versions by no more than they differ between the seeds:
+     * second-half return: 6.0 minus 5.0 = -0.014 (seed 0), -0.033 (seed 1), with SEs of 0.01-0.02;
+     * second-half lifetime: +2.9 (seed 0), -3.4 (seed 1) ticks.
+   * Neither version shows clear learning at this budget.
+   * With n = 2, nothing here supports a claim that either version learns better or worse.
+   * The case for 6.0 is fidelity to the reference algorithm, not measured performance.
 
 ## 10. Tests
 
@@ -408,8 +638,25 @@ All tests run on CPU.
   `FrozenEvaluator` (object path) evaluates each checkpoint with a fresh CAM. Its knowledge_state check passes and
   the training learner is untouched.
 
+`tests/test_cam_adapter_chunks.py` (14), segment collection (3.5):
+
+* forced deaths, three scripts covering every phase of the update grid for both deaths and revivals, 8 actors,
+  `seg_len` 4, at least 10 updates each. At every update: no stale row, `mismatch` < 1e-6, the update on the grid.
+  Accounting is exact (observed = learned + dropped + open + complete; dead slots = rollbacks).
+* positive control: 5.0 on the same scripts produces stale rows with `mismatch` > 1e-4. That is what the 6.0 tests
+  would catch.
+* without deaths 6.0 and 5.0 are bit-identical and 6.0 drops nothing;
+* a checkpoint mid-segment (open and complete chunks, a dead actor) is byte-identical after load and resumes exactly;
+* the versions refuse each other's checkpoints and report their version; unknown versions are refused;
+* `update()` waits for the grid and refuses while a decision is pending;
+* `impl="fast"` == `impl="reference"` under forced deaths (actions, update statistics, every checkpoint);
+* 5.0 == the pilot's own adapter (git 4ae05cd9c), byte for byte for both implementations: actions, statistics,
+  parameters, every checkpoint. Pilot checkpoints load into 5.0.
+* real Family A deaths (A-mixed, intake), 2 worlds x 2 agents, `seg_len` 8, 400 steps: more than 10 updates, exact
+  replay and no stale row at every one; 5.0 goes stale on the same run.
+
 The learning tests use a small CAM configuration (d = 32) for speed. The parameter-count and FLOP tests build the
-full baseline configuration.
+full baseline configuration. The full configuration's per-update replay on Family A is in 9.3.
 
 ## 11. Open issues
 
@@ -420,6 +667,20 @@ full baseline configuration.
    emits both.
 3. **Benchmark on Family A** once WS-FAM calibrates it: CAM-baseline vs random vs recurrent PPO, at least 5 seeds.
    Phase 2 must be registered in EXPERIMENT_REGISTRY.json first.
-4. **1e8-transition curves.** At about 130 transitions/s per lane these stay out of reach for CAM. Anything faster
+4. **Pilot results were collected with adapter 5.0** (C6-CAM-1, 3.5b). They are reproducible with
+   `adapter_version="5.0"` and must not be pooled with 6.0 results. Evaluating or scoring pilot checkpoints needs a
+   5.0 learner; a 6.0 learner refuses them. WS-EXP's `learner_version()` reads the module constant `ADAPTER_VERSION`,
+   which is now "6.0". It should read the learner's `adapter_version`, or the run record's
+   `architecture.adapter_version`.
+5. **Run-to-run floating-point reproducibility (observation; not caused by 6.0 and not investigated further).**
+   * One of the four impact runs (6.0 seed 1, CPUs 35/91) differed from the others at its first update: `mismatch`
+     4.73e-8 against 3.93e-8.
+   * Four fresh processes of the same configuration reproduced 3.93e-8 bit for bit on four CPU pairs, including
+     35/91.
+   * So the difference is sporadic, not CPU-dependent. Hypothesis, untested: a library choosing a different thread
+     count or kernel under the concurrent start-up load (e.g. MKL_DYNAMIC). Fixing MKL_DYNAMIC=FALSE would test it.
+   * Bit-identity claims (CAM_PERF.md) hold for the runs that were compared. A single run can still diverge at
+     float level.
+6. **1e8-transition curves.** At about 130 transitions/s per lane these stay out of reach for CAM. Anything faster
    changes the numerics, for example bf16, torch.compile or exact-but-reordered sparse table gradients, and would
    need the lead's ruling and a re-baselining.
