@@ -3,8 +3,8 @@ library only: the training launcher imports this module and nothing of the evalu
 
 Training refusals (replacing L4-T's "refuse while the sealed directory exists", which cannot hold in Phase 3 because
 the salts exist from registration on): the launcher refuses to START OR RESUME
-* a primary run (seeds 50-54) once the EVAL mint receipt exists,
-* a confirmation run (seeds 60-64) once the CONFIRM mint receipt exists,
+* a primary run (seeds 50-55) once the EVAL mint receipt exists,
+* a confirmation run (seeds 60-65) once the CONFIRM mint receipt exists,
 * any run while a salt-like environment variable is set, or a seed outside its role's declared set,
 * a smoke run whose sealed root is the real sealed root.
 A receipt is checked by existence only (one stat of a public-facts file): no secret is read.

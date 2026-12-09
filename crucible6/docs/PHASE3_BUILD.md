@@ -1,4 +1,4 @@
-# Phase 3 build (WS-P3B, rounds R1 and R2)
+# Phase 3 build (WS-P3B, rounds R1, R2 and R3)
 
 **Status: engineering only. Phase 3 is NOT registered and was not run.** No real salt was generated or committed,
 the sealed root `/root/.crucible6_sealed` was never opened, created or listed, and nothing was trained, minted or
@@ -10,8 +10,10 @@ on disk is a smoke run (`c6-phase3-smoke`, seeds 950/951 and 960/961) under `/wo
 * Design: `docs/PHASE3_PREREG_DRAFT.md` revision 2; rulings D6-101 to D6-106; review `REV_PHASE3_DRAFT.md`
   (c6/rev-1 a2d4c1512).
 * Status file: `docs/status/R1_P3B.json`.
-* Round 2 (this revision): WS-REV's review `docs/reviews/REV_PHASE3_BUILD.md` (c6/rev-1 cd7c88f5a) and the lead's
+* Round 2: WS-REV's review `docs/reviews/REV_PHASE3_BUILD.md` (c6/rev-1 cd7c88f5a) and the lead's
   round-2 rulings, mapped in section 8.
+* Round 3 (this revision): WS-REV2's final review `docs/reviews/REV_PHASE3_FINAL.md` (c6/rev-2 e01c8f657, READY WITH
+  CONDITIONS) and the lead's rulings D6-111, mapped in section 10. Draft: revision 4 (`origin/c6/p3-1` d908af695).
 
 ## 1. Draft build items and where they are
 
@@ -141,7 +143,7 @@ are evaluator code and run in process on both paths):
   spot-checked worlds and records regenerated.
 * Confirmation: `confirm-plan` lists (arm, type) pairs with a first VERIFIED claim (registered runs: from the
   primary scores only; a forced plan exists for smoke runs only); confirmation training to the planned g_k* with
-  seeds 60-64; `sums --role confirm`; `mint --role confirm`; `score --role confirm` on F'_t / N'_t with the fresh
+  seeds 60-65; `sums --role confirm`; `mint --role confirm`; `score --role confirm` on F'_t / N'_t with the fresh
   seeds' initial weights as the frozen control (`<arm>-conf@init`).
 
 ## 5. The driver
@@ -154,7 +156,8 @@ pause / crash / resume with the lost segment's compute kept and a consistent sta
 entry point imports no `crucible6.discovery`, `crucible6.evalx`, `crucible6.gen` or `crucible6.iso` module and not the
 sealing script (a test lists what a fresh interpreter imported). `evaluate` and `score` run learner code through the
 learner process only. `contrast` implements draft 1.4-1.5 (delta, delta_k, p-values, TOSTs, floor, verdicts, Holm in
-F1 / F2, tau / rho) and `contrast.discovery_readout` the T_VER rule of 1.3.
+F1 / F2, descriptive tau / rho) and `contrast.discovery_readout` the T_VER rule of 1.3. Since round 3 CAM also keeps
+a pruned resume state every 250k transitions between claim checkpoints (section 10).
 
 **Smoke run** (`experiments/discovery/phase3/smoke.sh`, `/workspace/crucible6-runs/p3b/smoke/run1`, 1.3 GB):
 init-salts on a stand-in root -> training pool from the stand-in train salt (10 worlds; every development pool
@@ -189,7 +192,7 @@ or the learner interface):
 3. **lambda is the exact trapezoid weight vector** (`protocol.LAMBDA`); the draft's (0.1615, 0.3385, 0.3385,
    0.1615) is its rounding to four decimals. The registry entry should say "exact".
 4. **Smoke settings:** directory `/workspace/crucible6-runs/p3b/smoke/` (the draft names `.../p3/smoke/`), learner
-   seeds 950/951 and confirmation seeds 960/961 (so the registered seeds 50-54 / 60-64 stay unused for the
+   seeds 950/951 and confirmation seeds 960/961 (so the registered seeds 50-55 / 60-65 stay unused for the
    registration re-check), grid 1e3 / 3e3, 4 world slots, 4-world blocks, types intake and thermal.
 5. **Keys of the secondary (familiar / start-moved) evaluation:** `crucible6/<exp>/eval/<set>/<arm>/s<seed>`, fixed
    per (set, arm, seed), identical across checkpoints (draft 1.4.1 last bullet; the label format is new).
@@ -225,7 +228,8 @@ WS-STAT's module run live (read from the pinned commit until it is merged):
   uses the printed vector "lambda = (0.1615, 0.3385, 0.3385, 0.1615)". On the fixtures this moves only the AUC
   estimate and its CI95 (by at most 8.1e-7); every verdict, p-value and per-checkpoint number is identical. The
   lead rules which lambda the registry carries (`protocol.LAMBDA` or `protocol.LAMBDA_PRINTED`); the default here
-  stays the exact one until then.
+  stays the exact one until then. **Ruled: the exact weights** (WS-STAT's v2 and v3 fixtures use them); since round 3
+  the r2 cross-test is pinned to v1 (printed lambda) AND v2 (exact lambda), both bit for bit (section 10, R3).
 
 **Superseded by section 9 (D6-109).** WS-STAT round 3 found the drafted primary contrast anti-conservative: its FASTER /
 SLOWER size is about 12 % with kappa-4 seed heterogeneity, because the hierarchical bootstrap with 5 seeds per arm
@@ -313,7 +317,14 @@ v1 fixtures, which still agree bit for bit (section 7).
   their maximum, Holm-adjusted within the family as in draft 1.4.4.
 * **Floor (d3).** An arm learns detectably iff at some claim checkpoint its per-seed gains pass the exact one-sided
   sign-flip test (all 2^S sign patterns; p < 0.05; min p = 1/64 at S = 6) AND G_hat >= the type's measured m*
-  (`protocol.M_STAR_BY_TYPE`, a slot; the provisional 0.15 until it is filled). Neither arm -> NOT ANSWERED (floor).
+  (`protocol.M_STAR_BY_TYPE`, WS-STAT round 5 at S = 6, D6-110: intake 0.233, thermal 0.162, ignition 0.165, mixing
+  0.225, catalysis 0.216; no fallback: a type without m* is an error). Neither arm -> NOT ANSWERED (floor).
+* **Shape-sensitive label (D6-110; WITHDRAWN in round 3, D6-111: see section 10).** Every record of the final rule carried both arms' per-seed AUC SD, their
+  ratio (larger over smaller, as WS-STAT reports it in STAT_PHASE3_R5 9.4; both 0 -> 1, one 0 -> inf) and
+  `shape_sensitive` = ratio > 1.4, plus `degenerate_spread` = either arm's per-seed SD is 0, so a report can say
+  why a record carries the label (`contrast.shape_label`; lead-confirmed: both 0 -> ratio 1, one 0 -> inf). A label only, computed after the verdict
+  (`test_shape_label_never_changes_a_verdict`: every verdict and field identical with and without it). The v3
+  cross-test still passes.
 * **Report.** Every contrast carries each arm's per-seed AUC and per-checkpoint gains with their spread (`per_seed`).
 * **Design constant.** `protocol.PRIMARY_SEEDS` and `CONFIRM_SEEDS` now hold 6 seeds each (50-55, 60-65), the
   registered S = 6 of D6-109 (`protocol_sha256` changed accordingly).
@@ -338,3 +349,44 @@ agreement interval's endpoints, the TOST, S = 2), `test_seed_level_rule_verdicts
 (FASTER without the seed rule, Holm, the sign-flip floor below m* and with mixed-sign seeds, the late-only
 difference blocked by the checkpoint TOST, per-seed spread), `test_seed_rule_is_dropped_under_d6_109`,
 `test_the_inference_method_is_one_swappable_component` (default and r2).
+
+## 10. Round 3: WS-REV2's final review and the lead's rulings (D6-111)
+
+Branch `c6/p3b-1`, origin/feat/crucible-6-universe 90e3b3341 merged first. Every item below is tested; the tests
+named are in `tests/test_phase3_build.py` unless stated.
+
+| item | what changed | where | test |
+|---|---|---|---|
+| R1 / R2 labels | `shape_sensitive` and `degenerate_spread` (and the ratio) are gone. Every answered record carries `claim_type` (`protocol.CLAIM_TYPE`; FASTER / SLOWER: "distributional, direction by mean difference"; the `_WITHIN` forms add the margin; NO DIFFERENT: equivalence) and `seed_auc_gain`: each arm's six per-seed AUC gains (seed order) with their SD (ddof 1), range (max - min), min and max, raw. Directional records also carry `directional_claim` (`protocol.DIRECTIONAL_CLAIM`: the exact test rejects equal per-seed AUC-gain distributions; direction = sign of the mean difference; a mean-speed reading additionally assumes similar shapes). Nothing is renamed; the decision never reads these fields | `contrast.seed_record` (replaces `shape_label`), `analyse`, `evaluate_family` | `test_claim_type_and_raw_seed_values_never_change_a_verdict` |
+| R3 cross-test | **Pinned, not retired.** Every WS-STAT module and fixture is read from a fixed commit with `git show` and loaded as a private package (`crucible6._statpin_<v>`), whatever is in the tree: v1 at e43ed56cc (`evaluate_family`, printed lambda), **v2 at bcd7673bc (`evaluate_family_bootstrap_v2`, `statval_p3_contrast_fixtures_v2.json.gz`, exact lambda)**, v3 at 801785793 (the registered rule). In-tree files are used only if a commit is missing from the object store (and only with a matching api_version and entry point). The r2 tests were kept because the r2 path is still the D6-108 swappable alternative in `contrast.py`; they now pass bit for bit against v1 (printed lambda) AND v2 (exact lambda), replacing the old "only the AUC moves" test. Added: the 8 v3 families re-run with the registered m* table on both sides (REV2 A1 / draft 5.5) | `tests/test_phase3_contrast_cross.py` | 35 passed, also in a trial merge with `origin/c6/stat-1` (see below) |
+| R4 tau | The hierarchical-bootstrap verdict is removed (no `verdict`, no replicates, no `EQUIV_DECADES`). `tau_contrast` is descriptive per draft 1.5: g'[a, s, k] = fsum_w (y - y_random) / W (random paired by position), e[a, k] = mean_s g', tau per arm from e and per seed from g' (left-censored at g1, log-linear interpolation, right-censored at B_common), rho = L[CAM] - L[X] with both arms' per-seed tau, NOT ESTIMABLE when both are censored | `contrast.excess_over_random`, `tau_contrast` | `test_tau_is_descriptive_per_arm_and_per_seed` |
+| R5 evidence | `o2_equivalence.py` records in `provenance.json` and in every output: the commit, `git status --porcelain` (a dirty worktree is refused unless `--allow-dirty`, which is never registration-grade; checked again at the end), the `crucible6/src` and `crucible6/experiments` tree hashes, protocol_sha256, the learner-process protocol and schema hash, DISC_D3 v3 / levels hashes and the seccomp lists. Default output `protocol.O2_EVIDENCE_ROOT/<commit>/` (= `/workspace/crucible6-runs/p3/o2-evidence/<commit>/`); an `--out` inside src or experiments is refused; a directory holding another commit's evidence is refused. `summary` writes `summary.json` (complete, all_bit_equivalent, one_commit, registration_grade) and `SHA256SUMS`, and prints its sha256 for the registry slot. The order is written in the script's docstring: run at the final code commit C from a clean worktree; the registration commit then adds only the registry entry (C's tree hashes, the evidence path, SHA256SUMS sha256, C, all_bit_equivalent) | `o2_equivalence.provenance`, `check_out_dir`, `summary`, `main` | `test_o2_equivalence_records_its_provenance_and_stays_outside_the_pinned_trees` |
+| R5 salts | `p3_seal.registered_salt_commitment` reads the entry `G3-P3-A2-elementary-discovery-v1` of `docs/EXPERIMENT_REGISTRY.json` (`protocol.EXPERIMENT_REGISTRY`) at `seeds.sealed_eval_world_seeds.sha256_commitment` / `seeds.sealed_confirmation_world_seeds.sha256_commitment` (train: `seeds.train_world_seeds.salt_commitment`), refusing a missing or duplicated entry and an unfilled slot. A registered mint compares the PUBLIC receipt with it before writing MINTING (a mismatch closes nothing) and checks the salt itself after; every registered `load_verified` (the scorer's `load_blocks`, `verify`) checks the salt against it. `--registered-commitment` is gone (the registry is the only source) | `p3_seal.py`, `phase3_driver.load_blocks` | `test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_salt` (temporary registry, stand-in root: slot, wrong value, upper-case hex, two entries, the scorer's load with a wrong registry) |
+| R6 Holm | A family's Holm runs over its DECLARED members in the analysis scope; a member whose tables are missing or that is INCOMPLETE (a declared seed of either arm missing, draft 6.4) enters with p = `protocol.HOLM_MISSING` = 1 for p_two and p_ND. The family record lists `members`, `answered`, `missing_or_incomplete` and `holm_missing_member_p`; INCOMPLETE records carry `verdict` INCOMPLETE. `evaluate_family(..., declared=[...])` does the same for the cross-test API (without it, the family is the pairs given, as WS-STAT's API) | `contrast.analyse`, `evaluate_family` | `test_an_incomplete_or_missing_family_member_counts_as_p_one_in_holm` |
+| R7 controls | `sums --role confirm` lists only the plan's training arms (`controls_not_trained` records the rest); the mint's manifest check expects runs of training arms only (a manifest naming a control is fine; one naming no training arm is refused); a control VERIFIED on the confirmation block writes `scores/INVALID-<type>.json` and an `inconclusive` outcome noting the instrument failure, never a verified record (`register_confirmed` refuses a control) | `phase3_driver.cmd_sums`, `trains_in_plan`, `register_claim`, `control_tripwire`; `p3_seal.check_checkpoint_manifest` | `test_a_control_in_the_confirmation_plan_neither_blocks_the_mint_nor_becomes_a_discovery` (reproduces REV2's probe: the `random-s960-conf/state.json` read that crashed, then sums, both manifests, the trip-wire) |
+| R8 constants | `SEED_RULE`, `EQUIV_DECADES`, `BOOTSTRAP` and `SHAPE_RATIO` are gone from `protocol` and from the hashed declaration (the r2-only resample count is `contrast.R2_BOOTSTRAP`); the declaration now states `claim_type`, `directional_claim`, `holm_missing_member_p`, `tau` (descriptive) and `cam_resume_every`; module docstring revision 4. Seed ranges fixed (50-55 / 60-65) here and in `guards.py` | `protocol.py`, `guards.py` | `test_protocol_declaration_carries_no_withdrawn_rule` |
+| 8a SysV IPC | `msgget msgsnd msgrcv msgctl shmget shmat shmdt shmctl semget semop semtimedop semctl` are in the learner-process seccomp filter (EPERM). The ops are denied too because SysV ids are global and usable without the *get call. Canaries: the test process creates a message queue, a segment and a semaphore set; the restricted learner process cannot get them by key nor use them by id (msgsnd, shmat, semop): `denied: EPERM`; unrestricted and Landlock-only controls succeed | `learners/remote_host.py` (`SECCOMP_SYSV`, selftest `--sysv`) | `tests/test_o2_learner_process.py::test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator` |
+| 8b overrides | Registered mode refuses `p3_seal.py mint / build-train-pool --n / --types`, `phase3_driver.py score --dev` (in `load_blocks`) and `contrast --m-star`; `contrast --n-boot` is removed | `p3_seal.main`, `phase3_driver` | `test_registered_mode_refuses_test_configuration_overrides` |
+| 8c CAM resume | **Feasible and done.** CAM writes a resume-only checkpoint (targets `resume@<n>`) at every multiple of `protocol.CAM_RESUME_EVERY` = 250,000 transitions that is not a log target (5e5, 7.5e5, 1.25e6, ..., 2.75e6), at the next update boundary; `_retain` prunes it when the next checkpoint is written, so at most one resume state exists per run (the disk peak is unchanged) and a crash costs at most 250k transitions (was up to 2e6). Saving a checkpoint does not change training: the kept claim checkpoints are bit-identical with and without resume states | `phase3_driver.Ctx.resume_marks`, `Phase3Harness._after_chunk` | `test_cam_resume_states_between_claim_checkpoints_change_nothing_and_bound_a_crash` (smoke interval 500: identical claim checkpoints, no resume state left, a crash at 2,700 resumes from `resume@2500`) |
+
+`smoke.sh` follows: `contrast` without `--n-boot`, and the forced confirmation plan includes a control
+(`random:intake:0`, scored at g0 without training). The full smoke was not re-run in round 3 (every changed step
+is covered by the tests above).
+
+**Re-checks after the seccomp change (item 9).** O2 bit-equivalence with the new filter (SysV IPC denied), the new
+`o2_equivalence.py`, from a clean worktree at 3638c918f (provenance: clean at start and end; src tree 72cb81270,
+experiments tree 478c93638; protocol_sha256 4dd02b69...; learner-process schema c0e98afd...), output
+`/workspace/crucible6-runs/p3b/o2-round3-check/` (SHA256SUMS sha256 9a730612...):
+
+| configuration | rollouts | differing records | verdict (both paths) |
+|---|---|---|---|
+| ppo-1e6-intake (fused, Phase 2 PPO 1e6 checkpoints, W 16) | 48 | 0 | REJECTED (identical checks) |
+| cam60-1e5-ignition-w4 (CAM-baseline 6.0, cam60 1e5 checkpoints, W 4) | 31 | 0 | REJECTED (identical checks) |
+
+`summary.json` reports all_bit_equivalent and one_commit true, and complete / registration_grade FALSE, as it must for
+a two-configuration development check (the registration run covers every configuration at the final commit). Wall
+times are not comparable this round (the lane was shared with the test runs). Tests: `test_phase3_build.py` 47 and
+`test_phase3_contrast_cross.py` 35 (82 passed), `test_o2_learner_process.py` 24 passed. The cross-test also passes in
+a trial merge of this branch with `origin/c6/stat-1` f19154b95 (merge-tree, extracted to scratch): 35 passed with the
+object store; without it (in-tree fallback) 26 passed and the 9 v1 tests skip, as designed (no v1 in that tree).
+

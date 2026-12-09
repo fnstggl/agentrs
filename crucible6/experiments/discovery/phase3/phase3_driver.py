@@ -59,7 +59,7 @@ import protocol as PR  # noqa: E402
 
 # smoke settings (draft 6.5): development seeds, tiny sets, a short grid; never the registered constants
 SMOKE = {"grid": (1_000, 3_000), "n_slots": 4, "train_worlds_per_type": 2, "familiar_per_type": 2, "w_block": 4,
-         "types": ("intake", "thermal"), "budget": 3_000}
+         "types": ("intake", "thermal"), "budget": 3_000, "cam_resume_every": None}   # a test sets it (500)
 
 
 class Ctx:
@@ -85,6 +85,16 @@ class Ctx:
         if arm == "cam":
             return tuple(self.grid)
         return tuple(sorted({0, *(t for t in PR.LOG_TARGETS if t <= self.budget(arm)), *self.grid}))
+
+    def resume_marks(self, arm: str, budget: int) -> tuple:
+        """CAM's extra resume-state checkpoints (protocol.CAM_RESUME_EVERY; D6-111 item 8): every multiple of the
+        interval below the budget that is not a log target or a claim checkpoint. Not kept: each is pruned when the
+        next checkpoint is written, so the disk peak is unchanged (one resume state per run)."""
+        every = SMOKE["cam_resume_every"] if self.smoke else PR.CAM_RESUME_EVERY
+        if arm != "cam" or not every:
+            return ()
+        taken = set(PR.LOG_TARGETS) | set(self.grid)
+        return tuple(m for m in range(int(every), int(budget), int(every)) if m not in taken)
 
     def paths(self) -> dict:
         r = self.root
@@ -301,7 +311,12 @@ def load_blocks(ctx: Ctx, role: str, dev: bool) -> tuple:
     or, smoke --dev, the development blocks."""
     if not dev:
         import p3_seal
-        return p3_seal.load_verified(ctx.sealed_root, role, ctx.experiment_id, allow_test=ctx.smoke, log=log)
+        # registered: the salt must also match the REGISTRY's commitment, not only its own receipt (D6-111 R5)
+        reg = None if ctx.smoke else p3_seal.registered_salt_commitment(ctx.experiment_id, role)
+        return p3_seal.load_verified(ctx.sealed_root, role, ctx.experiment_id, registered=reg,
+                                     allow_test=ctx.smoke, log=log)
+    if not ctx.smoke:
+        raise G.RefusedError("development blocks (--dev) are for smoke runs only (D6-111)")
     from crucible6.discovery import worlds as WD
     from crucible6.evalx import l1a2_sealed as S
     from crucible6.gen import disc
@@ -384,7 +399,7 @@ def make_harness_class(base):
 
     class Phase3Harness(base):
         def p3_setup(self, *, ctx, arm, seed, role, state_path, v2, init_sha, resume_state=None, keep=None,
-                     soft_wall_s=None, resume_cmd=""):
+                     soft_wall_s=None, resume_cmd="", resume_marks=()):
             from crucible6.benchmarks.step_accounting import StepCounters
             self.ctx = ctx
             self.p3 = {"arm": arm, "seed": int(seed), "role": role, "v2": v2, "resume_cmd": resume_cmd,
@@ -394,6 +409,8 @@ def make_harness_class(base):
             self.soft_wall_s = soft_wall_s
             self._resume = resume_state
             self._offsets, self._prune_next, self._deleted, self._segments = {}, None, [], []
+            self.resume_marks = tuple(sorted(int(m) for m in resume_marks))
+            self._marks_done = set()
             if resume_state:
                 self.ledger.prior = StepCounters()
                 self.ledger.prior_worlds = []
@@ -405,7 +422,22 @@ def make_harness_class(base):
                 self._prune_next = resume_state.get("prune_next")
                 self._deleted = list(resume_state.get("deleted_checkpoints", []))
                 self._segments = list(resume_state.get("segments", []))
+                n = int(resume_state["ledger"]["run"]["agent_environment_transitions"])
+                self._marks_done = {m for m in self.resume_marks if m <= n}
             return self
+
+        def _after_chunk(self, wall, active, metrics):
+            """Budget targets first (the base class), then a resume-only checkpoint when a resume mark is passed
+            (targets 'resume@<mark>'; never a kept target, so _retain prunes it at the next checkpoint)."""
+            super()._after_chunk(wall, active, metrics)
+            if not self.resume_marks:
+                return
+            n = self.ledger.run.agent_environment_transitions
+            due = [m for m in self.resume_marks if m <= n and m not in self._marks_done]
+            if due:
+                self._marks_done.update(due)
+                if not (self.checkpoints and self.checkpoints[-1]["agent_environment_transitions"] == n):
+                    self._checkpoint([f"resume@{m}" for m in due])
 
         def _start(self, env_desc):
             from crucible6.benchmarks import runner as RN
@@ -486,6 +518,7 @@ def make_harness_class(base):
                   "latest_checkpoint": self.checkpoints[-1] if self.checkpoints else None,
                   "initial_checkpoint_sha256": self.p3["initial_checkpoint_sha256"],
                   "kept_targets": sorted(self.keep) if self.keep is not None else "all",
+                  "resume_marks": list(self.resume_marks),
                   "prune_next": self._prune_next, "deleted_checkpoints": self._deleted, "segments": self._segments,
                   "run_record": str(self.out / "run_record.jsonl"), "resume_command": self.p3["resume_cmd"]}
             st.update(extra)
@@ -665,7 +698,7 @@ def _train_locked(ctx: Ctx, a, arm, seed, role, rid, d, state_path, resume_state
           "run_group": arm + ("-conf" if role == "confirm" else "")}
     H.p3_setup(ctx=ctx, arm=arm, seed=seed, role=role, state_path=state_path, v2=v2, init_sha=init_sha,
                resume_state=resume_state, keep=keep, soft_wall_s=a.soft_wall_s,
-               resume_cmd=resume_command(ctx, arm, seed, role, a))
+               resume_cmd=resume_command(ctx, arm, seed, role, a), resume_marks=ctx.resume_marks(arm, budget))
     log(f"{rid}: start (budget {budget:,}, resume={bool(resume_state)})")
     res = H.run()
     log(f"{rid}: {res['termination_reason']} at {res['experience']['run']['agent_environment_transitions']:,}")
@@ -683,11 +716,22 @@ def resume_command(ctx: Ctx, arm, seed, role, a) -> str:
 
 
 # ================================================================================================ sums (pre-mint)
+def trains_in_plan(arm: str, entry: dict) -> bool:
+    """A confirmation-plan arm that re-trains (a learning arm); random / frozen never train, whatever a plan says."""
+    return arm in PR.LEARNING_ARMS + tuple(PR.OPTIONAL_ARMS) and bool(entry.get("training", True))
+
+
 def cmd_sums(ctx: Ctx, a) -> dict:
     """The checkpoint manifest of a role's runs (every kept checkpoint's sha256, the run record's final hash, the
     initial checkpoint sha256), to be committed and pushed BEFORE the mint (draft 6.7 steps 6 and 9)."""
     role = a.role
-    arms = PR.LEARNING_ARMS if role == "primary" else tuple(sorted(confirm_plan(ctx)["arms"]))
+    controls = ()
+    if role == "primary":
+        arms = PR.LEARNING_ARMS
+    else:                     # a control in the plan is re-verified at g0 without training: no run, no checkpoint (R7)
+        plan = confirm_plan(ctx)["arms"]
+        arms = tuple(sorted(x for x, e in plan.items() if trains_in_plan(x, e)))
+        controls = tuple(sorted(x for x in plan if x not in arms))
     runs = {}
     lines = []
     for arm in arms:
@@ -703,7 +747,8 @@ def cmd_sums(ctx: Ctx, a) -> dict:
                          "agent_environment_transitions": st["agent_environment_transitions"]}
             lines += [f"{c['sha256']}  {c['path']}" for c in cks if c["path"]]
     man = {"schema": "crucible6/phase3-checkpoint-manifest/v1", "experiment_id": ctx.experiment_id, "role": role,
-           "arms": list(arms), "runs": runs, "created_utc": utc(), "protocol_sha256": PR.protocol_sha256()}
+           "arms": list(arms), "controls_not_trained": list(controls), "runs": runs, "created_utc": utc(),
+           "protocol_sha256": PR.protocol_sha256()}
     out = Path(a.out)
     atomic_json(out, man)
     out.with_suffix(".SHA256SUMS").write_text("\n".join(lines) + "\n")
@@ -1007,6 +1052,9 @@ def register_claim(ctx: Ctx, arm, role, mtype, g, res, infos, fresh, fp, commit,
             f"{sorted(infos)}; experiment {ctx.experiment_id}", **common))
     sc = res.get("scores", {})
     status = STATUS.get(res["verdict"], "inconclusive")
+    tripwire = conf and res["verdict"] == "VERIFIED" and arm in PR.CONTROL_ARMS
+    if tripwire:                                  # O8: a confirmed control is an instrument failure, never a discovery
+        status = STATUS["INVALID"]
     reg.append_candidate(RG.make_record(
         record_type="verification_outcome", verification_status=status, answers=did,
         evidence_paths=[res["evidence_path"]] if res.get("evidence_path") else [],
@@ -1015,13 +1063,30 @@ def register_claim(ctx: Ctx, arm, role, mtype, g, res, infos, fresh, fp, commit,
         verification={"verdict": res["verdict"], "checks": {k: v.get("status") for k, v in res["checks"].items()},
                       "protocol_sha256": res["protocol_sha256"], "disc_protocol_sha256": res["disc_protocol_sha256"],
                       "role": role, "claim_checkpoint": int(g)},
-        notes=("first VERIFIED claim: a discovery only if the fresh-seed confirmation is VERIFIED (draft 1.3)"
+        notes=(f"INVALID for A2-{mtype}: the control arm {arm} was VERIFIED on the fresh-seed confirmation "
+               "(instrument failure, draft 1.3 / O8); never a discovery" if tripwire else
+               "first VERIFIED claim: a discovery only if the fresh-seed confirmation is VERIFIED (draft 1.3)"
                if res["verdict"] == "VERIFIED" and not conf else f"DiscVerifier DISC_D3 v3: {res['verdict']}"),
         **common))
     out["written"] = True
-    if conf and res["verdict"] == "VERIFIED":
+    if tripwire:
+        out["instrument_failure"] = control_tripwire(ctx, arm, mtype, g, res)
+    elif conf and res["verdict"] == "VERIFIED":
         out["verified_records"] = register_confirmed(ctx, arm, mtype, g, res, fp, commit, fresh)
     return out
+
+
+def control_tripwire(ctx: Ctx, arm, mtype, g, res) -> dict:
+    """The O8 trip-wire: a control (random / frozen) VERIFIED again on the confirmation block makes the type INVALID
+    (an instrument failure). Written to scores/INVALID-<type>.json; no verified record is written."""
+    rec = {"schema": "crucible6/phase3-instrument-failure/v1", "experiment_id": ctx.experiment_id, "type": mtype,
+           "verdict": "INVALID", "arm": arm, "claim_checkpoint": int(g),
+           "reason": "a control arm was VERIFIED on the fresh-seed confirmation (draft 1.3, O8)",
+           "confirmation_claim": PR.claim_id(arm, g, mtype, conf=True), "checks": {
+               k: v.get("status") for k, v in res["checks"].items()}, "created_utc": utc()}
+    atomic_json(ctx.paths()["scores"] / f"INVALID-{mtype}.json", rec, 0o600)
+    log(f"INSTRUMENT FAILURE: {arm} VERIFIED on the confirmation block for {mtype}: the type is INVALID (O8)")
+    return rec
 
 
 def register_confirmed(ctx: Ctx, arm, mtype, g, conf_res, fp, commit, conf_fresh) -> list:
@@ -1029,6 +1094,8 @@ def register_confirmed(ctx: Ctx, arm, mtype, g, conf_res, fp, commit, conf_fresh
     re-training VERIFIED at g on F'_t / N'_t. One verified record per primary seed run (the Observatory attributes a
     discovery to runs), verification interval (g_{k*-1}, g_k*] = T_VER, both verdicts in the verification block."""
     from crucible6.discovery import registry as RG
+    if arm in PR.CONTROL_ARMS:
+        raise RuntimeError(f"{arm} is a control: a confirmed control is INVALID (O8), never a verified discovery")
     prim = {r["g"]: r for r in json.loads((ctx.paths()["scores"] / f"d3-{arm}-primary-{mtype}.json")
                                           .read_text())["rows"]}
     ver = sorted(x for x, r in prim.items() if r["verdict"] == "VERIFIED" and (x == 0 or x in ctx.grid))
@@ -1141,9 +1208,11 @@ def cmd_confirm_plan(ctx: Ctx, a) -> dict:
 
 def cmd_contrast(ctx: Ctx, a) -> dict:
     import contrast as CT
+    if getattr(a, "m_star", None) is not None and not ctx.smoke:
+        raise G.RefusedError("--m-star overrides the registered m* table: smoke runs only (D6-111)")
     out = CT.analyse(ctx.paths()["tables"], ctx.experiment_id, grid=ctx.grid, types=ctx.types,
-                     seeds=PR.seeds_for("primary", ctx.smoke), n_boot=a.n_boot or PR.BOOTSTRAP,
-                     m_star=a.m_star if a.m_star is not None else (PR.M_STAR_BY_TYPE or PR.M_STAR_PROVISIONAL))
+                     seeds=PR.seeds_for("primary", ctx.smoke),
+                     m_star=a.m_star if getattr(a, "m_star", None) is not None else PR.M_STAR_BY_TYPE)
     atomic_json(ctx.paths()["scores"] / "contrast.json", out, 0o600)
     return out
 
@@ -1218,13 +1287,12 @@ def main(argv=None):
     p.add_argument("--arm", required=True)
     p.add_argument("--role", default="primary", choices=("primary", "confirm"))
     p.add_argument("--types", default=None)
-    p.add_argument("--dev", action="store_true")
+    p.add_argument("--dev", action="store_true", help="smoke only: the development blocks")
     p.add_argument("--extension", action="store_true", help="also the descriptive 1e7 checkpoints (ppo, ppo_icm)")
     p = sub.add_parser("confirm-plan")
     p.add_argument("--force", default=None, help="smoke only: arm:type:g,... (exercises the confirmation path)")
     p = sub.add_parser("contrast")
-    p.add_argument("--n-boot", type=int, default=None)
-    p.add_argument("--m-star", type=float, default=None)
+    p.add_argument("--m-star", type=float, default=None, help="smoke only")
     sub.add_parser("status")
     sub.add_parser("compute-view")
     a = ap.parse_args(argv)

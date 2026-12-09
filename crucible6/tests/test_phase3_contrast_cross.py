@@ -1,15 +1,23 @@
-"""Cross-implementation test of the Phase 3 primary-contrast decision (draft 1.4.2-1.4.4; the lead's instruction,
-2026-12-09). Two independent transcriptions of the draft text must agree on WS-STAT's shared fixtures:
+"""Cross-implementation tests of the Phase 3 contrast decision: two independent transcriptions of the draft text must
+agree on WS-STAT's shared fixtures (the lead's instruction, 2026-12-09):
 * WS-P3B: experiments/discovery/phase3/contrast.py (`evaluate_family`, written from the draft, not from STAT's code);
-* WS-STAT: crucible6.statval.p3_contrast.evaluate_family (origin/c6/stat-1 at STAT_COMMIT until it is merged).
-Comparison policy (the fixture file's, with the lead's clarification): verdict, floor, learns_*, *_pass and seed
-counts exactly; p-values within 5 / (B + 1) (exact agreement expected under the tie ruling, and reported);
-estimates and CI bounds within 1e-9. Decisions on CIs are strict in both. Both implementations follow the lead's
-tie ruling (fsum over checkpoints ascending; ties within 1e-12 inclusive).
+* WS-STAT: crucible6.statval.p3_contrast.
 
-Before the merge, STAT's module and fixture are read from the pinned commit with `git show` (skipped when the
-commit is not in the local object store). A disagreement is never resolved by aligning one side to the other: the
-failure lists the differing fields."""
+PINNED (D6-111 R3; REV_PHASE3_FINAL A2): every WS-STAT module and fixture is read from a FIXED commit with
+`git show`, whatever is in the tree (the merged tree's in-tree fixture is v3, and WS-STAT renamed v2), and loaded as a
+private package `crucible6._statpin_<version>` so that versions never shadow one another or the in-tree module. Only
+when a pinned commit is not in the local object store, the in-tree file of the same name is used if its api_version
+and entry point match. The pins:
+* v1 (e43ed56cc; `evaluate_family`, fixtures `statval_p3_contrast_fixtures.json.gz`): draft revision 2's bootstrap
+  rule with the PRINTED lambda. This build's rule "r2" with LAMBDA_PRINTED must agree bit for bit.
+* v2 (bcd7673bc; `evaluate_family_bootstrap_v2`, fixtures `statval_p3_contrast_fixtures_v2.json.gz`): the same rule
+  with the EXACT trapezoid lambda (the lead's ruling). This build's rule "r2" with its default lambda must agree bit for
+  bit. The r2 rule is not registered (D6-109 replaced it); these tests keep the D6-108 swappable component and the
+  shared machinery (gains, fsum lambda, Holm, TOSTs, floor plumbing) checked against a second transcription.
+* v3 (801785793; `evaluate_family`, fixtures `statval_p3_contrast_fixtures.json.gz` of that commit): the REGISTERED
+  rule (D6-109): verdicts, flags, S and every p-value exactly; estimates and bounds within 1e-9; also re-run with the
+  registered m* table (REV_PHASE3_FINAL A1 / draft 5.5).
+A disagreement is never resolved by aligning one side to the other: the failure lists the differing fields."""
 from __future__ import annotations
 
 import gzip
@@ -27,39 +35,81 @@ C6 = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(C6 / "experiments" / "discovery" / "phase3"))
 
 import contrast as CT  # noqa: E402
+import protocol as PR  # noqa: E402
 
-STAT_COMMIT = "e43ed56cc"               # origin/c6/stat-1, the lead's cross-test target (tie ruling applied)
-STAT_MODULE = "crucible6/src/crucible6/statval/p3_contrast.py"
-STAT_FIXTURE = "crucible6/tests/data/statval_p3_contrast_fixtures.json.gz"
+STAT = "crucible6/src/crucible6/statval"
+DATA = "crucible6/tests/data"
+PINS = {
+    "v1": {"commit": "e43ed56cc", "fixture": "statval_p3_contrast_fixtures.json.gz",
+           "api_version": "statval-p3-contrast/v1", "fn": "evaluate_family"},
+    "v2": {"commit": "bcd7673bc", "fixture": "statval_p3_contrast_fixtures_v2.json.gz",
+           "api_version": "statval-p3-contrast/v2", "fn": "evaluate_family_bootstrap_v2"},
+    "v3": {"commit": "801785793", "fixture": "statval_p3_contrast_fixtures.json.gz",
+           "api_version": "statval-p3-contrast/v3", "fn": "evaluate_family"},
+}
 EXACT = ("verdict", "floor", "learns_cam", "learns_x", "directional_pass", "nd_pass", "seeds_cam_above",
          "seeds_x_above")
 
 
-def _git_show(rel: str) -> bytes | None:
-    r = subprocess.run(["git", "-C", str(C6), "show", f"{STAT_COMMIT}:{rel}"], capture_output=True)
+def _git_show(commit: str, rel: str) -> bytes | None:
+    r = subprocess.run(["git", "-C", str(C6), "show", f"{commit}:{rel}"], capture_output=True)
     return r.stdout if r.returncode == 0 else None
 
 
-@pytest.fixture(scope="module")
-def stat(tmp_path_factory):
-    """(WS-STAT's module, its fixture dict): in-tree when merged, else from the pinned commit."""
-    tree_mod = C6 / STAT_MODULE.split("crucible6/", 1)[1]
-    tree_fx = C6 / STAT_FIXTURE.split("crucible6/", 1)[1]
-    if tree_mod.exists() and tree_fx.exists():
-        mod = importlib.import_module("crucible6.statval.p3_contrast")
+def _pinned(tmp_path_factory, ver: str):
+    """(WS-STAT's entry point of version `ver`, its fixture dict, origin, package name)."""
+    import crucible6  # noqa: F401
+    pin = PINS[ver]
+    files = {n: _git_show(pin["commit"], f"{STAT}/{n}.py") for n in ("p3_contrast", "p4_rule")}
+    raw = _git_show(pin["commit"], f"{DATA}/{pin['fixture']}")
+    if files["p3_contrast"] is not None and raw is not None:
+        pkg = f"crucible6._statpin_{ver}"
+        d = tmp_path_factory.mktemp(f"statpin_{ver}") / "pkg"
+        d.mkdir()
+        (d / "__init__.py").write_text("")
+        for n, b in files.items():
+            if b is not None:
+                (d / f"{n}.py").write_bytes(b)
+        spec = importlib.util.spec_from_file_location(pkg, d / "__init__.py", submodule_search_locations=[str(d)])
+        sys.modules[pkg] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[pkg])
+        mod = importlib.import_module(f"{pkg}.p3_contrast")       # relative imports: ..evalx -> crucible6.evalx
+        fx = json.loads(gzip.decompress(raw))
+        assert fx["api_version"] == pin["api_version"], (ver, fx["api_version"])
+        return getattr(mod, pin["fn"]), fx, pin["commit"], pkg
+    tree_fx = C6 / "tests" / "data" / pin["fixture"]                  # a clone without the pinned commit
+    if tree_fx.exists():
         fx = json.loads(gzip.decompress(tree_fx.read_bytes()))
-        return mod, fx, "in-tree"
-    src, raw = _git_show(STAT_MODULE), _git_show(STAT_FIXTURE)
-    if src is None or raw is None:
-        pytest.skip(f"WS-STAT's module / fixture are neither in-tree nor at {STAT_COMMIT} (fetch origin/c6/stat-1)")
-    d = tmp_path_factory.mktemp("stat")
-    (d / "p3_contrast.py").write_bytes(src)
-    import crucible6.statval                                           # its package (relative imports resolve)
-    spec = importlib.util.spec_from_file_location(f"crucible6.statval.p3_contrast_{STAT_COMMIT}", d / "p3_contrast.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod, json.loads(gzip.decompress(raw)), STAT_COMMIT
+        mod = importlib.import_module("crucible6.statval.p3_contrast")
+        if fx.get("api_version") == pin["api_version"] and hasattr(mod, pin["fn"]):
+            return getattr(mod, pin["fn"]), fx, "in-tree", None
+    pytest.skip(f"WS-STAT {ver} is neither at {pin['commit']} nor in-tree (fetch origin/c6/stat-1)")
+
+
+def _release(pkg):
+    for name in [m for m in sys.modules if pkg and (m == pkg or m.startswith(pkg + "."))]:
+        sys.modules.pop(name, None)
+
+
+@pytest.fixture(scope="module")
+def stat_v1(tmp_path_factory):
+    fn, fx, origin, pkg = _pinned(tmp_path_factory, "v1")
+    yield fn, fx, origin
+    _release(pkg)
+
+
+@pytest.fixture(scope="module")
+def stat_v2(tmp_path_factory):
+    fn, fx, origin, pkg = _pinned(tmp_path_factory, "v2")
+    yield fn, fx, origin
+    _release(pkg)
+
+
+@pytest.fixture(scope="module")
+def stat_v3(tmp_path_factory):
+    fn, fx, origin, pkg = _pinned(tmp_path_factory, "v3")
+    yield fn, fx, origin
+    _release(pkg)
 
 
 def _y(case, fx):
@@ -96,31 +146,26 @@ def _compare(mine: dict, theirs: dict, B: int) -> tuple:
     return bad, exact_p
 
 
-def test_fixture_file_is_the_agreed_api(stat):
-    _, fx, _ = stat
-    assert fx["api"] == "crucible6.statval.p3_contrast.evaluate_family" and fx["suffix"] == ""
+@pytest.mark.parametrize("ver", ["v1", "v2"])
+def test_r2_fixture_files_are_the_agreed_apis(request, ver):
+    _, fx, _ = request.getfixturevalue(f"stat_{ver}")
+    assert fx["api_version"] == PINS[ver]["api_version"] and fx["suffix"] == ""
     assert fx["resamples"] == 10_000 and len(fx["cases"]) == 8
     verdicts = {e["verdict"] for c in fx["cases"] for e in c["expected"].values()}
     assert verdicts >= {"NOT_ANSWERED", "FASTER", "SLOWER", "INCONCLUSIVE", "NO_DIFFERENT", "FASTER_WITHIN",
                         "SLOWER_WITHIN"}
+    if ver == "v2":
+        assert [float(x) for x in fx["lambda"]] == list(PR.LAMBDA)        # the exact weights, bit for bit
 
 
-AUC_FIELDS = ("auc:est", "ci95_lo", "ci95_hi")        # the only fields lambda enters directly
-
-
-@pytest.mark.parametrize("i", range(8))
-def test_with_the_drafts_printed_lambda_the_two_transcriptions_agree_exactly(stat, i):
-    """Same lambda (the vector printed in draft 1.4): every field agrees under the policy and every p-value exactly,
-    against the fixture and against STAT's module run live."""
-    import protocol as PR
-    mod, fx, origin = stat
+def _r2_case(stat, i, lam):
+    fn, fx, origin = stat
     case = fx["cases"][i]
     y = _y(case, fx)
-    mine = CT.evaluate_family(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"],
-                              lam=PR.LAMBDA_PRINTED, rule="r2")
+    mine = CT.evaluate_family(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"], lam=lam, rule="r2")
     bad, exact = _compare(mine, case["expected"], fx["resamples"])
     assert not bad, f"[{case['name']}] P3B vs STAT fixture ({origin}):\n" + "\n".join(bad)
-    live = mod.evaluate_family(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
+    live = fn(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
     bad2, exact2 = _compare(mine, {k: {f: v for f, v in r.items() if f in mine.get(k, {})} for k, r in live.items()},
                             fx["resamples"])
     assert not bad2, f"[{case['name']}] P3B vs STAT module ({origin}):\n" + "\n".join(bad2)
@@ -130,63 +175,22 @@ def test_with_the_drafts_printed_lambda_the_two_transcriptions_agree_exactly(sta
 
 
 @pytest.mark.parametrize("i", range(8))
-def test_with_this_builds_exact_lambda_only_the_auc_estimates_move(stat, i):
-    """THE DISAGREEMENT (reported, not aligned): this build reads draft 1.4's "lambda is the trapezoid rule on
-    log10(n) over [log10 1e5, log10 3e6], normalised to sum 1" as the exact weights (0.161504, 0.338496, ...);
-    WS-STAT uses the printed vector "lambda = (0.1615, 0.3385, 0.3385, 0.1615)". On every fixture the verdicts,
-    the floor, the conditions, the seed counts, every p-value and every per-checkpoint number agree exactly; the AUC
-    estimate and its CI move by at most 1e-6 (beyond the 1e-9 policy). The lead rules which lambda is registered."""
-    mod, fx, _ = stat
-    case = fx["cases"][i]
-    mine = CT.evaluate_family(_y(case, fx), case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"],
-                              rule="r2")
-    for k, e in case["expected"].items():
-        for f, v in e.items():
-            if f in AUC_FIELDS:
-                assert abs(mine[k][f] - v) < 1e-6, (k, f, mine[k][f], v)
-            else:
-                assert mine[k][f] == v, (k, f, mine[k][f], v)
+def test_r2_with_the_printed_lambda_agrees_exactly_with_v1(stat_v1, i):
+    """Rule r2 with the vector printed in draft revision 2 (WS-STAT v1, pinned at e43ed56cc): every field and every
+    p-value agree bit for bit, against the fixture and against STAT's module run live."""
+    _r2_case(stat_v1, i, PR.LAMBDA_PRINTED)
 
+
+@pytest.mark.parametrize("i", range(8))
+def test_r2_with_the_exact_lambda_agrees_exactly_with_v2(stat_v2, i):
+    """Rule r2 with this build's default (exact) lambda against WS-STAT v2 (exact lambda; pinned at bcd7673bc,
+    `evaluate_family_bootstrap_v2`): bit for bit. (Until the lead's lambda ruling, v1 was the only target and the
+    AUC estimates moved by <= 1e-6 under the exact weights; v2 settles that disagreement.)"""
+    _r2_case(stat_v2, i, None)
 
 
 # ------------------------------------------------------------------------------------------------ D6-109 (fixtures v3)
-STAT_COMMIT_V3 = "801785793"            # origin/c6/stat-1: evaluate_family = the final rule (API v3; D6-108 + D6-109)
 FLAGS_V3 = ("verdict", "floor", "learns_cam", "learns_x", "S")
-
-
-@pytest.fixture(scope="module")
-def stat_v3(tmp_path_factory):
-    """(WS-STAT's v3 module, its v3 fixtures): in-tree when merged (api_version v3), else from STAT_COMMIT_V3."""
-    tree_fx = C6 / "tests" / "data" / "statval_p3_contrast_fixtures.json.gz"
-    if tree_fx.exists():
-        fx = json.loads(gzip.decompress(tree_fx.read_bytes()))
-        if str(fx.get("api_version", "")).endswith("/v3"):
-            yield importlib.import_module("crucible6.statval.p3_contrast"), fx, "in-tree"
-            return
-    files = {}
-    for name in ("p3_contrast", "p4_rule"):          # p3_contrast.evaluate_family imports p4_rule (and vice versa)
-        r = subprocess.run(["git", "-C", str(C6), "show", f"{STAT_COMMIT_V3}:crucible6/src/crucible6/statval/"
-                            f"{name}.py"], capture_output=True)
-        files[name] = r
-    q = subprocess.run(["git", "-C", str(C6), "show", f"{STAT_COMMIT_V3}:{STAT_FIXTURE}"], capture_output=True)
-    if q.returncode or any(r.returncode for r in files.values()):
-        pytest.skip(f"WS-STAT's v3 module / fixtures are neither in-tree nor at {STAT_COMMIT_V3}")
-    d = tmp_path_factory.mktemp("stat_v3")
-    import crucible6.statval as SV
-    mods = {}
-    for name, r in files.items():                    # registered under their own names for the module's lifetime
-        (d / f"{name}.py").write_bytes(r.stdout)
-        spec = importlib.util.spec_from_file_location(f"crucible6.statval.{name}", d / f"{name}.py")
-        mods[name] = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = mods[name]
-        setattr(SV, name, mods[name])
-    for name in ("p3_contrast", "p4_rule"):
-        mods[name].__spec__.loader.exec_module(mods[name])
-    yield mods["p3_contrast"], json.loads(gzip.decompress(q.stdout)), STAT_COMMIT_V3
-    for name in mods:
-        sys.modules.pop(f"crucible6.statval.{name}", None)
-        if hasattr(SV, name):
-            delattr(SV, name)
 
 
 def _as_v3(mine: dict) -> dict:
@@ -238,12 +242,22 @@ def test_v3_fixture_file_is_the_agreed_api(stat_v3):
 def test_d6_109_rule_against_statval_fixtures_v3(stat_v3, i):
     """The final rule (D6-109) against WS-STAT's v3 fixtures and module (S = 6 and S = 5): verdicts, flags, S and
     every p-value EXACTLY (counts over C(2S, S) and 2^S); estimates, agreement-interval bounds and spreads within 1e-9."""
-    mod, fx, origin = stat_v3
+    fn, fx, origin = stat_v3
     case = fx["cases"][i]
     y = _y(case, fx)
     mine = _as_v3(CT.evaluate_family(y, case["m_star"], rule="d6-109"))
     bad = _compare_v3(mine, case["expected"])
     assert not bad, f"[{case['name']}] P3B vs STAT v3 fixture ({origin}):\n" + "\n".join(bad)
-    live = mod.evaluate_family(y, case["m_star"])
-    bad2 = _compare_v3(mine, live)
+    bad2 = _compare_v3(mine, fn(y, case["m_star"]))
     assert not bad2, f"[{case['name']}] P3B vs STAT v3 module ({origin}):\n" + "\n".join(bad2)
+
+
+@pytest.mark.parametrize("i", range(8))
+def test_d6_109_rule_with_the_registered_m_star_against_statval_v3(stat_v3, i):
+    """The same families with the REGISTERED per-type m* table (protocol.M_STAR_BY_TYPE) on both sides, against
+    STAT's v3 module run live (REV_PHASE3_FINAL A1, draft 5.5)."""
+    fn, fx, origin = stat_v3
+    y = _y(fx["cases"][i], fx)
+    mine = _as_v3(CT.evaluate_family(y, PR.M_STAR_BY_TYPE, rule="d6-109"))
+    bad = _compare_v3(mine, fn(y, dict(PR.M_STAR_BY_TYPE)))
+    assert not bad, f"[{fx['cases'][i]['name']}] P3B vs STAT v3 module, registered m* ({origin}):\n" + "\n".join(bad)

@@ -159,12 +159,42 @@ def _selftest(tmp_path, landlock: bool, targets: list, seccomp: bool = True) -> 
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
+class _SysV:
+    """System V IPC objects of THIS (unrestricted) process: a message queue, a shared-memory segment and a semaphore
+    set under one key, removed on close (the canaries' targets for the learner process; WS-REV2 D2)."""
+
+    def __init__(self):
+        import ctypes
+        self.c = ctypes
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.key = 0x43360000 | (os.getpid() & 0xFFFF)
+        flags = 0o1000 | 0o600                                                      # IPC_CREAT | 0600
+        self.msg = self.libc.msgget(ctypes.c_int(self.key), ctypes.c_int(flags))
+        self.shm = self.libc.shmget(ctypes.c_int(self.key), ctypes.c_size_t(4096), ctypes.c_int(flags))
+        self.sem = self.libc.semget(ctypes.c_int(self.key), ctypes.c_int(1), ctypes.c_int(flags))
+        assert min(self.msg, self.shm, self.sem) >= 0, ctypes.get_errno()
+
+    def targets(self) -> list:
+        out = []
+        for op, n in (("msgget", self.key), ("msgsnd", self.msg), ("shmget", self.key), ("shmat", self.shm),
+                      ("semget", self.key), ("semop", self.sem)):
+            out += ["--sysv", f"{op}:{n}"]
+        return out
+
+    def close(self):
+        c = self.c
+        self.libc.msgctl(c.c_int(self.msg), c.c_int(0), None)                       # IPC_RMID
+        self.libc.shmctl(c.c_int(self.shm), c.c_int(0), None)
+        self.libc.semctl(c.c_int(self.sem), c.c_int(0), c.c_int(0))
+
+
 def test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator(tmp_path):
     """Kernel-enforced: the evaluator's record directory, a sealed-root stand-in, a run directory, the evaluator's
-    memory and environment are out of reach (Landlock), and so are TCP, UNIX pathname and abstract sockets, UDP and
-    signals to another process (WS-REV's canaries; seccomp); the code it needs is readable. Controls: without any
-    restriction every probe succeeds, and Landlock alone leaves the UNIX / UDP / signal channels open (WS-REV's
-    finding), so the denials are the filter's."""
+    memory and environment are out of reach (Landlock), and so are TCP, UNIX pathname and abstract sockets, UDP,
+    signals to another process (WS-REV's canaries; seccomp) and System V IPC: getting another process's message queue,
+    shared memory or semaphores by key, or using them by id (WS-REV2 D2; seccomp, D6-111); the code it needs is
+    readable. Controls: without any restriction every probe succeeds, and Landlock alone leaves the UNIX / UDP /
+    signal / SysV channels open (WS-REV's and WS-REV2's findings), so the denials are the filter's."""
     import threading
     ev = tmp_path / "evaluator"
     ev.mkdir(mode=0o700)
@@ -203,15 +233,16 @@ def test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator(tmp_
     for t in threads:
         t.start()
     victim = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    sysv = _SysV()
     me = os.getpid()
     code = str(o2.SRC / "crucible6" / "learners" / "interface.py")
     targets = ["--read", str(ev / "records-d3-fresh-intake.json"), "--list", str(ev),
                "--read", str(sealed / "salt-eval"), "--list", str(tmp_path / "sealed-standin"),
                "--read", f"/proc/{me}/environ", "--read", f"/proc/{me}/mem", "--list", "/workspace/crucible6-runs",
                "--connect", str(port), "--unix", upath, "--abstract", abstract, "--udp", str(uport),
-               "--kill", str(victim.pid), "--kill", str(me), "--read", code]
+               "--kill", str(victim.pid), "--kill", str(me), "--read", code] + sysv.targets()
     channels = [f"connect:{port}", f"unix:{upath}", f"abstract:{abstract}", f"udp:{uport}", f"kill:{victim.pid}",
-                f"kill:{me}"]
+                f"kill:{me}"] + [f"sysv:{t}" for t in sysv.targets()[1::2]]
     try:
         locked = _selftest(tmp_path, True, targets)
         landlock_only = _selftest(tmp_path, True, targets, seccomp=False)
@@ -220,6 +251,7 @@ def test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator(tmp_
         stop.set()
         victim.kill()
         victim.wait()
+        sysv.close()
         for x in (srv, usrv, asrv, udp):
             x.close()
     assert locked["landlock_abi"] >= 1
@@ -239,6 +271,8 @@ def test_learner_process_cannot_read_evaluator_files_or_reach_the_evaluator(tmp_
     assert landlock_only[f"connect:{port}"].startswith("denied")
     for k in channels[1:]:
         assert landlock_only[k] == "ok", (k, landlock_only[k])
+    for k in channels[6:]:                                                    # the SysV calls: EPERM from the filter
+        assert locked[k] == "denied: EPERM", (k, locked[k])
 
 
 # ------------------------------------------------------------------------------------------------ no privileged path

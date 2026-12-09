@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import importlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -495,8 +496,10 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     assert c["intake|ppo"]["verdict"] == "NOT ANSWERED (floor)" and c["intake|ppo"]["floor"]["at_floor"]
     assert c["intake|wm_dreamer"]["verdict"] == "SLOWER" and c["intake|wm_dreamer"]["delta_ci95"][1] < 0
     assert c["intake|wm_dreamer"]["family"] == "F1" and c["intake|wm_dreamer"]["confirmatory"]
-    assert c["intake|wm_dreamer"]["tau"]["verdict"] == "CAM slower" and c["intake|wm_dreamer"]["tau"]["censored_cam"]
-    assert c["intake|ppo"]["tau"]["verdict"] == "NOT ESTIMABLE"
+    tw = c["intake|wm_dreamer"]["tau"]                      # descriptive only (draft 1.5; D6-111 R4)
+    assert "verdict" not in tw and tw["descriptive"] and tw["cam"]["censored"] and not tw["x"]["censored"]
+    assert tw["status"] == "estimable" and tw["rho"] > 0
+    assert c["intake|ppo"]["tau"]["status"] == "NOT ESTIMABLE" and c["intake|ppo"]["tau"]["rho"] is None
     assert set(out["families"]["F1"]["members"]) == {"intake|ppo", "intake|wm_dreamer", "intake|ppo_icm"}
     # both learn at the same rate -> NO DIFFERENT (TOST at every checkpoint and on the AUC)
     t2 = "thermal"
@@ -668,7 +671,7 @@ def test_fixture_runner_equals_the_driver_analysis(tmp_path):
     full = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=("intake",), seeds=tuple(range(50, 55)), n_boot=1000,
                       competitors=("ppo",))
     t = {a: CT.load_tables(tmp_path, a, "intake", PR.CLAIM_GRID) for a in ("cam", "ppo")}
-    fx = {"m_star": PR.M_STAR_PROVISIONAL, "n_boot": 1000,
+    fx = {"m_star": PR.M_STAR_BY_TYPE["intake"], "n_boot": 1000,
           "cases": {"intake|ppo": {"stream": PR.contrast_stream(PR.SMOKE_EXPERIMENT_ID, "intake", "ppo"),
                                    **{k: {"y": t[a]["y"].tolist(), "y0": t[a]["y0"].tolist(), "yr": t[a]["yr"].tolist()}
                                       for k, a in (("cam", "cam"), ("x", "ppo"))}}}}
@@ -798,12 +801,26 @@ def test_rev_c_live_training_is_seen_in_both_argv_forms_and_through_its_lock(tmp
     assert G.held_training_locks(runs, "primary") == []
 
 
-def _registered_flow(tmp_path, real_root_standin):
-    """Registered-id salts, a 5-world training pool and committed fake runs on the stand-in real root."""
+def _temp_registry(tmp_path, monkeypatch, commitments: dict, entries: int = 1) -> Path:
+    """A temporary experiment registry (protocol.EXPERIMENT_REGISTRY replaced) whose Phase 3 entry carries the given
+    salt commitments at the registered fields (the real docs/EXPERIMENT_REGISTRY.json is never read or written)."""
+    e = {"id": PR.EXPERIMENT_ID, "seeds": {}}
+    for role, (top, block, field) in PR.REGISTRY_SALT_FIELDS.items():
+        e[top].setdefault(block, {})[field] = commitments.get(role, f"[[SLOT: {role} salt commitment]]")
+    f = tmp_path / "EXPERIMENT_REGISTRY.json"
+    f.write_text(json.dumps({"schema": "crucible6.experiments/1", "rules": [], "experiments": [e] * entries}))
+    monkeypatch.setattr(PR, "EXPERIMENT_REGISTRY", str(f))
+    return f
+
+
+def _registered_flow(tmp_path, real_root_standin, monkeypatch):
+    """Registered-id salts, a 5-world training pool and committed fake runs on the stand-in real root, and a temporary
+    registry entry with the receipt's commitments."""
     root, runs, exp = Path(real_root_standin), tmp_path / "runs-root", PR.EXPERIMENT_ID
     sd = G.sealed_dir(root, exp)
     if not (sd / "salts-receipt.json").exists():
         SEAL.init_salts(root, exp)
+    _temp_registry(tmp_path, monkeypatch, json.loads((sd / "salts-receipt.json").read_text())["commitments"])
     if not (runs / "pools" / "manifest.json").exists():
         SEAL.build_train_pool(root, runs, exp, n=5)
     _fake_runs(runs, "primary", smoke=False)
@@ -825,11 +842,26 @@ def test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_
     """WS-REV (d): a registered mint without --require-pushed went ahead; it is mandatory now. (e): the mint wrote
     nothing that closed training until after world selection; it now writes MINTING before it reads any salt, and
     re-checks live training immediately before writing."""
-    root, runs, exp, sd, repo, mf = _registered_flow(tmp_path, real_root_standin)
+    root, runs, exp, sd, repo, mf = _registered_flow(tmp_path, real_root_standin, monkeypatch)
     kw = dict(experiment_id=exp, n=2, types=("intake",), smoke=False)
     with pytest.raises(SEAL.SealError, match="no remote branch"):
         SEAL.mint(root, "eval", runs, mf, repo, require_pushed=False, **kw)       # the flag cannot switch it off
     assert not (sd / "eval" / G.MARKER).exists()
+    # D6-111 R5: the registered mint checks the receipt against the REGISTRY's commitment before the marker
+    com = json.loads((sd / "salts-receipt.json").read_text())["commitments"]
+    real_git0 = SEAL.git_committed
+    monkeypatch.setattr(SEAL, "git_committed", lambda path, repo_, require_pushed=False: dict(
+        real_git0(path, repo_, False), pushed=True))
+    for bad, msg in (({}, "not a filled sha256"), ({"eval": "ab" * 32}, "does not match the registered"),
+                     ({"eval": com["eval"].upper()}, "not a filled sha256")):
+        _temp_registry(tmp_path, monkeypatch, dict(com, **bad) if bad else {"train": com["train"]})
+        with pytest.raises(SEAL.SealError, match=msg):
+            SEAL.mint(root, "eval", runs, mf, repo, **kw)
+        assert not (sd / "eval" / G.MARKER).exists()                         # refused before anything closes training
+    _temp_registry(tmp_path, monkeypatch, com, entries=2)
+    with pytest.raises(SEAL.SealError, match="holds 2 entries"):
+        SEAL.mint(root, "eval", runs, mf, repo, **kw)
+    reg = _temp_registry(tmp_path, monkeypatch, com)
     # (e) the marker exists, and closes training, when the salt is read
     seen = {}
     real_read = SEAL.read_salt
@@ -868,6 +900,24 @@ def test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_
     sets, rep = SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
     man = json.loads(mf.read_text())
     assert rep["checkpoint_manifest"] == man
+    # the scorer's load checks the salt against the registry too: a salt that matches only its own receipt is refused
+    good = reg.read_text()
+    _temp_registry(tmp_path, monkeypatch, dict(com, eval="cd" * 32))
+    with pytest.raises(SEAL.SealError, match="registered commitment"):
+        SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
+    seen = {}
+    real_lv = SEAL.load_verified                     # the driver's registered load passes the registry's commitment
+
+    def spy_lv(*a, **k):
+        seen.update(k)
+        return real_lv(*a, **dict(k, allow_test=True, spot_check=1))       # (this mint is a test configuration)
+    monkeypatch.setattr(SEAL, "load_verified", spy_lv)
+    with pytest.raises(SEAL.SealError, match="registered commitment"):
+        D.load_blocks(D.Ctx(False, runs), "eval", False)
+    assert seen["registered"] == "cd" * 32
+    reg.write_text(good)
+    assert D.load_blocks(D.Ctx(False, runs), "eval", False)[1]["sets"] and seen["registered"] == com["eval"]
+    monkeypatch.setattr(SEAL, "load_verified", real_lv)
     ck = man["runs"]["ppo-s50"]["checkpoints"][0]
     D.check_against_manifest(man, "ppo-s50", 1000, {"sha256": ck["sha256"], "transitions": ck["transitions"]})
     with pytest.raises(RuntimeError, match="differs from the manifest"):
@@ -970,6 +1020,178 @@ def test_scorer_writes_registry_records_once_and_the_observatory_renders_them(ru
     assert not flagged.verified_discoveries
 
 
+def test_a_control_in_the_confirmation_plan_neither_blocks_the_mint_nor_becomes_a_discovery(run, tmp_path):
+    """D6-111 R7 (REV_PHASE3_FINAL A6): a plan with a learning arm (ppo) and a control re-verified at g0 (random).
+    REV2's crash: `sums --role confirm` read runs/random-s960-conf/state.json (FileNotFoundError), so a control in
+    the plan blocked the confirm mint for every arm. Now controls are skipped by sums and by the mint's manifest
+    check, and a control VERIFIED on the confirmation block trips the INVALID wire instead of a verified record."""
+    from types import SimpleNamespace
+    from crucible6.discovery import disc_metric as DM
+    root = tmp_path / "p3"
+    ctx = D.Ctx(True, root, root / "sealed-standin")
+    plan = {"schema": "crucible6/phase3-confirm-plan/v1", "experiment_id": ctx.experiment_id, "forced": True,
+            "seeds": list(PR.SMOKE_CONFIRM_SEEDS),
+            "arms": {"ppo": {"types": {"intake": 1000}, "checkpoints": [1000], "budget": 1000, "training": True},
+                     "random": {"types": {"intake": 0}, "checkpoints": [0], "budget": 0, "training": False}}}
+    ctx.paths()["plans"].mkdir(parents=True)
+    (ctx.paths()["plans"] / "confirm-plan.json").write_text(json.dumps(plan))
+    _fake_runs(root, "confirm", arms=("ppo",))
+    with pytest.raises(FileNotFoundError):                  # the read that crashed REV2's probe: no control run exists
+        (D.run_dir(ctx, PR.run_id("random", PR.SMOKE_CONFIRM_SEEDS[0], "confirm")) / "state.json").read_text()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for c in (("init", "-q"), ("config", "user.email", "t@example.invalid"), ("config", "user.name", "t")):
+        _git(repo, *c)
+    mf = repo / "checkpoints-confirm.json"
+    man = D.cmd_sums(ctx, SimpleNamespace(role="confirm", out=str(mf)))       # fixed: no crash
+    assert man["arms"] == ["ppo"] and man["controls_not_trained"] == ["random"]
+    assert sorted(man["runs"]) == [PR.run_id("ppo", s, "confirm") for s in PR.SMOKE_CONFIRM_SEEDS]
+    old = repo / "checkpoints-confirm-old.json"                   # a manifest that still names the control
+    old.write_text(json.dumps(dict(man, arms=["ppo", "random"])))
+    _git(repo, "add", mf.name, old.name)
+    _git(repo, "commit", "-qm", "confirm manifests")
+    for f in (mf, old):                                         # the mint's check expects the ppo runs only
+        assert SEAL.check_checkpoint_manifest(f, repo, "confirm", root, ctx.experiment_id, True)["runs"] == 2
+    only = repo / "checkpoints-confirm-controls.json"
+    only.write_text(json.dumps(dict(man, arms=["random"], runs={})))
+    _git(repo, "add", only.name)
+    _git(repo, "commit", "-qm", "control only")
+    with pytest.raises(SEAL.SealError, match="no training arm"):
+        SEAL.check_checkpoint_manifest(only, repo, "confirm", root, ctx.experiment_id, True)
+    # the O8 trip-wire: random VERIFIED again at g0 on the confirmation block -> INVALID, no verified record
+    F, frec = D.load_blocks(D.Ctx(True, run), "confirm", True)[0]["Fc-intake"]
+    fp = DM.fingerprint(frec[0])
+    res = {"verdict": "VERIFIED", "checks": {c: {"status": "PASS"} for c in ("novelty", "reproducibility",
+                                                                            "intervention", "generalization",
+                                                                            "attribution", "utility")},
+           "protocol_sha256": "x" * 64, "disc_protocol_sha256": PR.DISC_D3_V3_SHA256, "scores": {}}
+    infos = {s: {"sha256": "c" * 64, "transitions": 0} for s in PR.SMOKE_CONFIRM_SEEDS}
+    ctx.paths()["scores"].mkdir(parents=True)
+    out = D.register_claim(ctx, "random", "confirm", "intake", 0, res, infos, F, fp, "commit", 0)
+    assert "verified_records" not in out and out["instrument_failure"]["verdict"] == "INVALID"
+    reg = D.registry(ctx)
+    assert reg.verified() == [] and reg.outcome_of(out["discovery_id"])["verification_status"] == "inconclusive"
+    assert json.loads((ctx.paths()["scores"] / "INVALID-intake.json").read_text())["arm"] == "random"
+    with pytest.raises(RuntimeError, match="control"):
+        D.register_confirmed(ctx, "random", "intake", 0, res, fp, "commit", F)
+
+
+def test_registered_mode_refuses_test_configuration_overrides(tmp_path):
+    """D6-111 item 8 (REV_PHASE3_FINAL D5): --n / --types on a registered mint or pool, `score --dev` and
+    `contrast --m-star` are smoke-only (stand-in real root; nothing is minted, scored or written)."""
+    for argv in (["mint", "--role", "eval", "--n", "4"], ["mint", "--role", "eval", "--types", "intake"],
+                 ["build-train-pool", "--n", "10"]):
+        with pytest.raises(SystemExit, match="smoke only"):
+            SEAL.main(argv)
+    root = tmp_path / "registered"
+    with pytest.raises(G.RefusedError, match="smoke runs only"):
+        D.main(["--root", str(root), "score", "--arm", "ppo", "--dev"])
+    with pytest.raises(G.RefusedError, match="smoke runs only"):
+        D.main(["--root", str(root), "contrast", "--m-star", "0.1"])
+    assert not (root / "evaluator" / "scores" / "contrast.json").exists()
+    smoke = D.main(["--smoke", "--root", str(tmp_path / "smoke"), "--sealed-root", str(tmp_path / "smoke" / "sr"),
+                    "contrast", "--m-star", "0.1"])                       # smoke: allowed (and recorded)
+    assert smoke["m_star"] == 0.1
+
+
+def test_cam_resume_states_between_claim_checkpoints_change_nothing_and_bound_a_crash(run, monkeypatch):
+    """D6-111 item 8: CAM writes a pruned resume state every CAM_RESUME_EVERY transitions between claim checkpoints
+    (smoke: 500). The kept claim checkpoints are bit-identical to a run without them, no resume state survives the
+    run (disk unchanged), and a crash late in the run resumes from the last resume state, not the last claim
+    checkpoint."""
+    import shutil
+    root = Path(run).parent / "p3resume-cam"
+    root.mkdir(exist_ok=True)
+    for d in ("pools", "evaluator"):
+        shutil.copytree(Path(run) / d, root / d, dirs_exist_ok=True)
+    monkeypatch.setitem(D.SMOKE, "cam_resume_every", 500)
+    ctx = D.Ctx(True, root)
+    assert ctx.resume_marks("cam", 3000) == (500, 1500, 2000, 2500) and ctx.resume_marks("ppo", 3000) == ()
+    assert D.Ctx(False, root).resume_marks("cam", PR.B_COMMON)[:3] == (250_000, 500_000, 750_000)
+    assert 1_000_000 not in D.Ctx(False, root).resume_marks("cam", PR.B_COMMON)
+    _main(root, "train", "--arm", "cam", "--seed", "950", "--role", "primary")
+    st, base = _state(root, "cam-s950"), _state(run, "cam-s950")
+
+    def claims(x):
+        return {c["agent_environment_transitions"]: c["checkpoint_sha256"] for c in x["checkpoints"]
+                if any(t in ctx.grid for t in c["targets"])}
+    assert claims(st) == claims(base) and len(claims(st)) == len(ctx.grid)
+    res = [c for c in st["checkpoints"] if any(str(t).startswith("resume@") for t in c["targets"])]
+    assert len(res) >= 3 and not any(Path(c["path"]).exists() for c in res)
+    assert {c["path"] for c in res} <= {d["path"] for d in st["deleted_checkpoints"]}
+    on_disk = sorted((root / "runs" / "cam-s950" / "checkpoints").glob("ckpt-*"))
+    assert len(on_disk) == len(ctx.grid)
+    # a crash after the 2500 mark: the run resumes from that resume state
+    H = D.make_harness_class
+
+    def crashing(base_cls):
+        cls = H(base_cls)
+        real = cls._advance
+
+        def adv(self):
+            if self.ledger.run.agent_environment_transitions >= 2700 and not getattr(cls, "_crashed", False):
+                cls._crashed = True
+                raise RuntimeError("injected crash")
+            return real(self)
+        cls._advance = adv
+        return cls
+    monkeypatch.setattr(D, "make_harness_class", crashing)
+    with pytest.raises(RuntimeError, match="injected"):
+        _main(root, "train", "--arm", "cam", "--seed", "951", "--role", "primary")
+    st2 = _state(root, "cam-s951")
+    last = st2["latest_checkpoint"]
+    assert st2["status"] == "failed" and any(str(t).startswith("resume@2") for t in last["targets"])
+    assert last["agent_environment_transitions"] >= 2000 and Path(last["path"]).exists()
+    monkeypatch.setattr(D, "make_harness_class", H)
+    _main(root, "train", "--arm", "cam", "--seed", "951", "--role", "primary", "--resume")
+    st3 = _state(root, "cam-s951")
+    assert st3["status"] == "completed" and st3["segments"][-1]["start_transitions"] == \
+        last["agent_environment_transitions"]
+    assert all(any(t in c["targets"] for c in st3["checkpoints"] if Path(c["path"] or "").exists()) for t in ctx.grid)
+
+
+def test_o2_equivalence_records_its_provenance_and_stays_outside_the_pinned_trees(tmp_path):
+    """D6-111 R5 (REV_PHASE3_FINAL D3): the evidence names the commit, a clean worktree, the src / experiments tree
+    hashes, protocol_sha256 and the learner-process schema hash; outputs inside the pinned trees are refused; the
+    summary is registration-grade only for a clean, complete, all-equivalent run of ONE commit, with SHA256SUMS."""
+    import o2_equivalence as OE
+    from crucible6.learners import remote_host as RH
+    from crucible6.learners import remote_protocol as RP
+    git = lambda *a: _git(C6.parent, *a).stdout.strip()                       # noqa: E731
+    prov = OE.provenance()
+    assert prov["commit"] == git("rev-parse", "HEAD")
+    assert prov["trees"] == {"crucible6/src": git("rev-parse", "HEAD:crucible6/src"),
+                             "crucible6/experiments": git("rev-parse", "HEAD:crucible6/experiments")}
+    assert prov["protocol_sha256"] == PR.protocol_sha256()
+    assert prov["learner_process_schema_sha256"] == RP.schema_sha256()
+    assert prov["clean"] == (git("status", "--porcelain", "--untracked-files=all") == "")
+    assert set(RH.SECCOMP_SYSV) <= set(prov["seccomp_deny"])
+    for bad in (C6 / "experiments" / "discovery" / "phase3" / "results" / "o2", C6 / "src", C6 / "src" / "x"):
+        with pytest.raises(SystemExit, match="pinned tree"):
+            OE.check_out_dir(bad)
+    OE.check_out_dir(tmp_path / "evidence")
+    assert PR.O2_EVIDENCE_ROOT.startswith("/workspace/crucible6-runs/") and "agentrs" not in PR.O2_EVIDENCE_ROOT
+    out = tmp_path / "evidence"
+    out.mkdir()
+    (out / "provenance.json").write_text(json.dumps(dict(prov, clean=True, clean_at_end=True)))
+    pv = {"commit": prov["commit"], "clean": True}
+    for n in OE.CONFIGS:
+        (out / f"{n}.json").write_text(json.dumps({
+            "config": n, "bit_equivalent": True, "in_process": {"verdict": "REJECTED", "wall_s": 1.0,
+                                                                "rollouts": {"rollouts": 2}},
+            "o2": {"wall_s": 1.0}, "episodes": {"episodes": 2, "n_mismatches": 0}, "checks": {}, "provenance": pv}))
+    for n in OE.SCALE:
+        (out / f"{n}.json").write_text(json.dumps({"unit": n, "actors": 1, "T": 1, "provenance": pv, "rows": [
+            {"measure": {"identical": True, "in_process_s": 1.0, "o2_s": 1.0}}]}))
+    s = OE.summary(out)
+    assert s["complete"] and s["all_bit_equivalent"] and s["one_commit"] and s["registration_grade"]
+    sums = (out / "SHA256SUMS").read_bytes()
+    assert s["SHA256SUMS_sha256"] == __import__("hashlib").sha256(sums).hexdigest() and b"summary.json" in sums
+    first = out / f"{next(iter(OE.CONFIGS))}.json"
+    first.write_text(first.read_text().replace(prov["commit"], "0" * 40))
+    assert not OE.summary(out)["registration_grade"]                    # evidence of two commits never qualifies
+
+
 def test_d1_d2_are_cut_and_never_invoked():
     src = (P3 / "phase3_driver.py").read_text()
     assert "capability_scoring" not in src and "predictive" not in src and "predict_action_effect" not in src
@@ -1060,3 +1282,126 @@ def test_seed_rule_is_dropped_under_d6_109():
     assert CT.verdict(c, 0.01, 0.9) == "INCONCLUSIVE"
     c2 = {"agreement_interval": [-0.01, 0.2], "floor": {"at_floor": False}, "seed_rule": {"applies": False}}
     assert CT.verdict(c2, 0.001, 0.9) == "INCONCLUSIVE"     # the agreement condition binds (strict)
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-110
+def test_m_star_is_the_measured_table_and_missing_is_an_error():
+    assert PR.M_STAR_BY_TYPE == {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225,
+                                 "catalysis": 0.216}
+    assert not hasattr(PR, "M_STAR_PROVISIONAL")
+    assert PR.m_star("thermal") == 0.162 and PR.m_star("intake", 0.3) == 0.3
+    with pytest.raises(KeyError, match="no m"):
+        PR.m_star("intake", {"thermal": 0.2})
+    cam, ppo = _seed_case((0.3, 0.3, 0.3, 0.3), (0, 0, 0, 0), cam_noise=0.01, seed=7)
+    with pytest.raises(KeyError):
+        CT.evaluate_family({"intake": {"cam": cam, "ppo": ppo}}, {"thermal": 0.2})
+
+
+def test_claim_type_and_raw_seed_values_never_change_a_verdict():
+    """D6-111 R1/R2: no shape label; every answered record carries `claim_type` (FASTER / SLOWER: distributional,
+    direction by mean difference) and each arm's six per-seed AUC gains with their SD and range (raw). The code path
+    is additive: verdicts and every other field are identical without it."""
+    cam, ppo = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.01, seed=8)
+    icm = cam.copy()
+    icm[..., 1:] += 0.01
+    _, wm = _seed_case((0, 0, 0, 0), (0.5, 0.55, 0.6, 0.6), x_noise=0.005, seed=10)
+    y = {"intake": {"cam": cam, "ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}}
+    a = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=False)
+    b = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=True)
+    assert b["intake/cam-vs-ppo"]["verdict"] == "FASTER" and b["intake/cam-vs-wm_dreamer"]["verdict"] == "SLOWER"
+    for k in a:
+        assert a[k]["verdict"] == b[k]["verdict"]
+        assert {f: v for f, v in b[k].items() if f not in ("claim_type", "seed_auc_gain", "directional_claim")} == a[k]
+        r = b[k]
+        assert not {"shape_sensitive", "degenerate_spread", "spread_ratio"} & set(r)
+        assert r["claim_type"] == PR.CLAIM_TYPE[{v: t for t, v in CT.VERDICT_CODE.items()}[r["verdict"]]]
+        for arm, arr in (("cam", cam), ("x", {"ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}[k.split("-vs-")[1]])):
+            v = r["seed_auc_gain"][arm]
+            exp = [math.fsum(w * (arr[s, :, j + 1] - arr[s, :, 0]).mean() for j, w in enumerate(PR.LAMBDA))
+                   for s in range(6)]
+            assert len(v["per_seed"]) == 6 and np.allclose(v["per_seed"], exp, rtol=0, atol=1e-12)
+            assert v["sd"] == float(np.std(v["per_seed"], ddof=1)) and v["range"] == v["max"] - v["min"]
+    for k in ("intake/cam-vs-ppo", "intake/cam-vs-wm_dreamer"):
+        assert b[k]["claim_type"] == "distributional, direction by mean difference"
+        assert b[k]["directional_claim"] == PR.DIRECTIONAL_CLAIM
+    assert "directional_claim" not in b["intake/cam-vs-ppo_icm"]
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:          # the same through analyse (the driver's contrast command)
+        for arm, arr in (("cam", cam), ("ppo", ppo)):
+            for k, g in enumerate(PR.CLAIM_GRID):
+                np.savez(Path(d) / f"{arm}-primary-intake-{g}.npz", y_k=arr[..., k + 1], y_0=arr[..., 0],
+                         y_random=arr[..., 0], seeds=np.arange(50, 56))
+        kw = dict(types=("intake",), seeds=tuple(range(50, 56)), competitors=("ppo",))
+        x1 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=False, **kw)["contrasts"]["intake|ppo"]
+        x2 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=True, **kw)["contrasts"]["intake|ppo"]
+        assert x1["verdict"] == x2["verdict"] == "FASTER" and "claim_type" not in x1
+        assert x2["claim_type"] == "distributional, direction by mean difference"
+        assert x2["seed_auc_gain"]["cam"]["per_seed"] == x2["per_seed"]["cam"]["auc"]["per_seed"]
+        assert "shape_sensitive" not in x2 and "bootstrap" not in CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, **kw)
+
+
+def test_an_incomplete_or_missing_family_member_counts_as_p_one_in_holm(tmp_path):
+    """D6-111 R6: an INCOMPLETE member (a declared seed missing) or a missing member (no tables) enters its family's
+    Holm with p = 1, for p_two and p_ND: the family stays Holm-3 (F1), never shrinks to the members present."""
+    from crucible6.evalx.l1a2 import holm
+    seeds = tuple(range(50, 56))
+    cam, ppo = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.01, seed=12)
+    _, wm = _seed_case((0, 0, 0, 0), (0.3, 0.35, 0.4, 0.4), x_noise=0.03, seed=13)
+
+    def save(arm, arr, sd=seeds):
+        for k, g in enumerate(PR.CLAIM_GRID):
+            np.savez(tmp_path / f"{arm}-primary-intake-{g}.npz", y_k=arr[..., k + 1], y_0=arr[..., 0],
+                     y_random=arr[..., 0], seeds=np.asarray(sd))
+    save("cam", cam)
+    save("ppo", ppo)
+    save("wm_dreamer", wm[:5], seeds[:5])                 # INCOMPLETE: seed 55 missing; ppo_icm: no tables at all
+    out = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=("intake",), seeds=seeds)
+    f1, c = out["families"]["F1"], out["contrasts"]
+    assert f1["members"] == ["intake|ppo", "intake|wm_dreamer", "intake|ppo_icm"]
+    assert f1["answered"] == ["intake|ppo"] and f1["missing_or_incomplete"] == ["intake|wm_dreamer", "intake|ppo_icm"]
+    assert c["intake|wm_dreamer"]["verdict"] == "INCOMPLETE" and out["missing"] == ["ppo_icm/intake"]
+    p = c["intake|ppo"]["p_two"]
+    assert c["intake|ppo"]["p_two_holm"] == holm({"a": p, "b": 1.0, "c": 1.0}, PR.ALPHA)["a"][0] == min(1.0, 3 * p)
+    assert c["intake|ppo"]["p_nd_holm"] == min(1.0, 3 * c["intake|ppo"]["p_nd"])
+    assert f1["holm_missing_member_p"] == PR.HOLM_MISSING == 1.0
+    # the same through the cross-test API with the family's declared members
+    y = {"intake": {"cam": cam, "ppo": ppo}}
+    keys = ["intake/cam-vs-ppo", "intake/cam-vs-ppo_icm", "intake/cam-vs-wm_dreamer"]
+    r = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, declared=keys)
+    assert r["intake/cam-vs-ppo"]["p_two_holm"] == min(1.0, 3 * r["intake/cam-vs-ppo"]["p_two"])
+    assert r["intake/cam-vs-wm_dreamer"]["verdict"] == "INCOMPLETE"
+    assert CT.evaluate_family(y, PR.M_STAR_BY_TYPE)["intake/cam-vs-ppo"]["p_two_holm"] == r["intake/cam-vs-ppo"]["p_two"]
+
+
+def test_tau_is_descriptive_per_arm_and_per_seed():
+    """Draft 1.5 (D6-111 R4): tau from the excess over random, per arm (mean over seeds) and per seed; no verdict,
+    no bootstrap; NOT ESTIMABLE when both arms are censored."""
+    S, W, K = 6, 4, 4
+    yr = np.full((S, W), 0.01)
+    gains = np.array([[0.05, 0.10, 0.30, 0.40]] * 3 + [[0.0, 0.0, 0.05, 0.10]] * 3)      # 3 seeds click, 3 do not
+    y = np.stack([yr + gains[:, k][:, None] for k in range(K)])                       # [K, S, W]
+    cam = {"y": y, "yr": yr, "y0": yr}
+    x = {"y": np.stack([yr] * K), "yr": yr, "y0": yr}
+    t = CT.tau_contrast(cam, x, 0.2, PR.CLAIM_GRID, 3e6)
+    assert "verdict" not in t and t["descriptive"] and t["inference"].startswith("none")
+    ps = t["cam"]["per_seed"]
+    assert ps["censored"] == [False] * 3 + [True] * 3
+    import math
+    lg = [math.log10(g) for g in PR.CLAIM_GRID]
+    assert abs(ps["L"][0] - (lg[1] + 0.5 * (lg[2] - lg[1]))) < 1e-12               # 0.10 -> 0.30 crosses 0.2 halfway
+    assert np.allclose(t["cam"]["excess"], gains.mean(axis=0), rtol=0, atol=1e-15)
+    assert t["x"]["censored"] and t["rho"] == t["cam"]["L"] - t["x"]["L"] < 0
+    assert CT.tau_contrast(x, x, 0.2, PR.CLAIM_GRID, 3e6)["status"] == "NOT ESTIMABLE"
+
+
+def test_protocol_declaration_carries_no_withdrawn_rule():
+    """D6-111 R8: the declaration hashed into protocol_sha256 has no seed rule, tau equivalence, bootstrap or shape
+    label; it states the claim types, the Holm treatment of a missing member and descriptive tau."""
+    d = PR.declaration()
+    assert not {"seed_rule", "equiv_decades", "bootstrap", "shape_ratio"} & set(d)
+    for name in ("SEED_RULE", "EQUIV_DECADES", "BOOTSTRAP", "SHAPE_RATIO"):
+        assert not hasattr(PR, name)
+    assert d["holm_missing_member_p"] == 1.0 and d["claim_type"]["FASTER"].startswith("distributional")
+    assert d["tau"].startswith("descriptive") and d["cam_resume_every"] == PR.CAM_RESUME_EVERY
+    assert "revision 4" in PR.__doc__

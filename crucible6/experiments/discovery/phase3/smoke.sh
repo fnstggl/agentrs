@@ -37,9 +37,9 @@ done
 for arm in random frozen ppo ppo_icm wm_dreamer cam; do
   step "9 score $arm";              $D score --arm $arm --role primary > /dev/null
 done
-step "10 contrast";                 $D contrast --n-boot 2000 > /dev/null
+step "10 contrast";                 $D contrast > /dev/null
 step "11 confirm-plan (natural)";   $D confirm-plan > /dev/null
-step "11b confirm-plan (forced, smoke only)"; $D confirm-plan --force ppo:intake:1000 > /dev/null
+step "11b confirm-plan (forced, smoke only; with a control, D6-111 R7)"; $D confirm-plan --force ppo:intake:1000,random:intake:0 > /dev/null
 for s in 960 961; do
   step "12 train ppo $s (confirm)"; $D train --arm ppo --seed $s --role confirm
 done
@@ -47,5 +47,6 @@ $D sums --role confirm --out "$REPO/checkpoints-confirm.json" > /dev/null
 git -C "$REPO" add checkpoints-confirm.json checkpoints-confirm.SHA256SUMS; git -C "$REPO" commit -qm "confirm checkpoint manifest"
 step "13 mint confirm";             $S mint --role confirm --manifest "$REPO/checkpoints-confirm.json" --repo "$REPO" --n 4 --types intake,thermal $SCAN
 step "14 score ppo (confirm)";      $D score --arm ppo --role confirm > /dev/null
+step "14b score random (confirm, g0, no training)"; $D score --arm random --role confirm > /dev/null
 step "15 status";                   $D status
 step "done"
