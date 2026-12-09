@@ -3,7 +3,7 @@
  "branch": "c6/p3b-1",
  "base": "origin/feat/crucible-6-universe 2463c115a + merge of origin/c6/p3-1 2bc80ab76 (PHASE3_PREREG_DRAFT revision 2)",
  "worktree": "/workspace/agentrs-wt-c6-p3b",
- "lane": "30-31,86-87",
+ "lane": "40-43,106-108 (round 3)",
  "head": "see `git log -1 origin/c6/p3b-1`",
  "registered": false,
  "sealed_root_touched": false,
@@ -37,11 +37,11 @@
    "state": "complete (c6-phase3-smoke; stand-in sealed root inside; seeds 950/951, 960/961)"
   }
  ],
- "next_exact_step": "none required for the build; for the lead: (a) rule lambda exact vs printed (cross-test); (b) D6-108 seed-level inference, then swap contrast.HierarchicalBootstrap; (c) decide whether Landlock (not the full E11 jail) satisfies O2; (d) DISCOVERY_PROTOCOL amendments O1 / O2 / 9 (draft 9.2)",
- "protocol_sha256_now": "5a269e0b40474cc3db2d6fd3326c85b0079298a044ae2b6f63a7c0f0aad5d8dc (draft; changes with any protocol constant, e.g. the lambda ruling)",
+ "next_exact_step": "none for the build; registration: run o2_equivalence.py at the final code commit from a clean worktree (default output), fill the registry's evidence slot from summary.json; lead rulings still open: a run that can never complete (draft 6.4 'censored there'), confirm mint requiring the eval receipt / plan-equal arms (REV2 D5)",
+ "protocol_sha256_now": "4dd02b69cb927dfed0d72abb52edcc78a2f1bbbded09da52eec31e075cc9ccc9 (round 3: withdrawn constants removed, claim types / Holm-missing / descriptive tau / CAM resume interval declared; still a draft)",
  "o2_equivalence": "bit-equivalent on every real configuration: 6 full DISC_D3 v3 verifications (PPO 1e6 intake / ignition, ppo_icm 1e6 thermal, wm_dreamer 1e6 mixing, frozen init catalysis, CAM-baseline 6.0 at 1e5 intake / thermal), 302 rollouts, 0 differing records; 5 registered-size rollouts identical; evidence experiments/discovery/phase3/results/o2-equivalence/",
- "cpu_hours_used_estimate": "about 11 CPU-h (tests about 3, O2 equivalence about 4.5, smoke about 2, development probes about 1)",
- "round": "R2 (WS-REV REV_PHASE3_BUILD cd7c88f5a + lead round-2 rulings)",
+ "cpu_hours_used_estimate": "about 11 CPU-h round 1, 3.5 round 2, under 0.2 D6-110, about 1.5 round 3 (tests about 0.8, O2 re-check about 0.7)",
+ "round": "R3 (WS-REV2 REV_PHASE3_FINAL e01c8f657 + lead D6-111)",
  "round2": {
   "1_guards": "DONE: registered runs refuse other sealed roots; realpath; --role= and per-run training flocks; --require-pushed forced for registered mints; MINTING marker before any salt read + live-training re-checks; each with a test reproducing WS-REV's bypass",
   "2_seccomp": "DONE: learner-process seccomp (no socket of any family, no socket calls, no signal to another pid, no ptrace / process_vm / pidfd / kcmp); WS-REV's UNIX, abstract, UDP and kill canaries now fail, succeed unrestricted, and stay open under Landlock alone; O2 statement corrected; torch / CAM and bit-equivalence unaffected (tests + real CAM ignition, wm_dreamer defaults, VERIFIED scripted path)",
@@ -54,5 +54,21 @@
   "recommended_training_landlock": "NOT DONE (not cheap: numpy imported at module level, git provenance, run-dir read set); training stays procedurally isolated",
   "9_d6_109_rule": "DONE: SeedPermutation is the default (exact permutation over all C(2S,S) splits, agreement interval by inversion, permutation TOST of shifted data at the AUC and every checkpoint, sign-flip d3 floor vs per-type m*, per-seed spread); S = 6 seeds in protocol; r2 kept for the v1 cross-test. Cross-test vs WS-STAT 801785793 (API v3, 8 families): verdicts, flags, S and every p-value exactly equal; 556/621 fields bit-identical, the rest within 3e-12; no reading differs"
  },
- "d6_110": "m* per type filled (no fallback; missing is an error); shape-sensitive label (per-seed AUC SD ratio > 1.4) additive and verdict-neutral (tested); v3 cross-test still passes"
+ "d6_110": "m* per type filled (no fallback; missing is an error); shape-sensitive label (per-seed AUC SD ratio > 1.4) additive and verdict-neutral (tested); v3 cross-test still passes",
+ "round3": {
+  "R1_R2_labels": "shape_sensitive / degenerate_spread removed; claim_type on every answered record (FASTER / SLOWER: 'distributional, direction by mean difference'); seed_auc_gain = each arm's per-seed AUC gains, SD, range, min, max (raw); directional_claim on directional verdicts",
+  "R3_cross_test": "PINNED (not retired): v1 e43ed56cc (printed lambda), v2 bcd7673bc evaluate_family_bootstrap_v2 (exact lambda), v3 801785793 (+ registered m*), loaded by git show as private packages; 35 passed here and in a trial merge with origin/c6/stat-1 (35 with the object store; 26 + 9 v1 skips without it)",
+  "R4_tau": "descriptive per arm and per seed (draft 1.5); no bootstrap, no verdict",
+  "R5": "o2_equivalence provenance (commit, clean status, src / experiments trees, protocol_sha256, schema hash), output outside pinned trees (default /workspace/crucible6-runs/p3/o2-evidence/<commit>/), SHA256SUMS, registration_grade; registered mint and every registered verified load check salts against the registry entry's commitment (tested on a stand-in root with a temporary registry)",
+  "R6_holm": "missing / INCOMPLETE family member enters Holm with p = 1 (analyse; evaluate_family declared=)",
+  "R7_controls": "controls skipped in confirm sums and the mint's manifest check; confirmed control -> scores/INVALID-<type>.json, no verified record; REV2 crash reproduced and fixed in a test",
+  "R8": "SEED_RULE / EQUIV_DECADES / BOOTSTRAP / SHAPE_RATIO removed from protocol and the hashed declaration; seed ranges 50-55 / 60-65 in PHASE3_BUILD and guards",
+  "nice_to_haves": "SysV IPC (12 calls) in the seccomp filter with get-by-key and use-by-id canaries; registered refusals of --n / --types, score --dev, contrast --m-star; CAM pruned resume state every 250k transitions (feasible; claim checkpoints bit-identical with and without)",
+  "o2_recheck_after_seccomp": "bit-equivalent after the SysV seccomp change at 3638c918f (clean worktree): ppo-1e6-intake 48 rollouts 0 differing, cam60-1e5-ignition-w4 31 rollouts 0 differing; /workspace/crucible6-runs/p3b/o2-round3-check (SHA256SUMS sha256 9a730612b11a66e6a0085460b974edb7900f606a2df2a0ef12e577d2b1804108)",
+  "tests": {
+   "tests/test_phase3_build.py": "47 passed",
+   "tests/test_phase3_contrast_cross.py": "35 passed (also 35 in a trial merge with origin/c6/stat-1)",
+   "tests/test_o2_learner_process.py": "24 passed"
+  }
+ }
 }

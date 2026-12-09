@@ -373,5 +373,20 @@ named are in `tests/test_phase3_build.py` unless stated.
 (`random:intake:0`, scored at g0 without training). The full smoke was not re-run in round 3 (every changed step
 is covered by the tests above).
 
-[[O2_RESULTS]]
+**Re-checks after the seccomp change (item 9).** O2 bit-equivalence with the new filter (SysV IPC denied), the new
+`o2_equivalence.py`, from a clean worktree at 3638c918f (provenance: clean at start and end; src tree 72cb81270,
+experiments tree 478c93638; protocol_sha256 4dd02b69...; learner-process schema c0e98afd...), output
+`/workspace/crucible6-runs/p3b/o2-round3-check/` (SHA256SUMS sha256 9a730612...):
+
+| configuration | rollouts | differing records | verdict (both paths) |
+|---|---|---|---|
+| ppo-1e6-intake (fused, Phase 2 PPO 1e6 checkpoints, W 16) | 48 | 0 | REJECTED (identical checks) |
+| cam60-1e5-ignition-w4 (CAM-baseline 6.0, cam60 1e5 checkpoints, W 4) | 31 | 0 | REJECTED (identical checks) |
+
+`summary.json` reports all_bit_equivalent and one_commit true, and complete / registration_grade FALSE, as it must for
+a two-configuration development check (the registration run covers every configuration at the final commit). Wall
+times are not comparable this round (the lane was shared with the test runs). Tests: `test_phase3_build.py` 47 and
+`test_phase3_contrast_cross.py` 35 (82 passed), `test_o2_learner_process.py` 24 passed. The cross-test also passes in
+a trial merge of this branch with `origin/c6/stat-1` f19154b95 (merge-tree, extracted to scratch): 35 passed with the
+object store; without it (in-tree fallback) 26 passed and the 9 v1 tests skip, as designed (no v1 in that tree).
 
