@@ -102,8 +102,8 @@ def _atomic_write(path: Path, obj) -> None:
     os.replace(tmp, path)
 
 
-def _row(case, mtype, phase, r, res, wall, extra=None) -> dict:
-    role, expected, target, _ = CASES[case]
+def _row(case, mtype, phase, r, res, wall, extra=None, cases=None) -> dict:
+    role, expected, target, _ = (cases or CASES)[case]
     ch = res["checks"]
     rep = ch.get("reproducibility", {})
     row = {"phase": phase, "type": mtype, "replicate": r, "case": case, "role": role, "expected": expected,
@@ -199,7 +199,12 @@ def _arms(mtype, cfg, V, fx, det_set, det_rec):
     }
 
 
-def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
+def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print, family_prefix: str = "A",
+                  dproto: dict | None = None, start_block: int | None = None, cases: dict | None = None,
+                  labels_extra: dict | None = None) -> dict:
+    """One (phase, type, replicate) unit. The keyword arguments serve later studies (disc_e1: Family A v2 worlds,
+    the DISC_D3 v2 declaration, their own blocks and labels); the defaults are the R1 study."""
+    cases = cases or CASES
     from ..env import ladder
     from . import disc_metric as DM
     from . import disc_variants as DV
@@ -213,8 +218,8 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
         return json.loads(dest.read_text())
     t0, cpu0 = time.time(), time.process_time()
     W = int(DESIGN["n_worlds"])
-    start = int(DESIGN[phase]["start"]) + r * W
-    fam = f"A-{mtype}"
+    start = int(DESIGN[phase]["start"] if start_block is None else start_block) + r * W
+    fam = f"{family_prefix}-{mtype}"
     fresh, frec = DM.family_set(fam, W, "val", start=start)
     novel, nrec = DM.family_set(fam, W, "test-novel", start=start)
     det, drec = DM.family_set(fam, 1, "test-same", start=start)
@@ -223,7 +228,7 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
     fx = Fixtures(ladder.level_cfg(1))
     reg = Registry(out / "registries" / f"{phase}_{mtype}_r{r}")
     vdir = out / "verify" / f"{phase}_{mtype}_r{r}"
-    V = DiscVerifier(cfg, fresh, frec, novel, nrec, out_dir=vdir, registry=reg)
+    V = DiscVerifier(cfg, fresh, frec, novel, nrec, out_dir=vdir, registry=reg, dproto=dproto)
     law = DM.fingerprint(frec[0])
     arms = _arms(mtype, cfg, V, fx, det, drec)
     rows = []
@@ -232,10 +237,10 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
 
     def do(case, V_, cand, frozen, claim_fp=None, extra=None):
         tc = time.time()
-        full = CASES[case][3]
+        full = cases[case][3]
         res = V_.verify(DiscClaim(f"{phase}-{mtype}-r{r}-{case}", f"r1/{case}", claim_fp or law, cand, frozen),
                         full=full)
-        rows.append(_row(case, mtype, phase, r, res, time.time() - tc, extra))
+        rows.append(_row(case, mtype, phase, r, res, time.time() - tc, extra, cases))
         log(f"[{phase} {mtype} r{r}] {case:15s} {res['verdict']:12s} failed={res['failed_checks']} "
             f"({time.time() - tc:.0f}s)")
 
@@ -253,13 +258,13 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
     from .verifier import Arm
     dfr, dfrec = DV.dense_set(fresh, frec, DESIGN["dense_frac"])
     dnv, dnrec = DV.dense_set(novel, nrec, DESIGN["dense_frac"])
-    Vd = DiscVerifier(cfg, dfr, dfrec, dnv, dnrec, out_dir=vdir / "dense", registry=reg)
+    Vd = DiscVerifier(cfg, dfr, dfrec, dnv, dnrec, out_dir=vdir / "dense", registry=reg, dproto=dproto)
     spam = Arm("spam_dense", TriggerSpam(cfg, mtype), {s: {} for s in DESIGN["seeds"]}, tag="spam_dense")
     do("spam_dense", Vd, spam, arms["rnd"], extra={"world_variant": dfr.provenance})
     if mtype in DESIGN["passive_types"]:
         pfr, pfrec = DV.passive_set(fresh, frec)
         pnv, pnrec = DV.passive_set(novel, nrec)
-        Vp = DiscVerifier(cfg, pfr, pfrec, pnv, pnrec, out_dir=vdir / "passive", registry=reg)
+        Vp = DiscVerifier(cfg, pfr, pfrec, pnv, pnrec, out_dir=vdir / "passive", registry=reg, dproto=dproto)
         do("passive_sitter", Vp, DM.ControllerArm("passive_sitter", "sitter", seeds=DESIGN["seeds"]), arms["rnd"],
            extra={"world_variant": pfr.provenance})
     rec = make_record(discovery_id=discovery_id("disc", "dup-learner", law["law_key"], "D3"), learner_id="dup-learner",
@@ -270,16 +275,18 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print) -> dict:
     reg.append_verified(rec)
     res = V.verify(DiscClaim(f"{phase}-{mtype}-r{r}-duplicate", "dup-learner", law, arms["rnd"], arms["rnd"]),
                    full=False)
-    rows.append(_row("duplicate", mtype, phase, r, res, 0.0))
+    rows.append(_row("duplicate", mtype, phase, r, res, 0.0, cases=cases))
     reg.check()
     out_obj = {"schema": "crucible6/discovery-disc-study/v1", "development": True, "phase": phase, "type": mtype,
-               "replicate": r, "labels": {"module_sha256": module_sha256(), "cases": {k: list(v) for k, v in
-                                                                                       CASES.items()},
+               "replicate": r, "family_prefix": family_prefix,
+               "labels": {"module_sha256": module_sha256(), "cases": {k: list(v) for k, v in cases.items()},
+                          **(labels_extra or {}),
                                           "design": {k: (list(v) if isinstance(v, tuple) else v)
                                                      for k, v in DESIGN.items()}, "weak_p": WEAK_P},
                "disc_protocol_sha256": __import__("crucible6.discovery.disc_verifier", fromlist=["x"])
-               .disc_protocol_sha256(), "sets": sets, "rows": rows, "fixtures_unchanged": fx.recheck(),
-               "null_rate_ws_fam": DM.null_rate(mtype),
+               .disc_protocol_sha256(dproto), "disc_protocol_version": (dproto or {}).get("version", "DISC_D3 v1"),
+               "sets": sets, "rows": rows, "fixtures_unchanged": fx.recheck(),
+               "null_rate_ws_fam": DM.null_rate(mtype, family_prefix=family_prefix),
                "cost": {"wall_s": time.time() - t0, "cpu_s_main_process": time.process_time() - cpu0,
                         "rollouts": V.timing, "affinity": sorted(os.sched_getaffinity(0))}}
     dest.parent.mkdir(parents=True, exist_ok=True)

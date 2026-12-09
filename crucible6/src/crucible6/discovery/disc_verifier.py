@@ -77,8 +77,27 @@ DISC_D3 = {
 }
 
 
-def disc_protocol_sha256() -> str:
-    return hashlib.sha256(json.dumps(DISC_D3, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+# DISC_D3 v2 (E1; lead ruling D6-101 item 2, from WS-DIAG's diagnosis section 6): heat attribution. In the lead's
+# numbering the declaration above (its own version string reads "disc-d3/v2 (R1)") is DISC_D3 v1 (D6-94); it stays
+# available, unchanged, and every output records the dict and the sha256 of the declaration that produced it.
+DISC_D3_V2 = dict(
+    DISC_D3,
+    version="DISC_D3 v2: heat attribution (E1, D6-101; 2026-12-09)",
+    metric="caused: per world, the fraction of agent-episodes in which the agent itself caused the record's primary "
+           "manifestation; for thermal and ignition laws a firing counts for an agent only at a cell that agent "
+           "heated by APPLY_HEAT within the look-back window (attributed_detector(cfg, heat_window))",
+    heat_attribution={"types": ["thermal", "ignition"], "look_back_ticks": 16,
+                      "rule": "a cell firing of the law at cell c in tick t is the agent's iff the agent's successful "
+                              "APPLY_HEAT targeted c in a tick t' with t - t' < 16 (the current tick included); "
+                              "heat its body's action costs and basal upkeep release never counts; other types keep "
+                              "the v1 rule (own REACT for intake; proximity for mixing and catalysis)"},
+    supersedes="DISC_D3 v1 (D6-94): proximity attribution for every cell-firing type",
+)
+
+
+def disc_protocol_sha256(d: dict | None = None) -> str:
+    return hashlib.sha256(json.dumps(DISC_D3 if d is None else d, sort_keys=True, separators=(",", ":"))
+                          .encode()).hexdigest()
 
 
 def _unit_block(W: int, E: int, A: int, cand: np.ndarray | None = None, ctrl: np.ndarray | None = None) -> dict:
@@ -155,7 +174,8 @@ class DiscClaim:
 
 class DiscVerifier:
     def __init__(self, cfg, fresh, fresh_records: list, novel, novel_records: list, out_dir=None, registry=None,
-                 learner_roots=(), T: int | None = None, proto=LV.VERIFIER, mode: str = "intake", log=None):
+                 learner_roots=(), T: int | None = None, proto=LV.VERIFIER, mode: str = "intake", log=None,
+                 dproto: dict | None = None):
         self.cfg, self.proto, self.mode = cfg, dict(proto), mode
         self.fresh, self.fresh_records = fresh, fresh_records
         self.novel, self.novel_records = novel, novel_records
@@ -171,7 +191,11 @@ class DiscVerifier:
         if out_dir is not None:
             from ..evalx.l2.isolation import private_dir
             self.out_dir = private_dir(out_dir, self.learner_roots)
-        self.dproto = dict(DISC_D3)
+        self.dproto = dict(DISC_D3 if dproto is None else dproto)
+        ha = self.dproto.get("heat_attribution")
+        self.attr = "v2" if ha else "v1"
+        if ha and int(ha["look_back_ticks"]) != int(DM.HEAT_WINDOW):
+            raise ValueError("the controllers' numpy heat attribution uses disc_metric.HEAT_WINDOW")
         self.twin, self.twin_records = DM.twin_set(fresh, fresh_records)
         self.nuis, self.nuis_records = DV.nuisance_set(fresh, fresh_records)
         self.ko, self.ko_records = DV.knockout_set(fresh, fresh_records)
@@ -182,7 +206,7 @@ class DiscVerifier:
         for w, r in ((fresh, fresh_records), (novel, novel_records), (self.twin, self.twin_records),
                      (self.nuis, self.nuis_records), (self.ko, self.ko_records)):
             self._sets[w.provenance["set_id"]] = (w, r)
-        self.det = DM.attributed_detector(cfg)
+        self.det = DM.attributed_detector(cfg, heat_window=int(ha["look_back_ticks"]) if ha else None)
         self._aux = {}
         self._pad = {}
         self._ep = {}
@@ -209,7 +233,8 @@ class DiscVerifier:
         sid = ws.provenance["set_id"]
         if sid not in self._aux:
             import jax.numpy as jnp
-            self._aux[sid] = {k: jnp.asarray(v) for k, v in DM.record_aux(self._records(ws)).items()}
+            self._aux[sid] = {k: jnp.asarray(v) for k, v in DM.record_aux(self._records(ws),
+                                                                           heat=self.attr == "v2").items()}
             self._pad[sid] = ws.padded()
         return self._aux[sid], self._pad[sid]
 
@@ -252,7 +277,7 @@ class DiscVerifier:
             if metric != "caused":
                 raise ValueError("controller arms report the caused rate only")
             a = arm if action_map is None else arm.with_action_map(action_map)
-            return a.table(ws, self._records(ws))
+            return a.table(ws, self._records(ws), attribution=self.attr)
         E = self._E(arm)
         t = self._tile(ws, E)
         key_sid = None if pair_with is None else self._tile(pair_with, E).provenance["set_id"]
@@ -365,7 +390,8 @@ class DiscVerifier:
         rep["metric"] = "caused"
         rep["unit"] = _unit_block(len(self.fresh), self._E(cand) if not isinstance(cand, DM.ControllerArm) else 1,
                                   self.cfg.n_agents, c_tab, ctrls["random"])
-        rep["null_rate_ws_fam"] = DM.null_rate(self.mtype)
+        rep["null_rate_ws_fam"] = DM.null_rate(self.mtype, family_prefix=str(
+            self.fresh_records[0].get("family", "A-")).split("-")[0] or "A")
         rep["random_world_episode_trigger_rate"] = self._random_world_rate(seeds)
         checks["reproducibility"] = rep
         if stopped():
@@ -492,7 +518,8 @@ class DiscVerifier:
         else:
             verdict = "VERIFIED"
         res = {"schema": VERIFICATION_SCHEMA, "protocol_sha256": LV.protocol_sha256(), "level": "D3",
-               "disc_protocol": self.dproto, "disc_protocol_sha256": disc_protocol_sha256(),
+               "disc_protocol": self.dproto, "disc_protocol_sha256": disc_protocol_sha256(self.dproto),
+               "attribution": self.attr,
                "family_mechanism_type": self.mtype,
                "claim": {"claim_id": claim.claim_id, "learner_id": claim.learner_id, "fingerprint": claim.fingerprint,
                          "candidate_arm": claim.candidate.name, "candidate_seeds": list(claim.candidate.seeds),
