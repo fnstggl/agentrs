@@ -313,7 +313,13 @@ v1 fixtures, which still agree bit for bit (section 7).
   their maximum, Holm-adjusted within the family as in draft 1.4.4.
 * **Floor (d3).** An arm learns detectably iff at some claim checkpoint its per-seed gains pass the exact one-sided
   sign-flip test (all 2^S sign patterns; p < 0.05; min p = 1/64 at S = 6) AND G_hat >= the type's measured m*
-  (`protocol.M_STAR_BY_TYPE`, a slot; the provisional 0.15 until it is filled). Neither arm -> NOT ANSWERED (floor).
+  (`protocol.M_STAR_BY_TYPE`, WS-STAT round 5 at S = 6, D6-110: intake 0.233, thermal 0.162, ignition 0.165, mixing
+  0.225, catalysis 0.216; no fallback: a type without m* is an error). Neither arm -> NOT ANSWERED (floor).
+* **Shape-sensitive label (D6-110).** Every record of the final rule carries both arms' per-seed AUC SD, their
+  ratio (larger over smaller, as WS-STAT reports it in STAT_PHASE3_R5 9.4; both 0 -> 1, one 0 -> inf) and
+  `shape_sensitive` = ratio > 1.4 (`contrast.shape_label`). A label only, computed after the verdict
+  (`test_shape_label_never_changes_a_verdict`: every verdict and field identical with and without it). The v3
+  cross-test still passes.
 * **Report.** Every contrast carries each arm's per-seed AUC and per-checkpoint gains with their spread (`per_seed`).
 * **Design constant.** `protocol.PRIMARY_SEEDS` and `CONFIRM_SEEDS` now hold 6 seeds each (50-55, 60-65), the
   registered S = 6 of D6-109 (`protocol_sha256` changed accordingly).

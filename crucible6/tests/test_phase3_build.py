@@ -668,7 +668,7 @@ def test_fixture_runner_equals_the_driver_analysis(tmp_path):
     full = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=("intake",), seeds=tuple(range(50, 55)), n_boot=1000,
                       competitors=("ppo",))
     t = {a: CT.load_tables(tmp_path, a, "intake", PR.CLAIM_GRID) for a in ("cam", "ppo")}
-    fx = {"m_star": PR.M_STAR_PROVISIONAL, "n_boot": 1000,
+    fx = {"m_star": PR.M_STAR_BY_TYPE["intake"], "n_boot": 1000,
           "cases": {"intake|ppo": {"stream": PR.contrast_stream(PR.SMOKE_EXPERIMENT_ID, "intake", "ppo"),
                                    **{k: {"y": t[a]["y"].tolist(), "y0": t[a]["y0"].tolist(), "yr": t[a]["yr"].tolist()}
                                       for k, a in (("cam", "cam"), ("x", "ppo"))}}}}
@@ -1060,3 +1060,51 @@ def test_seed_rule_is_dropped_under_d6_109():
     assert CT.verdict(c, 0.01, 0.9) == "INCONCLUSIVE"
     c2 = {"agreement_interval": [-0.01, 0.2], "floor": {"at_floor": False}, "seed_rule": {"applies": False}}
     assert CT.verdict(c2, 0.001, 0.9) == "INCONCLUSIVE"     # the agreement condition binds (strict)
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-110
+def test_m_star_is_the_measured_table_and_missing_is_an_error():
+    assert PR.M_STAR_BY_TYPE == {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225,
+                                 "catalysis": 0.216}
+    assert not hasattr(PR, "M_STAR_PROVISIONAL")
+    assert PR.m_star("thermal") == 0.162 and PR.m_star("intake", 0.3) == 0.3
+    with pytest.raises(KeyError, match="no m"):
+        PR.m_star("intake", {"thermal": 0.2})
+    cam, ppo = _seed_case((0.3, 0.3, 0.3, 0.3), (0, 0, 0, 0), cam_noise=0.01, seed=7)
+    with pytest.raises(KeyError):
+        CT.evaluate_family({"intake": {"cam": cam, "ppo": ppo}}, {"thermal": 0.2})
+
+
+def test_shape_label_never_changes_a_verdict():
+    """The shape-sensitive label is additive: every verdict and every other field is identical with and without the
+    label code path; the label is the per-seed AUC SD ratio (larger / smaller) > 1.4."""
+    cam, ppo = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.01, seed=8)
+    icm = cam.copy()
+    icm[..., 1:] += 0.01                                     # the same per-seed spread as CAM: ratio exactly 1
+    _, wm = _seed_case((0, 0, 0, 0), (0.5, 0.55, 0.6, 0.6), x_noise=0.005, seed=10)
+    y = {"intake": {"cam": cam, "ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}}
+    a = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=False)
+    b = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=True)
+    for k in a:
+        assert a[k]["verdict"] == b[k]["verdict"]
+        assert {f: v for f, v in b[k].items() if f not in ("spread_ratio", "shape_sensitive", "cam_seed_sd",
+                                                           "x_seed_sd")} == a[k]
+        r = b[k]
+        sc, sx = r["per_seed"]["cam"]["auc"]["sd"], r["per_seed"]["x"]["auc"]["sd"]
+        assert r["spread_ratio"] == max(sc, sx) / min(sc, sx) and r["shape_sensitive"] == (r["spread_ratio"] > 1.4)
+    assert b["intake/cam-vs-ppo"]["shape_sensitive"] and not b["intake/cam-vs-ppo_icm"]["shape_sensitive"]
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:          # the same through analyse (the driver's contrast command)
+        for arm, arr in (("cam", cam), ("ppo", ppo)):
+            for k, g in enumerate(PR.CLAIM_GRID):
+                np.savez(Path(d) / f"{arm}-primary-intake-{g}.npz", y_k=arr[..., k + 1], y_0=arr[..., 0],
+                         y_random=arr[..., 0], seeds=np.arange(50, 56))
+        kw = dict(types=("intake",), seeds=tuple(range(50, 56)), competitors=("ppo",))
+        x1 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=False, n_boot=200, **kw)["contrasts"]["intake|ppo"]
+        x2 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=True, n_boot=200, **kw)["contrasts"]["intake|ppo"]
+        assert x1["verdict"] == x2["verdict"] and "shape_sensitive" not in x1 and x2["shape_sensitive"]
+    zero = {"per_seed": {"cam": {"auc": {"sd": 0.0}}, "x": {"auc": {"sd": 0.0}}}}
+    assert CT.shape_label(zero)["spread_ratio"] == 1.0 and not zero["shape_sensitive"]
+    one = {"per_seed": {"cam": {"auc": {"sd": 0.02}}, "x": {"auc": {"sd": 0.0}}}}
+    assert CT.shape_label(one)["spread_ratio"] == float("inf") and one["shape_sensitive"]

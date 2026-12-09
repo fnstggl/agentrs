@@ -144,8 +144,10 @@ ALPHA = 0.05
 TIE_TOL = 1e-12                                         # p-values count ties inclusively within 1e-12 (lead)
 MARGIN = 0.05                                           # equivalence margin = levels.margin("D3"), caused-rate units
 BOOTSTRAP = 10_000
-M_STAR_PROVISIONAL = 0.15                               # superseded by the per-type measured m* below
-M_STAR_BY_TYPE = None                                   # [[SLOT: per-type measured m* (D6-108: 0.18-0.25 at W 64)]]
+# m* per type: the D3 verdict's measured minimum detectable effect at S = 6, W = 64, E = 4 (WS-STAT round 5,
+# c6/stat-1 bcd7673bc, STAT_PHASE3_R5 9.2; lead D6-110). No fallback: a type without m* is an error
+M_STAR_BY_TYPE = {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225, "catalysis": 0.216}
+SHAPE_RATIO = 1.4                                       # label: shape_sensitive iff the per-seed SD ratio > 1.4
 CONTRAST_RULE = "d6-109"                                # seed-level permutation rule (contrast.SeedPermutation)
 SEED_RULE = 4                                           # FASTER / SLOWER need >= 4 of 5 seeds
 EQUIV_DECADES = 0.5                                     # tau equivalence: CI90 inside (-0.5, +0.5) decades
@@ -172,7 +174,7 @@ def declaration() -> dict:
             "train_role_mint": TRAIN_ROLE_MINT, "set_splits": SET_SPLITS, "lambda": LAMBDA, "alpha": ALPHA,
             "margin": MARGIN, "tie_tolerance": TIE_TOL, "contrast_rule": CONTRAST_RULE,
             "m_star_by_type": M_STAR_BY_TYPE, "checkpoint_sums": "math.fsum, ascending checkpoints",
-            "bootstrap": BOOTSTRAP, "m_star_provisional": M_STAR_PROVISIONAL,
+            "bootstrap": BOOTSTRAP, "shape_ratio": SHAPE_RATIO,
             "seed_rule": SEED_RULE, "equiv_decades": EQUIV_DECADES, "families": FAMILIES,
             "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV, "d1_d2": D1_D2,
             "labels": {"salt_commitment": salt_commitment_label("<exp>", "<role>"),
@@ -207,3 +209,13 @@ def kept_targets(arm: str) -> tuple:
 
 def run_id(arm: str, seed: int, role: str) -> str:
     return f"{arm}-s{int(seed)}" + ("-conf" if role == "confirm" else "")
+
+
+def m_star(mtype: str, table=None) -> float:
+    """The type's m* (a float or a {type: m*} table; default M_STAR_BY_TYPE). A missing type is an error."""
+    t = M_STAR_BY_TYPE if table is None else table
+    if isinstance(t, (int, float)) and not isinstance(t, bool):
+        return float(t)
+    if not isinstance(t, dict) or mtype not in t or t[mtype] is None:
+        raise KeyError(f"no m* for type {mtype!r} (no default: lead D6-110)")
+    return float(t[mtype])

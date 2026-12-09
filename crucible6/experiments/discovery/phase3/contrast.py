@@ -393,6 +393,21 @@ def verdict(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> str:
     return decision(c, p_two_adj, p_nd_adj, alpha)["verdict"]
 
 
+def shape_label(c: dict) -> dict:
+    """The shape-sensitive LABEL (lead, D6-110): the arms' per-seed AUC SD ratio, larger over smaller (WS-STAT
+    STAT_PHASE3_R5 9.4: the per-seed AUC spread of CAM and of the competitor), and shape_sensitive = ratio > 1.4: the
+    exact permutation test is exact for equal distributions, and its size exceeds 5% when the seed distributions
+    differ in shape (STAT round 5: 6.0-6.2% in F1 at ratio about 1.6). A label only: it is computed after the verdict
+    and never read by the decision. Both SDs 0: ratio 1; one SD 0: ratio inf."""
+    sc, sx = c["per_seed"]["cam"]["auc"]["sd"], c["per_seed"]["x"]["auc"]["sd"]
+    hi, lo = max(sc, sx), min(sc, sx)
+    ratio = 1.0 if hi == 0 else (float("inf") if lo == 0 else hi / lo)
+    lab = {"spread_ratio": ratio, "shape_sensitive": bool(ratio > PR.SHAPE_RATIO),
+           "cam_seed_sd": sc, "x_seed_sd": sx}
+    c.update(lab)
+    return lab
+
+
 # ------------------------------------------------------------------------------------------------ tau
 def tau_log10(e: np.ndarray, grid, m_star: float, b_common: float) -> tuple:
     """e [..., K] excess over random at the claim checkpoints -> (L = log10 min(tau, B_common), censored)."""
@@ -448,8 +463,8 @@ def tau_contrast(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, gr
 
 # ------------------------------------------------------------------------------------------------ the analysis
 def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seeds=PR.PRIMARY_SEEDS,
-            n_boot: int = PR.BOOTSTRAP, m_star=PR.M_STAR_PROVISIONAL, competitors=PR.COMPETITORS,
-            inference=None, rule: str | None = None) -> dict:
+            n_boot: int = PR.BOOTSTRAP, m_star=None, competitors=PR.COMPETITORS,
+            inference=None, rule: str | None = None, label: bool = True) -> dict:
     from crucible6.evalx.l1a2 import holm
     lam = PR.trapezoid_log_weights(grid)
     b_common = float(max(grid))
@@ -468,7 +483,7 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
                 res[(t, X)] = {"status": "INCOMPLETE", "reason": "a contrast needs every declared seed of both arms"}
                 continue
             st = PR.contrast_stream(experiment_id, t, X)
-            ms = float(m_star[t] if isinstance(m_star, dict) else m_star)
+            ms = PR.m_star(t, m_star)
             c = contrast_one(cam, x, st, n_boot, ms, lam, inference=inference, rule=rule)
             c["tau"] = tau_contrast(cam, x, st, n_boot, ms, grid, b_common)
             c["stream"] = st
@@ -484,6 +499,8 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
             c["confirmatory"] = fam["confirmatory"]
             c["p_two_holm"], c["p_nd_holm"] = h2[f"{t}|{X}"][0], hn[f"{t}|{X}"][0]
             c["verdict"] = verdict(c, c["p_two_holm"], c["p_nd_holm"])
+            if label and c["rule"] != "r2":             # the label belongs to the final rule (D6-110)
+                shape_label(c)
             if not fam["confirmatory"]:
                 c["label"] = ("reported, objective-limited, not confirmatory: CAM-baseline has no declared drive "
                               "toward this type under the intake signal")
@@ -571,7 +588,8 @@ VERDICT_CODE = {"NOT ANSWERED (floor)": "NOT_ANSWERED", "FASTER": "FASTER", "SLO
 
 
 def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
-                    experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None, rule: str | None = None) -> dict:
+                    experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None, rule: str | None = None,
+                    label: bool = True) -> dict:
     """The cross-test API agreed through the lead (2026-12-09), on THIS transcription: y = {type: {arm: [S, W, 1 + K]
     caused rates (the initial weights, then the claim checkpoints ascending)}}, arm "cam" plus competitors; every
     (type, competitor) pair of y is ONE Holm family (the caller passes F1 or F2); m_star a float or {type: float}.
@@ -585,7 +603,7 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
             arr = np.asarray(y[t][a], np.float64)
             return {"y": np.moveaxis(arr[..., 1:], -1, 0), "y0": arr[..., 0], "yr": arr[..., 0]}
         cam = tab("cam")
-        ms = float(m_star[t] if isinstance(m_star, dict) else m_star)
+        ms = PR.m_star(t, m_star)
         for X in sorted(a for a in y[t] if a != "cam"):
             raw[f"{t}/cam-vs-{X}"] = contrast_one(cam, tab(X), PR.contrast_stream(experiment_id, t, X) + suffix,
                                                   int(resamples), ms, lam, inference=inference, rule=rule)
@@ -615,5 +633,7 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
                       f"k{i + 1}:x_g": c["floor"]["arms"]["x"]["G_hat"][i]})
         if c["rule"] != "r2":
             r["per_seed"] = c["per_seed"]
+        if label and c["rule"] != "r2":
+            r.update(shape_label(c))
         out[k] = r
     return out

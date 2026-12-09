@@ -1143,7 +1143,7 @@ def cmd_contrast(ctx: Ctx, a) -> dict:
     import contrast as CT
     out = CT.analyse(ctx.paths()["tables"], ctx.experiment_id, grid=ctx.grid, types=ctx.types,
                      seeds=PR.seeds_for("primary", ctx.smoke), n_boot=a.n_boot or PR.BOOTSTRAP,
-                     m_star=a.m_star if a.m_star is not None else (PR.M_STAR_BY_TYPE or PR.M_STAR_PROVISIONAL))
+                     m_star=a.m_star if a.m_star is not None else PR.M_STAR_BY_TYPE)
     atomic_json(ctx.paths()["scores"] / "contrast.json", out, 0o600)
     return out
 
