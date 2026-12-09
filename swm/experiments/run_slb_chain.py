@@ -74,6 +74,8 @@ def main() -> None:
     p.add_argument("--learn", default="ds-flash")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--cap", type=float, required=True)
+    p.add_argument("--interference-windows", type=int, default=0,
+                   help="if > 0, scenarios after the first run only their first N windows (shorter interference)")
     a = p.parse_args()
 
     out = ROOT / "results" / "slb_chain" / a.run_id
@@ -95,13 +97,15 @@ def main() -> None:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     except Exception:  # noqa: BLE001
         commit = ""
-    phases = [(f"p{i + 1}_{sc}", sc, method, None) for i, sc in enumerate(a.chain)]
+    iw = list(range(a.interference_windows)) if a.interference_windows > 0 else None
+    phases = [(f"p{i + 1}_{sc}", sc, method, None if i == 0 else iw) for i, sc in enumerate(a.chain)]
     first = a.chain[0]
     last_w = n_windows(get_bundle(first)) - 1
     phases.append((f"p{len(a.chain) + 1}_retest_{first}_w{last_w}", first, Frozen(method), [last_w]))
     (out / "manifest.json").write_text(json.dumps({
         "run_id": a.run_id, "argv": sys.argv, "chain": a.chain, "method": a.method, "exec_model": a.exec_model,
         "learn_model": a.learn, "cap_usd": a.cap, "git_commit": commit, "retest_window": last_w,
+        "interference_windows": a.interference_windows or "all",
         "started": dt.datetime.now(dt.timezone.utc).isoformat(), "official_runner": True}, indent=1))
     summary: dict = {"phases": {}}
     t0 = time.time()
