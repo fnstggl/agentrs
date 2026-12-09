@@ -635,9 +635,11 @@ class NotesMethod(_RestoreMixin, _DocsMixin, Method):
     learns = True
 
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
-                 consolidate_every: int = 0, word_limit: int = 700, scoped: bool = False) -> None:
+                 consolidate_every: int = 0, word_limit: int = 700, scoped: bool = False,
+                 learn_max_tokens: int = 6000) -> None:
         self.llm = learn_llm
         self.block_size = block_size
+        self.learn_max_tokens = learn_max_tokens  # reasoning + answer budget per notes call (6000 in runs before 09:10)
         self.consolidate_every = consolidate_every
         self.word_limit = word_limit
         self.scoped = scoped  # one notes file per job (domain): the fair control for SWM's domain-scoped rules
@@ -691,7 +693,7 @@ class NotesMethod(_RestoreMixin, _DocsMixin, Method):
             res = self.llm.chat([{"role": "user", "content": NOTES_PROMPT.format(
                 domain=self.domain, docs=self._docs_text(), notes=self.notes or "(empty)",
                 episodes=eps[:60000])}],
-                purpose="learn_notes", max_tokens=6000)
+                purpose="learn_notes", max_tokens=self.learn_max_tokens)
             self.usage.add(res.usage)
             added = res.text.strip()
         except Exception as e:  # noqa: BLE001
@@ -703,7 +705,7 @@ class NotesMethod(_RestoreMixin, _DocsMixin, Method):
         if self.consolidate_every and self.n_blocks % self.consolidate_every == 0 and self.notes:
             try:
                 res = self.llm.chat([{"role": "user", "content": NOTES_REWRITE.format(
-                    limit=self.word_limit, notes=self.notes)}], purpose="consolidate_notes", max_tokens=6000)
+                    limit=self.word_limit, notes=self.notes)}], purpose="consolidate_notes", max_tokens=self.learn_max_tokens)
                 self.usage.add(res.usage)
                 if res.text.strip():
                     self.notes = res.text.strip()

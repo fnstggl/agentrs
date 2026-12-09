@@ -1,0 +1,79 @@
+{
+ "scenario": "banking_l2",
+ "exec": "ds-flash",
+ "phase": "test",
+ "groups": {
+  "blind": 1,
+  "notes_consolidated@ds-flash": 2,
+  "notes_consolidated": 2,
+  "oracle": 1,
+  "swm@ds-flash": 2,
+  "swm": 2,
+  "swm_v2@ds-flash": 2,
+  "swm_v2": 2
+ },
+ "between_run_sd_hidden": {
+  "blind": null,
+  "notes_consolidated@ds-flash": 4.94,
+  "notes_consolidated": 4.94,
+  "oracle": null,
+  "swm@ds-flash": 3.04,
+  "swm": 3.04,
+  "swm_v2@ds-flash": 8.36,
+  "swm_v2": 8.36
+ },
+ "pairs": {
+  "swm_v2@ds-flash:swm@ds-flash": {
+   "hidden": {
+    "n_tasks": 186,
+    "runs_a": 2,
+    "runs_b": 2,
+    "a": 64.5,
+    "b": 34.4,
+    "diff": 30.1,
+    "ci95": [
+     22.0,
+     37.6
+    ]
+   },
+   "fully_specified": {
+    "n_tasks": 201,
+    "runs_a": 2,
+    "runs_b": 2,
+    "a": 90.3,
+    "b": 75.9,
+    "diff": 14.4,
+    "ci95": [
+     7.7,
+     21.4
+    ]
+   }
+  },
+  "swm_v2@ds-flash:notes_consolidated@ds-flash": {
+   "hidden": {
+    "n_tasks": 186,
+    "runs_a": 2,
+    "runs_b": 2,
+    "a": 64.5,
+    "b": 31.5,
+    "diff": 33.1,
+    "ci95": [
+     25.5,
+     40.6
+    ]
+   },
+   "fully_specified": {
+    "n_tasks": 201,
+    "runs_a": 2,
+    "runs_b": 2,
+    "a": 90.3,
+    "b": 89.3,
+    "diff": 1.0,
+    "ci95": [
+     -5.0,
+     7.2
+    ]
+   }
+  }
+ }
+}

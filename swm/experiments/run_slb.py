@@ -170,9 +170,9 @@ def build_method(a, out_dir: Path, run_id: str):
                       effort=a.learn_effort)
     store = out_dir / "memory"
     if a.method == "swm":
-        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens), learn
+        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 12000), learn
     if a.method == "swm_v2":  # change claims verified against the cited episode's parsed actions (post-hoc variant)
-        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens, verify_changes=True, label="swm_v2"), learn
+        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 12000, verify_changes=True, label="swm_v2"), learn
     if a.method == "swm_rules":  # rules + experiments, no map
         return SWMMethod(learn, store, use_map=False, label="swm_rules"), learn
     if a.method == "swm_noexp":  # rules + map, no exploration agenda
@@ -180,11 +180,11 @@ def build_method(a, out_dir: Path, run_id: str):
     if a.method == "swm_map":  # map only (LLM-free)
         return SWMMethod(learn, store, use_rules=False, label="swm_map"), learn
     if a.method == "notes":
-        return NotesMethod(learn, store), learn
+        return NotesMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 6000), learn
     if a.method == "notes_consolidated":
-        return NotesMethod(learn, store, consolidate_every=4), learn
+        return NotesMethod(learn, store, consolidate_every=4, learn_max_tokens=a.learn_max_tokens or 6000), learn
     if a.method == "notes_consolidated_scoped":
-        return NotesMethod(learn, store, consolidate_every=4, scoped=True), learn
+        return NotesMethod(learn, store, consolidate_every=4, scoped=True, learn_max_tokens=a.learn_max_tokens or 6000), learn
     raise SystemExit(f"unknown method {a.method}")
 
 
@@ -198,7 +198,9 @@ def main() -> None:
     p.add_argument("--learn", default="ds-flash", help="learner model alias (swm.llm.MODEL_ALIASES)")
     p.add_argument("--learn-thinking", default="enabled")
     p.add_argument("--learn-effort", default="high")
-    p.add_argument("--learn-max-tokens", type=int, default=12000)
+    p.add_argument("--learn-max-tokens", type=int, default=None,
+                   help="learner budget (reasoning + answer) per call, for every learning method; unset keeps the "
+                        "budgets of the runs before 09:10 UTC (swm 12000, notes 6000), which differ between methods")
     p.add_argument("--windows", default="")
     p.add_argument("--serving-per-window", type=int, default=None)
     p.add_argument("--test-per-window", type=int, default=None)
@@ -242,7 +244,9 @@ def main() -> None:
     manifest = {"run_id": a.run_id, "argv": sys.argv, "scenario": a.scenario, "method": a.method,
                 "exec_model": a.exec_model, "exec_provider": exec_provider, "exec_model_id": exec_model,
                 "exec_effort": a.exec_effort,
-                "learn_model": a.learn if learn else None, "windows": windows, "truncated": truncated,
+                "learn_model": a.learn if learn else None,
+                "learn_max_tokens": getattr(method, "learn_max_tokens", None),  # effective learner budget per call
+                "windows": windows, "truncated": truncated,
                 "serving_per_window": a.serving_per_window, "test_per_window": a.test_per_window,
                 "seed": a.seed, "cap_usd": a.cap, "started": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "upstream": "Infini-AI-Lab/ServeLearnBench@57aa919", "official_runner": True,
