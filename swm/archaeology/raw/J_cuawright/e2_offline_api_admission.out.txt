@@ -8,7 +8,7 @@ distillation system prompt head: You are given N working Python solutions that E
 == S2: incremental refine (verdict=adapt) whose candidate breaks OLD coverage, strict
 changelog: {"use": [], "adapt_refined": [], "added": [], "reference": [], "rejected": ["what_is_the_total_amount_of_customer_s_o_e780c1c"], "dropped_wrong": 0, "dropped_lookup": 0}
 skill unchanged (still GOOD)? True | revisions: 1
-replay set size in refine prompt-feedback round (new 1 + old 3 = 4 expected): 4
+failing instances fed back to the repair round (old ones broken by the overfit candidate): 2
 incremental prompt carries CURRENT skill: True
 
 == S3: incremental refine with a candidate that passes old+new -> lands
@@ -37,4 +37,4 @@ self_verify ['wrong'] vs number schema (items not checked): GateResult(admit=Tru
 == S9: model-free execution of the admitted API skill, and route() with a stubbed recommend
 run_skill(bob, 2026-02): {'ok': True, 'answer': [40], 'error': ''} | truth: [40]
 route -> {'action': 'answered', 'via': 'skill', 'skill_id': 'what_is_the_total_amount_of_customer_s_o_e780c1c', 'params': {'customer': 'carol', 'month': '2026-03'}, 'answer': [11]}
-route with missing param -> {'action': 'agent', 'fell_back': True, 'reason': 'no agent_response.json (exit 1); stderr: Traceback (most recent call last): File "/tmp/j_toyapi_rtdsqrm7/library/what_is_the_total_amount_of_customer_s_o_e780c1c/skill.py", line 49, in <module> ans = [total(fetch(p["customer"]), p["month"])] ~^^^^^^^^^ KeyError: \'month\''}
+route with missing param -> {'action': 'agent', 'fell_back': True, 'reason': 'no agent_response.json (exit 1); stderr: Traceback (most recent call last): File "/tmp/claude-0/s/037109926040/scratchpad/tmp/j_toyapi_0u5_rqdt/library/what_is_the_total_amount_of_customer_s_o_e780c1c/skill.py", line 49, in <module> ans = [total(fetch(p["customer"]), p["month"])] ~^^^^^^^^^ KeyError: \'month\''}

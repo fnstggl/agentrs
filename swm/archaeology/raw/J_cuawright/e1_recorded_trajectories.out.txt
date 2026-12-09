@@ -1,0 +1,28 @@
+collect_runs -> 3 runs
+  tr2_lax_ord: answer=['UA 729', 'United', '12:10 AM'] gate=True (self-verify passed (non-empty, shape ok)) memorised=False script_lines=372
+    stripped task: What is the earliest nonstop flight from Los Angeles (LAX) to Chicago (ORD) on 2026-08-15 (one-way)? Return the answer as a list: [flight_number, airl
+  tr2_sea_jfk: answer=['AS26', 'Alaska', '7:00 AM'] gate=True (self-verify passed (non-empty, shape ok)) memorised=False script_lines=225
+    stripped task: What is the earliest nonstop flight from Seattle (SEA) to New York (JFK) on 2026-08-15 (one-way)? Return the answer as a list: [flight_number, airline
+  tr2_sfo_bos: answer=['B6 434', 'JetBlue', '6:00 AM'] gate=True (self-verify passed (non-empty, shape ok)) memorised=False script_lines=132
+    stripped task: What is the earliest nonstop flight from San Francisco (SFO) to Boston (BOS) on 2026-08-15 (one-way)? Return the answer as a list: [flight_number, air
+canonicalize_answers fast path (no LLM): {'type': 'array', 'items': {'type': 'string'}}
+learn --dry-run (stubbed grouping):
+   | 3/3 runs admitted by gate (self_verify)
+   |   ! gate=self_verify: shape check + the agent's own SUCCESS report — an answer the agent wrongly believed still PASSES. Pass --golds for real verification.
+   | 
+   | chunk 1: 3 runs -> 1 template(s)
+   |   What is the earliest nonstop flight from {{origin_city}} ({{origin_code}}) to {{destinatio  (3 solve(s))
+skill.py --help rc= 0
+   | usage: skill.py [-h] [--origin-city ORIGIN_CITY] [--origin-code ORIGIN_CODE]
+   |                 [--destination-city DESTINATION_CITY]
+   |                 [--destination-code DESTINATION_CODE] [--date DATE]
+   |                 [taskspec]
+   | 
+   | Run this skill directly. Pass --flags, or a taskspec.json path.
+   | 
+   | positional arguments:
+   |   taskspec              path to a taskspec.json (instead of --flags)
+   | 
+   | options:
+   |   -h, --help            show this help message and exit
+skill.py live run rc= 1 | tail:  ╔════════════════════════════════════════════════════════════╗ ║ Looks like Playwright was just installed or updated. ║ ║ Please run the following command to download new browsers: ║ ║ ║ ║ playwright install ║ ║ ║ ║ <3 Playwright Team ║ ╚════════════════════════════════════════════════════════════╝

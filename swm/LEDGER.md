@@ -39,3 +39,11 @@
   Verify vendor documents}. Strongly supported: shared SWM built by Opus 5.5; entries carry provenance + validity dates
   (exam answers cite task numbers and dated rate versions). Decision: ApprenticeBench is out of scope (blocked:
   unreleased); primary public testbeds = ServeLearnBench, AutomationBench.
+- Team F2 (benchmarks) landed. AutomationBench v1.0.6 (`4a8e106`, MIT, needs Python 3.13): usable; 1398 tests pass;
+  47 simulated SaaS APIs / 758 endpoints, 600 public tasks (6 domains x 100); agent tools = `api_search` + `api_fetch`;
+  end-state assertion scoring. Smoke with ds-flash: 1/3 pass, ~$0.075/public task at peak (~1.6M prompt tokens,
+  97% cached, 28–32 calls) — costly for our budget; ~1/3 of calls are endpoint discovery (a map can remove this).
+  No state persists across tasks; NeoCognition's 100/100 split is not public → seeded domain-stratified split
+  `raw/F2/automationbench_split_seed0.json`. AppWorld usable on CPU (CAM2 adapter works with env vars set).
+  OSWorld 2.1 public but infeasible (no KVM, 15 GB image). WebArena infeasible (~400 GB). Merged F2 ($0.158) and
+  Team D ($0.005) spend into results/cost_ledger.jsonl.
