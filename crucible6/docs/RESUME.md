@@ -22,19 +22,19 @@ launch and milestone. Last update: 2026-12-08 (D6-92, recovery round R1 started)
 
 ## 3. Workstream heads (R1)
 
-| WS | branch | worktree | lane | status file |
-|---|---|---|---|---|
-| WS-EXP | c6/exp-1 | /workspace/agentrs-wt-c6-exp | 40-47,106-111 | docs/status/R1_EXP.json |
-| WS-PERF (CAM) | c6/cam-3 | /workspace/agentrs-wt-c6-perf | 32-35,88-91 | docs/status/R1_PERF.json |
-| WS-LI | c6/li-1 | /workspace/agentrs-wt-c6-li | 28-29,84-85 | docs/status/R1_LI.json |
-| WS-DX | c6/dx-2 | /workspace/agentrs-wt-c6-dx | 30-31,86-87 | docs/status/R1_DX.json |
-| WS-WM | c6/wm-1 | /workspace/agentrs-wt-c6-wm | 36-37,92-93 | docs/status/R1_WM.json |
-| WS-FAM | c6/fam-2 | /workspace/agentrs-wt-c6-fam2 | 38-39,94-95 | docs/status/R1_FAM.json |
-| WS-OBS | c6/obs-2 (MERGED D6-93; done) | /workspace/agentrs-wt-c6-obs2 | - | docs/status/R1_OBS.json |
-| WS-PERSIST | c6/persist-1 | /workspace/agentrs-wt-c6-persist | 104-105 | docs/status/R1_PERSIST.json |
-| lead | feat/crucible-6-universe, c6/integ-* | /workspace/agentrs-wt-c6 | 24-27,80-83 | this file |
+Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.json`):
 
-Status files live on each workstream's branch: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.json`.
+| WS | branch | worktree | lane | state |
+|---|---|---|---|---|
+| WS-EXP | c6/exp-1 (+ c6/exp-wm for arms 5-6 and CAM 6.0) | /workspace/agentrs-wt-c6-exp(-wm) | 40-47,106-111 and 36-37,92-93 | Phase 2 pilot running (R1_EXP.json) |
+| WS-DX | c6/dx-2 | /workspace/agentrs-wt-c6-dx | 30-31,86-87 | power phase + pcal2 running; then protocol 8.7/8.8 |
+| WS-FAM | c6/fam-2 | /workspace/agentrs-wt-c6-fam2 | 38-39,94-95 | round 3: Family A v2 |
+| WS-SK | c6/sk-1 | /workspace/agentrs-wt-c6-sk | 32-35,88-91 | skill instrument + hierarchical learner |
+| WS-DIAG | c6/diag-1 | /workspace/agentrs-wt-c6-diag | 28-29,84-85 | diagnosis of the Phase 2 failure |
+| lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, suites, records |
+
+Done and merged into feat: WS-LI (c6/li-1), WS-PERF (c6/cam-3), WS-CAM (c6/cam-4, adapter 6.0), WS-WM (c6/wm-1),
+WS-CL (c6/cl-1), WS-PERSIST (c6/persist-1), WS-OBS (c6/obs-2, c6/obs-3). Decisions: DECISION_LOG D6-92 .. D6-98.
 
 ## 4. Unmerged and local-only work
 

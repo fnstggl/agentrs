@@ -2539,3 +2539,56 @@ The additive G04 change in visualization/figures.py (a WS-OBS file) was reviewed
 Immutable report versions over 5 MB go to a pre-release archive with a committed manifest.
 
 **Suite (24-27,80-83, -n 7, 44 min): 1847 passed, 27 skipped, 8 xfailed, 0 failed.** Free disk: 31 GB.
+
+## D6-98 Mode B persistent Universe and Observatory round 2 merged; WS-FAM round-2 rulings (2026-12-09)
+
+**WS-PERSIST (c6/persist-1 8258f7760, merged).** The crucible6.universe package runs one persistent world with no
+reset, over kernel.runner/kernel.store and the existing v4 physics (shared with Mode A; tested on a Family A
+world). Tests cover:
+* deterministic checkpoint, restore and replay, including cross-backend replay against ref;
+* evaluator-side counterfactual branches that never touch the main line;
+* exact accounting against an independent recount;
+* learner isolation.
+
+The newborn mind policy (inherit / newcomer) is declared in the hashed spec. Only `plain_persistent` is implemented;
+autonomous curricula and learner-generated challenges are declared and refused until built.
+
+Demo PERSIST-DEMO-20261208, ENGINEERING evidence:
+* 524,288 ticks with no reset, 16,411 deaths and 16,411 births;
+* live artifacts grew from 16 to 289;
+* a kill drill resumed byte-identically, and the full history replays bit-identically on ref.
+
+Not claimed: the PPO vs random survival difference and the artifact-removal branch (no controls, one seed).
+
+**WS-OBS round 2 (c6/obs-3 c298f5dc5, merged; service redeployed at c298f5dc5).**
+* The persist and cl roots are classed from their records as ENGINEERING EVIDENCE, kept apart from the Phase 2
+  comparisons and headline counts.
+* ENG-G15 shows the Universe epochs with grows / saturates / regresses labels.
+
+Merge conflict in G04, resolved by the lead:
+* WS-CL's censoring-aware summary panels are kept (capability/position, incremental/lifetime), and so is WS-OBS's
+  raw-transfer fallback;
+* the not-estimable panel quotes the recorded reason;
+* a recorded analysis without group_by is read as per-capability.
+Observatory and continual-learning tests: 111 passed.
+
+A process slip by the lead: one suite was started while the merge was still conflicted. It was killed within
+seconds and nothing from it was used.
+
+**WS-FAM round 2 (c6/fam-2 cdf48b2fd; merges next). Rulings:**
+1. **F-hearth / F-vessel embodied bypass FIXED.** A pre-empting second law of X now catches it. Random-play firings
+   of the opened law by REACT are 0, and every firing goes through the hearth or vessel. The two types use 10-species
+   profiles (v1k10r4, v2k10r3), which are ACCEPTED. Any stream crossing layouts runs every phase in one declared
+   common layout.
+2. **D4 admission enabled.** It reproduces every calibrated D-F world identically and rejects none.
+3. **Family A threshold window measured:**
+   * non-empty in 32/32 thermal and 32/32 ignition worlds;
+   * median width 15.5 and 13.5 (minimum 3);
+   * the window sits at about 49-63, above v1's [16, 40].
+   "A v2" (thermal and ignition thresholds drawn in the window, new family ids and seed space) is approved as a NEW
+   family and is being built and calibrated. A v1 is byte-unchanged. The confirmatory registration records which
+   version it uses, and why, before any run.
+4. **D-vessel identifiability** rose from 8/32 to 15/32 with a glue test. The remaining swaps are proven
+   indistinguishable by ATTACH at these loads.
+
+**Suite on the merged tree (24-27,80-83, -n 7, 46 min): 1884 passed, 27 skipped, 8 xfailed, 0 failed.**
