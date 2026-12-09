@@ -11,12 +11,18 @@ through CAM's unchanged betting test; `learned` = LCL's pi_L at full authority i
 
 ## Verdict (computed from the tables below)
 
-- Genuine parametric learning in CAM is NOT established at research scale: no CAM-type neural learner (existing CAM, rehabilitated CAM, REX-CAM) beats BOTH its own initial parameters and the kNN memory-only control with paired CIs excluding 0 on any task / policy.
-- Learned neural parameters do causally improve verified returns over the same agent with its parametric knowledge at the initial state in: markov/cam_live/ordinary, markov/cam_live/learned, markov/rehab/learned, markov/rex/ordinary, markov/rex/learned, recurring/rex/learned.
-- They are significantly WORSE than kNN retrieval over the same verified experience in: markov/cam_live/ordinary, markov/cam_live/learned, markov/rehab/ordinary, markov/rex/ordinary, recurring/cam_live/ordinary, delayed/rehab/ordinary.
-- Level 6 passes only for the mechanism-library arms (recurring/mech/ordinary, recurring/mech/learned, recurring/mech_gated/learned, delayed/mech/ordinary, delayed/mech/learned, delayed/mech_gated/learned): RES-E MechLearner's NIG statistics (not neural parameters) + a planner that parses the public typed goal vector into a reward function (CAM's learned values must learn the goal from verified outcomes); `mech` acts at fixed authority 4, `mech_gated` only where CAM's betting test grants authority.
-- Warm-start drift (sparse): existing CAM's parameter drift is directed (registered random-walk test False); rehab / CAM across-warm-start displacement 0.47 [0.43, 0.51] (n=5) (registered 'stops it' iff the CI is below 0.5: False).
-- Warm-start drift (informative): existing CAM's parameter drift is directed (registered random-walk test False); rehab / CAM across-warm-start displacement 0.52 [0.01, 1.04] (n=4) (registered 'stops it' iff the CI is below 0.5: False).
+- Genuine parametric learning in a CAM-type neural learner IS established at research scale for: silent_rare/rehab/learned (Level 6: both paired CIs > 0).
+- Learned neural parameters do causally improve verified returns over the same agent with its parametric knowledge at the initial state in: markov/cam_live/ordinary, markov/cam_live/learned, markov/rehab/ordinary, markov/rehab/learned, markov/rex/ordinary, markov/rex/learned, recurring/rex/learned, delayed/rehab/learned, silent_rare/rehab/learned, labworld/cam_live/ordinary, labworld/cam_live/learned, labworld/rehab/ordinary, labworld/rehab/learned, labworld/rex/ordinary, labworld/rex/learned.
+- They are significantly WORSE than kNN retrieval over the same verified experience in: markov/cam_live/ordinary, markov/cam_live/learned, markov/rehab/ordinary, markov/rehab/learned, markov/rex/ordinary, recurring/cam_live/ordinary, labworld/rehab/ordinary, labworld/rehab/learned.
+- Level 6 passes only for the mechanism-library arms (recurring/mech/ordinary, recurring/mech/learned, recurring/mech_gated/learned, delayed/mech/ordinary, delayed/mech/learned, delayed/mech_gated/learned, silent_rare/mech/ordinary, silent_rare/mech/learned, silent_rare/mech_gated/learned): RES-E MechLearner's NIG statistics (not neural parameters) + a planner that parses the public typed goal vector into a reward function (CAM's learned values must learn the goal from verified outcomes); `mech` acts at fixed authority 4, `mech_gated` only where CAM's betting test grants authority.
+- Warm-start drift (sparse): existing CAM's parameter drift is directed (registered random-walk test False); rehab / CAM across-warm-start displacement 0.47 [0.44, 0.50] (n=6) (registered 'stops it' iff the CI is below 0.5: False).
+- Warm-start drift (informative): existing CAM's parameter drift is directed (registered random-walk test False); rehab / CAM across-warm-start displacement 0.57 [0.30, 0.85] (n=6) (registered 'stops it' iff the CI is below 0.5: False).
+
+## Coordinator note (added after REHAB-C ended; POST HOC — read with the verdict above)
+
+- The Level-6 rule above is applied without a multiplicity correction across 30 CAM-type neural (task, arm, policy) combinations. With a Holm correction (intersection-union p, one-sided paired t; `results/cam_rehab/C/CAM-REHAB-C1/LEVEL6_HOLM.md`, `cam_rehab/C/scripts/coord_level6_holm.py`) NO CAM-type neural combination passes; the single uncorrected pass (silent_rare / rehab / full-authority counterfactual, n = 10, vs kNN +0.20 [+0.00, +0.39]) has Holm p 0.69, and the executed policy shows no effect. Read the 'IS established' line above as 'not established after correction'.
+- Mechanism-library passes survive the correction (7 of 16), but the independent review (`reviews/repro/REHAB-C-VERIFY_INDEX.md`, 20 fresh seeds) found that on `delayed` the same planner with a global ridge or a memory-only kNN world model does as well: the advantage there is the planner's hand-coded goal parse, not learned mechanism statistics. Versioned statistics were needed only on `recurring`. `silent_rare` was not covered by that review; the same goal-parse confound applies to it untested.
+- Evaluation episode ids encode the hidden regime (`rehab_c/tasks.py`); no arm reads them (REHAB-C-VERIFY LEAKS). The operator does not seal the context / retrieval memories (REHAB-C-VERIFY OPERATOR).
 
 ## Summary
 
@@ -24,31 +30,34 @@ through CAM's unchanged betting test; `learned` = LCL's pi_L at full authority i
 
 | contrast | markov | recurring | delayed | silent_rare | labworld |
 |---|---|---|---|---|---|
-| existing learned CAM vs original frozen CAM (full-authority policy) | +0.49 (>0; raw +0.146 (>0), n=20) | +0.06 (n.s.; raw +0.018 (n.s.), n=20) | +0.11 (>0; raw +0.016 (n.s.), n=19) | — | — |
-| existing learned CAM vs original frozen CAM (executed policy) | +0.44 (>0; raw +0.139 (>0), n=20) | +0.00 (n.s.; raw -0.006 (n.s.), n=20) | +0.05 (n.s.; raw +0.003 (n.s.), n=19) | — | — |
-| parametric knowledge vs initial state (existing CAM) | +0.42 (>0; raw +0.133 (>0), n=20) | +0.00 (n.s.; raw +0.001 (n.s.), n=20) | +0.04 (n.s.; raw +0.001 (n.s.), n=19) | — | — |
-| existing CAM full-authority vs parametric knowledge at init | +0.47 (>0; raw +0.141 (>0), n=20) | +0.11 (n.s.; raw +0.024 (>0), n=20) | +0.17 (n.s.; raw +0.013 (>0), n=19) | — | — |
-| operator + information gate + lineage gate (no analytic head) vs CAM | -0.28 (n.s.; raw -0.040 (n.s.), n=5) | -0.03 (n.s.; raw -0.003 (n.s.), n=5) | +0.03 (n.s.; raw +0.003 (n.s.), n=5) | — | — |
-| new learner enabled vs disabled | +0.20 (n.s.; raw +0.025 (n.s.), n=5) | +0.09 (n.s.; raw +0.006 (n.s.), n=5) | -0.12 (n.s.; raw -0.025 (n.s.), n=5) | — | — |
-| new learner enabled vs disabled (full authority) | +0.14 (n.s.; raw +0.010 (n.s.), n=5) | -0.20 (n.s.; raw -0.007 (n.s.), n=5) | +0.15 (n.s.; raw +0.011 (n.s.), n=5) | — | — |
-| rehabilitated CAM vs existing learned CAM | -0.09 (n.s.; raw -0.015 (n.s.), n=5) | +0.06 (n.s.; raw +0.002 (n.s.), n=5) | -0.09 (n.s.; raw -0.022 (n.s.), n=5) | — | — |
-| parametric knowledge vs replaced by its initial state (rehab) | +0.40 (n.s.; raw +0.087 (n.s.), n=5) | +0.06 (n.s.; raw +0.001 (n.s.), n=5) | +0.00 (n.s.; raw +0.000 (n.s.), n=5) | — | — |
-| rehab full-authority policy vs parametric knowledge at init | +0.78 (>0; raw +0.122 (>0), n=5) | +0.12 (n.s.; raw +0.020 (n.s.), n=5) | +0.32 (n.s.; raw +0.023 (n.s.), n=5) | — | — |
-| kNN retrieval vs existing CAM (executed) | +0.21 (>0; raw +0.052 (>0), n=20) | +0.12 (>0; raw +0.028 (>0), n=20) | +0.06 (n.s.; raw -0.000 (n.s.), n=19) | — | — |
-| existing CAM full authority vs kNN retrieval | -0.15 (<0; raw -0.044 (<0), n=20) | -0.02 (n.s.; raw -0.005 (n.s.), n=20) | +0.07 (n.s.; raw +0.012 (n.s.), n=19) | — | — |
-| authority withheld by the betting gate (existing CAM) | +0.05 (n.s.; raw +0.008 (n.s.), n=20) | +0.10 (n.s.; raw +0.023 (>0), n=20) | +0.13 (>0; raw +0.012 (>0), n=19) | — | — |
-| authority withheld by the betting gate (rehab) | +0.38 (n.s.; raw +0.035 (n.s.), n=5) | +0.06 (n.s.; raw +0.019 (n.s.), n=5) | +0.32 (n.s.; raw +0.023 (n.s.), n=5) | — | — |
+| existing learned CAM vs original frozen CAM (full-authority policy) | +0.49 (>0; raw +0.146 (>0), n=20) | +0.06 (n.s.; raw +0.018 (n.s.), n=20) | +0.10 (>0; raw +0.015 (n.s.), n=20) | -0.07 (n.s.; raw +0.006 (n.s.), n=10) | +0.18 (>0; raw +0.083 (>0), n=10) |
+| existing learned CAM vs original frozen CAM (executed policy) | +0.44 (>0; raw +0.139 (>0), n=20) | +0.00 (n.s.; raw -0.006 (n.s.), n=20) | +0.04 (n.s.; raw +0.002 (n.s.), n=20) | -0.04 (n.s.; raw -0.010 (n.s.), n=10) | +0.17 (>0; raw +0.081 (>0), n=10) |
+| parametric knowledge vs initial state (existing CAM) | +0.42 (>0; raw +0.133 (>0), n=20) | +0.00 (n.s.; raw +0.001 (n.s.), n=20) | +0.04 (n.s.; raw +0.001 (n.s.), n=20) | -0.00 (n.s.; raw -0.001 (n.s.), n=10) | +0.30 (>0; raw +0.138 (>0), n=10) |
+| existing CAM full-authority vs parametric knowledge at init | +0.47 (>0; raw +0.141 (>0), n=20) | +0.11 (n.s.; raw +0.024 (>0), n=20) | +0.16 (n.s.; raw +0.011 (n.s.), n=20) | +0.05 (n.s.; raw +0.020 (>0), n=10) | +0.30 (>0; raw +0.139 (>0), n=10) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | -0.11 (n.s.; raw -0.015 (n.s.), n=20) | +0.01 (n.s.; raw +0.004 (n.s.), n=20) | -0.02 (n.s.; raw -0.004 (n.s.), n=20) | -0.00 (n.s.; raw -0.002 (n.s.), n=10) | -0.00 (n.s.; raw -0.000 (n.s.), n=10) |
+| new learner enabled vs disabled | +0.02 (n.s.; raw -0.007 (n.s.), n=20) | +0.04 (n.s.; raw +0.004 (n.s.), n=20) | -0.01 (n.s.; raw -0.000 (n.s.), n=20) | +0.05 (n.s.; raw +0.010 (n.s.), n=10) | -0.03 (n.s.; raw -0.011 (n.s.), n=10) |
+| new learner enabled vs disabled (full authority) | -0.04 (n.s.; raw -0.015 (<0), n=20) | -0.06 (n.s.; raw -0.005 (n.s.), n=20) | +0.07 (n.s.; raw +0.012 (n.s.), n=20) | +0.15 (n.s.; raw +0.000 (n.s.), n=10) | -0.05 (n.s.; raw -0.023 (n.s.), n=10) |
+| rehabilitated CAM vs existing learned CAM | -0.09 (<0; raw -0.023 (<0), n=20) | +0.04 (n.s.; raw +0.008 (n.s.), n=20) | -0.02 (n.s.; raw -0.004 (n.s.), n=20) | +0.04 (n.s.; raw +0.008 (n.s.), n=10) | -0.03 (n.s.; raw -0.011 (n.s.), n=10) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.33 (>0; raw +0.113 (>0), n=20) | +0.02 (n.s.; raw +0.000 (n.s.), n=20) | +0.00 (n.s.; raw +0.001 (n.s.), n=20) | +0.00 (n.s.; raw +0.000 (n.s.), n=10) | +0.29 (>0; raw +0.132 (>0), n=10) |
+| rehab full-authority policy vs parametric knowledge at init | +0.47 (>0; raw +0.132 (>0), n=20) | +0.03 (n.s.; raw +0.009 (n.s.), n=20) | +0.14 (>0; raw +0.019 (>0), n=20) | +0.24 (>0; raw +0.031 (>0), n=10) | +0.28 (>0; raw +0.129 (>0), n=10) |
+| episodic retrieval (context prior) enabled vs disabled | +0.05 (n.s.; raw -0.009 (n.s.), n=6) | +0.14 (n.s.; raw +0.006 (n.s.), n=6) | +0.05 (n.s.; raw -0.009 (n.s.), n=6) | — | — |
+| kNN retrieval vs existing CAM (executed) | +0.21 (>0; raw +0.052 (>0), n=20) | +0.12 (>0; raw +0.028 (>0), n=20) | +0.06 (n.s.; raw +0.000 (n.s.), n=20) | +0.08 (n.s.; raw +0.026 (>0), n=10) | +0.05 (n.s.; raw +0.018 (n.s.), n=10) |
+| existing CAM full authority vs kNN retrieval | -0.15 (<0; raw -0.044 (<0), n=20) | -0.02 (n.s.; raw -0.005 (n.s.), n=20) | +0.06 (n.s.; raw +0.010 (n.s.), n=20) | -0.03 (n.s.; raw -0.004 (n.s.), n=10) | -0.05 (n.s.; raw -0.017 (n.s.), n=10) |
+| authority withheld by the betting gate (existing CAM) | +0.05 (n.s.; raw +0.008 (n.s.), n=20) | +0.10 (n.s.; raw +0.023 (>0), n=20) | +0.12 (>0; raw +0.011 (n.s.), n=20) | +0.05 (n.s.; raw +0.021 (>0), n=10) | +0.00 (n.s.; raw +0.001 (n.s.), n=10) |
+| authority withheld by the betting gate (rehab) | +0.14 (>0; raw +0.019 (>0), n=20) | +0.01 (n.s.; raw +0.008 (n.s.), n=20) | +0.14 (>0; raw +0.018 (>0), n=20) | +0.24 (>0; raw +0.030 (>0), n=10) | -0.00 (n.s.; raw -0.003 (n.s.), n=10) |
 
 **Item 10 — REX-CAM against existing CAM (SYN-SIMPLE §7 criteria as registered; success after 120 episodes, 3 controlled tasks):**
 
-- ordinary policy: not refuted; CAM beats REX by >= 0.05 on 0/3 tasks; pooled (iii)-(iv) +0.05 [+0.02, +0.07] (n=60). markov: (ii)-(iii) -0.01 [-0.05, +0.03] (n=20), (iii)-(iv) +0.15 [+0.10, +0.20] (n=20); recurring: (ii)-(iii) +0.00 [-0.02, +0.02] (n=20), (iii)-(iv) +0.00 [+0.00, +0.00] (n=20); delayed: (ii)-(iii) -0.01 [-0.03, +0.01] (n=19), (iii)-(iv) -0.00 [-0.01, +0.00] (n=20).
-- learned policy: not refuted; CAM beats REX by >= 0.05 on 0/3 tasks; pooled (iii)-(iv) +0.08 [+0.05, +0.10] (n=60). markov: (ii)-(iii) -0.01 [-0.04, +0.02] (n=20), (iii)-(iv) +0.16 [+0.11, +0.21] (n=20); recurring: (ii)-(iii) -0.01 [-0.04, +0.03] (n=20), (iii)-(iv) +0.03 [+0.01, +0.06] (n=20); delayed: (ii)-(iii) -0.04 [-0.07, -0.00] (n=19), (iii)-(iv) +0.04 [+0.01, +0.06] (n=20).
-- (v) archive deleted after training: identical decisions in 61/61 cells; (vi) fresh process after a hard kill + load: identical decisions in 61/61 cells (bitwise: chosen indices and U values).
+- ordinary policy: not refuted; CAM beats REX by >= 0.05 on 0/3 tasks; pooled (iii)-(iv) +0.05 [+0.02, +0.07] (n=60). markov: (ii)-(iii) -0.01 [-0.05, +0.03] (n=20), (iii)-(iv) +0.15 [+0.10, +0.20] (n=20); recurring: (ii)-(iii) +0.00 [-0.02, +0.02] (n=20), (iii)-(iv) +0.00 [+0.00, +0.00] (n=20); delayed: (ii)-(iii) -0.00 [-0.02, +0.01] (n=20), (iii)-(iv) -0.00 [-0.01, +0.00] (n=20).
+- learned policy: not refuted; CAM beats REX by >= 0.05 on 0/3 tasks; pooled (iii)-(iv) +0.08 [+0.05, +0.10] (n=60). markov: (ii)-(iii) -0.01 [-0.04, +0.02] (n=20), (iii)-(iv) +0.16 [+0.11, +0.21] (n=20); recurring: (ii)-(iii) -0.01 [-0.04, +0.03] (n=20), (iii)-(iv) +0.03 [+0.01, +0.06] (n=20); delayed: (ii)-(iii) -0.03 [-0.06, +0.00] (n=20), (iii)-(iv) +0.04 [+0.01, +0.06] (n=20).
+- (v) archive deleted after training: identical decisions in 86/86 cells; (vi) fresh process after a hard kill + load: identical decisions in 86/86 cells (bitwise: chosen indices and U values).
 
 **VMWM `mech` / `mech_gated` (run where C0 passed; RES-E MechLearner world model):**
 
 - recurring: mech - cam_live +0.31 [+0.19, +0.43] (n=20) (registered >= +0.25: met); mech - cam_live full authority +0.20 [+0.08, +0.32] (n=20); mech - mech_reset +0.34 [+0.20, +0.48] (n=20) (registered >= +0.20: met); mech_gated - cam_live +0.24 [+0.13, +0.34] (n=20); mech - REX +0.25 [+0.10, +0.39] (n=20); mech - kNN +0.18 [+0.04, +0.32] (n=20); executed actions changed by mech_gated 0.19 [0.15, 0.23] (n=20).
-- delayed: mech - cam_live +0.39 [+0.30, +0.48] (n=19) (registered >= +0.25: met); mech - cam_live full authority +0.26 [+0.18, +0.34] (n=19); mech - mech_reset +0.41 [+0.25, +0.57] (n=20) (registered >= +0.20: met); mech_gated - cam_live -0.01 [-0.11, +0.09] (n=19); mech - REX +0.29 [+0.21, +0.37] (n=20); mech - kNN +0.31 [+0.22, +0.41] (n=20); executed actions changed by mech_gated 0.10 [0.09, 0.10] (n=20).
+- delayed: mech - cam_live +0.38 [+0.28, +0.47] (n=20) (registered >= +0.25: met); mech - cam_live full authority +0.25 [+0.18, +0.33] (n=20); mech - mech_reset +0.41 [+0.25, +0.57] (n=20) (registered >= +0.20: met); mech_gated - cam_live -0.01 [-0.10, +0.09] (n=20); mech - REX +0.29 [+0.21, +0.37] (n=20); mech - kNN +0.31 [+0.22, +0.41] (n=20); executed actions changed by mech_gated 0.10 [0.09, 0.10] (n=20).
+- silent_rare: mech - cam_live +0.58 [+0.48, +0.68] (n=10) (registered >= +0.25: met); mech - cam_live full authority +0.53 [+0.39, +0.67] (n=10); mech - mech_reset +0.57 [+0.47, +0.68] (n=10) (registered >= +0.20: met); mech_gated - cam_live +0.21 [+0.05, +0.36] (n=10); mech - REX +0.57 [+0.35, +0.79] (n=10); mech - kNN +0.49 [+0.34, +0.65] (n=10); executed actions changed by mech_gated 0.11 [0.09, 0.13] (n=10).
+- labworld: mech - cam_live -0.27 [-0.38, -0.17] (n=10) (registered >= +0.25: not met); mech - cam_live full authority -0.28 [-0.38, -0.17] (n=10); mech - mech_reset +0.11 [+0.05, +0.17] (n=10) (registered >= +0.20: not met); mech_gated - cam_live -0.18 [-0.29, -0.08] (n=10); mech - REX -0.29 [-0.36, -0.21] (n=10); mech - kNN -0.33 [-0.43, -0.23] (n=10); executed actions changed by mech_gated 0.08 [0.06, 0.10] (n=10).
 
 **Level 6 at research scale** (learned parameters causally improve verified returns relative to the same agent with parametric knowledge at its initial state AND to the memory-only kNN control; both paired CIs > 0):
 
@@ -56,68 +65,102 @@ through CAM's unchanged betting test; `learned` = LCL's pi_L at full authority i
 |---|---|---|---|---|---|
 | markov | cam_live | ordinary | +0.42 [+0.29, +0.55] (n=20) | -0.21 [-0.31, -0.10] (n=20) | no |
 | markov | cam_live | learned | +0.47 [+0.34, +0.60] (n=20) | -0.15 [-0.26, -0.04] (n=20) | no |
-| markov | rehab | ordinary | +0.40 [-0.09, +0.89] (n=5) | -0.46 [-0.91, -0.02] (n=5) | no |
-| markov | rehab | learned | +0.78 [+0.55, +1.01] (n=5) | -0.08 [-0.82, +0.65] (n=5) | no |
+| markov | rehab | ordinary | +0.33 [+0.20, +0.47] (n=20) | -0.30 [-0.42, -0.18] (n=20) | no |
+| markov | rehab | learned | +0.47 [+0.34, +0.60] (n=20) | -0.16 [-0.30, -0.02] (n=20) | no |
 | markov | rex | ordinary | +0.40 [+0.27, +0.53] (n=20) | -0.19 [-0.33, -0.05] (n=20) | no |
 | markov | rex | learned | +0.50 [+0.37, +0.63] (n=20) | -0.09 [-0.20, +0.02] (n=20) | no |
 | recurring | cam_live | ordinary | +0.00 [-0.00, +0.01] (n=20) | -0.12 [-0.23, -0.01] (n=20) | no |
 | recurring | cam_live | learned | +0.11 [-0.00, +0.21] (n=20) | -0.02 [-0.14, +0.10] (n=20) | no |
-| recurring | rehab | ordinary | +0.06 [-0.11, +0.22] (n=5) | -0.25 [-0.72, +0.22] (n=5) | no |
-| recurring | rehab | learned | +0.12 [-0.12, +0.36] (n=5) | -0.19 [-0.56, +0.18] (n=5) | no |
+| recurring | rehab | ordinary | +0.02 [-0.02, +0.05] (n=20) | -0.08 [-0.20, +0.04] (n=20) | no |
+| recurring | rehab | learned | +0.03 [-0.04, +0.10] (n=20) | -0.07 [-0.18, +0.04] (n=20) | no |
 | recurring | rex | ordinary | +0.00 [+0.00, +0.00] (n=20) | -0.06 [-0.19, +0.06] (n=20) | no |
 | recurring | rex | learned | +0.10 [+0.01, +0.20] (n=20) | +0.04 [-0.06, +0.14] (n=20) | no |
 | recurring | mech | ordinary | +0.34 [+0.20, +0.48] (n=20) | +0.18 [+0.04, +0.32] (n=20) | PASS |
 | recurring | mech | learned | +0.34 [+0.20, +0.48] (n=20) | +0.18 [+0.04, +0.32] (n=20) | PASS |
 | recurring | mech_gated | ordinary | +0.25 [+0.15, +0.35] (n=20) | +0.12 [-0.02, +0.25] (n=20) | no |
 | recurring | mech_gated | learned | +0.34 [+0.20, +0.49] (n=20) | +0.21 [+0.06, +0.36] (n=20) | PASS |
-| delayed | cam_live | ordinary | +0.04 [-0.04, +0.12] (n=19) | -0.06 [-0.17, +0.04] (n=19) | no |
-| delayed | cam_live | learned | +0.17 [-0.00, +0.35] (n=19) | +0.07 [-0.03, +0.18] (n=19) | no |
-| delayed | rehab | ordinary | +0.00 [+0.00, +0.00] (n=5) | -0.33 [-0.59, -0.07] (n=5) | no |
-| delayed | rehab | learned | +0.32 [-0.22, +0.85] (n=5) | -0.01 [-0.34, +0.32] (n=5) | no |
+| delayed | cam_live | ordinary | +0.04 [-0.04, +0.11] (n=20) | -0.06 [-0.16, +0.04] (n=20) | no |
+| delayed | cam_live | learned | +0.16 [-0.01, +0.33] (n=20) | +0.06 [-0.04, +0.16] (n=20) | no |
+| delayed | rehab | ordinary | +0.00 [-0.00, +0.01] (n=20) | -0.08 [-0.21, +0.04] (n=20) | no |
+| delayed | rehab | learned | +0.14 [+0.02, +0.27] (n=20) | +0.05 [-0.08, +0.18] (n=20) | no |
 | delayed | rex | ordinary | -0.01 [-0.02, +0.00] (n=20) | +0.02 [-0.08, +0.12] (n=20) | no |
 | delayed | rex | learned | +0.09 [-0.00, +0.18] (n=20) | +0.12 [+0.00, +0.23] (n=20) | no |
 | delayed | mech | ordinary | +0.41 [+0.25, +0.57] (n=20) | +0.31 [+0.22, +0.41] (n=20) | PASS |
 | delayed | mech | learned | +0.41 [+0.25, +0.57] (n=20) | +0.31 [+0.22, +0.41] (n=20) | PASS |
 | delayed | mech_gated | ordinary | +0.00 [+0.00, +0.00] (n=20) | -0.07 [-0.23, +0.10] (n=20) | no |
 | delayed | mech_gated | learned | +0.41 [+0.26, +0.55] (n=20) | +0.34 [+0.25, +0.42] (n=20) | PASS |
-| labworld | rex | ordinary | +0.10 (n=1) | +0.01 (n=1) | no |
-| labworld | rex | learned | +0.08 (n=1) | -0.00 (n=1) | no |
+| silent_rare | cam_live | ordinary | -0.00 [-0.01, +0.00] (n=10) | -0.08 [-0.23, +0.06] (n=10) | no |
+| silent_rare | cam_live | learned | +0.05 [-0.08, +0.18] (n=10) | -0.03 [-0.09, +0.02] (n=10) | no |
+| silent_rare | rehab | ordinary | +0.00 [-0.00, +0.01] (n=10) | -0.04 [-0.19, +0.12] (n=10) | no |
+| silent_rare | rehab | learned | +0.24 [+0.06, +0.42] (n=10) | +0.20 [+0.00, +0.39] (n=10) | PASS |
+| silent_rare | rex | ordinary | +0.00 [+0.00, +0.00] (n=10) | -0.08 [-0.23, +0.08] (n=10) | no |
+| silent_rare | rex | learned | +0.14 [-0.05, +0.33] (n=10) | +0.06 [-0.10, +0.22] (n=10) | no |
+| silent_rare | mech | ordinary | +0.57 [+0.47, +0.68] (n=10) | +0.49 [+0.34, +0.65] (n=10) | PASS |
+| silent_rare | mech | learned | +0.57 [+0.47, +0.68] (n=10) | +0.49 [+0.34, +0.65] (n=10) | PASS |
+| silent_rare | mech_gated | ordinary | +0.20 [+0.04, +0.36] (n=10) | +0.12 [-0.05, +0.29] (n=10) | no |
+| silent_rare | mech_gated | learned | +0.64 [+0.48, +0.80] (n=10) | +0.56 [+0.43, +0.70] (n=10) | PASS |
+| labworld | cam_live | ordinary | +0.30 [+0.20, +0.40] (n=10) | -0.05 [-0.12, +0.01] (n=10) | no |
+| labworld | cam_live | learned | +0.30 [+0.21, +0.40] (n=10) | -0.05 [-0.11, +0.01] (n=10) | no |
+| labworld | rehab | ordinary | +0.29 [+0.18, +0.39] (n=10) | -0.08 [-0.15, -0.01] (n=10) | no |
+| labworld | rehab | learned | +0.28 [+0.18, +0.39] (n=10) | -0.09 [-0.16, -0.01] (n=10) | no |
+| labworld | rex | ordinary | +0.33 [+0.23, +0.42] (n=10) | -0.04 [-0.10, +0.02] (n=10) | no |
+| labworld | rex | learned | +0.35 [+0.25, +0.44] (n=10) | -0.02 [-0.07, +0.03] (n=10) | no |
+| labworld | mech | ordinary | +0.11 [+0.05, +0.17] (n=10) | -0.33 [-0.43, -0.23] (n=10) | no |
+| labworld | mech | learned | +0.11 [+0.05, +0.17] (n=10) | -0.33 [-0.43, -0.23] (n=10) | no |
+| labworld | mech_gated | ordinary | +0.02 [-0.01, +0.04] (n=10) | -0.24 [-0.34, -0.14] (n=10) | no |
+| labworld | mech_gated | learned | +0.06 [+0.03, +0.09] (n=10) | -0.20 [-0.29, -0.10] (n=10) | no |
 
-Level-6 passes: 6 (task, arm, policy) combinations.
+Level-6 passes: 10 (task, arm, policy) combinations.
 
 **Components: effect on verified returns vs effect on parameters** (per task; Δ = paired contrast of normalised return, executed / full-authority policy; parameter-side statistics from the learner's own logs):
 
 | task | component (contrast) | Δ return executed | Δ return full authority | parameter-side effect |
 |---|---|---|---|---|
-| markov | operator + information gate + lineage gate (rehab_off - cam_live) | -0.28 [-0.83, +0.26] (n=5) | — | skipped updates 0.08 [0.03, 0.13] (n=5) (per-decision 0.09 [0.03, 0.14] (n=5)); lineage refusals 0.00 [0.00, 0.00] (n=5); drift 5.81 [5.25, 6.38] (n=5) vs CAM 5.86 [5.69, 6.04] (n=20) |
-| markov | analytic head in U (rehab - rehab_off) | +0.20 [-0.25, +0.64] (n=5) | +0.14 [-0.19, +0.46] (n=5) | analytic rows 498 [444, 552] (n=5), re-versions accepted 0.20 [-0.36, 0.76] (n=5) |
+| markov | operator + information gate + lineage gate (rehab_off - cam_live) | -0.11 [-0.26, +0.03] (n=20) | — | skipped updates 0.06 [0.04, 0.07] (n=20) (per-decision 0.06 [0.04, 0.08] (n=20)); lineage refusals 0.00 [0.00, 0.00] (n=20); drift 5.93 [5.68, 6.18] (n=20) vs CAM 5.86 [5.69, 6.04] (n=20) |
+| markov | analytic head in U (rehab - rehab_off) | +0.02 [-0.10, +0.13] (n=20) | -0.04 [-0.14, +0.05] (n=20) | analytic rows 483 [462, 504] (n=20), re-versions accepted 0.20 [0.01, 0.39] (n=20) |
+| markov | episodic retrieval / context prior (rehab - rehab_noretr) | +0.05 [-0.34, +0.44] (n=6) | — | — |
 | markov | learned parameters of cam_live (vs initial state) | +0.42 [+0.29, +0.55] (n=20) | +0.47 [+0.34, +0.60] (n=20) | alpha>0 in 0.66 [0.51, 0.82] (n=20) of learning decisions; drift 5.86 [5.69, 6.04] (n=20) |
-| markov | learned parameters of rehab (vs initial state) | +0.40 [-0.09, +0.89] (n=5) | +0.78 [+0.55, +1.01] (n=5) | alpha>0 in 0.60 [0.13, 1.07] (n=5) of learning decisions; drift 5.88 [5.50, 6.26] (n=5) |
+| markov | learned parameters of rehab (vs initial state) | +0.33 [+0.20, +0.47] (n=20) | +0.47 [+0.34, +0.60] (n=20) | alpha>0 in 0.69 [0.53, 0.84] (n=20) of learning decisions; drift 5.83 [5.66, 6.00] (n=20) |
 | markov | learned parameters of rex (vs initial state) | +0.40 [+0.27, +0.53] (n=20) | +0.50 [+0.37, +0.63] (n=20) | alpha>0 in 0.59 [0.47, 0.70] (n=20) of learning decisions; drift — |
-| recurring | operator + information gate + lineage gate (rehab_off - cam_live) | -0.03 [-0.11, +0.05] (n=5) | — | skipped updates 0.05 [0.01, 0.09] (n=5) (per-decision 0.05 [0.01, 0.09] (n=5)); lineage refusals 0.00 [0.00, 0.00] (n=5); drift 6.07 [5.59, 6.56] (n=5) vs CAM 6.03 [5.84, 6.21] (n=20) |
-| recurring | analytic head in U (rehab - rehab_off) | +0.09 [-0.29, +0.48] (n=5) | -0.20 [-0.62, +0.23] (n=5) | analytic rows 506 [471, 541] (n=5), re-versions accepted 0.20 [-0.36, 0.76] (n=5) |
+| recurring | operator + information gate + lineage gate (rehab_off - cam_live) | +0.01 [-0.02, +0.03] (n=20) | — | skipped updates 0.03 [0.02, 0.04] (n=20) (per-decision 0.03 [0.02, 0.04] (n=20)); lineage refusals 0.00 [0.00, 0.00] (n=20); drift 5.98 [5.75, 6.21] (n=20) vs CAM 6.03 [5.84, 6.21] (n=20) |
+| recurring | analytic head in U (rehab - rehab_off) | +0.04 [-0.04, +0.11] (n=20) | -0.06 [-0.16, +0.04] (n=20) | analytic rows 497 [481, 514] (n=20), re-versions accepted 0.30 [0.08, 0.52] (n=20) |
+| recurring | episodic retrieval / context prior (rehab - rehab_noretr) | +0.14 [-0.27, +0.56] (n=6) | — | — |
 | recurring | learned parameters of cam_live (vs initial state) | +0.00 [-0.00, +0.01] (n=20) | +0.11 [-0.00, +0.21] (n=20) | alpha>0 in 0.18 [0.09, 0.26] (n=20) of learning decisions; drift 6.03 [5.84, 6.21] (n=20) |
-| recurring | learned parameters of rehab (vs initial state) | +0.06 [-0.11, +0.22] (n=5) | +0.12 [-0.12, +0.36] (n=5) | alpha>0 in 0.27 [-0.06, 0.59] (n=5) of learning decisions; drift 6.26 [5.84, 6.68] (n=5) |
+| recurring | learned parameters of rehab (vs initial state) | +0.02 [-0.02, +0.05] (n=20) | +0.03 [-0.04, +0.10] (n=20) | alpha>0 in 0.25 [0.15, 0.36] (n=20) of learning decisions; drift 6.02 [5.80, 6.23] (n=20) |
 | recurring | learned parameters of rex (vs initial state) | +0.00 [+0.00, +0.00] (n=20) | +0.10 [+0.01, +0.20] (n=20) | alpha>0 in 0.11 [0.06, 0.15] (n=20) of learning decisions; drift — |
 | recurring | learned parameters of mech (vs initial state) | +0.34 [+0.20, +0.48] (n=20) | +0.34 [+0.20, +0.48] (n=20) | alpha>0 in 1.00 [1.00, 1.00] (n=20) of learning decisions; drift — |
 | recurring | learned parameters of mech_gated (vs initial state) | +0.25 [+0.15, +0.35] (n=20) | +0.34 [+0.20, +0.49] (n=20) | alpha>0 in 0.64 [0.47, 0.80] (n=20) of learning decisions; drift — |
-| delayed | operator + information gate + lineage gate (rehab_off - cam_live) | +0.03 [-0.03, +0.08] (n=5) | — | skipped updates 0.11 [0.02, 0.20] (n=5) (per-decision 0.12 [0.02, 0.21] (n=5)); lineage refusals 0.00 [0.00, 0.00] (n=5); drift 5.75 [5.16, 6.33] (n=5) vs CAM 5.84 [5.61, 6.06] (n=19) |
-| delayed | analytic head in U (rehab - rehab_off) | -0.12 [-0.34, +0.10] (n=5) | +0.15 [-0.11, +0.41] (n=5) | analytic rows 527 [505, 550] (n=5), re-versions accepted 0.00 [0.00, 0.00] (n=5) |
-| delayed | learned parameters of cam_live (vs initial state) | +0.04 [-0.04, +0.12] (n=19) | +0.17 [-0.00, +0.35] (n=19) | alpha>0 in 0.11 [0.03, 0.19] (n=19) of learning decisions; drift 5.84 [5.61, 6.06] (n=19) |
-| delayed | learned parameters of rehab (vs initial state) | +0.00 [+0.00, +0.00] (n=5) | +0.32 [-0.22, +0.85] (n=5) | alpha>0 in 0.10 [-0.13, 0.33] (n=5) of learning decisions; drift 5.76 [5.23, 6.29] (n=5) |
+| delayed | operator + information gate + lineage gate (rehab_off - cam_live) | -0.02 [-0.06, +0.02] (n=20) | — | skipped updates 0.05 [0.03, 0.08] (n=20) (per-decision 0.05 [0.03, 0.08] (n=20)); lineage refusals 0.00 [0.00, 0.00] (n=20); drift 5.83 [5.59, 6.06] (n=20) vs CAM 5.82 [5.60, 6.03] (n=20) |
+| delayed | analytic head in U (rehab - rehab_off) | -0.01 [-0.06, +0.05] (n=20) | +0.07 [-0.01, +0.15] (n=20) | analytic rows 511 [494, 527] (n=20), re-versions accepted 0.10 [-0.04, 0.24] (n=20) |
+| delayed | episodic retrieval / context prior (rehab - rehab_noretr) | +0.05 [-0.31, +0.42] (n=6) | — | — |
+| delayed | learned parameters of cam_live (vs initial state) | +0.04 [-0.04, +0.11] (n=20) | +0.16 [-0.01, +0.33] (n=20) | alpha>0 in 0.11 [0.03, 0.18] (n=20) of learning decisions; drift 5.82 [5.60, 6.03] (n=20) |
+| delayed | learned parameters of rehab (vs initial state) | +0.00 [-0.00, +0.01] (n=20) | +0.14 [+0.02, +0.27] (n=20) | alpha>0 in 0.09 [0.02, 0.16] (n=20) of learning decisions; drift 5.75 [5.52, 5.99] (n=20) |
 | delayed | learned parameters of rex (vs initial state) | -0.01 [-0.02, +0.00] (n=20) | +0.09 [-0.00, +0.18] (n=20) | alpha>0 in 0.06 [-0.01, 0.13] (n=20) of learning decisions; drift — |
 | delayed | learned parameters of mech (vs initial state) | +0.41 [+0.25, +0.57] (n=20) | +0.41 [+0.25, +0.57] (n=20) | alpha>0 in 1.00 [1.00, 1.00] (n=20) of learning decisions; drift — |
 | delayed | learned parameters of mech_gated (vs initial state) | +0.00 [+0.00, +0.00] (n=20) | +0.41 [+0.26, +0.55] (n=20) | alpha>0 in 0.05 [0.02, 0.09] (n=20) of learning decisions; drift — |
-| labworld | learned parameters of rex (vs initial state) | +0.10 (n=1) | +0.08 (n=1) | alpha>0 in 0.88 (n=1) of learning decisions; drift — |
+| silent_rare | operator + information gate + lineage gate (rehab_off - cam_live) | -0.00 [-0.06, +0.05] (n=10) | — | skipped updates 0.71 [0.67, 0.76] (n=10) (per-decision 0.76 [0.71, 0.80] (n=10)); lineage refusals 0.00 [0.00, 0.00] (n=10); drift 4.91 [4.42, 5.41] (n=10) vs CAM 5.97 [5.64, 6.30] (n=10) |
+| silent_rare | analytic head in U (rehab - rehab_off) | +0.05 [-0.00, +0.10] (n=10) | +0.15 [-0.06, +0.36] (n=10) | analytic rows 570 [564, 575] (n=10), re-versions accepted 0.60 [-0.00, 1.20] (n=10) |
+| silent_rare | learned parameters of cam_live (vs initial state) | -0.00 [-0.01, +0.00] (n=10) | +0.05 [-0.08, +0.18] (n=10) | alpha>0 in 0.12 [0.01, 0.22] (n=10) of learning decisions; drift 5.97 [5.64, 6.30] (n=10) |
+| silent_rare | learned parameters of rehab (vs initial state) | +0.00 [-0.00, +0.01] (n=10) | +0.24 [+0.06, +0.42] (n=10) | alpha>0 in 0.11 [0.00, 0.22] (n=10) of learning decisions; drift 5.07 [4.34, 5.80] (n=10) |
+| silent_rare | learned parameters of rex (vs initial state) | +0.00 [+0.00, +0.00] (n=10) | +0.14 [-0.05, +0.33] (n=10) | alpha>0 in 0.04 [-0.01, 0.09] (n=10) of learning decisions; drift — |
+| silent_rare | learned parameters of mech (vs initial state) | +0.57 [+0.47, +0.68] (n=10) | +0.57 [+0.47, +0.68] (n=10) | alpha>0 in 1.00 [1.00, 1.00] (n=10) of learning decisions; drift — |
+| silent_rare | learned parameters of mech_gated (vs initial state) | +0.20 [+0.04, +0.36] (n=10) | +0.64 [+0.48, +0.80] (n=10) | alpha>0 in 0.20 [0.08, 0.32] (n=10) of learning decisions; drift — |
+| labworld | operator + information gate + lineage gate (rehab_off - cam_live) | -0.00 [-0.07, +0.07] (n=10) | — | skipped updates 0.07 [0.05, 0.09] (n=10) (per-decision 0.07 [0.05, 0.09] (n=10)); lineage refusals 0.00 [0.00, 0.00] (n=10); drift 5.10 [4.87, 5.34] (n=10) vs CAM 5.44 [4.93, 5.95] (n=10) |
+| labworld | analytic head in U (rehab - rehab_off) | -0.03 [-0.12, +0.06] (n=10) | -0.05 [-0.14, +0.04] (n=10) | analytic rows 660 [660, 660] (n=10), re-versions accepted 0.50 [0.12, 0.88] (n=10) |
+| labworld | learned parameters of cam_live (vs initial state) | +0.30 [+0.20, +0.40] (n=10) | +0.30 [+0.21, +0.40] (n=10) | alpha>0 in 0.95 [0.91, 0.99] (n=10) of learning decisions; drift 5.44 [4.93, 5.95] (n=10) |
+| labworld | learned parameters of rehab (vs initial state) | +0.29 [+0.18, +0.39] (n=10) | +0.28 [+0.18, +0.39] (n=10) | alpha>0 in 0.96 [0.94, 0.98] (n=10) of learning decisions; drift 5.13 [4.65, 5.60] (n=10) |
+| labworld | learned parameters of rex (vs initial state) | +0.33 [+0.23, +0.42] (n=10) | +0.35 [+0.25, +0.44] (n=10) | alpha>0 in 0.87 [0.81, 0.93] (n=10) of learning decisions; drift — |
+| labworld | learned parameters of mech (vs initial state) | +0.11 [+0.05, +0.17] (n=10) | +0.11 [+0.05, +0.17] (n=10) | alpha>0 in 1.00 [1.00, 1.00] (n=10) of learning decisions; drift — |
+| labworld | learned parameters of mech_gated (vs initial state) | +0.02 [-0.01, +0.04] (n=10) | +0.06 [+0.03, +0.09] (n=10) | alpha>0 in 0.27 [0.05, 0.50] (n=10) of learning decisions; drift — |
 
 **Warm-start drift (C2):**
 
-- sparse / cam_live: successive-increment cosine +0.27 [+0.24, +0.30] (n=5), R 2.10 [2.01, 2.18] (n=5), MSD exponent 1.33 [1.29, 1.38] (n=5) -> directed (registered random-walk test: False); capability slope +0.000 [+0.000, +0.000] (n=5) per run.
-- sparse / rehab: successive-increment cosine +0.48 [+0.39, +0.57] (n=5), R 2.92 [2.66, 3.18] (n=5), MSD exponent 1.59 [1.51, 1.68] (n=5) -> directed (registered random-walk test: False); capability slope +0.000 [+0.000, +0.000] (n=5) per run.
-- sparse: rehab / cam_live across-warm-start displacement 0.47 [0.43, 0.51] (n=5) (registered 'stops it' iff CI < 0.5: False); functional (U) ratio 7.20 [1.54, 12.87] (n=5).
-- informative / cam_live: successive-increment cosine +0.05 [+0.01, +0.09] (n=5), R 1.30 [1.15, 1.45] (n=5), MSD exponent 1.11 [1.05, 1.16] (n=5) -> directed (registered random-walk test: False); capability slope +0.022 [-0.012, +0.057] (n=5) per run.
-- informative / rehab: successive-increment cosine +0.05 [-0.03, +0.13] (n=4), R 1.24 [1.10, 1.37] (n=4), MSD exponent 1.13 [0.91, 1.35] (n=4) -> mixed (registered random-walk test: False); capability slope +0.017 [-0.017, +0.052] (n=4) per run.
-- informative: rehab / cam_live across-warm-start displacement 0.52 [0.01, 1.04] (n=4) (registered 'stops it' iff CI < 0.5: False); functional (U) ratio 0.40 [0.08, 0.72] (n=4).
+- sparse / cam_live: successive-increment cosine +0.26 [+0.23, +0.30] (n=6), R 2.11 [2.04, 2.18] (n=6), MSD exponent 1.34 [1.30, 1.38] (n=6) -> directed (registered random-walk test: False); capability slope +0.000 [+0.000, +0.000] (n=6) per run.
+- sparse / rehab: successive-increment cosine +0.48 [+0.41, +0.55] (n=6), R 2.95 [2.74, 3.16] (n=6), MSD exponent 1.60 [1.53, 1.66] (n=6) -> directed (registered random-walk test: False); capability slope +0.000 [+0.000, +0.000] (n=6) per run.
+- sparse: rehab / cam_live across-warm-start displacement 0.47 [0.44, 0.50] (n=6) (registered 'stops it' iff CI < 0.5: False); functional (U) ratio 9.38 [2.33, 16.43] (n=6).
+- informative / cam_live: successive-increment cosine +0.04 [+0.01, +0.08] (n=6), R 1.28 [1.16, 1.41] (n=6), MSD exponent 1.10 [1.05, 1.15] (n=6) -> directed (registered random-walk test: False); capability slope +0.018 [-0.010, +0.047] (n=6) per run.
+- informative / rehab: successive-increment cosine +0.05 [+0.00, +0.09] (n=6), R 1.22 [1.12, 1.33] (n=6), MSD exponent 1.11 [0.99, 1.23] (n=6) -> mixed (registered random-walk test: False); capability slope +0.016 [-0.002, +0.034] (n=6) per run.
+- informative: rehab / cam_live across-warm-start displacement 0.57 [0.30, 0.85] (n=6) (registered 'stops it' iff CI < 0.5: False); functional (U) ratio 0.40 [0.23, 0.57] (n=6).
 
 ## Methods (fixed text; code in `cam_rehab/C/rehab_c/`, tests `tests/test_cam_rehab_c.py`)
 
@@ -177,8 +220,9 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 |---|---:|---|---|---|---|---|---|---|
 | cam_frozen | 20 | -0.04 [-0.12, +0.05] (n=20) | -0.03 [-0.10, +0.04] (n=20) | — | +0.248 [+0.194, +0.302] (n=20) / +0.250 [+0.197, +0.303] (n=20) | +0.32 [+0.26, +0.39] (n=20) | 0.10 [-0.00, 0.20] (n=20) | 0.00 [0.00, 0.00] (n=20) |
 | cam_live | 20 | +0.40 [+0.26, +0.54] (n=20) | +0.46 [+0.32, +0.60] (n=20) | -0.02 [-0.10, +0.06] (n=20) | +0.387 [+0.321, +0.454] (n=20) / +0.396 [+0.328, +0.464] (n=20) | +0.49 [+0.41, +0.57] (n=20) | 0.66 [0.51, 0.82] (n=20) | 5.86 [5.69, 6.04] (n=20) |
-| rehab_off | 5 | +0.02 [-0.66, +0.70] (n=5) | +0.46 [+0.04, +0.88] (n=5) | -0.24 [-0.54, +0.07] (n=5) | +0.291 [+0.042, +0.541] (n=5) / +0.341 [+0.093, +0.589] (n=5) | +0.38 [+0.07, +0.68] (n=5) | 0.55 [0.05, 1.04] (n=5) | 5.81 [5.25, 6.38] (n=5) |
-| rehab | 5 | +0.21 [-0.25, +0.67] (n=5) | +0.59 [+0.28, +0.91] (n=5) | -0.19 [-0.46, +0.09] (n=5) | +0.317 [+0.085, +0.548] (n=5) / +0.352 [+0.115, +0.589] (n=5) | +0.41 [+0.13, +0.69] (n=5) | 0.60 [0.13, 1.07] (n=5) | 5.88 [5.50, 6.26] (n=5) |
+| rehab_off | 20 | +0.29 [+0.10, +0.48] (n=20) | +0.49 [+0.40, +0.59] (n=20) | -0.04 [-0.14, +0.05] (n=20) | +0.372 [+0.297, +0.447] (n=20) / +0.399 [+0.330, +0.468] (n=20) | +0.47 [+0.38, +0.56] (n=20) | 0.65 [0.48, 0.81] (n=20) | 5.93 [5.68, 6.18] (n=20) |
+| rehab | 20 | +0.31 [+0.17, +0.45] (n=20) | +0.45 [+0.34, +0.56] (n=20) | -0.02 [-0.11, +0.07] (n=20) | +0.365 [+0.300, +0.430] (n=20) / +0.384 [+0.320, +0.448] (n=20) | +0.46 [+0.39, +0.54] (n=20) | 0.69 [0.53, 0.84] (n=20) | 5.83 [5.66, 6.00] (n=20) |
+| rehab_noretr | 6 | +0.10 [-0.55, +0.76] (n=6) | +0.36 [-0.31, +1.03] (n=6) | -0.24 [-0.37, -0.11] (n=6) | +0.338 [+0.143, +0.533] (n=6) / +0.375 [+0.170, +0.580] (n=6) | +0.44 [+0.20, +0.68] (n=6) | 0.57 [0.21, 0.94] (n=6) | 6.07 [5.73, 6.41] (n=6) |
 | retrieval | 20 | +0.61 [+0.47, +0.75] (n=20) | — | — | +0.440 [+0.366, +0.514] (n=20) / — | +0.56 [+0.47, +0.65] (n=20) | — | — |
 | rex | 20 | +0.42 [+0.23, +0.61] (n=20) | +0.52 [+0.38, +0.66] (n=20) | +0.02 [-0.10, +0.14] (n=20) | +0.395 [+0.334, +0.457] (n=20) / +0.407 [+0.345, +0.468] (n=20) | +0.50 [+0.43, +0.57] (n=20) | 0.59 [0.47, 0.70] (n=20) | — |
 | rehab_ungov | 5 | +0.21 [-0.25, +0.67] (n=5) | +0.59 [+0.28, +0.91] (n=5) | -0.19 [-0.46, +0.09] (n=5) | +0.317 [+0.085, +0.548] (n=5) / +0.352 [+0.115, +0.589] (n=5) | +0.41 [+0.13, +0.69] (n=5) | 0.60 [0.13, 1.07] (n=5) | 5.88 [5.50, 6.26] (n=5) |
@@ -188,17 +232,18 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 |---|---|---|---|---|
 | existing learned CAM vs original frozen CAM (full-authority policy) | +0.49 [+0.35, +0.62] (n=20) | +0.146 [+0.105, +0.187] (n=20) | +0.18 [+0.13, +0.22] (n=20) | +0.33 [+0.21, +0.44] (n=20) |
 | existing learned CAM vs original frozen CAM (executed policy) | +0.44 [+0.31, +0.57] (n=20) | +0.139 [+0.095, +0.183] (n=20) | +0.17 [+0.12, +0.22] (n=20) | +0.25 [+0.16, +0.34] (n=20) |
-| rehabilitated CAM vs existing learned CAM | -0.09 [-0.23, +0.06] (n=5) | -0.015 [-0.038, +0.008] (n=5) | -0.02 [-0.06, +0.02] (n=5) | -0.04 [-0.24, +0.16] (n=5) |
-| rehabilitated vs existing (full-authority policies) | +0.08 [-0.20, +0.36] (n=5) | -0.000 [-0.027, +0.027] (n=5) | +0.00 [-0.04, +0.04] (n=5) | +0.06 [-0.05, +0.17] (n=5) |
-| new learner enabled vs disabled | +0.20 [-0.25, +0.64] (n=5) | +0.025 [-0.039, +0.090] (n=5) | +0.03 [-0.06, +0.13] (n=5) | +0.11 [-0.10, +0.32] (n=5) |
-| new learner enabled vs disabled (full authority) | +0.14 [-0.19, +0.46] (n=5) | +0.010 [-0.023, +0.043] (n=5) | +0.02 [-0.03, +0.06] (n=5) | +0.08 [-0.07, +0.22] (n=5) |
-| operator + information gate + lineage gate (no analytic head) vs CAM | -0.28 [-0.83, +0.26] (n=5) | -0.040 [-0.108, +0.027] (n=5) | -0.05 [-0.15, +0.04] (n=5) | -0.15 [-0.30, +0.01] (n=5) |
-| parametric knowledge vs replaced by its initial state (rehab) | +0.40 [-0.09, +0.89] (n=5) | +0.087 [-0.046, +0.221] (n=5) | +0.11 [-0.05, +0.26] (n=5) | +0.30 [+0.01, +0.58] (n=5) |
-| rehab full-authority policy vs parametric knowledge at init | +0.78 [+0.55, +1.01] (n=5) | +0.122 [+0.008, +0.236] (n=5) | +0.15 [+0.03, +0.28] (n=5) | +0.55 [+0.21, +0.89] (n=5) |
+| rehabilitated CAM vs existing learned CAM | -0.09 [-0.18, -0.01] (n=20) | -0.023 [-0.045, -0.000] (n=20) | -0.03 [-0.06, -0.00] (n=20) | -0.04 [-0.10, +0.01] (n=20) |
+| rehabilitated vs existing (full-authority policies) | -0.01 [-0.09, +0.08] (n=20) | -0.012 [-0.031, +0.008] (n=20) | -0.01 [-0.04, +0.01] (n=20) | -0.02 [-0.06, +0.03] (n=20) |
+| new learner enabled vs disabled | +0.02 [-0.10, +0.13] (n=20) | -0.007 [-0.029, +0.015] (n=20) | -0.01 [-0.04, +0.02] (n=20) | -0.02 [-0.07, +0.04] (n=20) |
+| new learner enabled vs disabled (full authority) | -0.04 [-0.14, +0.05] (n=20) | -0.015 [-0.028, -0.002] (n=20) | -0.02 [-0.04, -0.00] (n=20) | -0.04 [-0.11, +0.02] (n=20) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | -0.11 [-0.26, +0.03] (n=20) | -0.015 [-0.043, +0.013] (n=20) | -0.02 [-0.06, +0.02] (n=20) | -0.03 [-0.09, +0.04] (n=20) |
+| episodic retrieval (context prior) enabled vs disabled | +0.05 [-0.34, +0.44] (n=6) | -0.009 [-0.054, +0.036] (n=6) | -0.01 [-0.07, +0.04] (n=6) | -0.01 [-0.23, +0.21] (n=6) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.33 [+0.20, +0.47] (n=20) | +0.113 [+0.063, +0.163] (n=20) | +0.14 [+0.08, +0.20] (n=20) | +0.22 [+0.15, +0.30] (n=20) |
+| rehab full-authority policy vs parametric knowledge at init | +0.47 [+0.34, +0.60] (n=20) | +0.132 [+0.088, +0.177] (n=20) | +0.16 [+0.11, +0.22] (n=20) | +0.34 [+0.23, +0.46] (n=20) |
 | parametric knowledge vs initial state (existing CAM) | +0.42 [+0.29, +0.55] (n=20) | +0.133 [+0.089, +0.177] (n=20) | +0.16 [+0.11, +0.21] (n=20) | +0.25 [+0.16, +0.34] (n=20) |
 | existing CAM full-authority vs parametric knowledge at init | +0.47 [+0.34, +0.60] (n=20) | +0.141 [+0.098, +0.185] (n=20) | +0.17 [+0.12, +0.22] (n=20) | +0.35 [+0.23, +0.46] (n=20) |
 | authority withheld by the betting gate (existing CAM) | +0.05 [-0.02, +0.13] (n=20) | +0.008 [-0.000, +0.017] (n=20) | +0.01 [-0.00, +0.02] (n=20) | +0.09 [+0.03, +0.16] (n=20) |
-| authority withheld by the betting gate (rehab) | +0.38 [-0.10, +0.86] (n=5) | +0.035 [-0.016, +0.086] (n=5) | +0.05 [-0.01, +0.10] (n=5) | +0.25 [+0.02, +0.48] (n=5) |
+| authority withheld by the betting gate (rehab) | +0.14 [+0.02, +0.25] (n=20) | +0.019 [+0.006, +0.033] (n=20) | +0.03 [+0.01, +0.04] (n=20) | +0.12 [+0.05, +0.19] (n=20) |
 | kNN retrieval vs existing CAM (executed) | +0.21 [+0.10, +0.31] (n=20) | +0.052 [+0.027, +0.077] (n=20) | +0.07 [+0.04, +0.10] (n=20) | +0.17 [+0.10, +0.25] (n=20) |
 | existing CAM full authority vs kNN retrieval | -0.15 [-0.26, -0.04] (n=20) | -0.044 [-0.069, -0.018] (n=20) | -0.06 [-0.10, -0.03] (n=20) | -0.08 [-0.15, -0.01] (n=20) |
 | REX-CAM (iii) vs existing learned CAM (ii) | +0.02 [-0.13, +0.16] (n=20) | +0.008 [-0.020, +0.036] (n=20) | +0.01 [-0.03, +0.05] (n=20) | -0.08 [-0.14, -0.02] (n=20) |
@@ -208,8 +253,8 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 | REX-CAM vs kNN retrieval | -0.19 [-0.33, -0.05] (n=20) | -0.044 [-0.071, -0.018] (n=20) | -0.06 [-0.09, -0.03] (n=20) | -0.25 [-0.32, -0.19] (n=20) |
 | authority withheld by the betting gate (REX) | +0.10 [-0.02, +0.22] (n=20) | +0.011 [-0.001, +0.023] (n=20) | +0.01 [-0.00, +0.02] (n=20) | +0.16 [+0.09, +0.23] (n=20) |
 | cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.21 [-0.31, -0.10] (n=20) | -0.052 [-0.077, -0.027] (n=20) | -0.07 [-0.10, -0.04] (n=20) | -0.17 [-0.25, -0.10] (n=20) |
-| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.46 [-0.91, -0.02] (n=5) | -0.067 [-0.165, +0.031] (n=5) | -0.09 [-0.21, +0.03] (n=5) | -0.31 [-0.55, -0.07] (n=5) |
-| rehab (learned) vs kNN retrieval (memory-only control) | -0.08 [-0.82, +0.65] (n=5) | -0.032 [-0.159, +0.095] (n=5) | -0.04 [-0.20, +0.12] (n=5) | -0.06 [-0.39, +0.27] (n=5) |
+| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.30 [-0.42, -0.18] (n=20) | -0.075 [-0.102, -0.047] (n=20) | -0.10 [-0.13, -0.06] (n=20) | -0.22 [-0.29, -0.14] (n=20) |
+| rehab (learned) vs kNN retrieval (memory-only control) | -0.16 [-0.30, -0.02] (n=20) | -0.055 [-0.087, -0.024] (n=20) | -0.07 [-0.11, -0.03] (n=20) | -0.09 [-0.16, -0.02] (n=20) |
 | rex (learned) vs kNN retrieval (memory-only control) | -0.09 [-0.20, +0.02] (n=20) | -0.033 [-0.059, -0.007] (n=20) | -0.05 [-0.09, -0.02] (n=20) | -0.09 [-0.16, -0.03] (n=20) |
 
 ### recurring
@@ -218,8 +263,9 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 |---|---:|---|---|---|---|---|---|---|
 | cam_frozen | 20 | -0.07 [-0.17, +0.02] (n=20) | -0.03 [-0.11, +0.05] (n=20) | — | +0.228 [+0.184, +0.272] (n=20) / +0.228 [+0.183, +0.272] (n=20) | +0.30 [+0.24, +0.35] (n=20) | 0.09 [0.05, 0.14] (n=20) | 0.00 [0.00, 0.00] (n=20) |
 | cam_live | 20 | -0.07 [-0.16, +0.02] (n=20) | +0.03 [-0.09, +0.16] (n=20) | -0.07 [-0.16, +0.02] (n=20) | +0.222 [+0.178, +0.267] (n=20) / +0.245 [+0.200, +0.290] (n=20) | +0.29 [+0.23, +0.34] (n=20) | 0.18 [0.09, 0.26] (n=20) | 6.03 [5.84, 6.21] (n=20) |
-| rehab_off | 5 | -0.14 [-0.48, +0.21] (n=5) | +0.21 [-0.08, +0.50] (n=5) | -0.14 [-0.48, +0.21] (n=5) | +0.200 [+0.114, +0.286] (n=5) / +0.232 [+0.131, +0.332] (n=5) | +0.25 [+0.15, +0.36] (n=5) | 0.05 [-0.02, 0.12] (n=5) | 6.07 [5.59, 6.56] (n=5) |
-| rehab | 5 | -0.04 [-0.13, +0.05] (n=5) | +0.02 [-0.24, +0.27] (n=5) | -0.10 [-0.24, +0.03] (n=5) | +0.206 [+0.120, +0.292] (n=5) / +0.224 [+0.096, +0.353] (n=5) | +0.26 [+0.16, +0.36] (n=5) | 0.27 [-0.06, 0.59] (n=5) | 6.26 [5.84, 6.68] (n=5) |
+| rehab_off | 20 | -0.06 [-0.16, +0.04] (n=20) | +0.05 [-0.07, +0.16] (n=20) | -0.07 [-0.16, +0.03] (n=20) | +0.226 [+0.181, +0.271] (n=20) / +0.243 [+0.200, +0.286] (n=20) | +0.29 [+0.23, +0.35] (n=20) | 0.19 [0.07, 0.30] (n=20) | 5.98 [5.75, 6.21] (n=20) |
+| rehab | 20 | -0.03 [-0.09, +0.04] (n=20) | -0.02 [-0.11, +0.08] (n=20) | -0.04 [-0.12, +0.03] (n=20) | +0.230 [+0.188, +0.272] (n=20) / +0.238 [+0.195, +0.282] (n=20) | +0.30 [+0.24, +0.35] (n=20) | 0.25 [0.15, 0.36] (n=20) | 6.02 [5.80, 6.23] (n=20) |
+| rehab_noretr | 6 | -0.17 [-0.57, +0.22] (n=6) | +0.08 [-0.15, +0.32] (n=6) | -0.17 [-0.57, +0.22] (n=6) | +0.218 [+0.131, +0.304] (n=6) / +0.236 [+0.151, +0.320] (n=6) | +0.28 [+0.17, +0.39] (n=6) | 0.13 [-0.09, 0.35] (n=6) | 5.81 [5.54, 6.08] (n=6) |
 | retrieval | 20 | +0.05 [-0.05, +0.16] (n=20) | — | — | +0.250 [+0.201, +0.300] (n=20) / — | +0.32 [+0.26, +0.38] (n=20) | — | — |
 | rex | 20 | -0.01 [-0.13, +0.11] (n=20) | +0.10 [-0.01, +0.20] (n=20) | -0.01 [-0.13, +0.11] (n=20) | +0.222 [+0.177, +0.268] (n=20) / +0.248 [+0.196, +0.301] (n=20) | +0.29 [+0.23, +0.34] (n=20) | 0.11 [0.06, 0.15] (n=20) | — |
 | mech | 20 | +0.24 [+0.11, +0.36] (n=20) | +0.24 [+0.11, +0.36] (n=20) | -0.10 [-0.22, +0.02] (n=20) | +0.313 [+0.247, +0.379] (n=20) / +0.313 [+0.247, +0.379] (n=20) | +0.41 [+0.32, +0.49] (n=20) | 1.00 [1.00, 1.00] (n=20) | — |
@@ -229,17 +275,18 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 |---|---|---|---|---|
 | existing learned CAM vs original frozen CAM (full-authority policy) | +0.06 [-0.01, +0.14] (n=20) | +0.018 [-0.000, +0.036] (n=20) | +0.02 [-0.01, +0.05] (n=20) | +0.08 [+0.02, +0.14] (n=20) |
 | existing learned CAM vs original frozen CAM (executed policy) | +0.00 [-0.03, +0.03] (n=20) | -0.006 [-0.016, +0.005] (n=20) | -0.01 [-0.02, +0.00] (n=20) | +0.01 [-0.01, +0.03] (n=20) |
-| rehabilitated CAM vs existing learned CAM | +0.06 [-0.26, +0.38] (n=5) | +0.002 [-0.017, +0.021] (n=5) | +0.00 [-0.02, +0.03] (n=5) | +0.05 [-0.18, +0.29] (n=5) |
-| rehabilitated vs existing (full-authority policies) | -0.19 [-0.45, +0.07] (n=5) | -0.013 [-0.029, +0.002] (n=5) | -0.02 [-0.04, +0.00] (n=5) | -0.03 [-0.10, +0.04] (n=5) |
-| new learner enabled vs disabled | +0.09 [-0.29, +0.48] (n=5) | +0.006 [-0.016, +0.028] (n=5) | +0.01 [-0.01, +0.03] (n=5) | +0.05 [-0.11, +0.21] (n=5) |
-| new learner enabled vs disabled (full authority) | -0.20 [-0.62, +0.23] (n=5) | -0.007 [-0.059, +0.044] (n=5) | -0.00 [-0.07, +0.06] (n=5) | -0.04 [-0.19, +0.12] (n=5) |
-| operator + information gate + lineage gate (no analytic head) vs CAM | -0.03 [-0.11, +0.05] (n=5) | -0.003 [-0.015, +0.008] (n=5) | -0.00 [-0.02, +0.01] (n=5) | +0.00 [-0.09, +0.10] (n=5) |
-| parametric knowledge vs replaced by its initial state (rehab) | +0.06 [-0.11, +0.22] (n=5) | +0.001 [-0.002, +0.005] (n=5) | +0.00 [+0.00, +0.00] (n=5) | +0.06 [-0.05, +0.18] (n=5) |
-| rehab full-authority policy vs parametric knowledge at init | +0.12 [-0.12, +0.36] (n=5) | +0.020 [-0.032, +0.071] (n=5) | +0.03 [-0.04, +0.10] (n=5) | +0.28 [-0.08, +0.64] (n=5) |
+| rehabilitated CAM vs existing learned CAM | +0.04 [-0.02, +0.11] (n=20) | +0.008 [-0.004, +0.020] (n=20) | +0.01 [-0.01, +0.02] (n=20) | +0.02 [-0.03, +0.07] (n=20) |
+| rehabilitated vs existing (full-authority policies) | -0.05 [-0.12, +0.02] (n=20) | -0.007 [-0.020, +0.006] (n=20) | -0.01 [-0.03, +0.01] (n=20) | -0.03 [-0.05, -0.00] (n=20) |
+| new learner enabled vs disabled | +0.04 [-0.04, +0.11] (n=20) | +0.004 [-0.007, +0.015] (n=20) | +0.01 [-0.01, +0.02] (n=20) | +0.03 [-0.01, +0.06] (n=20) |
+| new learner enabled vs disabled (full authority) | -0.06 [-0.16, +0.04] (n=20) | -0.005 [-0.023, +0.013] (n=20) | -0.01 [-0.03, +0.02] (n=20) | -0.03 [-0.06, +0.01] (n=20) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | +0.01 [-0.02, +0.03] (n=20) | +0.004 [-0.004, +0.012] (n=20) | +0.00 [-0.01, +0.01] (n=20) | -0.01 [-0.03, +0.02] (n=20) |
+| episodic retrieval (context prior) enabled vs disabled | +0.14 [-0.27, +0.56] (n=6) | +0.006 [-0.010, +0.023] (n=6) | +0.01 [-0.02, +0.03] (n=6) | +0.09 [-0.18, +0.36] (n=6) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.02 [-0.02, +0.05] (n=20) | +0.000 [-0.002, +0.002] (n=20) | -0.00 [-0.00, +0.00] (n=20) | +0.02 [-0.00, +0.05] (n=20) |
+| rehab full-authority policy vs parametric knowledge at init | +0.03 [-0.04, +0.10] (n=20) | +0.009 [-0.006, +0.023] (n=20) | +0.01 [-0.01, +0.03] (n=20) | +0.08 [-0.00, +0.17] (n=20) |
 | parametric knowledge vs initial state (existing CAM) | +0.00 [-0.00, +0.01] (n=20) | +0.001 [-0.001, +0.002] (n=20) | +0.00 [+0.00, +0.00] (n=20) | +0.01 [-0.00, +0.03] (n=20) |
 | existing CAM full-authority vs parametric knowledge at init | +0.11 [-0.00, +0.21] (n=20) | +0.024 [+0.009, +0.038] (n=20) | +0.03 [+0.01, +0.05] (n=20) | +0.11 [+0.01, +0.22] (n=20) |
 | authority withheld by the betting gate (existing CAM) | +0.10 [-0.01, +0.21] (n=20) | +0.023 [+0.009, +0.038] (n=20) | +0.03 [+0.01, +0.05] (n=20) | +0.10 [+0.01, +0.20] (n=20) |
-| authority withheld by the betting gate (rehab) | +0.06 [-0.18, +0.30] (n=5) | +0.019 [-0.034, +0.071] (n=5) | +0.03 [-0.04, +0.10] (n=5) | +0.21 [-0.04, +0.47] (n=5) |
+| authority withheld by the betting gate (rehab) | +0.01 [-0.06, +0.08] (n=20) | +0.008 [-0.006, +0.023] (n=20) | +0.01 [-0.01, +0.03] (n=20) | +0.06 [-0.01, +0.13] (n=20) |
 | kNN retrieval vs existing CAM (executed) | +0.12 [+0.01, +0.23] (n=20) | +0.028 [+0.001, +0.055] (n=20) | +0.03 [-0.00, +0.07] (n=20) | +0.07 [-0.01, +0.16] (n=20) |
 | existing CAM full authority vs kNN retrieval | -0.02 [-0.14, +0.10] (n=20) | -0.005 [-0.030, +0.021] (n=20) | -0.01 [-0.04, +0.02] (n=20) | +0.03 [-0.05, +0.12] (n=20) |
 | REX-CAM (iii) vs existing learned CAM (ii) | +0.06 [-0.07, +0.19] (n=20) | -0.000 [-0.013, +0.013] (n=20) | -0.00 [-0.02, +0.02] (n=20) | +0.05 [-0.05, +0.15] (n=20) |
@@ -257,8 +304,8 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 | mech vs kNN retrieval | +0.18 [+0.04, +0.32] (n=20) | +0.063 [+0.025, +0.101] (n=20) | +0.08 [+0.03, +0.14] (n=20) | +0.11 [+0.03, +0.20] (n=20) |
 | authority withheld by the betting gate (mech_gated) | +0.10 [-0.04, +0.23] (n=20) | +0.011 [+0.001, +0.022] (n=20) | +0.01 [+0.00, +0.03] (n=20) | +0.06 [+0.01, +0.10] (n=20) |
 | cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.12 [-0.23, -0.01] (n=20) | -0.028 [-0.055, -0.001] (n=20) | -0.03 [-0.07, +0.00] (n=20) | -0.07 [-0.16, +0.01] (n=20) |
-| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.25 [-0.72, +0.22] (n=5) | -0.038 [-0.092, +0.016] (n=5) | -0.05 [-0.13, +0.02] (n=5) | -0.11 [-0.40, +0.18] (n=5) |
-| rehab (learned) vs kNN retrieval (memory-only control) | -0.19 [-0.56, +0.18] (n=5) | -0.019 [-0.056, +0.017] (n=5) | -0.03 [-0.07, +0.02] (n=5) | +0.10 [-0.32, +0.52] (n=5) |
+| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.08 [-0.20, +0.04] (n=20) | -0.020 [-0.050, +0.010] (n=20) | -0.03 [-0.06, +0.01] (n=20) | -0.05 [-0.13, +0.02] (n=20) |
+| rehab (learned) vs kNN retrieval (memory-only control) | -0.07 [-0.18, +0.04] (n=20) | -0.012 [-0.039, +0.015] (n=20) | -0.02 [-0.05, +0.02] (n=20) | +0.01 [-0.08, +0.09] (n=20) |
 | rex (learned) vs kNN retrieval (memory-only control) | +0.04 [-0.06, +0.14] (n=20) | -0.002 [-0.023, +0.019] (n=20) | -0.00 [-0.03, +0.03] (n=20) | +0.03 [-0.03, +0.10] (n=20) |
 | mech (learned) vs kNN retrieval (memory-only control) | +0.18 [+0.04, +0.32] (n=20) | +0.063 [+0.025, +0.101] (n=20) | +0.08 [+0.03, +0.14] (n=20) | +0.11 [+0.03, +0.20] (n=20) |
 | mech (learned) vs its parametric knowledge at the initial state | +0.34 [+0.20, +0.48] (n=20) | +0.095 [+0.054, +0.136] (n=20) | +0.12 [+0.07, +0.18] (n=20) | +0.22 [+0.13, +0.31] (n=20) |
@@ -271,9 +318,10 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 | arm | n | executed (ordinary) | learned (full authority) | param_init | raw return executed / learned | success (ordinary) | alpha>0 share (learning) | parameter drift from init |
 |---|---:|---|---|---|---|---|---|---|
 | cam_frozen | 20 | -0.10 [-0.29, +0.09] (n=20) | -0.04 [-0.12, +0.05] (n=20) | — | +0.232 [+0.184, +0.281] (n=20) / +0.230 [+0.182, +0.278] (n=20) | +0.30 [+0.24, +0.36] (n=20) | 0.06 [0.01, 0.12] (n=20) | 0.00 [0.00, 0.00] (n=20) |
-| cam_live | 19 | -0.08 [-0.20, +0.05] (n=19) | +0.06 [-0.03, +0.15] (n=19) | -0.11 [-0.31, +0.08] (n=19) | +0.231 [+0.180, +0.281] (n=19) / +0.243 [+0.193, +0.292] (n=19) | +0.30 [+0.24, +0.36] (n=19) | 0.11 [0.03, 0.19] (n=19) | 5.84 [5.61, 6.06] (n=19) |
-| rehab_off | 5 | -0.15 [-0.63, +0.34] (n=5) | -0.10 [-0.36, +0.16] (n=5) | -0.31 [-1.24, +0.62] (n=5) | +0.219 [+0.096, +0.341] (n=5) / +0.206 [+0.089, +0.322] (n=5) | +0.29 [+0.14, +0.44] (n=5) | 0.12 [-0.18, 0.43] (n=5) | 5.75 [5.16, 6.33] (n=5) |
-| rehab | 5 | -0.27 [-0.73, +0.20] (n=5) | +0.05 [-0.04, +0.14] (n=5) | -0.27 [-0.73, +0.20] (n=5) | +0.194 [+0.109, +0.279] (n=5) / +0.217 [+0.123, +0.311] (n=5) | +0.25 [+0.15, +0.36] (n=5) | 0.10 [-0.13, 0.33] (n=5) | 5.76 [5.23, 6.29] (n=5) |
+| cam_live | 20 | -0.06 [-0.18, +0.07] (n=20) | +0.07 [-0.02, +0.15] (n=20) | -0.09 [-0.28, +0.09] (n=20) | +0.234 [+0.186, +0.283] (n=20) / +0.245 [+0.198, +0.292] (n=20) | +0.30 [+0.24, +0.36] (n=20) | 0.11 [0.03, 0.18] (n=20) | 5.82 [5.60, 6.03] (n=20) |
+| rehab_off | 20 | -0.07 [-0.19, +0.04] (n=20) | -0.01 [-0.10, +0.09] (n=20) | -0.11 [-0.30, +0.07] (n=20) | +0.231 [+0.184, +0.278] (n=20) / +0.237 [+0.186, +0.289] (n=20) | +0.30 [+0.24, +0.36] (n=20) | 0.07 [-0.00, 0.14] (n=20) | 5.83 [5.59, 6.06] (n=20) |
+| rehab | 20 | -0.08 [-0.20, +0.04] (n=20) | +0.06 [-0.04, +0.15] (n=20) | -0.08 [-0.20, +0.04] (n=20) | +0.231 [+0.183, +0.279] (n=20) / +0.249 [+0.197, +0.301] (n=20) | +0.30 [+0.24, +0.36] (n=20) | 0.09 [0.02, 0.16] (n=20) | 5.75 [5.52, 5.99] (n=20) |
+| rehab_noretr | 6 | -0.31 [-1.02, +0.40] (n=6) | +0.03 [-0.51, +0.57] (n=6) | -0.31 [-1.02, +0.40] (n=6) | +0.245 [+0.117, +0.373] (n=6) / +0.278 [+0.145, +0.411] (n=6) | +0.32 [+0.16, +0.48] (n=6) | 0.01 [-0.01, 0.04] (n=6) | 5.90 [5.32, 6.48] (n=6) |
 | retrieval | 20 | +0.01 [-0.08, +0.09] (n=20) | — | — | +0.235 [+0.186, +0.284] (n=20) / — | +0.30 [+0.24, +0.36] (n=20) | — | — |
 | rex | 20 | +0.03 [-0.05, +0.11] (n=20) | +0.12 [+0.04, +0.21] (n=20) | +0.04 [-0.04, +0.11] (n=20) | +0.237 [+0.188, +0.286] (n=20) / +0.265 [+0.214, +0.317] (n=20) | +0.31 [+0.25, +0.37] (n=20) | 0.06 [-0.01, 0.13] (n=20) | — |
 | mech | 20 | +0.32 [+0.25, +0.39] (n=20) | +0.32 [+0.25, +0.39] (n=20) | -0.09 [-0.28, +0.10] (n=20) | +0.301 [+0.245, +0.357] (n=20) / +0.301 [+0.245, +0.357] (n=20) | +0.39 [+0.32, +0.45] (n=20) | 1.00 [1.00, 1.00] (n=20) | — |
@@ -281,38 +329,39 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 
 | paired contrast | Δ normalised return | Δ raw return | Δ success | Δ AUC (5 checkpoints) |
 |---|---|---|---|---|
-| existing learned CAM vs original frozen CAM (full-authority policy) | +0.11 [+0.03, +0.19] (n=19) | +0.016 [-0.000, +0.033] (n=19) | +0.02 [-0.00, +0.04] (n=19) | +0.15 [+0.05, +0.24] (n=19) |
-| existing learned CAM vs original frozen CAM (executed policy) | +0.05 [-0.04, +0.13] (n=19) | +0.003 [-0.005, +0.010] (n=19) | +0.00 [-0.01, +0.01] (n=19) | +0.04 [-0.00, +0.09] (n=19) |
-| rehabilitated CAM vs existing learned CAM | -0.09 [-0.28, +0.10] (n=5) | -0.022 [-0.072, +0.029] (n=5) | -0.03 [-0.10, +0.04] (n=5) | -0.05 [-0.11, +0.02] (n=5) |
-| rehabilitated vs existing (full-authority policies) | +0.04 [-0.26, +0.33] (n=5) | -0.003 [-0.040, +0.035] (n=5) | -0.00 [-0.06, +0.05] (n=5) | -0.03 [-0.18, +0.12] (n=5) |
-| new learner enabled vs disabled | -0.12 [-0.34, +0.10] (n=5) | -0.025 [-0.084, +0.034] (n=5) | -0.03 [-0.11, +0.05] (n=5) | -0.09 [-0.36, +0.18] (n=5) |
-| new learner enabled vs disabled (full authority) | +0.15 [-0.11, +0.41] (n=5) | +0.011 [-0.037, +0.059] (n=5) | +0.01 [-0.05, +0.08] (n=5) | +0.02 [-0.16, +0.21] (n=5) |
-| operator + information gate + lineage gate (no analytic head) vs CAM | +0.03 [-0.03, +0.08] (n=5) | +0.003 [-0.006, +0.012] (n=5) | +0.00 [-0.01, +0.02] (n=5) | +0.04 [-0.17, +0.26] (n=5) |
-| parametric knowledge vs replaced by its initial state (rehab) | +0.00 [+0.00, +0.00] (n=5) | +0.000 [+0.000, +0.000] (n=5) | +0.00 [+0.00, +0.00] (n=5) | +0.00 [+0.00, +0.00] (n=5) |
-| rehab full-authority policy vs parametric knowledge at init | +0.32 [-0.22, +0.85] (n=5) | +0.023 [-0.004, +0.049] (n=5) | +0.03 [-0.01, +0.06] (n=5) | +0.25 [-0.31, +0.81] (n=5) |
-| parametric knowledge vs initial state (existing CAM) | +0.04 [-0.04, +0.12] (n=19) | +0.001 [-0.001, +0.002] (n=19) | +0.00 [-0.00, +0.00] (n=19) | +0.02 [-0.01, +0.05] (n=19) |
-| existing CAM full-authority vs parametric knowledge at init | +0.17 [-0.00, +0.35] (n=19) | +0.013 [+0.001, +0.025] (n=19) | +0.02 [+0.00, +0.03] (n=19) | +0.13 [-0.00, +0.25] (n=19) |
-| authority withheld by the betting gate (existing CAM) | +0.13 [+0.03, +0.24] (n=19) | +0.012 [+0.000, +0.024] (n=19) | +0.02 [+0.00, +0.03] (n=19) | +0.11 [+0.01, +0.21] (n=19) |
-| authority withheld by the betting gate (rehab) | +0.32 [-0.22, +0.85] (n=5) | +0.023 [-0.004, +0.049] (n=5) | +0.03 [-0.01, +0.06] (n=5) | +0.25 [-0.31, +0.81] (n=5) |
-| kNN retrieval vs existing CAM (executed) | +0.06 [-0.04, +0.17] (n=19) | -0.000 [-0.019, +0.019] (n=19) | +0.00 [-0.02, +0.02] (n=19) | +0.07 [-0.05, +0.19] (n=19) |
-| existing CAM full authority vs kNN retrieval | +0.07 [-0.03, +0.18] (n=19) | +0.012 [-0.007, +0.032] (n=19) | +0.02 [-0.01, +0.04] (n=19) | +0.04 [-0.03, +0.11] (n=19) |
-| REX-CAM (iii) vs existing learned CAM (ii) | +0.10 [-0.01, +0.21] (n=19) | +0.005 [-0.010, +0.020] (n=19) | +0.01 [-0.01, +0.03] (n=19) | +0.07 [-0.05, +0.20] (n=19) |
-| REX-CAM vs existing CAM (full authority) | +0.07 [-0.04, +0.18] (n=19) | +0.023 [-0.000, +0.047] (n=19) | +0.04 [+0.00, +0.07] (n=19) | +0.00 [-0.08, +0.08] (n=19) |
+| existing learned CAM vs original frozen CAM (full-authority policy) | +0.10 [+0.03, +0.18] (n=20) | +0.015 [-0.001, +0.031] (n=20) | +0.02 [-0.00, +0.04] (n=20) | +0.13 [+0.04, +0.23] (n=20) |
+| existing learned CAM vs original frozen CAM (executed policy) | +0.04 [-0.04, +0.12] (n=20) | +0.002 [-0.005, +0.009] (n=20) | +0.00 [-0.01, +0.01] (n=20) | +0.04 [-0.01, +0.09] (n=20) |
+| rehabilitated CAM vs existing learned CAM | -0.02 [-0.07, +0.03] (n=20) | -0.004 [-0.016, +0.009] (n=20) | -0.00 [-0.02, +0.01] (n=20) | -0.02 [-0.04, -0.00] (n=20) |
+| rehabilitated vs existing (full-authority policies) | -0.01 [-0.12, +0.11] (n=20) | +0.004 [-0.022, +0.030] (n=20) | +0.01 [-0.03, +0.04] (n=20) | -0.04 [-0.10, +0.02] (n=20) |
+| new learner enabled vs disabled | -0.01 [-0.06, +0.05] (n=20) | -0.000 [-0.014, +0.013] (n=20) | +0.00 [-0.02, +0.02] (n=20) | -0.02 [-0.07, +0.04] (n=20) |
+| new learner enabled vs disabled (full authority) | +0.07 [-0.01, +0.15] (n=20) | +0.012 [-0.003, +0.027] (n=20) | +0.02 [-0.00, +0.04] (n=20) | -0.01 [-0.06, +0.05] (n=20) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | -0.02 [-0.06, +0.02] (n=20) | -0.004 [-0.012, +0.005] (n=20) | -0.00 [-0.02, +0.01] (n=20) | -0.00 [-0.04, +0.04] (n=20) |
+| episodic retrieval (context prior) enabled vs disabled | +0.05 [-0.31, +0.42] (n=6) | -0.009 [-0.029, +0.011] (n=6) | -0.01 [-0.04, +0.02] (n=6) | +0.07 [-0.14, +0.27] (n=6) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.00 [-0.00, +0.01] (n=20) | +0.001 [-0.001, +0.002] (n=20) | +0.00 [-0.00, +0.00] (n=20) | -0.00 [-0.01, +0.00] (n=20) |
+| rehab full-authority policy vs parametric knowledge at init | +0.14 [+0.02, +0.27] (n=20) | +0.019 [+0.002, +0.036] (n=20) | +0.02 [+0.00, +0.05] (n=20) | +0.08 [-0.05, +0.20] (n=20) |
+| parametric knowledge vs initial state (existing CAM) | +0.04 [-0.04, +0.11] (n=20) | +0.001 [-0.001, +0.002] (n=20) | +0.00 [-0.00, +0.00] (n=20) | +0.02 [-0.01, +0.05] (n=20) |
+| existing CAM full-authority vs parametric knowledge at init | +0.16 [-0.01, +0.33] (n=20) | +0.011 [-0.000, +0.023] (n=20) | +0.01 [+0.00, +0.03] (n=20) | +0.11 [-0.01, +0.24] (n=20) |
+| authority withheld by the betting gate (existing CAM) | +0.12 [+0.02, +0.23] (n=20) | +0.011 [-0.001, +0.022] (n=20) | +0.01 [-0.00, +0.03] (n=20) | +0.10 [-0.00, +0.19] (n=20) |
+| authority withheld by the betting gate (rehab) | +0.14 [+0.01, +0.26] (n=20) | +0.018 [+0.002, +0.035] (n=20) | +0.02 [+0.00, +0.05] (n=20) | +0.08 [-0.04, +0.20] (n=20) |
+| kNN retrieval vs existing CAM (executed) | +0.06 [-0.04, +0.16] (n=20) | +0.000 [-0.018, +0.018] (n=20) | +0.00 [-0.02, +0.02] (n=20) | +0.07 [-0.04, +0.19] (n=20) |
+| existing CAM full authority vs kNN retrieval | +0.06 [-0.04, +0.16] (n=20) | +0.010 [-0.009, +0.030] (n=20) | +0.01 [-0.01, +0.04] (n=20) | +0.02 [-0.05, +0.09] (n=20) |
+| REX-CAM (iii) vs existing learned CAM (ii) | +0.08 [-0.03, +0.20] (n=20) | +0.003 [-0.012, +0.018] (n=20) | +0.00 [-0.01, +0.02] (n=20) | +0.06 [-0.06, +0.18] (n=20) |
+| REX-CAM vs existing CAM (full authority) | +0.06 [-0.05, +0.17] (n=20) | +0.020 [-0.003, +0.043] (n=20) | +0.03 [-0.00, +0.06] (n=20) | +0.00 [-0.07, +0.08] (n=20) |
 | REX (iii) - REX readouts reset (iv) | -0.01 [-0.02, +0.00] (n=20) | -0.002 [-0.006, +0.001] (n=20) | -0.00 [-0.01, +0.00] (n=20) | -0.00 [-0.01, +0.00] (n=20) |
 | REX full authority - readouts reset | +0.09 [-0.00, +0.18] (n=20) | +0.026 [+0.007, +0.045] (n=20) | +0.04 [+0.01, +0.06] (n=20) | +0.03 [-0.03, +0.10] (n=20) |
 | REX-CAM vs kNN retrieval | +0.02 [-0.08, +0.12] (n=20) | +0.002 [-0.017, +0.021] (n=20) | +0.00 [-0.02, +0.03] (n=20) | -0.01 [-0.08, +0.06] (n=20) |
 | authority withheld by the betting gate (REX) | +0.10 [+0.01, +0.19] (n=20) | +0.028 [+0.009, +0.048] (n=20) | +0.04 [+0.01, +0.07] (n=20) | +0.04 [-0.03, +0.10] (n=20) |
-| mech (fixed authority 4) vs existing CAM | +0.39 [+0.30, +0.48] (n=19) | +0.069 [+0.051, +0.087] (n=19) | +0.09 [+0.06, +0.11] (n=19) | +0.29 [+0.18, +0.40] (n=19) |
-| mech vs existing CAM full authority (stand-in for `parametric`) | +0.26 [+0.18, +0.34] (n=19) | +0.057 [+0.035, +0.079] (n=19) | +0.07 [+0.04, +0.10] (n=19) | +0.18 [+0.13, +0.23] (n=19) |
-| mech_gated vs existing CAM | -0.01 [-0.11, +0.09] (n=19) | +0.002 [-0.009, +0.013] (n=19) | +0.01 [-0.01, +0.02] (n=19) | -0.04 [-0.11, +0.02] (n=19) |
+| mech (fixed authority 4) vs existing CAM | +0.38 [+0.28, +0.47] (n=20) | +0.066 [+0.048, +0.084] (n=20) | +0.08 [+0.06, +0.11] (n=20) | +0.28 [+0.18, +0.39] (n=20) |
+| mech vs existing CAM full authority (stand-in for `parametric`) | +0.25 [+0.18, +0.33] (n=20) | +0.056 [+0.035, +0.076] (n=20) | +0.07 [+0.04, +0.10] (n=20) | +0.19 [+0.14, +0.24] (n=20) |
+| mech_gated vs existing CAM | -0.01 [-0.10, +0.09] (n=20) | +0.003 [-0.008, +0.013] (n=20) | +0.01 [-0.01, +0.02] (n=20) | -0.04 [-0.10, +0.03] (n=20) |
 | mech - mech_reset | +0.41 [+0.25, +0.57] (n=20) | +0.068 [+0.049, +0.087] (n=20) | +0.08 [+0.06, +0.11] (n=20) | +0.33 [+0.17, +0.49] (n=20) |
 | mech_gated - mech_reset | +0.00 [+0.00, +0.00] (n=20) | +0.000 [+0.000, +0.000] (n=20) | +0.00 [+0.00, +0.00] (n=20) | +0.00 [-0.00, +0.00] (n=20) |
 | mech vs REX-CAM | +0.29 [+0.21, +0.37] (n=20) | +0.064 [+0.041, +0.086] (n=20) | +0.08 [+0.05, +0.11] (n=20) | +0.22 [+0.16, +0.28] (n=20) |
 | mech vs kNN retrieval | +0.31 [+0.22, +0.41] (n=20) | +0.066 [+0.037, +0.095] (n=20) | +0.08 [+0.04, +0.12] (n=20) | +0.21 [+0.12, +0.30] (n=20) |
 | authority withheld by the betting gate (mech_gated) | +0.41 [+0.26, +0.55] (n=20) | +0.072 [+0.048, +0.096] (n=20) | +0.09 [+0.06, +0.12] (n=20) | +0.29 [+0.20, +0.38] (n=20) |
-| cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.06 [-0.17, +0.04] (n=19) | +0.000 [-0.019, +0.019] (n=19) | -0.00 [-0.02, +0.02] (n=19) | -0.07 [-0.19, +0.05] (n=19) |
-| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.33 [-0.59, -0.07] (n=5) | -0.040 [-0.094, +0.014] (n=5) | -0.05 [-0.12, +0.01] (n=5) | -0.31 [-0.71, +0.10] (n=5) |
-| rehab (learned) vs kNN retrieval (memory-only control) | -0.01 [-0.34, +0.32] (n=5) | -0.018 [-0.047, +0.012] (n=5) | -0.03 [-0.07, +0.01] (n=5) | -0.05 [-0.26, +0.15] (n=5) |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.06 [-0.16, +0.04] (n=20) | -0.000 [-0.018, +0.018] (n=20) | -0.00 [-0.02, +0.02] (n=20) | -0.07 [-0.19, +0.04] (n=20) |
+| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.08 [-0.21, +0.04] (n=20) | -0.004 [-0.030, +0.022] (n=20) | -0.00 [-0.04, +0.03] (n=20) | -0.10 [-0.21, +0.02] (n=20) |
+| rehab (learned) vs kNN retrieval (memory-only control) | +0.05 [-0.08, +0.18] (n=20) | +0.014 [-0.018, +0.046] (n=20) | +0.02 [-0.02, +0.06] (n=20) | -0.02 [-0.10, +0.07] (n=20) |
 | rex (learned) vs kNN retrieval (memory-only control) | +0.12 [+0.00, +0.23] (n=20) | +0.031 [+0.001, +0.061] (n=20) | +0.04 [+0.00, +0.09] (n=20) | +0.03 [-0.05, +0.10] (n=20) |
 | mech (learned) vs kNN retrieval (memory-only control) | +0.31 [+0.22, +0.41] (n=20) | +0.066 [+0.037, +0.095] (n=20) | +0.08 [+0.04, +0.12] (n=20) | +0.21 [+0.12, +0.30] (n=20) |
 | mech (learned) vs its parametric knowledge at the initial state | +0.41 [+0.25, +0.57] (n=20) | +0.068 [+0.049, +0.087] (n=20) | +0.08 [+0.06, +0.11] (n=20) | +0.33 [+0.17, +0.49] (n=20) |
@@ -320,20 +369,140 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 | mech_gated (learned) vs kNN retrieval (memory-only control) | +0.34 [+0.25, +0.42] (n=20) | +0.074 [+0.043, +0.106] (n=20) | +0.10 [+0.06, +0.14] (n=20) | +0.18 [+0.07, +0.28] (n=20) |
 | mech_gated (learned) vs its parametric knowledge at the initial state | +0.41 [+0.26, +0.55] (n=20) | +0.072 [+0.048, +0.096] (n=20) | +0.09 [+0.06, +0.12] (n=20) | +0.29 [+0.20, +0.38] (n=20) |
 
+### silent_rare
+
+| arm | n | executed (ordinary) | learned (full authority) | param_init | raw return executed / learned | success (ordinary) | alpha>0 share (learning) | parameter drift from init |
+|---|---:|---|---|---|---|---|---|---|
+| cam_frozen | 10 | +0.05 [-0.17, +0.26] (n=10) | +0.13 [-0.10, +0.36] (n=10) | — | +0.108 [+0.072, +0.144] (n=10) / +0.113 [+0.073, +0.153] (n=10) | +0.15 [+0.10, +0.21] (n=10) | 0.12 [0.00, 0.24] (n=10) | 0.00 [0.00, 0.00] (n=10) |
+| cam_live | 10 | +0.01 [-0.20, +0.22] (n=10) | +0.06 [-0.04, +0.16] (n=10) | +0.01 [-0.20, +0.22] (n=10) | +0.098 [+0.071, +0.126] (n=10) / +0.120 [+0.082, +0.157] (n=10) | +0.14 [+0.10, +0.18] (n=10) | 0.12 [0.01, 0.22] (n=10) | 5.97 [5.64, 6.30] (n=10) |
+| rehab_off | 10 | +0.01 [-0.20, +0.22] (n=10) | +0.14 [+0.00, +0.28] (n=10) | +0.07 [-0.16, +0.31] (n=10) | +0.096 [+0.069, +0.124] (n=10) / +0.137 [+0.086, +0.187] (n=10) | +0.14 [+0.10, +0.18] (n=10) | 0.21 [0.07, 0.36] (n=10) | 4.91 [4.42, 5.41] (n=10) |
+| rehab | 10 | +0.05 [-0.16, +0.27] (n=10) | +0.29 [+0.05, +0.53] (n=10) | +0.05 [-0.16, +0.26] (n=10) | +0.106 [+0.073, +0.139] (n=10) / +0.137 [+0.102, +0.171] (n=10) | +0.15 [+0.11, +0.20] (n=10) | 0.11 [0.00, 0.22] (n=10) | 5.07 [4.34, 5.80] (n=10) |
+| retrieval | 10 | +0.09 [-0.03, +0.22] (n=10) | — | — | +0.124 [+0.083, +0.165] (n=10) / — | +0.17 [+0.12, +0.23] (n=10) | — | — |
+| rex | 10 | +0.02 [-0.05, +0.08] (n=10) | +0.15 [-0.02, +0.33] (n=10) | +0.02 [-0.05, +0.08] (n=10) | +0.108 [+0.078, +0.138] (n=10) / +0.145 [+0.088, +0.202] (n=10) | +0.15 [+0.11, +0.20] (n=10) | 0.04 [-0.01, 0.09] (n=10) | — |
+| mech | 10 | +0.59 [+0.39, +0.79] (n=10) | +0.59 [+0.39, +0.79] (n=10) | +0.02 [-0.19, +0.23] (n=10) | +0.224 [+0.127, +0.321] (n=10) / +0.224 [+0.127, +0.321] (n=10) | +0.31 [+0.18, +0.44] (n=10) | 1.00 [1.00, 1.00] (n=10) | — |
+| mech_gated | 10 | +0.22 [-0.02, +0.45] (n=10) | +0.66 [+0.53, +0.78] (n=10) | +0.02 [-0.20, +0.23] (n=10) | +0.145 [+0.096, +0.194] (n=10) / +0.244 [+0.132, +0.356] (n=10) | +0.21 [+0.14, +0.27] (n=10) | 0.20 [0.08, 0.32] (n=10) | — |
+
+| paired contrast | Δ normalised return | Δ raw return | Δ success | Δ AUC (5 checkpoints) |
+|---|---|---|---|---|
+| existing learned CAM vs original frozen CAM (full-authority policy) | -0.07 [-0.24, +0.10] (n=10) | +0.006 [-0.024, +0.036] (n=10) | +0.01 [-0.03, +0.05] (n=10) | -0.06 [-0.19, +0.06] (n=10) |
+| existing learned CAM vs original frozen CAM (executed policy) | -0.04 [-0.08, +0.01] (n=10) | -0.010 [-0.023, +0.003] (n=10) | -0.01 [-0.03, +0.01] (n=10) | -0.01 [-0.04, +0.01] (n=10) |
+| rehabilitated CAM vs existing learned CAM | +0.04 [-0.03, +0.12] (n=10) | +0.008 [-0.006, +0.023] (n=10) | +0.01 [-0.01, +0.03] (n=10) | +0.02 [-0.00, +0.03] (n=10) |
+| rehabilitated vs existing (full-authority policies) | +0.23 [+0.04, +0.42] (n=10) | +0.017 [-0.001, +0.036] (n=10) | +0.02 [-0.00, +0.05] (n=10) | +0.09 [+0.02, +0.15] (n=10) |
+| new learner enabled vs disabled | +0.05 [-0.00, +0.10] (n=10) | +0.010 [-0.001, +0.021] (n=10) | +0.01 [-0.00, +0.03] (n=10) | +0.02 [+0.00, +0.04] (n=10) |
+| new learner enabled vs disabled (full authority) | +0.15 [-0.06, +0.36] (n=10) | +0.000 [-0.039, +0.039] (n=10) | +0.00 [-0.05, +0.06] (n=10) | +0.02 [-0.04, +0.08] (n=10) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | -0.00 [-0.06, +0.05] (n=10) | -0.002 [-0.013, +0.010] (n=10) | -0.00 [-0.02, +0.01] (n=10) | -0.01 [-0.02, +0.00] (n=10) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.00 [-0.00, +0.01] (n=10) | +0.000 [-0.000, +0.001] (n=10) | +0.00 [+0.00, +0.00] (n=10) | +0.01 [-0.01, +0.02] (n=10) |
+| rehab full-authority policy vs parametric knowledge at init | +0.24 [+0.06, +0.42] (n=10) | +0.031 [+0.004, +0.057] (n=10) | +0.04 [+0.01, +0.08] (n=10) | +0.13 [+0.05, +0.21] (n=10) |
+| parametric knowledge vs initial state (existing CAM) | -0.00 [-0.01, +0.00] (n=10) | -0.001 [-0.004, +0.002] (n=10) | -0.00 [-0.01, +0.00] (n=10) | +0.00 [-0.00, +0.00] (n=10) |
+| existing CAM full-authority vs parametric knowledge at init | +0.05 [-0.08, +0.18] (n=10) | +0.020 [+0.004, +0.036] (n=10) | +0.03 [+0.01, +0.06] (n=10) | +0.05 [+0.00, +0.10] (n=10) |
+| authority withheld by the betting gate (existing CAM) | +0.05 [-0.08, +0.18] (n=10) | +0.021 [+0.004, +0.038] (n=10) | +0.03 [+0.01, +0.06] (n=10) | +0.05 [+0.00, +0.10] (n=10) |
+| authority withheld by the betting gate (rehab) | +0.24 [+0.05, +0.42] (n=10) | +0.030 [+0.004, +0.057] (n=10) | +0.04 [+0.01, +0.08] (n=10) | +0.12 [+0.05, +0.20] (n=10) |
+| kNN retrieval vs existing CAM (executed) | +0.08 [-0.06, +0.23] (n=10) | +0.026 [+0.004, +0.047] (n=10) | +0.04 [+0.00, +0.07] (n=10) | +0.08 [-0.08, +0.23] (n=10) |
+| existing CAM full authority vs kNN retrieval | -0.03 [-0.09, +0.02] (n=10) | -0.004 [-0.017, +0.008] (n=10) | -0.00 [-0.02, +0.01] (n=10) | -0.03 [-0.16, +0.10] (n=10) |
+| REX-CAM (iii) vs existing learned CAM (ii) | +0.01 [-0.21, +0.22] (n=10) | +0.010 [-0.003, +0.023] (n=10) | +0.01 [-0.01, +0.04] (n=10) | -0.02 [-0.23, +0.18] (n=10) |
+| REX-CAM vs existing CAM (full authority) | +0.09 [-0.07, +0.25] (n=10) | +0.025 [-0.017, +0.068] (n=10) | +0.03 [-0.03, +0.09] (n=10) | -0.01 [-0.20, +0.19] (n=10) |
+| REX (iii) - REX readouts reset (iv) | +0.00 [+0.00, +0.00] (n=10) | +0.000 [+0.000, +0.000] (n=10) | +0.00 [+0.00, +0.00] (n=10) | -0.00 [-0.00, +0.00] (n=10) |
+| REX full authority - readouts reset | +0.14 [-0.05, +0.33] (n=10) | +0.037 [-0.013, +0.086] (n=10) | +0.05 [-0.02, +0.12] (n=10) | +0.07 [-0.01, +0.14] (n=10) |
+| REX-CAM vs kNN retrieval | -0.08 [-0.23, +0.08] (n=10) | -0.016 [-0.036, +0.005] (n=10) | -0.02 [-0.05, +0.01] (n=10) | -0.10 [-0.23, +0.02] (n=10) |
+| authority withheld by the betting gate (REX) | +0.14 [-0.05, +0.33] (n=10) | +0.037 [-0.013, +0.086] (n=10) | +0.05 [-0.02, +0.12] (n=10) | +0.07 [-0.01, +0.15] (n=10) |
+| mech (fixed authority 4) vs existing CAM | +0.58 [+0.48, +0.68] (n=10) | +0.126 [+0.043, +0.209] (n=10) | +0.17 [+0.06, +0.28] (n=10) | +0.52 [+0.43, +0.62] (n=10) |
+| mech vs existing CAM full authority (stand-in for `parametric`) | +0.53 [+0.39, +0.67] (n=10) | +0.105 [+0.037, +0.172] (n=10) | +0.14 [+0.05, +0.23] (n=10) | +0.47 [+0.41, +0.54] (n=10) |
+| mech_gated vs existing CAM | +0.21 [+0.05, +0.36] (n=10) | +0.047 [+0.007, +0.087] (n=10) | +0.07 [+0.01, +0.12] (n=10) | +0.08 [+0.03, +0.13] (n=10) |
+| mech - mech_reset | +0.57 [+0.47, +0.68] (n=10) | +0.123 [+0.041, +0.206] (n=10) | +0.17 [+0.06, +0.28] (n=10) | +0.53 [+0.43, +0.62] (n=10) |
+| mech_gated - mech_reset | +0.20 [+0.04, +0.36] (n=10) | +0.040 [+0.003, +0.078] (n=10) | +0.06 [+0.01, +0.11] (n=10) | +0.08 [+0.02, +0.14] (n=10) |
+| mech vs REX-CAM | +0.57 [+0.35, +0.79] (n=10) | +0.116 [+0.038, +0.194] (n=10) | +0.16 [+0.05, +0.26] (n=10) | +0.55 [+0.36, +0.74] (n=10) |
+| mech vs kNN retrieval | +0.49 [+0.34, +0.65] (n=10) | +0.100 [+0.031, +0.169] (n=10) | +0.14 [+0.05, +0.23] (n=10) | +0.45 [+0.29, +0.60] (n=10) |
+| authority withheld by the betting gate (mech_gated) | +0.44 [+0.26, +0.62] (n=10) | +0.099 [+0.022, +0.176] (n=10) | +0.14 [+0.03, +0.24] (n=10) | +0.46 [+0.37, +0.55] (n=10) |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.08 [-0.23, +0.06] (n=10) | -0.026 [-0.047, -0.004] (n=10) | -0.04 [-0.07, -0.00] (n=10) | -0.08 [-0.23, +0.08] (n=10) |
+| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.04 [-0.19, +0.12] (n=10) | -0.017 [-0.038, +0.003] (n=10) | -0.02 [-0.05, +0.00] (n=10) | -0.06 [-0.21, +0.09] (n=10) |
+| rehab (learned) vs kNN retrieval (memory-only control) | +0.20 [+0.00, +0.39] (n=10) | +0.013 [-0.011, +0.037] (n=10) | +0.02 [-0.01, +0.05] (n=10) | +0.06 [-0.08, +0.20] (n=10) |
+| rex (learned) vs kNN retrieval (memory-only control) | +0.06 [-0.10, +0.22] (n=10) | +0.021 [-0.027, +0.069] (n=10) | +0.03 [-0.04, +0.10] (n=10) | -0.03 [-0.19, +0.12] (n=10) |
+| mech (learned) vs kNN retrieval (memory-only control) | +0.49 [+0.34, +0.65] (n=10) | +0.100 [+0.031, +0.169] (n=10) | +0.14 [+0.05, +0.23] (n=10) | +0.45 [+0.29, +0.60] (n=10) |
+| mech (learned) vs its parametric knowledge at the initial state | +0.57 [+0.47, +0.68] (n=10) | +0.123 [+0.041, +0.206] (n=10) | +0.17 [+0.06, +0.28] (n=10) | +0.53 [+0.43, +0.62] (n=10) |
+| mech_gated (ordinary) vs kNN retrieval (memory-only control) | +0.12 [-0.05, +0.29] (n=10) | +0.021 [-0.018, +0.060] (n=10) | +0.03 [-0.02, +0.09] (n=10) | +0.00 [-0.16, +0.16] (n=10) |
+| mech_gated (learned) vs kNN retrieval (memory-only control) | +0.56 [+0.43, +0.70] (n=10) | +0.120 [+0.036, +0.204] (n=10) | +0.17 [+0.05, +0.28] (n=10) | +0.46 [+0.31, +0.61] (n=10) |
+| mech_gated (learned) vs its parametric knowledge at the initial state | +0.64 [+0.48, +0.80] (n=10) | +0.139 [+0.051, +0.228] (n=10) | +0.19 [+0.07, +0.31] (n=10) | +0.54 [+0.42, +0.65] (n=10) |
+
 ### labworld
 
 | arm | n | executed (ordinary) | learned (full authority) | param_init | raw return executed / learned | success (ordinary) | alpha>0 share (learning) | parameter drift from init |
 |---|---:|---|---|---|---|---|---|---|
-| retrieval | 1 | +0.32 (n=1) | — | — | +0.282 (n=1) / — | +0.60 (n=1) | — | — |
-| rex | 1 | +0.33 (n=1) | +0.32 (n=1) | +0.24 (n=1) | +0.288 (n=1) / +0.279 (n=1) | +0.62 (n=1) | 0.88 (n=1) | — |
+| cam_frozen | 10 | +0.20 [+0.11, +0.28] (n=10) | +0.19 [+0.11, +0.27] (n=10) | — | +0.225 [+0.188, +0.262] (n=10) / +0.223 [+0.187, +0.260] (n=10) | +0.47 [+0.41, +0.53] (n=10) | 0.30 [-0.04, 0.63] (n=10) | 0.00 [0.00, 0.00] (n=10) |
+| cam_live | 10 | +0.37 [+0.27, +0.47] (n=10) | +0.37 [+0.28, +0.47] (n=10) | +0.07 [-0.03, +0.16] (n=10) | +0.306 [+0.272, +0.339] (n=10) / +0.306 [+0.275, +0.338] (n=10) | +0.62 [+0.55, +0.69] (n=10) | 0.95 [0.91, 0.99] (n=10) | 5.44 [4.93, 5.95] (n=10) |
+| rehab_off | 10 | +0.37 [+0.25, +0.48] (n=10) | +0.39 [+0.28, +0.50] (n=10) | +0.08 [-0.01, +0.18] (n=10) | +0.306 [+0.254, +0.357] (n=10) / +0.315 [+0.265, +0.364] (n=10) | +0.60 [+0.51, +0.70] (n=10) | 0.94 [0.89, 0.98] (n=10) | 5.10 [4.87, 5.34] (n=10) |
+| rehab | 10 | +0.34 [+0.26, +0.42] (n=10) | +0.33 [+0.25, +0.42] (n=10) | +0.05 [-0.03, +0.14] (n=10) | +0.294 [+0.263, +0.325] (n=10) / +0.292 [+0.257, +0.326] (n=10) | +0.60 [+0.53, +0.67] (n=10) | 0.96 [0.94, 0.98] (n=10) | 5.13 [4.65, 5.60] (n=10) |
+| retrieval | 10 | +0.42 [+0.33, +0.51] (n=10) | — | — | +0.324 [+0.290, +0.357] (n=10) / — | +0.66 [+0.61, +0.72] (n=10) | — | — |
+| rex | 10 | +0.38 [+0.32, +0.44] (n=10) | +0.40 [+0.33, +0.47] (n=10) | +0.06 [-0.03, +0.14] (n=10) | +0.308 [+0.277, +0.340] (n=10) / +0.318 [+0.285, +0.351] (n=10) | +0.62 [+0.55, +0.68] (n=10) | 0.87 [0.81, 0.93] (n=10) | — |
+| mech | 10 | +0.09 [+0.04, +0.15] (n=10) | +0.09 [+0.04, +0.15] (n=10) | -0.01 [-0.08, +0.05] (n=10) | +0.179 [+0.146, +0.211] (n=10) / +0.179 [+0.146, +0.211] (n=10) | +0.36 [+0.31, +0.40] (n=10) | 1.00 [1.00, 1.00] (n=10) | — |
+| mech_gated | 10 | +0.18 [+0.08, +0.28] (n=10) | +0.23 [+0.13, +0.32] (n=10) | +0.17 [+0.09, +0.25] (n=10) | +0.216 [+0.171, +0.262] (n=10) / +0.237 [+0.195, +0.279] (n=10) | +0.44 [+0.37, +0.50] (n=10) | 0.27 [0.05, 0.50] (n=10) | — |
 
 | paired contrast | Δ normalised return | Δ raw return | Δ success | Δ AUC (5 checkpoints) |
 |---|---|---|---|---|
-| REX (iii) - REX readouts reset (iv) | +0.10 (n=1) | +0.056 (n=1) | +0.12 (n=1) | +0.10 (n=1) |
-| REX full authority - readouts reset | +0.08 (n=1) | +0.047 (n=1) | +0.10 (n=1) | +0.12 (n=1) |
-| REX-CAM vs kNN retrieval | +0.01 (n=1) | +0.006 (n=1) | +0.02 (n=1) | +0.04 (n=1) |
-| authority withheld by the betting gate (REX) | -0.01 (n=1) | -0.009 (n=1) | -0.02 (n=1) | +0.02 (n=1) |
-| rex (learned) vs kNN retrieval (memory-only control) | -0.00 (n=1) | -0.003 (n=1) | +0.00 (n=1) | +0.06 (n=1) |
+| existing learned CAM vs original frozen CAM (full-authority policy) | +0.18 [+0.11, +0.25] (n=10) | +0.083 [+0.043, +0.123] (n=10) | +0.15 [+0.06, +0.24] (n=10) | +0.15 [+0.11, +0.20] (n=10) |
+| existing learned CAM vs original frozen CAM (executed policy) | +0.17 [+0.10, +0.24] (n=10) | +0.081 [+0.043, +0.119] (n=10) | +0.15 [+0.05, +0.24] (n=10) | +0.13 [+0.09, +0.18] (n=10) |
+| rehabilitated CAM vs existing learned CAM | -0.03 [-0.09, +0.03] (n=10) | -0.011 [-0.043, +0.020] (n=10) | -0.02 [-0.08, +0.04] (n=10) | -0.01 [-0.04, +0.03] (n=10) |
+| rehabilitated vs existing (full-authority policies) | -0.04 [-0.10, +0.02] (n=10) | -0.015 [-0.046, +0.016] (n=10) | -0.02 [-0.09, +0.04] (n=10) | -0.01 [-0.04, +0.02] (n=10) |
+| new learner enabled vs disabled | -0.03 [-0.12, +0.06] (n=10) | -0.011 [-0.054, +0.032] (n=10) | -0.01 [-0.08, +0.07] (n=10) | -0.01 [-0.05, +0.03] (n=10) |
+| new learner enabled vs disabled (full authority) | -0.05 [-0.14, +0.04] (n=10) | -0.023 [-0.066, +0.019] (n=10) | -0.03 [-0.10, +0.04] (n=10) | -0.01 [-0.04, +0.03] (n=10) |
+| operator + information gate + lineage gate (no analytic head) vs CAM | -0.00 [-0.07, +0.07] (n=10) | -0.000 [-0.033, +0.032] (n=10) | -0.01 [-0.09, +0.06] (n=10) | -0.00 [-0.04, +0.04] (n=10) |
+| parametric knowledge vs replaced by its initial state (rehab) | +0.29 [+0.18, +0.39] (n=10) | +0.132 [+0.087, +0.177] (n=10) | +0.25 [+0.15, +0.36] (n=10) | +0.21 [+0.16, +0.26] (n=10) |
+| rehab full-authority policy vs parametric knowledge at init | +0.28 [+0.18, +0.39] (n=10) | +0.129 [+0.082, +0.176] (n=10) | +0.25 [+0.14, +0.36] (n=10) | +0.22 [+0.18, +0.27] (n=10) |
+| parametric knowledge vs initial state (existing CAM) | +0.30 [+0.20, +0.40] (n=10) | +0.138 [+0.096, +0.180] (n=10) | +0.28 [+0.16, +0.39] (n=10) | +0.20 [+0.12, +0.28] (n=10) |
+| existing CAM full-authority vs parametric knowledge at init | +0.30 [+0.21, +0.40] (n=10) | +0.139 [+0.099, +0.178] (n=10) | +0.28 [+0.17, +0.38] (n=10) | +0.21 [+0.14, +0.29] (n=10) |
+| authority withheld by the betting gate (existing CAM) | +0.00 [-0.01, +0.01] (n=10) | +0.001 [-0.005, +0.006] (n=10) | +0.00 [-0.01, +0.02] (n=10) | +0.01 [-0.01, +0.03] (n=10) |
+| authority withheld by the betting gate (rehab) | -0.00 [-0.02, +0.01] (n=10) | -0.003 [-0.011, +0.006] (n=10) | -0.00 [-0.01, +0.01] (n=10) | +0.01 [-0.00, +0.03] (n=10) |
+| kNN retrieval vs existing CAM (executed) | +0.05 [-0.01, +0.12] (n=10) | +0.018 [-0.015, +0.051] (n=10) | +0.05 [-0.04, +0.14] (n=10) | +0.02 [-0.02, +0.06] (n=10) |
+| existing CAM full authority vs kNN retrieval | -0.05 [-0.11, +0.01] (n=10) | -0.017 [-0.049, +0.015] (n=10) | -0.04 [-0.13, +0.04] (n=10) | -0.01 [-0.04, +0.02] (n=10) |
+| REX-CAM (iii) vs existing learned CAM (ii) | +0.01 [-0.06, +0.09] (n=10) | +0.003 [-0.039, +0.045] (n=10) | -0.00 [-0.09, +0.09] (n=10) | +0.01 [-0.03, +0.06] (n=10) |
+| REX-CAM vs existing CAM (full authority) | +0.03 [-0.04, +0.10] (n=10) | +0.012 [-0.030, +0.053] (n=10) | +0.02 [-0.06, +0.09] (n=10) | +0.03 [-0.02, +0.07] (n=10) |
+| REX (iii) - REX readouts reset (iv) | +0.33 [+0.23, +0.42] (n=10) | +0.146 [+0.107, +0.185] (n=10) | +0.27 [+0.17, +0.36] (n=10) | +0.22 [+0.18, +0.26] (n=10) |
+| REX full authority - readouts reset | +0.35 [+0.25, +0.44] (n=10) | +0.156 [+0.118, +0.195] (n=10) | +0.29 [+0.19, +0.38] (n=10) | +0.25 [+0.20, +0.29] (n=10) |
+| REX-CAM vs kNN retrieval | -0.04 [-0.10, +0.02] (n=10) | -0.015 [-0.045, +0.014] (n=10) | -0.05 [-0.14, +0.05] (n=10) | -0.01 [-0.04, +0.02] (n=10) |
+| authority withheld by the betting gate (REX) | +0.02 [-0.02, +0.06] (n=10) | +0.010 [-0.008, +0.028] (n=10) | +0.02 [-0.02, +0.06] (n=10) | +0.02 [+0.01, +0.04] (n=10) |
+| mech (fixed authority 4) vs existing CAM | -0.27 [-0.38, -0.17] (n=10) | -0.127 [-0.174, -0.080] (n=10) | -0.26 [-0.35, -0.17] (n=10) | -0.24 [-0.32, -0.15] (n=10) |
+| mech vs existing CAM full authority (stand-in for `parametric`) | -0.28 [-0.38, -0.17] (n=10) | -0.128 [-0.174, -0.082] (n=10) | -0.26 [-0.35, -0.18] (n=10) | -0.25 [-0.33, -0.16] (n=10) |
+| mech_gated vs existing CAM | -0.18 [-0.29, -0.08] (n=10) | -0.089 [-0.140, -0.038] (n=10) | -0.18 [-0.29, -0.06] (n=10) | -0.15 [-0.23, -0.07] (n=10) |
+| mech - mech_reset | +0.11 [+0.05, +0.17] (n=10) | +0.048 [+0.020, +0.075] (n=10) | +0.08 [+0.03, +0.13] (n=10) | +0.05 [+0.02, +0.09] (n=10) |
+| mech_gated - mech_reset | +0.02 [-0.01, +0.04] (n=10) | +0.006 [-0.005, +0.018] (n=10) | +0.01 [-0.00, +0.02] (n=10) | +0.01 [-0.01, +0.02] (n=10) |
+| mech vs REX-CAM | -0.29 [-0.36, -0.21] (n=10) | -0.130 [-0.151, -0.108] (n=10) | -0.26 [-0.32, -0.20] (n=10) | -0.25 [-0.33, -0.17] (n=10) |
+| mech vs kNN retrieval | -0.33 [-0.43, -0.23] (n=10) | -0.145 [-0.181, -0.109] (n=10) | -0.30 [-0.38, -0.23] (n=10) | -0.26 [-0.34, -0.18] (n=10) |
+| authority withheld by the betting gate (mech_gated) | +0.04 [+0.01, +0.08] (n=10) | +0.021 [+0.005, +0.036] (n=10) | +0.03 [+0.00, +0.06] (n=10) | +0.02 [+0.01, +0.04] (n=10) |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) | -0.05 [-0.12, +0.01] (n=10) | -0.018 [-0.051, +0.015] (n=10) | -0.05 [-0.14, +0.04] (n=10) | -0.02 [-0.06, +0.02] (n=10) |
+| rehab (ordinary) vs kNN retrieval (memory-only control) | -0.08 [-0.15, -0.01] (n=10) | -0.029 [-0.063, +0.004] (n=10) | -0.06 [-0.15, +0.02] (n=10) | -0.03 [-0.06, -0.00] (n=10) |
+| rehab (learned) vs kNN retrieval (memory-only control) | -0.09 [-0.16, -0.01] (n=10) | -0.032 [-0.066, +0.002] (n=10) | -0.07 [-0.16, +0.03] (n=10) | -0.02 [-0.05, +0.01] (n=10) |
+| rex (learned) vs kNN retrieval (memory-only control) | -0.02 [-0.07, +0.03] (n=10) | -0.006 [-0.033, +0.022] (n=10) | -0.03 [-0.12, +0.07] (n=10) | +0.02 [-0.01, +0.05] (n=10) |
+| mech (learned) vs kNN retrieval (memory-only control) | -0.33 [-0.43, -0.23] (n=10) | -0.145 [-0.181, -0.109] (n=10) | -0.30 [-0.38, -0.23] (n=10) | -0.26 [-0.34, -0.18] (n=10) |
+| mech (learned) vs its parametric knowledge at the initial state | +0.11 [+0.05, +0.17] (n=10) | +0.048 [+0.020, +0.075] (n=10) | +0.08 [+0.03, +0.13] (n=10) | +0.05 [+0.02, +0.09] (n=10) |
+| mech_gated (ordinary) vs kNN retrieval (memory-only control) | -0.24 [-0.34, -0.14] (n=10) | -0.107 [-0.144, -0.070] (n=10) | -0.22 [-0.30, -0.15] (n=10) | -0.17 [-0.23, -0.11] (n=10) |
+| mech_gated (learned) vs kNN retrieval (memory-only control) | -0.20 [-0.29, -0.10] (n=10) | -0.087 [-0.125, -0.048] (n=10) | -0.19 [-0.27, -0.12] (n=10) | -0.15 [-0.21, -0.09] (n=10) |
+| mech_gated (learned) vs its parametric knowledge at the initial state | +0.06 [+0.03, +0.09] (n=10) | +0.027 [+0.013, +0.041] (n=10) | +0.04 [+0.01, +0.06] (n=10) | +0.03 [+0.01, +0.05] (n=10) |
+
+### sparse
+
+| arm | n | executed (ordinary) | learned (full authority) | param_init | raw return executed / learned | success (ordinary) | alpha>0 share (learning) | parameter drift from init |
+|---|---:|---|---|---|---|---|---|---|
+| cam_frozen | 6 | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) | — | +0.000 [+0.000, +0.000] (n=6) / +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | 0.00 [0.00, 0.00] (n=6) | 0.00 [0.00, 0.00] (n=6) |
+| cam_live | 6 | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) / +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | 0.00 [0.00, 0.00] (n=6) | 6.19 [5.23, 7.15] (n=6) |
+| retrieval | 6 | +0.00 [+0.00, +0.00] (n=6) | — | — | +0.000 [+0.000, +0.000] (n=6) / — | +0.00 [+0.00, +0.00] (n=6) | — | — |
+| rex | 6 | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) / +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | 0.00 [0.00, 0.00] (n=6) | — |
+
+| paired contrast | Δ normalised return | Δ raw return | Δ success | Δ AUC (5 checkpoints) |
+|---|---|---|---|---|
+| existing learned CAM vs original frozen CAM (full-authority policy) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| existing learned CAM vs original frozen CAM (executed policy) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| parametric knowledge vs initial state (existing CAM) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| existing CAM full-authority vs parametric knowledge at init | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| authority withheld by the betting gate (existing CAM) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| kNN retrieval vs existing CAM (executed) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| existing CAM full authority vs kNN retrieval | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| REX-CAM (iii) vs existing learned CAM (ii) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| REX-CAM vs existing CAM (full authority) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| REX (iii) - REX readouts reset (iv) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| REX full authority - readouts reset | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| REX-CAM vs kNN retrieval | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| authority withheld by the betting gate (REX) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
+| rex (learned) vs kNN retrieval (memory-only control) | +0.00 [+0.00, +0.00] (n=6) | +0.000 [+0.000, +0.000] (n=6) | +0.00 [+0.00, +0.00] (n=6) | +0.00 [+0.00, +0.00] (n=6) |
 
 ### Resources (mean per cell at the end of learning)
 
@@ -342,22 +511,29 @@ experiment channel; operator-governed). kNN retrieval in every comparison.
 | markov | cam_frozen | 316,118 | 1,793,118 |
 | markov | cam_live | 316,118 | 1,852,813 |
 | markov | cam_live_a2rep | 316,118 | 1,763,215 |
-| markov | rehab | 316,118 | 10,230,707 |
-| markov | rehab_off | 316,118 | 10,235,371 |
+| markov | rehab | 316,118 | 10,206,202 |
+| markov | rehab_noretr | 316,118 | 10,220,320 |
+| markov | rehab_off | 316,118 | 10,200,298 |
 | markov | rehab_ungov | 316,118 | 10,230,707 |
 | markov | retrieval | 0 | 60,762 |
 | markov | rex | 6,392 | 403,465 |
+| labworld | cam_frozen | 316,118 | 2,041,358 |
+| labworld | cam_live | 316,118 | 2,535,023 |
+| labworld | mech | 0 | 1,358,670 |
+| labworld | mech_gated | 0 | 1,281,641 |
+| labworld | rehab | 316,118 | 10,717,868 |
+| labworld | rehab_off | 316,118 | 10,718,411 |
 | labworld | retrieval | 0 | 83,200 |
-| labworld | rex | 9,009 | 1,181,444 |
+| labworld | rex | 8,326 | 990,741 |
 
 ## C2 — drift across warm starts (8 runs, 4 families cycled, family label withheld)
 
 | regime | arm | n | successive-increment cosine | diffusion ratio R | MSD exponent | across-warm-start displacement | U: cosine / R | capability slope (learned) | form |
 |---|---|---:|---|---|---|---|---|---|---|
-| sparse | cam_live | 5 | +0.27 [+0.24, +0.30] (n=5) | 2.10 [2.01, 2.18] (n=5) | 1.33 [1.29, 1.38] (n=5) | 11.54 [11.12, 11.96] (n=5) | +0.29 [-0.01, +0.59] (n=5) / 1.13 [0.91, 1.35] (n=5) | +0.000 [+0.000, +0.000] (n=5) | directed |
-| sparse | rehab | 5 | +0.48 [+0.39, +0.57] (n=5) | 2.92 [2.66, 3.18] (n=5) | 1.59 [1.51, 1.68] (n=5) | 5.45 [4.90, 6.00] (n=5) | +0.34 [+0.19, +0.49] (n=5) / 2.61 [1.86, 3.36] (n=5) | +0.000 [+0.000, +0.000] (n=5) | directed |
-| sparse | rehab / cam_live displacement ratio | | 0.47 [0.43, 0.51] (n=5) | U ratio 7.20 [1.54, 12.87] (n=5) | stops it: False | | | | |
-| informative | cam_live | 5 | +0.05 [+0.01, +0.09] (n=5) | 1.30 [1.15, 1.45] (n=5) | 1.11 [1.05, 1.16] (n=5) | 19.97 [18.93, 21.01] (n=5) | -0.38 [-0.44, -0.32] (n=5) / 0.27 [0.14, 0.41] (n=5) | +0.022 [-0.012, +0.057] (n=5) | directed |
-| informative | rehab | 4 | +0.05 [-0.03, +0.13] (n=4) | 1.24 [1.10, 1.37] (n=4) | 1.13 [0.91, 1.35] (n=4) | 10.70 [-0.12, 21.52] (n=4) | -0.01 [-0.31, +0.28] (n=4) / 0.69 [-0.10, 1.47] (n=4) | +0.017 [-0.017, +0.052] (n=4) | mixed |
-| informative | rehab / cam_live displacement ratio | | 0.52 [0.01, 1.04] (n=4) | U ratio 0.40 [0.08, 0.72] (n=4) | stops it: False | | | | |
+| sparse | cam_live | 6 | +0.26 [+0.23, +0.30] (n=6) | 2.11 [2.04, 2.18] (n=6) | 1.34 [1.30, 1.38] (n=6) | 11.55 [11.23, 11.87] (n=6) | +0.34 [+0.08, +0.60] (n=6) / 1.20 [0.96, 1.43] (n=6) | +0.000 [+0.000, +0.000] (n=6) | directed |
+| sparse | rehab | 6 | +0.48 [+0.41, +0.55] (n=6) | 2.95 [2.74, 3.16] (n=6) | 1.60 [1.53, 1.66] (n=6) | 5.42 [5.00, 5.85] (n=6) | +0.32 [+0.20, +0.45] (n=6) / 2.66 [2.07, 3.24] (n=6) | +0.000 [+0.000, +0.000] (n=6) | directed |
+| sparse | rehab / cam_live displacement ratio | | 0.47 [0.44, 0.50] (n=6) | U ratio 9.38 [2.33, 16.43] (n=6) | stops it: False | | | | |
+| informative | cam_live | 6 | +0.04 [+0.01, +0.08] (n=6) | 1.28 [1.16, 1.41] (n=6) | 1.10 [1.05, 1.15] (n=6) | 20.04 [19.23, 20.85] (n=6) | -0.38 [-0.43, -0.34] (n=6) / 0.27 [0.17, 0.37] (n=6) | +0.018 [-0.010, +0.047] (n=6) | directed |
+| informative | rehab | 6 | +0.05 [+0.00, +0.09] (n=6) | 1.22 [1.12, 1.33] (n=6) | 1.11 [0.99, 1.23] (n=6) | 11.62 [5.86, 17.39] (n=6) | -0.05 [-0.21, +0.11] (n=6) / 0.61 [0.19, 1.03] (n=6) | +0.016 [-0.002, +0.034] (n=6) | mixed |
+| informative | rehab / cam_live displacement ratio | | 0.57 [0.30, 0.85] (n=6) | U ratio 0.40 [0.23, 0.57] (n=6) | stops it: False | | | | |
 

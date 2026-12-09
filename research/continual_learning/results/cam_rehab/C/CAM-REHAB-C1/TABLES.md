@@ -9,8 +9,9 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | cam_frozen | 20 | -0.04 [-0.12, +0.05] | -0.03 [-0.10, +0.04] | — | +0.248 [+0.194, +0.302] | +0.250 [+0.197, +0.303] | +0.32 [+0.26, +0.39] | -0.03 [-0.10, +0.05] | +0.10 [-0.00, +0.20] | +0.00 [+0.00, +0.00] |
 | cam_live | 20 | +0.40 [+0.26, +0.54] | +0.46 [+0.32, +0.60] | -0.02 [-0.10, +0.06] | +0.387 [+0.321, +0.454] | +0.396 [+0.328, +0.464] | +0.49 [+0.41, +0.57] | +0.22 [+0.11, +0.33] | +0.66 [+0.51, +0.82] | +5.86 [+5.69, +6.04] |
 | cam_live_a2rep | 5 | +0.29 [-0.10, +0.69] | +0.84 [+0.56, +1.12] | +0.17 [-0.19, +0.53] | +0.305 [+0.118, +0.492] | +0.371 [+0.158, +0.585] | +0.39 [+0.17, +0.60] | +0.26 [-0.11, +0.64] | +0.45 [+0.09, +0.81] | +5.99 [+5.38, +6.60] |
-| rehab | 5 | +0.21 [-0.25, +0.67] | +0.59 [+0.28, +0.91] | -0.19 [-0.46, +0.09] | +0.317 [+0.085, +0.548] | +0.352 [+0.115, +0.589] | +0.41 [+0.13, +0.69] | +0.11 [-0.29, +0.51] | +0.60 [+0.13, +1.07] | +5.88 [+5.50, +6.26] |
-| rehab_off | 5 | +0.02 [-0.66, +0.70] | +0.46 [+0.04, +0.88] | -0.24 [-0.54, +0.07] | +0.291 [+0.042, +0.541] | +0.341 [+0.093, +0.589] | +0.38 [+0.07, +0.68] | +0.00 [-0.43, +0.43] | +0.55 [+0.05, +1.04] | +5.81 [+5.25, +6.38] |
+| rehab | 20 | +0.31 [+0.17, +0.45] | +0.45 [+0.34, +0.56] | -0.02 [-0.11, +0.07] | +0.365 [+0.300, +0.430] | +0.384 [+0.320, +0.448] | +0.46 [+0.39, +0.54] | +0.18 [+0.08, +0.28] | +0.69 [+0.53, +0.84] | +5.83 [+5.66, +6.00] |
+| rehab_noretr | 6 | +0.10 [-0.55, +0.76] | +0.36 [-0.31, +1.03] | -0.24 [-0.37, -0.11] | +0.338 [+0.143, +0.533] | +0.375 [+0.170, +0.580] | +0.44 [+0.20, +0.68] | +0.08 [-0.37, +0.54] | +0.57 [+0.21, +0.94] | +6.07 [+5.73, +6.41] |
+| rehab_off | 20 | +0.29 [+0.10, +0.48] | +0.49 [+0.40, +0.59] | -0.04 [-0.14, +0.05] | +0.372 [+0.297, +0.447] | +0.399 [+0.330, +0.468] | +0.47 [+0.38, +0.56] | +0.19 [+0.08, +0.31] | +0.65 [+0.48, +0.81] | +5.93 [+5.68, +6.18] |
 | rehab_ungov | 5 | +0.21 [-0.25, +0.67] | +0.59 [+0.28, +0.91] | -0.19 [-0.46, +0.09] | +0.317 [+0.085, +0.548] | +0.352 [+0.115, +0.589] | +0.41 [+0.13, +0.69] | +0.11 [-0.29, +0.51] | +0.60 [+0.13, +1.07] | +5.88 [+5.50, +6.26] |
 | retrieval | 20 | +0.61 [+0.47, +0.75] | — | — | +0.440 [+0.366, +0.514] | — | +0.56 [+0.47, +0.65] | +0.39 [+0.28, +0.50] | — | — |
 | rex | 20 | +0.42 [+0.23, +0.61] | +0.52 [+0.38, +0.66] | +0.02 [-0.10, +0.14] | +0.395 [+0.334, +0.457] | +0.407 [+0.345, +0.468] | +0.50 [+0.43, +0.57] | +0.14 [+0.02, +0.26] | +0.59 [+0.47, +0.70] | — |
@@ -19,17 +20,18 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 |---|---:|---|---|---|---|
 | existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 20 | +0.49 [+0.35, +0.62] | +0.146 [+0.105, +0.187] | +0.18 [+0.13, +0.22] | +0.33 [+0.21, +0.44] |
 | existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 20 | +0.44 [+0.31, +0.57] | +0.139 [+0.095, +0.183] | +0.17 [+0.12, +0.22] | +0.25 [+0.16, +0.34] |
-| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 5 | -0.09 [-0.23, +0.06] | -0.015 [-0.038, +0.008] | -0.02 [-0.06, +0.02] | -0.04 [-0.24, +0.16] |
-| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 5 | +0.08 [-0.20, +0.36] | -0.000 [-0.027, +0.027] | +0.00 [-0.04, +0.04] | +0.06 [-0.05, +0.17] |
-| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 5 | +0.20 [-0.25, +0.64] | +0.025 [-0.039, +0.090] | +0.03 [-0.06, +0.13] | +0.11 [-0.10, +0.32] |
-| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 5 | +0.14 [-0.19, +0.46] | +0.010 [-0.023, +0.043] | +0.02 [-0.03, +0.06] | +0.08 [-0.07, +0.22] |
-| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 5 | -0.28 [-0.83, +0.26] | -0.040 [-0.108, +0.027] | -0.05 [-0.15, +0.04] | -0.15 [-0.30, +0.01] |
-| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 5 | +0.40 [-0.09, +0.89] | +0.087 [-0.046, +0.221] | +0.11 [-0.05, +0.26] | +0.30 [+0.01, +0.58] |
-| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 5 | +0.78 [+0.55, +1.01] | +0.122 [+0.008, +0.236] | +0.15 [+0.03, +0.28] | +0.55 [+0.21, +0.89] |
+| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 20 | -0.09 [-0.18, -0.01] | -0.023 [-0.045, -0.000] | -0.03 [-0.06, -0.00] | -0.04 [-0.10, +0.01] |
+| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 20 | -0.01 [-0.09, +0.08] | -0.012 [-0.031, +0.008] | -0.01 [-0.04, +0.01] | -0.02 [-0.06, +0.03] |
+| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 20 | +0.02 [-0.10, +0.13] | -0.007 [-0.029, +0.015] | -0.01 [-0.04, +0.02] | -0.02 [-0.07, +0.04] |
+| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 20 | -0.04 [-0.14, +0.05] | -0.015 [-0.028, -0.002] | -0.02 [-0.04, -0.00] | -0.04 [-0.11, +0.02] |
+| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 20 | -0.11 [-0.26, +0.03] | -0.015 [-0.043, +0.013] | -0.02 [-0.06, +0.02] | -0.03 [-0.09, +0.04] |
+| episodic retrieval (context prior) enabled vs disabled (`rehab:ordinary - rehab_noretr:ordinary`) | 6 | +0.05 [-0.34, +0.44] | -0.009 [-0.054, +0.036] | -0.01 [-0.07, +0.04] | -0.01 [-0.23, +0.21] |
+| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 20 | +0.33 [+0.20, +0.47] | +0.113 [+0.063, +0.163] | +0.14 [+0.08, +0.20] | +0.22 [+0.15, +0.30] |
+| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 20 | +0.47 [+0.34, +0.60] | +0.132 [+0.088, +0.177] | +0.16 [+0.11, +0.22] | +0.34 [+0.23, +0.46] |
 | parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 20 | +0.42 [+0.29, +0.55] | +0.133 [+0.089, +0.177] | +0.16 [+0.11, +0.21] | +0.25 [+0.16, +0.34] |
 | existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 20 | +0.47 [+0.34, +0.60] | +0.141 [+0.098, +0.185] | +0.17 [+0.12, +0.22] | +0.35 [+0.23, +0.46] |
 | authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 20 | +0.05 [-0.02, +0.13] | +0.008 [-0.000, +0.017] | +0.01 [-0.00, +0.02] | +0.09 [+0.03, +0.16] |
-| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 5 | +0.38 [-0.10, +0.86] | +0.035 [-0.016, +0.086] | +0.05 [-0.01, +0.10] | +0.25 [+0.02, +0.48] |
+| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 20 | +0.14 [+0.02, +0.25] | +0.019 [+0.006, +0.033] | +0.03 [+0.01, +0.04] | +0.12 [+0.05, +0.19] |
 | kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 20 | +0.21 [+0.10, +0.31] | +0.052 [+0.027, +0.077] | +0.07 [+0.04, +0.10] | +0.17 [+0.10, +0.25] |
 | existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 20 | -0.15 [-0.26, -0.04] | -0.044 [-0.069, -0.018] | -0.06 [-0.10, -0.03] | -0.08 [-0.15, -0.01] |
 | REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 20 | +0.02 [-0.13, +0.16] | +0.008 [-0.020, +0.036] | +0.01 [-0.03, +0.05] | -0.08 [-0.14, -0.02] |
@@ -39,8 +41,8 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 20 | -0.19 [-0.33, -0.05] | -0.044 [-0.071, -0.018] | -0.06 [-0.09, -0.03] | -0.25 [-0.32, -0.19] |
 | authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 20 | +0.10 [-0.02, +0.22] | +0.011 [-0.001, +0.023] | +0.01 [-0.00, +0.02] | +0.16 [+0.09, +0.23] |
 | cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 20 | -0.21 [-0.31, -0.10] | -0.052 [-0.077, -0.027] | -0.07 [-0.10, -0.04] | -0.17 [-0.25, -0.10] |
-| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 5 | -0.46 [-0.91, -0.02] | -0.067 [-0.165, +0.031] | -0.09 [-0.21, +0.03] | -0.31 [-0.55, -0.07] |
-| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 5 | -0.08 [-0.82, +0.65] | -0.032 [-0.159, +0.095] | -0.04 [-0.20, +0.12] | -0.06 [-0.39, +0.27] |
+| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 20 | -0.30 [-0.42, -0.18] | -0.075 [-0.102, -0.047] | -0.10 [-0.13, -0.06] | -0.22 [-0.29, -0.14] |
+| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 20 | -0.16 [-0.30, -0.02] | -0.055 [-0.087, -0.024] | -0.07 [-0.11, -0.03] | -0.09 [-0.16, -0.02] |
 | rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 20 | -0.09 [-0.20, +0.02] | -0.033 [-0.059, -0.007] | -0.05 [-0.09, -0.02] | -0.09 [-0.16, -0.03] |
 
 ## recurring
@@ -51,8 +53,9 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | cam_live | 20 | -0.07 [-0.16, +0.02] | +0.03 [-0.09, +0.16] | -0.07 [-0.16, +0.02] | +0.222 [+0.178, +0.267] | +0.245 [+0.200, +0.290] | +0.29 [+0.23, +0.34] | -0.07 [-0.17, +0.03] | +0.18 [+0.09, +0.26] | +6.03 [+5.84, +6.21] |
 | mech | 20 | +0.24 [+0.11, +0.36] | +0.24 [+0.11, +0.36] | -0.10 [-0.22, +0.02] | +0.313 [+0.247, +0.379] | +0.313 [+0.247, +0.379] | +0.41 [+0.32, +0.49] | +0.11 [+0.02, +0.20] | +1.00 [+1.00, +1.00] | — |
 | mech_gated | 20 | +0.17 [+0.05, +0.29] | +0.27 [+0.14, +0.39] | -0.08 [-0.16, +0.01] | +0.303 [+0.240, +0.365] | +0.314 [+0.251, +0.377] | +0.39 [+0.31, +0.47] | +0.04 [-0.06, +0.15] | +0.64 [+0.47, +0.80] | — |
-| rehab | 5 | -0.04 [-0.13, +0.05] | +0.02 [-0.24, +0.27] | -0.10 [-0.24, +0.03] | +0.206 [+0.120, +0.292] | +0.224 [+0.096, +0.353] | +0.26 [+0.16, +0.36] | -0.08 [-0.27, +0.11] | +0.27 [-0.06, +0.59] | +6.26 [+5.84, +6.68] |
-| rehab_off | 5 | -0.14 [-0.48, +0.21] | +0.21 [-0.08, +0.50] | -0.14 [-0.48, +0.21] | +0.200 [+0.114, +0.286] | +0.232 [+0.131, +0.332] | +0.25 [+0.15, +0.36] | -0.13 [-0.47, +0.20] | +0.05 [-0.02, +0.12] | +6.07 [+5.59, +6.56] |
+| rehab | 20 | -0.03 [-0.09, +0.04] | -0.02 [-0.11, +0.08] | -0.04 [-0.12, +0.03] | +0.230 [+0.188, +0.272] | +0.238 [+0.195, +0.282] | +0.30 [+0.24, +0.35] | -0.05 [-0.12, +0.01] | +0.25 [+0.15, +0.36] | +6.02 [+5.80, +6.23] |
+| rehab_noretr | 6 | -0.17 [-0.57, +0.22] | +0.08 [-0.15, +0.32] | -0.17 [-0.57, +0.22] | +0.218 [+0.131, +0.304] | +0.236 [+0.151, +0.320] | +0.28 [+0.17, +0.39] | -0.17 [-0.56, +0.23] | +0.13 [-0.09, +0.35] | +5.81 [+5.54, +6.08] |
+| rehab_off | 20 | -0.06 [-0.16, +0.04] | +0.05 [-0.07, +0.16] | -0.07 [-0.16, +0.03] | +0.226 [+0.181, +0.271] | +0.243 [+0.200, +0.286] | +0.29 [+0.23, +0.35] | -0.08 [-0.17, +0.01] | +0.19 [+0.07, +0.30] | +5.98 [+5.75, +6.21] |
 | retrieval | 20 | +0.05 [-0.05, +0.16] | — | — | +0.250 [+0.201, +0.300] | — | +0.32 [+0.26, +0.38] | +0.00 [-0.09, +0.09] | — | — |
 | rex | 20 | -0.01 [-0.13, +0.11] | +0.10 [-0.01, +0.20] | -0.01 [-0.13, +0.11] | +0.222 [+0.177, +0.268] | +0.248 [+0.196, +0.301] | +0.29 [+0.23, +0.34] | -0.02 [-0.12, +0.07] | +0.11 [+0.06, +0.15] | — |
 
@@ -60,17 +63,18 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 |---|---:|---|---|---|---|
 | existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 20 | +0.06 [-0.01, +0.14] | +0.018 [-0.000, +0.036] | +0.02 [-0.01, +0.05] | +0.08 [+0.02, +0.14] |
 | existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 20 | +0.00 [-0.03, +0.03] | -0.006 [-0.016, +0.005] | -0.01 [-0.02, +0.00] | +0.01 [-0.01, +0.03] |
-| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 5 | +0.06 [-0.26, +0.38] | +0.002 [-0.017, +0.021] | +0.00 [-0.02, +0.03] | +0.05 [-0.18, +0.29] |
-| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 5 | -0.19 [-0.45, +0.07] | -0.013 [-0.029, +0.002] | -0.02 [-0.04, +0.00] | -0.03 [-0.10, +0.04] |
-| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 5 | +0.09 [-0.29, +0.48] | +0.006 [-0.016, +0.028] | +0.01 [-0.01, +0.03] | +0.05 [-0.11, +0.21] |
-| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 5 | -0.20 [-0.62, +0.23] | -0.007 [-0.059, +0.044] | -0.00 [-0.07, +0.06] | -0.04 [-0.19, +0.12] |
-| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 5 | -0.03 [-0.11, +0.05] | -0.003 [-0.015, +0.008] | -0.00 [-0.02, +0.01] | +0.00 [-0.09, +0.10] |
-| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 5 | +0.06 [-0.11, +0.22] | +0.001 [-0.002, +0.005] | +0.00 [+0.00, +0.00] | +0.06 [-0.05, +0.18] |
-| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 5 | +0.12 [-0.12, +0.36] | +0.020 [-0.032, +0.071] | +0.03 [-0.04, +0.10] | +0.28 [-0.08, +0.64] |
+| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 20 | +0.04 [-0.02, +0.11] | +0.008 [-0.004, +0.020] | +0.01 [-0.01, +0.02] | +0.02 [-0.03, +0.07] |
+| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 20 | -0.05 [-0.12, +0.02] | -0.007 [-0.020, +0.006] | -0.01 [-0.03, +0.01] | -0.03 [-0.05, -0.00] |
+| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 20 | +0.04 [-0.04, +0.11] | +0.004 [-0.007, +0.015] | +0.01 [-0.01, +0.02] | +0.03 [-0.01, +0.06] |
+| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 20 | -0.06 [-0.16, +0.04] | -0.005 [-0.023, +0.013] | -0.01 [-0.03, +0.02] | -0.03 [-0.06, +0.01] |
+| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 20 | +0.01 [-0.02, +0.03] | +0.004 [-0.004, +0.012] | +0.00 [-0.01, +0.01] | -0.01 [-0.03, +0.02] |
+| episodic retrieval (context prior) enabled vs disabled (`rehab:ordinary - rehab_noretr:ordinary`) | 6 | +0.14 [-0.27, +0.56] | +0.006 [-0.010, +0.023] | +0.01 [-0.02, +0.03] | +0.09 [-0.18, +0.36] |
+| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 20 | +0.02 [-0.02, +0.05] | +0.000 [-0.002, +0.002] | -0.00 [-0.00, +0.00] | +0.02 [-0.00, +0.05] |
+| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 20 | +0.03 [-0.04, +0.10] | +0.009 [-0.006, +0.023] | +0.01 [-0.01, +0.03] | +0.08 [-0.00, +0.17] |
 | parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 20 | +0.00 [-0.00, +0.01] | +0.001 [-0.001, +0.002] | +0.00 [+0.00, +0.00] | +0.01 [-0.00, +0.03] |
 | existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 20 | +0.11 [-0.00, +0.21] | +0.024 [+0.009, +0.038] | +0.03 [+0.01, +0.05] | +0.11 [+0.01, +0.22] |
 | authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 20 | +0.10 [-0.01, +0.21] | +0.023 [+0.009, +0.038] | +0.03 [+0.01, +0.05] | +0.10 [+0.01, +0.20] |
-| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 5 | +0.06 [-0.18, +0.30] | +0.019 [-0.034, +0.071] | +0.03 [-0.04, +0.10] | +0.21 [-0.04, +0.47] |
+| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 20 | +0.01 [-0.06, +0.08] | +0.008 [-0.006, +0.023] | +0.01 [-0.01, +0.03] | +0.06 [-0.01, +0.13] |
 | kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 20 | +0.12 [+0.01, +0.23] | +0.028 [+0.001, +0.055] | +0.03 [-0.00, +0.07] | +0.07 [-0.01, +0.16] |
 | existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 20 | -0.02 [-0.14, +0.10] | -0.005 [-0.030, +0.021] | -0.01 [-0.04, +0.02] | +0.03 [-0.05, +0.12] |
 | REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 20 | +0.06 [-0.07, +0.19] | -0.000 [-0.013, +0.013] | -0.00 [-0.02, +0.02] | +0.05 [-0.05, +0.15] |
@@ -88,8 +92,8 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | mech vs kNN retrieval (`mech:ordinary - retrieval:ordinary`) | 20 | +0.18 [+0.04, +0.32] | +0.063 [+0.025, +0.101] | +0.08 [+0.03, +0.14] | +0.11 [+0.03, +0.20] |
 | authority withheld by the betting gate (mech_gated) (`mech_gated:learned - mech_gated:ordinary`) | 20 | +0.10 [-0.04, +0.23] | +0.011 [+0.001, +0.022] | +0.01 [+0.00, +0.03] | +0.06 [+0.01, +0.10] |
 | cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 20 | -0.12 [-0.23, -0.01] | -0.028 [-0.055, -0.001] | -0.03 [-0.07, +0.00] | -0.07 [-0.16, +0.01] |
-| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 5 | -0.25 [-0.72, +0.22] | -0.038 [-0.092, +0.016] | -0.05 [-0.13, +0.02] | -0.11 [-0.40, +0.18] |
-| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 5 | -0.19 [-0.56, +0.18] | -0.019 [-0.056, +0.017] | -0.03 [-0.07, +0.02] | +0.10 [-0.32, +0.52] |
+| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 20 | -0.08 [-0.20, +0.04] | -0.020 [-0.050, +0.010] | -0.03 [-0.06, +0.01] | -0.05 [-0.13, +0.02] |
+| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 20 | -0.07 [-0.18, +0.04] | -0.012 [-0.039, +0.015] | -0.02 [-0.05, +0.02] | +0.01 [-0.08, +0.09] |
 | rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 20 | +0.04 [-0.06, +0.14] | -0.002 [-0.023, +0.019] | -0.00 [-0.03, +0.03] | +0.03 [-0.03, +0.10] |
 | mech (learned) vs kNN retrieval (memory-only control) (`mech:learned - retrieval:ordinary`) | 20 | +0.18 [+0.04, +0.32] | +0.063 [+0.025, +0.101] | +0.08 [+0.03, +0.14] | +0.11 [+0.03, +0.20] |
 | mech (learned) vs its parametric knowledge at the initial state (`mech:learned - mech:param_init`) | 20 | +0.34 [+0.20, +0.48] | +0.095 [+0.054, +0.136] | +0.12 [+0.07, +0.18] | +0.22 [+0.13, +0.31] |
@@ -102,48 +106,50 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | arm | n | ordinary | learned (full authority) | param_init | raw return (ordinary) | raw return (learned) | success (ordinary) | AUC ordinary | alpha>0 | drift |
 |---|---:|---|---|---|---|---|---|---|---|---|
 | cam_frozen | 20 | -0.10 [-0.29, +0.09] | -0.04 [-0.12, +0.05] | — | +0.232 [+0.184, +0.281] | +0.230 [+0.182, +0.278] | +0.30 [+0.24, +0.36] | -0.08 [-0.26, +0.09] | +0.06 [+0.01, +0.12] | +0.00 [+0.00, +0.00] |
-| cam_live | 19 | -0.08 [-0.20, +0.05] | +0.06 [-0.03, +0.15] | -0.11 [-0.31, +0.08] | +0.231 [+0.180, +0.281] | +0.243 [+0.193, +0.292] | +0.30 [+0.24, +0.36] | -0.05 [-0.20, +0.09] | +0.11 [+0.03, +0.19] | +5.84 [+5.61, +6.06] |
+| cam_live | 20 | -0.06 [-0.18, +0.07] | +0.07 [-0.02, +0.15] | -0.09 [-0.28, +0.09] | +0.234 [+0.186, +0.283] | +0.245 [+0.198, +0.292] | +0.30 [+0.24, +0.36] | -0.04 [-0.18, +0.09] | +0.11 [+0.03, +0.18] | +5.82 [+5.60, +6.03] |
 | mech | 20 | +0.32 [+0.25, +0.39] | +0.32 [+0.25, +0.39] | -0.09 [-0.28, +0.10] | +0.301 [+0.245, +0.357] | +0.301 [+0.245, +0.357] | +0.39 [+0.32, +0.45] | +0.24 [+0.17, +0.30] | +1.00 [+1.00, +1.00] | — |
 | mech_gated | 20 | -0.06 [-0.26, +0.13] | +0.34 [+0.26, +0.43] | -0.06 [-0.26, +0.13] | +0.237 [+0.189, +0.285] | +0.309 [+0.254, +0.364] | +0.31 [+0.25, +0.37] | -0.08 [-0.27, +0.11] | +0.05 [+0.02, +0.09] | — |
-| rehab | 5 | -0.27 [-0.73, +0.20] | +0.05 [-0.04, +0.14] | -0.27 [-0.73, +0.20] | +0.194 [+0.109, +0.279] | +0.217 [+0.123, +0.311] | +0.25 [+0.15, +0.36] | -0.25 [-0.92, +0.42] | +0.10 [-0.13, +0.33] | +5.76 [+5.23, +6.29] |
-| rehab_off | 5 | -0.15 [-0.63, +0.34] | -0.10 [-0.36, +0.16] | -0.31 [-1.24, +0.62] | +0.219 [+0.096, +0.341] | +0.206 [+0.089, +0.322] | +0.29 [+0.14, +0.44] | -0.16 [-0.57, +0.25] | +0.12 [-0.18, +0.43] | +5.75 [+5.16, +6.33] |
+| rehab | 20 | -0.08 [-0.20, +0.04] | +0.06 [-0.04, +0.15] | -0.08 [-0.20, +0.04] | +0.231 [+0.183, +0.279] | +0.249 [+0.197, +0.301] | +0.30 [+0.24, +0.36] | -0.07 [-0.21, +0.08] | +0.09 [+0.02, +0.16] | +5.75 [+5.52, +5.99] |
+| rehab_noretr | 6 | -0.31 [-1.02, +0.40] | +0.03 [-0.51, +0.57] | -0.31 [-1.02, +0.40] | +0.245 [+0.117, +0.373] | +0.278 [+0.145, +0.411] | +0.32 [+0.16, +0.48] | -0.31 [-1.02, +0.40] | +0.01 [-0.01, +0.04] | +5.90 [+5.32, +6.48] |
+| rehab_off | 20 | -0.07 [-0.19, +0.04] | -0.01 [-0.10, +0.09] | -0.11 [-0.30, +0.07] | +0.231 [+0.184, +0.278] | +0.237 [+0.186, +0.289] | +0.30 [+0.24, +0.36] | -0.05 [-0.16, +0.06] | +0.07 [-0.00, +0.14] | +5.83 [+5.59, +6.06] |
 | retrieval | 20 | +0.01 [-0.08, +0.09] | — | — | +0.235 [+0.186, +0.284] | — | +0.30 [+0.24, +0.36] | +0.03 [-0.05, +0.11] | — | — |
 | rex | 20 | +0.03 [-0.05, +0.11] | +0.12 [+0.04, +0.21] | +0.04 [-0.04, +0.11] | +0.237 [+0.188, +0.286] | +0.265 [+0.214, +0.317] | +0.31 [+0.25, +0.37] | +0.02 [-0.04, +0.08] | +0.06 [-0.01, +0.13] | — |
 
 | contrast (paired) | n | Δ normalised return | Δ raw return | Δ success | Δ AUC |
 |---|---:|---|---|---|---|
-| existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 19 | +0.11 [+0.03, +0.19] | +0.016 [-0.000, +0.033] | +0.02 [-0.00, +0.04] | +0.15 [+0.05, +0.24] |
-| existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 19 | +0.05 [-0.04, +0.13] | +0.003 [-0.005, +0.010] | +0.00 [-0.01, +0.01] | +0.04 [-0.00, +0.09] |
-| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 5 | -0.09 [-0.28, +0.10] | -0.022 [-0.072, +0.029] | -0.03 [-0.10, +0.04] | -0.05 [-0.11, +0.02] |
-| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 5 | +0.04 [-0.26, +0.33] | -0.003 [-0.040, +0.035] | -0.00 [-0.06, +0.05] | -0.03 [-0.18, +0.12] |
-| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 5 | -0.12 [-0.34, +0.10] | -0.025 [-0.084, +0.034] | -0.03 [-0.11, +0.05] | -0.09 [-0.36, +0.18] |
-| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 5 | +0.15 [-0.11, +0.41] | +0.011 [-0.037, +0.059] | +0.01 [-0.05, +0.08] | +0.02 [-0.16, +0.21] |
-| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 5 | +0.03 [-0.03, +0.08] | +0.003 [-0.006, +0.012] | +0.00 [-0.01, +0.02] | +0.04 [-0.17, +0.26] |
-| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 5 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
-| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 5 | +0.32 [-0.22, +0.85] | +0.023 [-0.004, +0.049] | +0.03 [-0.01, +0.06] | +0.25 [-0.31, +0.81] |
-| parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 19 | +0.04 [-0.04, +0.12] | +0.001 [-0.001, +0.002] | +0.00 [-0.00, +0.00] | +0.02 [-0.01, +0.05] |
-| existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 19 | +0.17 [-0.00, +0.35] | +0.013 [+0.001, +0.025] | +0.02 [+0.00, +0.03] | +0.13 [-0.00, +0.25] |
-| authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 19 | +0.13 [+0.03, +0.24] | +0.012 [+0.000, +0.024] | +0.02 [+0.00, +0.03] | +0.11 [+0.01, +0.21] |
-| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 5 | +0.32 [-0.22, +0.85] | +0.023 [-0.004, +0.049] | +0.03 [-0.01, +0.06] | +0.25 [-0.31, +0.81] |
-| kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 19 | +0.06 [-0.04, +0.17] | -0.000 [-0.019, +0.019] | +0.00 [-0.02, +0.02] | +0.07 [-0.05, +0.19] |
-| existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 19 | +0.07 [-0.03, +0.18] | +0.012 [-0.007, +0.032] | +0.02 [-0.01, +0.04] | +0.04 [-0.03, +0.11] |
-| REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 19 | +0.10 [-0.01, +0.21] | +0.005 [-0.010, +0.020] | +0.01 [-0.01, +0.03] | +0.07 [-0.05, +0.20] |
-| REX-CAM vs existing CAM (full authority) (`rex:learned - cam_live:learned`) | 19 | +0.07 [-0.04, +0.18] | +0.023 [-0.000, +0.047] | +0.04 [+0.00, +0.07] | +0.00 [-0.08, +0.08] |
+| existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 20 | +0.10 [+0.03, +0.18] | +0.015 [-0.001, +0.031] | +0.02 [-0.00, +0.04] | +0.13 [+0.04, +0.23] |
+| existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 20 | +0.04 [-0.04, +0.12] | +0.002 [-0.005, +0.009] | +0.00 [-0.01, +0.01] | +0.04 [-0.01, +0.09] |
+| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 20 | -0.02 [-0.07, +0.03] | -0.004 [-0.016, +0.009] | -0.00 [-0.02, +0.01] | -0.02 [-0.04, -0.00] |
+| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 20 | -0.01 [-0.12, +0.11] | +0.004 [-0.022, +0.030] | +0.01 [-0.03, +0.04] | -0.04 [-0.10, +0.02] |
+| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 20 | -0.01 [-0.06, +0.05] | -0.000 [-0.014, +0.013] | +0.00 [-0.02, +0.02] | -0.02 [-0.07, +0.04] |
+| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 20 | +0.07 [-0.01, +0.15] | +0.012 [-0.003, +0.027] | +0.02 [-0.00, +0.04] | -0.01 [-0.06, +0.05] |
+| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 20 | -0.02 [-0.06, +0.02] | -0.004 [-0.012, +0.005] | -0.00 [-0.02, +0.01] | -0.00 [-0.04, +0.04] |
+| episodic retrieval (context prior) enabled vs disabled (`rehab:ordinary - rehab_noretr:ordinary`) | 6 | +0.05 [-0.31, +0.42] | -0.009 [-0.029, +0.011] | -0.01 [-0.04, +0.02] | +0.07 [-0.14, +0.27] |
+| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 20 | +0.00 [-0.00, +0.01] | +0.001 [-0.001, +0.002] | +0.00 [-0.00, +0.00] | -0.00 [-0.01, +0.00] |
+| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 20 | +0.14 [+0.02, +0.27] | +0.019 [+0.002, +0.036] | +0.02 [+0.00, +0.05] | +0.08 [-0.05, +0.20] |
+| parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 20 | +0.04 [-0.04, +0.11] | +0.001 [-0.001, +0.002] | +0.00 [-0.00, +0.00] | +0.02 [-0.01, +0.05] |
+| existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 20 | +0.16 [-0.01, +0.33] | +0.011 [-0.000, +0.023] | +0.01 [+0.00, +0.03] | +0.11 [-0.01, +0.24] |
+| authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 20 | +0.12 [+0.02, +0.23] | +0.011 [-0.001, +0.022] | +0.01 [-0.00, +0.03] | +0.10 [-0.00, +0.19] |
+| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 20 | +0.14 [+0.01, +0.26] | +0.018 [+0.002, +0.035] | +0.02 [+0.00, +0.05] | +0.08 [-0.04, +0.20] |
+| kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 20 | +0.06 [-0.04, +0.16] | +0.000 [-0.018, +0.018] | +0.00 [-0.02, +0.02] | +0.07 [-0.04, +0.19] |
+| existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 20 | +0.06 [-0.04, +0.16] | +0.010 [-0.009, +0.030] | +0.01 [-0.01, +0.04] | +0.02 [-0.05, +0.09] |
+| REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 20 | +0.08 [-0.03, +0.20] | +0.003 [-0.012, +0.018] | +0.00 [-0.01, +0.02] | +0.06 [-0.06, +0.18] |
+| REX-CAM vs existing CAM (full authority) (`rex:learned - cam_live:learned`) | 20 | +0.06 [-0.05, +0.17] | +0.020 [-0.003, +0.043] | +0.03 [-0.00, +0.06] | +0.00 [-0.07, +0.08] |
 | REX (iii) - REX readouts reset (iv) (`rex:ordinary - rex:param_init`) | 20 | -0.01 [-0.02, +0.00] | -0.002 [-0.006, +0.001] | -0.00 [-0.01, +0.00] | -0.00 [-0.01, +0.00] |
 | REX full authority - readouts reset (`rex:learned - rex:param_init`) | 20 | +0.09 [-0.00, +0.18] | +0.026 [+0.007, +0.045] | +0.04 [+0.01, +0.06] | +0.03 [-0.03, +0.10] |
 | REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 20 | +0.02 [-0.08, +0.12] | +0.002 [-0.017, +0.021] | +0.00 [-0.02, +0.03] | -0.01 [-0.08, +0.06] |
 | authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 20 | +0.10 [+0.01, +0.19] | +0.028 [+0.009, +0.048] | +0.04 [+0.01, +0.07] | +0.04 [-0.03, +0.10] |
-| mech (fixed authority 4) vs existing CAM (`mech:ordinary - cam_live:ordinary`) | 19 | +0.39 [+0.30, +0.48] | +0.069 [+0.051, +0.087] | +0.09 [+0.06, +0.11] | +0.29 [+0.18, +0.40] |
-| mech vs existing CAM full authority (stand-in for `parametric`) (`mech:ordinary - cam_live:learned`) | 19 | +0.26 [+0.18, +0.34] | +0.057 [+0.035, +0.079] | +0.07 [+0.04, +0.10] | +0.18 [+0.13, +0.23] |
-| mech_gated vs existing CAM (`mech_gated:ordinary - cam_live:ordinary`) | 19 | -0.01 [-0.11, +0.09] | +0.002 [-0.009, +0.013] | +0.01 [-0.01, +0.02] | -0.04 [-0.11, +0.02] |
+| mech (fixed authority 4) vs existing CAM (`mech:ordinary - cam_live:ordinary`) | 20 | +0.38 [+0.28, +0.47] | +0.066 [+0.048, +0.084] | +0.08 [+0.06, +0.11] | +0.28 [+0.18, +0.39] |
+| mech vs existing CAM full authority (stand-in for `parametric`) (`mech:ordinary - cam_live:learned`) | 20 | +0.25 [+0.18, +0.33] | +0.056 [+0.035, +0.076] | +0.07 [+0.04, +0.10] | +0.19 [+0.14, +0.24] |
+| mech_gated vs existing CAM (`mech_gated:ordinary - cam_live:ordinary`) | 20 | -0.01 [-0.10, +0.09] | +0.003 [-0.008, +0.013] | +0.01 [-0.01, +0.02] | -0.04 [-0.10, +0.03] |
 | mech - mech_reset (`mech:ordinary - mech:param_init`) | 20 | +0.41 [+0.25, +0.57] | +0.068 [+0.049, +0.087] | +0.08 [+0.06, +0.11] | +0.33 [+0.17, +0.49] |
 | mech_gated - mech_reset (`mech_gated:ordinary - mech_gated:param_init`) | 20 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [-0.00, +0.00] |
 | mech vs REX-CAM (`mech:ordinary - rex:ordinary`) | 20 | +0.29 [+0.21, +0.37] | +0.064 [+0.041, +0.086] | +0.08 [+0.05, +0.11] | +0.22 [+0.16, +0.28] |
 | mech vs kNN retrieval (`mech:ordinary - retrieval:ordinary`) | 20 | +0.31 [+0.22, +0.41] | +0.066 [+0.037, +0.095] | +0.08 [+0.04, +0.12] | +0.21 [+0.12, +0.30] |
 | authority withheld by the betting gate (mech_gated) (`mech_gated:learned - mech_gated:ordinary`) | 20 | +0.41 [+0.26, +0.55] | +0.072 [+0.048, +0.096] | +0.09 [+0.06, +0.12] | +0.29 [+0.20, +0.38] |
-| cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 19 | -0.06 [-0.17, +0.04] | +0.000 [-0.019, +0.019] | -0.00 [-0.02, +0.02] | -0.07 [-0.19, +0.05] |
-| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 5 | -0.33 [-0.59, -0.07] | -0.040 [-0.094, +0.014] | -0.05 [-0.12, +0.01] | -0.31 [-0.71, +0.10] |
-| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 5 | -0.01 [-0.34, +0.32] | -0.018 [-0.047, +0.012] | -0.03 [-0.07, +0.01] | -0.05 [-0.26, +0.15] |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 20 | -0.06 [-0.16, +0.04] | -0.000 [-0.018, +0.018] | -0.00 [-0.02, +0.02] | -0.07 [-0.19, +0.04] |
+| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 20 | -0.08 [-0.21, +0.04] | -0.004 [-0.030, +0.022] | -0.00 [-0.04, +0.03] | -0.10 [-0.21, +0.02] |
+| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 20 | +0.05 [-0.08, +0.18] | +0.014 [-0.018, +0.046] | +0.02 [-0.02, +0.06] | -0.02 [-0.10, +0.07] |
 | rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 20 | +0.12 [+0.00, +0.23] | +0.031 [+0.001, +0.061] | +0.04 [+0.00, +0.09] | +0.03 [-0.05, +0.10] |
 | mech (learned) vs kNN retrieval (memory-only control) (`mech:learned - retrieval:ordinary`) | 20 | +0.31 [+0.22, +0.41] | +0.066 [+0.037, +0.095] | +0.08 [+0.04, +0.12] | +0.21 [+0.12, +0.30] |
 | mech (learned) vs its parametric knowledge at the initial state (`mech:learned - mech:param_init`) | 20 | +0.41 [+0.25, +0.57] | +0.068 [+0.049, +0.087] | +0.08 [+0.06, +0.11] | +0.33 [+0.17, +0.49] |
@@ -151,20 +157,140 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
 | mech_gated (learned) vs kNN retrieval (memory-only control) (`mech_gated:learned - retrieval:ordinary`) | 20 | +0.34 [+0.25, +0.42] | +0.074 [+0.043, +0.106] | +0.10 [+0.06, +0.14] | +0.18 [+0.07, +0.28] |
 | mech_gated (learned) vs its parametric knowledge at the initial state (`mech_gated:learned - mech_gated:param_init`) | 20 | +0.41 [+0.26, +0.55] | +0.072 [+0.048, +0.096] | +0.09 [+0.06, +0.12] | +0.29 [+0.20, +0.38] |
 
+## silent_rare
+
+| arm | n | ordinary | learned (full authority) | param_init | raw return (ordinary) | raw return (learned) | success (ordinary) | AUC ordinary | alpha>0 | drift |
+|---|---:|---|---|---|---|---|---|---|---|---|
+| cam_frozen | 10 | +0.05 [-0.17, +0.26] | +0.13 [-0.10, +0.36] | — | +0.108 [+0.072, +0.144] | +0.113 [+0.073, +0.153] | +0.15 [+0.10, +0.21] | +0.03 [-0.18, +0.24] | +0.12 [+0.00, +0.24] | +0.00 [+0.00, +0.00] |
+| cam_live | 10 | +0.01 [-0.20, +0.22] | +0.06 [-0.04, +0.16] | +0.01 [-0.20, +0.22] | +0.098 [+0.071, +0.126] | +0.120 [+0.082, +0.157] | +0.14 [+0.10, +0.18] | +0.02 [-0.19, +0.23] | +0.12 [+0.01, +0.22] | +5.97 [+5.64, +6.30] |
+| mech | 10 | +0.59 [+0.39, +0.79] | +0.59 [+0.39, +0.79] | +0.02 [-0.19, +0.23] | +0.224 [+0.127, +0.321] | +0.224 [+0.127, +0.321] | +0.31 [+0.18, +0.44] | +0.55 [+0.37, +0.72] | +1.00 [+1.00, +1.00] | — |
+| mech_gated | 10 | +0.22 [-0.02, +0.45] | +0.66 [+0.53, +0.78] | +0.02 [-0.20, +0.23] | +0.145 [+0.096, +0.194] | +0.244 [+0.132, +0.356] | +0.21 [+0.14, +0.27] | +0.10 [-0.09, +0.29] | +0.20 [+0.08, +0.32] | — |
+| rehab | 10 | +0.05 [-0.16, +0.27] | +0.29 [+0.05, +0.53] | +0.05 [-0.16, +0.26] | +0.106 [+0.073, +0.139] | +0.137 [+0.102, +0.171] | +0.15 [+0.11, +0.20] | +0.04 [-0.17, +0.25] | +0.11 [+0.00, +0.22] | +5.07 [+4.34, +5.80] |
+| rehab_off | 10 | +0.01 [-0.20, +0.22] | +0.14 [+0.00, +0.28] | +0.07 [-0.16, +0.31] | +0.096 [+0.069, +0.124] | +0.137 [+0.086, +0.187] | +0.14 [+0.10, +0.18] | +0.02 [-0.19, +0.22] | +0.21 [+0.07, +0.36] | +4.91 [+4.42, +5.41] |
+| retrieval | 10 | +0.09 [-0.03, +0.22] | — | — | +0.124 [+0.083, +0.165] | — | +0.17 [+0.12, +0.23] | +0.10 [-0.02, +0.23] | — | — |
+| rex | 10 | +0.02 [-0.05, +0.08] | +0.15 [-0.02, +0.33] | +0.02 [-0.05, +0.08] | +0.108 [+0.078, +0.138] | +0.145 [+0.088, +0.202] | +0.15 [+0.11, +0.20] | -0.00 [-0.09, +0.09] | +0.04 [-0.01, +0.09] | — |
+
+| contrast (paired) | n | Δ normalised return | Δ raw return | Δ success | Δ AUC |
+|---|---:|---|---|---|---|
+| existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 10 | -0.07 [-0.24, +0.10] | +0.006 [-0.024, +0.036] | +0.01 [-0.03, +0.05] | -0.06 [-0.19, +0.06] |
+| existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 10 | -0.04 [-0.08, +0.01] | -0.010 [-0.023, +0.003] | -0.01 [-0.03, +0.01] | -0.01 [-0.04, +0.01] |
+| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 10 | +0.04 [-0.03, +0.12] | +0.008 [-0.006, +0.023] | +0.01 [-0.01, +0.03] | +0.02 [-0.00, +0.03] |
+| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 10 | +0.23 [+0.04, +0.42] | +0.017 [-0.001, +0.036] | +0.02 [-0.00, +0.05] | +0.09 [+0.02, +0.15] |
+| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 10 | +0.05 [-0.00, +0.10] | +0.010 [-0.001, +0.021] | +0.01 [-0.00, +0.03] | +0.02 [+0.00, +0.04] |
+| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 10 | +0.15 [-0.06, +0.36] | +0.000 [-0.039, +0.039] | +0.00 [-0.05, +0.06] | +0.02 [-0.04, +0.08] |
+| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 10 | -0.00 [-0.06, +0.05] | -0.002 [-0.013, +0.010] | -0.00 [-0.02, +0.01] | -0.01 [-0.02, +0.00] |
+| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 10 | +0.00 [-0.00, +0.01] | +0.000 [-0.000, +0.001] | +0.00 [+0.00, +0.00] | +0.01 [-0.01, +0.02] |
+| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 10 | +0.24 [+0.06, +0.42] | +0.031 [+0.004, +0.057] | +0.04 [+0.01, +0.08] | +0.13 [+0.05, +0.21] |
+| parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 10 | -0.00 [-0.01, +0.00] | -0.001 [-0.004, +0.002] | -0.00 [-0.01, +0.00] | +0.00 [-0.00, +0.00] |
+| existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 10 | +0.05 [-0.08, +0.18] | +0.020 [+0.004, +0.036] | +0.03 [+0.01, +0.06] | +0.05 [+0.00, +0.10] |
+| authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 10 | +0.05 [-0.08, +0.18] | +0.021 [+0.004, +0.038] | +0.03 [+0.01, +0.06] | +0.05 [+0.00, +0.10] |
+| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 10 | +0.24 [+0.05, +0.42] | +0.030 [+0.004, +0.057] | +0.04 [+0.01, +0.08] | +0.12 [+0.05, +0.20] |
+| kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 10 | +0.08 [-0.06, +0.23] | +0.026 [+0.004, +0.047] | +0.04 [+0.00, +0.07] | +0.08 [-0.08, +0.23] |
+| existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 10 | -0.03 [-0.09, +0.02] | -0.004 [-0.017, +0.008] | -0.00 [-0.02, +0.01] | -0.03 [-0.16, +0.10] |
+| REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 10 | +0.01 [-0.21, +0.22] | +0.010 [-0.003, +0.023] | +0.01 [-0.01, +0.04] | -0.02 [-0.23, +0.18] |
+| REX-CAM vs existing CAM (full authority) (`rex:learned - cam_live:learned`) | 10 | +0.09 [-0.07, +0.25] | +0.025 [-0.017, +0.068] | +0.03 [-0.03, +0.09] | -0.01 [-0.20, +0.19] |
+| REX (iii) - REX readouts reset (iv) (`rex:ordinary - rex:param_init`) | 10 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | -0.00 [-0.00, +0.00] |
+| REX full authority - readouts reset (`rex:learned - rex:param_init`) | 10 | +0.14 [-0.05, +0.33] | +0.037 [-0.013, +0.086] | +0.05 [-0.02, +0.12] | +0.07 [-0.01, +0.14] |
+| REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 10 | -0.08 [-0.23, +0.08] | -0.016 [-0.036, +0.005] | -0.02 [-0.05, +0.01] | -0.10 [-0.23, +0.02] |
+| authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 10 | +0.14 [-0.05, +0.33] | +0.037 [-0.013, +0.086] | +0.05 [-0.02, +0.12] | +0.07 [-0.01, +0.15] |
+| mech (fixed authority 4) vs existing CAM (`mech:ordinary - cam_live:ordinary`) | 10 | +0.58 [+0.48, +0.68] | +0.126 [+0.043, +0.209] | +0.17 [+0.06, +0.28] | +0.52 [+0.43, +0.62] |
+| mech vs existing CAM full authority (stand-in for `parametric`) (`mech:ordinary - cam_live:learned`) | 10 | +0.53 [+0.39, +0.67] | +0.105 [+0.037, +0.172] | +0.14 [+0.05, +0.23] | +0.47 [+0.41, +0.54] |
+| mech_gated vs existing CAM (`mech_gated:ordinary - cam_live:ordinary`) | 10 | +0.21 [+0.05, +0.36] | +0.047 [+0.007, +0.087] | +0.07 [+0.01, +0.12] | +0.08 [+0.03, +0.13] |
+| mech - mech_reset (`mech:ordinary - mech:param_init`) | 10 | +0.57 [+0.47, +0.68] | +0.123 [+0.041, +0.206] | +0.17 [+0.06, +0.28] | +0.53 [+0.43, +0.62] |
+| mech_gated - mech_reset (`mech_gated:ordinary - mech_gated:param_init`) | 10 | +0.20 [+0.04, +0.36] | +0.040 [+0.003, +0.078] | +0.06 [+0.01, +0.11] | +0.08 [+0.02, +0.14] |
+| mech vs REX-CAM (`mech:ordinary - rex:ordinary`) | 10 | +0.57 [+0.35, +0.79] | +0.116 [+0.038, +0.194] | +0.16 [+0.05, +0.26] | +0.55 [+0.36, +0.74] |
+| mech vs kNN retrieval (`mech:ordinary - retrieval:ordinary`) | 10 | +0.49 [+0.34, +0.65] | +0.100 [+0.031, +0.169] | +0.14 [+0.05, +0.23] | +0.45 [+0.29, +0.60] |
+| authority withheld by the betting gate (mech_gated) (`mech_gated:learned - mech_gated:ordinary`) | 10 | +0.44 [+0.26, +0.62] | +0.099 [+0.022, +0.176] | +0.14 [+0.03, +0.24] | +0.46 [+0.37, +0.55] |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 10 | -0.08 [-0.23, +0.06] | -0.026 [-0.047, -0.004] | -0.04 [-0.07, -0.00] | -0.08 [-0.23, +0.08] |
+| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 10 | -0.04 [-0.19, +0.12] | -0.017 [-0.038, +0.003] | -0.02 [-0.05, +0.00] | -0.06 [-0.21, +0.09] |
+| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 10 | +0.20 [+0.00, +0.39] | +0.013 [-0.011, +0.037] | +0.02 [-0.01, +0.05] | +0.06 [-0.08, +0.20] |
+| rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 10 | +0.06 [-0.10, +0.22] | +0.021 [-0.027, +0.069] | +0.03 [-0.04, +0.10] | -0.03 [-0.19, +0.12] |
+| mech (learned) vs kNN retrieval (memory-only control) (`mech:learned - retrieval:ordinary`) | 10 | +0.49 [+0.34, +0.65] | +0.100 [+0.031, +0.169] | +0.14 [+0.05, +0.23] | +0.45 [+0.29, +0.60] |
+| mech (learned) vs its parametric knowledge at the initial state (`mech:learned - mech:param_init`) | 10 | +0.57 [+0.47, +0.68] | +0.123 [+0.041, +0.206] | +0.17 [+0.06, +0.28] | +0.53 [+0.43, +0.62] |
+| mech_gated (ordinary) vs kNN retrieval (memory-only control) (`mech_gated:ordinary - retrieval:ordinary`) | 10 | +0.12 [-0.05, +0.29] | +0.021 [-0.018, +0.060] | +0.03 [-0.02, +0.09] | +0.00 [-0.16, +0.16] |
+| mech_gated (learned) vs kNN retrieval (memory-only control) (`mech_gated:learned - retrieval:ordinary`) | 10 | +0.56 [+0.43, +0.70] | +0.120 [+0.036, +0.204] | +0.17 [+0.05, +0.28] | +0.46 [+0.31, +0.61] |
+| mech_gated (learned) vs its parametric knowledge at the initial state (`mech_gated:learned - mech_gated:param_init`) | 10 | +0.64 [+0.48, +0.80] | +0.139 [+0.051, +0.228] | +0.19 [+0.07, +0.31] | +0.54 [+0.42, +0.65] |
+
 ## labworld
 
 | arm | n | ordinary | learned (full authority) | param_init | raw return (ordinary) | raw return (learned) | success (ordinary) | AUC ordinary | alpha>0 | drift |
 |---|---:|---|---|---|---|---|---|---|---|---|
-| retrieval | 1 | 0.32 | — | — | 0.282 | — | 0.60 | 0.20 | — | — |
-| rex | 1 | 0.33 | 0.32 | 0.24 | 0.288 | 0.279 | 0.62 | 0.24 | 0.88 | — |
+| cam_frozen | 10 | +0.20 [+0.11, +0.28] | +0.19 [+0.11, +0.27] | — | +0.225 [+0.188, +0.262] | +0.223 [+0.187, +0.260] | +0.47 [+0.41, +0.53] | +0.14 [+0.09, +0.19] | +0.30 [-0.04, +0.63] | +0.00 [+0.00, +0.00] |
+| cam_live | 10 | +0.37 [+0.27, +0.47] | +0.37 [+0.28, +0.47] | +0.07 [-0.03, +0.16] | +0.306 [+0.272, +0.339] | +0.306 [+0.275, +0.338] | +0.62 [+0.55, +0.69] | +0.27 [+0.20, +0.35] | +0.95 [+0.91, +0.99] | +5.44 [+4.93, +5.95] |
+| mech | 10 | +0.09 [+0.04, +0.15] | +0.09 [+0.04, +0.15] | -0.01 [-0.08, +0.05] | +0.179 [+0.146, +0.211] | +0.179 [+0.146, +0.211] | +0.36 [+0.31, +0.40] | +0.04 [-0.01, +0.08] | +1.00 [+1.00, +1.00] | — |
+| mech_gated | 10 | +0.18 [+0.08, +0.28] | +0.23 [+0.13, +0.32] | +0.17 [+0.09, +0.25] | +0.216 [+0.171, +0.262] | +0.237 [+0.195, +0.279] | +0.44 [+0.37, +0.50] | +0.13 [+0.07, +0.18] | +0.27 [+0.05, +0.50] | — |
+| rehab | 10 | +0.34 [+0.26, +0.42] | +0.33 [+0.25, +0.42] | +0.05 [-0.03, +0.14] | +0.294 [+0.263, +0.325] | +0.292 [+0.257, +0.326] | +0.60 [+0.53, +0.67] | +0.27 [+0.21, +0.33] | +0.96 [+0.94, +0.98] | +5.13 [+4.65, +5.60] |
+| rehab_off | 10 | +0.37 [+0.25, +0.48] | +0.39 [+0.28, +0.50] | +0.08 [-0.01, +0.18] | +0.306 [+0.254, +0.357] | +0.315 [+0.265, +0.364] | +0.60 [+0.51, +0.70] | +0.27 [+0.22, +0.33] | +0.94 [+0.89, +0.98] | +5.10 [+4.87, +5.34] |
+| retrieval | 10 | +0.42 [+0.33, +0.51] | — | — | +0.324 [+0.290, +0.357] | — | +0.66 [+0.61, +0.72] | +0.30 [+0.24, +0.36] | — | — |
+| rex | 10 | +0.38 [+0.32, +0.44] | +0.40 [+0.33, +0.47] | +0.06 [-0.03, +0.14] | +0.308 [+0.277, +0.340] | +0.318 [+0.285, +0.351] | +0.62 [+0.55, +0.68] | +0.29 [+0.23, +0.35] | +0.87 [+0.81, +0.93] | — |
 
 | contrast (paired) | n | Δ normalised return | Δ raw return | Δ success | Δ AUC |
 |---|---:|---|---|---|---|
-| REX (iii) - REX readouts reset (iv) (`rex:ordinary - rex:param_init`) | 1 | 0.10 | 0.056 | 0.12 | 0.10 |
-| REX full authority - readouts reset (`rex:learned - rex:param_init`) | 1 | 0.08 | 0.047 | 0.10 | 0.12 |
-| REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 1 | 0.01 | 0.006 | 0.02 | 0.04 |
-| authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 1 | -0.01 | -0.009 | -0.02 | 0.02 |
-| rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 1 | -0.00 | -0.003 | 0.00 | 0.06 |
+| existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 10 | +0.18 [+0.11, +0.25] | +0.083 [+0.043, +0.123] | +0.15 [+0.06, +0.24] | +0.15 [+0.11, +0.20] |
+| existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 10 | +0.17 [+0.10, +0.24] | +0.081 [+0.043, +0.119] | +0.15 [+0.05, +0.24] | +0.13 [+0.09, +0.18] |
+| rehabilitated CAM vs existing learned CAM (`rehab:ordinary - cam_live:ordinary`) | 10 | -0.03 [-0.09, +0.03] | -0.011 [-0.043, +0.020] | -0.02 [-0.08, +0.04] | -0.01 [-0.04, +0.03] |
+| rehabilitated vs existing (full-authority policies) (`rehab:learned - cam_live:learned`) | 10 | -0.04 [-0.10, +0.02] | -0.015 [-0.046, +0.016] | -0.02 [-0.09, +0.04] | -0.01 [-0.04, +0.02] |
+| new learner enabled vs disabled (`rehab:ordinary - rehab_off:ordinary`) | 10 | -0.03 [-0.12, +0.06] | -0.011 [-0.054, +0.032] | -0.01 [-0.08, +0.07] | -0.01 [-0.05, +0.03] |
+| new learner enabled vs disabled (full authority) (`rehab:learned - rehab_off:learned`) | 10 | -0.05 [-0.14, +0.04] | -0.023 [-0.066, +0.019] | -0.03 [-0.10, +0.04] | -0.01 [-0.04, +0.03] |
+| operator + information gate + lineage gate (no analytic head) vs CAM (`rehab_off:ordinary - cam_live:ordinary`) | 10 | -0.00 [-0.07, +0.07] | -0.000 [-0.033, +0.032] | -0.01 [-0.09, +0.06] | -0.00 [-0.04, +0.04] |
+| parametric knowledge vs replaced by its initial state (rehab) (`rehab:ordinary - rehab:param_init`) | 10 | +0.29 [+0.18, +0.39] | +0.132 [+0.087, +0.177] | +0.25 [+0.15, +0.36] | +0.21 [+0.16, +0.26] |
+| rehab full-authority policy vs parametric knowledge at init (`rehab:learned - rehab:param_init`) | 10 | +0.28 [+0.18, +0.39] | +0.129 [+0.082, +0.176] | +0.25 [+0.14, +0.36] | +0.22 [+0.18, +0.27] |
+| parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 10 | +0.30 [+0.20, +0.40] | +0.138 [+0.096, +0.180] | +0.28 [+0.16, +0.39] | +0.20 [+0.12, +0.28] |
+| existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 10 | +0.30 [+0.21, +0.40] | +0.139 [+0.099, +0.178] | +0.28 [+0.17, +0.38] | +0.21 [+0.14, +0.29] |
+| authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 10 | +0.00 [-0.01, +0.01] | +0.001 [-0.005, +0.006] | +0.00 [-0.01, +0.02] | +0.01 [-0.01, +0.03] |
+| authority withheld by the betting gate (rehab) (`rehab:learned - rehab:ordinary`) | 10 | -0.00 [-0.02, +0.01] | -0.003 [-0.011, +0.006] | -0.00 [-0.01, +0.01] | +0.01 [-0.00, +0.03] |
+| kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 10 | +0.05 [-0.01, +0.12] | +0.018 [-0.015, +0.051] | +0.05 [-0.04, +0.14] | +0.02 [-0.02, +0.06] |
+| existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 10 | -0.05 [-0.11, +0.01] | -0.017 [-0.049, +0.015] | -0.04 [-0.13, +0.04] | -0.01 [-0.04, +0.02] |
+| REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 10 | +0.01 [-0.06, +0.09] | +0.003 [-0.039, +0.045] | -0.00 [-0.09, +0.09] | +0.01 [-0.03, +0.06] |
+| REX-CAM vs existing CAM (full authority) (`rex:learned - cam_live:learned`) | 10 | +0.03 [-0.04, +0.10] | +0.012 [-0.030, +0.053] | +0.02 [-0.06, +0.09] | +0.03 [-0.02, +0.07] |
+| REX (iii) - REX readouts reset (iv) (`rex:ordinary - rex:param_init`) | 10 | +0.33 [+0.23, +0.42] | +0.146 [+0.107, +0.185] | +0.27 [+0.17, +0.36] | +0.22 [+0.18, +0.26] |
+| REX full authority - readouts reset (`rex:learned - rex:param_init`) | 10 | +0.35 [+0.25, +0.44] | +0.156 [+0.118, +0.195] | +0.29 [+0.19, +0.38] | +0.25 [+0.20, +0.29] |
+| REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 10 | -0.04 [-0.10, +0.02] | -0.015 [-0.045, +0.014] | -0.05 [-0.14, +0.05] | -0.01 [-0.04, +0.02] |
+| authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 10 | +0.02 [-0.02, +0.06] | +0.010 [-0.008, +0.028] | +0.02 [-0.02, +0.06] | +0.02 [+0.01, +0.04] |
+| mech (fixed authority 4) vs existing CAM (`mech:ordinary - cam_live:ordinary`) | 10 | -0.27 [-0.38, -0.17] | -0.127 [-0.174, -0.080] | -0.26 [-0.35, -0.17] | -0.24 [-0.32, -0.15] |
+| mech vs existing CAM full authority (stand-in for `parametric`) (`mech:ordinary - cam_live:learned`) | 10 | -0.28 [-0.38, -0.17] | -0.128 [-0.174, -0.082] | -0.26 [-0.35, -0.18] | -0.25 [-0.33, -0.16] |
+| mech_gated vs existing CAM (`mech_gated:ordinary - cam_live:ordinary`) | 10 | -0.18 [-0.29, -0.08] | -0.089 [-0.140, -0.038] | -0.18 [-0.29, -0.06] | -0.15 [-0.23, -0.07] |
+| mech - mech_reset (`mech:ordinary - mech:param_init`) | 10 | +0.11 [+0.05, +0.17] | +0.048 [+0.020, +0.075] | +0.08 [+0.03, +0.13] | +0.05 [+0.02, +0.09] |
+| mech_gated - mech_reset (`mech_gated:ordinary - mech_gated:param_init`) | 10 | +0.02 [-0.01, +0.04] | +0.006 [-0.005, +0.018] | +0.01 [-0.00, +0.02] | +0.01 [-0.01, +0.02] |
+| mech vs REX-CAM (`mech:ordinary - rex:ordinary`) | 10 | -0.29 [-0.36, -0.21] | -0.130 [-0.151, -0.108] | -0.26 [-0.32, -0.20] | -0.25 [-0.33, -0.17] |
+| mech vs kNN retrieval (`mech:ordinary - retrieval:ordinary`) | 10 | -0.33 [-0.43, -0.23] | -0.145 [-0.181, -0.109] | -0.30 [-0.38, -0.23] | -0.26 [-0.34, -0.18] |
+| authority withheld by the betting gate (mech_gated) (`mech_gated:learned - mech_gated:ordinary`) | 10 | +0.04 [+0.01, +0.08] | +0.021 [+0.005, +0.036] | +0.03 [+0.00, +0.06] | +0.02 [+0.01, +0.04] |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 10 | -0.05 [-0.12, +0.01] | -0.018 [-0.051, +0.015] | -0.05 [-0.14, +0.04] | -0.02 [-0.06, +0.02] |
+| rehab (ordinary) vs kNN retrieval (memory-only control) (`rehab:ordinary - retrieval:ordinary`) | 10 | -0.08 [-0.15, -0.01] | -0.029 [-0.063, +0.004] | -0.06 [-0.15, +0.02] | -0.03 [-0.06, -0.00] |
+| rehab (learned) vs kNN retrieval (memory-only control) (`rehab:learned - retrieval:ordinary`) | 10 | -0.09 [-0.16, -0.01] | -0.032 [-0.066, +0.002] | -0.07 [-0.16, +0.03] | -0.02 [-0.05, +0.01] |
+| rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 10 | -0.02 [-0.07, +0.03] | -0.006 [-0.033, +0.022] | -0.03 [-0.12, +0.07] | +0.02 [-0.01, +0.05] |
+| mech (learned) vs kNN retrieval (memory-only control) (`mech:learned - retrieval:ordinary`) | 10 | -0.33 [-0.43, -0.23] | -0.145 [-0.181, -0.109] | -0.30 [-0.38, -0.23] | -0.26 [-0.34, -0.18] |
+| mech (learned) vs its parametric knowledge at the initial state (`mech:learned - mech:param_init`) | 10 | +0.11 [+0.05, +0.17] | +0.048 [+0.020, +0.075] | +0.08 [+0.03, +0.13] | +0.05 [+0.02, +0.09] |
+| mech_gated (ordinary) vs kNN retrieval (memory-only control) (`mech_gated:ordinary - retrieval:ordinary`) | 10 | -0.24 [-0.34, -0.14] | -0.107 [-0.144, -0.070] | -0.22 [-0.30, -0.15] | -0.17 [-0.23, -0.11] |
+| mech_gated (learned) vs kNN retrieval (memory-only control) (`mech_gated:learned - retrieval:ordinary`) | 10 | -0.20 [-0.29, -0.10] | -0.087 [-0.125, -0.048] | -0.19 [-0.27, -0.12] | -0.15 [-0.21, -0.09] |
+| mech_gated (learned) vs its parametric knowledge at the initial state (`mech_gated:learned - mech_gated:param_init`) | 10 | +0.06 [+0.03, +0.09] | +0.027 [+0.013, +0.041] | +0.04 [+0.01, +0.06] | +0.03 [+0.01, +0.05] |
+
+## sparse
+
+| arm | n | ordinary | learned (full authority) | param_init | raw return (ordinary) | raw return (learned) | success (ordinary) | AUC ordinary | alpha>0 | drift |
+|---|---:|---|---|---|---|---|---|---|---|---|
+| cam_frozen | 6 | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | — | +0.000 [+0.000, +0.000] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| cam_live | 6 | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +6.19 [+5.23, +7.15] |
+| retrieval | 6 | +0.00 [+0.00, +0.00] | — | — | +0.000 [+0.000, +0.000] | — | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | — | — |
+| rex | 6 | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | — |
+
+| contrast (paired) | n | Δ normalised return | Δ raw return | Δ success | Δ AUC |
+|---|---:|---|---|---|---|
+| existing learned CAM vs original frozen CAM (full-authority policy) (`cam_live:learned - cam_frozen:learned`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| existing learned CAM vs original frozen CAM (executed policy) (`cam_live:ordinary - cam_frozen:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| parametric knowledge vs initial state (existing CAM) (`cam_live:ordinary - cam_live:param_init`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| existing CAM full-authority vs parametric knowledge at init (`cam_live:learned - cam_live:param_init`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| authority withheld by the betting gate (existing CAM) (`cam_live:learned - cam_live:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| kNN retrieval vs existing CAM (executed) (`retrieval:ordinary - cam_live:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| existing CAM full authority vs kNN retrieval (`cam_live:learned - retrieval:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| REX-CAM (iii) vs existing learned CAM (ii) (`rex:ordinary - cam_live:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| REX-CAM vs existing CAM (full authority) (`rex:learned - cam_live:learned`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| REX (iii) - REX readouts reset (iv) (`rex:ordinary - rex:param_init`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| REX full authority - readouts reset (`rex:learned - rex:param_init`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| REX-CAM vs kNN retrieval (`rex:ordinary - retrieval:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| authority withheld by the betting gate (REX) (`rex:learned - rex:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| cam_live (ordinary) vs kNN retrieval (memory-only control) (`cam_live:ordinary - retrieval:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| rex (learned) vs kNN retrieval (memory-only control) (`rex:learned - retrieval:ordinary`) | 6 | +0.00 [+0.00, +0.00] | +0.000 [+0.000, +0.000] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
 
 ## REX-CAM registered criteria (SYN-SIMPLE §7)
 
@@ -480,10 +606,10 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
    },
    "delayed": {
     "ii_minus_iii_success": {
-     "mean": -0.006578947368421056,
-     "lo": -0.025230708715606755,
-     "hi": 0.012072813978764644,
-     "n": 19,
+     "mean": -0.004166666666666671,
+     "lo": -0.022503562606299023,
+     "hi": 0.014170229272965679,
+     "n": 20,
      "values": [
       -0.041666666666666685,
       -0.020833333333333343,
@@ -503,7 +629,8 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
       0.020833333333333315,
       0.0,
       -0.02083333333333337,
-      -0.020833333333333343
+      -0.020833333333333343,
+      0.04166666666666663
      ],
      "seeds": [
       0,
@@ -524,7 +651,8 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
       15,
       16,
       17,
-      18
+      18,
+      19
      ]
     },
     "cam_beats_rex_by_0.05": false,
@@ -550,10 +678,7 @@ Normalised return (0 = uniform random proposal choice, 1 = true-model planner) o
       0.0,
       0.0,
       0.0,
-      -0.02083333333333337,
-      0.0,
-      0.0,
-  
+      -0.020833
 ```
 
 ## governed vs ungoverned (rehab, markov)

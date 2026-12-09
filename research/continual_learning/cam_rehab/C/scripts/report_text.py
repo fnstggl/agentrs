@@ -69,6 +69,20 @@ def computed_verdict(s1, s2, f, sig):
 
 def NARRATIVE(s0, s1, s2, f, sig, con):
     L = computed_verdict(s1, s2, f, sig)
+    L += ["## Coordinator note (added after REHAB-C ended; POST HOC — read with the verdict above)", "",
+          "- The Level-6 rule above is applied without a multiplicity correction across 30 CAM-type neural (task, arm, "
+          "policy) combinations. With a Holm correction (intersection-union p, one-sided paired t; "
+          "`results/cam_rehab/C/CAM-REHAB-C1/LEVEL6_HOLM.md`, `cam_rehab/C/scripts/coord_level6_holm.py`) NO CAM-type "
+          "neural combination passes; the single uncorrected pass (silent_rare / rehab / full-authority counterfactual, "
+          "n = 10, vs kNN +0.20 [+0.00, +0.39]) has Holm p 0.69, and the executed policy shows no effect. Read the "
+          "'IS established' line above as 'not established after correction'.",
+          "- Mechanism-library passes survive the correction (7 of 16), but the independent review "
+          "(`reviews/repro/REHAB-C-VERIFY_INDEX.md`, 20 fresh seeds) found that on `delayed` the same planner with a "
+          "global ridge or a memory-only kNN world model does as well: the advantage there is the planner's hand-coded "
+          "goal parse, not learned mechanism statistics. Versioned statistics were needed only on `recurring`. "
+          "`silent_rare` was not covered by that review; the same goal-parse confound applies to it untested.",
+          "- Evaluation episode ids encode the hidden regime (`rehab_c/tasks.py`); no arm reads them (REHAB-C-VERIFY "
+          "LEAKS). The operator does not seal the context / retrieval memories (REHAB-C-VERIFY OPERATOR).", ""]
     L += ["## Summary", ""]
     # ---------------------------------------------------------------- Stage F
     L += ["**Stage F (item 6) — which conditions improve verified held-out returns** (paired Δ normalised return, "
