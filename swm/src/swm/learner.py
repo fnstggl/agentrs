@@ -52,6 +52,12 @@ class LearnerConfig:
     max_rules_active: int = 60  # pressure toward compression; consolidation triggered above this
     skill_min_actions: int = 2  # don't make skills out of 1-action trajectories
     domain_scoped: bool = False  # tag new rules/skills with task.domain (retention experiments)
+    # Skill admission (Team J / ASI): replay a new skill in a FRESH copy of its source task (no grader, no LLM) and
+    # admit it only if it runs, passes its own postconditions, and makes no state change the successful episode did
+    # not make. Requires the harness to supply a replay function (Learner.replay_fn).
+    replay_gate: bool = False
+    # Synthesise only when a second successful episode with overlapping actions exists (>= this Jaccard); 0 = off.
+    skill_pair_jaccard: float = 0.0
 
 
 RULE_PROMPT = """You maintain a SYMBOLIC WORLD MODEL of a job: a small set of explicit, general rules that explain how
@@ -131,11 +137,14 @@ RELEVANT RULES:
 
 SUCCESSFUL EPISODE:
 {episode}
-
+{second}
 Return JSON {{"skills": [{{"name": "snake_case_name", "params": {{"param": "type: description"}},
  "doc": "one line purpose. PRE: ... POST: ...", "preconditions": ["..."], "postconditions": ["..."],
- "code": "def snake_case_name(...):\\n    ..."}}]}} with at most {n} skills, or {{"skills": []}} if no reusable
-procedure (with >= 2 actions) appears in this episode."""
+ "code": "def snake_case_name(...):\\n    ...",
+ "replay_args": {{"param": "the value that reproduces this skill's part of the SUCCESSFUL EPISODE"}}}}]}}
+with at most {n} skills, or {{"skills": []}} if no reusable procedure (with >= 2 actions) appears. Each skill will be
+tested by running it with replay_args on a fresh copy of that episode's starting state: it must succeed and must not
+change anything the episode did not change."""
 
 CONSOLIDATE_PROMPT = """You maintain a compact symbolic model of a job. Below are ALL active rules. Compress them: merge
 duplicates and near-duplicates; replace families of specific rules with one general parameterised rule; retire rules that
@@ -160,6 +169,10 @@ class Learner:
         self.actions = action_descriptions or {}
         self.usage = Usage()
         self.log: list[dict[str, Any]] = []  # per-episode learning record (what was learned and why)
+        # set per episode by the harness when cfg.replay_gate: (skill_sources, skill_name, args) -> SkillRun
+        self.replay_fn: Any = None
+        self.is_write: Any = lambda key: True  # which action keys change state (adapter-specific)
+        self._successes: list[tuple[set[str], str]] = []  # (action keys, episode summary) of successful episodes
 
     # ------------------------------------------------------------------ public
     def learn(self, ep: Episode, outcome: Outcome) -> dict[str, Any]:
@@ -372,12 +385,26 @@ class Learner:
         if n_prim < self.cfg.skill_min_actions:
             return
         used = {s.name for s in ep.steps if s.kind == "action"}
+        keys = {self.action_key(s.name, s.args) for s in ep.steps if s.kind == "action" and s.ok}
+        second = ""
+        if self.cfg.skill_pair_jaccard > 0:
+            best, partner = 0.0, None
+            for k2, summ in self._successes:
+                j = len(keys & k2) / max(1, len(keys | k2))
+                if j > best:
+                    best, partner = j, summ
+            self._successes.append((keys, ep.summary_text(300)[:7000]))
+            if partner is None or best < self.cfg.skill_pair_jaccard:
+                rec["skill_deferred"] = f"no earlier success with action overlap >= {self.cfg.skill_pair_jaccard}"
+                return
+            second = ("\nA SECOND SUCCESSFUL EPISODE with overlapping actions (abstract what is COMMON to both; "
+                      "parameterise what differs):\n" + partner + "\n")
         acts = "\n".join(f"- {a}: {self.actions.get(a, '')[:200]}" for a in sorted(used | set(self.actions))[:80])
         existing = "\n".join(f"- {s.name}{s.signature[s.signature.find('('):]}: {s.doc[:150]} [{s.status} "
                              f"{s.n_ok}/{s.n_runs}]" for s in self.swm.active_skills()) or "(none)"
         rules = "\n".join(f"- {r.text()}" for r in self.swm.retrieve_rules(ep.task.instruction, k=10)) or "(none)"
         prompt = SKILL_PROMPT.format(actions=acts[:6000], skills=existing[:4000], rules=rules[:3000],
-                                     episode=ep.summary_text(400)[:14000], n=self.cfg.max_new_skills)
+                                     episode=ep.summary_text(400)[:14000], second=second, n=self.cfg.max_new_skills)
         out = self._call(prompt, "learn_skills", ep.task.id, max_tokens=8000)
         if not isinstance(out, dict):
             return
@@ -405,9 +432,40 @@ class Learner:
                         version=(old.version + 1) if old else 1, created_from=[ep.task.id],
                         source_model=self.llm.alias,
                         domain=ep.task.domain if self.cfg.domain_scoped else "")
+            if self.cfg.replay_gate:
+                verdict = self._replay_gate(ep, new, sk.get("replay_args"), keys)
+                rec.setdefault("skill_gate", []).append({"name": name, **verdict})
+                if not verdict["admitted"]:
+                    continue
             self.swm.apply("update" if old else "add", "skill", name, new, episode=ep.task.id,
-                           reason="abstracted from successful episode", model=self.llm.alias)
+                           reason="abstracted from successful episode" +
+                                  (" (replay gate passed)" if self.cfg.replay_gate else ""), model=self.llm.alias)
             rec["edits"].append({"kind": "skill", "op": "revise" if old else "add", "id": name})
+
+    def _replay_gate(self, ep: Episode, skill: Skill, args: Any, ep_keys: set[str]) -> dict[str, Any]:
+        if self.replay_fn is None:
+            return {"admitted": False, "reason": "no replay function supplied"}
+        if not isinstance(args, dict):
+            return {"admitted": False, "reason": "no replay_args"}
+        params = list(skill.params)
+        args = {k: v for k, v in args.items() if k in params}
+        sources = {s.name: s.code for s in self.swm.active_skills()}
+        sources[skill.name] = skill.code
+        try:
+            run = self.replay_fn(sources, skill.name, args)
+        except Exception as e:  # noqa: BLE001
+            return {"admitted": False, "reason": f"replay crashed: {type(e).__name__}: {str(e)[:200]}"}
+        if not run.ok:
+            return {"admitted": False, "reason": f"{run.error_type}: {run.error[:200]}", "n_actions": len(run.actions)}
+        run_keys = [self.action_key(a.get("action", ""), a.get("args") or {}) for a in run.actions]
+        extra = sorted({k for k in run_keys if self.is_write(k) and k not in ep_keys})
+        if extra:
+            return {"admitted": False, "reason": f"state changes the episode never made: {extra[:5]}",
+                    "n_actions": len(run.actions)}
+        if not any(self.is_write(k) for k in run_keys) and any(self.is_write(k) for k in ep_keys):
+            # a read-only skill is fine; record it so analyses can separate lookup skills from action skills
+            return {"admitted": True, "reason": "ok (read-only)", "n_actions": len(run.actions)}
+        return {"admitted": True, "reason": "ok", "n_actions": len(run.actions)}
 
     # ------------------------------------------------------------------ llm
     def _call(self, prompt: str, purpose: str, episode: str, max_tokens: int = 6000) -> Any:

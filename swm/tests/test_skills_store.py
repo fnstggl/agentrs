@@ -116,3 +116,42 @@ def test_tool_arg_named_action():
     rt = SkillRuntime(act, {"f": "def f():\n    return call('approve', order_id='o', action='refund')\n"})
     r = rt.run("f", {})
     assert r.ok and r.result["got"]["action"] == "refund"
+
+
+def test_replay_gate_rejects_unseen_writes_and_admits_faithful_skill():
+    from swm.learner import Learner, LearnerConfig
+    from swm.skills import SkillRuntime
+    from swm.store import SWM, Skill
+
+    class Env:
+        def __init__(self):
+            self.db = {"a": 1}
+
+        def execute(self, name, args):
+            if name == "get":
+                return True, json.dumps({"v": self.db.get(args["k"])})  # real envs return text
+            if name == "put":
+                self.db[args["k"]] = args["v"]
+                return True, '{"ok": true}'
+            if name == "delete":
+                self.db.pop(args["k"], None)
+                return True, '{"ok": true}'
+            return False, "unknown"
+
+    lr = Learner(llm=None, swm=SWM(), config=LearnerConfig(replay_gate=True))
+    lr.is_write = lambda key: key in ("put", "delete")
+    def replay(src, name, args):
+        env = Env()  # one fresh copy of the start state per replay
+        return SkillRuntime(lambda n, a: env.execute(n, a), src).run(name, args)
+
+    lr.replay_fn = replay
+    ep = None  # the gate only needs the episode's action keys, passed separately
+    good = Skill(name="set_val", signature="set_val(k, v)", doc="", params={"k": "", "v": ""},
+                 code="def set_val(k, v):\n    call('put', k=k, v=v)\n    r = call('get', k=k)\n    check(r['v'] == v, 'not set')\n")
+    bad = Skill(name="wipe", signature="wipe(k)", doc="", params={"k": ""},
+                code="def wipe(k):\n    call('delete', k=k)\n")
+    keys = {"get", "put"}
+    assert lr._replay_gate(ep, good, {"k": "a", "v": 2}, keys)["admitted"]
+    v = lr._replay_gate(ep, bad, {"k": "a"}, keys)
+    assert not v["admitted"] and "never made" in v["reason"]
+    assert not lr._replay_gate(ep, good, None, keys)["admitted"]

@@ -27,7 +27,7 @@ from servelearnbench import runner as slb_runner
 from servelearnbench.methods import METHODS
 from servelearnbench.scoring import read_rows, setting_scores
 
-from swm.llm import DEFAULT_LEDGER, PROVIDER_CAPS, LLMClient, ledger_spend, price_for
+from swm.llm import DEFAULT_LEDGER, MODEL_ALIASES, PROVIDER_CAPS, PROVIDERS, LLMClient, ledger_spend, price_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,8 +39,9 @@ class SpendCap(BaseException):
 class Meter:
     """Thread-safe executor meter: prices each API usage at the tariff in force when it arrives."""
 
-    def __init__(self, run_id: str, model: str, cap: float, provider_base: float, learn_usage_fn) -> None:
-        self.run_id, self.model, self.cap = run_id, model, cap
+    def __init__(self, run_id: str, provider: str, model: str, cap: float, provider_base: float,
+                 learn_usage_fn) -> None:
+        self.run_id, self.provider, self.model, self.cap = run_id, provider, model, cap
         self.provider_base = provider_base
         self.learn_usage_fn = learn_usage_fn
         self.lock = threading.Lock()
@@ -59,7 +60,7 @@ class Meter:
         out = getattr(u, "completion_tokens", 0) or 0
         odet = getattr(u, "completion_tokens_details", None)
         rs = (getattr(odet, "reasoning_tokens", 0) or 0) if odet else 0
-        p = price_for("deepseek", self.model)
+        p = price_for(self.provider, self.model)
         cost = ((pt - hit) * p.in_miss + hit * p.in_hit + out * p.out) / 1e6
         with self.lock:
             for d in (self.tot, self.pending):
@@ -75,7 +76,7 @@ class Meter:
         if spent > self.cap:
             self.stopped = f"run cap reached: ${spent:.4f} > ${self.cap}"
             raise SpendCap(self.stopped)
-        if self.provider_base + spent > PROVIDER_CAPS["deepseek"]:
+        if self.provider_base + spent > PROVIDER_CAPS[self.provider]:
             self.stopped = "provider cap reached"
             raise SpendCap(self.stopped)
 
@@ -83,7 +84,7 @@ class Meter:
         if not self.pending["calls"]:
             return
         rec = {"ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "run_id": self.run_id,
-               "provider": "deepseek", "model": self.model, "purpose": "act", **self.pending,
+               "provider": self.provider, "model": self.model, "purpose": "act", **self.pending,
                "latency_s": 0.0, "meta": {"aggregated": True, "source": "servelearnbench"}}
         with DEFAULT_LEDGER.open("a") as f:
             f.write(json.dumps(rec) + "\n")
@@ -139,6 +140,12 @@ class TruncRunner(slb_runner.Runner):
 def build_method(a, out_dir: Path, run_id: str):
     if a.method in METHODS:
         return METHODS[a.method](), None
+    if a.method.startswith("transplant"):
+        from swm.adapters.servelearn import TransplantMethod
+        if not a.source_run:
+            raise SystemExit("--source-run required for transplant")
+        src = ROOT / "results" / "slb" / a.source_run / "memory" / "learning_log.jsonl"
+        return TransplantMethod(src, label=f"transplant:{a.source_run}"), None
     from swm.adapters.servelearn import NotesMethod, SWMMethod
     learn = LLMClient(a.learn, run_id=run_id, run_cap_usd=a.cap, thinking=(a.learn_thinking == "enabled"), effort=a.learn_effort)
     store = out_dir / "memory"
@@ -162,7 +169,7 @@ def main() -> None:
     p.add_argument("--scenario", default="banking_l1")
     p.add_argument("--method", required=True)
     p.add_argument("--run-id", required=True)
-    p.add_argument("--exec-model", default="deepseek-flash")
+    p.add_argument("--exec-model", default="ds-flash", help="executor alias (swm.llm.MODEL_ALIASES)")
     p.add_argument("--exec-effort", default="high")
     p.add_argument("--learn", default="ds-flash", help="learner model alias (swm.llm.MODEL_ALIASES)")
     p.add_argument("--learn-thinking", default="enabled")
@@ -174,14 +181,16 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--cap", type=float, required=True, help="hard USD cap for this run (executor + learner)")
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--source-run", default="", help="for --method transplant: run whose memory to replay")
     a = p.parse_args()
 
     out_dir = ROOT / "results" / "slb" / a.run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     method, learn = build_method(a, out_dir, a.run_id)
     learn_fn = (lambda: method.usage.cost_usd) if learn is not None else (lambda: 0.0)
-    base = ledger_spend("deepseek")
-    meter = Meter(a.run_id, a.exec_model, a.cap, base, learn_fn)
+    exec_provider, exec_model = MODEL_ALIASES.get(a.exec_model, ("deepseek", a.exec_model))
+    base = ledger_spend(exec_provider)
+    meter = Meter(a.run_id, exec_provider, exec_model, a.cap, base, learn_fn)
     orig = slb_llm._record_usage
 
     def wrapped(u, judge):
@@ -189,13 +198,14 @@ def main() -> None:
         meter.record(u)
     slb_llm._record_usage = wrapped
 
-    cfg = slb_llm.ModelConfig(model=a.exec_model, base_url="https://api.deepseek.com",
-                              api_key=os.environ.get("DEEPSEEK_API_KEY"),
+    prov = PROVIDERS[exec_provider]
+    cfg = slb_llm.ModelConfig(model=exec_model, base_url=prov["base_url"], api_key=os.environ.get(prov["key_env"]),
                               reasoning_effort=None if a.exec_effort == "none" else a.exec_effort)
     windows = [int(w) for w in a.windows.split(",")] if a.windows else None
     truncated = a.serving_per_window is not None or a.test_per_window is not None
     manifest = {"run_id": a.run_id, "argv": sys.argv, "scenario": a.scenario, "method": a.method,
-                "exec_model": a.exec_model, "exec_effort": a.exec_effort,
+                "exec_model": a.exec_model, "exec_provider": exec_provider, "exec_model_id": exec_model,
+                "exec_effort": a.exec_effort,
                 "learn_model": a.learn if learn else None, "windows": windows, "truncated": truncated,
                 "serving_per_window": a.serving_per_window, "test_per_window": a.test_per_window,
                 "seed": a.seed, "cap_usd": a.cap, "started": dt.datetime.now(dt.timezone.utc).isoformat(),

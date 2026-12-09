@@ -167,5 +167,10 @@ class AutomationBenchAdapter:
         segs = [("{id}" if (re.search(r"\d", s) and len(s) > 3) or len(s) > 24 else s) for s in url.split("/")]
         return f"{str(args.get('method', 'GET')).upper()} {'/'.join(segs)}"
 
+    @staticmethod
+    def is_write(key: str) -> bool:
+        """State-changing action keys (used by the skill replay gate): non-GET API calls."""
+        return key.split(" ", 1)[0] in ("POST", "PUT", "PATCH", "DELETE")
+
     def action_descriptions(self) -> dict[str, str]:
         return {t["function"]["name"]: t["function"]["description"].split("\n")[0] for t in TOOLS}

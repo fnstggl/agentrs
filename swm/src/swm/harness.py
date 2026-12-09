@@ -168,6 +168,8 @@ class Run:
             cfg.learn_skills = cfg.learn_skills and self.cond.use_skills
             learner = Learner(self.learn_llm, swm_init.copy() if swm_init else SWM(), cfg,  # type: ignore[arg-type]
                               self.adapter.action_descriptions(), getattr(self.adapter, "action_key", None))
+            if hasattr(self.adapter, "is_write"):
+                learner.is_write = self.adapter.is_write
             if m == "notes_skills":
                 cfg.learn_map = cfg.learn_rules = False
                 return NotesSkillsMemory(learner, self.cond, NotesMemory(self.learn_llm))  # type: ignore[arg-type]
@@ -253,7 +255,16 @@ class Run:
             return NotesSkillsMemory(learner, self.cond, copy.deepcopy(m.notes))
         return SWMMemory(learner, self.cond)
 
+    def _replay(self, ref: Any, sources: dict[str, str], name: str, args: dict[str, Any]):
+        """Run one skill in a FRESH copy of a learning task's start state (no LLM, no grader)."""
+        from .skills import SkillRuntime
+
+        env, _task = self.adapter.make(ref)
+        return SkillRuntime(lambda n, a: env.execute(n, a), sources).run(name, args)
+
     def learn_one(self, ref: Any) -> dict[str, Any]:
+        if isinstance(self.memory, SWMMemory):
+            self.memory.learner.replay_fn = lambda src, nm, a, _ref=ref: self._replay(_ref, src, nm, a)
         ep, outcome, _ = self._episode(ref, self.memory, "learn")
         fb = self.adapter.feedback(ref, outcome)
         rec = self.memory.learn(ep, fb)

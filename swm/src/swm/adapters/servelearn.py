@@ -222,6 +222,7 @@ class SWMMethod(_DocsMixin, Method):
             rec["experiments"] = len(self.experiments)
             self._render()
             rec["context_tokens"] = approx_tokens(self._rendered) if self._rendered else 0
+            rec["context_text"] = self._rendered  # exact text injected until the next update (for transplants)
             with self.log_path.open("a") as f:
                 f.write(json.dumps(rec, default=str) + "\n")
             self.swm.save(self.store_dir / "swm", snapshot=True)
@@ -539,7 +540,8 @@ class NotesMethod(_DocsMixin, Method):
         rec = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
                "mean_reward": sum(r.reward for r in results) / len(results),
                "learn_cost_usd": self.usage.cost_usd - before, "context_tokens": approx_tokens(self.notes) if self.notes else 0,
-               "rewritten": rewritten, "added": added[:3000]}
+               "rewritten": rewritten, "added": added[:3000],
+               "context_text": self.context(None, "", 0)}
         with self.log_path.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         (self.store_dir / "notes.md").write_text(self.notes)
@@ -550,6 +552,43 @@ class NotesMethod(_DocsMixin, Method):
     def config(self) -> dict:
         return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
                 "consolidate_every": self.consolidate_every, "word_limit": self.word_limit}
+
+
+class TransplantMethod(Method):
+    """Analysis-only: test another run's memory, frozen, with a different executor. On window w's test set it injects
+    exactly the text the SOURCE learner injected on that same test set (``context_text`` after the source's last
+    serving block of window w, read from its learning log). It learns nothing and runs no serving episodes.
+    Unlike the learners, it uses the window index -- only to pick which source snapshot the source itself used on that
+    window's tests; the snapshot content is fixed by the source run. Measures "memory built by model X, executed by
+    model Y" (G critique: builder vs executor confound)."""
+
+    name = "transplant"
+    learns = False
+
+    def __init__(self, source_log: str | Path, label: str = "transplant", block_size: int = 12) -> None:
+        self.name = label
+        lines = [json.loads(line) for line in Path(source_log).read_text().splitlines() if line.strip()]
+        self.contexts = [x.get("context_text", "") for x in lines if "block" in x]
+        self.src_block_size = block_size
+        self.cum_blocks: dict[int, int] = {}
+        self.usage = Usage()
+
+    def setup(self, bundle: dict[str, Any]) -> None:
+        per_w: dict[int, int] = defaultdict(int)
+        for t in bundle["serving"]:
+            per_w[t.z["window"]] += 1
+        c = 0
+        for w in sorted(per_w):
+            c += -(-per_w[w] // self.src_block_size)  # blocks restart at each window
+            self.cum_blocks[w] = c
+        if c != len(self.contexts):
+            raise RuntimeError(f"source log has {len(self.contexts)} blocks, stream has {c}")
+
+    def context(self, task: Any, phase: str, window: int) -> str:
+        return self.contexts[self.cum_blocks[window] - 1]
+
+    def config(self) -> dict:
+        return {"method": self.name, "n_source_blocks": len(self.contexts)}
 
 
 def _last_t(evidence: list[str]) -> int | None:

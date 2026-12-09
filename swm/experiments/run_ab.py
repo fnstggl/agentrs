@@ -35,6 +35,10 @@ CONDITIONS = {
     "swm_map": Condition("swm_map", "swm", use_rules=False, use_skills=False),
     "swm_nomap": Condition("swm_nomap", "swm", use_map=False),
     "swm_mdskills": Condition("swm_mdskills", "swm", skills_as_markdown=True),
+    # skill admission by replay in a fresh copy of the source task (Team J / ASI) + paired synthesis
+    "swm_gated": Condition("swm_gated", "swm", learner_kwargs={"replay_gate": True, "skill_pair_jaccard": 0.3}),
+    "notes_skills_gated": Condition("notes_skills_gated", "notes_skills", use_map=False, use_rules=False,
+                                    learner_kwargs={"replay_gate": True, "skill_pair_jaccard": 0.3}),
 }
 
 
