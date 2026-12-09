@@ -1,12 +1,12 @@
 {
  "workstream": "WS-STAT",
- "round": "4 (Phase 3 contrast redesign, D6-108) DONE",
+ "round": "5 (end-to-end validation at S 6, D6-109) DONE",
  "branch": "c6/stat-1",
  "base": "origin/feat/crucible-6-universe 07375c725",
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T18:45Z",
+ "updated": "2026-12-09T19:50Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -17,7 +17,7 @@
   "evidence/raw/STAT-C6SCI3-20261209 (3.2 MB, SHA256SUMS) and docs/STAT_C6SCI3.md sections 11-13 (results, verdict, reproduction)"
  ],
  "in_progress": [],
- "next_exact_step": "lead: decide S (5/6/8) and how to handle the unequal-shape limitation of the D6-108 test (STAT_PHASE3_R4 10.2); a round 5 only if a dispersion check or a different estimand is chosen",
+ "next_exact_step": "lead: register with the round-5 table (STAT_PHASE3_R5 9.4) and the S 6 scope statement (section 10); WS-P3B cross-test against fixtures API v3",
  "runs": [
   {
    "path": "/workspace/crucible6-runs/stat/run",
@@ -155,5 +155,25 @@
    "report flag bug (extended quantity shown at n 4,000) fixed before the final export"
   ],
   "operations": "all waiters pinned from the first line; explicit PIDs only; one read-only ps listing with an empty pattern listed other workstreams' processes (nothing signalled)"
+ },
+ "round5": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_R5.md",
+  "prespec_commit": "bd6469ec8",
+  "run_code": "3a2bd4fb9 (D3), 1bd7f8d32 (contrast)",
+  "evidence": "crucible6/evidence/raw/STAT-P3-R5-20261209 (2.08 MB, SHA256SUMS)",
+  "a_d3_size_S6": "VALIDATED on all 5 types (boundary 0.32-0.72%, LFC repro 0.3-2.2, gen 0.2-2.5, FH k4 1.9-3.4 (mixing 3.23 at n 8,000), vanish 0.95-1.10)",
+  "m_star_S6": {
+   "intake": 0.233,
+   "thermal": 0.162,
+   "ignition": 0.165,
+   "mixing": 0.225,
+   "catalysis": 0.216
+  },
+  "c_confirmation_S6": "per-arm FWER A4 0/250 [0, 1.46]; FH full rule 0.60% [0.22, 1.30] (6 arms 3.55%); power 2x 3.5-15.5%, 4x 66.5-98.5%",
+  "d_final_rule_S6": "size HOLDS on every equal-shape cell (F1 3.6-4.2%, F2 Holm-12 2.7%); unequal shape F1 a9 6.02 / a10 6.20 VIOLATED with d3 (F2 a9 4.95 HOLDS); false ND 0% in every cell; power F1 vs non-learner 2.4 / 34.3% at 2x / 4x, both learn 13.0 / 57.8%; CI agreement never binds",
+  "e_api": "p3_contrast.evaluate_family = final rule, API v3, fixtures v3 (801785793)",
+  "cpu_h": "about 2.0 against estimate 3.3 and HARD cap 4.0",
+  "deviations": "none from the pre-specification"
  }
 }

@@ -20,6 +20,7 @@ from .p4_sim import OTHER
 from .report import _rate, load_cell
 
 MARGIN = 0.05
+NO_FLIP = -32768                      # compact sentinel: no checkpoint passes the sign-flip test
 
 
 # ------------------------------------------------------------------------------------------------ (a)
@@ -284,26 +285,20 @@ def export_evidence(out: Path, dest: Path) -> dict:
                 continue
             specs[nm] = spec
             F = len(cols["i"]) // (int(cols["i"].max()) + 1)
-            bits = np.zeros(len(cols["i"]), np.uint16)
-            pos = 0
-            for arm in ("cam", "x"):
-                for k in range(1, 5):
-                    bits |= (cols[f"{arm}_flip{k}"] > 0).astype(np.uint16) << pos
-                    pos += 1
-            for flag in ((cols["d"] > 0), (cols["ci_lo"] > 0), (cols["ci_hi"] < 0), (cols["covered"] > 0)):
-                bits |= flag.astype(np.uint16) << pos
-                pos += 1
+            bits = np.zeros(len(cols["i"]), np.uint8)
+            for pos, flag in enumerate(((cols["d"] > 0), (cols["ci_lo"] > 0), (cols["ci_hi"] < 0), (cols["covered"] > 0))):
+                bits |= flag.astype(np.uint8) << pos
             z = {"p_dir_count": np.minimum(np.rint(cols["p_dir"] * N), 255).astype(np.uint8),
                  "p_nd_count": np.minimum(np.rint(cols["p_nd"] * N), 255).astype(np.uint8), "bits": bits,
-                 "shape": np.asarray([int(cols["i"].max()) + 1, F, N], np.int32),
-                 "sd": np.stack([cols["cam_sd"], cols["x_sd"]], 1).astype(np.float16)}
+                 "shape": np.asarray([int(cols["i"].max()) + 1, F, N], np.int32)}
             for arm in ("cam", "x"):
+                # the floor needs only the largest gain among checkpoints whose sign-flip test passes
                 g = np.stack([cols[f"{arm}_g{k}"] for k in range(1, 5)], 1) * scale
                 if np.max(np.abs(g - np.rint(g))) > 1e-6:
                     raise RuntimeError("gains are not on the 1 / (8 S W) lattice")
-                z[f"{arm}_g_num"] = np.rint(g).astype(np.int16)
+                ok = np.stack([cols[f"{arm}_flip{k}"] > 0 for k in range(1, 5)], 1)
+                z[f"{arm}_gmax_flip_num"] = np.where(ok, np.rint(g), NO_FLIP).max(1).astype(np.int16)
             back = expand(z, scale)
-            back["cam_sd"], back["x_sd"] = cols["cam_sd"], cols["x_sd"]
             for rd in ("d3", "none"):
                 a = P4R.verdicts(with_floor(cols, spec["cell"], ms), rd, holm_over="all")
                 b = P4R.verdicts(with_floor(back, spec["cell"], ms), rd, holm_over="all")
@@ -322,6 +317,7 @@ def export_evidence(out: Path, dest: Path) -> dict:
 
 
 def expand(z: dict, scale: float) -> dict:
+    """compact -> the fields `verdicts` and `with_floor` read (checkpoint 1 carries the largest passing gain)."""
     n, F, N = (int(x) for x in z["shape"])
     blocks = F // 3 if F >= 3 else 1
     per = 3 if F >= 3 else F
@@ -329,15 +325,14 @@ def expand(z: dict, scale: float) -> dict:
     back = {"i": np.repeat(np.arange(n), F).astype(float),
             "t": np.tile(np.repeat(np.arange(blocks), per), n).astype(float),
             "j": np.tile(np.arange(per), n * blocks).astype(float),
-            "p_dir": z["p_dir_count"] / N, "p_nd": z["p_nd_count"] / N}
-    pos = 0
+            "p_dir": z["p_dir_count"] / N, "p_nd": z["p_nd_count"] / N,
+            "d": np.where(b & 1, 1.0, -1.0), "ci_lo": np.where((b >> 1) & 1, 1.0, -1.0),
+            "ci_hi": np.where((b >> 2) & 1, -1.0, 1.0), "covered": ((b >> 3) & 1).astype(float)}
     for arm in ("cam", "x"):
-        for k in range(1, 5):
-            back[f"{arm}_flip{k}"] = ((b >> pos) & 1).astype(float)
-            back[f"{arm}_g{k}"] = z[f"{arm}_g_num"][:, k - 1] / scale
-            pos += 1
-    back["d"] = np.where((b >> pos) & 1, 1.0, -1.0)
-    back["ci_lo"] = np.where((b >> (pos + 1)) & 1, 1.0, -1.0)
-    back["ci_hi"] = np.where((b >> (pos + 2)) & 1, -1.0, 1.0)
-    back["covered"] = ((b >> (pos + 3)) & 1).astype(float)
+        gm = z[f"{arm}_gmax_flip_num"].astype(int)
+        back[f"{arm}_flip1"] = (gm != NO_FLIP).astype(float)
+        back[f"{arm}_g1"] = gm / scale
+        for k in (2, 3, 4):
+            back[f"{arm}_flip{k}"] = np.zeros(len(gm))
+            back[f"{arm}_g{k}"] = np.zeros(len(gm))
     return back

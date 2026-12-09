@@ -62,19 +62,15 @@ def test_post_hoc_d3_floor_and_compact_round_trip():
         hit |= (cols[f"cam_flip{k}"] > 0) & (cols[f"cam_g{k}"] >= 0.2)
     np.testing.assert_array_equal(c2["cam_learns_d3"] > 0, hit)
     scale = 8 * 6 * 64
-    z = {"p_dir_count": np.rint(cols["p_dir"] * 924).astype(np.uint8), "p_nd_count": np.rint(cols["p_nd"] * 924).astype(np.uint8)}
-    bits = np.zeros(len(order), np.uint16)
-    pos = 0
+    bits = np.zeros(len(order), np.uint8)
+    for pos, flag in enumerate(((cols["d"] > 0), (cols["ci_lo"] > 0), (cols["ci_hi"] < 0), (cols["covered"] > 0))):
+        bits |= flag.astype(np.uint8) << pos
+    z = {"p_dir_count": np.rint(cols["p_dir"] * 924).astype(np.uint8), "p_nd_count": np.rint(cols["p_nd"] * 924).astype(np.uint8),
+         "bits": bits, "shape": np.asarray([6, 12, 924])}
     for arm in ("cam", "x"):
-        for k in range(1, 5):
-            bits |= (cols[f"{arm}_flip{k}"] > 0).astype(np.uint16) << pos
-            pos += 1
-    for flag in ((cols["d"] > 0), (cols["ci_lo"] > 0), (cols["ci_hi"] < 0), (cols["covered"] > 0)):
-        bits |= flag.astype(np.uint16) << pos
-        pos += 1
-    z.update({"bits": bits, "shape": np.asarray([6, 12, 924])})
-    for arm in ("cam", "x"):
-        z[f"{arm}_g_num"] = np.rint(np.stack([cols[f"{arm}_g{k}"] for k in range(1, 5)], 1) * scale).astype(np.int16)
+        g = np.stack([cols[f"{arm}_g{k}"] for k in range(1, 5)], 1) * scale
+        ok = np.stack([cols[f"{arm}_flip{k}"] > 0 for k in range(1, 5)], 1)
+        z[f"{arm}_gmax_flip_num"] = np.where(ok, np.rint(g), R5.NO_FLIP).max(1).astype(np.int16)
     back = R5.expand(z, scale)
     np.testing.assert_array_equal(back["t"], cols["t"])
     for rd in ("d3", "none"):

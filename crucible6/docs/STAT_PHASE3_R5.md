@@ -1,6 +1,6 @@
 # Phase 3 registration-candidate rule at S = 6: end-to-end validation (WS-STAT round 5)
 
-Status: **PRE-SPECIFICATION**, committed before any run. DEVELOPMENT data only.
+Status: **ROUND 5 DONE.** (a) D3 at S 6 VALIDATED on every type. (d) The final contrast rule HOLDS except the named unequal-shape limitation (F1 6.0-6.2% with the d3 floor). The table is section 9.4; the S 6 scope statement is section 10. Sections 1-8 are the pre-specification (bd6469ec8). DEVELOPMENT data only.
 
 * **Subject.** The complete registration-candidate statistics of Phase 3 at the design fixed by D6-109: W 64, **S 6**,
   E 4, DISC_D3 v3 (sha 0c94adfd...934df), Family A v2, reference v2.
@@ -188,3 +188,200 @@ P(INCONCLUSIVE), with the true delta, the class, and the per-seed spread summary
 
 * About 1.5 h wall on 2 CPUs.
 * Stop rule: if the measured projection crosses the cap, I stop and ask.
+
+## 9. Results (runs 18:44-19:36Z, 2026-12-09; code 3a2bd4fb9 for (a)-(c), 1bd7f8d32 for (d); report `r5/report/p5_results.json`)
+
+### 9.1 (a) D3 per-claim size at S 6: VALIDATED on every type
+
+Round 2's harness, bars and classification. Rates are P(VERIFIED) for the full-rule cells and P(LFC pass) for the
+L, G and FH cells, in %.
+
+| cell (bar) | intake | thermal | ignition | mixing | catalysis |
+|---|---|---|---|---|---|
+| A4_k0 null (1%) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| A4_k1 boundary (5%), n 1,250 | 0.32 | 0.72 | 0.48 | 0.32 | 0.48 |
+| A1_k1 boundary, M1 (5%) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| L-A4 random / wait_only / shuffled replay (5%) | 2.20 / 0.30 / 0.80 | 1.30 / 2.10 / 1.40 | 1.30 / 1.80 / 1.20 | 0.70 / 0.60 / 1.00 | 1.10 / 1.00 / 1.60 |
+| G-A4 random / wait_only (5%) | 0.70 / 0.20 | 2.50 / 2.20 | 1.50 / 1.50 | 1.90 / 1.50 | 1.00 / 1.10 |
+| FH-A kappa_f 4, E 4 (5%) | 3.40 | 2.90 | 3.30 | n 1,000: 4.80 [3.56, 6.31] UNRESOLVED; **extension n 8,000: 3.23 [2.85, 3.64] HOLDS** | 1.90 |
+| FH-A kappa_f inf, E 4 (5%) | 1.80 | 2.30 | 2.00 | 2.00 | 1.50 |
+| V-A vanish, passive worlds (5%) | - | - | - | 1.10 | 0.95 |
+
+* Every cell HOLDS against its bar.
+* The worst structure is still the binding learner-like frozen control (FH-A kappa_f 4), at 1.9-3.4%, close to S 5's
+  2.80-3.50%.
+* Against the secondary 3.75% bar it is UNRESOLVED on intake, thermal and ignition. Only the primary bar is
+  classified.
+
+### 9.2 (b) m* at S 6 (the d3 floor's thresholds)
+
+| type | P(VERIFIED) at k 1 / 2 / 3 / 4 / 5 / 6 | m* at S 6 | (S 5, round 3) |
+|---|---|---|---|
+| intake | 0.3 / 10.6 / 37.5 / 66.8 / 87.0 / 96.5 | **0.233** | 0.243 |
+| thermal | 0.7 / 23.0 / 74.8 / 95.8 / 99.8 / 100 | **0.162** | 0.183 |
+| ignition | 0.5 / 25.3 / 73.0 / 96.9 / 99.8 / 100 | **0.165** | 0.184 |
+| mixing | 0.3 / 9.8 / 37.2 / 68.9 / 91.5 / 97.8 | **0.225** | 0.247 |
+| catalysis | 0.5 / 13.1 / 45.5 / 74.6 / 91.0 / 99.2 | **0.216** | 0.228 |
+
+### 9.3 (c) Per-type fresh-seed confirmation at S 6
+
+**A4 structure** (round 2's R9 recombination; 250 null families, 200 per power cell):
+* Per-arm FWER: base, unconfirmed, 8.80% [5.60, 13.02]; **per-type confirmation 0/250, 0.00 [0.00, 1.46]**. The 6-arm
+  bound is <= 8.4% (from the CP upper bound).
+* Confirmed-discovery power per type (true type only; no false confirmed claim in any power family):
+
+  | type | 2x the margin | 4x the margin |
+  |---|---|---|
+  | intake | 3.5 | 71.0 |
+  | thermal | 14.0 | 96.5 |
+  | ignition | 15.5 | 98.5 |
+  | mixing | 7.0 | 66.5 |
+  | catalysis | 6.0 | 76.0 |
+
+**FH structure** (1,000 arms; 4 claims share worlds and every control, the frozen table included; a fresh
+confirmation):
+
+| claim definition | per claim | first VERIFIED per type | base per arm | **per-type confirmation, per arm** | 6 arms (upper bound) |
+|---|---|---|---|---|---|
+| full DISC_D3 v3 rule | 1.32-2.30 | 4.5-8.6 | 33.1 [30.2, 36.1] | **0.60 [0.22, 1.30]** (6/1000) | 3.55 [1.32, 7.56] |
+| frozen-LFC reading | 2.62-3.52 | 8.7-12.7 | 45.5 | 1.70 [0.99, 2.71] | 9.78 |
+
+S 6 roughly halves S 5's FH figure (full rule 1.20%).
+
+### 9.4 (d) THE TABLE: the final contrast rule end to end at S 6 (the registration cites this)
+
+**Rule.**
+* Exact seed-level permutation test (924 splits); Holm within F1 (intake x 3) or F2 (4 types x 3 = 12).
+* Permutation-inverted CI as the agreement condition only.
+* Permutation TOST +-0.05 at the AUC and every checkpoint.
+* d3 floor at m*(S 6) of 9.2.
+* kappa 4 unless stated.
+
+**Columns.**
+* "x0" is the first contrast: intake in F1; thermal in F2, whose m* is 0.162.
+* F / S / ND / NA / INC = FASTER / SLOWER / NO DIFFERENT / NOT ANSWERED / INCONCLUSIVE, in %. "Within the margin"
+  verdicts are counted in F and S.
+* "family dir" = P(any directional verdict in the family).
+* "no floor" is the same rule without the floor, reported.
+
+| cell | truth delta_AUC | n | x0: F / S / ND / NA / INC | family dir | family ND | no floor: family dir | class (final rule) |
+|---|---|---|---|---|---|---|---|
+| **size: equal shape** | | | | | | | |
+| F1 a3 P2 vs 3 P2 | 0 | 4,000 | 0.8 / 0.6 / 0 / 46.4 / 52.3 | 3.82 [3.25, 4.47] | 0 | 4.30 | HOLDS |
+| F1 a4 FH every arm | 0 | 4,000 | 0.8 / 0.7 / 0 / 43.3 / 55.2 | 3.62 | 0 | 3.72 | HOLDS |
+| F1 a5 FH on CAM only | 0 | 4,000 | 0.9 / 0.7 / 0 / 44.0 / 54.4 | 4.15 | 0 | 4.50 | HOLDS |
+| F1 a5x FH on competitors only | 0 | 4,000 | 0.8 / 0.9 / 0 / 44.0 / 54.3 | 4.23 | 0 | 4.62 | HOLDS |
+| F1 a6 F0 (nobody learns) | 0 | 4,000 | 0 / 0 / 0 / 100 / 0 | 0.00 | 0 | 4.00 | HOLDS |
+| F2 a3 (Holm 12) | 0 | 4,000 | 0.2 / 0 / 0 / 4.1 / 95.7 | 2.70 | 0 | 2.77 | HOLDS |
+| F2 a4 (Holm 12) | 0 | 4,000 | 0.1 / 0.1 / 0 / 5.0 / 94.8 | 2.73 | 0 | 2.75 | HOLDS |
+| **size: unequal shape (named limitation)** | | | | | | | |
+| F1 a9 CAM kappa 2 vs 3 kappa 8 | 0 | 4,000 | 0.2 / 2.2 / 0 / 47.0 / 50.5 | **6.02 [5.31, 6.81]** | 0 | 7.90 | **VIOLATED** |
+| F1 a10 CAM kappa 8 vs 3 kappa 2 | 0 | 4,000 | 2.5 / 0.1 / 0 / 46.0 / 51.4 | **6.20 [5.47, 6.99]** | 0 | 10.67 | **VIOLATED** |
+| F2 a9 (Holm 12) | 0 | 4,000 | 0.1 / 0.5 / 0 / 4.1 / 95.3 | 4.95 [4.30, 5.67] | 0 | 5.58 | HOLDS |
+| **equivalence (truth >= the margin somewhere)** | | | | | | | |
+| L3 0.05 / 0.10 / 0.15 / 0.20 (pairs) | 0.008 / 0.016 / 0.024 / 0.032 | 4,000 | ND 0 in each; NA 99.9 / 98.0 / 89.1 / 69.0; F 0.1 / 1.7 / 10.2 / 30.1 | | **0** | (no floor: false ND 29.2 / 4.9 / 0.5 / 0.03) | HOLDS (all) |
+| L2 0.10 (pair) | 0.050 | 4,000 | 2.2 / 0 / 0 / 97.8 / 0 | | **0** | (no floor: false ND 3.8) | HOLDS |
+| P1+L3 0.05 / 0.10 / 0.20 (pairs) | 0.008 / 0.016 / 0.032 | 4,000 | ND 0; F 2.1 / 6.3 / 21.1; NA 87.7 / 67.4 / 21.3 | | **0** | | HOLDS (all) |
+| F1 a7 / a7u / a8 (margin at every checkpoint) | 0.05 | 4,000 | ND 0; F 3.1 / 1.3 / 99.9 | | **0** | | HOLDS (all) |
+| F2 a7 (Holm 12) | 0.05 | 4,000 | ND 0; F 1.4 | | **0** | | HOLDS |
+| **power (reported)** | | | | | | | |
+| F1 C 0.10 vs 3 F0 (2x vs a non-learner) | 0.10 | 2,000 | **2.4** / 0 / 0 / 97.4 / 0.2 | 2.45 | 0 | 68.45 | |
+| F1 C 0.20 vs 3 F0 (4x) | 0.20 | 2,000 | **34.3** / 0 / 0 / 65.5 / 0.2 | 34.30 | 0 | 97.05 | |
+| F1 P1+C 0.10 vs 3 P1 (2x, both learn) | 0.10 | 2,000 | **13.0** / 0 / 0 / 68.7 / 18.4 | 18.40 | 0 | 34.45 | |
+| F1 P1+C 0.20 vs 3 P1 (4x, both learn) | 0.20 | 2,000 | **57.8** / 0 / 0 / 21.0 / 21.2 | 66.50 | 0 | 78.30 | |
+| F2 C 0.10 / C 0.20 vs 3 F0 | 0.10 / 0.20 | 2,000 | F 7.0 / 83.5 (x0 = thermal) | 16.85 / 99.05 | 0 | 99.85 / 100 | |
+| F2 P1+C 0.10 / 0.20 vs 3 P1 | 0.10 / 0.20 | 2,000 | F 19.8 / 87.8 | 54.35 / 99.10 | 0 | 57.55 / 99.10 | |
+
+**Also measured.**
+* **CI agreement condition:** it never bound a verdict (0 cases in every cell).
+* **CI miscoverage, reported** (the CI is not a 95% interval for delta, D6-109 item 4):
+  * 4.4-5.9% where the arms differ only in location;
+  * 6.4-16.8% under non-shift alternatives (unequal shape, late learning, learner vs non-learner).
+* **Per-seed AUC spread** (D6-109 item 3), median SD for CAM / competitor at x0:
+  * equal-shape cells: 0.08-0.17, ratio about 1;
+  * a9 0.159 / 0.096 and a10 0.098 / 0.160, ratio about 1.6.
+  * The full distribution (median, p10, p90 per cell) is in `p5_results.json`.
+* **Flags** (point estimate > 5.5%): F1 a9 (6.02) and a10 (6.20) only.
+* No (d) cell needed an extension.
+
+### 9.5 (e) `p3_contrast` at the final rule
+
+* `p3_contrast.evaluate_family` is the final rule (API v3, commit 801785793).
+* Fixtures v3 (8 families, every verdict, F2 Holm-12, floor-decided, S 5 and S 6) were sent to WS-P3B for the
+  cross-test.
+* The bootstrap v2 API and its fixtures are kept under `_bootstrap_v2` / `_v2` names.
+* Tests: `test_statval_p3.py` 31, `test_statval_p5.py` 4.
+
+## 10. Verdict and the S = 6 scope statement
+
+**(a) C6-SCI-3 at S 6: VALIDATED on all five types** (round 2's bars; one extension, mixing FH-A kappa_f 4: HOLDS).
+
+**(d) The final contrast rule at S 6.**
+* VALIDATED wherever the arms' seed distributions differ only in location: every equal-shape size cell, FH on either
+  or both sides, F1 and F2.
+* Equivalence holds in every cell: false NO DIFFERENT 0%.
+* The d3 floor is required for that. Without it the TOST gives 29% at L3-0.05.
+* **Named limitation, as D6-109 requires:** under unequal seed-distribution shape (kappa 2 vs kappa 8 at equal
+  means), the F1 directional error is **6.0-6.2% with the d3 floor at S 6** (VIOLATED; 7.9-10.7% without the floor).
+  * That is above the "about 5%" measured at S 5 with the floor. The floor at S 6 is lower (m* fell 0.01-0.02), so it
+    filters slightly less.
+  * F2 under Holm over 12 holds (4.95%).
+* **Power the registration should state (F1, intake).**
+  * Against a non-learner: 2.4% at 2x and 34.3% at 4x. Below m* (0.233) a difference is not answerable, by design.
+  * When both arms learn: 13.0% at 2x and 57.8% at 4x.
+
+**Scope statement for C6-SCI-3 at S = 6** (citable):
+
+> At the Phase 3 design (W 64, S 6, E 4), DISC_D3 v3 (sha256 0c94adfd...7f934df; levels protocol e50c1d5f...), Family
+> A v2 (round 2 banks, block 60000-63999; 512 worlds per split, 256 for thermal and ignition), reference v2, on the
+> in-process verification path, the D3 per-claim size holds against round 2's bars on every type:
+> * full rule at the boundary 0.32-0.72% (null 0%);
+> * least-favourable per-control readings: repro 0.3-2.2%, generalisation 0.2-2.5%;
+> * binding learner-like frozen control (FH-A, kappa_f 4, E 4) 1.9-3.4%, mixing 3.23% at n 8,000;
+> * the vanish test on passive worlds 0.95-1.10%.
+>
+> Per-type fresh-seed confirmation gives a per-arm family-wise error of 0/250 [0, 1.46%] (A4 structure) and 0.60%
+> [0.22, 1.30] (FH structure, full rule). Across 6 arms the independence upper bound is 3.55% (FH).
+>
+> m* at S 6: intake 0.233, thermal 0.162, ignition 0.165, mixing 0.225, catalysis 0.216.
+>
+> Not covered: the separate-process verification path until its bit-equivalence test passes (D6-106); real learners;
+> seed x world interaction.
+
+## 11. CPU, deviations and operations
+
+**CPU, measured from chunk metadata:**
+
+| item | CPU-h |
+|---|---|
+| (a) + (b) | 1.00 |
+| FH family | 0.19 |
+| (d) | 0.50 |
+| tests, (e) and development | about 0.3 |
+| **total** | **about 2.0** |
+
+That is against the 3.3 estimate and the 4.0 hard cap, which was never approached.
+
+* **Deviations:** none from the pre-specification.
+  * The evidence encoding was compacted before commit: the floor inputs are stored as each arm's largest passing gain,
+    and the spreads live in the results file. Reproduction of every verdict is checked at export.
+* **Operations:** every waiter was pinned from its first line; every chained launch was gated on a verified PID;
+  explicit PIDs only.
+
+## 12. Reproduction
+
+* Code:
+  * (a)-(c): 3a2bd4fb9 (frozen `code-3a2bd4fb9`);
+  * (d): 1bd7f8d32;
+  * report and evidence: c6/stat-1 HEAD.
+* Banks: `r2/a2bank`.
+* Commands:
+
+```
+python -m crucible6.statval.p5_d3 run --out R5 --bank-dir R2/a2bank --v3-sha 0c94adfd...934df --part a|b [--ext]
+python -m crucible6.statval.p5_d3 fh --out R5/fhfam --bank-dir R2/a2bank --v3-sha 0c94adfd...934df
+python -m crucible6.statval.p5_sim run --out R5 --bank-dir R2/a2bank --cells <name ...>
+python -c "from crucible6.statval.p5_report import report; report(R5, evidence=...)"
+```
+
+* Evidence: `evidence/raw/STAT-P3-R5-20261209/` (2.08 MB, SHA256SUMS).
