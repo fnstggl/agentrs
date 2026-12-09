@@ -404,3 +404,37 @@ def test_ref2_truths_match_simulation(tmp_path, name):
     for k, v in acc.items():
         v = np.asarray(v)
         assert abs(v.mean() - tr[k]) < 4 * v.std() / math.sqrt(len(v)) + 1e-9, (name, k, v.mean(), tr[k])
+
+
+def test_dependence_uses_the_same_reference_at_every_checkpoint(tmp_path, monkeypatch):
+    """Regression: the shared-worlds sensitivity must redraw later checkpoints with the same (reference-v2) sources as
+    checkpoint 0, keeping worlds and every control (frozen included) fixed within a family."""
+    from crucible6.statval import a2_eval as AE
+    p = _fake_ref2(tmp_path, "ignition", drop_v1=False)              # both reference v1 and v2 arrays present
+    z = dict(np.load(p))
+    z["O"] = np.zeros_like(z["O"])                                    # v1 sources all zero: any use shows
+    with open(p, "wb") as f:
+        np.savez_compressed(f, **z)
+    b = AE.A2Bank(p)
+    assert b.ref == "v2"
+    cell = AE.cell_by_name("ignition", "A4_k1")
+    seen = []
+    orig = AE.evaluate_one
+
+    def spy(bank, c, x, rng, stream, proto, dproto, full, q=None, qv=None, draw=None, p_obs=0.5):
+        seen.append(draw)
+        return orig(bank, c, x, rng, stream, proto, dproto, full, q, qv, draw, p_obs)
+    monkeypatch.setattr(AE, "evaluate_one", spy)
+
+    def no_v1(*a, **k):
+        raise AssertionError("models.draw (reference-v1 sources) used on a reference-v2 bank")
+    monkeypatch.setattr(AE.M, "draw", no_v1)
+    AE._SOL.clear()
+    AE.dependence(tmp_path, None, families=2, K=3, dproto=_v2(), types=("ignition",), log=lambda *a: None)
+    assert len(seen) == 6
+    for f in range(2):
+        fam = seen[3 * f: 3 * f + 3]
+        for d in fam[1:]:
+            assert np.array_equal(d["idx"], fam[0]["idx"])
+            for k in ("random", "frozen", "wait_only", "frozen_novel", "random_nuis"):
+                assert d["tables"][k] is fam[0]["tables"][k]

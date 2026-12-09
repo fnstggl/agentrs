@@ -604,7 +604,7 @@ def dependence(out_dir, v3_sha: str, families: int = 200, K: int = K_CHECKPOINTS
                         d = d0
                     else:
                         with _fixed_worlds(d0["idx"], d0["idv"]):
-                            d = M.draw(b, cell, sol["x"], rng, q, qv)      # candidate redrawn; controls copied
+                            d = draw_a2(b, cell, sol["x"], rng, q, qv)     # candidate redrawn; controls copied
                         for k in ("random", "frozen", "wait_only", "random_novel", "frozen_novel", "wait_novel",
                                   "random_nuis", "frozen_nuis", "wait_nuis"):
                             d["tables"][k] = d0["tables"][k]
