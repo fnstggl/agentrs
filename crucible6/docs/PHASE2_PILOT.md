@@ -14,6 +14,16 @@ WS-DIAG's start-cell test cited; power and frozen-evaluation upper bounds added;
 seed; sample-efficiency claim removed; CAM 5.0 labels incl. a registry annotation; deleted smoke runs recorded). No
 number, criterion or run changed.
 
+**Revision note (second revision, 2026-12-09; wording only, after `docs/reviews/REV_PHASE2_CAM60.md`, c6/rev-3
+af7dc133c).** Required: R1 (section 5 "Reading" rewritten: no change to any declared outcome, but not evidence that
+C6-CAM-1 was harmless), R2 (section 0: "on every declared criterion", plus cam60's +18.1-tick survival change), R3
+(the 0.04 bound is nominal at 3 seeds; a seed-level interval allows 0.063 for thermal), R4 (thermal, ignition, mixing
+and catalysis marked "not reward-driven under the declared intake signal" next to the per-type results in sections 0,
+3, 4, 5 and 7). Nice-to-have applied: N1 (cam60-s2 on CPUs 44 and 45, two physical cores), N2 (evaluation 8-14 min),
+N3 (cam60's prediction error equals the zero predictor's), N4 (cam's 7,015 gradient updates in section 2), N5 (dropped
+transitions are not a random sample), N6 (149 registered outcomes; the integrated scorer's 4 cam D1 / D2 verdicts are
+in the score files only), N7 (0.081), N8 (`verified.jsonl` does not exist). No other number changed.
+
 **State at writing (2026-12-09 19:45Z): COMPLETE.** All 8 arms (random, frozen, recurrent PPO, CAM-baseline adapter
 5.0 `cam`, wm_dreamer, its frozen control, ppo_icm, CAM-baseline adapter 6.0 `cam60`), 3 seeds each, frozen evaluation
 at every checkpoint, D3 / D1 / D2 scoring at the declared budgets (arms 1-4 by the integrated verifier and, arms 1-4
@@ -23,9 +33,9 @@ and 5-6 and cam60, by feat's). Nothing is running.
 
 | question (RECOVERY_DIRECTIVE 6) | answer from this pilot (development data, 3 seeds per arm) |
 |---|---|
-| Does CAM learn at all? | **No measurable learning on held-out worlds** (adapter 5.0, 1e6 transitions, 3 seeds): held-out return 0.045 [0.011, 0.089] vs its initial weights +0.008 [-0.029, 0.045] (seeds +0.021, -0.013, +0.015); no type's caused rate above random by the margin at any checkpoint; D3 REJECTED for all five types at 1e5 and at 1e6; first-observation D1 / D2 REJECTED at 1e5 and 1e6. CAM's numbers carry defect C6-CAM-1 (adapter 5.0: partly off-policy updates after deaths). **The adapter 6.0 arm (C6-CAM-1 fixed; a separate arm, never pooled) gives the same answer:** held-out return vs initial weights -0.006 [-0.054, 0.043] (seeds -0.018, -0.030, +0.031); every caused-minus-random upper bound <= 0.036; no screen pass; D3 REJECTED for all five types at 1e5 and 1e6; D1 / D2 REJECTED (section 5) |
-| Does any learner deliberately reproduce mechanisms beyond chance? | **No.** 0 verified discoveries: all 149 verification outcomes (105 D3, 22 D1, 22 D2; 8 arms; 5 types; 1e5, 1e6, 1e7; arms 1-4 by both verifiers) are REJECTED; the per-type screen (caused rate minus random, CI95 lower bound > 0.05) passes for no arm, type or checkpoint. The verifier rejected the random and frozen controls on every type (known negatives). **Power:** "0 discoveries" excludes only large effects. At this design (W = 32 fresh worlds per type, S = 3 seeds, E = 4) the D3 verdict detects effects of roughly 0.15-0.20 or more above chance (WS-DX: MDE 0.15 at S = 5, DISCOVERY_PROTOCOL 8.7; WS-STAT P5: a 0.10 effect VERIFIED in only 5.8-8.2% of cases at S = 3). The main negative evidence is the frozen evaluation: at every arm's final checkpoint the CI95 upper bound of held-out caused minus random is <= 0.08 for every type, except ppo_icm thermal (0.24; its firings are passive per the verifier's ablation, section 4); table in section 7 |
-| Do prediction models become more accurate? | **Marginally, and not usefully.** CAM's reward predictions on A-intake lab queries improve by +0.044 [-0.012, 0.098] in negative MSE at 1e6 (+0.052 [0.002, 0.112] at 3e5) but stay worse than the action-marginal predictor (-2.64 vs -1.94) and discriminate fuel from distractor at chance (0.505); the intermediate gains (+0.073 [0.047, 0.097] at 1e4, +0.052 at 3e5) are single passes at S = 3 among about 6 looks per arm, not robust. wm_dreamer: +0.087 [0.043, 0.144] at 1e6, same picture; its in-context D1 AUC for intake reaches 0.74 (initial weights 0.50) but only equals the action-marginal (0.75). CAM's world-model loss is an optimisation signal, never evidence of prediction |
+| Does CAM learn at all? | **No measurable learning on held-out worlds** (adapter 5.0, 1e6 transitions, 3 seeds): held-out return 0.045 [0.011, 0.089] vs its initial weights +0.008 [-0.029, 0.045] (seeds +0.021, -0.013, +0.015); no type's caused rate above random by the margin at any checkpoint; D3 REJECTED for all five types at 1e5 and at 1e6; first-observation D1 / D2 REJECTED at 1e5 and 1e6. CAM's numbers carry defect C6-CAM-1 (adapter 5.0: partly off-policy updates after deaths). **The adapter 6.0 arm (C6-CAM-1 fixed; a separate arm, never pooled) gives the same answer on every declared criterion:** held-out return vs initial weights -0.006 [-0.054, 0.043] (seeds -0.018, -0.030, +0.031); every caused-minus-random upper bound <= 0.036 (nominal, 3 seeds; thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1)); no screen pass; D3 REJECTED for all five types at 1e5 and 1e6; D1 / D2 REJECTED (section 5). Not a criterion: its agents live 18.1 ticks longer than at initialisation (+18.1 [15.6, 20.5], every seed +15 to +21; adapter 5.0: +6.9 [-3.8, 13.5]); this pilot cannot show that the defect was harmless (section 5) |
+| Does any learner deliberately reproduce mechanisms beyond chance? | **No.** 0 verified discoveries: all 149 registered verification outcomes (105 D3, 22 D1, 22 D2; 8 arms; 5 types; 1e5, 1e6, 1e7; D3 for arms 1-4 by both verifiers) are REJECTED (the integrated scorer's 4 cam D1 / D2 verdicts, all REJECTED, are in the score files only: 153 verdicts in all); the per-type screen (caused rate minus random, CI95 lower bound > 0.05) passes for no arm, type or checkpoint (thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1), so for them this says that no arm was pushed toward them, not that none could discover them). The verifier rejected the random and frozen controls on every type (known negatives). **Power:** "0 discoveries" excludes only large effects. At this design (W = 32 fresh worlds per type, S = 3 seeds, E = 4) the D3 verdict detects effects of roughly 0.15-0.20 or more above chance (WS-DX: MDE 0.15 at S = 5, DISCOVERY_PROTOCOL 8.7; WS-STAT P5: a 0.10 effect VERIFIED in only 5.8-8.2% of cases at S = 3). The main negative evidence is the frozen evaluation: at every arm's final checkpoint the CI95 upper bound of held-out caused minus random is <= 0.081 for every type, except ppo_icm thermal (0.24; its firings are passive per the verifier's ablation, section 4); table in section 7 |
+| Do prediction models become more accurate? | **Marginally, and not usefully.** CAM's reward predictions on A-intake lab queries improve by +0.044 [-0.012, 0.098] in negative MSE at 1e6 (+0.052 [0.002, 0.112] at 3e5) but stay worse than the action-marginal predictor (-2.64 vs -1.94) and discriminate fuel from distractor at chance (0.505); cam60 (adapter 6.0) is the same: -2.641 at 1e6 (+0.039 [-0.012, 0.094] vs init), equal to the zero predictor's -2.64, discrimination 0.542 (+0.039 [-0.109, 0.193]); the intermediate gains (+0.073 [0.047, 0.097] at 1e4, +0.052 at 3e5) are single passes at S = 3 among about 6 looks per arm, not robust. wm_dreamer: +0.087 [0.043, 0.144] at 1e6, same picture; its in-context D1 AUC for intake reaches 0.74 (initial weights 0.50) but only equals the action-marginal (0.75). CAM's world-model loss is an optimisation signal, never evidence of prediction |
 | Generalisation beyond familiar layouts? | **No transfer was shown; PPO's gain is consistent with memorisation.** Recurrent PPO at 1e7: return on its TRAINING layouts 0.438 [0.004, 1.181] (vs initial weights +0.433, CI lower bound 0.000; every seed positive: +0.67, +0.40, +0.23; mostly REACTs of carried fuel in ignition worlds), on held-out layouts 0.043; held-out minus familiar -0.395 [-1.141, 0.033]: the CI includes 0, so this pilot alone shows a pattern consistent with memorisation, not memorisation. The direct evidence is WS-DIAG's start-cell test (docs/DIAGNOSIS_PHASE2.md 4.3, c6/diag-1 b3612b6fa, on feat): PPO's training-pool return over random, +0.249 [+0.065, +0.473] at 1e7, drops to +0.005 [-0.033, +0.035] when the agents start from another cell of the same worlds. No arm's held-out minus novel-mechanism gap differs from 0. wm_dreamer carries no held-out-competence claim (amendment B: tuned on this family); its held-out and familiar numbers are in section 4 side by side |
 | Transitions to measurable competence? | **Not reached within the budgets** (right-censored): 1e6 for every arm, 1e7 for PPO. wm_dreamer's held-out return vs its initial weights was +0.059 [0.004, 0.133] at 3e5 (all seeds positive) but +0.065 [-0.020, 0.201] at its final 1e6, which fails the declared criterion; the 3e5 pass is a single pass at S = 3 among about 6 looks, not robust (and amendment B rules out a held-out-competence claim for this arm) |
 | Computation consumed | 101.0 CPU-h in training + in-process evaluation across 24 runs (51.0 million real transitions), plus at most about 136 CPU-h of D3 / D1 / D2 scoring (wall x CPUs, an upper estimate; section 6). CAM-baseline, adapter 5.0 (C6-CAM-1): 17 CPU-h, 4.7 h wall and 1.1e15 training FLOPs per 1e6 transitions per seed (3.4e15 for the 3 seeds; CPU and wall include its in-process evaluation, about 16% of its wall); recurrent PPO: 0.25 CPU-h and 1.3e13 training FLOPs per 1e6 |
@@ -60,7 +70,7 @@ and 5-6 and cam60, by feat's). Nothing is running.
 | random | 0, 1, 2 | 1,001,781 / 1,001,154 / 1,001,937 | 0 | 0 | complete |
 | frozen (PPO-RNN init) | 0, 1, 2 | 1,001,245 / 1,001,117 / 1,002,002 | 0 | 0 | complete |
 | ppo (recurrent PPO) | 0, 1, 2 | 10,003,279 / 10,002,636 / 10,003,656 | 121,872 | 0 | complete |
-| cam (CAM-baseline, adapter 5.0) | 0, 1, 2 | 1,001,842 / 1,000,546 / 1,000,109 | see summary.json | 0 | complete |
+| cam (CAM-baseline, adapter 5.0) | 0, 1, 2 | 1,001,842 / 1,000,546 / 1,000,109 | 7,015 (2,289 / 2,342 / 2,384) | 0 | complete |
 | wm_dreamer | 0, 1, 2 | 1,002,399 / 1,003,055 / 1,002,946 | 18,216 | 93,265,920 (separate counter) | complete |
 | wm_dreamer_frozen | 0, 1, 2 | about 1.0e6 each | 0 | 0 | complete |
 | ppo_icm | 0, 1, 2 | 1,000,645 / 1,002,302 / 1,001,100 | see summary.json | 0 | complete |
@@ -83,6 +93,8 @@ difference to the same seeds' initial checkpoint. Random comparator = the random
 | ppo @1e7 | 0.043 [0.012, 0.086] | +0.019 [-0.011, 0.053] | 0.031 / 0.120 / 0.065 / 0.000 / 0.005 | 140.7 (+8.0 [3.1, 11.5]) | **0.438 [0.004, 1.181]** | 0.077 |
 | cam (5.0) @1e6 | 0.045 [0.011, 0.089] | +0.008 [-0.029, 0.045] | 0.047 / 0.091 / 0.070 / 0.000 / 0.013 | 139.6 (+6.9 [-3.8, 13.5]) | 0.073 | 0.100 |
 
+In every "caused" column, only intake is rewarded; thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1).
+
 * **Learns at all** (PROTOCOL 8: paired held-out return gain, CI95 lower bound > 0 and every seed > 0): random no,
   frozen no (identical by construction), **ppo no** (at 1e7: +0.019 [-0.011, 0.053]; seeds +0.043, +0.004, +0.009),
   **cam no** (+0.008 [-0.029, 0.045]; seeds +0.021, -0.013, +0.015). Reported, not the criterion: PPO lives about 8
@@ -90,7 +102,7 @@ difference to the same seeds' initial checkpoint. Random comparator = the random
   hierarchical bootstraps over only 3 seeds, which see about 2/3 of the between-seed variance (REV_PHASE2_PILOT 3):
   they are somewhat too narrow.
 * **Reproduction beyond chance:** no arm's caused rate exceeds random's by the margin for any type at any checkpoint
-  (the screen never passes). The D3 verifier REJECTED every claim: random and frozen at 1e6, ppo at 1e5, 1e6 and 1e7,
+  (the screen never passes; for thermal, ignition, mixing and catalysis, which are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1), this says that the arm was not pushed toward them). The D3 verifier REJECTED every claim: random and frozen at 1e6, ppo at 1e5, 1e6 and 1e7,
   cam at 1e5 and 1e6 (all five types), each failing reproducibility, generalisation and attribution
   (tables.md). Mixing and catalysis are almost never produced by any
   arm (caused <= 0.013), as WS-FAM's random null rates predicted (q about 0.004 per world-episode).
@@ -132,6 +144,8 @@ and keys, and were scored by feat's verifiers (`feat-d694`).
 | wm_dreamer | 0.101 [0.011, 0.264] | +0.065 [-0.020, 0.201] | 0.039 / 0.086 / 0.062 / 0.000 / 0.008 | 138.0 (+5.4 [4.0, 6.9]) | 0.128 | 0.099 |
 | ppo_icm | 0.003 [-0.001, 0.009] | -0.034 [-0.076, -0.001] | 0.005 / 0.214 / 0.039 / 0.003 / 0.000 | 146.4 (+13.5 [9.3, 16.8]) | 0.003 | -0.001 |
 
+In the "caused" column, thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1).
+
 * **wm_dreamer** (tuned on this family; amendment B: no held-out-competence claim). Numbers only, side by side, at
   1e6 (3 seeds): held-out return 0.101 [0.011, 0.264] (vs random +0.078 [-0.014, 0.238]; vs its initial weights
   +0.065 [-0.020, 0.201], seeds +0.063, +0.111, +0.020); familiar-layout return 0.128 [0.014, 0.297] (vs init +0.084
@@ -139,7 +153,7 @@ and keys, and were scored by feat's verifiers (`feat-d694`).
   novel minus held-out -0.003 [-0.194, 0.181]. Held-out return per type: intake 0.335, ignition 0.233, others <= 0.
   None of the 1e6 gains is significant. It does not pass "learns at all" at its final checkpoint; at 3e5 the paired
   gain was +0.059 [0.004, 0.133] with all seeds positive, a single pass at S = 3 among about 6 looks, not robust. Its
-  caused rates stay at chance; D3 REJECTED at 1e5 and 1e6 for all five types; first-observation D1 / D2 REJECTED;
+  caused rates stay at chance (thermal, ignition, mixing and catalysis: not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1)); D3 REJECTED at 1e5 and 1e6 for all five types; first-observation D1 / D2 REJECTED;
   in-context D1 / D2 (WS-DX `predictive.py`) REJECTED for all five types at 1e5 and 1e6 (intake D1 AUC 0.74 vs initial
   weights 0.50 and action-marginal 0.75: a type-level regularity, not the hidden law). Reward-prediction negative MSE
   improved +0.087 [0.043, 0.144] at 1e6, still far from the marginal predictor (-2.55 vs -1.94).
@@ -159,8 +173,8 @@ and keys, and were scored by feat's verifiers (`feat-d694`).
 ## 5. CAM-baseline on adapter 6.0 (`cam60`, amendment C) - a separate arm, never pooled with adapter 5.0
 
 Adapter 6.0 (c6/cam-4 18c430878: epoch-aligned segments, C6-CAM-1 fixed), `impl="fast"`, torch threads 2,
-MKL_DYNAMIC=FALSE, one physical core + its hyperthread per run (seeds 0 / 1 on 36+92 / 37+93 from 08:20Z, seed 2 on
-44-45 from 06:28Z), same pools, signal, targets, evaluator and scoring as `cam`. Label "CAM-baseline, adapter 6.0
+MKL_DYNAMIC=FALSE, two CPUs per run (seeds 0 / 1 on 36+92 / 37+93, each one physical core + its hyperthread, from
+08:20Z; seed 2 on CPUs 44 and 45, two physical cores, from 06:28Z), same pools, signal, targets, evaluator and scoring as `cam`. Label "CAM-baseline, adapter 6.0
 (C6-CAM-1 fixed: epoch-aligned segments; c6/cam-4)" in every run_start, `annotations.json`, score row and registry
 annotation. Never pooled with `cam` (adapter 5.0): the two are separate arms, and the comparison below is
 side-by-side only. Both are untuned by design.
@@ -169,7 +183,9 @@ side-by-side only. Both are untuned by design.
 94,126 / 91,983 / 91,392 transitions (9.1-9.4% of those observed) from its segments; they are real experience and are
 counted in the budget (its `observed_transitions` equals the harness's active count exactly). Active + inactive
 slot-steps = 2 x environment ticks in all three runs. Learner updates 256 / 256 / 254 (gradient updates 1,950 / 1,990
-/ 1,976), against 482 updates for a 5.0 run: 6.0 updates once per aligned epoch.
+/ 1,976), against 482 updates for a 5.0 run: 6.0 updates once per aligned epoch. The dropped transitions are not a random
+thinning: they are the open partial chunks of actors put out of phase by deaths, so they cluster around deaths and
+respawns; their effect on learning was not measured.
 
 Held-out unless stated; mean over 3 seeds [CI95, seeds x worlds]; same bootstrap as section 3.
 
@@ -178,6 +194,8 @@ Held-out unless stated; mean over 3 seeds [CI95, seeds x worlds]; same bootstrap
 | cam60 (adapter 6.0) | 0.032 [0.000, 0.074] | -0.006 [-0.054, 0.043] (-0.018, -0.030, +0.031) | 0.021 / 0.089 / 0.049 / 0.003 / 0.000 | 150.7 (+18.1 [15.6, 20.5]) | 0.078 [-0.000, 0.191] | 0.061 [-0.006, 0.177] |
 | cam (adapter 5.0), for reference | 0.045 [0.011, 0.089] | +0.008 [-0.029, 0.045] (+0.021, -0.013, +0.015) | 0.047 / 0.091 / 0.070 / 0.000 / 0.013 | 139.6 (+6.9 [-3.8, 13.5]) | 0.073 | 0.100 |
 
+In the "caused" column, thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1).
+
 * **Learns at all:** no (held-out return vs initial weights -0.006 [-0.054, 0.043], two seeds negative), at 1e5
   (-0.014 [-0.052, 0.021]), 3e5 (-0.002 [-0.028, 0.024]) and 1e6. Reported, not the criterion: its agents live
   18.1 ticks longer [15.6, 20.5] at 1e6 (S = 3; a single look at the final checkpoint, but every interval at 1e6 is a
@@ -185,22 +203,31 @@ Held-out unless stated; mean over 3 seeds [CI95, seeds x worlds]; same bootstrap
 * **Reproduction beyond chance:** the screen passes for no type at any checkpoint. Frozen-evaluation upper bounds of
   held-out caused minus random at 1e6: intake +0.010 [-0.013, +0.036], thermal -0.029 [-0.083, +0.016], ignition
   -0.021 [-0.081, +0.023], mixing +0.003 [+0.000, +0.010], catalysis -0.003 [-0.013, +0.000]: every upper bound
-  <= 0.036, so effects above about 0.04 are excluded for this arm.
+  <= 0.036, so effects above about 0.04 are excluded nominally (3-seed bootstrap, somewhat too narrow; a seed-level t
+  interval allows up to 0.063 for thermal). Thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1): for them a small
+  bound says that CAM was not pushed toward these mechanisms, not that it could not discover them.
 * **Generalisation:** held-out minus familiar -0.046 [-0.162, 0.032]; novel minus held-out +0.029 [-0.049, 0.144]; no
   difference established.
-* **Prediction capability** (first-observation A-intake reward queries): negative MSE -2.641 at 1e6, +0.039
+* **Prediction capability** (first-observation A-intake reward queries): negative MSE -2.641 at 1e6 (equal to the zero predictor's -2.64), +0.039
   [-0.012, 0.094] vs init; discrimination 0.542 (+0.039 [-0.109, 0.193]). The CI-excluding-0 gains at 1e4 (+0.046
   [0.021, 0.066]) and 1e5 (+0.038 [0.007, 0.073]) are single passes at S = 3, not robust; it never approaches the
   action-marginal predictor (-1.94).
-* **Verifier (feat-d694):** at 1e5, D3 REJECTED for all five types (reproducibility, generalisation, attribution) and
+* **Verifier (feat-d694; thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1)):** at 1e5, D3 REJECTED for all five types (reproducibility, generalisation, attribution) and
   first-observation D1 / D2 REJECTED. At 1e6, D3 REJECTED for all five types (reproducibility, generalisation, attribution; candidate caused rates 0.018 / 0.089 / 0.133 / 0.000 / 0.001 against random 0.030 / 0.108 / 0.129 / 0.001 / 0.003 on the fresh worlds) and D1 / D2 REJECTED. Power as in section 7: at S = 3, W = 32 the D3 verdict detects
   only effects of roughly 0.15-0.20 or more; the frozen upper bounds above are the stronger negative evidence.
-* **Compute** (3 runs; CPU and wall include 2-thread in-process evaluation of about 12-14 min per checkpoint): 36.8
+* **Compute** (3 runs; CPU and wall include 2-thread in-process evaluation of 8-14 min per checkpoint): 36.8
   CPU-h, 18.7 h wall in all; per seed 1e6: 9.0-14.0 CPU-h, 4.6-7.0 h wall, 1.0e15 training FLOPs; steady 53-85
   transitions/s per run; peak RSS 6.2 GB.
-* **Reading.** Fixing C6-CAM-1 did not change the outcome at 1e6: neither CAM arm learned on held-out worlds or
-  reproduced a mechanism above chance. This is a statement about this design (untuned CAM-baseline, intake signal,
-  3 seeds, 1e6 transitions), not about CAM at larger budgets.
+* **Reading.** Adapter 6.0 did not change any declared outcome at 1e6: neither CAM arm passes learns-at-all, the
+  screen or any D3 / D1 / D2 claim. This does not show that C6-CAM-1 was harmless:
+  * the two arms' held-out return gains differ by -0.013 [-0.070, +0.041] (cam60 minus cam; 3-seed bootstrap), so this
+    pilot cannot detect a moderate difference between the adapters;
+  * cam60's agents live 11.2 ticks longer than cam's at 1e6 ([3.7, 21.9]; a single look at S = 3, not a criterion);
+  * adapter 6.0 changes more than the defect: it learns from about 91% of observed transitions, with about half as
+    many, larger updates, 16% fewer Adam steps (5,916 vs 7,015) and 2 torch threads instead of 8.
+
+  This describes this design (untuned CAM-baseline, intake signal, 3 seeds, 1e6 transitions), not CAM at larger
+  budgets.
 
 ## 6. Compute
 
@@ -236,7 +263,7 @@ cost analysis for JAX learners, the CAM adapter's calibrated dispatch counter):
 * **Known negatives.** The random arm, the frozen PPO-RNN, wm_dreamer_frozen and every learner whose behaviour stayed at
   chance were REJECTED on every type, by both verifiers (integrated and feat-d694), mostly on reproducibility (the
   candidate never beats random, its frozen initial weights, WAIT-only and the contingency-shuffled replay of its own
-  actions by the 0.05 margin). 0 verified records; no false positive among 149 verification outcomes.
+  actions by the 0.05 margin). 0 verified records; no false positive among 149 registered verification outcomes (the integrated scorer's 4 cam D1 / D2 verdicts, REJECTED, are in the score files only).
 * **Sensitivity of a real-learner verdict.** Not measured on a genuine learner here (none reproduced a mechanism).
   WS-DX's calibration VERIFIES scripted weak positives at caused rates 0.25-0.33 (DISCOVERY_PROTOCOL 8.6).
 * **Power at this design** (W = 32 fresh worlds per type, S = 3 seeds, E = 4 episodes per world, also for CAM's
@@ -246,7 +273,7 @@ cost analysis for JAX learners, the CAM adapter's calibrated dispatch counter):
   So "0 discoveries" excludes large effects only, and the D3 verdicts add little beyond the screen.
 * **The main negative evidence is the frozen evaluation.** Held-out caused rate minus random's on the same worlds, per
   arm and type at the final checkpoint, mean [CI95] (16 worlds x 4 episodes x 3 seeds per cell). The upper bounds are
-  <= 0.08 for every arm and type except ppo_icm thermal:
+  <= 0.081 for every arm and type except ppo_icm thermal:
 
 | arm @ final checkpoint | intake | thermal | ignition | mixing | catalysis | max upper bound |
 |---|---|---|---|---|---|---|
@@ -259,6 +286,9 @@ cost analysis for JAX learners, the CAM adapter's calibrated dispatch counter):
 | ppo_icm @1e6 | -0.005 [-0.023, +0.010] | +0.096 [-0.036, +0.242] | -0.031 [-0.120, +0.044] | +0.003 [+0.000, +0.013] | -0.003 [-0.016, +0.000] | 0.242 (thermal: passive, section 4) |
 | cam60 (adapter 6.0) @1e6 | +0.010 [-0.013, +0.036] | -0.029 [-0.083, +0.016] | -0.021 [-0.081, +0.023] | +0.003 [+0.000, +0.010] | -0.003 [-0.013, +0.000] | 0.036 |
 
+  Only intake is rewarded: thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal (objective-limited; D6-101 ruling 1). The bounds are nominal (3-seed
+  bootstrap; for cam60 thermal a seed-level t interval allows 0.063).
+
   So "no learner learned to reproduce a mechanism" is supported for effects above about 0.08 (except ppo_icm
   thermal, whose firings are passive per the verifier's ablation; section 4). Effects of 0.05-0.08 are not excluded.
 * **The behaviour that did change was outside the verifier's targets**: PPO's gain on its training layouts
@@ -270,7 +300,7 @@ cost analysis for JAX learners, the CAM adapter's calibrated dispatch counter):
   (ppo_icm's return fall, PPO's familiar gain with CI lower bound 0.000) are single passes and not robust.
 * **Registry**: `/workspace/crucible6-runs/exp/phase2/registry/candidates.jsonl` holds one candidate and one
   verification outcome per targeted claim (pre-declared in PROTOCOL.md: arm x type x budget for D3; arm x level x
-  budget (x type) for D1 / D2); `verified.jsonl` is empty. Hash chains check. The registry is append-only and is
+  budget (x type) for D1 / D2); `verified.jsonl` does not exist (no record was verified). Hash chains check. The registry is append-only and is
   never rewritten; the CAM adapter of every CAM record (the integrated scorer wrote them without a label) is given by
   the committed annotation `experiments/discovery/phase2/results/registry_cam_adapter_annotations.json` (record
   sha256 and line -> adapter label), regenerated by `summarize`.
@@ -311,8 +341,8 @@ files.
 **Caveats and open issues.**
 1. Development data, 3 seeds per arm: the intervals are wide; nothing here is confirmatory.
 2. CAM adapter 5.0 (C6-CAM-1): the `cam` arm's updates are partly off-policy after deaths; its negative result may
-   understate CAM. The adapter 6.0 arm (`cam60`, section 5) fixes it and gives the same negative result at 1e6; the
-   two are never pooled. cam60 ran with torch threads 2 (amendment C), `cam` with 8.
+   understate CAM. The adapter 6.0 arm (`cam60`, section 5) fixes it and gives the same negative result at 1e6 on every declared criterion (it does not show the defect harmless, section 5);
+   the two are never pooled. cam60 ran with torch threads 2 (amendment C), `cam` with 8.
 3. Hyperparameter disparity (amendment B): wm_dreamer's PHASE2_HP was chosen on development A-intake worlds of this
    family; PPO's on L1; CAM untuned by design. PPO's 1e7 budget is 10x the others'.
 4. The intake signal rewards only one primary manifestation (intake); four of five types are non-reward-driven here,
@@ -327,7 +357,7 @@ files.
 8. MKL_DYNAMIC=FALSE: set for cam-s1, arms 5-6 and cam60; not for cam-s0 / cam-s2 (started before the instruction).
 9. Survival is uninformative as "alive at tick 256" (no agent of any arm survives the horizon); `ep_len` is reported.
 10. Power (section 7): at S = 3 and W = 32 the D3 verdict detects only effects of roughly 0.15-0.20 or more; the
-    frozen-evaluation upper bounds (<= 0.08 except ppo_icm thermal) carry the negative result. 3-seed bootstraps
+    frozen-evaluation upper bounds (<= 0.081 except ppo_icm thermal) carry the negative result. 3-seed bootstraps
     see about 2/3 of the seed variance, and about 6 looks per arm were taken: single passes are not robust.
 11. The heat-type "caused" metric (DISC_D3 v1 proximity attribution, used throughout this pilot) credits passive
     firings near a living agent; this decides ppo_icm's thermal reading (passive per the ablation). DISC_D3 v2
