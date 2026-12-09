@@ -193,8 +193,12 @@ def accounting(S) -> list:
 
 
 def main():
-    p = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "results" / "summary.json"
-    S = json.loads(p.read_text())
+    p = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "results" / "summary.json.gz"
+    if p.suffix == ".gz":
+        import gzip
+        S = json.loads(gzip.decompress(p.read_bytes()))
+    else:
+        S = json.loads(p.read_text())
     out = [f"<!-- generated from {p.name} ({S['generated_utc']}, {S['source_commit'][:12]}) -->", "",
            "## Headline at each arm's final checkpoint", ""] + headline(S) + \
           ["## Common comparison point 3e5", ""] + headline(S, 300000) + \

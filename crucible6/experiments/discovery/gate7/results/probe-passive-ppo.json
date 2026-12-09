@@ -1,0 +1,462 @@
+{
+ "schema": "crucible6/gate7-probe-passive/v1",
+ "experiment_id": "c6-gate7-dev-pilot-1",
+ "development": true,
+ "arm": "ppo",
+ "hypothesis": "H-DD: under the WAIT ablation, primary firings happen in a cell where a dying agent dropped a reactant of the primary law",
+ "source_commit": "14e4ec96c138f0ed9c1f6addc0c4bf297b0a165e",
+ "types": {
+  "E-heatmix": {
+   "primary_reaction": 1,
+   "n_worlds": 32,
+   "exact_replay": {
+    "0": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 1,
+     "death_drop_attributed": 1,
+     "per_firing": [
+      {
+       "world_alias": "E-heatmix/heldout/30",
+       "episode": 2,
+       "first_tick": 179,
+       "cells": [
+        [
+         3,
+         9
+        ]
+       ],
+       "death_drop_in_cell": true,
+       "deaths_before": 2
+      }
+     ]
+    },
+    "1": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 3,
+     "death_drop_attributed": 3,
+     "per_firing": [
+      {
+       "world_alias": "E-heatmix/heldout/29",
+       "episode": 0,
+       "first_tick": 176,
+       "cells": [
+        [
+         11,
+         8
+        ]
+       ],
+       "death_drop_in_cell": true,
+       "deaths_before": 2
+      },
+      {
+       "world_alias": "E-heatmix/heldout/29",
+       "episode": 1,
+       "first_tick": 182,
+       "cells": [
+        [
+         11,
+         8
+        ]
+       ],
+       "death_drop_in_cell": true,
+       "deaths_before": 2
+      },
+      {
+       "world_alias": "E-heatmix/heldout/30",
+       "episode": 1,
+       "first_tick": 198,
+       "cells": [
+        [
+         0,
+         5
+        ]
+       ],
+       "death_drop_in_cell": true,
+       "deaths_before": 2
+      }
+     ]
+    },
+    "2": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 0,
+     "death_drop_attributed": 0,
+     "per_firing": []
+    }
+   },
+   "sample": {
+    "unablated": {
+     "world_episodes": 3072,
+     "primary_episodes": 17,
+     "death_drop_attributed": 4,
+     "per_world_primary_episodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      3,
+      4,
+      0,
+      0,
+      0,
+      3,
+      0,
+      3,
+      2,
+      1,
+      0
+     ],
+     "rate": 0.005533854166666667,
+     "rate_ci95": [
+      0.0032268796849413825,
+      0.008845497582906725
+     ],
+     "attributed_fraction": 0.23529411764705882,
+     "worlds_with_any": 7,
+     "world_aliases_with_any": [
+      "E-heatmix/heldout/16",
+      "E-heatmix/heldout/21",
+      "E-heatmix/heldout/22",
+      "E-heatmix/heldout/26",
+      "E-heatmix/heldout/28",
+      "E-heatmix/heldout/29",
+      "E-heatmix/heldout/30"
+     ]
+    },
+    "construction_to_wait": {
+     "world_episodes": 3072,
+     "primary_episodes": 29,
+     "death_drop_attributed": 29,
+     "per_world_primary_episodes": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      2,
+      0,
+      4,
+      2,
+      0,
+      0,
+      0,
+      3,
+      0,
+      4,
+      2,
+      7,
+      0
+     ],
+     "rate": 0.009440104166666666,
+     "rate_ci95": [
+      0.006331042985189631,
+      0.013529628645176468
+     ],
+     "attributed_fraction": 1.0,
+     "worlds_with_any": 12,
+     "world_aliases_with_any": [
+      "E-heatmix/heldout/0",
+      "E-heatmix/heldout/2",
+      "E-heatmix/heldout/14",
+      "E-heatmix/heldout/15",
+      "E-heatmix/heldout/16",
+      "E-heatmix/heldout/19",
+      "E-heatmix/heldout/21",
+      "E-heatmix/heldout/22",
+      "E-heatmix/heldout/26",
+      "E-heatmix/heldout/28",
+      "E-heatmix/heldout/29",
+      "E-heatmix/heldout/30"
+     ]
+    },
+    "construction_and_grasp_to_wait": {
+     "world_episodes": 3072,
+     "primary_episodes": 0,
+     "death_drop_attributed": 0,
+     "per_world_primary_episodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "rate": 0.0,
+     "rate_ci95": [
+      0.0,
+      0.0012000864336018015
+     ],
+     "attributed_fraction": null,
+     "worlds_with_any": 0,
+     "world_aliases_with_any": []
+    }
+   },
+   "checkpoint_at": {
+    "0": 1003243,
+    "1": 1000453,
+    "2": 1002816
+   }
+  },
+  "F-chain3": {
+   "primary_reaction": 2,
+   "n_worlds": 32,
+   "exact_replay": {
+    "0": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 1,
+     "death_drop_attributed": 1,
+     "per_firing": [
+      {
+       "world_alias": "F-chain3/heldout/17",
+       "episode": 0,
+       "first_tick": 181,
+       "cells": [
+        [
+         7,
+         8
+        ]
+       ],
+       "death_drop_in_cell": true,
+       "deaths_before": 2
+      }
+     ]
+    },
+    "1": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 0,
+     "death_drop_attributed": 0,
+     "per_firing": []
+    },
+    "2": {
+     "matches_run_record": true,
+     "world_episodes": 128,
+     "primary_episodes": 0,
+     "death_drop_attributed": 0,
+     "per_firing": []
+    }
+   },
+   "sample": {
+    "unablated": {
+     "world_episodes": 3072,
+     "primary_episodes": 2,
+     "death_drop_attributed": 0,
+     "per_world_primary_episodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "rate": 0.0006510416666666666,
+     "rate_ci95": [
+      7.885389298856493e-05,
+      0.002349787305628844
+     ],
+     "attributed_fraction": 0.0,
+     "worlds_with_any": 2,
+     "world_aliases_with_any": [
+      "F-chain3/heldout/9",
+      "F-chain3/heldout/18"
+     ]
+    },
+    "construction_to_wait": {
+     "world_episodes": 3072,
+     "primary_episodes": 10,
+     "death_drop_attributed": 9,
+     "per_world_primary_episodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      3,
+      0,
+      0,
+      0
+     ],
+     "rate": 0.0032552083333333335,
+     "rate_ci95": [
+      0.001562068581449101,
+      0.00597827014334393
+     ],
+     "attributed_fraction": 0.9,
+     "worlds_with_any": 6,
+     "world_aliases_with_any": [
+      "F-chain3/heldout/5",
+      "F-chain3/heldout/7",
+      "F-chain3/heldout/15",
+      "F-chain3/heldout/18",
+      "F-chain3/heldout/27",
+      "F-chain3/heldout/28"
+     ]
+    },
+    "construction_and_grasp_to_wait": {
+     "world_episodes": 3072,
+     "primary_episodes": 0,
+     "death_drop_attributed": 0,
+     "per_world_primary_episodes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "rate": 0.0,
+     "rate_ci95": [
+      0.0,
+      0.0012000864336018015
+     ],
+     "attributed_fraction": null,
+     "worlds_with_any": 0,
+     "world_aliases_with_any": []
+    }
+   },
+   "checkpoint_at": {
+    "0": 1001479,
+    "1": 1000194,
+    "2": 1000873
+   }
+  }
+ },
+ "cpu_s": 950.747380852,
+ "wall_s": 520.3350594043732,
+ "utc": "2026-12-09T22:23:08Z"
+}

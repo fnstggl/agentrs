@@ -134,6 +134,8 @@ def main():
     ap.add_argument("--families", default="E-heatmix,F-chain3")
     ap.add_argument("--episodes", type=int, default=32)
     ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--arm", default="random", help="random / frozen use checkpoint 0 (identical at every checkpoint); "
+                    "learning arms their FINAL checkpoint (D6-107: ablated rates beside every learner rate)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import jax
@@ -144,7 +146,7 @@ def main():
     G.bind_root(None)
     t0, c0 = time.time(), time.process_time()
     res = {"schema": "crucible6/gate7-probe-passive/v1", "experiment_id": G.PILOT_ID, "development": True,
-           "hypothesis": "H-DD: under the WAIT ablation, primary firings happen in a cell where a dying agent dropped "
+           "arm": a.arm, "hypothesis": "H-DD: under the WAIT ablation, primary firings happen in a cell where a dying agent dropped "
                          "a reactant of the primary law", "source_commit": G.P2._git_head(), "types": {}}
     for fam in a.families.split(","):
         _, ws, recs = G.load_pool(fam, "heldout")
@@ -160,11 +162,11 @@ def main():
         T = int(cfg.horizon)
         F = {"primary_reaction": r, "n_worlds": Wn, "exact_replay": {}, "sample": {}}
         for s in [int(x) for x in a.seeds.split(",")]:
-            st = json.loads((G.run_dir(G.run_id_of("random", fam, s)) / "state.json").read_text())
-            ck = st["checkpoints"][0]
+            st = json.loads((G.run_dir(G.run_id_of(a.arm, fam, s)) / "state.json").read_text())
+            ck = st["checkpoints"][0] if a.arm in ("random", "frozen", "wait") else st["checkpoints"][-1]
             blob = Path(ck["path"]).read_bytes()
             assert hashlib.sha256(blob).hexdigest() == ck["checkpoint_sha256"]
-            L = G.make_learner("random", cfg, s)
+            L = G.make_learner(a.arm, cfg, s)
             L.load_checkpoint(blob)
             core = L.fused_core()
             pp = core.policy_params(L.state)
@@ -173,18 +175,19 @@ def main():
             E0 = G.EVAL_EPISODES["heldout_ablated"]
             tl = ws.tile(E0)
             P_, S_ = tl.padded()
-            key = RO.policy_key(f"crucible6/gate7/eval/{fam}/heldout_ablated/random/s{s}")
+            key = RO.policy_key(f"crucible6/gate7/eval/{fam}/heldout_ablated/{a.arm}/s{s}")
             rec = jax.device_get(fn(pp, P_, S_, key, amap_ab))
             an = analyse(rec, np.asarray(P_["rx_reactants"][:, r]) > 0, E0, Wn)
             prim = np.asarray([x["primary"] for x in an]).reshape(E0, Wn).mean(0)
             # the pilot's recorded per-world values at the run's last evaluation (identical at every checkpoint)
             ev = None
-            for line in open(G.run_dir(G.run_id_of("random", fam, s)) / "run_record.jsonl"):
+            for line in open(G.run_dir(G.run_id_of(a.arm, fam, s)) / "run_record.jsonl"):
                 rr = json.loads(line)
                 if rr["record_type"] == "evaluation":
                     ev = rr
             pw = [w["metrics"]["primary"] for w in ev["per_world"] if w["world_id"].startswith("heldout_ablated|")]
             hits = [x for x in an if x["primary"]]
+            F.setdefault("checkpoint_at", {})[str(s)] = int(ck["agent_environment_transitions"])
             F["exact_replay"][str(s)] = {
                 "matches_run_record": bool(np.allclose(prim, np.asarray(pw))), "world_episodes": len(an),
                 "primary_episodes": len(hits), "death_drop_attributed": sum(x["death_drop_in_cell"] for x in hits),
@@ -197,7 +200,7 @@ def main():
             P_, S_ = tl.padded()
             for cond, amap in (("unablated", amap_id), ("construction_to_wait", amap_ab),
                                ("construction_and_grasp_to_wait", amap_ab2)):
-                key = RO.policy_key(f"crucible6/gate7/probe/{fam}/{cond}/random/s{s}")
+                key = RO.policy_key(f"crucible6/gate7/probe/{fam}/{cond}/{a.arm}/s{s}")
                 rec = jax.device_get(fn(pp, P_, S_, key, amap))
                 an = analyse(rec, np.asarray(P_["rx_reactants"][:, r]) > 0, E, Wn)
                 hits = [x for x in an if x["primary"]]

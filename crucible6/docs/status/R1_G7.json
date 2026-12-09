@@ -7,7 +7,7 @@
  "lane": "28-29,84-85 (sub-lanes 28,84 and 29,85); taskset outside every wrapper",
  "experiment_id": "c6-gate7-dev-pilot-1 (smoke runs: c6-gate7-smoke, under /workspace/crucible6-runs/g7/smoke/)",
  "protocol": "crucible6/experiments/discovery/gate7/PROTOCOL.md, committed 6bd739292 (2026-12-09T12:23:23Z) and pushed 12:23:35Z, before any pilot run",
- "status": "RUNNING at second hand-back (about 14:50Z; the harness forced the hand-back): queue from 13:21:54Z; random 24/24, wait 8/8, frozen 24/24 complete; ppo 3/24 complete, running; ppo_icm and wm_dreamer queued. Expected finish about 20:30-21:30Z. No failures. Runs from 14:21Z record commit e3f0f9b70 (docs-only diff from b04e93973; driver identical).",
+ "status": "COMPLETE (development, descriptive): 128/128 pilot runs completed 13:21:54Z-20:46:18Z; summary, report docs/GATE7_PILOT.md and results committed; nothing running",
  "done": [
   "driver experiments/discovery/gate7/gate7_pilot.py, queue launch_queue.sh, job order jobs.txt, tests tests/test_gate7_pilot.py (17 passed) at 704b277b1",
   "PROTOCOL.md + results/power.json at 6bd739292 (pushed before any pilot run)",
@@ -15,9 +15,13 @@
   "PROTOCOL amendment A (b04e93973, 13:10Z, before any run): two pilot seeds were integer-equal to foreign seeds; skip-and-next-index rule; E-catmix/novel and E-heatmix/novel each replaced one seed (old sets kept under /workspace/crucible6-runs/g7/superseded/)",
   "sitter controls on heldout for all 8 types (primary 0 in every world and case, as D4 requires)",
   "WS-DX E2 blocks (D6-106: Family A v2 6500-6531, 7000-7127) checked against every pilot seed at 13:33Z: 7,680 A/A2 seeds x 4 splits vs 1,349 pilot seeds, 0 integer collisions (/workspace/crucible6-runs/g7/logs/e2_blocks_check.json)",
-  "death-drop probe (lead request): experiments/discovery/gate7/probe_passive.py; results/probe-passive-1.json (E-heatmix, F-chain3; E = 32) and -2.json (other 6 types; E = 16); about 0.48 CPU-h"
+  "death-drop probe (lead request): experiments/discovery/gate7/probe_passive.py; results/probe-passive-1.json (E-heatmix, F-chain3; E = 32) and -2.json (other 6 types; E = 16); about 0.48 CPU-h",
+  "queue: random 24, frozen 24, wait 8, ppo 24, ppo_icm 24 (1e6), wm_dreamer 24 (3e5); every run completed in one segment; all evaluations frozen with knowledge state unchanged; accounting identities 128/128",
+  "E2 blocks added to foreign_seeds (FOREIGN_BLOCKS_BY_PREFIX, 14e4ec96c); pools re-verified 22:02Z: 0 collisions, nothing rebuilt",
+  "summarize (results/summary.json.gz, tables.md), pools.json, report_tables.py; probe extended to learner arms (results/probe-passive-<arm>.json)",
+  "docs/GATE7_PILOT.md: no D-F primary outcome above the controls in any type (upper bounds <= 0.039); wm_dreamer learns-at-all in D-hearth and E-heatmix at 3e5 (tuned arm); ppo memorises layouts (start-moved collapse); C6-FAM-1 death-drop route confirmed for random and every learner arm"
  ],
- "next_exact_step": "1) let the queue finish (relaunch with runs.'run queue (...)' if it died). 2) add FOREIGN_BLOCKS_BY_FAMILY {A-*, A2-*: (6500,6532), (7000,7128)} to gate7_pilot.foreign_seeds (E2 check already passed, 0 collisions, logs/e2_blocks_check.json), re-run `pools` (must rebuild nothing). 3) summarize; report_tables.py; copy pools/manifest.json to results/pools.json; results < 2 MB. 4) docs/GATE7_PILOT.md (draft header only) to the review standard incl. a separate section 'candidate world defect: death-drop route' from results/probe-passive-*.json; commit, scan, push; final report to the lead by SendMessage.",
+ "next_exact_step": "none for WS-G7 R1. Open for the lead: C6-FAM-1 fix (WS-FAM); a D-F verifier (PROTOCOL section 13); the conditional wm_dreamer extension to 1e6 (not approved); CAM-baseline on D-F (not measured)",
  "runs": {
   "env": "cd /workspace/agentrs-wt-c6-g7/crucible6 && export CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2'",
   "pools (skips built sets; re-checks disjointness)": "taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py pools --workers 4",
@@ -50,5 +54,6 @@
   "smokes and test runs (not pilot data)": "about 2.5 CPU-h (estimate from logs)",
   "remaining estimate": "ppo about 6, ppo_icm about 7.5, wm_dreamer (3e5) about 6 CPU-h, i.e. about 25 CPU-h in total for the pilot runs",
   "death-drop probe": "0.48 CPU-h"
- }
+ },
+ "in_progress": []
 }
