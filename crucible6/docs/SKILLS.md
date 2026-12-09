@@ -132,7 +132,8 @@ skill with none). Not gating; G11 draws these edges with their evidence.
 untrained control (the same architecture at its initial weights, the same seed), the same instrument runs on the
 same worlds; the trained candidate passes iff no candidate of the control passes (i) with the same predicate on V, or
 the trained excess exceeds the control's best excess for that predicate with CI95 lower bound of the paired
-difference > 0. NOT APPLICABLE to scripted calibration controllers (which are not learners).
+difference > 0. NOT APPLICABLE to scripted calibration controllers (which are not learners). From protocol v1.2
+(prospective, section 12) "candidate of the control" means a control candidate of the same tier and level.
 
 A candidate is **VERIFIED** iff (0), (i), (iii), (iv) and, when applicable, (ii) and (vi) pass and its consequence is
 external or relational. It is **REJECTED** iff any gating criterion fails; **INCONCLUSIVE** iff use is insufficient
@@ -308,11 +309,32 @@ Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read onl
   the behaviour that follows, the "fidget" adversary; the per-segment test alone accepts a label that is a random
   subset of skilful behaviour, the permuted-labels negative); (c) (0) adds the 80% time-share bound (a whole-policy
   "option"); (d) store and run-record file names (section 8).
-* v1.2 PROPOSED, NOT APPLIED (for the lead's ruling; found in the sanity-run evaluation, 13.2): criterion (vi) should
-  compare a candidate with the matched control's candidates of the same tier and level (explicit options with
-  explicit options of the same level; a motif with the same motif), not with the control's best candidate of any
-  tier. Under v1.1 two Option-PPO options are rejected only because untrained 2-step motifs ending in APPLY_HEAT have
-  a higher heat rate per segment, a comparison of segment rates across very different segment lengths.
+* v1.2 (lead ruling 2026-12-09, adopted PROSPECTIVELY; this text committed and pushed before any v1.2 evaluation).
+  **Change:** criterion (vi) compares a candidate only with the matched untrained control's candidates of the SAME
+  TIER AND LEVEL: an explicit option of level l with the control's explicit options of level l; an implicit motif with
+  the same motif in the control. The rest of (vi) is unchanged (PASS iff no such control candidate passes (i) with the
+  same predicate on V, or the trained excess exceeds that control candidate's best excess with CI95 lower bound of the
+  paired difference > 0). **Rationale:** (i)'s statistic is a per-segment rate, which depends on segment length and on
+  what the segment is made of; under v1.1 an option of 16-46 primitive actions was compared with untrained 2-step
+  motifs that end in the very action defining the consequence (APPLY_HEAT for heat_front), whose rate is high by
+  construction. Within a tier and level the control is the same kind of object at its initial weights, which is what
+  "acquired, not present at initialisation" means. **Scope:** every v1.1 verdict stands (13.2: both options remain
+  REJECTED); the stored evaluations are NOT re-scored; the within-tier numbers in 13.2 remain a post-hoc sensitivity
+  analysis.
+  **Prospective re-test (declared here before it runs).** The two candidates rejected only by (vi) under v1.1 are
+  re-tested under v1.2 on FRESH, independent held-out worlds:
+  * candidates (pre-specified): option 2 of `option_ppo-A-mixed-s0` at 102,546 transitions (checkpoint sha256
+    6e3a84c5...) and option 2 of `option_ppo_nodc-C-fuel-s0` at 302,905 (sha256 3416c83a...); matched controls: the
+    same runs' 0-transition checkpoints (328616e9..., 4d1f4e6f...), evaluated on the same fresh sets;
+  * fresh sets per family (A-mixed for the first, C-fuel for the second; development seeds, public): D = split "val"
+    dev seeds from index 5000 (24 worlds), V = split "test-same" dev seeds from index 5000 (32 worlds); requested AND
+    used seeds checked disjoint from every set used so far (WS-SK training / heldout / D / N pools of both families,
+    the calibration sets of all three replicates, WS-EXP's Phase 2 pools); no N set;
+  * protocol v1.2 with every other criterion, threshold and the code unchanged; explicit tier only (the run's 4 options,
+    Holm over them); the consequence predicate chosen on the fresh D; two episodes per world;
+  * the outcome is option 2's v1.2 verdict on the fresh draw, reported whatever it is (VERIFIED, REJECTED with the
+    failing criteria, or INCONCLUSIVE), together with the predicate chosen; the other three options' verdicts are
+    secondary. Lane 32-33, 88-89.
 
 ## 13. R1 results (DEVELOPMENT; experiments/skills/results/*.json)
 
