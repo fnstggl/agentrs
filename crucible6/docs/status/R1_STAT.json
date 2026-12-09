@@ -6,16 +6,25 @@
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09",
+ "updated": "2026-12-09T06:30Z",
  "done": [
-  "pre-specification docs/STAT_C6SCI3.md written before any bank rollout or size evaluation (plumbing/timing only on blocks 40000-40031 and 41000-41007, excluded from the bank)"
+  "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation (plumbing/timing only on blocks 40000-40031 and 41000-41007, excluded from the bank)",
+  "harness crucible6.statval (bank, rule, models, evaluate, report) + tests/test_statval.py (16 passed; rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path) committed 737b31e07"
  ],
  "in_progress": [
-  "harness crucible6.statval (bank, models, rule, evaluate, report) + tests"
+  "bank build (frozen code /workspace/crucible6-runs/stat/code-737b31e07), started 06:27Z on CPUs 34,35,90,91: thermal, ignition, intake, mixing, then catalysis in 4 part-shards"
  ],
- "next_exact_step": "implement src/crucible6/statval and tests/test_statval.py; run the equivalence test; commit; then launch the bank build (section 10 of docs/STAT_C6SCI3.md)",
- "runs": [],
+ "next_exact_step": "when /workspace/crucible6-runs/stat/run/bank/bank_<type>.npz exists for all 5 types: launch the evaluation in 4 shards: for i in 0 1 2 3: nohup setsid taskset -c CPU_i /workspace/crucible6-runs/stat/chain.sh CPU_i evalI 'evaluate --out /workspace/crucible6-runs/stat/run --shard i/4' (CPU_i = 34,35,90,91); then 'report --out /workspace/crucible6-runs/stat/run'; extend UNRESOLVED primary cells to 8000 with --extend type/cell=8000",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/stat/run/bank",
+   "what": "reference banks (512 val + 512 test-novel worlds per type, block 50000)",
+   "state": "running",
+   "resume": "R=/workspace/crucible6-runs/stat; for s in '34 bank34 thermal 0/4' '35 bank35 ignition 1/4' '90 bank90 intake 2/4' '91 bank91 mixing 3/4'; do set -- $s; nohup setsid taskset -c $1 $R/chain.sh $1 $2 \"bank --out $R/run --types $3\" \"bank --out $R/run --types catalysis --shard $4\" >/dev/null 2>&1 </dev/null & done  (finished parts are skipped)"
+  }
+ ],
  "disk_used": "< 1 MB",
- "cpu_h": "about 0.1 (timing and plumbing)",
- "proposals_for_lead": []
+ "cpu_h": "about 0.3 (timing, plumbing, tests)",
+ "proposals_for_lead": [],
+ "head": "737b31e07"
 }
