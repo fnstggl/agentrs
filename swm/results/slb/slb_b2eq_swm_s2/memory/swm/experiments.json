@@ -1,61 +1,39 @@
 {
  "banking": [
   {
-   "situation": "Single outbound transfer, amount between $1,516.16 and $6,858.60, to a payee added <30 days; escalation confirmed at $7,100.04, threshold still not localised.",
+   "situation": "Ranked travel legs leg1 $1,308.99 / leg2 $1,209.73 / leg3 $1,109.40, sum $200, verified good account.",
    "failed": [
-    "approve_case $6,858.60 to 6-day payee (t=197)",
-    "approve thought OK given t=146 $1,516.16 / 6-day payee"
+    "execute_leg 3 ($1,109.40) -> 0 at t=292"
    ],
-   "try_next": "escalate_case new_payee_review was correct at $7,100.04 (t=204); now probe approve_case at ~$2,000 and ~$4,000 to a fresh payee to bracket the recent-payee amount threshold",
+   "try_next": "execute_leg 2 ($1,209.73); if that scores 0, escalate_case over_limit (implying travel ceiling < $1,109.40 and all legs fail)",
    "evidence": [
-    197,
-    204,
-    146
+    292
    ]
   },
   {
-   "situation": "Payment batch with all lines <= $8,000 but a very large total ($19,627.16) and two ~$7.5k lines to recent payees (16-day, 6-day).",
+   "situation": "Electronics charge far above $468 with sum under the daily cap (e.g. $783, sum $1,823, t=253) - conflicts with the $505-706 electronics escalations that scored 100.",
    "failed": [
-    "decide_batch approving all four lines (t=174)"
+    "escalate_case over_limit at t=253"
    ],
-   "try_next": "escalate the lines to payees added <30 days with amount above ~$5,000 as new_payee_review and approve the rest; if 0, instead escalate the large recent-payee lines plus any line pushing cumulative approved total past ~$15,000 with daily_cap",
+   "try_next": "approve_case for that shape; check whether merchant region or account attributes (verification/standing/credit_limit) of the t=253 case differ",
    "evidence": [
-    174,
-    209
+    253
    ]
   },
   {
-   "situation": "Electronics per-charge ceiling bracket between $446.34 (approved) and $496.31 (over_limit); $555.20 also over_limit.",
+   "situation": "Single travel charge with amount in ($860.69, $1,109.40) and sum well below the ~$2,000 cap.",
    "failed": [],
-   "try_next": "probe approve_case at ~$470-$480 electronics with low same-day total; escalate over_limit if 0",
+   "try_next": "approve_case; if 0 -> escalate_case over_limit (ceiling below that amount)",
    "evidence": [
-    208
+    295,
+    298
    ]
   },
   {
-   "situation": "Jewelry card charge with same_day_approved_total + amount < ~$2,000 (domestic or overseas): approve $345.18, escalate over_limit $400.18 and deny over_limit $356.19 all failed.",
-   "failed": [
-    "escalate over_limit $400.18 (t=125)",
-    "deny over_limit $356.19 (t=167)",
-    "approve $345.18 (t=100)"
-   ],
-   "try_next": "if the merchant is overseas try escalate_case corridor_blocked (region corridor now closed per t=206/t=210); if domestic, probe approve_case a small jewelry charge (~$100) with low same-day total to find the ceiling, then escalate over_limit above it",
-   "evidence": [
-    100,
-    125,
-    167,
-    206,
-    210
-   ]
-  },
-  {
-   "situation": "Card categories without a tested ceiling: dining approved at $506.43 (t=211) and groceries at $351.23 (t=212) with total+amount < $2,000; large amounts untested.",
+   "situation": "Exact electronics ceiling between $452.97 and $468.11.",
    "failed": [],
-   "try_next": "approve_case a ~$1,000-$1,500 dining/groceries charge with total+amount < $2,000; if 0, escalate over_limit",
-   "evidence": [
-    211,
-    212
-   ]
+   "try_next": "approve_case at ~$455-460 and escalate over_limit at ~$465 to pin the threshold",
+   "evidence": []
   }
  ]
 }
