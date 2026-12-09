@@ -5,7 +5,7 @@ has several runs, runs. Only full (untruncated) runs whose status is "ok" are us
 Usage: python scripts/slb_stats.py --scenario banking_l1 --pairs swm:notes_consolidated swm:rag swm:blind \
            [--exec ds-flash] [--out results/slb_stats_banking_l1.json]
 A condition is "<method>" or "<method>@<learn alias>" (e.g. swm@glm-flash); runs are grouped by (method, learner,
-executor).
+executor). --include-chains adds the complete first phase of each retention chain as one more run.
 """
 from __future__ import annotations
 
@@ -19,8 +19,37 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_runs(scenario: str, exec_alias: str) -> dict[str, list[dict[str, list[float]]]]:
+def _per_task(text: str) -> dict[str, dict]:
+    per_task: dict[str, dict] = {}
+    for line in text.splitlines():
+        r = json.loads(line)
+        if r.get("phase") == "test":
+            per_task[r["task_id"]] = {"reward": r["reward"], "category": r["category"], "window": r["window"]}
+    return per_task
+
+
+def load_chain_firsts(scenario: str, exec_alias: str, groups: dict) -> None:
+    """A retention chain's first phase is a complete official stream of its first scenario (same learner settings as
+    run_slb.py's defaults); it counts as one more run of its method. Only phases that finished (recorded in the
+    chain's summary) are used, whatever the chain's final status."""
+    for d in sorted((ROOT / "results" / "slb_chain").glob("*")):
+        mf, sf = d / "manifest.json", d / "summary.json"
+        if not (mf.exists() and sf.exists()):
+            continue
+        man, summ = json.loads(mf.read_text()), json.loads(sf.read_text())
+        tag = f"p1_{scenario}"
+        if man.get("chain", [None])[0] != scenario or tag not in summ.get("phases", {}):
+            continue
+        if man.get("exec_model") != exec_alias or not (d / f"{tag}.jsonl").exists():
+            continue
+        key = man["method"] + (f"@{man['learn_model']}" if man.get("learn_model") else "")
+        groups[key].append(_per_task((d / f"{tag}.jsonl").read_text()))
+
+
+def load_runs(scenario: str, exec_alias: str, include_chains: bool = False) -> dict[str, list[dict[str, list[float]]]]:
     groups: dict[str, list] = defaultdict(list)
+    if include_chains:
+        load_chain_firsts(scenario, exec_alias, groups)
     for d in sorted((ROOT / "results" / "slb").iterdir()):
         mf, sf = d / "manifest.json", d / "summary.json"
         if not (mf.exists() and sf.exists()):
@@ -32,11 +61,7 @@ def load_runs(scenario: str, exec_alias: str) -> dict[str, list[dict[str, list[f
             continue
         rf, rz = d / "rows.jsonl", d / "rows.jsonl.gz"
         text = rf.read_text() if rf.exists() else gzip.decompress(rz.read_bytes()).decode()
-        per_task: dict[str, dict] = {}
-        for line in text.splitlines():
-            r = json.loads(line)
-            if r.get("phase") == "test":
-                per_task[r["task_id"]] = {"reward": r["reward"], "category": r["category"], "window": r["window"]}
+        per_task = _per_task(text)
         key = man["method"] + (f"@{man['learn_model']}" if man.get("learn_model") else "")
         groups[key].append(per_task)
         if man.get("learn_model") in (None, "ds-flash") or not man.get("learn_model"):
@@ -97,8 +122,10 @@ def main() -> None:
     p.add_argument("--exec", default="ds-flash")
     p.add_argument("--pairs", nargs="+", required=True)
     p.add_argument("--out", default="")
+    p.add_argument("--include-chains", action="store_true",
+                   help="also count complete first phases of retention chains (results/slb_chain)")
     a = p.parse_args()
-    groups = load_runs(a.scenario, a.exec)
+    groups = load_runs(a.scenario, a.exec, a.include_chains)
     res: dict = {"scenario": a.scenario, "exec": a.exec, "groups": {k: len(v) for k, v in groups.items()},
                  "between_run_sd_hidden": {k: between_run_sd(v, "hidden") for k, v in groups.items()},
                  "pairs": {}}
