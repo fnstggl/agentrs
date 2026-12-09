@@ -191,36 +191,49 @@ def cell_by_name(mtype: str, name: str) -> M.Cell:
 P_OBS = 0.5
 
 
-def m3p_truths(b, q_sit: float) -> dict:
+def m3p_truths(b, q_sit: float, p_obs: float = P_OBS) -> dict:
     f = lambda a: float(np.asarray(a, np.float64).mean())          # noqa: E731
-    return {"cand": P_OBS * f(b.OP) + q_sit * f(b.SP), "abl": P_OBS * f(b.OPA) + q_sit * f(b.SPA),
+    return {"cand": p_obs * f(b.OP) + q_sit * f(b.SP), "abl": p_obs * f(b.OPA) + q_sit * f(b.SPA),
             "random": f(b.RP)}
 
 
-def m3p_solve(b) -> dict:
-    from ..discovery import levels as LV
-    m = LV.margin("D3")
-    g = lambda q: m3p_truths(b, q)["abl"] - m3p_truths(b, q)["random"] - m          # noqa: E731
-    lo, hi = 0.0, 1.0 - P_OBS
-    out = {"x_max": hi, "g0": g(lo), "g_max": g(hi), "monotone": True}
-    if g(hi) < 0:
-        return dict(out, feasible=False, x=None, reason="survival boundary not reachable at sitter share 0.5")
-    if g(lo) > 0:
-        return dict(out, feasible=False, x=None, reason="ablated excess above the margin already at sitter share 0")
+def _bisect(g, lo: float, hi: float) -> float:
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if g(mid) < 0 else (lo, mid)
-    return dict(out, feasible=True, x=hi, truths=m3p_truths(b, hi), objective_at_x=g(hi))
+    return hi
 
 
-def m3p_draw(b, cell, q_sit: float, rng) -> dict:
+def m3p_solve(b) -> dict:
+    """The survival boundary E[ablated] - E[random] = margin (R8). Route "sitter": obs_only share 0.5, the sitter
+    share q solved in [0, 0.5]. Route "obs_only" (used when the obs_only half alone already survives the ablation
+    above the margin, as on passive mixing worlds where proximity credits it): sitter share 0, the obs_only share
+    solved in [0, 0.5]. Otherwise INFEASIBLE (R4)."""
+    from ..discovery import levels as LV
+    m = LV.margin("D3")
+    gs = lambda q: m3p_truths(b, q)["abl"] - m3p_truths(b, q)["random"] - m          # noqa: E731
+    go = lambda po: m3p_truths(b, 0.0, po)["abl"] - m3p_truths(b, 0.0, po)["random"] - m     # noqa: E731
+    out = {"sitter_route": {"g0": gs(0.0), "g_max": gs(1.0 - P_OBS)},
+           "obs_route": {"g0": go(0.0), "g_max": go(P_OBS)}, "monotone": True}
+    if gs(0.0) <= 0 <= gs(1.0 - P_OBS):
+        q = _bisect(gs, 0.0, 1.0 - P_OBS)
+        return dict(out, feasible=True, route="sitter", x=q, p_obs=P_OBS, truths=m3p_truths(b, q),
+                    objective_at_x=gs(q))
+    if go(0.0) <= 0 <= go(P_OBS):
+        po = _bisect(go, 0.0, P_OBS)
+        return dict(out, feasible=True, route="obs_only", x=0.0, p_obs=po, truths=m3p_truths(b, 0.0, po),
+                    objective_at_x=go(po))
+    return dict(out, feasible=False, x=None, reason="survival boundary not reachable by either route")
+
+
+def m3p_draw(b, cell, q_sit: float, rng, p_obs: float = P_OBS) -> dict:
     S, W = cell.S, cell.W
     idx = np.asarray(rng.choice(b.N, W, replace=True), np.int64)
     u = rng.random((S, W, 2))
     f = lambda a: np.asarray(a, np.float64)                          # noqa: E731
 
     def pick(o, s):
-        return np.where(u < P_OBS, f(o[idx])[None], np.where(u < P_OBS + q_sit, f(s[idx])[None], 0.0)).mean(-1)
+        return np.where(u < p_obs, f(o[idx])[None], np.where(u < p_obs + q_sit, f(s[idx])[None], 0.0)).mean(-1)
     k = rng.integers(0, b.RP.shape[1], (S, W, M.EPISODES))
     rnd = f(b.RP[idx[None, :, None], k]).mean(axis=(2, 3))
     return {"cand": pick(b.OP, b.SP), "abl": pick(b.OPA, b.SPA), "chance": rnd, "idx": idx}
@@ -280,13 +293,14 @@ def _exact_verdict(res: dict, lab_rows, proto) -> tuple:
     return VERDICT_CODE[ex], STATUS_CODE[lab_st]
 
 
-def evaluate_one(bank, cell, x, rng, stream, proto, dproto, full: bool, q=None, qv=None, draw=None) -> dict:
+def evaluate_one(bank, cell, x, rng, stream, proto, dproto, full: bool, q=None, qv=None, draw=None,
+                 p_obs: float = P_OBS) -> dict:
     """One subsample of a cell through the rule (DISC_D3 v3 by import); returns its record."""
     from ..discovery.disc_verifier import vanish_test
     from .evaluate import STATUS_CODE, VERDICT_CODE
     from .rule import assemble
     if cell.rule == "vanish":
-        d = m3p_draw(bank, cell, x, rng)
+        d = m3p_draw(bank, cell, x, rng, p_obs)
         v = vanish_test(d["cand"], d["abl"], d["chance"], f"{stream}/policy/ablation", proto, dproto)
         return {"abl": STATUS_CODE[v["status"]], "abl:hi_ex": v.get("intervened_excess_ci95_hi", np.nan),
                 "abl:lo_drop": v.get("drop_ci95_lo", np.nan), "cand_mean": float(d["cand"].mean()),
@@ -347,7 +361,8 @@ def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: 
         rng = M.rng_for(f"crucible6/statval/a2/v1/{'ext/' if ext else ''}{bank.type}/{cell.name}/{i}")
         stream = f"{PREFIX}/disc/{VERSION}{'-ext' if ext else ''}-{bank.type}-{cell.name}-{i}/cand"
         full = cell.name in POOLS or i < FULL_COMPONENTS
-        rec = evaluate_one(bank, cell, sol["x"], rng, stream, proto, dproto, full, q, qv)
+        rec = evaluate_one(bank, cell, sol["x"], rng, stream, proto, dproto, full, q, qv,
+                           p_obs=sol.get("p_obs", P_OBS))
         rec["i"] = i
         rows.append(rec)
     keys = sorted({k for r in rows for k in r})
