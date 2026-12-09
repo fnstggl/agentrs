@@ -255,6 +255,44 @@ Reading:
 
 [[VARIANTS]]
 
+### 4.4 Can the pilot's own network represent a competent, generalising policy? (behaviour-cloning check, item e)
+
+* **Teacher data.** The type-blind, one-life experimenter of 4.1, run on 1,500 `mixL` training worlds, one slot
+  acting at a time: 3,000 agent-episodes, 267,895 steps (`bc.py collect`). The teacher dies after 89 ticks on
+  average, because experiments cost energy. On these worlds its caused rate is 0.94 / 0.72 / 0.80 / 0.47 / 0.30
+  (intake / thermal / ignition / mixing / catalysis).
+* **Clone.** The pilot's PPO network: the same architecture and hyperparameters, `learn.nets.ActorCriticGRU`, 266,951
+  parameters. Trained by supervised cross-entropy on whole sequences, teacher-forced, Adam at 1e-3, 12 epochs,
+  10% of the worlds held out for validation. Validation action accuracy reached 0.854 (train 0.860).
+* **Evaluation.** Frozen, with both agents acting by the clone, on worlds the teacher data never contained. The
+  pilot's held-out set and the pilot's training pool are both unseen by the clone (`mixL` starts at dev-seed index
+  200).
+
+| policy (held-out, 80 worlds x 4) | return | caused: intake / thermal / ignition / mixing / catalysis | entropy | failed actions | EMIT share |
+|---|---|---|---|---|---|
+| random (3 seeds) | 0.024 | 0.01 / 0.12 / 0.07 / 0.00 / 0.003 | 3.09 | 0.61 | 0.18 |
+| pilot PPO @1e7 (3 seeds) | 0.043 | 0.03 / 0.12 / 0.07 / 0.00 / 0.005 | 3.04-3.07 | 0.60-0.64 | 0.17-0.20 |
+| **BC clone, PPO network** | **0.975** | **0.43 / 0.56 / 0.62 / 0.06 / 0.04** | 0.41 | 0.06 | 0.00 |
+| (teacher, one slot) | - | 0.94 / 0.59 / 0.72 / 0.34 / 0.41 | - | - | - |
+
+On the pilot's 200 training worlds, which are unseen by the clone, the result is the same: return 0.844, caused
+0.51 / 0.55 / 0.44 / 0.08 / 0.04.
+
+Reading:
+* The pilot's network, from v5 observations only, can represent a policy that is far above every chance control:
+  * it deliberately heats thermal and ignition deposits (APPLY_HEAT 13.7% of actions, against 1.8-3.8% for PPO
+    @1e7);
+  * it grasps and REACTs fuel in unseen worlds;
+  * it never EMITs.
+* It reproduces most of the teacher on intake, thermal and ignition. It does NOT reproduce mixing and catalysis
+  (0.04-0.06 against the teacher's 0.30-0.47). Those need carrying one species to another deposit after
+  remembering where it was. Twelve epochs of teacher-forced cloning do not capture that long-horizon, memory-heavy
+  behaviour, which is consistent with a capacity or training limit for planned multi-stage behaviour.
+* So for 3 of the 5 types, model capacity and observation content are NOT what limits the pilot's PPO. The same
+  architecture can express competent behaviour; RL from the declared signal does not find such weights.
+
+[[BCD3]]
+
 [[EXPERIMENTS]]
 
 ## 5. Hypotheses: evidence for and against, and the ranked diagnosis
@@ -267,7 +305,13 @@ Reading:
 
 ## 7. Representative failure trajectories (for the Observatory's failure pages)
 
-[[TRAJ]]
+Evaluator-side discovery trajectory records (`discovery/trajectory.py` format: `header.json` + `trajectory.npz`,
+0700; the standard rollout engine, so no learner internals). The Observatory's failure pages (OBSERVATORY 5.1) can
+replay them. Each directory also holds `summary.json`, which lists per world the mechanism type, whether any agent
+caused the primary manifestation, credited chemistry, episode lengths, REACT attempts and the first world trigger
+tick.
+
+[[TRAJLIST]]
 
 ## 8. Verified versus assumed; resources
 

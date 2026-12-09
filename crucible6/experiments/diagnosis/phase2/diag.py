@@ -901,6 +901,66 @@ def cmd_reflex(a):
     atomic_json(ROOT / "evals" / "reflex.json", out)
 
 
+def cmd_reflexdata(a):
+    """Behaviour-cloning data from the memoryless reflex (FEASIBILITY REFERENCE): both agents act, one episode per
+    world; per agent-episode the packed v5 observation and action stream (bc.py data format)."""
+    import jax
+    import jax.numpy as jnp
+    from crucible6 import schema
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import rollout as RO
+    from crucible6.discovery.rollout import _world_fns
+    from crucible6.gen import disc
+    cfg = disc.family_config("A-mixed")
+    pol = ReflexPolicy(cfg)
+    _, ws, recs = any_pool(a.pool)
+    obs_of, tick = _world_fns(cfg, DM.attributed_detector(cfg))
+    A = cfg.n_agents
+    sh = schema.obs_shapes(cfg)
+
+    def run(world_params, world_states, key, aux):
+        B = world_states["agent_alive"].shape[0]
+        N = B * A
+
+        def body(c, _):
+            state, hidden, key = c
+            obs = obs_of(world_params, state)
+            fo = {k: jnp.reshape(v, (N,) + tuple(sh[k])) for k, v in obs.items()}
+            key, k = jax.random.split(key)
+            hidden, action, _, _ = pol.policy_step({}, hidden, fo, None, k)
+            act = jnp.reshape(action, (B, A)).astype(jnp.int32)
+            s1, rec, world, chk = tick(world_params, state, act, aux)
+            return (s1, hidden, key), (fo["grid"].astype(jnp.float16), fo["vec"].astype(jnp.float16), action,
+                                       rec["valid"].reshape(N), rec["disc_agents"].reshape(N))
+        _, out = jax.lax.scan(body, (world_states, pol.initial_hidden(N), key), None, cfg.horizon)
+        return out
+    G, V, ACT, M, C = [], [], [], [], []
+    bs = 250
+    fn = jax.jit(run)
+    for lo in range(0, len(ws), bs):
+        idx = list(range(lo, min(lo + bs, len(ws))))
+        sub = ws.subset(idx)
+        pp, ps = sub.padded()
+        aux = {k: jnp.asarray(v) for k, v in DM.record_aux([recs[i] for i in idx]).items()}
+        g, v, ac, m, c = (np.asarray(x) for x in jax.device_get(fn(pp, ps, RO.policy_key(f"diag/reflexdata/{lo}"),
+                                                                       aux)))
+        G.append(np.swapaxes(g, 0, 1))
+        V.append(np.swapaxes(v, 0, 1))
+        ACT.append(np.swapaxes(ac, 0, 1).astype(np.int8))
+        M.append(np.swapaxes(m, 0, 1))
+        C.append(np.swapaxes(c, 0, 1))
+        log(f"reflexdata {a.pool}: worlds {lo}-{idx[-1]}")
+    G, V, ACT, M, C = (np.concatenate(x, 0) for x in (G, V, ACT, M, C))
+    out = ROOT / "bc" / a.out
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out / "data.npz", grid=G, vec=V, act=ACT, mask=M)
+    meta = [{"world": n // A, "slot": n % A, "mtype": recs[n // A]["mtype"], "caused": bool(C[n][M[n]].any()),
+             "ticks": int(M[n].sum())} for n in range(len(ACT))]
+    atomic_json(out / "meta.json", {"pool": a.pool, "episodes": meta, "data_sha256": sha256_file(out / "data.npz"),
+                                    "label": "memoryless reflex (FEASIBILITY REFERENCE), both agents act; development"})
+    log(f"reflexdata {a.pool}: {len(ACT)} agent-episodes, {int(M.sum()):,} steps")
+
+
 def cmd_status(a):
     out = {}
     for d in sorted((ROOT / "runs").glob("*")):
@@ -946,6 +1006,9 @@ def main(argv=None):
     p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
     p = sub.add_parser("reflex")
     p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
+    p = sub.add_parser("reflexdata")
+    p.add_argument("--pool", required=True)
+    p.add_argument("--out", required=True)
     p = sub.add_parser("traj")
     p.add_argument("--arm", required=True)
     p.add_argument("--seed", type=int, required=True)
@@ -954,7 +1017,7 @@ def main(argv=None):
     sub.add_parser("status")
     a = ap.parse_args(argv)
     return {"pools": cmd_pools, "train": cmd_train, "evalpilot": cmd_evalpilot, "evalrun": cmd_evalrun,
-            "traj": cmd_traj, "delays": cmd_delays, "reflex": cmd_reflex,
+            "traj": cmd_traj, "delays": cmd_delays, "reflex": cmd_reflex, "reflexdata": cmd_reflexdata,
             "status": cmd_status}[a.cmd](a)
 
 

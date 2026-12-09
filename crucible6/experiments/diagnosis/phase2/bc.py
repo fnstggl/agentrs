@@ -246,7 +246,7 @@ def cmd_eval(a):
         D.log(f"bc eval {a.run} {nm}: ret {res['overall']['return']:.3f} caused {res['overall']['caused']:.3f} " +
               json.dumps({t: round(v["caused"], 3) for t, v in ((t, res["by_mtype"][t]) for t in D.MTYPES)
                           if v["caused"] is not None}))
-    D.atomic_json(out / "eval.json", row)
+    D.atomic_json(out / f"eval{a.tag}.json", row)
 
 
 def main(argv=None):
@@ -270,6 +270,7 @@ def main(argv=None):
     p = sub.add_parser("eval")
     p.add_argument("--run", required=True)
     p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
+    p.add_argument("--tag", default="")
     a = ap.parse_args(argv)
     {"collect": cmd_collect, "attain": cmd_attain, "train": cmd_train, "eval": cmd_eval}[a.cmd](a)
 
