@@ -204,9 +204,22 @@ depends on the hidden policy.
 | SWM, DS-built, seeds 0 / 1 | 94.2 / 76.7 | 97.5 / 90.8 |
 | consolidated notes, DS-built, seeds 0 / 1 | 43.3 / 25.0 | 96.7 / 70.0 |
 
-The exam ranks the memories in the same order as their test Hidden scores. It measures knowledge held in the memory,
-separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS it leads
-by about 51 points.
+The exam ranks the banking_l1 memories in the same order as their test Hidden scores. It measures knowledge held in
+the memory, separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS
+it leads by about 51 points.
+
+**banking_l2 (held out), 300 questions (150 adapt), same examinee:**
+
+| memory (DS-built) | adapt | general |
+|---|---|---|
+| none / oracle note | 0.0 / 100 | 90.7 / 100 |
+| SWM seeds 0 / 1 | 28.7 / 52.0 | 66.7 / 70.0 |
+| consolidated notes seeds 0 / 1 | 64.7 / 64.0 | 96.7 / 88.0 |
+
+On held-out data the notes hold more correct policy knowledge than the SWM. The SWM memory also makes the examinee
+*worse* on general questions, the ones the documents answer: 66.7 and 70.0 vs 90.7 with no memory. This is the same
+harm seen on fully specified test tasks (§4.2), now measured without acting. The notes' 64 on adapt questions vs ≈31
+on hidden test tasks shows that knowledge held in memory does not all reach action.
 
 ### 4.6 Ablations and variants *[pending]*
 - `swm_v2` (post hoc, opt-in): a claimed policy change must cite a failed episode in the block whose actions back
@@ -250,7 +263,7 @@ by about 51 points.
 | F8 executable skills | not tested | §4.7 |
 | F9 reliability (pass^4, perturbations) | not tested | — |
 | F10 less thinking needed | not tested | — |
-| F11 predictive world model (+10 over notes) | fails under GLM (+2.5 to +4.2), passes under DS (≈ +51) | §4.5. The retrieval and live-access exam arms were not run |
+| F11 predictive world model (+10 over notes) | **fails**: held-out banking_l2, SWM below notes (adapt 28.7 / 52.0 vs 64.7 / 64.0). banking_l1: fails under GLM (+2.5 to +4.2), passes under DS (≈ +51) | §4.5. The retrieval and live-access exam arms were not run |
 | F12 reproducibility | GLM banking_l1: between-run SD 2.75 > difference 1.6, so the GLM test comparison is not interpretable. DS: SD 9.3 (SWM) and 3.4 (notes) < difference 42.3 | 2–3 runs per arm, fewer than the ≥ 3 F12 asks |
 
 ## 6. Limitations

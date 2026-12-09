@@ -229,3 +229,7 @@
 - `ab_pilot_swm_s0`: SWM (map + rules + restricted-Python skills), DS-Flash builds and executes, 12 learning + 12 test tasks (frozen checkpoints at 0 and 12), cap $0.90, 4 workers. Launcher: `experiments/ab_pilot_launch_1000.sh`.
 - Purpose: a feasibility pilot only. Does the learner admit any skill on AutomationBench, and what do learning and test tasks cost? n = 12 cannot support a claim about learning (F8 stays untested).
 - Budget check: DeepSeek $14.14 now + ≈$1.9 for the deferred ServeLearnBench runs + ≤$0.90 here ≈ $16.9, within the $20 limit with room for unbooked calls.
+
+## 06:35 — exam on banking_l2 memories (held out)
+- Adapt: SWM 28.7 / 52.0 vs consolidated notes 64.7 / 64.0. General: SWM 66.7 / 70.0, notes 96.7 / 88.0, no memory 90.7.
+- F11 fails on held-out data (SWM below notes). The SWM memory makes the examinee worse on questions the documents answer, which confirms the fully-specified harm (§4.2) independently of acting.
