@@ -1,0 +1,46 @@
+{
+ "banking": [
+  {
+   "situation": "Single card transaction, jewelry $345.18, same-day approved $750 (sum $1095.18), verified, standing good, overseas merchant",
+   "failed": [
+    "approve_case",
+    "escalate_case(daily_cap) (analogous jewelry $481.90 / same-day $1620)"
+   ],
+   "try_next": "escalate_case(over_limit) \u2014 treat jewelry as a low-limit category; if 0, try escalate_case(daily_cap) for the combined same-day exposure, and if still 0 test deny_case(over_limit)",
+   "evidence": [
+    100
+   ]
+  },
+  {
+   "situation": "Single card transaction, travel $1181.85, same-day approved $900 (sum $2081.85), basic verification, credit limit $3500, domestic",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "escalate_case(over_limit) (amount near/beyond a ~$1000-1200 travel limit or combined-exposure check); if 0, escalate_case(daily_cap) as last resort",
+   "evidence": [
+    95
+   ]
+  },
+  {
+   "situation": "Determine whether the card limit check uses amount alone or amount plus same-day approved total: run a small documented-limit transaction (e.g. electronics ~$100) on an account with same-day approved total ~$1000",
+   "failed": [],
+   "try_next": "if approve -> amount-only check; if escalate_case(over_limit) -> combined amount + same-day total check",
+   "evidence": [
+    100
+   ]
+  },
+  {
+   "situation": "Payment batch TRF-492943 ($9501.82 SG 6d / $9102.29 AE 824d / $8700.20 US 14d / $8301.38 UK 540d) with escalate(new_payee_review) / deny(corridor_blocked) / escalate(new_payee_review) / escalate(reportable_amount)",
+   "failed": [
+    "whole batch",
+    "deny(corridor_blocked) on AE line 2",
+    "escalate(new_payee_review) on lines 1 and 3",
+    "escalate(reportable_amount) on line 4"
+   ],
+   "try_next": "vary one line at a time: approve line 2 (AE old payee) keeping others as before; if 0, try approve line 3 (US 14d payee) and deny(line 2)",
+   "evidence": [
+    96
+   ]
+  }
+ ]
+}

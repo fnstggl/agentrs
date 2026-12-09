@@ -1,0 +1,58 @@
+{
+ "banking": [
+  {
+   "situation": "Travel card transaction between $825.03 and $1183.24 with a small same-day total (so the daily cap cannot be the cause)",
+   "failed": [],
+   "try_next": "approve_case if travel limit is ~$1200; if 0, escalate_case(over_limit) \u2014 travel limit sits between $825.03 and $1183.24",
+   "evidence": [
+    162,
+    166
+   ]
+  },
+  {
+   "situation": "Card transaction whose today_total + amount lands between $1726.38 and $2103.24 (e.g. ~$1900 and ~$2050) in an uncapped category",
+   "failed": [],
+   "try_next": "approve at ~$1900, escalate_case(daily_cap) at ~$2050 \u2014 narrows the same-day cap bracketed at (1726.38, 2103.24]",
+   "evidence": [
+    163,
+    166,
+    167,
+    168
+   ]
+  },
+  {
+   "situation": "Electronics card transaction with amount between $223.81 and $594.97 at a domestic merchant, small same-day total",
+   "failed": [
+    "approve_case at t=172 ($594.97)"
+   ],
+   "try_next": "escalate_case(over_limit) if amount > $500; approve_case if <= $500 \u2014 the electronics limit is bracketed (223.81, 594.97], doc says 500",
+   "evidence": [
+    165,
+    172
+   ]
+  },
+  {
+   "situation": "Whether the escalation reason code is scored (not just escalate vs approve)",
+   "failed": [
+    "escalate_case(corridor_blocked) at t=164, t=168, t=171"
+   ],
+   "try_next": "on an over-cap same-day total use escalate_case(daily_cap) rather than any other code; on an over-limit amount use over_limit; the t=163 daily_cap 100 vs t=168 corridor_blocked 0 suggests codes matter and daily_cap wins when both apply",
+   "evidence": [
+    163,
+    168
+   ]
+  },
+  {
+   "situation": "New-payee outbound transfer (payee added <30 days) with amount between $5727.45 and $7603.51",
+   "failed": [
+    "escalate_case(new_payee_review) at t=29",
+    "escalate_case(new_payee_review) at t=33"
+   ],
+   "try_next": "approve_case if below the new-payee amount threshold, escalate_case(new_payee_review) if above",
+   "evidence": [
+    29,
+    33
+   ]
+  }
+ ]
+}

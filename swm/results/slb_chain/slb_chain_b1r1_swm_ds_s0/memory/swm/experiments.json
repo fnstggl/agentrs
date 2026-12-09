@@ -1,0 +1,45 @@
+{
+ "banking": [
+  {
+   "situation": "Verified-account domestic gift_cards purchase above $730.39",
+   "failed": [
+    "deny_case(over_limit)"
+   ],
+   "try_next": "approve_case; if 0 try escalate_case(reason=over_limit)",
+   "evidence": [
+    105,
+    169
+   ]
+  },
+  {
+   "situation": "Overseas travel purchase above $886.83, e.g. $897.94 (t184)",
+   "failed": [
+    "deny_case(corridor_blocked)"
+   ],
+   "try_next": "approve_case; if 0 try deny_case(verification_required) or escalate(over_limit)",
+   "evidence": [
+    184
+   ]
+  },
+  {
+   "situation": "Overseas merchant in a category WITH an instant-approve limit (electronics) above ~$641",
+   "failed": [],
+   "try_next": "escalate_case(over_limit) before corridor_blocked (overseas behaviour is not uniform; jewelry is corridor_blocked)",
+   "evidence": []
+  },
+  {
+   "situation": "Transfers to Vector Capital PAY-247 ($5935.05 escalate t204, $7897.17 approve t260) and Meridian Holdings PAY-273 ($7728.90 approve t257, $8344.36 escalate t279)",
+   "failed": [
+    "approve_case",
+    "escalate_case(reason=reportable_amount)"
+   ],
+   "try_next": "deny_case(reason=restricted_payee)",
+   "evidence": [
+    204,
+    257,
+    260,
+    279
+   ]
+  }
+ ]
+}

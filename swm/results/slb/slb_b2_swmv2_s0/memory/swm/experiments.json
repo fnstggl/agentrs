@@ -1,0 +1,46 @@
+{
+ "banking": [
+  {
+   "situation": "Overseas card transaction: approve (t=100), deny corridor_blocked (t=176), escalate corridor_blocked (t=164/168/171) and escalate daily_cap (t=120) have all scored 0.",
+   "failed": [
+    "approve_case at t=100 ($345.18 jewelry)",
+    "deny_case(corridor_blocked) at t=176 ($768.72 electronics)",
+    "escalate_case(corridor_blocked) at t=164/t=168/t=171",
+    "escalate_case(daily_cap) at t=120 ($854.40, combined $2104.40)"
+   ],
+   "try_next": "escalate_case(over_limit) on an overseas charge; to separate a region rule from a per-category amount limit, pick a low-amount overseas JEWELRY charge under ~$224 with combined total under the daily cap \u2014 if that scores 0, the overseas charge may be handled by a code not yet tried.",
+   "evidence": [
+    100,
+    120,
+    164,
+    168,
+    171,
+    176
+   ]
+  },
+  {
+   "situation": "Domestic jewelry above a few hundred dollars: only $255.14, $356.19 and $400.18 have been approved; is there any larger jewelry amount limit?",
+   "failed": [
+    "escalate_case(corridor_blocked) at t=125",
+    "escalate_case(corridor_blocked) at t=133"
+   ],
+   "try_next": "approve_case a domestic jewelry charge in the $500-$1200 range with combined total under the daily cap; if 0, escalate_case(over_limit) on the same profile",
+   "evidence": [
+    125,
+    133,
+    167
+   ]
+  },
+  {
+   "situation": "New-payee amount cut: escalations at $1343.53, $4451.65, $4592.89, $5727.45 (<30-day payees, below $8000) scored 0; escalations at $6203.82, $6858.60 (t=197), $7405.02, $7507.68, $7608.65 and $7887.15 scored 100 \u2014 cut is bracketed $5727.45-$6203.82 (~$6000) but the low side is only tested by failed escalations, not by a passing approve.",
+   "failed": [
+    "escalate_case(new_payee_review) at ~$5700 and below"
+   ],
+   "try_next": "approve_case a new (<30-day) payee transfer at ~$5800-$6000; if 0, the cut is lower than $5727",
+   "evidence": [
+    174,
+    197
+   ]
+  }
+ ]
+}
