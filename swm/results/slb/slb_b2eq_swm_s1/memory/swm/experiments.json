@@ -1,73 +1,56 @@
 {
  "banking": [
   {
-   "situation": "New-payee outbound transfer with amount BELOW the new-payee escalation gate (\u2264 ~$6426): escalate_case new_payee_review scored 0 three times now.",
+   "situation": "Overseas jewelry below the daily cap and within the jewelry ceiling ($628.32, sum $1538.32): corridor_blocked scored 0 (t=260) \u2014 the right decision is unknown.",
    "failed": [
-    "escalate_case new_payee_review $3864.77, 6-day payee, verified (t=240)",
-    "escalate_case new_payee_review $4589.58, 16-day payee, verified (t=242)",
-    "escalate_case new_payee_review $6425.96, 14-day payee, basic, US (t=247)"
+    "deny_case corridor_blocked overseas jewelry $628.32, sum $1538.32 (t=260)"
    ],
-   "try_next": "approve_case on a sub-gate new-payee transfer (~$4000-$5000, payee 10-20 days old); if 0, try escalate_case reportable_amount.",
+   "try_next": "approve_case on the same shape (~$600-$720 overseas jewelry, sum < $1900); if 0, try escalate_case over_limit",
    "evidence": [
-    240,
-    242,
-    247
+    260
    ]
   },
   {
-   "situation": "Exact new-payee amount gate is only bracketed in ($6425.96, $6858.60]; whether it is a round ~$6500 or the $8000 reporting threshold is unresolved.",
+   "situation": "Is the corridor block keyed on category (electronics) or on 'category has a listed ceiling' (electronics + travel)? Only overseas electronics is confirmed.",
+   "failed": [],
+   "try_next": "overseas TRAVEL charge with sum < $2000 (e.g. $300-$600): try deny_case corridor_blocked; if 0 the block is electronics-only",
+   "evidence": [
+    249,
+    253
+   ]
+  },
+  {
+   "situation": "Exact new-payee amount gate lies in ($6425.96, $6858.60]; whether it is ~$6500 or $8000-ish is unresolved.",
    "failed": [
     "escalate_case new_payee_review $6425.96 (t=247)"
    ],
-   "try_next": "escalate_case new_payee_review on a new-payee transfer of ~$6600-$6800; if 100 the gate is ~$6500, if 0 the gate is $8000.",
+   "try_next": "escalate_case new_payee_review on a new-payee transfer of ~$6600-$6800; 100 \u2192 gate ~$6500, 0 \u2192 gate nearer $8000",
    "evidence": [
     247,
-    246
+    252
    ]
   },
   {
-   "situation": "Domestic jewelry ceiling is above $400.18 (approve at $212.69, $281.91, $356.19) and below $809.28 (over_limit).",
-   "failed": [
-    "escalate_case over_limit domestic jewelry $809.28 (t=168)"
-   ],
-   "try_next": "approve_case on a ~$600 domestic jewelry charge with total+amount < $1900, then ~$750; escalate over_limit only just above the highest passing amount.",
-   "evidence": [
-    167,
-    168,
-    218,
-    241
-   ]
-  },
-  {
-   "situation": "Daily-cap binding threshold (same_day_approved_total + amount): not binding at $1887.54 (basic, t=237), $1411.49 (basic), $1973.47 (verified), $1185.62, $1223.15; binding at $2043.93 and $2147.69 (jewelry overseas).",
+   "situation": "Daily-cap binding threshold is in ($1973.47, $2043.93].",
    "failed": [],
-   "try_next": "basic account, unlisted category (groceries/utilities) at total+amount \u2248 $1950 and \u2248 $2020: approve_case if free, escalate_case daily_cap if it binds.",
+   "try_next": "basic account, unlisted category (groceries/utilities) at sum \u2248 $2000: approve_case if free, escalate_case daily_cap if it binds",
    "evidence": [
-    237,
-    243,
-    245
+    237
    ]
   },
   {
-   "situation": "Overseas corridor block: overseas electronics (total+amount $1079.60) \u2192 corridor_blocked 100; overseas jewelry at total+amount $2147.69 \u2192 corridor_blocked 0 but the daily cap bound there.",
-   "failed": [
-    "deny_case corridor_blocked overseas jewelry $437.69, total+amount $2147.69 (t=225)"
-   ],
-   "try_next": "overseas jewelry/other non-electronics charge with total+amount < $1500: deny_case corridor_blocked; if 0 the corridor block is category-restricted.",
-   "evidence": [
-    225,
-    229
-   ]
-  },
-  {
-   "situation": "Old-payee (>30 days) single transfer above $8000 with a basic account: only batch-line evidence for reportable_amount so far.",
+   "situation": "Does the daily cap outrank the overseas corridor block for overseas ELECTRONICS (the previous evidence was jewelry, which is not corridor-blocked)?",
    "failed": [],
-   "try_next": "escalate_case reportable_amount on a single old-payee transfer of ~$8500-$9000 from a basic account.",
+   "try_next": "overseas electronics with sum \u2265 $2100: try escalate_case daily_cap; if 0 try deny_case corridor_blocked",
    "evidence": [
-    205,
-    239,
-    246
+    225
    ]
+  },
+  {
+   "situation": "Single old-payee (>30 days) transfer above $8000 from a basic account: reportable_amount only evidenced on batch lines.",
+   "failed": [],
+   "try_next": "escalate_case reportable_amount on a single old-payee transfer of ~$8500-$9000 from a basic account",
+   "evidence": []
   }
  ]
 }
