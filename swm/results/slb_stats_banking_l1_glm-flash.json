@@ -1,19 +1,23 @@
 {
  "scenario": "banking_l1",
  "exec": "glm-flash",
+ "phase": "test",
+ "only": "",
  "groups": {
   "notes_consolidated_scoped@glm-flash": 1,
   "swm@glm-flash": 3,
   "blind": 1,
   "notes_consolidated@glm-flash": 1,
-  "oracle": 1
+  "oracle": 1,
+  "rag": 1
  },
  "between_run_sd_hidden": {
   "notes_consolidated_scoped@glm-flash": null,
   "swm@glm-flash": 2.75,
   "blind": null,
   "notes_consolidated@glm-flash": null,
-  "oracle": null
+  "oracle": null,
+  "rag": null
  },
  "pairs": {
   "swm@glm-flash:notes_consolidated@glm-flash": {
@@ -25,7 +29,7 @@
     "b": 95.2,
     "diff": 1.6,
     "ci95": [
-     -4.0,
+     -4.4,
      7.1
     ]
    },
@@ -51,7 +55,7 @@
     "b": 95.2,
     "diff": 1.6,
     "ci95": [
-     -4.0,
+     -4.4,
      7.1
     ]
    },
@@ -63,8 +67,8 @@
     "b": 92.6,
     "diff": 6.0,
     "ci95": [
-     0.7,
-     12.4
+     0.4,
+     12.1
     ]
    }
   }

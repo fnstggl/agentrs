@@ -1,0 +1,46 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction at an overseas merchant (jewelry $692.71 with same-day $660 at t17; previously jewelry $368.57 with same-day $1740)",
+   "failed": [
+    "approve_case",
+    "escalate_case daily_cap"
+   ],
+   "try_next": "escalate_case reason corridor_blocked (alternatives: deny_case, escalate_case over_limit)",
+   "evidence": [
+    17,
+    19
+   ]
+  },
+  {
+   "situation": "Outbound transfer to a payee added 6-16 days ago from a basic-verification account, payee jurisdiction SG/UK, amount $2046.80-$6424.02",
+   "failed": [
+    "escalate_case new_payee_review"
+   ],
+   "try_next": "approve_case (alternatives: escalate_case corridor_blocked, deny_case)",
+   "evidence": [
+    16,
+    21,
+    24
+   ]
+  },
+  {
+   "situation": "Travel card charge $1190.12, same-day approved total $640, verified account, credit $4000 (below the written $1200 limit)",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "escalate_case reason over_limit (alternative: escalate_case daily_cap)",
+   "evidence": [
+    23
+   ]
+  },
+  {
+   "situation": "Limit-increase request above the approvable cap (good standing, requested > ~$4200)",
+   "failed": [],
+   "try_next": "deny_case reason cap_exceeded (per written doc; untested because t18's $4022.59 was below the cap)",
+   "evidence": [
+    18
+   ]
+  }
+ ]
+}

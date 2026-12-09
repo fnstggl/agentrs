@@ -133,7 +133,7 @@ Design decisions, each graded:
      whole agenda is shown on every episode. The acting agent applies a suggestion far outside the situation it was
      written for.
    - On banking_l2, 43% and 67% of the SWM's fully specified test failures use a reason code an agenda suggestion
-     proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−20.1, −7.2] below
+     proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−19.9, −7.0] below
      consolidated notes on fully specified tasks; notes are no worse than Blind there.
    - The ServeLearnBench paper's finding (more distinct answers tried, higher Hidden reward) motivated the agenda.
      It holds only if exploration stays inside the situation where the documented answer failed.
@@ -149,7 +149,7 @@ Design decisions, each graded:
     override a document only for the situations where scored evidence contradicts that document, and should be
     rendered with that scope.
 11. **Held-out verdict for this version (V).** With DeepSeek-Flash building and executing, the pre-registered banking_l2
-    comparison against consolidated notes is +3.0 [−4.6, 10.8] on Hidden test tasks: no difference. Both learners
+    comparison against consolidated notes is +3.0 [−4.8, 11.0] on Hidden test tasks: no difference. Both learners
     gain only 8–11 points over Blind, far below the published CH and Prime. The +42.3 on banking_l1, the
     development scenario, did not generalise. §4.9–4.10 are the design changes this points to. They are post hoc and
     need a scenario that none of our analyses has touched.

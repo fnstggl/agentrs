@@ -2,11 +2,13 @@
  "scenario": "banking_l1",
  "exec": "ds-flash",
  "phase": "test",
+ "only": "slb_b1_",
  "groups": {
   "blind": 1,
   "notes_consolidated@ds-flash": 2,
   "notes_consolidated": 2,
   "oracle": 1,
+  "swm@ds-pro": 1,
   "swm@ds-flash": 2,
   "swm": 2,
   "transplant": 3
@@ -16,6 +18,7 @@
   "notes_consolidated@ds-flash": 3.37,
   "notes_consolidated": 3.37,
   "oracle": null,
+  "swm@ds-pro": null,
   "swm@ds-flash": 9.26,
   "swm": 9.26,
   "transplant": 0.0
@@ -31,7 +34,7 @@
     "diff": 42.3,
     "ci95": [
      31.0,
-     53.6
+     53.0
     ]
    },
    "fully_specified": {
@@ -43,7 +46,7 @@
     "diff": 3.2,
     "ci95": [
      -2.7,
-     9.0
+     9.6
     ]
    }
   }

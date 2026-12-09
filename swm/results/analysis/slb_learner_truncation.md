@@ -58,14 +58,14 @@ do not know whether the notes learner would finish with a larger budget. That is
 ## What this changes
 | earlier claim | status now |
 |---|---|
-| banking_l1, DS: SWM beats notes by +42.3 [31.0, 53.6] on hidden test tasks | **confounded.** The notes learner made no update in 54–57% of blocks, SWM in 7%. Not evidence for the architecture. |
+| banking_l1, DS: SWM beats notes by +42.3 [31.0, 53.0] on hidden test tasks | **confounded.** The notes learner made no update in 54–57% of blocks, SWM in 7%. Not evidence for the architecture. |
 | "The DS gap is a weak notes builder; SWM structure makes the same model a better builder" | **withdrawn.** The DS notes builder was starved by a budget that I set, not shown to be weaker. GLM-built notes transplanted to DS (95.2) are consistent with this. |
-| banking_l2 pre-registered test: +3.0 [−4.6, 10.8], no difference; SWM harms FS (−13.4) | **recorded as pre-registered, but it did not test learning as intended.** Both learners made no update in 67–84% of blocks. The FS harm and the agenda leak are real properties of the memories that were built. Those memories were mostly stale, so they may not reflect what the method produces when its learner works. |
-| swm_v2: +30.1 [22.0, 37.6] over SWM on banking_l2 hidden (post hoc) | **confounded.** v2's learner failed in 29–31% of blocks against 67–82%. The verifier rejected 4 claims in one seed and 0 in the other. The gain cannot be credited to the verifier. The v2 prompt (which asks for a cited failed episode) produced shorter reasoning, and that is the most likely cause. |
+| banking_l2 pre-registered test: +3.0 [−4.8, 11.0], no difference; SWM harms FS (−13.4) | **recorded as pre-registered, but it did not test learning as intended.** Both learners made no update in 67–84% of blocks. The FS harm and the agenda leak are real properties of the memories that were built. Those memories were mostly stale, so they may not reflect what the method produces when its learner works. |
+| swm_v2: +30.1 [22.3, 38.2] over SWM on banking_l2 hidden (post hoc) | **confounded.** v2's learner failed in 29–31% of blocks against 67–82%. The verifier rejected 4 claims in one seed and 0 in the other. The gain cannot be credited to the verifier. The v2 prompt (which asks for a cited failed episode) produced shorter reasoning, and that is the most likely cause. |
 | Exam (F11): DS banking_l1 SWM ≈ +51 over notes; banking_l2 notes > SWM | **confounded** in both directions, for the same reason. GLM exam results are unaffected. |
 | F3 cost: DS SWM learning cheaper than notes | **confounded.** Notes calls that hit the cap cost a full 6,000 tokens and return nothing. |
 | DS retention chains: SWM retail W1 76.6 vs notes 50.0 | **confounded** (notes 57% no-update). Retention itself is unaffected: neither chain forgot (SWM 100 → 100, notes 89.6 → 89.6). |
-| GLM banking_l1: no difference on test (+1.6 [−4.0, 7.1]); SWM ahead while serving (+11.0 [4.5, 18.4], post hoc) | **unaffected.** This is the only clean SWM-vs-notes comparison we have. |
+| GLM banking_l1: no difference on test (+1.6 [−4.4, 7.1]); SWM ahead while serving (+11.0 [4.4, 18.6], post hoc) | **unaffected.** This is the only clean SWM-vs-notes comparison we have. |
 
 ## Fix
 - `NotesMethod` takes `learn_max_tokens` (default 6000, so the earlier runs reproduce exactly).

@@ -1,22 +1,19 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (09:16 UTC):
-- AutomationBench pilot `ab_pilot_swm_s0` (learning tasks 9–12, then the frozen checkpoint-12 test).
-- Queued for 10:01 UTC (`results/slb/_launch/pilot_eqbudget_1001.sh`): equal-budget learner pilot, banking_l2 W0,
-  swm and notes_consolidated, `--learn-max-tokens 32000` each, cap $0.45 each.
-- If the container restarts: `PYTHONPATH=src <servelearn python> experiments/slb_resume.py --tag <HHMM> --restore
-  --launch <run dirs>` after `scripts/slb_restore_check.py <dirs>` (free dry run).
-
-Done since 09:00: swm_v2 s0/s1, DS-Pro builder, both DS chains (retention), learner budget audit (LEDGER 09:10),
-report/spec/EXPERIMENTS corrected (DS comparisons marked confounded).
+Running now (10:22 UTC):
+- Pre-registered equal-budget banking_l2 replication (LEDGER, commit 35145c1): `slb_b2eq_swm_s0/_s1`,
+  `slb_b2eq_notesc_s0/_s1`, `--learn-max-tokens 32000`, cap $1.75 each, provider stop at $25.50. Expected ≈ 2 h.
+- If the container restarts: `scripts/slb_restore_check.py <dirs>` (free dry run), then
+  `PYTHONPATH=src <servelearn python> experiments/slb_resume.py --tag <HHMM> --restore --launch <dirs>`.
 
 Next:
-1. Pilot result: no-update rate for both learners at 32,000 tokens; learner cost per block. If both are near 0,
-   propose the equal-budget comparison to the user (it exceeds the $20 DeepSeek limit, so ask first):
-   pre-register it on an untouched scenario (retail_l2 or pitch_l1), SWM vs notes, 2 seeds each, same budget.
-2. AB pilot summary (skills admitted? checkpoint 0 vs 12 success; n = 12, so feasibility only).
-3. Implement a retry for a learner call that returns no answer (spec §4.12), used by every method alike.
-4. Rebuild the site (`scripts/build_site.py`), update the PR description.
+1. When the four runs finish:
+   - check the no-update rate (validity, ≤ 10% per run);
+   - `slb_stats.py --scenario banking_l2 --exec ds-flash --pairs swm@ds-flash:notes_consolidated@ds-flash`,
+     restricted to the slb_b2eq_* runs (test = primary, `--phase serving` = secondary);
+   - figures; REPORT §0 / §4.2 / F1; EXPERIMENTS; STATUS; BUDGET; site; PR.
+2. Implement a retry for a learner call that returns no answer (spec §4.12). After the replication, so its code
+   stays as registered.
 
 Known issues / decisions:
 - DeepSeek learners exhaust their token budget (spec §4.12); every DS SWM-vs-notes comparison so far is confounded.

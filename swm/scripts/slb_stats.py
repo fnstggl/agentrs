@@ -49,11 +49,15 @@ def load_chain_firsts(scenario: str, exec_alias: str, groups: dict) -> None:
         groups[key].append(_per_task((d / f"{tag}.jsonl").read_text()))
 
 
-def load_runs(scenario: str, exec_alias: str, include_chains: bool = False) -> dict[str, list[dict[str, list[float]]]]:
+def load_runs(scenario: str, exec_alias: str, include_chains: bool = False,
+              only: str = "") -> dict[str, list[dict[str, list[float]]]]:
+    """only: if set, keep only run directories whose name starts with this prefix (selection, not statistics)."""
     groups: dict[str, list] = defaultdict(list)
     if include_chains:
         load_chain_firsts(scenario, exec_alias, groups)
     for d in sorted((ROOT / "results" / "slb").iterdir()):
+        if only and not d.name.startswith(only):
+            continue
         mf, sf = d / "manifest.json", d / "summary.json"
         if not (mf.exists() and sf.exists()):
             continue
@@ -97,8 +101,9 @@ def paired(a_runs, b_runs, category: str, n_boot: int = 4000, seed: int = 0) -> 
     boots = []
     for _ in range(n_boot):
         ts = [rng.choice(tasks) for _ in tasks]
-        ra = {t: [rng.choice(A[t]) for _ in A[t]] for t in set(ts)}
-        rb = {t: [rng.choice(B[t]) for _ in B[t]] for t in set(ts)}
+        drawn = sorted(set(ts))  # sorted: set order varies between processes (hash seed), so the CI did too
+        ra = {t: [rng.choice(A[t]) for _ in A[t]] for t in drawn}
+        rb = {t: [rng.choice(B[t]) for _ in B[t]] for t in drawn}
         boots.append(stat(ts, ra, rb))
     boots.sort()
     lo, hi = boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot) - 1]
@@ -135,14 +140,16 @@ def main() -> None:
     p.add_argument("--merge", nargs="*", default=[],
                    help="FROM=INTO: count group FROM as runs of INTO (e.g. scoped and unscoped notes are the same "
                         "method on a single-scenario stream)")
+    p.add_argument("--only", default="", help="use only run directories whose name starts with this prefix, e.g. "
+                   "slb_b2eq_ for the equal-budget replication")
     a = p.parse_args()
     global PHASE
     PHASE = a.phase
-    groups = load_runs(a.scenario, a.exec, a.include_chains)
+    groups = load_runs(a.scenario, a.exec, a.include_chains, a.only)
     for m in a.merge:
         src, dst = m.split("=")
         groups[dst] = groups.get(dst, []) + groups.pop(src, [])
-    res: dict = {"scenario": a.scenario, "exec": a.exec, "phase": a.phase, "groups": {k: len(v) for k, v in groups.items()},
+    res: dict = {"scenario": a.scenario, "exec": a.exec, "phase": a.phase, "only": a.only, "groups": {k: len(v) for k, v in groups.items()},
                  "between_run_sd_hidden": {k: between_run_sd(v, "hidden") for k, v in groups.items()},
                  "pairs": {}}
     for pr in a.pairs:

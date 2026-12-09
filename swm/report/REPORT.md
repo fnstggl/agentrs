@@ -30,10 +30,10 @@ tested it on public benchmarks with their official evaluators, under criteria fi
   An equal-budget rerun is pending.
 - **The one clean comparison shows no difference on the test sets.** With GLM-5.3-Flash building and executing
   (learner never exhausted its budget), SWM vs consolidated notes on banking_l1 hidden-policy test tasks is
-  **+1.6 [−4.0, 7.1]**. Both reach ≈95; the run-to-run SD (2.75) exceeds the difference. SWM led **while serving**
-  (+11.0 [4.5, 18.4] on served hidden episodes), but that comparison was chosen post hoc.
-- **The pre-registered held-out test (banking_l2, DeepSeek) is recorded as run:** +3.0 [−4.6, 10.8], no difference;
-  on fully specified tasks SWM was worse (−13.4 [−20.1, −7.2]). Both learners made no update in most blocks, so this
+  **+1.6 [−4.4, 7.1]**. Both reach ≈95; the run-to-run SD (2.75) exceeds the difference. SWM led **while serving**
+  (+11.0 [4.4, 18.6] on served hidden episodes), but that comparison was chosen post hoc.
+- **The pre-registered held-out test (banking_l2, DeepSeek) is recorded as run:** +3.0 [−4.8, 11.0], no difference;
+  on fully specified tasks SWM was worse (−13.4 [−19.9, −7.0]). Both learners made no update in most blocks, so this
   run did not test learning as intended. The SWM memories that were built did contain agenda suggestions that leak into cases the
   documents settle (§4.2); that is a real hazard of the design, measured on mostly stale memories.
 - **Retention (F5): neither method forgot.** After learning retail_l1, the banking_l1 W3 re-test was unchanged:
@@ -154,10 +154,10 @@ chain. The scoped notes run is phase 1 of the GLM notes chain. Paired difference
 
 | builder = executor | phase | Hidden | FS |
 |---|---|---|---|
-| GLM (3 vs 1 runs; scoped notes: same result) | test | +1.6 [−4.0, 7.1] | −0.4 [−2.5, 1.4] |
-| GLM (3 vs 2, post hoc) | serving | **+11.0 [4.5, 18.4]** | **+7.8 [3.5, 12.3]** |
-| DS (2 vs 2), *confounded (§4.0)* | test | +42.3 [31.0, 53.6] | +3.2 [−2.7, 9.0] |
-| DS (2 vs 2), *confounded (§4.0)* | serving | +38.6 [28.1, 49.1] | +1.8 [−1.6, 5.4] |
+| GLM (3 vs 1 runs; scoped notes: same result) | test | +1.6 [−4.4, 7.1] | −0.4 [−2.5, 1.4] |
+| GLM (3 vs 2, post hoc) | serving | **+11.0 [4.4, 18.6]** | **+7.8 [3.5, 12.3]** |
+| DS (2 vs 2), *confounded (§4.0)* | test | +42.3 [31.0, 53.0] | +3.2 [−2.7, 9.6] |
+| DS (2 vs 2), *confounded (§4.0)* | serving | +38.6 [28.5, 48.7] | +1.8 [−1.6, 5.4] |
 
 The DS rows compare an SWM learner that updated in 93% of blocks with a notes learner that updated in 43–46%.
 
@@ -193,10 +193,10 @@ below is reported as pre-registered, but it compares two mostly stale memories.
 
 | comparison (2 vs 2 runs, paired) | phase | Hidden | FS |
 |---|---|---|---|
-| SWM − notes (**primary, pre-registered**) | test | **+3.0 [−4.6, 10.8]**: no difference | **−13.4 [−20.1, −7.2]** |
-| SWM − notes (secondary, pre-registered) | serving | +7.6 [−0.6, 15.7]: no claim | −12.7 [−17.5, −7.6] |
-| SWM − Blind | test | +11.3 [4.3, 18.3] | −14.7 [−21.4, −8.0] |
-| notes − Blind | test | +8.3 [0.5, 16.1] | −1.2 [−7.2, 4.7] |
+| SWM − notes (**primary, pre-registered**) | test | **+3.0 [−4.8, 11.0]**: no difference | **−13.4 [−19.9, −7.0]** |
+| SWM − notes (secondary, pre-registered) | serving | +7.6 [−0.9, 15.7]: no claim | −12.7 [−17.5, −7.9] |
+| SWM − Blind | test | +11.3 [4.3, 18.3] | −14.7 [−21.6, −8.0] |
+| notes − Blind | test | +8.3 [0.5, 15.9] | −1.2 [−7.0, 4.5] |
 
 Figure: `figures/slb_banking_l2/by_window.png`. Analysis: `results/analysis/slb_b2_ds_heldout.md`.
 - **SWM breaks documented cases.** Its agenda stores open questions as free text ("When jewelry $345.18,
@@ -207,7 +207,7 @@ Figure: `figures/slb_banking_l2/by_window.png`. Analysis: `results/analysis/slb_
 - **No method learned the composite policies.** Overseas electronics and the multi-leg fallback families (batch
   lines, limit and transfer fallbacks) fail for Blind and for both learners in nearly every window.
 - **swm_v2** verifies claimed policy changes against the cited failed episode. It finished with Hidden 58.6 / 70.4:
-  +30.1 [22.0, 37.6] over SWM and +33.1 [25.5, 40.6] over notes (`results/slb_stats_banking_l2_ds-flash_v2_posthoc.json`).
+  +30.1 [22.3, 38.2] over SWM and +33.1 [25.5, 40.3] over notes (`results/slb_stats_banking_l2_ds-flash_v2_posthoc.json`).
   **This gain cannot be credited to the verifier.** It rejected 4 change claims in seed 1 and none in seed 0. v2's
   learner, whose prompt asks for a cited failed episode, made no update in 29–31% of blocks against SWM's 67–82%.
   It was designed post hoc and is confounded; §4.6.
@@ -288,8 +288,8 @@ on hidden test tasks shows that knowledge held in memory does not all reach acti
 - `swm_v2` (post hoc, opt-in): a claimed policy change must cite a failed episode in the block whose actions back
   it. Otherwise it is rejected and counted as evidence against. It was designed after the banking_l1 GLM seed-1 W2
   false change claim, so its banking_l2 result is exploratory.
-  - Result: Hidden 58.6 / 70.4, FS 87.1 / 93.5. Paired vs SWM: Hidden +30.1 [22.0, 37.6], FS +14.4 [7.7, 21.4].
-    Paired vs notes: Hidden +33.1 [25.5, 40.6], FS +1.0 [−5.0, 7.2].
+  - Result: Hidden 58.6 / 70.4, FS 87.1 / 93.5. Paired vs SWM: Hidden +30.1 [22.3, 38.2], FS +14.4 [8.0, 21.1].
+    Paired vs notes: Hidden +33.1 [25.5, 40.3], FS +1.0 [−5.0, 7.2].
   - Edits across the two seeds: 1 and 1 accepted change claims; 0 and 4 rejected.
   - The verifier acted too rarely to explain the gain. v2's learner simply returned parseable output more often
     (no-update blocks 29–31% vs 67–82%, §4.0). Whatever v2's prompt did to shorten DeepSeek's reasoning is the more
@@ -345,7 +345,7 @@ held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (
 ## 5. Pre-registered criteria F1–F12
 | ID | status | evidence |
 |---|---|---|
-| F1 SWM beats notes, builder = executor = DS-Flash | **not supported; the test is compromised** | banking_l2 (pre-registered): +3.0 [−4.6, 10.8], and SWM's test cost per task (\$0.91–1.29 ×10⁻³) is not ≤ 0.5× notes' (\$0.73–0.98 ×10⁻³). Both learners made no update in 67–84% of blocks (§4.0). banking_l1 (dev) +42.3 is confounded the same way. Equal-budget rerun pending |
+| F1 SWM beats notes, builder = executor = DS-Flash | **not supported; the test is compromised** | banking_l2 (pre-registered): +3.0 [−4.8, 11.0], and SWM's test cost per task (\$0.91–1.29 ×10⁻³) is not ≤ 0.5× notes' (\$0.73–0.98 ×10⁻³). Both learners made no update in 67–84% of blocks (§4.0). banking_l1 (dev) +42.3 is confounded the same way. Equal-budget rerun pending |
 | F2 small models learn to frontier level | not tested as specified | no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3). A DS-Pro builder did not beat DS-Flash (78.6 vs 97.6 / 84.5, one seed) |
 | F3 cost advantage after full accounting | passes on means (3 of 4 run pairs; GLM seed 1 +\$0.003); DS pairs confounded | §4.8. Under GLM, SWM is cheaper on the mean by \$0.011 per 100 test tasks |
 | F4 generalisation to unseen mechanisms | not tested | SLB test sets reuse the serving mechanisms; the exam varies amounts and categories only |

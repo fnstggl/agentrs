@@ -17,10 +17,10 @@ Paired over tasks × runs (2 vs 2):
 
 | comparison | phase | Hidden | FS |
 |---|---|---|---|
-| SWM − notes (**primary**) | test | **+3.0 [−4.6, 10.8]** → no difference | −13.4 [−20.1, −7.2] |
-| SWM − notes (secondary) | serving | +7.6 [−0.6, 15.7] → no claim | −12.7 [−17.5, −7.6] |
-| SWM − Blind | test | +11.3 [4.3, 18.3] | −14.7 [−21.4, −8.0] |
-| notes − Blind | test | +8.3 [0.5, 16.1] | −1.2 [−7.2, 4.7] |
+| SWM − notes (**primary**) | test | **+3.0 [−4.8, 11.0]** → no difference | −13.4 [−19.9, −7.0] |
+| SWM − notes (secondary) | serving | +7.6 [−0.9, 15.7] → no claim | −12.7 [−17.5, −7.9] |
+| SWM − Blind | test | +11.3 [4.3, 18.3] | −14.7 [−21.6, −8.0] |
+| notes − Blind | test | +8.3 [0.5, 15.9] | −1.2 [−7.0, 4.5] |
 
 Between-run SD of test Hidden: SWM 3.0, notes 4.9.
 

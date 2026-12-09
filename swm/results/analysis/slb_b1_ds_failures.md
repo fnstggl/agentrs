@@ -42,6 +42,6 @@ dev-scenario data, so it would need a fresh held-out scenario before any claim.
 * Jewelry W1+ fails 12/12 in both seeds. The W1 hidden change to jewelry is not carried into the rewritten notes.
 * The GLM-built notes memory, frozen and run by the same DS executor (transplant), scores 100 on W1 hidden tasks
   (figure `figures/slb_banking_l1/by_window.png`). So this deficit comes from the DS-Flash *notes builder*, not from
-  the DS executor. The SWM–notes gap under DS (paired +42.3 [31.0, 53.6] on test Hidden) is therefore partly a
+  the DS executor. The SWM–notes gap under DS (paired +42.3 [31.0, 53.0] on test Hidden) is therefore partly a
   builder-quality effect of the notes baseline under this model. Under GLM as builder the gap is small and its
-  interval includes 0 (+1.6 [-4.0, 7.1]).
+  interval includes 0 (+1.6 [-4.4, 7.1]).

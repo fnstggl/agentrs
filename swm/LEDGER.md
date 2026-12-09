@@ -309,3 +309,14 @@
   only windows completed by all four runs are compared, and that is stated. Expected total ≈ $5.8, which takes
   DeepSeek from $18.09 to ≈ $23.9.
 - Reference arms: the existing banking_l2 Blind (23.1 / 90.5) and Oracle are reused. Same executor and stream.
+
+## 10:24 — pre-registered replication launched; bootstrap ordering bug fixed (CIs recomputed)
+- Launched at commit 35145c1, as pre-registered above: `slb_b2eq_swm_s0/_s1`, `slb_b2eq_notesc_s0/_s1`. Learner budget 32,000 for both, cap $1.75 each, provider margin 0.5.
+- **Bug (mine) in `scripts/slb_stats.py`.** The bootstrap resampled runs per task while iterating a Python `set` of task ids. Set order depends on the per-process hash seed, so identical inputs gave slightly different CIs from one invocation to the next. Example: banking_l2 primary [−4.6, 10.5], then [−4.8, 10.2]. Fixed by iterating in sorted order: CIs are now identical across hash seeds (checked with 3).
+- All saved stats were recomputed (`results/slb_stats_*.json`). New `--only <prefix>` flag selects run directories so the replication does not pool with the old runs. Statistics unchanged. Every interval moved by ≤ 0.6 points; no CI changed sides of 0. Values now reported:
+  - banking_l1 DS: test H +42.3 [31.0, 53.0], FS +3.2 [−2.7, 9.6]; serving H +38.6 [28.5, 48.7].
+  - GLM: test H +1.6 [−4.4, 7.1]; serving H +11.0 [4.4, 18.6].
+  - banking_l2 primary: +3.0 [−4.8, 11.0]; FS −13.4 [−19.9, −7.0]; serving H +7.6 [−0.9, 15.7].
+  - swm_v2 − SWM: +30.1 [22.3, 38.2].
+  REPORT, spec, EXPERIMENTS and the analyses now carry these values. Earlier LEDGER entries keep the values as computed then.
+- The pre-registered analysis of the replication will use the fixed script with `--only slb_b2eq_`. Neither change touches how the comparison is computed.

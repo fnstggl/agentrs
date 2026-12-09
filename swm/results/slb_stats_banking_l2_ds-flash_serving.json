@@ -2,13 +2,16 @@
  "scenario": "banking_l2",
  "exec": "ds-flash",
  "phase": "serving",
+ "only": "slb_b2_",
  "groups": {
   "blind": 1,
   "notes_consolidated@ds-flash": 2,
   "notes_consolidated": 2,
   "oracle": 1,
   "swm@ds-flash": 2,
-  "swm": 2
+  "swm": 2,
+  "swm_v2@ds-flash": 2,
+  "swm_v2": 2
  },
  "between_run_sd_hidden": {
   "blind": null,
@@ -16,7 +19,9 @@
   "notes_consolidated": 0.0,
   "oracle": null,
   "swm@ds-flash": 1.64,
-  "swm": 1.64
+  "swm": 1.64,
+  "swm_v2@ds-flash": 2.88,
+  "swm_v2": 2.88
  },
  "pairs": {
   "swm@ds-flash:notes_consolidated@ds-flash": {
@@ -28,7 +33,7 @@
     "b": 39.0,
     "diff": 7.6,
     "ci95": [
-     -0.6,
+     -0.9,
      15.7
     ]
    },
@@ -41,7 +46,7 @@
     "diff": -12.7,
     "ci95": [
      -17.5,
-     -7.6
+     -7.9
     ]
    }
   },

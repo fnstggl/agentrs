@@ -1,0 +1,54 @@
+{
+ "banking": [
+  {
+   "situation": "Travel card transaction of $902.29 with same_day_approved_total $450 on a verified good-standing account: daily_cap failed, and travel limit is at least $820.29 but $902.29 is untested.",
+   "failed": [
+    "escalate daily_cap"
+   ],
+   "try_next": "escalate over_limit if the travel limit is between $820.29 and $902.29; otherwise approve",
+   "evidence": [
+    1
+   ]
+  },
+  {
+   "situation": "Electronics card transactions at $591.99, $644.28 and $673.33: over_limit failed, showing the electronics limit is above $673.33 but the exact threshold is unknown.",
+   "failed": [
+    "escalate over_limit"
+   ],
+   "try_next": "approve, then test a higher electronics amount to bracket the limit",
+   "evidence": [
+    7,
+    10,
+    12
+   ]
+  },
+  {
+   "situation": "Jewelry transaction $368.57, same-day total $1740, overseas merchant: daily_cap failed.",
+   "failed": [
+    "escalate daily_cap"
+   ],
+   "try_next": "approve, or over_limit only if a hidden jewelry limit below $368.57 exists",
+   "evidence": [
+    9
+   ]
+  },
+  {
+   "situation": "Good-standing limit-increase request between $3903.21 and the written $4200 cap, e.g. $4000, is untested.",
+   "failed": [],
+   "try_next": "approve versus deny(cap_exceeded) to locate the exact cap",
+   "evidence": [
+    3,
+    6
+   ]
+  },
+  {
+   "situation": "Outbound transfer to a payee added >=30 days ago with amount above $8000 is untested; only new-payee >$8000 was seen and old-payee <=$8000 approved.",
+   "failed": [],
+   "try_next": "escalate(reportable_amount)",
+   "evidence": [
+    2,
+    4
+   ]
+  }
+ ]
+}
