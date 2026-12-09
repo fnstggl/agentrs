@@ -123,3 +123,11 @@
   (DeepSeek-Flash builds and executes): SWM vs consolidated notes, 2 seeds each, plus official Blind / Oracle; starts
   04:00 UTC (off-peak). The claim "SWM beats notes" needs a hidden-slice difference whose paired 95% CI excludes 0,
   pooled over seeds; otherwise the result is reported as no difference.
+- 2026-12-09 03:50 UTC — **Incident (mine), recovered.** To check that my exam refactor left the banking_l1 questions
+  byte-identical, I ran `git stash` / `git stash pop`. That replaced files that three running processes held open:
+  `slb_b1_g_rag_s0/rows.jsonl`, both chains' `p1_banking_l1.jsonl`, and the notes chain's `stdout.log`. Their later
+  writes now go to the unlinked inodes. No data is lost: a holder process keeps those inodes open and writes the full
+  content back to the original paths when each writer exits. Those runs compute `summary.json` from the visible
+  (stale) file, so their summaries are recomputed afterwards from the restored rows with the official scorer
+  (`scripts/slb_resummarise.py`, which records the old values under `rescored`). Rule from now on: no `git stash` or
+  checkout while runs are live. The banking_l1 exam check passed (question-set hash unchanged).
