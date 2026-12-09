@@ -1,5 +1,5 @@
 {
- "version": 87,
+ "version": 94,
  "episodes_seen": [
   "t1",
   "t2",
@@ -100,11 +100,23 @@
   "t97",
   "t98",
   "t99",
-  "t100"
+  "t100",
+  "t101",
+  "t102",
+  "t103",
+  "t104",
+  "t105",
+  "t106",
+  "t107",
+  "t108",
+  "t109",
+  "t110",
+  "t111",
+  "t112"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 69
+   "ds-flash": 76
   },
   "workflows_by_domain": {
    "banking": {
@@ -113,24 +125,25 @@
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 3,
-    "get_case_details -> get_account_details -> deny_case -> finish": 6,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 13,
+    "get_case_details -> get_account_details -> deny_case -> finish": 7,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 17,
     "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1,
-    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 10,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 12,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 8,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 4,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_account_details -> escalate_case -> finish": 1,
     "get_case_details -> get_account_details -> execute_leg -> finish": 3,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 4,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 3,
     "get_case_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 1
+    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 1,
+    "get_case_details -> get_payee_details -> escalate_case -> finish": 1
    }
   }
  },
- "rule_counter": 18,
+ "rule_counter": 19,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -138,12 +151,12 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, same_day_approved_total, legs, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 100,
+   "n_calls": 112,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -154,7 +167,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -169,7 +183,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 57,
+   "n_calls": 67,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -180,7 +194,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -195,7 +210,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 98,
+   "n_calls": 109,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -206,7 +221,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -222,7 +238,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 46,
+   "n_calls": 49,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -233,7 +249,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -246,7 +263,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 100,
+   "n_calls": 112,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -257,7 +274,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -272,7 +290,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 39,
+   "n_calls": 40,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -282,7 +300,8 @@
     "t60",
     "t72",
     "t84",
-    "t96"
+    "t96",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -297,7 +316,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 35,
+   "n_calls": 42,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -308,7 +327,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -324,7 +344,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 9,
+   "n_calls": 10,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -332,7 +352,8 @@
     "t36",
     "t48",
     "t60",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   },
@@ -370,7 +391,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 6,
+   "n_calls": 7,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -378,7 +399,8 @@
     "t60",
     "t72",
     "t84",
-    "t96"
+    "t96",
+    "t112"
    ],
    "updated": "2026-12-09T10:22:02+00:00"
   }
@@ -633,14 +655,15 @@
     "t68",
     "t80",
     "t97",
-    "t98"
+    "t98",
+    "t112"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 5,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:31:57+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -664,14 +687,16 @@
     "t64",
     "t17",
     "t99",
-    "t100"
+    "t100",
+    "t102",
+    "t103"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
+   "confidence": 0.95,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T10:24:12+00:00",
-   "updated": "2026-12-09T10:31:57+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -728,9 +753,9 @@
   "R0012": {
    "id": "R0012",
    "kind": "exception",
-   "statement": "Daily-cap screen, when it fires, takes precedence over over_limit (a travel charge at $1181.85/sum $2081.85 had to be escalated daily_cap, not over_limit). But the ceiling is not a single global number: a basic-verification account bound at sum $2081.85 (daily_cap scored 100) while a verified account at sum $2101.90 had to be approved (daily_cap scored 0). Working hypothesis: the daily-cap ceiling",
-   "when": "card_transaction; if verification=basic and same_day_approved_total+amount \u2265 ~$1985 (\u2264 $2081.85 binds) \u2192 escalate daily_cap even when the amount is also over the category limit; if verification=verified and sum \u2264 $2101.90 \u2192 daily-cap does not bind, apply category rules (e.g. jewelry $481.90 \u2192 approv",
-   "then": "basic: escalate_case daily_cap; verified: approve/escalate by category limit only",
+   "statement": "The daily-cap screen, when it fires, takes precedence over over_limit: a basic-verification account with $910 same-day total + $1178.65 travel charge (total $2088.65) had to be escalate_case daily_cap, not over_limit (100). The ceiling depends on verification level: basic binds at totals \u2265 $2081.85 and does not bind at $1006.02 (basic $156.01 on top of $850, approved), i.e. basic ceiling is in ($1",
+   "when": "card_transaction; verification = basic; same_day_approved_total + amount \u2265 ~$2081",
+   "then": "escalate_case daily_cap even when the amount is also over the category limit; verification = verified (total \u2264 ~$2101.90): daily cap does not bind, decide by category limit",
    "tags": [],
    "evidence_for": [
     "t66",
@@ -741,14 +766,17 @@
     "t81",
     "t83",
     "t90",
-    "t91"
+    "t91",
+    "t101",
+    "t105",
+    "t108"
    ],
    "evidence_against": [],
-   "confidence": 0.5,
+   "confidence": 0.85,
    "status": "hypothesis",
-   "version": 3,
+   "version": 4,
    "created": "2026-12-09T10:22:37+00:00",
-   "updated": "2026-12-09T10:31:03+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [
     "R0003"
    ],
@@ -842,16 +870,16 @@
    ],
    "evidence_against": [],
    "confidence": 0.95,
-   "status": "supported",
+   "status": "retired",
    "version": 2,
    "created": "2026-12-09T10:31:23+00:00",
-   "updated": "2026-12-09T10:31:57+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [
     "R0002",
     "R0013",
     "R0014"
    ],
-   "superseded_by": null,
+   "superseded_by": "R0019",
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t5"
@@ -864,7 +892,6 @@
    "then": "added_days_ago < 30: \u2264 $6424.02 approve / \u2265 $7283.28 escalate new_payee_review (overrides reportable_amount); added_days_ago \u2265 30: \u2264 $8000 approve / > $8000 escalate reportable_amount; batch decided per line",
    "tags": [],
    "evidence_for": [
-    "t21",
     "t22",
     "t24",
     "t29",
@@ -883,14 +910,15 @@
     "t84",
     "t85",
     "t88",
-    "t92"
+    "t92",
+    "t106"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T10:31:23+00:00",
-   "updated": "2026-12-09T10:31:23+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [
     "R0006",
     "R0007",
@@ -924,14 +952,15 @@
     "t76",
     "t94",
     "t97",
-    "t98"
+    "t98",
+    "t110"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T10:31:23+00:00",
-   "updated": "2026-12-09T10:31:57+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
    "supersedes": [
     "R0004",
     "R0005"
@@ -962,6 +991,38 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t100"
+  },
+  "R0019": {
+   "id": "R0019",
+   "kind": "policy",
+   "statement": "Per-category instant-approve limits for card transactions, applied only when the daily-cap screen is not binding (R0012). TRAVEL: amount \u2264 $850.08 \u2192 approve_case; \u2265 $943.17 \u2192 escalate_case over_limit (ceiling in ($850.08, $943.17)). ELECTRONICS: the ceiling has TIGHTENED \u2014 approve_case only at \u2264 $156.01; approve_case scored 0 at $462.38 and at $501.52, so \u2265 ~$462.38 \u2192 escalate_case over_limit (cei",
+   "when": "card_transaction; merchant category in {travel, electronics, jewelry}; daily-cap screen not binding (verified: same_day_approved_total + amount \u2264 ~$2101.90; basic: total below ~$1985)",
+   "then": "travel: \u2264 $850.08 approve_case / \u2265 $943.17 escalate_case over_limit; electronics: \u2264 $156.01 approve_case / \u2265 $462.38 escalate_case over_limit; jewelry domestic: \u2264 $809.28 approve_case; jewelry overseas: do NOT approve (R0018)",
+   "tags": [],
+   "evidence_for": [
+    "t17",
+    "t101",
+    "t102",
+    "t103",
+    "t104",
+    "t105",
+    "t107",
+    "t111",
+    "t112"
+   ],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T10:31:23+00:00",
+   "updated": "2026-12-09T10:35:13+00:00",
+   "supersedes": [
+    "R0015"
+   ],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t17"
   }
  },
  "skills": {}

@@ -1,46 +1,55 @@
 {
  "banking": [
   {
-   "situation": "Overseas jewelry card transaction: $345.18 at an overseas jewelry merchant (verified, same-day total $750) scored 0 on approve_case. Need to know whether region alone blocks jewelry and with which code.",
+   "situation": "Overseas jewelry card transaction: $345.18 at an overseas jewelry merchant (verified, same-day total $750) scored 0 on approve_case; region vs amount is still untested.",
    "failed": [
     "approve_case at $345.18 overseas jewelry (t=100)"
    ],
-   "try_next": "escalate_case corridor_blocked on the same kind of case; if that fails try escalate_case daily_cap, then escalate_case over_limit. Control test: approve_case on a $345-ish DOMESTIC jewelry charge with a similar same-day total to confirm region is the discriminator",
+   "try_next": "escalate_case corridor_blocked on the same kind of case; if that fails try escalate_case daily_cap, then escalate_case over_limit. Control: approve_case on a ~$345 domestic jewelry charge with a low same-day total",
    "evidence": [
     100
    ]
   },
   {
-   "situation": "Electronics instant-approve limit lies between $505.14 (approved) and $654.20 (approve scored 0); escalate over_limit is now confirmed correct somewhere in ($654.20, $717.50].",
+   "situation": "Electronics instant-approve ceiling after the tightening is only bracketed in ($156.01, $462.38].",
    "failed": [
-    "approve_case at $654.20",
-    "escalate_case over_limit at $505.14"
+    "approve_case at $462.38 (t=103)",
+    "execute_leg at $501.52 (t=112)"
    ],
-   "try_next": "approve_case at ~$550, then escalate_case over_limit at ~$640 to pin the ceiling",
+   "try_next": "approve_case on a ~$350 domestic electronics charge with a low same-day total; then escalate_case over_limit at ~$400",
    "evidence": [
-    93,
-    99
+    103,
+    105,
+    112
    ]
   },
   {
-   "situation": "Jewelry domestic instant-approve limit is above $809.28 (and $481.90 approved with a high same-day total); upper bound unknown.",
+   "situation": "Domestic jewelry instant-approve ceiling: known above $809.28 pre-change and $312.52 now approved; may also have tightened with electronics.",
    "failed": [
     "escalate_case over_limit at $809.28"
    ],
-   "try_next": "approve_case on a DOMESTIC jewelry charge at ~$900, then ~$1100, with a same-day total low enough that the daily-cap screen cannot bind",
+   "try_next": "approve_case on a ~$500 domestic jewelry charge (verified, low same-day total), then ~$700 if that passes, then escalate_case over_limit just above the passing amount",
    "evidence": [
-    100
+    107
    ]
   },
   {
-   "situation": "Daily-cap ceiling appears to depend on account verification level: basic binds by sum $2081.85, verified did not bind at sum $2101.90; but a verified account at sum $1095.18 (t=100) also failed approval, so the cause may be a different attribute (region/category) rather than a lower verified ceiling.",
-   "failed": [
-    "escalate_case daily_cap on verified account at sum $2101.90 (t=91)"
-   ],
-   "try_next": "on a verified DOMESTIC account with a plain category, escalate_case daily_cap at sum ~$2050 to test whether the verified ceiling is above ~$2100 but bounded; on a basic-verification account test escalate_case daily_cap at sum ~$2100",
+   "situation": "Basic-verification daily-cap ceiling lower bound: basic totals of $1006.02 pass while $2081.85 binds.",
+   "failed": [],
+   "try_next": "escalate_case daily_cap on a basic account with a plain-category charge and same-day total+amount ~$1500 (and ~$1800) to narrow the ceiling from below",
    "evidence": [
-    91,
-    100
+    101,
+    105
+   ]
+  },
+  {
+   "situation": "Verified daily-cap ceiling: verified totals of $1989.50 and $2101.90 were approved; the verified ceiling is unknown.",
+   "failed": [
+    "escalate_case daily_cap on verified account at total $2101.90"
+   ],
+   "try_next": "escalate_case daily_cap on a verified account with a plain-category (groceries/utilities) charge and total ~$2600 to test whether a higher verified ceiling exists",
+   "evidence": [
+    108
    ]
   }
  ]
