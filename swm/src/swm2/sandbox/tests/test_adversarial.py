@@ -548,3 +548,37 @@ def test_shim_is_the_engine():
     assert shim.split(b"\n", 1)[1] == engine.split(b"\n", 1)[1]
     assert shim.startswith(b"#!" + os.path.realpath("/usr/bin/python3").encode() + b" -IS\n")
     assert os.access(shim_dir() / "bwrap", os.X_OK)
+
+
+@needs_priv
+def test_mount_point_inside_an_earlier_writable_bind(tmp_path):
+    """hermit's isolate binds a directory over its parent's `.logs`, then re-binds a path below it: the mount point
+    must be created inside the idmapped writable bind (found by running hermit's tests/core/test_isolate.py)."""
+    run_dir, logs = tmp_path / ".logs" / "rollout" / "t1", tmp_path / "agent-logs"
+    run_dir.mkdir(parents=True)
+    logs.mkdir()
+    bwrap = str(shim_dir() / "bwrap")
+    out = subprocess.run([bwrap, "--unshare-pid", "--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib",
+                          "--symlink", "usr/lib64", "/lib64", "--bind", str(run_dir), str(run_dir),
+                          "--bind", str(logs), str(tmp_path / ".logs"), "--bind", str(run_dir), str(run_dir),
+                          "--chdir", str(run_dir), "--", PY, "-c", "open('ok', 'w').write('x')"],
+                         capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert (run_dir / "ok").exists()
+    made = logs / "rollout" / "t1"
+    assert made.is_dir() and (made.stat().st_uid, made.stat().st_gid) == (0, 0)
+
+
+@needs_priv
+def test_stale_cgroups_of_killed_monitors_are_swept():
+    """A monitor killed with SIGKILL cannot remove its cgroup; the next sandbox removes such empty leftovers."""
+    from swm2.sandbox.nsbox import _cgroup_dirs
+    base = _cgroup_dirs().get("pids")
+    if base is None:
+        pytest.skip("no pids cgroup")
+    dead = 4_000_000                                            # above pid_max: never a live process
+    stale = Path(base) / f"swm2-sbx-{dead}"
+    stale.mkdir()
+    rc, _, _, err = sbx("print('ok')")
+    assert rc == 0, err
+    assert not stale.exists()

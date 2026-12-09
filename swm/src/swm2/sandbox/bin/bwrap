@@ -38,6 +38,7 @@ Exit status follows bwrap: the command's exit code, 128+N if it was killed by si
 from __future__ import annotations
 
 import ctypes
+import errno
 import json
 import os
 import select
@@ -366,6 +367,22 @@ def _cgroup_dirs() -> dict[str, str]:
     return out
 
 
+def _sweep_stale(base: str) -> None:
+    """Remove the empty cgroups of monitors that were SIGKILLed before their cleanup ran (named swm2-sbx-<pid>,
+    the pid no longer alive). A non-empty cgroup refuses rmdir and is left alone."""
+    try:
+        names = [n for n in os.listdir(base) if n.startswith("swm2-sbx-")]
+    except OSError:
+        return
+    for n in names:
+        pid = n[len("swm2-sbx-"):]
+        if pid.isdigit() and not os.path.exists(f"/proc/{pid}"):
+            try:
+                os.rmdir(os.path.join(base, n))
+            except OSError:
+                pass
+
+
 class Cgroups:
     """A child cgroup per controller under the caller's own (so the caller's limits still apply above ours)."""
 
@@ -391,6 +408,7 @@ class Cgroups:
             if base is None:
                 self.notes.append(f"no {controller} cgroup controller")
                 continue
+            _sweep_stale(base)
             try:
                 parent = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
                 os.mkdir(name, 0o755, dir_fd=parent)
@@ -512,12 +530,30 @@ class _Setup:
         path = os.path.normpath("/" + path)
         return "/newroot" + path if path != "/" else "/newroot"
 
+    def _create(self, fn, *args, **kw):
+        """Create a mount point. Inside an earlier writable bind (idmapped: host 0 <-> the sandbox uid) pid 1's
+        fsuid 0 has no mapping and the kernel answers EOVERFLOW; the mount point is then created as the sandbox uid,
+        which lands on disk as root, like everything the command itself creates there (bwrap creates these as the
+        calling user)."""
+        try:
+            return fn(*args, **kw)
+        except OSError as exc:
+            if exc.errno != errno.EOVERFLOW or self.uid is None:
+                raise
+        _libc.setfsgid(self.uid)
+        _libc.setfsuid(self.uid)
+        try:
+            return fn(*args, **kw)
+        finally:
+            _libc.setfsuid(0)
+            _libc.setfsgid(0)
+
     def _ensure_dir(self, target: str, mode=0o755):
         if os.path.isdir(target):
             return
         if os.path.lexists(target) and not os.path.isdir(target):
             raise SetupError(f"Can't create directory at {target[8:] or '/'}: not a directory")
-        os.makedirs(target, mode=mode, exist_ok=True)
+        self._create(os.makedirs, target, mode=mode, exist_ok=True)
 
     def _ensure_file(self, target: str):
         if os.path.lexists(target):
@@ -525,7 +561,7 @@ class _Setup:
                 raise SetupError(f"Can't bind a file over the directory {target[8:]}")
             return
         self._ensure_dir(os.path.dirname(target))
-        os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC, 0o444))
+        os.close(self._create(os.open, target, os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC, 0o444))
 
     def bind(self, source: str, target: str, *, readonly: bool, devices: bool, missing_ok: bool):
         src = self.src(source)

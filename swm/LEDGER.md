@@ -571,3 +571,25 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   held-out set: AB-HO-APPS now has 77 tasks (`raw/P2_env/ab_reservation_amendment_1.json`), and the 13 are
   development tasks.
 - Spend: $0.
+
+## 23:40 — Phase II wave 1 complete; wave 2 running
+- Reports in (all in `archaeology/`; see ARCHITECTURE_V2 draft 0.3):
+  - **P2_knowledge**, $0. `swm2.knowledge` has 76 tests. It is a git-versioned, transactional repository with
+    scoped retrieval. On a synthetic repository of 2.7k entries, scoped P@1 is 0.62 against 0.105 for
+    whole-repository search; at 9.7k entries it is 0.657 against 0.030. Briefings always stay within budget.
+  - **P2_predictive_wm**, $0. `swm2.wm` has 37 tests.
+    - Prequential on SLB dev records: retail_l1 reward log-loss 0.285 against 0.493 for the frequency baseline.
+    - Banking: accuracy equal to the baseline, log-loss better, but worse under block-delayed feedback.
+    - BALD probe selection takes 5–13 probes against 30–40 at random.
+    - These are dev data with declared tuning, so they are not held-out evidence.
+  - **P2_hermit**, $0.0056 (`p2dev_hermit_smoke1`).
+    - `swm2.sandbox` has 40 tests, 19 of them the audit's escapes, which all fail inside the sandbox.
+    - hermit's MWM tests pass 16 of 16 on our shim.
+    - One Claude Code Evolver session ran through the `LLMClient` bridge.
+    - Codex cannot be used (it bundles bubblewrap).
+    - **Leak L1 is verified:** hermit's learner sandbox can import `servelearnbench`, which holds the hidden rules
+      (only importability was checked). Our sandboxes are default-deny, and the hermit comparison condition must
+      hide the package.
+- Wave 2 launched: the skills team (`swm2.skills`, smoke cap $0.15) and the integration and learning-loop team
+  (`swm2.core`, `swm2.envs`, the acceptance harness; smoke cap $0.20, off-peak only).
+- Spend: DeepSeek ledger +$0.0056. The account balance was $1.61 at 21:12, so ≈ $1.60 is left.

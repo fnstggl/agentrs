@@ -1,9 +1,8 @@
 # SWM v2: architecture, integration contracts and acceptance tests
 
-Status: **draft 0.2** (2026-12-09; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
-running (audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository). Sections that wait
-on a wave-1 report say so with **[pending: P2_x]**. They will be filled in from that report; nothing in them is
-guessed.
+Status: **draft 0.3** (2026-12-09; 0.3: all wave-1 reports in, §7 E3 decision, sandbox closed; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
+running (audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository). As of draft 0.3,
+every wave-1 report is in and every section has been filled in from those reports.
 
 Grades follow `ARCHITECTURE_SPEC.md`: **V** verified (ran or source), **S** strongly supported, **I** inferred,
 **O** our own design decision. Nearly everything below is **O**. NeoCognition published no code or schemas
@@ -91,13 +90,13 @@ wave-1 teams actually built.
 
 | Package | Owner | Responsibility | Status |
 |---|---|---|---|
-| `swm2.sandbox` | hermit team (wave 1) → skills team | Isolated execution of learned code and tests: namespaces, rlimits, a capability broker | **[pending: P2_hermit]** |
-| `swm2.knowledge` | knowledge team (wave 1) | git repository, schema (hermit-derived, attributed), briefing, search, read and recall, versioning, docket, consolidation primitives | **[pending: P2_knowledge]** |
-| `swm2.wm` | predictive-WM team (wave 1) | Entity and state tracking from observations, transition hypotheses (code), prediction, surprise, revision, calibration | **[pending: P2_predictive_wm]** |
+| `swm2.sandbox` | hermit team (wave 1, done) | Isolated execution of learned code and tests: namespaces, rlimits, a capability broker | done: 40 tests (P2_hermit §1) |
+| `swm2.knowledge` | knowledge team (wave 1, done) | git repository, schema (hermit-derived, attributed), briefing, search, read and recall, versioning, docket, consolidation primitives | done: 76 tests; CONTRACT.md |
+| `swm2.wm` | predictive-WM team (wave 1, done) | Entity and state tracking from observations, transition hypotheses (code), prediction, surprise, revision, calibration | done: 37 tests; P2_predictive_wm §4 |
 | `swm2.skills` | skills team (wave 2, **running**) | Synthesis, generalization, admission with independent checks, repair, composition, selection, drift handling | design: §6 (from P2_skills_diagnosis §4) |
-| `swm2.learner` | learning-engine team (wave 2) | The L0–L3 loop; engine variants (single-call, tool-using agent, coding-agent Evolver, hierarchical) | design: §7 |
-| `swm2.runtime` | integration team (wave 2) | Executor tools, briefing injection, in-task scratch memory, System-1 routing (skill vs LLM) | design: §8 |
-| `swm2.envs` | integration team (wave 2) | Step-level adapters and the SLB block adapter | **[pending: P2_environments]** |
+| `swm2.learner` | integration team (wave 2, **running**) | The L0–L3 loop; engine variants (single-call, tool-using agent, coding-agent Evolver, hierarchical) | design: §7 |
+| `swm2.runtime` | lead (done: loop + plugin contract) → integration team | Executor tools, briefing injection, in-task scratch memory, System-1 routing (skill vs LLM) | design: §8 |
+| `swm2.envs` | integration team (wave 2, **running**) | Step-level adapters (AB dev, toy env with a drift switch; later AppWorld and tau-bench dev) and the SLB block adapter | environments fixed by P2_environments §4 |
 | verification | independent team (wave 3) | Acceptance tests A–J from source and traces | §9 |
 
 ### 3.1 Core records (contract summary)
@@ -133,11 +132,34 @@ prose precursor of this.
 cannot run *inside* the official executor. For comparability we keep the block adapter: L2 and L3 run on block
 updates, and L0 is replayed over the block's logged trajectories. In-task learning (criterion E) is demonstrated
 in step-level environments, where we own the executor loop. This limitation is reported, not hidden.
-**[pending: P2_hermit — does SLB's interface admit a method-provided tool, as hermit's `wm(name,args)` suggests?]**
+**Answer (I_hermit §358, P2_hermit §4 #2; S).** The official `Method` interface offers only `context()`. hermit's
+pull tool `wm(name,args)` is an *extra tool channel*, added through hermit's own SLB agent wrapper and not
+available to leaderboard methods. Our v2 SLB adapter therefore runs **push-only** for the comparable condition.
+A pull-tool variant may be reported as a separately labelled arm.
 
 ## 5. Predictive world model (`swm2.wm`)
 
-**[pending: P2_predictive_wm]** for the prototype's measured behaviour. The design commitments, O:
+**Prototype result (`archaeology/P2_predictive_wm.md`, V, $0, prequential on SLB dev records; not held-out).**
+- Typed-literal rules plus sandboxed program hypotheses are scored against every stored transition. Each is
+  weighted as a Bayes factor against a frequency baseline. Prediction is a sleeping-experts mixture that
+  abstains below 0.5.
+- On retail_l1 it beats the strongest baseline (frequency by signature):
+
+  | | WM | baseline |
+  |---|---|---|
+  | reward accuracy | 0.895 | 0.836 |
+  | reward log-loss | 0.285 | 0.493 |
+  | effect accuracy | 0.801 | 0.735 |
+
+- On banking, accuracy equals the baseline and log-loss is better. Shape accuracy is slightly worse.
+- Across 33 dev runs, the WM has the best reward log-loss in 29 runs.
+- With block-delayed feedback, banking reward log-loss is *worse* than the baseline (0.547 vs 0.481).
+- Toy environment: BALD probe selection finds a hidden threshold in 5–13 probes. Random probing has a median of
+  30–40.
+- Settings fitted on these same dev streams are declared in its §5.2.
+- No live check of predictions against the environment yet; no LLM proposer run yet.
+
+The design commitments, O:
 
 1. **Observable-state tracker.** An entity store built only from observations: entity type, id, attributes, and
    the step last seen. Read actions refresh it. Write actions *predict* a delta, and the next read checks the
@@ -237,11 +259,32 @@ task, 3 variants per scenario).
 |---|---|---|---|
 | E1 single-call | v1-style JSON edit per episode | cheap, model-agnostic | v1 shows its limits (no testing, no code) |
 | E2 tool-using learner agent | multi-step loop: repository search, read and write, `wm.test(hypothesis)`, `skill.propose / admit`, `sandbox.run` | tests its own claims; model-agnostic through `LLMClient` | more calls per task |
-| E3 coding-agent Evolver | hermit-style: an external coding agent edits the repository in a sandbox under a contract | the strongest published SLB result (hermit, claimed) | needs a coding-agent CLI and its model, so cost and isolation are open questions **[pending: P2_hermit]** |
+| E3 coding-agent Evolver | hermit-style: an external coding agent edits the repository in a sandbox under a contract | the strongest published SLB result (hermit, claimed; leak L1 possible) | runs here (Claude Code through the `LLMClient` bridge, in `swm2.sandbox`); $0.05–0.40 per block (I); free-form edits, so gated adoption is needed: an optional reviewer, see below |
 | E4 hierarchical | E2 at L2, with an E1-style cheap model at L1 and mechanical passes at L0 and L3 | cost scales with surprise | more moving parts |
 
 The default plan is **E4 built on E2**, with E3 as an alternative backend behind the same `LearningEngine`
 contract, so they can be compared on equal budgets.
+
+**E3 after the hermit study (`archaeology/P2_hermit.md` §3–§5, V).**
+- hermit's MWM test suite passes 16 of 16 on `swm2.sandbox`, with our bwrap-compatible shim built from namespaces.
+- Codex cannot be used: its Linux package bundles a bubblewrap binary, and the user has excluded bubblewrap.
+- Claude Code reached DeepSeek through a bridge that sends every call through `LLMClient` (ledgered and capped).
+  One smoke Evolver session cost $0.0056; a real block is estimated at $0.05–0.40 (I).
+- **Decision (O, following the hermit team's recommendation (c)).** hermit's record schema, serving, docket and
+  admission discipline are ported (`swm2.knowledge`, Apache-2.0 attribution). Our own `LLMClient` learner (E2/E4)
+  is the default. A coding-agent session (E3) is an **optional reviewer** under these conditions:
+  - it edits an export of our store, inside `swm2.sandbox`, with no network, model access only through the
+    bridge, and no real key;
+  - every change it makes is re-parsed into typed operations;
+  - those operations are adopted only through hard gates: schema, protected paths, `run_skill` plus replay, the
+    repairs counter, and snapshot/restore.
+- **Leak L1 (V).** hermit's learner sandbox can import `servelearnbench`, which holds the hidden rules (only its
+  existence and importability were checked). Two consequences:
+  - Every sandbox for learned code or a learner agent is default-deny: no benchmark package is visible.
+  - The "hermit MWM" comparison condition (§10) must run with the benchmark package hidden from its learner.
+
+    hermit's claimed retail_l3 result (45.3) was produced without that guarantee. We do not suggest the leak was
+    used; we only note that the setup allowed it.
 
 ## 8. Runtime and System 1 (`swm2.runtime`)
 
@@ -280,7 +323,7 @@ the bundle and the code paths it exercised.
 3. RAG memory (v1 `rag`).
 4. Skills only (v2 skills with no knowledge or WM).
 5. Previous SWM (v1, frozen).
-6. hermit MWM **[pending: P2_hermit, runnable here?]**.
+6. hermit MWM. It runs here: 16 of 16 MWM tests pass on `swm2.sandbox`, and Evolver goes through the bridge. It must be run with the benchmark package hidden from its learner (leak L1), and its extra tool channel reported.
 7. New complete SWM (v2).
 8. Parametric baselines: CAM (v1 bridge) and SFT/RL where compute allows **[budget §12]**.
 
@@ -288,8 +331,10 @@ Teacher/executor matrix: DS Flash alone; a DS Pro learner with a DS Flash execut
 small executor (OpenRouter) when budget allows. Report every condition with its learner and executor costs.
 
 **Learning-efficiency curves:** test score after 0, 1, 2, 3, 5, 10, 20, 50 and 100 experiences, per environment,
-with seeds. Human curves will be used where a published dataset exists, or the limitation documented
-**[pending: P2_environments]**. Cross-environment transfer: learn on environments X₁..Xₙ, then measure the speed of
+with seeds. **Human curves (P2_environments §6, V/C).** No public human learning curves exist for SLB, AutomationBench,
+AppWorld, tau-bench, OSWorld or WebArena. A matched human comparison is feasible only on ARC-AGI-3: 342 public
+first-run replays plus per-level human baselines, licence of the replays unknown. Elsewhere the limitation is
+documented. Cross-environment transfer: learn on environments X₁..Xₙ, then measure the speed of
 learning on an unfamiliar Xₙ₊₁, against a fresh repository.
 
 ## 11. Order of work
@@ -306,15 +351,34 @@ learning on an unfamiliar Xₙ₊₁, against a fresh repository.
 
 ## 12. Budget (paid inference)
 
-**[pending: wave-1 estimates]** for the numbers. DeepSeek has ≈ $1.6 left, which covers smoke tests only. The
+Estimates from wave 1 (DeepSeek Flash off-peak; ±2× except where measured):
+
+| item | estimate | source |
+|---|---|---|
+| skills re-synthesis from the 7 pilot trajectories (diagnosis §4.8 item A) | $0.3–1.0 | P2_skills_diagnosis §4.7 |
+| skills learning stream plus on/off comparison on AB dev (items C, D) | ≈ $11–13 | same |
+| integrated-loop smoke tests (wave 2) | ≤ $0.35 in total | caps set in the wave-2 briefs |
+| acceptance runs A–J on AB dev and SLB dev with real LLMs | ≈ $10–20 | lead estimate from the per-episode costs below |
+| one learning curve, 0→100 experiences, 2 arms × 3 seeds, 20 test tasks per checkpoint | SLB ≈ $2–5 (measured basis); AB, AppWorld or ScienceWorld ≈ $55–70 | P2_environments §8 |
+| full final comparison matrix | ≈ $150–250 | same |
+| hermit MWM condition (Evolver) | $0.05–0.40 per block, so SLB banking_l2 (45 blocks) ≈ $2–18 per run | P2_hermit §3.5 |
+
+ DeepSeek has ≈ $1.6 left, which covers smoke tests only. The
 asks will be put to the user with an itemized estimate per phase. Development otherwise runs on recorded traces
 and fakes, and engineering does not wait on budget.
 
 ## 13. Open decisions (to be closed from wave-1 reports)
 
-* The sandbox backend: `unshare` + `prlimit` capability broker vs Docker, if its daemon works **[P2_hermit]**.
-* Whether to reuse hermit's repository schema and Evolver directly, adapt them, or only borrow ideas
-  **[P2_hermit, P2_knowledge]**.
+* **Closed (P2_hermit).** `swm2.sandbox` is the sandbox backend. It is pure kernel primitives:
+  - user, mount, pid, net, ipc and uts namespaces;
+  - pivot_root onto an empty tmpfs, with the root read-only and idmapped binds;
+  - no uid 0 and no capabilities;
+  - rlimits plus cgroup pids and memory limits, and death with the parent.
+
+  It passes 40 tests: 21 adversarial and 19 audit-probe regressions. The skill runner is
+  `swm2.sandbox.skills.run_skill`, whose broker enforces the allowlist and action budget. The Docker daemon is
+  unreachable, so Docker is not used. Remaining caveat: there is no seccomp filter.
+* **Closed.** hermit's schema and serving are ported with redesigns (`swm2.knowledge`). The Evolver is an optional gated reviewer (§7).
 * **Closed (P2_environments).** The step-level development environments are AutomationBench `AB_DEV` (431 tasks
   plus the 13 of amendment 1), AppWorld train/dev, and tau-bench retail/airline. tau-bench is development only:
   it shares no data with SLB retail, and nothing learned there may be loaded into SLB runs except as a declared
