@@ -132,11 +132,23 @@ def mtype_of(family: str) -> str:
 
 
 # ================================================================================================ pools
-def pool_specs(families=FAMILIES) -> dict:
-    """(family, set) -> (split, requested seeds)."""
+def pool_specs(families=FAMILIES, exclude=frozenset()) -> dict:
+    """(family, set) -> (split, requested seeds): the first n development seeds of the block, in index order, skipping
+    any seed in ``exclude`` (PROTOCOL amendment A: a seed another workstream requested or used, or a requested seed
+    whose admission walk used one, is skipped and the next index taken)."""
     from crucible6.gen import disc
-    return {(f, name): (split, [int(s) for s in disc.dev_seeds(f, n, split, start=BLOCK_START)])
-            for f in families for name, (split, n) in POOLS.items()}
+    out = {}
+    for f in families:
+        for name, (split, n) in POOLS.items():
+            extra = 0
+            while True:
+                cand = [int(s) for s in disc.dev_seeds(f, n + extra, split, start=BLOCK_START)]
+                seeds = [s for s in cand if s not in exclude][:n]
+                if len(seeds) == n:
+                    break
+                extra += 8
+            out[(f, name)] = (split, seeds)
+    return out
 
 
 def foreign_seeds(log_fn=None) -> dict:
@@ -243,29 +255,54 @@ def cmd_pools(a) -> dict:
     from crucible6.gen import disc
     P = paths(a.root)
     fams = tuple(a.families.split(",")) if getattr(a, "families", None) else FAMILIES
-    specs = pool_specs(fams)
-    built, recs_of = {}, {}
-    for (fam, name), (split, seeds) in specs.items():
-        pd = P["pools"] / fam
-        ev = private_dir(P["evaluator"] / fam)
-        os.chmod(P["evaluator"], 0o700)
-        cfg = disc.family_config(fam)
-        pool = WorldPool._load(cfg, pd, name)
-        rp = ev / f"records-{name}.json"
-        if pool is None or not rp.exists():
-            t0, c0 = time.time(), time.process_time()
-            log(f"pool {fam}/{name}: {split}, {len(seeds)} worlds")
-            pool, recs = disc.build_pool(fam, len(seeds), split, workers=a.workers or GEN_WORKERS, seeds=seeds)
-            pool._save(pd, name)
-            disc.save_records(rp, recs)
-            os.chmod(rp, 0o600)
-            log(f"pool {fam}/{name}: built in {time.time() - t0:.0f}s wall, {time.process_time() - c0:.0f} CPU-s "
-                f"(main process)")
-        built[(fam, name)] = pool
-        recs_of[(fam, name)] = json.loads(rp.read_text())
+    fs = foreign_seeds(log)
+    foreign = fs["requested"] | fs["used"]
+    xp = P["pools"] / "excluded_requested.json"                     # requested seeds whose walk used a foreign seed
+    walk_excl = {int(k): v for k, v in json.loads(xp.read_text()).items()} if xp.exists() else {}
+    built, recs_of, replaced = {}, {}, []
+    while True:
+        specs = pool_specs(fams, frozenset(foreign | set(walk_excl)))
+        new_excl = False
+        for (fam, name), (split, seeds) in specs.items():
+            pd = P["pools"] / fam
+            ev = private_dir(P["evaluator"] / fam)
+            os.chmod(P["evaluator"], 0o700)
+            cfg = disc.family_config(fam)
+            pool = WorldPool._load(cfg, pd, name)
+            rp = ev / f"records-{name}.json"
+            if pool is not None and rp.exists() and [int(x) for x in pool.seeds] != seeds:
+                # a cached set built before an exclusion: superseded (kept, never used by any run)
+                sup = P["root"] / "superseded" / utc().replace(":", "")
+                (sup / "pools" / fam).mkdir(parents=True, exist_ok=True)
+                private_dir(sup / "evaluator" / fam)
+                for f in (pd / f"pool-{name}.npz", pd / f"pool-{name}.json"):
+                    os.replace(f, sup / "pools" / fam / f.name)
+                os.replace(rp, sup / "evaluator" / fam / rp.name)
+                replaced.append({"set": f"{fam}/{name}", "old_requested": [int(x) for x in pool.seeds],
+                                 "new_requested": seeds, "moved_to": str(sup), "utc": utc()})
+                log(f"pool {fam}/{name}: superseded (seed exclusion), moved to {sup}")
+                pool = None
+            if pool is None or not rp.exists():
+                t0, c0 = time.time(), time.process_time()
+                log(f"pool {fam}/{name}: {split}, {len(seeds)} worlds")
+                pool, recs = disc.build_pool(fam, len(seeds), split, workers=a.workers or GEN_WORKERS, seeds=seeds)
+                pool._save(pd, name)
+                disc.save_records(rp, recs)
+                os.chmod(rp, 0o600)
+                log(f"pool {fam}/{name}: built in {time.time() - t0:.0f}s wall, {time.process_time() - c0:.0f} CPU-s "
+                    f"(main process)")
+            for r, u in zip(pool.seeds, pool.seeds_used):
+                if int(u) in foreign and int(r) not in walk_excl:
+                    walk_excl[int(r)] = {"set": f"{fam}/{name}", "seed_used": int(u), "utc": utc()}
+                    new_excl = True
+            built[(fam, name)] = pool
+            recs_of[(fam, name)] = json.loads(rp.read_text())
+        if not new_excl:
+            break
+        atomic_json(xp, {str(k): v for k, v in walk_excl.items()})
+        log(f"admission walks reached foreign seeds; excluded requested seeds {sorted(walk_excl)}; rebuilding")
     keys = sorted(built)
     assert_disjoint(*[built[k] for k in keys])                       # within this pilot, every set of every family
-    fs = foreign_seeds(log)
     mine_req = set().union(*[set(int(s) for s in built[k].seeds) for k in keys])
     mine_used = set().union(*[set(int(s) for s in built[k].seeds_used) for k in keys])
     clash = sorted((mine_req | mine_used) & (fs["requested"] | fs["used"]))
@@ -306,6 +343,8 @@ def cmd_pools(a) -> dict:
     allmine = set().union(*allsets) if allsets else set()
     if allmine & (fs["requested"] | fs["used"]):
         raise RuntimeError("manifest seeds shared with other workstreams' blocks")
+    man.setdefault("replaced_sets", []).extend(replaced)
+    man["excluded_requested_by_walk"] = {str(k): v for k, v in walk_excl.items()}
     man["disjoint_checked"] = {"within_pilot": sorted(man["pools"]), "foreign_requested": len(fs["requested"]),
                                "foreign_used_recorded": len(fs["used"]), "foreign_families": fs["families"],
                                "foreign_blocks": [list(b) for b in FOREIGN_BLOCKS],

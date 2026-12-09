@@ -94,10 +94,18 @@ def test_pools_disjoint_mechanism_free_and_admitted(G):
         assert (G._root / "evaluator" / fam).stat().st_mode & 0o077 == 0
 
 
-def test_foreign_block_clash_is_refused(G, monkeypatch):
-    monkeypatch.setattr(G, "FOREIGN_BLOCKS", ((G.BLOCK_START, G.BLOCK_START + 3),))
-    with pytest.raises(RuntimeError, match="other workstreams"):
-        G.cmd_pools(_A(root=str(G._root), families="D-hearth", workers=1))
+def test_pool_specs_skip_excluded_seeds_in_index_order(G):
+    """PROTOCOL amendment A: a seed in the foreign set is skipped and the next index of the block taken."""
+    base = G.pool_specs(("D-hearth",))
+    split, seeds = base[("D-hearth", "train")]
+    n = len(seeds)
+    from crucible6.gen import disc
+    nxt = int(disc.dev_seeds("D-hearth", n + 1, split, start=G.BLOCK_START)[n])
+    got = G.pool_specs(("D-hearth",), exclude=frozenset({seeds[1]}))[("D-hearth", "train")][1]
+    assert got == [seeds[0]] + seeds[2:] + [nxt]
+    assert G.pool_specs(("D-hearth",), exclude=frozenset())[("D-hearth", "heldout")] == base[("D-hearth", "heldout")]
+    man = json.loads((G._root / "pools" / "manifest.json").read_text())
+    assert man["excluded_requested_by_walk"] == {} and man["replaced_sets"] == []
 
 
 def test_bind_root_uses_the_pilot_id_only_for_the_pilot_root(G):

@@ -453,3 +453,27 @@ A D-F verifier would need the following.
 * signals other than `intake`;
 * a D-F verifier (section 13);
 * any change to WS-FAM's generators or to the Phase 2 driver.
+
+## Amendment A (2026-12-09, before any training run): seeds that collide with other workstreams' blocks
+
+**What happened.** The first `pools` build (12:24-13:00Z, from 6bd739292) generated every set. Its final check then
+refused the pools, as section 4 says it must. Two requested seeds of this pilot were integer-equal to seeds in the
+foreign set:
+* E-catmix `novel`, index 7005: seed 739121057, also A2-catalysis / val index 3158 (inside block 3000-3199);
+* E-heatmix `novel`, index 7014: seed 38791051, also E-heatmix / val index 40284 (inside block 32768-41999).
+
+These are 31-bit hash collisions between different (family, split, index) inputs. They are expected at this scale:
+about 2.0 million foreign seeds x about 700 of mine / 2^31, i.e. about 0.7 expected. No learner had run on any pool.
+
+**Rule (declared here, applied before any run).**
+* The requested seeds of a set are the first n development seeds of its block, in index order, SKIPPING every seed
+  in the foreign set (requested or recorded used). The next index fills the gap.
+* If a world's admission walk uses a foreign seed, its requested seed is added to
+  `pools/excluded_requested.json` and the set is rebuilt with the same rule.
+* A cached set whose requested seeds differ from the rule's is moved, unused, to
+  `/workspace/crucible6-runs/g7/superseded/<utc>/` (never deleted) and rebuilt.
+* The manifest records every replaced set (`replaced_sets`) and walk exclusion (`excluded_requested_by_walk`).
+* The final refusal check of section 4 is unchanged.
+
+Effect here: `E-catmix/novel` and `E-heatmix/novel` each lose one seed and gain index 7016 of their block. Every
+other set is unchanged. Nothing else in this protocol changes.
