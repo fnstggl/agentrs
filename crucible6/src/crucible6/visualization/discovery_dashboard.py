@@ -483,6 +483,85 @@ def _engineering_html(E, efigs: list, fragments: dict, fig_files: dict) -> str:
 E_ = html.escape
 
 
+def _phase2_html(D, pfigs: list, fragments: dict, fig_files: dict, rx: dict | None) -> str:
+    """Phase 2 experiments (nested set metrics): the binding labels, one table per experiment with every arm at its
+    final checkpoint (the pilot's numbers), the P2 figures and the Phase 2 replays."""
+    from . import phase2 as P2
+    exps = P2.experiments(D)
+    if not exps:
+        return _empty("No experiment with nested set evaluations (WS-EXP Phase 2 format) among the records.")
+    out = []
+    for exp in exps:
+        st = P2.stats_for(D, exp)
+        labs = "".join(f"<li>{E(x)}</li>" for x in P2.labels(D, exp, st))
+        out.append(f"<div class='banner' style='border-left-color:#f2a600'><b>{E(exp)}: DEVELOPMENT DATA.</b>"
+                   f"<ul>{labs}</ul></div>")
+
+        def cell(row, key="mean", d=3):
+            if row is None:
+                return "<td class='nm'>NOT MEASURED</td>"
+            src = row if key == "mean" else (row.get(key) or {})
+            v = src.get("mean" if key == "mean" else "delta")
+            ci = src.get("ci95")
+            if v is None:
+                return "<td class='nm'>n/a</td>"
+            return (f"<td class='num'>{v:.{d}f}" + (f" [{ci[0]:.{d}f}, {ci[1]:.{d}f}]" if ci else " (1 seed)")
+                    + "</td>")
+        rows = []
+        for a, t, note in st.final_points():
+            A = st.arms[a]
+            la = st.learns_at_all(a) if note != "matched budget" else None
+            scr = [mt for mt in P2.MTYPES if (st.row(a, t, "heldout", "caused", mt) or {}).get("screen_pass")]
+            rows.append(f"<tr><td>{E(A.label)}</td><td>{E(P2.target_label(t))} ({E(note)})</td>"
+                        f"<td class='num'>{len(P2.evs_at(A, t))}</td>"
+                        + cell(st.row(a, t, "heldout", "return")) + cell(st.row(a, t, "heldout", "return"),
+                                                                           "vs_init_paired")
+                        + cell(st.row(a, t, "familiar", "return")) + cell(st.row(a, t, "novel", "return"))
+                        + cell(st.row(a, t, "heldout", "caused"))
+                        + f"<td>{'' if la is None else ('PASS' if la['pass'] else 'no')}</td>"
+                        f"<td>{E(', '.join(scr)) if scr else 'none'}</td></tr>")
+        out.append("<div class='scroll'><table><tr><th>arm (from the records)</th><th>checkpoint</th><th>seeds</th>"
+                   "<th>held-out return [CI95]</th><th>held-out vs initial weights</th><th>familiar return</th>"
+                   "<th>novel return</th><th>held-out caused</th><th>learns at all (protocol 8)</th>"
+                   "<th>screen passes</th></tr>" + "".join(rows) + "</table></div>"
+                   "<p class='meta'>Numbers: the pilot's own statistics (seed x world hierarchical bootstrap with its "
+                   "stream labels), equal to its results/summary.json; every value with its interval, per seed and "
+                   "per type in phase2_comparisons.csv and metrics.json <code>phase2</code>.</p>")
+    out += [figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in pfigs]
+    pr = (rx or {}).get("phase2") or []
+    if pr:
+        out.append("<h3>Phase 2 replays (evaluator-side trajectory records of frozen checkpoints)</h3><ul>" + "".join(
+            f"<li><a href='{E(x['href'])}'>{E(x['title'])}</a></li>" for x in pr) + "</ul>")
+    else:
+        out.append(_empty("Phase 2 replays: none generated yet (scripts/observatory_phase2_replays.py writes them "
+                          "under the Observatory's replays directory)."))
+    return "".join(out)
+
+
+def _skills_html(S, D, figs: list, fig_files: dict) -> str:
+    from . import skills as SK
+    head = ("<p>Skill results: WS-SK's evaluator-side skill instrument measures validated reusable skills in other "
+            "runs' checkpoints. Skill-instrument runs are classified from their records (development), shown here "
+            "and in G10 / G11, and never in the Phase 2 discovery comparisons, the headline counts or "
+            "benchmark_curves.csv.</p>")
+    if S is None:
+        return head + _empty("No skill-instrument run records found under the telemetry roots.")
+    rows = "".join(
+        f"<tr><td>{E_(r.run_id)}</td><td>{E_(r.experiment_id or '')}</td><td>{E_(str(SK.evaluated_run(r)))}</td>"
+        f"<td>{E_(getattr(r, 'root_kind', None) or '-')}</td><td>{E_(str(getattr(r, 'evidence_class', '')))}</td>"
+        f"<td>{_badge(r.status)}</td><td class='num'>{len(r.by_type('skill_stats'))}</td>"
+        f"<td class='num'>{_fmt(SK.verified_skills(r))}</td></tr>"
+        for r in sorted(S.runs, key=lambda q: (q.experiment_id or '', q.run_id or '')))
+    nver = sum(SK.verified_skills(r) or 0 for r in S.runs)
+    tile = f"<div class='tiles'><div class='tile'><b>{nver}</b><span>verified skills (skill-instrument runs)</span></div>" \
+           f"<div class='tile'><b>{len(S.runs)}</b><span>skill-instrument runs</span></div></div>"
+    figs_html = "".join(f"<p><a href='#{E(f.gid)}'>{E(f.gid)} {E(f.title)}</a> ({E(f.status)})</p>"
+                        for f in figs if f.gid in ("G10", "G11"))
+    return (head + tile + "<div class='scroll'><table><tr><th>run</th><th>experiment</th><th>evaluated run</th>"
+            "<th>root</th><th>evidence class</th><th>status</th><th>skill_stats</th><th>validated skills (latest)"
+            f"</th></tr>{rows}</table></div>" + figs_html)
+
+
 def _integrity_html(D) -> str:
     exc = getattr(D, "excluded_telemetry", []) or []
     note = (f"<p class='meta'>{len(exc)} run-record file(s) under smoke-test or fixture directories are excluded from "
@@ -522,6 +601,7 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
     done = sum(1 for r in D.runs if r.end is not None)
     data = {"comparison": comparison_series(D), "introspection": introspection_series(D), "runs": run_attrs(D)}
     gfigs = [f for f in figs if f.gid.startswith("G")]
+    pfigs = [f for f in figs if f.gid.startswith("P2-")]
     sfigs = [f for f in figs if f.gid.startswith("S")]
     efigs = [f for f in figs if f.gid.startswith("ENG-")]
     fig_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in gfigs)
@@ -549,6 +629,7 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
          "seed, budget, discovery level and condition: the filters in the Overview.</p><div id='cmp-plot'></div>"
          "<p class='meta' id='cmp-note'></p>"
          "<p class='meta'>GPU-hours are not interchangeable with CPU-hours and are not offered as a common axis.</p>"),
+        ("phase2", "Phase 2 pilot", _phase2_html(D, pfigs, fragments, fig_files, replay_index)),
         ("timeline", "Discovery timeline", _timeline_html(tl, replay_index)),
         ("continual", "Continual learning",
          "<p>Retention matrices, forward and backward transfer, forgetting rates and acquisition cost per phase. "
@@ -563,6 +644,7 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
          "<p>Throughput, training loss components, parameter-update magnitudes and model size, the compute vs "
          "sample-efficiency Pareto frontier, and discovery efficiency per parameter (RECOVERY_DIRECTIVE section 18, "
          "additional graphs). Drawn only where records carry the quantity; otherwise NOT MEASURED.</p>" + sup_html),
+        ("skills", "Skill evidence", _skills_html(getattr(D, "skills", None), D, figs, fig_files)),
         ("engineering", "Engineering evidence", _engineering_html(getattr(D, "engineering", None), efigs,
                                                                 fragments, fig_files)),
         ("historical", "Historical evidence", historical_cards(D)),

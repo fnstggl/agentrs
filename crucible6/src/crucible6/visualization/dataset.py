@@ -85,7 +85,8 @@ class ObservatoryData:
     excluded_telemetry: list = field(default_factory=list)   # run records under smoke / fixture directories
     universes: list = field(default_factory=list)            # Universe epoch series (evidence.load_universe)
     engineering: "ObservatoryData | None" = None              # ENGINEERING evidence: runs, stores, universes
-    evidence_class: str = "main"                              # "main" or "engineering" (this dataset)
+    evidence_class: str = "main"                              # "main", "engineering" or "skills" (this dataset)
+    skills: "ObservatoryData | None" = None                   # skill-instrument runs (visualization.skills)
 
     @property
     def verified_discoveries(self) -> list:
@@ -204,8 +205,10 @@ def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_
             replay_dirs=(), generated_at: str = "", source_commit: str | None = None, c6_dir=C6_DIR,
             runs: list | None = None) -> ObservatoryData:
     """Roots may be 'kind=path' (evidence.parse_root). Engineering runs (evidence.classify), their registry stores
-    and Universe epoch files go to `.engineering` and never into the main dataset."""
+    and Universe epoch files go to `.engineering`, skill-instrument runs (skills.is_skill_instrument) to `.skills`;
+    neither ever enters the main dataset."""
     from . import evidence as EV
+    from . import skills as SK
     tpaths, rpaths = EV.root_paths(telemetry_roots), EV.root_paths(registry_roots)
     if runs is None:
         runs = load_tree(tpaths) if tpaths else []
@@ -235,8 +238,16 @@ def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_
         engineering = ObservatoryData(runs=eng_runs, historical=[], candidates=cand_e, verified=ver_e, replays=[],
                                       telemetry_roots=roots, generated_at=generated_at, source_commit=commit,
                                       universes=eng_univ, evidence_class="engineering")
+    sk_runs = [r for r in runs if r.evidence_class != EV.ENGINEERING and SK.is_skill_instrument(r)]
+    sk_ids = {id(r) for r in sk_runs}
+    skills = None
+    if sk_runs:
+        empty = lambda k: RegistryStore(k)  # noqa: E731  (skill runs have no discovery registry of their own)
+        skills = ObservatoryData(runs=sk_runs, historical=[], candidates=empty("candidate"),
+                                 verified=empty("verified"), replays=[], telemetry_roots=roots,
+                                 generated_at=generated_at, source_commit=commit, evidence_class="skills")
     return ObservatoryData(
-        runs=[r for r in runs if r.evidence_class != EV.ENGINEERING],
+        runs=[r for r in runs if r.evidence_class != EV.ENGINEERING and id(r) not in sk_ids],
         historical=load_historical(c6_dir) if include_historical else [],
         candidates=cand_m,
         verified=ver_m,
@@ -246,4 +257,4 @@ def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_
         generated_at=generated_at,
         source_commit=commit,
         universes=[u for u in universes if u["evidence_class"] != EV.ENGINEERING],
-        engineering=engineering)
+        engineering=engineering, skills=skills)

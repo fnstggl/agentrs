@@ -1,0 +1,52 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "WS-OBS",
+ "round": "R1 round 4 (Phase 2 pilot in the Observatory; Gate 2: graphs and replay evidence generated automatically)",
+ "branch": "c6/obs-4",
+ "worktree": "/workspace/agentrs-wt-c6-obs4",
+ "base": "origin/feat/crucible-6-universe 6c7909e10 (D6-102); the D6-104 merge (c6/exp-wm) was not on feat during this round: the pilot's results were read from origin/c6/exp-wm d2c46d952 / a4a7440e6",
+ "head": "the commit that carries this file (git log -1 origin/c6/obs-4)",
+ "updated": "2026-12-09T11:10Z",
+ "lane": "taskset -c 28-29,84-85 (no GPU; OMP_NUM_THREADS=1, MKL_DYNAMIC=FALSE, torch 2 threads for CAM)",
+ "service": {
+  "name": "crucible_observatory",
+  "state": "NOT TOUCHED this round (still the deployed c298f5dc5 on 104-105); the lead deploys after merging c6/obs-4",
+  "deploy_steps": "docs/OBSERVATORY.md 9.6 and 4.1: git -C /workspace/agentrs-wt-c6-obs-deploy checkout --detach <merged sha>; install -m 0755 deploy/observatory/crucible_observatory.sh /opt/supervisor-scripts/crucible_observatory.sh; supervisorctl reread; supervisorctl restart crucible_observatory (never supervisorctl update)",
+  "new_defaults": {
+   "OBS_TELEMETRY_ROOTS": "phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl:skills=/workspace/crucible6-runs/sk/records",
+   "OBS_PHASE2_REPLAYS": "${OBS_HOME}/replays/phase2 (empty = off): missing replay records regenerated before each report, idempotent"
+  }
+ },
+ "done": [
+  "visualization/phase2.py: Phase 2 experiments detected from the records (nested sets + <set>|<world> per-world records with mtype); arms from run_start condition; the pilot's statistics with its own stream labels: all 2,262 comparison rows of the 7 completed arms, every generalisation gap and learns-at-all verdict equal results/summary.json bit for bit",
+  "P2-01 learning curves (held-out return [CI], familiar beside it, paired vs initial weights, held-out caused), P2-02 familiar / held-out / novel side by side + gap + start-cell-moved NOT MEASURED, P2-03 per mechanism type + caused-minus-random heatmap; dashboard section 'Phase 2 pilot'; phase2_comparisons.csv; metrics.json phase2",
+  "G09 for Phase 2: held-out beside familiar and novel at the matched budget of completed arms (1e6) with the pilot's numbers; cam60 apart (IN PROGRESS, not experience-matched); G13 zero-shot generalisation (adaptation NOT MEASURED)",
+  "binding labels on every figure that draws the pilot (P2, G01, G02, G08, G09, G12, G13, G14, G15, S01-S05): DEVELOPMENT DATA; cam = CAM-baseline adapter 5.0 defect C6-CAM-1, cam60 = adapter 6.0, never pooled (legend and axis labels too); thermal / ignition / mixing / catalysis not reward-driven under the declared intake signal (D6-101 ruling 1); verified discoveries 0 with the registry outcome counts; IN PROGRESS / NOT MEASURED; recorded caveats and the REV_PHASE2_PILOT findings",
+  "replay evidence: visualization/phase2_replays.py + scripts/observatory_phase2_replays.py; 43 evaluator-side trajectory records (39 fused: all 3 seeds x {initial, final; PPO also 1e6}, exact re-runs of the recorded evaluation verified on all 80 held-out worlds each; 4 CAM: cam-s0 and cam60-s0 initial + latest, 1 episode per world) on the same 5 held-out worlds (one per type); 2.4 MB under /workspace/crucible6-runs/obs/replays/phase2; idempotent; pages: 5 per-world all-arm side-by-side pages and 8 per-arm initial-vs-final pages (representative failures)",
+  "skills root: skill-instrument runs classified from their records (run_config.evaluated_run_id), evidence class development, separate grouping ObservatoryData.skills: G10 (0 validated skills in 12 runs), G11, Skill evidence section, metrics.json skills; never in main runs, Phase 2 comparisons, headline counts, versions or benchmark_curves.csv",
+  "discovery_replay: trajectory search honours kind=path roots and the replay directories; failures and CAM-vs-baseline pages per condition (CAM adapter versions never one family)",
+  "deploy wrapper defaults (skills root, OBS_PHASE2_REPLAYS), service flag --phase2-replays-out with write confinement, report flag --phase2-replays-out",
+  "tests: tests/test_obs_phase2.py (8 tests; compact extract of the REAL pilot records in tests/data checked against the pilot's summary rows); all Observatory test modules: 60 passed, 1 skipped (the whole-tree summary test needs results/summary.json in the tree, i.e. after D6-104; it passes against origin/c6/exp-wm's summary.json via OBS_PHASE2_SUMMARY)"
+ ],
+ "verification": {
+  "render": "/workspace/crucible6-runs/obs-dev/render-obs4/latest (all roots: phase2, persist, continual, skills, dx registry; replays)",
+  "frozen_input_renders": "/workspace/crucible6-runs/obs-dev/snap-{deploy,feat,obs4noskills,obs4} on /workspace/crucible6-runs/obs-dev/inputs-snapshot (copied 10:58Z)",
+  "metrics_diff": "docs/OBSERVATORY.md 9.7: headline, runs, coverage, historical, engineering, universes, benchmark_curves.csv unchanged on identical inputs; G09 Phase 2 panels replaced with all old values preserved; P2 figures, phase2 and skills blocks added; ENG-G04 change comes from WS-CL code already on feat; remaining live differences are cam60 data drift"
+ },
+ "in_progress": [],
+ "next_exact_step": "lead: merge c6/obs-4 and deploy (service.deploy_steps). After D6-104 is on feat, tests/test_obs_phase2.py::test_pilot_statistics_equal_summary_on_real_records runs against the in-tree summary.json. When cam60 finishes (~16:00Z) the deployed service adds cam60-s0's final replay automatically (or run scripts/observatory_phase2_replays.py by hand); cam60 then joins the matched-budget panels",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/obs/replays/phase2",
+   "state": "done (43 records, index.json; re-run adds new checkpoints only)",
+   "resume_command": "cd crucible6 && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src taskset -c <lane> /workspace/venvs/crucible/bin/python scripts/observatory_phase2_replays.py"
+  }
+ ],
+ "disk_used": "2.6 MB replays under /workspace/crucible6-runs/obs/replays/phase2; about 200 MB of scratch renders under /workspace/crucible6-runs/obs-dev (deletable)",
+ "cpu_h": "about 1.3 (replay generation 0.43 CPU-h measured; renders and tests estimated)",
+ "not_done_or_open": [
+  "crucible6/reports/latest (the committed copy) was NOT regenerated this round: with the Phase 2 figures and replay pages it would grow from 11 MB to about 23 MB in git; regenerate by hand if wanted (docs/OBSERVATORY.md 4.2)",
+  "the immutable per-experiment versions of c6-phase2-dev-pilot-1 grow by the P2 figures (about +2 MB per version); the 600 MB versions cap is reached sooner (reports-live is 247 MB now)",
+  "REV_PHASE2_PILOT nice-to-have: the Observatory's live snapshots of the pilot id taken before 22:15Z (smoke runs) are still in reports-live; not touched (reports-live is the lead's)"
+ ]
+}

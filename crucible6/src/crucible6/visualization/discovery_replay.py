@@ -346,41 +346,195 @@ def _run_index(D) -> dict:
     return {r.run_id: r for r in D.runs if r.header is not None}
 
 
-def build(D, out_dir, roots=None) -> dict:
+def _p2_obs(t) -> dict:
+    ob = t["header"].get("observatory")
+    return ob if isinstance(ob, dict) else {}
+
+
+def _p2_table(ob: dict) -> str:
+    """Recorded vs replayed per-world values of a Phase 2 replay record."""
+    rows = (ob.get("check") or {}).get("per_world") or []
+    if not rows:
+        return ""
+    body = "".join(
+        f"<tr><td>{E(r['world_id'])}</td><td>{E(r.get('mtype') or '')}</td>"
+        + "".join(f"<td>{E(str((r.get('recorded') or {}).get(k)))}</td><td>{E(str((r.get('replay') or {}).get(k)))}"
+                  f"</td>" for k in ("caused", "return", "ep_len"))
+        + f"<td>{'' if r.get('equal') is None else ('equal' if r['equal'] else 'DIFFERENT')}</td></tr>" for r in rows)
+    return ("<div class='scroll'><table><tr><th>world</th><th>type</th><th>caused recorded</th><th>caused replay</th>"
+            "<th>return recorded</th><th>return replay</th><th>ep_len recorded</th><th>ep_len replay</th><th></th></tr>"
+            f"{body}</table></div>")
+
+
+def _p2_title(t, arm_label: str) -> str:
+    ob = _p2_obs(t)
+    ck = ob.get("checkpoint") or {}
+    return f"{arm_label} s{ob.get('seed')} @ {ck.get('transitions'):,} transitions" if isinstance(
+        ck.get("transitions"), int) else f"{arm_label} s{ob.get('seed')}"
+
+
+def build_phase2(D, out: Path, trajs: list) -> dict:
+    """Pages for the Phase 2 replay records (visualization/phase2_replays.py): per held-out world, every arm at its
+    final checkpoint side by side (seed 0, the same worlds); per arm, a representative failure (an ended arm with 0
+    verified discoveries; an arm still running is IN PROGRESS, not a failure) with its initial and final checkpoints
+    on every replayed world. Every page carries the Phase 2 labels, the record's mode (exact re-run of the recorded
+    evaluation, or a CAM re-run) and the recorded per-world values beside the replay's."""
+    from . import phase2 as P2
+    exps = set(P2.experiments(D))
+    mine = [t for t in trajs if _p2_obs(t).get("experiment_id") in exps]
+    res = {"phase2": [], "failures": [], "comparisons": [], "runs": set()}
+    if not mine:
+        return res
+    for exp in sorted(exps):
+        st = P2.stats_for(D, exp)
+        labs = P2.labels(D, exp, st)
+        ts = [t for t in mine if _p2_obs(t).get("experiment_id") == exp]
+        by_arm = defaultdict(list)
+        for t in ts:
+            by_arm[_p2_obs(t).get("arm")].append(t)
+        lab_html = "<ul>" + "".join(f"<li>{E(x)}</li>" for x in labs) + "</ul>"
+        sig = P2.declared_signal(st.arms)
+
+        def arm_label(a):
+            return st.arms[a].label if a in st.arms else str(a)
+
+        def final_of(a, seed=0):
+            c = [t for t in by_arm.get(a, []) if _p2_obs(t).get("seed") == seed]
+            return max(c, key=lambda t: (_p2_obs(t).get("checkpoint") or {}).get("target") or -1) if c else None
+
+        def initial_of(a, seed=0):
+            c = [t for t in by_arm.get(a, []) if _p2_obs(t).get("seed") == seed and
+                 (_p2_obs(t).get("checkpoint") or {}).get("target") == 0]
+            return c[0] if c else None
+        arms = [a for a in st.arms if a in by_arm] + sorted(a for a in by_arm if a not in st.arms)
+        worlds = []
+        for t in ts:
+            for w in _p2_obs(t).get("worlds") or []:
+                if w["alias"] not in [x["alias"] for x in worlds]:
+                    worlds.append(w)
+        (out / "phase2").mkdir(parents=True, exist_ok=True)
+        # 1. per world: every arm's final checkpoint (seed 0), synchronised by tick
+        for w in worlds:
+            items, titles, data, notes = [], [], {}, []
+            for a in arms:
+                t = final_of(a)
+                if t is None or w["alias"] not in (t["header"].get("aliases") or []):
+                    continue
+                k = f"p{len(items)}"
+                data[k] = load_window(t["dir"], w["alias"], None)
+                items.append(k)
+                titles.append(_p2_title(t, arm_label(a)))
+                notes.append(f"<li><b>{E(arm_label(a))}</b>: {E(_p2_obs(t).get('mode') or '')}; "
+                             f"{E((_p2_obs(t).get('check') or {}).get('summary') or '')}</li>")
+            if not items:
+                continue
+            name = f"phase2-world-{_safe(w['alias'])}.html"
+            title = (f"Phase 2 held-out world {w['alias']} ({P2.type_label(w['mtype'], sig)}): every arm at its final "
+                     "checkpoint, seed 0")
+            intro = (f"<div class='card'><b>{E(exp)}: DEVELOPMENT DATA.</b>{lab_html}</div><p class='meta'>The same "
+                     f"held-out world for every arm (WorldSet content sha256 "
+                     f"<code>{E(str((ts[0]['header'].get('world_set') or {}).get('content_sha256')))}</code>), "
+                     f"synchronised by tick. Per arm:</p><ul>{''.join(notes)}</ul>")
+            (out / "phase2" / name).write_text(_page(title, intro, _replay_block(items, titles), data))
+            ent = {"href": f"replays/phase2/{name}", "title": title}
+            res["comparisons"].append(ent)
+            res["phase2"].append(ent)
+        # 2. per arm: initial vs final on every replayed world (the representative failure of an ended arm)
+        for a in arms:
+            A = st.arms.get(a)
+            fin, ini = final_of(a), initial_of(a)
+            if fin is None:
+                continue
+            runs = A.runs if A is not None else {}
+            r0 = runs.get(0)
+            res["runs"] |= {r.run_id for r in runs.values()}
+            ended = A is not None and not A.in_progress
+            rc = P2.registry_counts(D, exp)
+            pair = [fin] if ini is None or ini is fin else [ini, fin]
+            blocks, data = [], {}
+            for w in worlds:
+                ids, titles = [], []
+                for x in pair:
+                    if w["alias"] not in (x["header"].get("aliases") or []):
+                        continue
+                    k = f"b{len(data)}"
+                    data[k] = load_window(x["dir"], w["alias"], None)
+                    ids.append(k)
+                    titles.append(f"{'initial weights' if (_p2_obs(x).get('checkpoint') or {}).get('target') == 0 else 'final'}"
+                                  f": {_p2_title(x, arm_label(a))}")
+                if ids:
+                    blocks.append(f"<h2>World {E(w['alias'])}: {E(P2.type_label(w['mtype'], sig))}</h2>"
+                                  + _replay_block(ids, titles) + _p2_table(_p2_obs(pair[-1])))
+            if not blocks:
+                continue
+            status = ("ended with 0 verified discoveries" if ended else "IN PROGRESS (not a failure yet; latest "
+                      "checkpoint replayed)")
+            title = (f"Representative failure: {arm_label(a)} ({status})" if ended else
+                     f"{arm_label(a)}: {status}")
+            fails = [f"{f['kind']}: {f['message'][:200]}" for f in (r0.by_type("failure") if r0 else [])]
+            intro = (f"<div class='card'><b>{E(exp)}: DEVELOPMENT DATA.</b>{lab_html}</div>"
+                     f"<p class='meta'>Arm <b>{E(arm_label(a))}</b>, seed 0 (run {E(str(r0.run_id if r0 else '?'))},"
+                     f" status {E(r0.status if r0 else '?')}). Verified discoveries in the experiment's registry: "
+                     f"<b>{rc['verified_discoveries']}</b>. Failure classification: <b>unknown</b> (no recorded "
+                     f"ruling). Recorded failure events: {E('; '.join(fails)) if fails else 'none'}. Replay mode: "
+                     f"{E(_p2_obs(fin).get('mode') or '')}. Checkpoints sha256-checked against the run record: "
+                     + ", ".join(f"<code>{E(str((_p2_obs(x).get('checkpoint') or {}).get('sha256'))[:16])}</code>"
+                                 for x in pair) + ".</p>")
+            name = f"phase2-arm-{_safe(a)}.html"
+            (out / "phase2" / name).write_text(_page(title, intro, "".join(blocks), data))
+            ent = {"run_id": r0.run_id if r0 else None, "family": A.family if A else None, "arm": a,
+                   "status": r0.status if r0 else None, "href": f"replays/phase2/{name}", "title": title}
+            res["failures"].append(ent)
+            res["phase2"].append({"href": ent["href"], "title": title})
+    return res
+
+
+def build(D, out_dir, roots=None, extra_roots=()) -> dict:
     """Write discovery, failure and comparison pages under out_dir (report's replays/). Returns the link index:
     {"discoveries": {id: {href, observed, reproduction, verification}}, "failures": [...], "comparisons": [...],
-     "trajectories": n}."""
-    from .figures import dedup_events, family, in_discovery_protocol, verified_for
+     "phase2": [...], "trajectories": n}. Trajectory records are searched under the telemetry roots ('kind=path'
+    labels allowed) and `extra_roots` (the Observatory's own replay directories)."""
+    from .evidence import root_paths
+    from .figures import adapter_tag, dedup_events, family, in_discovery_protocol, verified_for
     out = Path(out_dir)
-    roots = list(roots if roots is not None else D.telemetry_roots)
+    roots = root_paths(list(roots if roots is not None else D.telemetry_roots)) + [Path(r) for r in extra_roots or []]
     trajs = find_trajectories(roots)
-    res = {"discoveries": {}, "failures": [], "comparisons": [], "trajectories": len(trajs)}
+    res = {"discoveries": {}, "failures": [], "comparisons": [], "phase2": [], "trajectories": len(trajs)}
     for x in D.verified_discoveries:
         page, found = discovery_page(x, trajs)
         (out / "discoveries").mkdir(parents=True, exist_ok=True)
         name = f"{_safe(x['discovery_id'])}.html"
         (out / "discoveries" / name).write_text(page)
         res["discoveries"][x["discovery_id"]] = {"href": f"replays/discoveries/{name}", **found}
+    p2 = build_phase2(D, out, trajs)
+    res["phase2"] = p2["phase2"]
+    res["failures"] += p2["failures"]
+    res["comparisons"] += p2["comparisons"]
+    from . import phase2 as P2
+    p2_exps = set(P2.experiments(D))
+    trajs = [t for t in trajs if _p2_obs(t).get("experiment_id") not in p2_exps]     # Phase 2: pages above
     runs = _run_index(D)
     by_run = defaultdict(list)
     for t in trajs:
         by_run[t["header"].get("run_id")].append(t)
         if t["header"].get("learner_id") != t["header"].get("run_id"):
             by_run[t["header"].get("learner_id")].append(t)
-    # representative failures: per architecture family, an ended discovery-protocol run with 0 verified discoveries
-    seen_fam = set()
+    # representative failures: per architecture family and condition (a CAM adapter version is its own condition),
+    # an ended discovery-protocol run with 0 verified discoveries
+    seen_fam = {(x.get("family"), x.get("arm")) for x in p2["failures"]}
     for rid, r in sorted(runs.items()):
-        fam = family(r)
+        fam = (family(r), r.header["condition"])
         if fam in seen_fam or r.end is None or not in_discovery_protocol(D, r) or dedup_events(verified_for(D, r)):
             continue
         ts = sorted(by_run.get(rid, []), key=lambda t: (_ck_n(t["header"].get("checkpoint")) or -1))
-        entry = {"run_id": rid, "family": fam, "status": r.status, "href": None,
-                 "title": f"Representative failure: {rid} ({fam}) ended {r.status} with 0 verified discoveries"}
+        entry = {"run_id": rid, "family": fam[0], "arm": fam[1], "status": r.status, "href": None,
+                 "title": f"Representative failure: {rid} ({fam[0]}, {fam[1]}{adapter_tag(r)}) ended {r.status} with "
+                          "0 verified discoveries"}
         seen_fam.add(fam)
         if ts:
             d = load_window(ts[-1]["dir"], 0, None)
             fails = [f"{f['kind']}: {f['message'][:200]}" for f in r.by_type("failure")]
-            intro = (f"<p class='meta'>Run <code>{E(rid)}</code> ({E(fam)}) ended {E(r.status)} "
+            intro = (f"<p class='meta'>Run <code>{E(rid)}</code> ({E(fam[0])}{E(adapter_tag(r))}) ended {E(r.status)} "
                      f"(termination {E(str(r.end.get('termination_reason')))}) with <b>0 verified discoveries</b>. "
                      f"Failure classification: <b>unknown</b> (no recorded ruling). Recorded failure events: "
                      f"{E('; '.join(fails)) if fails else 'none'}. Replay of its latest trajectory record "
@@ -391,31 +545,34 @@ def build(D, out_dir, roots=None) -> dict:
                 ["f"], [f"{rid} world {d['world']}"]), {"f": d}))
             entry["href"] = f"replays/failures/{name}"
         res["failures"].append(entry)
-    # side by side: CAM vs a baseline on the same world set (equal content hash), latest checkpoint each
+    # side by side: each CAM condition (an adapter version is its own condition; never pooled) vs each baseline
+    # condition on the same world set (equal content hash), latest checkpoint each
     by_ws = defaultdict(lambda: defaultdict(list))
     for t in trajs:
         r = runs.get(t["header"].get("run_id")) or runs.get(t["header"].get("learner_id"))
         ws = ((t["header"].get("world_set") or {}).get("content_sha256"))
         if r is None or ws is None:
             continue
-        by_ws[ws][family(r)].append((t, r))
+        by_ws[ws][(family(r), r.header["condition"])].append((t, r))
     for ws, fams in sorted(by_ws.items()):
-        cams = fams.get("cam") or []
-        if not cams:
-            continue
-        cam_t, cam_r = max(cams, key=lambda q: _ck_n(q[0]["header"].get("checkpoint")) or -1)
-        for fam, lst in sorted(fams.items()):
-            if fam == "cam":
-                continue
-            bt, br = max(lst, key=lambda q: _ck_n(q[0]["header"].get("checkpoint")) or -1)
-            a, b = load_window(cam_t["dir"], 0, None), load_window(bt["dir"], 0, None)
-            name = f"compare-{_safe(cam_r.run_id)}-vs-{_safe(br.run_id)}.html"
-            title = f"CAM {cam_r.run_id} vs {fam} {br.run_id} on world set {ws[:12]}"
-            intro = (f"<p class='meta'>Both trajectories ran on the same world set (content sha256 <code>{E(ws)}</code>),"
-                     f" world index 0, synchronised by tick. CAM checkpoint {E(json.dumps(a['header']['checkpoint']))};"
-                     f" {E(fam)} checkpoint {E(json.dumps(b['header']['checkpoint']))}.</p>")
-            (out / "compare").mkdir(parents=True, exist_ok=True)
-            (out / "compare" / name).write_text(_page(title, intro, _replay_block(
-                ["a", "b"], [f"CAM: {cam_r.run_id}", f"{fam}: {br.run_id}"]), {"a": a, "b": b}))
-            res["comparisons"].append({"href": f"replays/compare/{name}", "title": title})
+        for ck_, cams in sorted((k, v) for k, v in fams.items() if k[0] == "cam"):
+            cam_t, cam_r = max(cams, key=lambda q: _ck_n(q[0]["header"].get("checkpoint")) or -1)
+            _side_by_side(out, res, ws, cam_t, cam_r, fams, adapter_tag)
     return res
+
+
+def _side_by_side(out, res, ws, cam_t, cam_r, fams, adapter_tag) -> None:
+    for fam, lst in sorted(fams.items()):
+        if fam[0] == "cam":
+            continue
+        bt, br = max(lst, key=lambda q: _ck_n(q[0]["header"].get("checkpoint")) or -1)
+        a, b = load_window(cam_t["dir"], 0, None), load_window(bt["dir"], 0, None)
+        name = f"compare-{_safe(cam_r.run_id)}-vs-{_safe(br.run_id)}.html"
+        title = f"CAM {cam_r.run_id}{adapter_tag(cam_r)} vs {fam[0]} {br.run_id} on world set {ws[:12]}"
+        intro = (f"<p class='meta'>Both trajectories ran on the same world set (content sha256 <code>{E(ws)}</code>),"
+                 f" world index 0, synchronised by tick. CAM checkpoint {E(json.dumps(a['header']['checkpoint']))};"
+                 f" {E(fam[0])} checkpoint {E(json.dumps(b['header']['checkpoint']))}.</p>")
+        (out / "compare").mkdir(parents=True, exist_ok=True)
+        (out / "compare" / name).write_text(_page(title, intro, _replay_block(
+            ["a", "b"], [f"CAM{adapter_tag(cam_r)}: {cam_r.run_id}", f"{fam[0]}: {br.run_id}"]), {"a": a, "b": b}))
+        res["comparisons"].append({"href": f"replays/compare/{name}", "title": title})
