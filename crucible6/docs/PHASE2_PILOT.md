@@ -7,19 +7,19 @@ amendment C = CAM adapter 6.0; none changes a criterion). Experiment id `c6-phas
 this document). Compact results: `experiments/discovery/phase2/results/` (`summary.json`, `tables.md`, `scores/`,
 `pools.json`); raw data under `/workspace/crucible6-runs/exp/phase2/`.
 
-**State at writing (2026-12-09 08:30Z).** Complete: arms 1-3 (random, frozen, recurrent PPO), arms 5-6 (wm_dreamer,
+**State at writing (2026-12-09 09:40Z).** Complete: arms 1-3 (random, frozen, recurrent PPO), arms 5-6 (wm_dreamer,
 its frozen control, ppo_icm) and CAM-baseline adapter 5.0 (`cam`), all with 3 seeds, frozen evaluation at every
-checkpoint and D3 / D1 / D2 scoring. Still running: the CAM adapter 6.0 arm (`cam60`, 3 seeds to 1e6; expected about
-13:00-16:30Z), the integrated verifier on `cam`@1e6 (3 of 5 types left) and feat's verifier on `cam`@1e5 / @1e6 and
-`cam60`@1e5 / @1e6. Section 5 and the CAM rows marked "pending" are filled from those runs by the commands in
-section 9.
+checkpoint and D3 / D1 / D2 scoring (`cam` by the integrated verifier at 1e5 and 1e6). Still running: the CAM adapter
+6.0 arm (`cam60`, 3 seeds to 1e6; expected about 13:30-16:00Z) and feat's verifier on `cam`@1e5 / @1e6 (a like-for-like
+re-score; queue A, L1) and `cam60`@1e5 / @1e6 (queue B, 46-47,109-111). Section 5 is filled from those runs by the
+commands in section 9.
 
 ## 0. Answers in brief
 
 | question (RECOVERY_DIRECTIVE 6) | answer from this pilot (development data, 3 seeds per arm) |
 |---|---|
-| Does CAM learn at all? | **No measurable learning on held-out worlds** (adapter 5.0, 1e6 transitions, 3 seeds): held-out return 0.045 [0.011, 0.089] vs its initial weights +0.008 [-0.029, 0.045] (seeds +0.021, -0.013, +0.015); no type's caused rate above random by the margin at any checkpoint; D3 REJECTED for all five types at 1e5 and for every type scored so far at 1e6; D1 / D2 REJECTED at 1e5. CAM's numbers carry defect C6-CAM-1 (adapter 5.0: partly off-policy updates after deaths); the adapter 6.0 arm is still running (section 5) |
-| Does any learner deliberately reproduce mechanisms beyond chance? | **No.** 0 verified discoveries: every one of the 118 targeted D3 / D1 / D2 claims scored so far (8 arms; 5 types; 1e5, 1e6, 1e7) is REJECTED; the per-type screen (caused rate minus random, CI95 lower bound > 0.05) passes for no arm, type or checkpoint. The verifier rejected the random and frozen controls on every type (known negatives) |
+| Does CAM learn at all? | **No measurable learning on held-out worlds** (adapter 5.0, 1e6 transitions, 3 seeds): held-out return 0.045 [0.011, 0.089] vs its initial weights +0.008 [-0.029, 0.045] (seeds +0.021, -0.013, +0.015); no type's caused rate above random by the margin at any checkpoint; D3 REJECTED for all five types at 1e5 and at 1e6; first-observation D1 / D2 REJECTED at 1e5 and 1e6. CAM's numbers carry defect C6-CAM-1 (adapter 5.0: partly off-policy updates after deaths); the adapter 6.0 arm is still running (section 5) |
+| Does any learner deliberately reproduce mechanisms beyond chance? | **No.** 0 verified discoveries: all 122 verification outcomes recorded so far (86 D3, 18 D1, 18 D2; 7 arms; 5 types; 1e5, 1e6, 1e7; arms 1-3 by both verifiers) are REJECTED; the per-type screen (caused rate minus random, CI95 lower bound > 0.05) passes for no arm, type or checkpoint. The verifier rejected the random and frozen controls on every type (known negatives) |
 | Do prediction models become more accurate? | **Marginally, and not usefully.** CAM's reward predictions on A-intake lab queries improve by +0.044 [-0.012, 0.098] in negative MSE at 1e6 (+0.052 [0.002, 0.112] at 3e5) but stay worse than the action-marginal predictor (-2.64 vs -1.94) and discriminate fuel from distractor at chance (0.505). wm_dreamer: +0.087 [0.043, 0.144] at 1e6, same picture; its in-context D1 AUC for intake reaches 0.74 (initial weights 0.50) but only equals the action-marginal (0.75). CAM's world-model loss is an optimisation signal, never evidence of prediction |
 | Generalisation beyond familiar layouts? | **The only learning that appeared did not transfer.** Recurrent PPO at 1e7 raised its return on its TRAINING layouts to 0.438 [0.004, 1.181] (+0.433 vs initial weights, every seed positive: +0.67, +0.40, +0.23; almost all from REACTing carried fuel in ignition worlds), while on held-out layouts it stayed at 0.043 (gap -0.395 [-1.141, 0.033]): layout memorisation. No arm's held-out minus novel-mechanism gap differs from 0 |
 | Transitions to measurable competence? | **Not reached within the budgets** (right-censored): 1e6 for every arm, 1e7 for PPO. Closest: wm_dreamer's held-out return vs its initial weights was +0.059 [0.004, 0.133] at 3e5 (all seeds positive) but +0.065 [-0.020, 0.201] at its final 1e6, which fails the declared criterion |
@@ -84,8 +84,8 @@ difference to the same seeds' initial checkpoint. Random comparator = the random
   ticks longer (+8.0 [3.1, 11.5] at 1e7) and raises its return on familiar layouts (below).
 * **Reproduction beyond chance:** no arm's caused rate exceeds random's by the margin for any type at any checkpoint
   (the screen never passes). The D3 verifier REJECTED every claim: random and frozen at 1e6, ppo at 1e5, 1e6 and 1e7,
-  cam at 1e5 (5 types) and at 1e6 (intake and thermal so far; the other three pending), each failing
-  reproducibility, generalisation and attribution (tables.md). Mixing and catalysis are almost never produced by any
+  cam at 1e5 and 1e6 (all five types), each failing reproducibility, generalisation and attribution
+  (tables.md). Mixing and catalysis are almost never produced by any
   arm (caused <= 0.013), as WS-FAM's random null rates predicted (q about 0.004 per world-episode).
 * **PPO memorises training layouts.** On the familiar set (training worlds), PPO's return rose monotonically with
   budget (0.060 at 1e6, 0.15 at 3e6, 0.438 at 1e7; every seed up: +0.67, +0.40, +0.23 vs init), almost entirely from
@@ -100,7 +100,7 @@ difference to the same seeds' initial checkpoint. Random comparator = the random
 * **CAM's prediction capability** (first-observation A-intake reward queries; D1 = negative MSE, D2 = fuel vs
   distractor discrimination; zero predictor -2.64 / 0.50, action-marginal -1.94 / 0.50): -2.68 at init, -2.64 at 1e6
   (+0.044 [-0.012, 0.098]; +0.052 [0.002, 0.112] at 3e5), discrimination 0.503 -> 0.505. It never reaches the
-  marginal predictor. D1 and D2 REJECTED at 1e5 (integrated scorer); 1e6 pending.
+  marginal predictor. D1 and D2 REJECTED at 1e5 and 1e6 (integrated scorer).
 * **CAM adapter 5.0 caveat (C6-CAM-1).** Every `cam` number is from adapter 5.0, whose per-actor chunks go stale after
   agent deaths (replay mismatch 0.07-0.13 from about update 5 on; partly off-policy PPO updates). They are labelled
   "CAM-baseline, adapter 5.0 (C6-CAM-1: stale chunks after deaths)" and never pooled with adapter 6.0 (section 5).
@@ -175,7 +175,7 @@ cost analysis for JAX learners, the CAM adapter's calibrated dispatch counter):
 * **Known negatives.** The random arm, the frozen PPO-RNN, wm_dreamer_frozen and every learner whose behaviour stayed at
   chance were REJECTED on every type, by both verifiers (integrated and feat-d694), mostly on reproducibility (the
   candidate never beats random, its frozen initial weights, WAIT-only and the contingency-shuffled replay of its own
-  actions by the 0.05 margin). 0 verified records; no false positive among 118 claims.
+  actions by the 0.05 margin). 0 verified records; no false positive among 122 verification outcomes.
 * **Sensitivity.** Not measured by this pilot: no learner reproduced any mechanism, so there was no genuine competence
   to recognise. The verifier's sensitivity comes from WS-DX's calibration (scripted weak positives at caused rates
   0.25-0.33 VERIFIED; DISCOVERY_PROTOCOL 8.6).
@@ -232,8 +232,11 @@ files.
 (used only for feat-verifier scoring of `cam` checkpoints; tested by WS-CAM); the WS-WM and WS-DX components' own
 validations; that the Observatory renders these records (WS-OBS).
 
-**Commands to finish** (from `/workspace/agentrs-wt-c6-exp-wm/crucible6`): the running chains finish on their own
-(cam60 runs; `score_queue.sh 40-43,106-108 cam:100000 cam:1000000 cam60:100000 cam60:1000000`; exp-1's queue for
-`cam`@1e6). Then `PYTHONPATH=src MKL_DYNAMIC=FALSE taskset -c 36-37,92-93 /workspace/venvs/crucible/bin/python
+**Commands to finish** (from `/workspace/agentrs-wt-c6-exp-wm/crucible6`): the running chains finish on their own:
+cam60-s0 / s1 (`launch_lane.sh WMa 36,92 cam60:0:1000000:43200`, `WMb 37,93 cam60:1:...`), cam60-s2 (`launch_lane.sh
+L2c 44-45 cam60:2:1000000:43200`), queue A (`score_queue.sh 40-43,106-108 cam:1000000`, after the running feat
+`cam`@1e5 job) and queue B (`score_queue.sh 46-47,109-111 cam60:100000 cam60:1000000`, each job waits for all three
+seeds' checkpoints). If a chain dies, rerun the same command (completed runs are skipped, unfinished ones resumed).
+Then `PYTHONPATH=src MKL_DYNAMIC=FALSE taskset -c 36-37,92-93 /workspace/venvs/crucible/bin/python
 experiments/discovery/phase2/phase2_pilot.py summarize`, copy `scores/*.json` and `scores/feat-d694/*.json` into
 `experiments/discovery/phase2/results/scores/`, and fill sections 0 (CAM row) and 5.
