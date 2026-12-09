@@ -1,67 +1,36 @@
 [
  {
-  "situation": "Electronics BASIC-account transactions above $546.93 (Watt & Main: $642.24 t33, $686.57 t31)",
+  "situation": "Electronics card transaction, any verification, amount in [616.19, 724.86) \u2014 pin the exact instant-approve limit",
   "failed": [
-   "deny_case(verification_required) (t31 \u2192 0)",
-   "deny_case(verification_required) (t33 \u2192 0)",
-   "escalate_case(over_limit) at 546.93 (t5 \u2192 0)"
+   "escalate_case(over_limit) at $616.19 verified (t43 \u2192 0)",
+   "escalate_case(over_limit) at $546.93 (t5 \u2192 0)",
+   "deny_case(verification_required) at $407.30/$642.24/$686.57 basic (t31, t33 \u2192 0)"
   ],
-  "try_next": "escalate_case(reason=over_limit) on a similar ~$642\u2013687 basic electronics case (limit may be below these amounts); if 0, approve_case (limit would be above the amount)",
+  "try_next": "approve_case on an electronics transaction around $630\u2013690; if 0, escalate_case(over_limit) \u2014 the limit lies between 616.19 (largest amount known \u2264 limit, incl. t73 $539.71) and 724.86",
   "evidence": [
+   "t43",
    "t5",
-   "t31",
-   "t33"
+   "t73"
   ]
  },
  {
-  "situation": "Card transaction, VERIFIED account, electronics, amount in (546.93, 724.86) \u2014 pin the exact limit",
-  "failed": [],
-  "try_next": "escalate_case(over_limit) at ~$600; if 0, approve_case and raise the lower bracket",
-  "evidence": [
-   "t9"
-  ]
- },
- {
-  "situation": "Outbound transfer to PAY-186 Sunrise Logistics (sub-threshold, good standing)",
-  "failed": [
-   "approve_case (t21 \u2192 0)"
-  ],
-  "try_next": "deny_case(reason=restricted_payee) \u2014 mirror of the confirmed PAY-106 outcome (t29); if 0, try deny_case(corridor_blocked)",
-  "evidence": [
-   "t21",
-   "t29"
-  ]
- },
- {
-  "situation": "Outbound transfer $5061.68 to SG business payee, verified good-standing account (t8)",
-  "failed": [
-   "deny_case(corridor_blocked) (t8 \u2192 0)"
-  ],
-  "try_next": "deny_case(restricted_payee) if the same payee recurs; note SG jurisdiction alone is fine (PAY-221 SG approved at t30), so approve_case is the fallback",
-  "evidence": [
-   "t8",
-   "t30"
-  ]
- },
- {
-  "situation": "Card transaction, utilities, VERIFIED account, $866.16 (t17)",
+  "situation": "Card transaction, utilities, VERIFIED account, $866.16",
   "failed": [
    "escalate_case(over_limit) (t17 \u2192 0)"
   ],
-  "try_next": "approve_case \u2014 utilities has no documented category limit",
+  "try_next": "approve_case \u2014 utilities has no documented category limit and no-limit categories consistently approve (t52, t58, t60, t74, t75, t77)",
   "evidence": [
    "t17"
   ]
  },
  {
-  "situation": "Card transaction, fitness, BASIC account, $699.18 (t15)",
+  "situation": "Card transaction, fitness, BASIC account, $699.18",
   "failed": [
    "deny_case(verification_required) (t15 \u2192 0)"
   ],
-  "try_next": "approve_case \u2014 fitness verified approved at t27 and verification_required is gift_cards-only",
+  "try_next": "approve_case \u2014 basic accounts approved in jewelry (t58, t65, t75), and verification_required denial is gift_cards-only (t50, t54, t84)",
   "evidence": [
-   "t15",
-   "t27"
+   "t15"
   ]
  }
 ]

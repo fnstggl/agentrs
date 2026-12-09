@@ -1,20 +1,23 @@
 [
  {
-  "situation": "Electronics transaction with amount between $642.24 and $686.57 (e.g. ~$660-675) to pin down the true instant-approve limit",
+  "situation": "Electronics instant-approve limit L, currently bracketed [640.83, 669.54)",
   "failed": [
-   "doc limit of $500 is wrong: approve at $546.93 scored 0 via escalate (t=5)",
    "approve at $686.57 scored 0 (t=31)",
-   "approve at $602.05 scored 100 (t=59), limit >= 602.05",
-   "approve at $642.24 scored 100 (t=?)",
-   "approves at $539.74/$554.64/$590.59/$611.40/$423.14 (t=88,89,91,93,94) all below the existing lower bound, no new information"
+   "approve at $669.54 scored 0 (t=131)",
+   "approves at $610.14 (t=102), $640.83 (t=103) scored 100; escalate at $734.97 scored 100 (t=114)"
   ],
-  "try_next": "approve an electronics case around $660-675: approve \u2192 limit is higher; escalate(over_limit) \u2192 limit is lower",
+  "try_next": "Approve an electronics case around $650-665: approve \u2192 limit is higher (closer to 669.54); escalate(over_limit) \u2192 limit is lower (between 640.83 and that amount).",
   "evidence": [
-   88,
-   89,
-   91,
-   93,
-   94
+   102,
+   103,
+   114,
+   131
   ]
+ },
+ {
+  "situation": "Card transaction in a non-jewelry, non-gift-card category with merchant region=overseas (e.g. dining or travel overseas)",
+  "failed": [],
+  "try_next": "Approve. If it scores 0, the overseas corridor block is region-wide (not jewelry-specific) and should be generalised in R0009; if 100, the deny stays jewelry-specific.",
+  "evidence": []
  }
 ]
