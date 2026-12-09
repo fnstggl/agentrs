@@ -129,17 +129,19 @@ def secondary_stream(experiment_id: str, mtype: str, what: str) -> str:
 def trapezoid_log_weights(grid=CLAIM_GRID) -> tuple:
     """lambda: the trapezoid rule on log10(n) over the claim grid, normalised to sum 1."""
     x = [math.log10(g) for g in grid]
-    w = [0.0] * len(x)
-    for i in range(len(x) - 1):
-        d = x[i + 1] - x[i]
-        w[i] += d / 2
-        w[i + 1] += d / 2
-    s = sum(w)
+    d = [x[i + 1] - x[i] for i in range(len(x) - 1)]
+    w = [math.fsum(([d[i - 1] / 2] if i > 0 else []) + ([d[i] / 2] if i < len(d) else [])) for i in range(len(x))]
+    s = math.fsum(w)                                    # correctly rounded sums (lead's tie ruling, 2026-12-09)
     return tuple(v / s for v in w)
 
 
 LAMBDA = trapezoid_log_weights()                       # (0.1615, 0.3385, 0.3385, 0.1615) to 4 decimals
+# the vector as PRINTED in draft 1.4 (rounded to 4 decimals). Not used by default: this build reads "lambda is the
+# trapezoid rule on log10(n) ... normalised to sum 1" as the exact weights. WS-STAT's transcription uses the printed
+# vector; the lead rules which one the registry carries (cross-test, tests/test_phase3_contrast_cross.py)
+LAMBDA_PRINTED = (0.1615, 0.3385, 0.3385, 0.1615)
 ALPHA = 0.05
+TIE_TOL = 1e-12                                         # p-values count ties inclusively within 1e-12 (lead)
 MARGIN = 0.05                                           # equivalence margin = levels.margin("D3"), caused-rate units
 BOOTSTRAP = 10_000
 M_STAR_PROVISIONAL = 0.15                               # [[SLOT: m* at W 64, S 5, E 4 — WS-STAT round 2]]
@@ -163,7 +165,8 @@ def declaration() -> dict:
             "w_block": W_BLOCK, "familiar_per_type": FAMILIAR_PER_TYPE, "episodes_d3": EPISODES_D3,
             "episodes_secondary": EPISODES_SECONDARY, "salt_roles": SALT_ROLES, "mint_roles": MINT_ROLES,
             "train_role_mint": TRAIN_ROLE_MINT, "set_splits": SET_SPLITS, "lambda": LAMBDA, "alpha": ALPHA,
-            "margin": MARGIN, "bootstrap": BOOTSTRAP, "m_star_provisional": M_STAR_PROVISIONAL,
+            "margin": MARGIN, "tie_tolerance": TIE_TOL, "checkpoint_sums": "math.fsum, ascending checkpoints",
+            "bootstrap": BOOTSTRAP, "m_star_provisional": M_STAR_PROVISIONAL,
             "seed_rule": SEED_RULE, "equiv_decades": EQUIV_DECADES, "families": FAMILIES,
             "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV,
             "labels": {"salt_commitment": salt_commitment_label("<exp>", "<role>"),

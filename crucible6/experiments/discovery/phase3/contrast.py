@@ -32,6 +32,9 @@ second transcription could take differently (each is a candidate if the two disa
 * "at least 4 of 5 seeds": ceil(0.8 S) seeds whose mean over worlds of A exceeds the OTHER arm's point estimate;
 * Holm: evalx.l1a2.holm within F1 (3) and within F2 (12), separately for p_two and p_ND; a family with missing
   members is adjusted over the members present.
+Lead's tie ruling (2026-12-09, also for the registry): every weighted sum over checkpoints is correctly rounded
+(math.fsum, ascending checkpoints: `checkpoint_sum`), and bootstrap p-values count ties inclusively within an
+absolute 1e-12 (q* <= c + 1e-12; q* >= c - 1e-12).
 """
 from __future__ import annotations
 
@@ -43,14 +46,30 @@ import numpy as np
 import protocol as PR
 
 
+TIE_TOL = 1e-12          # lead's tie ruling (2026-12-09): ties count inclusively within an absolute 1e-12
+
+
 def p_le(rep, c) -> float:
+    """(1 + #{q* <= c}) / (B + 1), a replicate within 1e-12 of c counted as a tie (inclusive)."""
     rep = np.asarray(rep)
-    return float((1 + np.sum(rep <= c)) / (rep.size + 1))
+    return float((1 + np.sum(rep <= c + TIE_TOL)) / (rep.size + 1))
 
 
 def p_ge(rep, c) -> float:
+    """(1 + #{q* >= c}) / (B + 1), ties inclusive within 1e-12 (mirror of p_le)."""
     rep = np.asarray(rep)
-    return float((1 + np.sum(rep >= c)) / (rep.size + 1))
+    return float((1 + np.sum(rep >= c - TIE_TOL)) / (rep.size + 1))
+
+
+def checkpoint_sum(weights, arrays) -> np.ndarray:
+    """sum_k weights[k] * arrays[k] over the checkpoints in ascending order, CORRECTLY ROUNDED per element
+    (math.fsum; lead's tie ruling 2026-12-09): order-independent, so two transcriptions agree bit for bit."""
+    arrs = [np.asarray(a, np.float64) for a in arrays]
+    shape = arrs[0].shape
+    flat = [a.ravel() for a in arrs]
+    out = np.array([math.fsum(float(w) * f[i] for w, f in zip(weights, flat)) for i in range(flat[0].size)],
+                   np.float64)
+    return out.reshape(shape)
 
 
 def p_tost(rep, margin) -> float:
@@ -83,7 +102,7 @@ def load_tables(tabdir, arm: str, mtype: str, grid, role: str = "primary") -> di
 
 def arm_quantities(t: dict, lam) -> dict:
     gain = t["y"] - t["y0"][None]                                    # [K, S, W]
-    A = np.tensordot(np.asarray(lam), gain, axes=(0, 0))             # [S, W]
+    A = checkpoint_sum(lam, list(gain))                               # [S, W], ascending checkpoints, fsum
     return {"gain": gain, "A": A, "A_hat": float(np.nanmean(A)),
             "G_hat": [float(np.nanmean(g)) for g in gain], "level": [float(np.nanmean(y)) for y in t["y"]],
             "seed_A": [float(np.nanmean(a)) for a in A]}
@@ -120,7 +139,8 @@ def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, la
     out["secondary"] = {
         "level_contrast": [float(np.nanmean(cam["y"][k]) - np.nanmean(x["y"][k])) for k in range(K)],
         "level_contrast_ci95": [ci(v, 2.5, 97.5) for v in lv],
-        "linear_axis_auc_delta": float(np.dot(linear_weights(), qc["G_hat"]) - np.dot(linear_weights(), qx["G_hat"]))
+        "linear_axis_auc_delta": float(math.fsum(w * g for w, g in zip(linear_weights(), qc["G_hat"]))
+                                       - math.fsum(w * g for w, g in zip(linear_weights(), qx["G_hat"])))
         if K == len(PR.CLAIM_GRID) else None}
     return out
 
@@ -132,21 +152,29 @@ def linear_weights(grid=PR.CLAIM_GRID) -> list:
         d = x[i + 1] - x[i]
         w[i] += d / 2
         w[i + 1] += d / 2
-    s = sum(w)
+    s = math.fsum(w)
     return [v / s for v in w]
 
 
-def verdict(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> str:
-    if c["floor"]["at_floor"]:
-        return "NOT ANSWERED (floor)"
+def decision(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> dict:
+    """Draft 1.4.4 row by row. `faster` / `slower` / `nd` are the directional and equivalence conditions without the
+    floor (the floor overrides them in the verdict). CI comparisons are strict (no tolerance)."""
     sr = c["seed_rule"]
-    faster = p_two_adj < alpha and c["delta_ci95"][0] > 0 and sr["cam_seeds_above_x"] >= sr["required_cam"]
-    slower = p_two_adj < alpha and c["delta_ci95"][1] < 0 and sr["x_seeds_above_cam"] >= sr["required_x"]
-    nd = p_nd_adj < alpha
-    if faster or slower:
+    faster = bool(p_two_adj < alpha and c["delta_ci95"][0] > 0 and sr["cam_seeds_above_x"] >= sr["required_cam"])
+    slower = bool(p_two_adj < alpha and c["delta_ci95"][1] < 0 and sr["x_seeds_above_cam"] >= sr["required_x"])
+    nd = bool(p_nd_adj < alpha)
+    if c["floor"]["at_floor"]:
+        v = "NOT ANSWERED (floor)"
+    elif faster or slower:
         d = "FASTER" if faster else "SLOWER"
-        return f"{d} (within the equivalence margin)" if nd else d
-    return "NO DIFFERENT" if nd else "INCONCLUSIVE"
+        v = f"{d} (within the equivalence margin)" if nd else d
+    else:
+        v = "NO DIFFERENT" if nd else "INCONCLUSIVE"
+    return {"faster": faster, "slower": slower, "nd": nd, "verdict": v}
+
+
+def verdict(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> str:
+    return decision(c, p_two_adj, p_nd_adj, alpha)["verdict"]
 
 
 # ------------------------------------------------------------------------------------------------ tau
@@ -313,3 +341,52 @@ def run_fixture(fx: dict) -> dict:
             res[k]["p_two_holm"], res[k]["p_nd_holm"] = h2[k][0], hn[k][0]
             res[k]["verdict"] = verdict(res[k], res[k]["p_two_holm"], res[k]["p_nd_holm"])
     return {k: canonical(v) for k, v in res.items()}
+
+
+# ------------------------------------------------------------------------------------------------ shared API
+VERDICT_CODE = {"NOT ANSWERED (floor)": "NOT_ANSWERED", "FASTER": "FASTER", "SLOWER": "SLOWER",
+                "NO DIFFERENT": "NO_DIFFERENT", "INCONCLUSIVE": "INCONCLUSIVE",
+                "FASTER (within the equivalence margin)": "FASTER_WITHIN",
+                "SLOWER (within the equivalence margin)": "SLOWER_WITHIN"}
+
+
+def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
+                    experiment_id: str = PR.EXPERIMENT_ID, lam=None) -> dict:
+    """The cross-test API agreed through the lead (2026-12-09), on THIS transcription: y = {type: {arm: [S, W, 1 + K]
+    caused rates (the initial weights, then the claim checkpoints ascending)}}, arm "cam" plus competitors; every
+    (type, competitor) pair of y is ONE Holm family (the caller passes F1 or F2); m_star a float or {type: float}.
+    Returns {"<type>/cam-vs-<X>": record} with the shared record fields (estimates, CIs, p-values, the floor, the
+    conditions and the verdict code)."""
+    from crucible6.evalx.l1a2 import holm
+    lam = PR.LAMBDA if lam is None else tuple(lam)        # default: the exact trapezoid weights (this reading)
+    raw = {}
+    for t in sorted(y):
+        def tab(a):
+            arr = np.asarray(y[t][a], np.float64)
+            return {"y": np.moveaxis(arr[..., 1:], -1, 0), "y0": arr[..., 0], "yr": arr[..., 0]}
+        cam = tab("cam")
+        ms = float(m_star[t] if isinstance(m_star, dict) else m_star)
+        for X in sorted(a for a in y[t] if a != "cam"):
+            raw[f"{t}/cam-vs-{X}"] = contrast_one(cam, tab(X), PR.contrast_stream(experiment_id, t, X) + suffix,
+                                                  int(resamples), ms, lam)
+    h2 = holm({k: c["p_two"] for k, c in raw.items()}, alpha)
+    hn = holm({k: c["p_nd"] for k, c in raw.items()}, alpha)
+    out = {}
+    for k, c in raw.items():
+        d = decision(c, h2[k][0], hn[k][0], alpha)
+        r = {"auc:est": c["delta"], "auc:p_tost": c["p_tost"][0], "ci95_lo": c["delta_ci95"][0],
+             "ci95_hi": c["delta_ci95"][1], "p_two": c["p_two"], "p_nd": c["p_nd"], "p_two_holm": h2[k][0],
+             "p_nd_holm": hn[k][0], "floor": c["floor"]["at_floor"],
+             "learns_cam": c["floor"]["arms"]["cam"]["learns_detectably"],
+             "learns_x": c["floor"]["arms"]["x"]["learns_detectably"],
+             "seeds_cam_above": c["seed_rule"]["cam_seeds_above_x"],
+             "seeds_x_above": c["seed_rule"]["x_seeds_above_cam"],
+             "directional_pass": d["faster"] or d["slower"], "nd_pass": d["nd"], "verdict": VERDICT_CODE[d["verdict"]]}
+        for i in range(len(lam)):
+            r.update({f"k{i + 1}:est": c["delta_k"][i], f"k{i + 1}:p_tost": c["p_tost"][i + 1],
+                      f"k{i + 1}:cam_g": c["floor"]["arms"]["cam"]["G_hat"][i],
+                      f"k{i + 1}:cam_lo": c["floor"]["arms"]["cam"]["G_ci95_lo"][i],
+                      f"k{i + 1}:x_g": c["floor"]["arms"]["x"]["G_hat"][i],
+                      f"k{i + 1}:x_lo": c["floor"]["arms"]["x"]["G_ci95_lo"][i]})
+        out[k] = r
+    return out
