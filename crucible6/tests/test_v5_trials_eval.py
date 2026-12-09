@@ -22,7 +22,7 @@ from crucible6.env.observation import ObservationLayout
 from crucible6.env.pool import WorldPool
 from crucible6.learn import PPOHParams
 from crucible6.learners.baselines import ConstantLearner
-from crucible6.learners.interface import EvaluationViolation, FrozenView, UpdateBudget
+from crucible6.learners.interface import EvaluationViolation, FrozenView, UpdateBudget, UpdateReport
 from crucible6.learners.ppo_adapter import RecurrentPPO
 
 CFG = WorldConfig(height=12, width=12, n_agents=3, n_sources=3, horizon=10)
@@ -109,7 +109,7 @@ def test_object_runner_tells_the_learner_when_a_trial_ends(pool, tmp_path, K):
     p = _energies(pool, 2)
     env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, horizon=10, order="sequential", trial_episodes=K)
     L = _TrialSpy(CFG, 0)
-    res = ObjectRunner(L, env, RunConfig(run_id=f"trials{K}", out_dir=tmp_path / f"t{K}", max_transitions=1,
+    res = ObjectRunner(L, env, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id=f"trials{K}", out_dir=tmp_path / f"t{K}", max_transitions=1,
                                          rollout_steps=12, budgets=(), keep_checkpoints=False)).run()
     assert len(L.trial_calls) == (6 if K == 1 else 2)                  # every new world is a trial end
     assert all(m.tolist() == [True] * 6 for m in L.trial_calls)
@@ -124,7 +124,7 @@ def trained(pool):
     import tempfile
     from pathlib import Path
     with tempfile.TemporaryDirectory() as d:
-        FusedRunner(L, fe, RunConfig(run_id="tr", out_dir=Path(d), max_transitions=100, budgets=(),
+        FusedRunner(L, fe, RunConfig(experiment_id="test/v5", world_id="test/pool", run_id="tr", out_dir=Path(d), max_transitions=100, budgets=(),
                                      keep_checkpoints=False)).run()
     return L.save_checkpoint()
 
@@ -260,3 +260,144 @@ def test_frozen_evaluator_reports_first_trial_per_episode_index(pool):
         assert len(by) == 3 and all(b["episodes"] == 6 for b in by)    # 2 slots x 3 agents, each trial episode
         assert out["metrics"]["first_episodes"] == 18
         assert all(b["ep_len"] == 2.0 for b in by)
+
+
+# ------------------------------------------------------------------------------------------------ evaluation modes
+class Episodic(ConstantLearner):
+    """Toy learner (WAIT-only, so every episode on energy-2 worlds lasts exactly 2 ticks) with two kinds of state,
+    logged at every act as w + mem: weights `w` (knowledge_state; +1 per update) and episodic memory `mem` (per
+    actor: episodes ended since the last trial reset; cleared only by reset_trial_state)."""
+    name = "episodic"
+
+    def initialize(self, config, seed):
+        super().initialize(config, seed)
+        self.w, self.mem, self.acts = 0, None, []
+
+    def act(self, observation):
+        a = super().act(observation)
+        n = np.asarray(a.physical_action_id).size
+        if self.mem is None or self.mem.size != n:
+            self.mem = np.zeros(n, np.int64)
+        self.acts.append(self.w + self.mem)
+        return a
+
+    def observe(self, transition):
+        pass
+
+    def reset_episode_state(self, mask=None):
+        super().reset_episode_state(mask)
+        if mask is not None and self.mem is not None:
+            self.mem = self.mem + np.asarray(mask, bool).reshape(-1)
+
+    def reset_trial_state(self, mask=None):
+        if self.mem is not None:
+            self.mem = np.where(np.ones(self.mem.size, bool) if mask is None else np.asarray(mask, bool).reshape(-1),
+                                0, self.mem)
+
+    def update(self, budget=None):
+        self.w += 1
+        return UpdateReport(performed=True, gradient_updates=1, consumed_transitions=0)
+
+    def knowledge_state(self):
+        return repr(self.w).encode()
+
+    def save_checkpoint(self):
+        return repr(self.w).encode() + b"|" + super().save_checkpoint()
+
+    def load_checkpoint(self, blob):
+        w, rest = blob.split(b"|", 1)
+        super().load_checkpoint(rest)
+        self.w = int(w)
+
+
+def _episodic_eval(pool, mode, made):
+    p = _energies(pool, 2)                                             # every episode lasts exactly 2 ticks
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=p, horizon=10, order="sequential",
+                trial_episodes=3).functional()
+
+    def make():
+        L = Episodic(CFG, 0)
+        made.append(L)
+        return L
+    T = Episodic(CFG, 0)
+    T.w = 5
+    blob = T.save_checkpoint()
+    out = FrozenEvaluator(fe, make, path="object", mode=mode, n_steps=12)(blob)
+    return T, blob, out, np.stack(made[-1].acts)                       # acts [12, 6]
+
+
+def test_three_evaluation_modes_frozen_memory_only_continual(pool):
+    """(a) frozen weights: knowledge byte-identical and no information carries across episodes, even within a
+    3-episode trial (every action = w); (b) memory-only adaptation: knowledge byte-identical, the episodic memory
+    carries across the episodes of a trial (actions w, w+1, w+2 per trial episode) and is reset at the trial end;
+    (c) continual learning: the disposable copy's weights change (one update per step), the training learner's
+    checkpoint does not, and the adaptation spend is recorded."""
+    made = []
+    T, blob, fz, acts = _episodic_eval(pool, "frozen_weights", made)
+    assert fz["evaluation_mode"] == "frozen_weights" and fz["frozen"] and fz["knowledge_state_unchanged"]
+    assert not fz["cross_episode_memory"] and fz["knowledge_state_sha256_before"] == fz["knowledge_state_sha256_after"]
+    assert (acts == 5).all()
+    T2, _, mo, acts = _episodic_eval(pool, "memory_only_adaptation", made)
+    assert mo["evaluation_mode"] == "memory_only_adaptation" and mo["frozen"] and mo["knowledge_state_unchanged"]
+    assert mo["cross_episode_memory"]
+    want = np.array([0, 0, 1, 1, 2, 2] * 2)                            # trial episode index of each step
+    np.testing.assert_array_equal(acts, np.repeat((5 + want)[:, None], 6, axis=1))
+    assert fz["metrics"]["first_episodes"] == mo["metrics"]["first_episodes"] == 18
+    _, _, co, acts = _episodic_eval(pool, "continual_learning", made)
+    assert co["evaluation_mode"] == "continual_learning" and not co["frozen"] and not co["knowledge_state_unchanged"]
+    assert made[-1].w == 5 + 12 and co["adaptation"]["gradient_updates"] == 12 == co["adaptation"]["learner_updates"]
+    assert co["adaptation"]["transitions_learned_from"] == co["evaluation_transitions"] > 0
+    np.testing.assert_array_equal(acts, np.repeat((5 + np.arange(12) + want)[:, None], 6, axis=1))  # w and mem
+    assert T.save_checkpoint() == blob and T.w == 5                     # the training learner is never touched
+    assert len({id(m) for m in made}) == 3                              # a fresh learner per evaluation
+
+
+class MemoryCheater(Episodic):
+    def observe(self, transition):
+        self.w += 0 if not self.evaluation_mode else 1                 # writes knowledge during evaluation
+
+
+@pytest.mark.parametrize("mode", ["frozen_weights", "memory_only_adaptation"])
+def test_frozen_modes_catch_a_knowledge_write(pool, mode):
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10).functional()
+    with pytest.raises(EvaluationViolation):
+        FrozenEvaluator(fe, lambda: MemoryCheater(CFG, 0), path="object", mode=mode)(
+            MemoryCheater(CFG, 0).save_checkpoint())
+    with pytest.raises(ValueError):
+        FrozenEvaluator(fe, lambda: MemoryCheater(CFG, 0), mode="bogus")
+
+
+def test_evaluation_mode_is_declared_in_the_run_record(pool, tmp_path):
+    from crucible6.telemetry import load_run, read_run_record
+    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10)
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, order="sequential").functional()
+    for mode in ("frozen_weights", "memory_only_adaptation", "continual_learning"):
+        ev = FrozenEvaluator(fe, lambda: Episodic(CFG, 0), path="object", mode=mode, n_steps=6)
+        rc = RunConfig(experiment_id="test/v5", world_id="test/pool", run_id=mode, out_dir=tmp_path / mode,
+                       max_transitions=30, rollout_steps=6, budgets=(10,), keep_checkpoints=False)
+        res = ObjectRunner(Episodic(CFG, 0), env, rc, evaluator=ev).run()
+        recs = read_run_record(tmp_path / mode / "run_record.jsonl")
+        assert recs[0]["evaluation_protocol"]["evaluation_mode"] == mode
+        assert recs[0]["evaluation_protocol"]["weights_frozen"] == (mode != "continual_learning")
+        evs = [r for r in recs if r["record_type"] == "evaluation"]
+        assert len(evs) == len(res["evaluations"]) >= 2
+        assert all(r["evaluation_mode"] == mode and r["evaluator"]["evaluation_mode"] == mode and
+                   r["checkpoint_id"].startswith("ckpt-") and r["kind"] == "competence" for r in evs)
+        assert all(r["knowledge_state_unchanged"] == (mode != "continual_learning") for r in evs)
+        run = load_run(tmp_path / mode / "run_record.jsonl")
+        assert not run.chain_errors and not run.invalid_lines
+        # evaluation never changes the training learner's experience: only the separate evaluation counter
+        assert res["experience"]["run"]["evaluation_transitions"] == sum(e["evaluation_transitions"]
+                                                                         for e in res["evaluations"])
+
+
+def test_fused_continual_learning_evaluation_changes_only_the_copy(pool, trained):
+    fe = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, order="sequential").functional()
+    out = FrozenEvaluator(fe, lambda: RecurrentPPO(CFG, 4, hp=SMALL), path="fused", mode="continual_learning")(
+        trained)
+    assert out["evaluation_path"] == "fused" and not out["knowledge_state_unchanged"]
+    a = out["adaptation"]
+    assert a["learner_updates"] == 2 and a["gradient_updates"] == 2 * SMALL.update_epochs * SMALL.n_minibatches
+    assert a["transitions_learned_from"] == out["evaluation_transitions"] and out["evaluation_environment_ticks"] == 32
+    frozen = FrozenEvaluator(fe, lambda: RecurrentPPO(CFG, 4, hp=SMALL), path="fused")(trained)
+    assert frozen["knowledge_state_unchanged"] and not frozen["cross_episode_memory"]

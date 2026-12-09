@@ -96,13 +96,22 @@ class FusedTrainer:
     are per device)."""
 
     def __init__(self, fe: FunctionalEnv, learner, n_steps: int | None = None, chunk: int = 10, n_devices: int = 1,
-                 shuffle_feedback: bool = False):
+                 shuffle_feedback: bool = False, info_sink_keys=None):
         """shuffle_feedback (L4 SHUF control, D6-71 (c)): before every update, the environment rewards of the rollout
         batch are permuted across agents and time, among the valid (alive) entries only, with a key drawn from the
         rollout RNG. The experience volume and optimiser history are unchanged; the contingency between an agent's
-        action and its reward is destroyed. Off by default (no change to any other run)."""
+        action and its reward is destroyed. Off by default (no change to any other run).
+
+        info_sink_keys (WS-LI evaluator stream; default None = the unchanged computation): keys of the environment's
+        info (e.g. "ev", an env.vecenv step observer's record) whose per-step arrays every chunk also returns, stacked
+        [chunk, n_steps, ...], in `self.last_side` after each chunk (evaluator side; never part of the batch the
+        learner updates on). Single device only."""
         self.fe, self.L = fe, learner
         self.shuffle_feedback = bool(shuffle_feedback)
+        self.info_sink_keys = tuple(info_sink_keys) if info_sink_keys else None
+        self.last_side = None
+        if self.info_sink_keys is not None and int(n_devices) > 1:
+            raise NotImplementedError("info_sink_keys: single device only")
         self.n_steps = int(n_steps or learner.hp.n_steps)
         self.chunk = int(chunk)
         self.n_dev = int(n_devices)
@@ -126,6 +135,9 @@ class FusedTrainer:
             batch["last_grid"], batch["last_vec"] = fo["grid"], fo["vec"]
             params, opt_state, extra, urng, metrics = L.update_ex(params, opt_state, extra, batch, urng, axis_name=axis)
             metrics.update(episode_stats(tr["info"], tr["action"], tr["valid"], tr["reward"], fe.n_actions, axis))
+            if self.info_sink_keys is not None:
+                side = {k: tr["info"][k] for k in self.info_sink_keys}
+                return (params, opt_state, extra, urng, env_state, obs, first, hidden, key), (metrics, side)
             return (params, opt_state, extra, urng, env_state, obs, first, hidden, key), metrics
 
         body = lambda carry: jax.lax.scan(one_update, carry, None, self.chunk)  # noqa: E731
@@ -177,6 +189,9 @@ class FusedTrainer:
         t0 = time.time() - (curve[-1]["wall_s"] if curve else 0.0)
         for c in range(start, n_chunks):
             carry, metrics = self._chunk(carry)
+            if self.info_sink_keys is not None:
+                metrics, side = metrics
+                self.last_side = jax.device_get(side)
             metrics = jax.device_get(metrics)
             if self.n_dev > 1:                      # reduced across devices: identical on every device
                 metrics = {k: v[0] for k, v in metrics.items()}

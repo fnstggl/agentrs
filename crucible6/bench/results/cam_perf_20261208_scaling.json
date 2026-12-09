@@ -1,0 +1,3037 @@
+{
+ "note": "impl fast before the SDPA-view change (about 1.5 % slower than final); development measurements, lane 32-35/88-91",
+ "single_runs": {
+  "p1_t1": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 1,
+   "torch_threads": 1,
+   "affinity": [
+    32
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9032304883003235,
+   "wall_s": 161.39991449192166,
+   "cpu_s": 160.939403,
+   "bench_hash_s": 0.36052709072828293,
+   "peak_rss_bytes": 4550275072,
+   "transitions": 8462,
+   "transitions_per_s": 52.546151202865865,
+   "transitions_per_s_incl_hashing": 52.42877622728565,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 30.672,
+    "act.codec_features": 0.2722,
+    "act.decide": 30.3321,
+    "bench.hash": 0.3605,
+    "checkpoint": 1.4915,
+    "env.step": 4.4258,
+    "harness.split": 0.0211,
+    "observe": 1.0225,
+    "reset_episode_state": 0.0066,
+    "reset_trial_state": 0.0037,
+    "update": 120.7566,
+    "update.ppo": 119.9935,
+    "update.ppo.replay_forward": 41.9219,
+    "update.segment": 0.7544
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "ddd81e0e635c2ff2a2b72758885347e183bb3a97d9408e790c6335de38cbc267",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.03148648515343895,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "9dcbd560ffb3216484a630ffa8e1eac27c366b363d706e0dc27119a5acc8be05",
+     "mismatch": 2.9569491744041443e-08,
+     "kl": 0.014266877435149601,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "2639772b80a89607d8a5c4a0689f5e0458f5e5cdc5f17022ae076d6acc7fd2ee",
+     "mismatch": 5.51808625459671e-08,
+     "kl": 0.031865657307210936,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "b32e97017d54449c2bc1f77fcb0814245974281e2e03c92faf2d8510e6ae88da",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "0dc5d4a065a38dae96e20d7fb3c0271c04842a128eeee20d9237b5ce5290f64f",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "ade5cc793304eff9fa11e23dbd6522c3125d088d3cd0ea2324ee456c728f1d2c",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "c688b3353ea67b500187fb298b48e640060d566e47c753de7995e0cdcb4692b6",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 54.92871418209944,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 93.02312615141273,
+    "transitions_per_s": 44.032061375071244,
+    "update_s_per_update": 38.610014045611024,
+    "act_s_per_update_cycle": 7.144663909450173
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p1ht_t2": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    32,
+    88
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.787025772035122,
+   "wall_s": 150.14483300223947,
+   "cpu_s": 295.49412500000005,
+   "bench_hash_s": 0.35756024718284607,
+   "peak_rss_bytes": 4546478080,
+   "transitions": 8462,
+   "transitions_per_s": 56.49345130836114,
+   "transitions_per_s_incl_hashing": 56.35891579348446,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 28.7375,
+    "act.codec_features": 0.3359,
+    "act.decide": 28.3141,
+    "bench.hash": 0.3576,
+    "checkpoint": 1.2631,
+    "env.step": 3.8579,
+    "harness.split": 0.0247,
+    "observe": 1.0591,
+    "reset_episode_state": 0.0067,
+    "reset_trial_state": 0.0042,
+    "update": 112.5538,
+    "update.ppo": 111.8408,
+    "update.ppo.replay_forward": 38.5069,
+    "update.segment": 0.7043
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6452d38a9acb8ea8a6353943fe4a2117a8b387829276efe53a6c221ff8394cb3",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.03148648515343895,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "1da8012409e69ae0088637cec6ee5aadd1bfa8e2a34be66b4ce374d08bacc02b",
+     "mismatch": 3.050081431865692e-08,
+     "kl": 0.014266878715718002,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "f11e485a3b9981c3cc2673f7288d53b739f1a82980e8ce19727ff62511011c45",
+     "mismatch": 5.21540641784668e-08,
+     "kl": 0.031865654746073696,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "573e99adabedb1859f07aba82c0e6561ef11740477ba67ca3bdf01f2cd01aa39",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "d386730826080defb895a5a2e6667f83f83cd3e2fc7705f05d461e58a3de31a0",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "63db3ec94c099b1eed20d725b6df198f665c56826b8344d4176006f2156187d9",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "48a85b32d3f55716cab4b6776814babafa40c17a05f246e9c38bc9efb7be0d41",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 58.754245534588,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 87.36628592014313,
+    "transitions_per_s": 46.88307345174242,
+    "update_s_per_update": 36.22075228206813,
+    "act_s_per_update_cycle": 6.7119945380836725
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p2_t2": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    32,
+    33
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9111308194696903,
+   "wall_s": 93.82550786808133,
+   "cpu_s": 182.126409,
+   "bench_hash_s": 0.35845472291111946,
+   "peak_rss_bytes": 4363550720,
+   "transitions": 8462,
+   "transitions_per_s": 90.53457571682587,
+   "transitions_per_s_incl_hashing": 90.18869380272977,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 17.8155,
+    "act.codec_features": 0.2655,
+    "act.decide": 17.4818,
+    "bench.hash": 0.3585,
+    "checkpoint": 1.2855,
+    "env.step": 3.3659,
+    "harness.split": 0.0212,
+    "observe": 0.8235,
+    "reset_episode_state": 0.0074,
+    "reset_trial_state": 0.0047,
+    "update": 68.0279,
+    "update.ppo": 67.5599,
+    "update.ppo.replay_forward": 24.5954,
+    "update.segment": 0.4611
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6452d38a9acb8ea8a6353943fe4a2117a8b387829276efe53a6c221ff8394cb3",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.03148648515343895,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "1da8012409e69ae0088637cec6ee5aadd1bfa8e2a34be66b4ce374d08bacc02b",
+     "mismatch": 3.050081431865692e-08,
+     "kl": 0.014266878715718002,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "f11e485a3b9981c3cc2673f7288d53b739f1a82980e8ce19727ff62511011c45",
+     "mismatch": 5.21540641784668e-08,
+     "kl": 0.031865654746073696,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "573e99adabedb1859f07aba82c0e6561ef11740477ba67ca3bdf01f2cd01aa39",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "d386730826080defb895a5a2e6667f83f83cd3e2fc7705f05d461e58a3de31a0",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "63db3ec94c099b1eed20d725b6df198f665c56826b8344d4176006f2156187d9",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "48a85b32d3f55716cab4b6776814babafa40c17a05f246e9c38bc9efb7be0d41",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 96.26740363828043,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 52.557920046150684,
+    "transitions_per_s": 77.93306882013853,
+    "update_s_per_update": 21.371144635602832,
+    "act_s_per_update_cycle": 4.20533948764205
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p2ht_t4": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    88,
+    89
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.8241130709648132,
+   "wall_s": 97.27919937670231,
+   "cpu_s": 369.69508,
+   "bench_hash_s": 0.36986229941248894,
+   "peak_rss_bytes": 4431446016,
+   "transitions": 8462,
+   "transitions_per_s": 87.31872753655462,
+   "transitions_per_s_incl_hashing": 86.98673564563269,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 17.7334,
+    "act.codec_features": 0.3434,
+    "act.decide": 17.3008,
+    "bench.hash": 0.3699,
+    "checkpoint": 1.3998,
+    "env.step": 2.8858,
+    "harness.split": 0.026,
+    "observe": 0.9502,
+    "reset_episode_state": 0.0064,
+    "reset_trial_state": 0.0044,
+    "update": 72.0723,
+    "update.ppo": 71.6182,
+    "update.ppo.replay_forward": 24.0295,
+    "update.segment": 0.446
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 91.84133685226846,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 53.238779067993164,
+    "transitions_per_s": 76.93639996456062,
+    "update_s_per_update": 21.89461101219058,
+    "act_s_per_update_cycle": 3.97511700540781
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p2ht_t4_r2": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    88,
+    89
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.813969675451517,
+   "wall_s": 93.14900990203023,
+   "cpu_s": 355.181959,
+   "bench_hash_s": 0.3584270626306534,
+   "peak_rss_bytes": 4607418368,
+   "transitions": 8462,
+   "transitions_per_s": 91.19459907527353,
+   "transitions_per_s_incl_hashing": 90.84369236881783,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 16.7041,
+    "act.codec_features": 0.3412,
+    "act.decide": 16.2712,
+    "bench.hash": 0.3584,
+    "checkpoint": 1.2833,
+    "env.step": 2.8467,
+    "harness.split": 0.0257,
+    "observe": 0.9468,
+    "reset_episode_state": 0.0064,
+    "reset_trial_state": 0.0044,
+    "update": 69.1227,
+    "update.ppo": 68.6728,
+    "update.ppo.replay_forward": 23.7746,
+    "update.segment": 0.4412
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 96.01211132693626,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 52.807755418121815,
+    "transitions_per_s": 77.56436469546276,
+    "update_s_per_update": 21.75481311790645,
+    "act_s_per_update_cycle": 3.9069603495299816
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4_t4": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    34,
+    35
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.8537647426128387,
+   "wall_s": 59.31573090329766,
+   "cpu_s": 220.544888,
+   "bench_hash_s": 0.3621043302118778,
+   "peak_rss_bytes": 4612734976,
+   "transitions": 8462,
+   "transitions_per_s": 143.53654714539942,
+   "transitions_per_s_incl_hashing": 142.66030058359365,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 11.342,
+    "act.codec_features": 0.3014,
+    "act.decide": 10.9653,
+    "bench.hash": 0.3621,
+    "checkpoint": 1.2417,
+    "env.step": 2.3672,
+    "harness.split": 0.0233,
+    "observe": 0.8558,
+    "reset_episode_state": 0.0072,
+    "reset_trial_state": 0.005,
+    "update": 41.2444,
+    "update.ppo": 40.9161,
+    "update.ppo.replay_forward": 14.892,
+    "update.segment": 0.321
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 155.25702800984052,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 32.91314031556249,
+    "transitions_per_s": 124.4487751921766,
+    "update_s_per_update": 12.859475709497929,
+    "act_s_per_update_cycle": 2.8960377890616655
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4_t4_r2": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    34,
+    35
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 2.0638526678085327,
+   "wall_s": 59.61592713370919,
+   "cpu_s": 222.34254099999998,
+   "bench_hash_s": 0.3628093749284744,
+   "peak_rss_bytes": 4431187968,
+   "transitions": 8462,
+   "transitions_per_s": 142.81105062604095,
+   "transitions_per_s_incl_hashing": 141.94193409122127,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 10.2536,
+    "act.codec_features": 0.259,
+    "act.decide": 9.9253,
+    "bench.hash": 0.3628,
+    "checkpoint": 1.2183,
+    "env.step": 2.4032,
+    "harness.split": 0.0212,
+    "observe": 0.7136,
+    "reset_episode_state": 0.0055,
+    "reset_trial_state": 0.0038,
+    "update": 42.9198,
+    "update.ppo": 42.6213,
+    "update.ppo.replay_forward": 15.8865,
+    "update.segment": 0.2909
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 154.0696056394904,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 33.61376517638564,
+    "transitions_per_s": 121.85484067335378,
+    "update_s_per_update": 13.776277983561158,
+    "act_s_per_update_cycle": 2.3777576070278883
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4_t8": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 8,
+   "torch_threads": 8,
+   "affinity": [
+    32,
+    33,
+    34,
+    35,
+    88,
+    89,
+    90,
+    91
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "8",
+    "MKL_NUM_THREADS": "8",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.87211387231946,
+   "wall_s": 54.38739197328687,
+   "cpu_s": 399.048975,
+   "bench_hash_s": 0.35173795372247696,
+   "peak_rss_bytes": 4522803200,
+   "transitions": 8462,
+   "transitions_per_s": 156.60030684437004,
+   "transitions_per_s_incl_hashing": 155.5875303628501,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 10.3096,
+    "act.codec_features": 0.3475,
+    "act.decide": 9.8723,
+    "bench.hash": 0.3517,
+    "checkpoint": 1.3175,
+    "env.step": 2.5023,
+    "harness.split": 0.0259,
+    "observe": 0.857,
+    "reset_episode_state": 0.0092,
+    "reset_trial_state": 0.0047,
+    "update": 37.4537,
+    "update.ppo": 37.1538,
+    "update.ppo.replay_forward": 13.7243,
+    "update.segment": 0.2917
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6693204711ad723182a569e8671b7cfae755006e952a6f496ab41cd1f5ef78c8",
+     "mismatch": 3.841705620288849e-08,
+     "kl": 0.03148647584021313,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+     "mismatch": 3.958120942115784e-08,
+     "kl": 0.0142668794142108,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "04e4ded68f0c458b17bff137a2a2b4fc5e74b24c5c9bffd1096427c09e3eac98",
+     "mismatch": 5.145557224750519e-08,
+     "kl": 0.031865647993985065,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "02a54806f7643513051f675517e24f97e3bea0b67139430543fb37a945b792d0",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "cf06005b0aea5905f75b4ce058c7ec43eedf12d24abf41e7c3b2306d6cae2d90",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "912749a41de406f0ef9cfb0a2ca00a36361c369290cd6e24ed62fcca7cda046b",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "9369d64b589e542bf6c5473dbf25eced39a323de303eec1fdc9d7b5aecdacb03",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 170.18637434818248,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 28.98412149399519,
+    "transitions_per_s": 141.31875623170404,
+    "update_s_per_update": 11.279536601155996,
+    "act_s_per_update_cycle": 2.502052552998066
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4_t8_r2": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 8,
+   "torch_threads": 8,
+   "affinity": [
+    32,
+    33,
+    34,
+    35,
+    88,
+    89,
+    90,
+    91
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "8",
+    "MKL_NUM_THREADS": "8",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.8323830366134644,
+   "wall_s": 53.92078571394086,
+   "cpu_s": 395.532256,
+   "bench_hash_s": 0.3511027731001377,
+   "peak_rss_bytes": 4364263424,
+   "transitions": 8462,
+   "transitions_per_s": 157.96248055723882,
+   "transitions_per_s_incl_hashing": 156.9339149635612,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 9.9399,
+    "act.codec_features": 0.3422,
+    "act.decide": 9.5007,
+    "bench.hash": 0.3511,
+    "checkpoint": 1.3307,
+    "env.step": 2.4488,
+    "harness.split": 0.0264,
+    "observe": 0.9479,
+    "reset_episode_state": 0.0069,
+    "reset_trial_state": 0.0048,
+    "update": 37.2408,
+    "update.ppo": 36.9416,
+    "update.ppo.replay_forward": 13.5135,
+    "update.segment": 0.2907
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6693204711ad723182a569e8671b7cfae755006e952a6f496ab41cd1f5ef78c8",
+     "mismatch": 3.841705620288849e-08,
+     "kl": 0.03148647584021313,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+     "mismatch": 3.958120942115784e-08,
+     "kl": 0.0142668794142108,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "04e4ded68f0c458b17bff137a2a2b4fc5e74b24c5c9bffd1096427c09e3eac98",
+     "mismatch": 5.145557224750519e-08,
+     "kl": 0.031865647993985065,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "02a54806f7643513051f675517e24f97e3bea0b67139430543fb37a945b792d0",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "cf06005b0aea5905f75b4ce058c7ec43eedf12d24abf41e7c3b2306d6cae2d90",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "912749a41de406f0ef9cfb0a2ca00a36361c369290cd6e24ed62fcca7cda046b",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "9369d64b589e542bf6c5473dbf25eced39a323de303eec1fdc9d7b5aecdacb03",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 172.2362502838301,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 28.394688595086336,
+    "transitions_per_s": 144.2523303709979,
+    "update_s_per_update": 11.130353072658181,
+    "act_s_per_update_cycle": 2.3300285320729017
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4ht_t4_8cpus": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    34,
+    35,
+    88,
+    89,
+    90,
+    91
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9075449705123901,
+   "wall_s": 77.02372447773814,
+   "cpu_s": 285.69238500000006,
+   "bench_hash_s": 0.35891271755099297,
+   "peak_rss_bytes": 4544610304,
+   "transitions": 8462,
+   "transitions_per_s": 110.37658354226086,
+   "transitions_per_s_incl_hashing": 109.8622542259137,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 14.711,
+    "act.codec_features": 0.3196,
+    "act.decide": 14.3112,
+    "bench.hash": 0.3589,
+    "checkpoint": 1.334,
+    "env.step": 2.3342,
+    "harness.split": 0.0238,
+    "observe": 0.9445,
+    "reset_episode_state": 0.0061,
+    "reset_trial_state": 0.0044,
+    "update": 55.6655,
+    "update.ppo": 55.3205,
+    "update.ppo.replay_forward": 19.544,
+    "update.segment": 0.3374
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 116.7965899785501,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 40.691979084163904,
+    "transitions_per_s": 100.6586578531404,
+    "update_s_per_update": 15.985580831766129,
+    "act_s_per_update_cycle": 3.6584038361907005
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4l4_t8_oversub": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 8,
+   "torch_threads": 8,
+   "affinity": [
+    32,
+    33,
+    34,
+    35
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "8",
+    "MKL_NUM_THREADS": "8",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 2.018962997943163,
+   "wall_s": 116.76149055734277,
+   "cpu_s": 289.84279499999997,
+   "bench_hash_s": 0.3592616878449917,
+   "peak_rss_bytes": 4530118656,
+   "transitions": 8462,
+   "transitions_per_s": 72.6962024884164,
+   "transitions_per_s_incl_hashing": 72.47252462783716,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 22.8567,
+    "act.codec_features": 0.3503,
+    "act.decide": 22.4179,
+    "bench.hash": 0.3593,
+    "checkpoint": 1.377,
+    "env.step": 2.4939,
+    "harness.split": 0.0265,
+    "observe": 1.9044,
+    "reset_episode_state": 0.0172,
+    "reset_trial_state": 0.005,
+    "update": 85.9961,
+    "update.ppo": 85.3482,
+    "update.ppo.replay_forward": 41.3443,
+    "update.segment": 0.6397
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6693204711ad723182a569e8671b7cfae755006e952a6f496ab41cd1f5ef78c8",
+     "mismatch": 3.841705620288849e-08,
+     "kl": 0.03148647584021313,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+     "mismatch": 3.958120942115784e-08,
+     "kl": 0.0142668794142108,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "04e4ded68f0c458b17bff137a2a2b4fc5e74b24c5c9bffd1096427c09e3eac98",
+     "mismatch": 5.145557224750519e-08,
+     "kl": 0.031865647993985065,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "02a54806f7643513051f675517e24f97e3bea0b67139430543fb37a945b792d0",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "cf06005b0aea5905f75b4ce058c7ec43eedf12d24abf41e7c3b2306d6cae2d90",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "912749a41de406f0ef9cfb0a2ca00a36361c369290cd6e24ed62fcca7cda046b",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "9369d64b589e542bf6c5473dbf25eced39a323de303eec1fdc9d7b5aecdacb03",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 75.50229032788847,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 64.01193028315902,
+    "transitions_per_s": 63.98807194035862,
+    "update_s_per_update": 26.176434898748994,
+    "act_s_per_update_cycle": 4.938939632847905
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  }
+ },
+ "packing": {
+  "c2x2_a": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    32,
+    33
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9187269881367683,
+   "wall_s": 95.92880605906248,
+   "cpu_s": 187.75243300000002,
+   "bench_hash_s": 0.3542562797665596,
+   "peak_rss_bytes": 4363661312,
+   "transitions": 8462,
+   "transitions_per_s": 88.53821461404469,
+   "transitions_per_s_incl_hashing": 88.21125111043314,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 18.1007,
+    "act.codec_features": 0.2731,
+    "act.decide": 17.7572,
+    "bench.hash": 0.3543,
+    "checkpoint": 1.3883,
+    "env.step": 3.5131,
+    "harness.split": 0.0225,
+    "observe": 0.8678,
+    "reset_episode_state": 0.0197,
+    "reset_trial_state": 0.0038,
+    "update": 69.5148,
+    "update.ppo": 69.0224,
+    "update.ppo.replay_forward": 24.9822,
+    "update.segment": 0.485
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6452d38a9acb8ea8a6353943fe4a2117a8b387829276efe53a6c221ff8394cb3",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.03148648515343895,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "1da8012409e69ae0088637cec6ee5aadd1bfa8e2a34be66b4ce374d08bacc02b",
+     "mismatch": 3.050081431865692e-08,
+     "kl": 0.014266878715718002,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "f11e485a3b9981c3cc2673f7288d53b739f1a82980e8ce19727ff62511011c45",
+     "mismatch": 5.21540641784668e-08,
+     "kl": 0.031865654746073696,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "573e99adabedb1859f07aba82c0e6561ef11740477ba67ca3bdf01f2cd01aa39",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "d386730826080defb895a5a2e6667f83f83cd3e2fc7705f05d461e58a3de31a0",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "63db3ec94c099b1eed20d725b6df198f665c56826b8344d4176006f2156187d9",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "48a85b32d3f55716cab4b6776814babafa40c17a05f246e9c38bc9efb7be0d41",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 94.30445341363783,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 52.89532711356878,
+    "transitions_per_s": 77.43595178465752,
+    "update_s_per_update": 21.492844372987747,
+    "act_s_per_update_cycle": 4.227117512375116
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c2x2_b": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 1,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    34,
+    35
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.946030616760254,
+   "wall_s": 95.44650345668197,
+   "cpu_s": 186.789314,
+   "bench_hash_s": 0.3639991022646427,
+   "peak_rss_bytes": 4720160768,
+   "transitions": 8493,
+   "transitions_per_s": 89.32242643023562,
+   "transitions_per_s_incl_hashing": 88.98178238508774,
+   "steps": 135,
+   "updates": 3,
+   "components_s": {
+    "act": 17.9069,
+    "act.codec_features": 0.2672,
+    "act.decide": 17.5683,
+    "bench.hash": 0.364,
+    "checkpoint": 1.4198,
+    "env.step": 3.4646,
+    "harness.split": 0.0223,
+    "observe": 0.8574,
+    "reset_episode_state": 0.0067,
+    "reset_trial_state": 0.0042,
+    "update": 69.297,
+    "update.ppo": 68.8058,
+    "update.ppo.replay_forward": 24.9588,
+    "update.segment": 0.4838
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 144,
+    "reset_episode_state": 136,
+    "harness.split": 135,
+    "act.codec_features": 386,
+    "act.decide": 135,
+    "act": 135,
+    "bench.hash": 138,
+    "env.step": 135,
+    "observe": 135,
+    "update": 135,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "27172ea765cf898ed6cbe18b0a4031d91cf92915f58bb62cc57bdda8b48cd05d",
+   "updates_detail": [
+    {
+     "params_sha256": "14598c66d6fe4193d4b817060ee50d8b72a8c7aaff33859690df19f8f9503c8b",
+     "mismatch": 3.4924596548080444e-08,
+     "kl": 0.007985393051060233,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "049e37a4e8e59c5053baa3b8bdf8f4405d511e383ee5a3a881c2168f2fea4327",
+     "mismatch": 4.7264620661735535e-08,
+     "kl": 0.02386566344648889,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "90fcbf41003d074763ed77942b1efb5b6489679a66e6d883ab4798d01d845104",
+     "mismatch": 5.98374754190445e-08,
+     "kl": 0.023241955554116185,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "c2b8f982a0d50d65f00029d6fc5ee8cc90aa1ae53372253c900e477192d0bc9b",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "71ed10cb482f45d0169de29fb8f71aada07d4107682a30a19eeee28aa88ec5ff",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "0d65d9acfb599de54341a89614cb8e3f7a8659efd47e4c12dd86e8be3cb72290",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "cc837a713bc9b34433ea3046a27f3fa874c03717a08a8b0071e276428d6067bc",
+   "final_checkpoint_bytes": 360748518,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1613070262272.0,
+    "decisions": 8640,
+    "observed_transitions": 8493,
+    "inactive_rollbacks": 147,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 95.09936432603654,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 52.32454486191273,
+    "transitions_per_s": 78.28066179666853,
+    "update_s_per_update": 21.235970916226506,
+    "act_s_per_update_cycle": 4.204108824953437
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c2x2ht_a": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    32,
+    33,
+    88,
+    89
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9112688191235065,
+   "wall_s": 94.68749054148793,
+   "cpu_s": 361.68345500000004,
+   "bench_hash_s": 0.35555562004446983,
+   "peak_rss_bytes": 4493377536,
+   "transitions": 8462,
+   "transitions_per_s": 89.70451000551272,
+   "transitions_per_s_incl_hashing": 89.3676656927804,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 17.0012,
+    "act.codec_features": 0.3535,
+    "act.decide": 16.5554,
+    "bench.hash": 0.3556,
+    "checkpoint": 1.4147,
+    "env.step": 2.8472,
+    "harness.split": 0.0268,
+    "observe": 0.9654,
+    "reset_episode_state": 0.0073,
+    "reset_trial_state": 0.0045,
+    "update": 70.1518,
+    "update.ppo": 69.6896,
+    "update.ppo.replay_forward": 24.7995,
+    "update.segment": 0.4531
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "811b0f68bf513689bf513e500b66f81cc749f5731ac6797f276c8bc16b2c8c75",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.031486487947406674,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "17ec66bec03a683b31651265763a6fbbb091e37439036f754d6e28a2c479256a",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.014266879064964592,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "653c22f03eaca6fe5047f29ecf0ce70cc47e3eab73be093009a09dca7b23b01a",
+     "mismatch": 5.3551048040390015e-08,
+     "kl": 0.031865653581920506,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "47e7dabc2fe605ef6d56eb8f227a81c415097d183eb36e851bd795b89229c405",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "70fd6a0c8bd5cfeecaefdc2eafd82b2f6719cb07efb9130c3e2e56d0e196fa8c",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "86fa0869889c071d9e89eccb8617297de1db59fbf965ce1786ffde863714d962",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "3a4ac47f713bbd639bb22772875cca50b2be15a6486f5eb7d20c620fa030aa2b",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 94.60219023524398,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 52.94732017442584,
+    "transitions_per_s": 77.35991144606436,
+    "update_s_per_update": 21.76051500067115,
+    "act_s_per_update_cycle": 3.966450659558177
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c2x2ht_b": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 1,
+   "threads": 4,
+   "torch_threads": 4,
+   "affinity": [
+    34,
+    35,
+    90,
+    91
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9353202693164349,
+   "wall_s": 94.80322577804327,
+   "cpu_s": 361.793804,
+   "bench_hash_s": 0.35660771653056145,
+   "peak_rss_bytes": 4485300224,
+   "transitions": 8493,
+   "transitions_per_s": 89.92381277716628,
+   "transitions_per_s_incl_hashing": 89.58555924968331,
+   "steps": 135,
+   "updates": 3,
+   "components_s": {
+    "act": 16.9658,
+    "act.codec_features": 0.3434,
+    "act.decide": 16.5322,
+    "bench.hash": 0.3566,
+    "checkpoint": 1.4096,
+    "env.step": 3.0192,
+    "harness.split": 0.0263,
+    "observe": 0.9567,
+    "reset_episode_state": 0.0062,
+    "reset_trial_state": 0.0041,
+    "update": 70.2177,
+    "update.ppo": 69.7613,
+    "update.ppo.replay_forward": 24.6093,
+    "update.segment": 0.448
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 144,
+    "reset_episode_state": 136,
+    "harness.split": 135,
+    "act.codec_features": 386,
+    "act.decide": 135,
+    "act": 135,
+    "bench.hash": 138,
+    "env.step": 135,
+    "observe": 135,
+    "update": 135,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "27172ea765cf898ed6cbe18b0a4031d91cf92915f58bb62cc57bdda8b48cd05d",
+   "updates_detail": [
+    {
+     "params_sha256": "fa3a33b65ce28dcdf2c1f91cb4d72d0b94eb88fade119679387fb3c9b3ebf035",
+     "mismatch": 3.4924596548080444e-08,
+     "kl": 0.007985394448044095,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "9fc68cf1c8e2b353a51014d3f78356cf55ebdabc3be9191648bca7738866aed2",
+     "mismatch": 3.702007234096527e-08,
+     "kl": 0.02386566135101232,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "6ecbd4219e4ac9ef61d533c1332bb7c06cdda20d7583633aed1303c473359bec",
+     "mismatch": 5.9138983488082886e-08,
+     "kl": 0.02324193750974135,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "cc1c02cf05aa163619cd93ab50f97015a55efb393e5feaaa0a19176db4cee47f",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "efa7b7935c9d8707f68d352d532fd4c15b8bb3a7ff77766f68b7cbf414514d06",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "a39b85c0c510afe02d374fcb435428b84ead28df1e7df1fdb0430f68a0f858f0",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "e23f552d600feb1cd3b66f46484a5617b209fde2872c1704dca33c1158442c12",
+   "final_checkpoint_bytes": 360748518,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1613070262272.0,
+    "decisions": 8640,
+    "observed_transitions": 8493,
+    "inactive_rollbacks": 147,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 94.90305972375013,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 53.23765170946717,
+    "transitions_per_s": 76.93802916689532,
+    "update_s_per_update": 21.875521713867784,
+    "act_s_per_update_cycle": 3.980774251744151
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c4x1ht_a": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    32,
+    88
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9680755846202374,
+   "wall_s": 155.94189151376486,
+   "cpu_s": 306.567707,
+   "bench_hash_s": 0.36406273022294044,
+   "peak_rss_bytes": 4549234688,
+   "transitions": 8462,
+   "transitions_per_s": 54.390783482223064,
+   "transitions_per_s_incl_hashing": 54.263802483459465,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 29.5575,
+    "act.codec_features": 0.3461,
+    "act.decide": 29.1222,
+    "bench.hash": 0.3641,
+    "checkpoint": 1.5434,
+    "env.step": 3.979,
+    "harness.split": 0.0262,
+    "observe": 1.1132,
+    "reset_episode_state": 0.0088,
+    "reset_trial_state": 0.0045,
+    "update": 117.0994,
+    "update.ppo": 116.3732,
+    "update.ppo.replay_forward": 39.8765,
+    "update.segment": 0.7177
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6452d38a9acb8ea8a6353943fe4a2117a8b387829276efe53a6c221ff8394cb3",
+     "mismatch": 3.91155481338501e-08,
+     "kl": 0.03148648515343895,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "1da8012409e69ae0088637cec6ee5aadd1bfa8e2a34be66b4ce374d08bacc02b",
+     "mismatch": 3.050081431865692e-08,
+     "kl": 0.014266878715718002,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "f11e485a3b9981c3cc2673f7288d53b739f1a82980e8ce19727ff62511011c45",
+     "mismatch": 5.21540641784668e-08,
+     "kl": 0.031865654746073696,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "573e99adabedb1859f07aba82c0e6561ef11740477ba67ca3bdf01f2cd01aa39",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "d386730826080defb895a5a2e6667f83f83cd3e2fc7705f05d461e58a3de31a0",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "63db3ec94c099b1eed20d725b6df198f665c56826b8344d4176006f2156187d9",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "48a85b32d3f55716cab4b6776814babafa40c17a05f246e9c38bc9efb7be0d41",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 56.61672773396722,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 90.45177720114589,
+    "transitions_per_s": 45.28379791688725,
+    "update_s_per_update": 37.594644255936146,
+    "act_s_per_update_cycle": 6.850066810846329
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c4x1ht_b": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 1,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    33,
+    89
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9661286696791649,
+   "wall_s": 153.9742743782699,
+   "cpu_s": 302.47143,
+   "bench_hash_s": 0.35733792185783386,
+   "peak_rss_bytes": 4549550080,
+   "transitions": 8493,
+   "transitions_per_s": 55.28687263210616,
+   "transitions_per_s_incl_hashing": 55.15856485957631,
+   "steps": 135,
+   "updates": 3,
+   "components_s": {
+    "act": 29.1062,
+    "act.codec_features": 0.3426,
+    "act.decide": 28.6761,
+    "bench.hash": 0.3573,
+    "checkpoint": 1.5011,
+    "env.step": 3.9986,
+    "harness.split": 0.0258,
+    "observe": 1.0806,
+    "reset_episode_state": 0.0071,
+    "reset_trial_state": 0.004,
+    "update": 115.5611,
+    "update.ppo": 114.8303,
+    "update.ppo.replay_forward": 39.4588,
+    "update.segment": 0.7226
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 144,
+    "reset_episode_state": 136,
+    "harness.split": 135,
+    "act.codec_features": 386,
+    "act.decide": 135,
+    "act": 135,
+    "bench.hash": 138,
+    "env.step": 135,
+    "observe": 135,
+    "update": 135,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "27172ea765cf898ed6cbe18b0a4031d91cf92915f58bb62cc57bdda8b48cd05d",
+   "updates_detail": [
+    {
+     "params_sha256": "14598c66d6fe4193d4b817060ee50d8b72a8c7aaff33859690df19f8f9503c8b",
+     "mismatch": 3.4924596548080444e-08,
+     "kl": 0.007985393051060233,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "049e37a4e8e59c5053baa3b8bdf8f4405d511e383ee5a3a881c2168f2fea4327",
+     "mismatch": 4.7264620661735535e-08,
+     "kl": 0.02386566344648889,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "90fcbf41003d074763ed77942b1efb5b6489679a66e6d883ab4798d01d845104",
+     "mismatch": 5.98374754190445e-08,
+     "kl": 0.023241955554116185,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "c2b8f982a0d50d65f00029d6fc5ee8cc90aa1ae53372253c900e477192d0bc9b",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "71ed10cb482f45d0169de29fb8f71aada07d4107682a30a19eeee28aa88ec5ff",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "0d65d9acfb599de54341a89614cb8e3f7a8659efd47e4c12dd86e8be3cb72290",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "cc837a713bc9b34433ea3046a27f3fa874c03717a08a8b0071e276428d6067bc",
+   "final_checkpoint_bytes": 360748518,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1613070262272.0,
+    "decisions": 8640,
+    "observed_transitions": 8493,
+    "inactive_rollbacks": 147,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 57.60903476456984,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 89.20138843357563,
+    "transitions_per_s": 45.918567770389714,
+    "update_s_per_update": 37.014168947935104,
+    "act_s_per_update_cycle": 6.807749021798372
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c4x1ht_c": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 2,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    34,
+    90
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.963563971221447,
+   "wall_s": 154.4043326601386,
+   "cpu_s": 303.199955,
+   "bench_hash_s": 0.3565574698150158,
+   "peak_rss_bytes": 4549799936,
+   "transitions": 8484,
+   "transitions_per_s": 55.07382362074462,
+   "transitions_per_s_incl_hashing": 54.94664465584812,
+   "steps": 135,
+   "updates": 3,
+   "components_s": {
+    "act": 29.0961,
+    "act.codec_features": 0.3413,
+    "act.decide": 28.6671,
+    "bench.hash": 0.3566,
+    "checkpoint": 1.565,
+    "env.step": 4.0273,
+    "harness.split": 0.0257,
+    "observe": 1.1034,
+    "reset_episode_state": 0.0081,
+    "reset_trial_state": 0.0041,
+    "update": 116.011,
+    "update.ppo": 115.2811,
+    "update.ppo.replay_forward": 39.7655,
+    "update.segment": 0.7211
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 144,
+    "reset_episode_state": 136,
+    "harness.split": 135,
+    "act.codec_features": 381,
+    "act.decide": 135,
+    "act": 135,
+    "bench.hash": 138,
+    "env.step": 135,
+    "observe": 135,
+    "update": 135,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "34fdae065d0cf425e538d1e577b56c5cf1a87288e5a1982194c2fd8f09789f0e",
+   "updates_detail": [
+    {
+     "params_sha256": "f8e479e1f7b4fb0b1c26905035e53a62ec4741425116d5002fa3b9c7e94a3bc1",
+     "mismatch": 5.564652383327484e-08,
+     "kl": 0.016771564725789743,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "0cb0d39ed79da312c540639a054f45de2fcd7bff0b92185d7257758bd6acb581",
+     "mismatch": 4.1211023926734924e-08,
+     "kl": 0.029825036181139485,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "4f4ae8cc1c72bab26203aee4a3930e706cf3045ad4f08f51afd73c7f49f5865a",
+     "mismatch": 6.007030606269836e-08,
+     "kl": 0.05181242665276273,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "7cc39d4548cb9dd6812682be4281cc12b91ce7193ac960fde160d9e25ebf213c",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "4826c9c66737b8938f5b38cbb1e1a1707a1c383ae1451d8f0f29f1c69d934563",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "c710f932dbd66f3a3b4bf1f91a608f074daf4a2535ecf2a763ff359b8123998c",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "1cdd3aa90141df45c6a29eaf44be0f60f84c98b481370ad9e976d54b14f5a67e",
+   "final_checkpoint_bytes": 358911245,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1613070262272.0,
+    "decisions": 8640,
+    "observed_transitions": 8484,
+    "inactive_rollbacks": 156,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 57.36857313902929,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 89.75634949281812,
+    "transitions_per_s": 45.63465451909609,
+    "update_s_per_update": 37.306794099509716,
+    "act_s_per_update_cycle": 6.785466052591801
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "c4x1ht_d": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 3,
+   "threads": 2,
+   "torch_threads": 2,
+   "affinity": [
+    35,
+    91
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.9694235026836395,
+   "wall_s": 155.8283725194633,
+   "cpu_s": 306.53011,
+   "bench_hash_s": 0.35428136959671974,
+   "peak_rss_bytes": 4547448832,
+   "transitions": 8453,
+   "transitions_per_s": 54.36918741561818,
+   "transitions_per_s_incl_hashing": 54.24557712649025,
+   "steps": 134,
+   "updates": 3,
+   "components_s": {
+    "act": 29.1238,
+    "act.codec_features": 0.3411,
+    "act.decide": 28.6951,
+    "bench.hash": 0.3543,
+    "checkpoint": 1.4651,
+    "env.step": 4.0007,
+    "harness.split": 0.0261,
+    "observe": 1.0812,
+    "reset_episode_state": 0.0072,
+    "reset_trial_state": 0.0039,
+    "update": 117.4275,
+    "update.ppo": 116.6935,
+    "update.ppo.replay_forward": 40.0323,
+    "update.segment": 0.726
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 142,
+    "reset_episode_state": 135,
+    "harness.split": 134,
+    "act.codec_features": 383,
+    "act.decide": 134,
+    "act": 134,
+    "bench.hash": 137,
+    "env.step": 134,
+    "observe": 134,
+    "update": 134,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "62d2e6d50389b6b78c4b7af3ca751eefc955c8823afbcba6572cacf85acce398",
+   "updates_detail": [
+    {
+     "params_sha256": "215a27b4f1db72d701fcec3c4999d858265ee830fd3b0590351dbd309de96e1e",
+     "mismatch": 3.725290298461914e-08,
+     "kl": 0.00973082089331205,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "a32489ac5251c23c58188399ee032aeb010ea2f110e711a660d36027e8ac4474",
+     "mismatch": 4.6333298087120056e-08,
+     "kl": 0.03746348829008892,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "f2f8ccb54c70362025e2e8af0137771e268d9bb38c069f6306729703d814735c",
+     "mismatch": 7.962808012962341e-08,
+     "kl": 0.014383787754928407,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "d2a4a872d0b38ef14aa8e6351c7ff312e7ac21af9b03150738d1bb7c7e9a974d",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "298f0da50898a5ca4b10712ed92c12c5455f9cace9fd27e47bb6af4d3e37bb34",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "7dc1e625845193280357e7babcae9a996b3840d2d07b45fe3d8481bd3c6eb101",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "12c4ffc4bc93bb03678c33b34b4f5aa5663ab945089643f52e9acc547b97dca9",
+   "final_checkpoint_bytes": 360037281,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1601132150784.0,
+    "decisions": 8576,
+    "observed_transitions": 8453,
+    "inactive_rollbacks": 123,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 56.60736847055095,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 90.51255717501044,
+    "transitions_per_s": 45.25338945048458,
+    "update_s_per_update": 37.61841895617545,
+    "act_s_per_update_cycle": 6.860846944153309
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  },
+  "p4_t8_bind": {
+   "impl": "fast",
+   "variant": "CAM-baseline",
+   "worlds": 32,
+   "agents": 2,
+   "actors": 64,
+   "pool": 64,
+   "seed": 0,
+   "threads": 8,
+   "torch_threads": 8,
+   "affinity": [
+    32
+   ],
+   "allocator": "tcmalloc",
+   "env": {
+    "OMP_NUM_THREADS": "8",
+    "MKL_NUM_THREADS": "8",
+    "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    "LD_PRELOAD": "/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4"
+   },
+   "setup_s": 1.846092440187931,
+   "wall_s": 57.35856635868549,
+   "cpu_s": 395.26590200000004,
+   "bench_hash_s": 0.35331762954592705,
+   "peak_rss_bytes": 4374159360,
+   "transitions": 8462,
+   "transitions_per_s": 148.44247132763496,
+   "transitions_per_s_incl_hashing": 147.52809453227636,
+   "steps": 136,
+   "updates": 3,
+   "components_s": {
+    "act": 10.0307,
+    "act.codec_features": 0.3461,
+    "act.decide": 9.5963,
+    "bench.hash": 0.3533,
+    "checkpoint": 1.3362,
+    "env.step": 4.6394,
+    "harness.split": 0.0264,
+    "observe": 0.8614,
+    "reset_episode_state": 0.0072,
+    "reset_trial_state": 0.0044,
+    "update": 37.5549,
+    "update.ppo": 37.2677,
+    "update.ppo.replay_forward": 13.5001,
+    "update.segment": 0.2792
+   },
+   "component_calls": {
+    "checkpoint": 4,
+    "reset_trial_state": 149,
+    "reset_episode_state": 137,
+    "harness.split": 136,
+    "act.codec_features": 382,
+    "act.decide": 136,
+    "act": 136,
+    "bench.hash": 139,
+    "env.step": 136,
+    "observe": 136,
+    "update": 136,
+    "update.segment": 3,
+    "update.ppo.replay_forward": 12,
+    "update.ppo": 3
+   },
+   "update_s_each": null,
+   "act_hashes_sha256": "53570b3263cb832b84351696703e4a0a1e3a3e33d265c572186a9e4a6340574a",
+   "updates_detail": [
+    {
+     "params_sha256": "6693204711ad723182a569e8671b7cfae755006e952a6f496ab41cd1f5ef78c8",
+     "mismatch": 3.841705620288849e-08,
+     "kl": 0.03148647584021313,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 1
+    },
+    {
+     "params_sha256": "ea86b3f66dc8ef76e59a603d2a103fba7bf20e053a82464d6da78a63fea95a6d",
+     "mismatch": 3.958120942115784e-08,
+     "kl": 0.0142668794142108,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 2
+    },
+    {
+     "params_sha256": "04e4ded68f0c458b17bff137a2a2b4fc5e74b24c5c9bffd1096427c09e3eac98",
+     "mismatch": 5.145557224750519e-08,
+     "kl": 0.031865647993985065,
+     "rows": 64,
+     "gradient_updates": 4,
+     "update_index": 3
+    }
+   ],
+   "checkpoints": [
+    {
+     "targets": [
+      0
+     ],
+     "agent_environment_transitions": 0,
+     "checkpoint_sha256": "02a54806f7643513051f675517e24f97e3bea0b67139430543fb37a945b792d0",
+     "bytes": 102102396
+    },
+    {
+     "targets": [
+      1000
+     ],
+     "agent_environment_transitions": 1024,
+     "checkpoint_sha256": "cf06005b0aea5905f75b4ce058c7ec43eedf12d24abf41e7c3b2306d6cae2d90",
+     "bytes": 130476221
+    },
+    {
+     "targets": [
+      3000
+     ],
+     "agent_environment_transitions": 3008,
+     "checkpoint_sha256": "912749a41de406f0ef9cfb0a2ca00a36361c369290cd6e24ed62fcca7cda046b",
+     "bytes": 333695759
+    }
+   ],
+   "final_checkpoint_sha256": "9369d64b589e542bf6c5473dbf25eced39a323de303eec1fdc9d7b5aecdacb03",
+   "final_checkpoint_bytes": 358652226,
+   "counters": {
+    "gradient_updates": 12,
+    "replayed_transitions": 6144,
+    "imagined_transitions": 0,
+    "training_flops": 7200207962112.0,
+    "planning_flops": 0,
+    "inference_flops": 1625008373760.0,
+    "decisions": 8704,
+    "observed_transitions": 8462,
+    "inactive_rollbacks": 242,
+    "updates": 3,
+    "evaluation_transitions": 0,
+    "dropped_open_steps": 0,
+    "capability_calls": 0
+   },
+   "harness_steady_rate": 170.98727521525157,
+   "steady": {
+    "updates": 2,
+    "transitions": 4096,
+    "wall_s": 28.827673856168985,
+    "transitions_per_s": 142.08569239531187,
+    "update_s_per_update": 11.334808001294732,
+    "act_s_per_update_cycle": 2.3593373987823725
+   },
+   "termination": "budget_reached",
+   "profile": "none",
+   "fine_timers": false,
+   "python": "3.12.16",
+   "torch": "2.14.1+cpu",
+   "jax": "0.12.1"
+  }
+ }
+}

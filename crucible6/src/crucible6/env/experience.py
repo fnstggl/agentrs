@@ -31,7 +31,7 @@ LEARNER_BATCH_KEYS = frozenset({"grid", "vec", "first", "action", "logp", "value
 # learner path receives, re-labelled as the `active` packing mask (it is the agent's own aliveness, not world state)
 EVALUATOR_INFO_KEYS = frozenset({"ep_done", "ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok",
                                  "ep_chem_net", "world_done", "chem_step", "born", "heard_count", "sent", "reach",
-                                 "trial_done", "trial_episode"})
+                                 "trial_done", "trial_episode", "ev"})   # ev: an injected step observer's record
 
 
 class Transition(NamedTuple):

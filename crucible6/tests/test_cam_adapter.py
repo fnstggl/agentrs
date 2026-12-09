@@ -173,7 +173,7 @@ def test_observe_reads_only_the_transition_fields():
 def test_adapter_code_imports_no_world_or_evaluator_internals():
     allowed = {"crucible6.schema", "crucible6.config", "crucible6.env.capabilities", "crucible6.env.observation",
                "crucible6.learners.interface", "crucible6.learners.cam.codec", "crucible6.learners.cam.sl_import",
-               "crucible6.learners.cam.util"}
+               "crucible6.learners.cam.util", "crucible6.learners.cam.fastpath"}
     files = [SRC / "learners" / "cam_adapter.py"] + [f for f in (SRC / "learners" / "cam").glob("*.py")]
     for f in files:
         pkg = ["crucible6"] + list(f.relative_to(SRC).parent.parts)
@@ -520,7 +520,8 @@ def test_cam_runs_in_the_v5_object_harness_with_frozen_evaluation(pool, tmp_path
     L = tiny(seed=5)
     p0 = params_of(L)
     ev = FrozenEvaluator(fe_eval, lambda: tiny(seed=0), n_steps=12, path="object")
-    r = ObjectRunner(L, env, RunConfig(run_id="cam", out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
+    r = ObjectRunner(L, env, RunConfig(run_id="cam", experiment_id="test/cam", world_id="test/pool",
+                                       out_dir=tmp_path / "cam", max_transitions=90, budgets=(30, 60),
                                        keep_checkpoints=False), evaluator=ev).run()
     run_ = r["experience"]["run"]
     assert run_["learner_updates"] >= 1 and run_["gradient_updates"] == L.counters["gradient_updates"] > 0

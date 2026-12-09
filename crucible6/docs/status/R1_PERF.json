@@ -1,0 +1,26 @@
+{
+ "workstream": "WS-PERF (CAM performance)",
+ "branch": "c6/cam-3",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "worktree": "/workspace/agentrs-wt-c6-perf",
+ "lane": "32-35,88-91",
+ "head": "see `git log -1 origin/c6/cam-3` (this file is committed with the head it describes)",
+ "done": [
+  "profile of CAM-baseline in the real ObjectRunner harness on Family A A-mixed (docs/CAM_PERF.md 2): update 74 % of wall (perception transformer 76 % of it, replay loop 20 %), act 17 %, env 3 %, checkpoints 2 %, conversions < 1 %",
+  "exact fast path (learners/cam/fastpath.py ExactEmbedding + ExactMHA incl. SDPA strided views; act-time state sharing), CamAdapter(impl='fast') now the default, impl='reference' kept",
+  "equivalence: tests/test_cam_perf.py 16; snapshot update A/B 26/26 identical checkpoints (incl. glibc); ObjectRunner A/B; lockstep A/B 64 actors x2 and 128 actors: identical actions, parameters, checkpoints",
+  "throughput: update 1.14-1.15x, end to end 1.13x at 64 actors (137 -> 155 /s steady), 1.11x at 128 actors; 1.25x update under glibc",
+  "scaling 1/2/4 physical cores, HT, oversubscription, binding, packing (4 runs per lane 1.27x aggregate); Amdahl fit s = 3.1 ms, p = 19.6 core-ms per transition; 14-CPU estimates",
+  "observation: per-actor chunks straddle updates after deaths; sl mismatch 0.07-0.13 then (CAM_PERF 8, open issue 1)",
+  "docs/CAM_PERF.md, docs/CAM_ADAPTER.md 9.1a pointer, bench/results/cam_perf_20261208_*.json"
+ ],
+ "in_progress": null,
+ "next_exact_step": "none required; awaiting lead review / merge. If the lead wants a tolerance-level CAM-baseline-fast variant (compiler fusion, other attention kernel), register it first (CAM_PERF 3.4)",
+ "tests_run": {"tests/test_cam_perf.py": "16 passed", "tests/test_cam_adapter.py + tests/test_cam_adapter_vendor.py": "28 passed (default impl fast)", "tests/test_discovery_disc.py": "14 passed, 2 failed (pre-existing at 4ae05cd9c, unrelated)"},
+ "runs": [
+  {"path": "/workspace/crucible6-runs/perf/bench", "state": "complete (development measurements, JSON per run)", "resume": "rerun the bench command recorded in each file"},
+  {"path": "/workspace/crucible6-runs/perf/snap_64a.msgpack", "state": "update snapshot, 350 MB, regenerable: bench/cam_perf_update.py snapshot --worlds 32 (sha256 7c45b4c3...)", "resume": "-"}
+ ],
+ "disk_used": "0.34 GB under /workspace/crucible6-runs/perf (cap 2 GB)",
+ "cpu_h": 6.5
+}

@@ -22,6 +22,9 @@ Semantics (identical on both backends; tested against each other):
   contract 3.1 (a successful REACT implies upkeep and its cost were fully paid); a reaction followed by its reverse
   nets 0, cap losses make it <= 0).
 * Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
+* `step_observer=obs` (jax backend; default None = nothing computed): a generic per-tick hook injected by the
+  harness (see _check_observer); its record goes to info["ev"] (evaluator data, like every info key) and its state to
+  the env state. The environment does not know what it computes. Never an observation input.
 * `trial_episodes=k` (jax backend; default 1 = the rule above, unchanged): k-episode same-world trials. A slot whose
   world resets restarts the same pool world from its initial state until it has run k episodes there, then takes the
   next pool world; info adds trial_done [B] and trial_episode [B] (see _trial_slots).
@@ -103,9 +106,28 @@ def _trial_slots(jnp, es, world_done, P: int, K: int, info: dict):
 
 TRIAL_INFO_KEYS = ("trial_done", "trial_episode")
 
+# Optional per-tick step observer (generic hook; WS-LI, lead ruling of 2026-12-09). The environment knows nothing
+# about what an observer computes: the harness injects it, its record goes to info["ev"] only, and its own state lives
+# in the env state, which never reaches an observation. No learner-side module provides one.
+OBSERVER_CTX_KEYS = ("params", "state", "next_state", "events", "actions", "valid", "slot_world", "tick", "world_done")
+
+
+def _check_observer(observer):
+    """None, or an object with init(n_worlds, n_agents, n_pool) -> state (a pytree of arrays, may be {}) and
+    __call__(state, ctx) -> (record: dict of arrays, state'), both jax-traceable. ctx (one batched tick,
+    OBSERVER_CTX_KEYS): the slots' world params, the pre-tick state, the post-tick state (before any world reset), the
+    step events, the actions [B, A], valid [B, A] (agent alive when it acted), slot_world [B], tick [B] and
+    world_done [B]."""
+    if observer is None:
+        return None
+    if not callable(observer) or not callable(getattr(observer, "init", None)):
+        raise TypeError("step_observer: an object with init(n_worlds, n_agents, n_pool) and __call__(state, ctx)")
+    return observer
+
 
 def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
-                    order: str = "shuffle", signal_schedule=None, trial_episodes: int = 1) -> FunctionalEnv:
+                    order: str = "shuffle", signal_schedule=None, trial_episodes: int = 1,
+                    step_observer=None) -> FunctionalEnv:
     from .. import jaxb                                    # enables x64
     import jax
     import jax.numpy as jnp
@@ -114,7 +136,10 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         raise ValueError(f"unknown signal mode {mode!r}")
     ramp = _ramp_steps(mode, signal_schedule)
     K = _check_trials(trial_episodes)
+    OBS = _check_observer(step_observer)
     B, A, P = int(n_worlds), cfg.n_agents, len(pool)
+    if OBS is not None:
+        OBS.init(B, A, P)                                   # validates the observer against this env (eagerly)
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
@@ -143,11 +168,13 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
             es["trial_ep"] = jnp.zeros((B,), jnp.int32)          # episodes completed in the slot's current trial
         if ramp is not None:
             es["sig_steps"] = jnp.zeros((), jnp.int32)          # env steps since reset (the lambda schedule clock)
+        if OBS is not None:
+            es["observer_state"] = OBS.init(B, A, P)            # the observer's own state (never observed)
         return es, obs_of(p, s)
 
     def step(es, actions):
         p, s = es["params"], es["state"]
-        s1, _ = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
+        s1, events = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
         lam = None
         if ramp is not None:
             lam = jnp.minimum(1.0, es["sig_steps"].astype(jnp.float32) / max(ramp, 1)) if ramp else jnp.float32(1.0)
@@ -172,6 +199,11 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
                 "chem_step": chem}                                    # this tick's chemical energy (diagnostics)
+        if OBS is not None:
+            ctx = {"params": p, "state": s, "next_state": s1, "events": events,
+                   "actions": jnp.asarray(actions, jnp.int32), "valid": alive_prev, "slot_world": es["slot_world"],
+                   "tick": es["t"], "world_done": world_done}
+            info["ev"], ost = OBS(es["observer_state"], ctx)
         # world resets from the pool (optimistic: indexing, no generation)
         if K > 1:
             new_idx, idx, nxt, trial_ep2 = _trial_slots(jnp, es, world_done, P, K, info)
@@ -196,12 +228,15 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
             es2["sig_steps"] = es["sig_steps"] + 1
         if K > 1:
             es2["trial_ep"] = trial_ep2
+        if OBS is not None:
+            es2["observer_state"] = ost
         return es2, obs_of(p2, s2), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
                          reset=reset, step=step, horizon=int(horizon),
-                         info_keys=("valid", "ep_done", "world_done") + EP_KEYS + (TRIAL_INFO_KEYS if K > 1 else ()),
-                         trial_episodes=K)
+                         info_keys=("valid", "ep_done", "world_done") + EP_KEYS + (TRIAL_INFO_KEYS if K > 1 else ())
+                         + (("ev",) if OBS is not None else ()), trial_episodes=K,
+                         evaluator_events=OBS is not None)
 
 
 V3_INFO_KEYS = ("valid", "ep_done", "world_done", "born", "heard_count") + EP_KEYS
@@ -526,7 +561,8 @@ class VecEnv:
     def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
                  pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
-                 deliver_filter=None, deliver: str = "intact", signal_schedule=None, trial_episodes: int = 1):
+                 deliver_filter=None, deliver: str = "intact", signal_schedule=None, trial_episodes: int = 1,
+                 step_observer=None):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -541,6 +577,9 @@ class VecEnv:
         self.horizon = int(horizon if horizon is not None else cfg.horizon)
         self.order = order
         self.trial_episodes = _check_trials(trial_episodes)   # k-episode same-world trials (jax backend)
+        self.evaluator_events = step_observer is not None       # info["ev"]: the injected observer's record
+        if step_observer is not None and (backend != "jax" or getattr(cfg, "m3", None) is not None):
+            raise NotImplementedError("step_observer: jax backend, v1 / v2 functional path")
         if self.trial_episodes > 1 and backend != "jax":
             raise NotImplementedError("trial_episodes > 1 is implemented on the jax backend only")
         self.v3 = getattr(cfg, "m3", None) is not None
@@ -572,7 +611,7 @@ class VecEnv:
             return
         if backend == "jax":
             self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule,
-                                       trial_episodes=self.trial_episodes)
+                                       trial_episodes=self.trial_episodes, step_observer=step_observer)
             self._impl = ObjectEnv(self._fe)
         elif backend == "ref":
             self._fe = None
