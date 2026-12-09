@@ -1,11 +1,12 @@
 """Tables and figures for ServeLearnBench runs (results/slb/<run_id>/rows.jsonl from the official runner).
 
-Usage: python scripts/slb_figures.py --scenario banking_l1 [--prefix slb_b1_] [--out figures/slb_banking_l1]
+Usage: /home/user/swm_ext/venvs/swm/bin/python scripts/slb_figures.py --scenario banking_l1 [--exec ds-flash|glm-flash]
+       [--prefix slb_b1_] [--out figures/slb_banking_l1]
 
 Only real rows are plotted. Truncated pilot runs are excluded unless --include-truncated is given.
-Costs in the tables are re-priced from row tokens at DeepSeek's OFF-PEAK list price, so runs made at different
+Costs in the tables are re-priced from row tokens at the executor's list price (DeepSeek: OFF-PEAK), so runs made at different
 times are comparable. Actual metered spend (mixed tariffs) is in each run's summary.json and in cost_ledger.jsonl.
-Paper reference points (DeepSeek V4.1 Flash, docs/leaderboard.csv in the upstream repo, full stream) are drawn as
+Paper reference points (same executor, docs/leaderboard.csv in the upstream repo, full stream) are drawn as
 hollow markers and labelled "paper".
 """
 from __future__ import annotations
@@ -24,6 +25,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OFFPEAK = {"miss": 0.15, "hit": 0.003, "out": 0.60}  # deepseek-flash USD per 1M tokens
+# USD per 1M tokens per executor (DeepSeek at off-peak; OpenRouter GLM has one tariff). Same values as src/swm/llm.py.
+PRICES = {"ds-flash": OFFPEAK, "glm-flash": {"miss": 0.042, "hit": 0.042, "out": 0.184}}
+EXEC_NAMES = {"ds-flash": "DeepSeek-V4.1-Flash", "glm-flash": "GLM-5.3-Flash"}
+CUR_EXEC = "ds-flash"
 
 # Fixed colour per method (reference categorical palette, slots in fixed order; references are greys).
 COLORS = {"swm": "#257de0", "notes_consolidated": "#f47230", "rag": "#00b894", "notes": "#f2a600",
@@ -33,23 +38,32 @@ ORDER = list(COLORS)
 LABELS = {"swm": "SWM (ours)", "notes_consolidated": "notes, consolidated", "rag": "RAG (official)",
           "notes": "notes, append-only", "swm_noexp": "SWM without agenda", "swm_rules": "SWM without map",
           "swm_map": "map only", "blind": "Blind", "oracle": "Oracle"}
-# Paper, DeepSeek V4.1 Flash, (Hidden, Fully Specified) per scenario. Source: upstream docs/leaderboard.csv
-PAPER = {"banking_l1": {"blind": (0.0, 88.3), "rag": (52.4, 85.1), "CH": (83.3, 89.4), "Prime": (71.4, 97.9),
+# Paper (Hidden, Fully Specified) per executor and scenario. Source: upstream docs/leaderboard.csv
+PAPER_DS = {"banking_l1": {"blind": (0.0, 88.3), "rag": (52.4, 85.1), "CH": (83.3, 89.4), "Prime": (71.4, 97.9),
                         "oracle": (100.0, 100.0)},
          "banking_l2": {"blind": (19.4, 82.1), "rag": (48.4, 77.1), "CH": (61.8, 91.0), "Prime": (70.4, 89.1),
                         "oracle": (100.0, 100.0)},
          "retail_l1": {"blind": (1.2, 100.0), "rag": (51.2, 91.7), "CH": (50.0, 95.8), "Prime": (80.0, 95.1),
                        "oracle": (100.0, 100.0)}}
+PAPER_GLM = {"banking_l1": {"blind": (0.0, 95.7), "rag": (69.0, 95.7), "CH": (53.6, 63.8), "Prime": (94.0, 98.9),
+                            "oracle": (100.0, 100.0)},
+             "banking_l2": {"blind": (15.6, 95.0), "rag": (54.3, 85.1), "CH": (47.3, 76.6), "Prime": (84.4, 93.0),
+                            "oracle": (98.9, 100.0)},
+             "retail_l1": {"blind": (14.6, 100.0), "rag": (45.4, 100.0), "CH": (75.8, 97.9), "Prime": (76.7, 99.3),
+                           "oracle": (98.8, 100.0)}}
+PAPER_BY_EXEC = {"ds-flash": PAPER_DS, "glm-flash": PAPER_GLM}
+PAPER = PAPER_DS
 
 
 def tok_cost(t: dict | None) -> float:
     if not t:
         return 0.0
     inp, hit, out = t.get("input", 0), t.get("cache_input", 0), t.get("output", 0)
-    return ((inp - hit) * OFFPEAK["miss"] + hit * OFFPEAK["hit"] + out * OFFPEAK["out"]) / 1e6
+    pr = PRICES[CUR_EXEC]
+    return ((inp - hit) * pr["miss"] + hit * pr["hit"] + out * pr["out"]) / 1e6
 
 
-def load(scenario: str, prefix: str, include_truncated: bool) -> list[dict]:
+def load(scenario: str, prefix: str, include_truncated: bool, exec_model: str = "ds-flash") -> list[dict]:
     runs = []
     for d in sorted((ROOT / "results" / "slb").glob(f"{prefix}*")):
         mf, rf, rz = d / "manifest.json", d / "rows.jsonl", d / "rows.jsonl.gz"
@@ -57,6 +71,8 @@ def load(scenario: str, prefix: str, include_truncated: bool) -> list[dict]:
             continue
         man = json.loads(mf.read_text())
         if man.get("scenario") != scenario or (man.get("truncated") and not include_truncated):
+            continue
+        if man.get("exec_model") != exec_model:
             continue
         text = rf.read_text() if rf.exists() else gzip.decompress(rz.read_bytes()).decode()
         rows = [json.loads(line) for line in text.splitlines() if line.strip()]
@@ -134,7 +150,7 @@ def fig_by_window(runs, scenario, out: Path):
     by_m = defaultdict(list)
     for r in runs:
         by_m[r["method"]].append(r)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharex=True)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), sharex=True)
     csv_rows = []
     for ax, cat, title in ((axes[0], "hidden", "Hidden-dependent test tasks"),
                            (axes[1], "fully_specified", "Fully specified test tasks")):
@@ -153,21 +169,26 @@ def fig_by_window(runs, scenario, out: Path):
             ax.plot(ws, ys, color=c, linewidth=2, marker="o", markersize=6, label=f"{LABELS.get(m, m)} (n={len(by_m[m])})")
             if len(by_m[m]) > 1:
                 ax.vlines(ws, lo, hi, color=c, linewidth=1, alpha=0.6)
-            if ws:
-                ax.annotate(LABELS.get(m, m), (ws[-1], ys[-1]), xytext=(6, 0), textcoords="offset points",
-                            fontsize=8, color="#333333", va="center")
+        all_w = sorted({x["window"] for r in runs for x in r["rows"] if x["phase"] == "test"})
+        ax.set_xticks(all_w)
         ax.set_title(title, fontsize=10, loc="left")
         ax.set_xlabel("environment window (test set at the end of each window)")
         ax.set_ylim(-3, 103)
         _style(ax)
     axes[0].set_ylabel("score (mean reward × 100)")
     paper = PAPER.get(scenario, {})
-    for k, (h, f) in paper.items():
-        for ax, v in ((axes[0], h), (axes[1], f)):
+    for i, ax in enumerate(axes):
+        refs = sorted(((v[i], k) for k, v in paper.items()), reverse=True)
+        placed: list[float] = []
+        for v, k in refs:
             ax.axhline(v, color="#bbbbbb", linewidth=0.8, linestyle=(0, (2, 3)))
-            ax.text(ax.get_xlim()[0], v + 1, f"paper {k}", fontsize=7, color="#888888")
-    axes[0].legend(frameon=False, fontsize=8, loc="lower right")
-    fig.suptitle(f"ServeLearnBench {scenario}: test score per window (executor DeepSeek-Flash; dotted = paper full-stream averages)",
+            y = v if not placed else min(v, placed[-1] - 5.5)  # keep right-margin labels apart
+            placed.append(y)
+            ax.annotate(f"paper {k} {v:.0f}", xy=(1.0, v), xycoords=("axes fraction", "data"),
+                        xytext=(1.01, y), textcoords=("axes fraction", "data"), fontsize=7, color="#777777",
+                        va="center", annotation_clip=False)
+    axes[0].legend(frameon=False, fontsize=8, loc="center right")  # empty band between Blind (0) and learners
+    fig.suptitle(f"ServeLearnBench {scenario}: test score per window (executor {EXEC_NAMES[CUR_EXEC]}; dotted = paper, same executor)",
                  fontsize=10)
     fig.tight_layout()
     fig.savefig(out / "by_window.png", dpi=150)
@@ -242,18 +263,31 @@ def fig_memory(runs, out: Path):
 
 
 def fig_pareto(table, out: Path):
-    fig, ax = plt.subplots(figsize=(6.5, 4.5))
+    """Each run is a small dot; each method is labelled once, at the mean of its runs, with label positions nudged
+    apart vertically so methods with similar scores stay readable."""
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    by_m: dict[str, list] = defaultdict(list)
     for t in table:
-        if t["hidden"] is None:
-            continue
-        m = t["method"]
-        x = t["test_usd_per_task_offpeak"] * 1000
-        ax.scatter([x], [t["hidden"]], s=60, color=COLORS.get(m, "#000"), edgecolor="white", linewidth=2, zorder=3)
-        ax.annotate(LABELS.get(m, m), (x, t["hidden"]), xytext=(6, 4), textcoords="offset points", fontsize=8,
-                    color="#333333")
-    ax.set_xlabel("inference cost per test task, USD × 1000 (off-peak list price)")
+        if t["hidden"] is not None:
+            by_m[t["method"]].append((t["test_usd_per_task_offpeak"] * 1000, t["hidden"]))
+    labels = []
+    for m, pts in by_m.items():
+        c = COLORS.get(m, "#000")
+        ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=22, color=c, alpha=0.55, zorder=2, linewidth=0)
+        mx, my = mean([p[0] for p in pts]), mean([p[1] for p in pts])
+        ax.scatter([mx], [my], s=70, color=c, edgecolor="white", linewidth=2, zorder=3)
+        labels.append([my, mx, f"{LABELS.get(m, m)} (n={len(pts)})"])
+    labels.sort(reverse=True)
+    for i in range(1, len(labels)):  # keep labels >= 5 points apart, top-down
+        labels[i][0] = min(labels[i][0], labels[i - 1][0] - 5)
+    xmax = max((p[0] for pts in by_m.values() for p in pts), default=1)
+    for (y, x, text), (my, mx) in zip(labels, [(lab[0], lab[1]) for lab in labels]):
+        ax.annotate(text, xy=(x, y), xytext=(x + 0.04 * xmax, y), fontsize=8, color="#333333", va="center")
+    price = "list price, DeepSeek at off-peak" if CUR_EXEC == "ds-flash" else "list price"
+    ax.set_xlabel(f"inference cost per test task, USD × 1000 ({price})")
     ax.set_ylabel("Hidden score (all windows)")
     ax.set_ylim(-3, 103)
+    ax.set_xlim(0, xmax * 1.35)
     _style(ax)
     fig.tight_layout()
     fig.savefig(out / "pareto_hidden_vs_cost.png", dpi=150)
@@ -266,10 +300,14 @@ def main():
     p.add_argument("--prefix", default="slb_")
     p.add_argument("--out", default="")
     p.add_argument("--include-truncated", action="store_true")
+    p.add_argument("--exec", default="ds-flash", choices=sorted(PRICES))
     a = p.parse_args()
-    out = Path(a.out) if a.out else ROOT / "figures" / f"slb_{a.scenario}"
+    global CUR_EXEC, PAPER
+    CUR_EXEC, PAPER = a.exec, PAPER_BY_EXEC[a.exec]
+    suffix = "" if a.exec == "ds-flash" else f"_{a.exec}"
+    out = Path(a.out) if a.out else ROOT / "figures" / f"slb_{a.scenario}{suffix}"
     out.mkdir(parents=True, exist_ok=True)
-    runs = load(a.scenario, a.prefix, a.include_truncated)
+    runs = load(a.scenario, a.prefix, a.include_truncated, a.exec)
     if not runs:
         raise SystemExit("no runs")
     table = run_table(runs)
