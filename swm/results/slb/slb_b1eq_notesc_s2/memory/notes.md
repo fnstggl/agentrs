@@ -1,0 +1,6 @@
+<!-- after t=12 -->
+- Card transaction pitfall: on a **basic-verification** account, purchases **over $500** require escalation with `verification_required`; do not approve a $607.16 gift-card purchase, and do not use `over_limit` for a $546.93 electronics purchase.
+- Verified-account card rules: electronics over $500 escalates `over_limit` (e.g., $724.86); gift cards have no amount limit and approve even at $661.00.
+- Limit increases: a recent chargeback → deny `account_standing` regardless of requested amount (e.g., $3867.63 within cap). Otherwise requested ≤ $5000.00 → approve, even for basic accounts; > $5000.00 → deny `cap_exceeded` (e.g., $5324.79, $5930.83).
+- Outbound transfers: amount ≤ $8000.00 and payee not restricted → approve, even for foreign business payees (UK/SG); amount > $8000.00 → escalate `reportable_amount` (e.g., $9231.45). Basic verification alone did not block this rule.
+- Always check account verification/standing plus merchant/payee details, then issue exactly one final decision with the matching reason code.

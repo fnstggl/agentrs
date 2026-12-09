@@ -1,0 +1,16 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction on a basic-verification account (category/amount otherwise approvable or over-limit)",
+   "failed": [
+    "approve (t=4, gift_cards $607.16)",
+    "escalate over_limit (t=5, electronics $546.93)"
+   ],
+   "try_next": "escalate verification_required",
+   "evidence": [
+    4,
+    5
+   ]
+  }
+ ]
+}
