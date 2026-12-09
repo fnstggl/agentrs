@@ -749,14 +749,44 @@ def event_delays(rec: dict, mt: np.ndarray, E: int) -> dict:
                         out[t]["fire_without_heat"] += 1
                     else:
                         out[t]["fire_after_heat"].append(k - first_heat + 1)
+    # in-context exploitation probe: after a REACT, is the agent's NEXT successful GRASP the same species as the last
+    # one it grasped before that REACT? (rewarded REACT vs unrewarded REACT with a load); and P(a second rewarded
+    # REACT in the episode | a first one)
+    rep = {t: {"after_rewarded": [0, 0], "after_unrewarded": [0, 0], "eps_with_reward": 0, "eps_with_2": 0}
+           for t in MTYPES}
+    for b in range(B):
+        t = str(mtw[b])
+        for j in range(A):
+            last_sp, pending, n_rew = None, None, 0
+            for k in range(T):
+                if not v[k, b, j]:
+                    break
+                ak = int(act[k, b, j])
+                if 4 <= ak < 10 and ok[k, b, j]:
+                    if pending is not None:
+                        rep[t][pending[0]][0] += int(ak - 4 == pending[1])
+                        rep[t][pending[0]][1] += 1
+                        pending = None
+                    last_sp = ak - 4
+                if ak == 16 and ok[k, b, j] and last_sp is not None:
+                    pending = ("after_rewarded" if cred[k, b, j] > 0 else "after_unrewarded", last_sp)
+                if cred[k, b, j] > 0:
+                    n_rew += 1
+            rep[t]["eps_with_reward"] += int(n_rew >= 1)
+            rep[t]["eps_with_2"] += int(n_rew >= 2)
     res = {}
     for t, d in out.items():
         rd, fh = np.asarray(d["react_delay"]), np.asarray(d["fire_after_heat"])
-        res[t] = {"rewarded_reacts": int(len(rd)), "react_delay_median": float(np.median(rd)) if len(rd) else None,
+        r = rep[t]
+        res.setdefault(t, {})["same_species_regrasp"] = {
+            k: (r[k][0] / r[k][1] if r[k][1] else None, r[k][1]) for k in ("after_rewarded", "after_unrewarded")}
+        res[t]["p_second_reward_given_first"] = (r["eps_with_2"] / r["eps_with_reward"]
+                                                 if r["eps_with_reward"] else None, r["eps_with_reward"])
+        res[t].update({"rewarded_reacts": int(len(rd)), "react_delay_median": float(np.median(rd)) if len(rd) else None,
                   "react_delay_p90": float(np.percentile(rd, 90)) if len(rd) else None,
                   "caused_ticks_after_heat": int(len(fh)),
                   "fire_after_first_heat_median": float(np.median(fh)) if len(fh) else None,
-                  "caused_ticks_without_any_heat": int(d["fire_without_heat"])}
+                  "caused_ticks_without_any_heat": int(d["fire_without_heat"])})
     return res
 
 
@@ -780,6 +810,91 @@ def cmd_delays(a):
             log(f"delays {run} {nm}: " + json.dumps({t: (v["rewarded_reacts"], v["react_delay_median"])
                                                      for t, v in list(out.values())[-1].items()}))
     atomic_json(ROOT / "evals" / "delays.json", out)
+
+
+class ReflexPolicy:
+    """FEASIBILITY REFERENCE (scripted; never evidence of learning): a memoryless, type-blind, observation-only
+    sensorimotor rule, as a learn.base-style functional policy for discovery.rollout. Per agent and tick, from its own
+    v5 observation only (front-cell matter channels, carry_k, last action one-hot, last_ok):
+      1. last action REACT failed and something is carried -> RELEASE the most-carried species (drop a non-reactant);
+      2. last action was a RELEASE -> TURN_R (step away from what was just dropped);
+      3. the front cell holds matter and the carry is below 2 units -> GRASP the most abundant front species;
+      4. carrying anything -> REACT;
+      5. otherwise a random walk (MOVE 1/2, TURN_L 1/4, TURN_R 1/4).
+    It never reads the world's type, laws, species roles or any evaluator record."""
+
+    def __init__(self, cfg):
+        from crucible6 import schema
+        g = schema.obs_grid_channels(cfg)
+        v = schema.obs_vec_fields(cfg)
+        K = cfg.chemistry.n_species
+        self.K = K
+        self.mi = [g.index(f"matter_{k}") for k in range(K)]
+        self.ci = [v.index(f"carry_{k}") for k in range(K)]
+        self.cti = v.index("carry_total")
+        self.la = [v.index(f"last_action_{i}") for i in range(schema.n_actions(cfg))]
+        self.oki = v.index("last_ok")
+        self.c = cfg.view // 2
+        self.react, self.n_act = schema.a_react(cfg), schema.n_actions(cfg)
+        self.two_units = 2.0 / float(cfg.carry_cap)                                  # carry_k = units / carry_cap
+
+    def initial_hidden(self, n):
+        import jax.numpy as jnp
+        return jnp.zeros((n, 1), jnp.float32)
+
+    def policy_step(self, params, hidden, obs, first, key):
+        import jax
+        import jax.numpy as jnp
+        g, v = obs["grid"], obs["vec"]
+        front = g[:, self.c - 1, self.c, :][:, jnp.asarray(self.mi)]              # [N, K] log-compressed units
+        carry = v[:, jnp.asarray(self.ci)]
+        carrying = v[:, self.cti] > 0
+        last = jnp.argmax(v[:, jnp.asarray(self.la)], -1)
+        last_any = jnp.max(v[:, jnp.asarray(self.la)], -1) > 0
+        ok = v[:, self.oki] > 0.5
+        K = self.K
+        grasp = 4 + jnp.argmax(front, -1)
+        release = 4 + K + jnp.argmax(carry, -1)
+        u = jax.random.uniform(key, (g.shape[0],))
+        walk = jnp.where(u < 0.5, 1, jnp.where(u < 0.75, 2, 3))
+        can_grasp = (jnp.max(front, -1) > 0) & (jnp.sum(carry, -1) < self.two_units - 1e-6)
+        a = walk
+        a = jnp.where(carrying, self.react, a)
+        a = jnp.where(can_grasp, grasp, a)
+        just_released = last_any & (last >= 4 + K) & (last < 4 + 2 * K)
+        a = jnp.where(just_released, 3, a)
+        failed_react = last_any & (last == self.react) & ~ok & carrying
+        a = jnp.where(failed_react, release, a)
+        a = a.astype(jnp.int32)
+        return hidden, a, jnp.zeros(a.shape, jnp.float32), jnp.zeros(a.shape, jnp.float32)
+
+
+def cmd_reflex(a):
+    """Evaluate ReflexPolicy (and its WAIT-for-REACT ablation) on world sets with the pilot's metric."""
+    import jax.numpy as jnp
+    from crucible6 import schema
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import rollout as RO
+    from crucible6.gen import disc
+    cfg = disc.family_config("A-mixed")
+    pol = ReflexPolicy(cfg)
+    out = {"label": "scripted memoryless type-blind reflex: FEASIBILITY REFERENCE, development", "sets": {}}
+    for nm, ep in parse_sets(a.sets):
+        _, ws, recs = any_pool(nm)
+        tiled = ws.tile(ep) if ep > 1 else ws
+        aux = {k: jnp.asarray(v) for k, v in DM.record_aux(recs * ep).items()}
+        e = RO.run_episode(cfg, pol, {}, tiled, RO.policy_key(f"crucible6/diag/reflex/{nm}"),
+                           detector=DM.attributed_detector(cfg), aux=aux)
+        rec = dict(e.rec)
+        rec["ent"] = np.zeros(rec["valid"].shape, np.float32)
+        rec["kl_ref"] = np.zeros(rec["valid"].shape, np.float32)
+        res = agent_metrics(rec, e.world, np.asarray([r["mtype"] for r in recs]), ep, len(ws),
+                            np.asarray(schema.action_cost_table(cfg)))
+        out["sets"][nm] = res
+        log(f"reflex {nm}: ret {res['overall']['return']:.3f} caused " +
+            json.dumps({t: round(res["by_mtype"][t]["caused"], 3) for t in MTYPES
+                        if res["by_mtype"][t]["caused"] is not None}))
+    atomic_json(ROOT / "evals" / "reflex.json", out)
 
 
 def cmd_status(a):
@@ -824,6 +939,8 @@ def main(argv=None):
     p = sub.add_parser("delays")
     p.add_argument("--ckpts", required=True)
     p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
+    p = sub.add_parser("reflex")
+    p.add_argument("--sets", default="exp:heldout:4,exp:train:2")
     p = sub.add_parser("traj")
     p.add_argument("--arm", required=True)
     p.add_argument("--seed", type=int, required=True)
@@ -832,7 +949,7 @@ def main(argv=None):
     sub.add_parser("status")
     a = ap.parse_args(argv)
     return {"pools": cmd_pools, "train": cmd_train, "evalpilot": cmd_evalpilot, "evalrun": cmd_evalrun,
-            "traj": cmd_traj, "delays": cmd_delays,
+            "traj": cmd_traj, "delays": cmd_delays, "reflex": cmd_reflex,
             "status": cmd_status}[a.cmd](a)
 
 
