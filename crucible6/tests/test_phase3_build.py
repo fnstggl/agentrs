@@ -490,7 +490,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "ppo", t, (0.0, 0.0, 0.0, 0.0), seed=2)
     _tables(tmp_path, "wm_dreamer", t, (0.20, 0.30, 0.35, 0.40), seed=3)   # learns, more than CAM -> SLOWER
     _tables(tmp_path, "ppo_icm", t, (0.0, 0.0, 0.0, 0.0), seed=4)
-    out = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t,), seeds=tuple(range(50, 55)), n_boot=2000)
+    out = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t,), seeds=tuple(range(50, 55)), n_boot=2000, rule="r2")
     c = out["contrasts"]
     assert c["intake|ppo"]["verdict"] == "NOT ANSWERED (floor)" and c["intake|ppo"]["floor"]["at_floor"]
     assert c["intake|wm_dreamer"]["verdict"] == "SLOWER" and c["intake|wm_dreamer"]["delta_ci95"][1] < 0
@@ -503,7 +503,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "cam", t2, (0.20, 0.25, 0.30, 0.30), seed=5, sd=0.005)
     _tables(tmp_path, "ppo", t2, (0.20, 0.25, 0.30, 0.30), seed=6, sd=0.005)
     out2 = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t2,), seeds=tuple(range(50, 55)), n_boot=2000,
-                      competitors=("ppo",))
+                      competitors=("ppo",), rule="r2")
     c2 = out2["contrasts"]["thermal|ppo"]
     assert c2["verdict"] == "NO DIFFERENT" and c2["family"] == "F2" and "objective-limited" in c2["label"]
     assert max(c2["p_tost"]) == c2["p_nd"]
@@ -512,7 +512,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "cam", t3, (0.20, 0.20, 0.20, 0.33), seed=7, sd=0.004)
     _tables(tmp_path, "ppo", t3, (0.20, 0.20, 0.20, 0.20), seed=8, sd=0.004)
     c3 = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t3,), seeds=tuple(range(50, 55)), n_boot=2000,
-                    competitors=("ppo",))["contrasts"]["ignition|ppo"]
+                    competitors=("ppo",), rule="r2")["contrasts"]["ignition|ppo"]
     assert c3["p_tost"][0] < 0.05 and c3["p_tost"][4] > 0.05 and "NO DIFFERENT" not in c3["verdict"]
 
 
@@ -706,12 +706,17 @@ def test_the_inference_method_is_one_swappable_component(tmp_path):
 
                 def arm_ci(self, arm, lo, hi):
                     return [0.01, 1.0]
+
+                def detects(self, arm, alpha=0.05):
+                    return {"passes": True}
             return C()
     kw = dict(types=("intake",), seeds=tuple(range(50, 55)), competitors=("ppo",))
     v = lambda inf: CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, inference=inf, **kw)["contrasts"]["intake|ppo"]  # noqa
     assert v(Fixed(0.5, -1.0))["verdict"] == "INCONCLUSIVE" and v(Fixed(0.5, -1.0))["inference"] == "stub"
     assert v(Fixed(0.001, -1.0))["verdict"] == "NO DIFFERENT"
     assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, **kw)["contrasts"]["intake|ppo"][
+        "inference"].startswith("seed-permutation")                       # the D6-109 default
+    assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, rule="r2", **kw)["contrasts"]["intake|ppo"][
         "inference"].startswith("hierarchical-bootstrap")
 
 
@@ -978,3 +983,80 @@ def test_compute_view_reads_the_run_records(run):
     assert all(b["cpu_hours"] >= a["cpu_hours"] and b["transitions"] >= a["transitions"] for a, b in zip(rows,
                                                                                                          rows[1:]))
     assert rows[-1]["training_flops"] is not None
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-109 seed-level rule
+def test_seed_permutation_definitions_pinned_on_hand_made_seeds():
+    """D6-109, on hand-made per-seed values (this transcription; WS-STAT's v3 fixtures will cross-check it)."""
+    c = CT.SeedComparison([1.0, 2.0, 3.0], [0.0, 0.0, 0.0])
+    assert c.M.shape == (20, 6) and CT.splits(6, 6).shape == (924, 12) and CT.splits(5, 5).shape == (252, 10)
+    assert c.p_two() == 2 / 20                         # only the observed split and its mirror reach |T| >= 2
+    assert c.p_le(0.0) == 1 / 20 and c.p_ge(0.0) == 20 / 20
+    assert c.p_le(2.0) == 14 / 20 == c.p_ge(2.0)       # shifted by the observed difference: no evidence either way
+    assert c.detects("cam") == {"passes": False, "sign_flip_p": 1 / 8}   # 2^3 patterns: min p 1/8 > 0.05
+    six = CT.SeedComparison([0.30, 0.31, 0.29, 0.32, 0.30, 0.28], [0.01, 0.02, 0.0, 0.01, 0.03, 0.02])
+    assert six.p_two() == 2 / 924 and six.detects("cam")["sign_flip_p"] == 1 / 64
+    lo, hi = six.ci(2.5, 97.5)
+    est = float(np.mean(six.a) - np.mean(six.b))
+    assert 0 < lo < est < hi                            # the agreement interval: on the positive side
+    assert six.p_two(lo - 1e-6) < 0.05 <= six.p_two(est)
+    eq = CT.SeedComparison([0.20, 0.21, 0.19, 0.20, 0.22, 0.18], [0.20, 0.19, 0.21, 0.20, 0.18, 0.22])
+    p_tost = max(eq.p_le(-0.05), eq.p_ge(0.05))
+    assert p_tost == 1 / 924                            # equal arms, shifted by +-0.05: the observed split is extreme
+    tiny = CT.SeedComparison([0.3, 0.3], [0.0, 0.0])    # S = 2: 6 splits, never significant, interval unbounded
+    assert tiny.p_two() == 2 / 6 and tiny.ci(2.5, 97.5) == [-np.inf, np.inf]
+
+
+def _seed_case(cam_gain, x_gain, cam_noise=0.0, x_noise=0.0, S=6, W=8, base=0.02, seed=0, K=4):
+    rng = np.random.default_rng(seed)
+
+    def arm(gain, noise):
+        y0 = np.full((S, W), base)
+        y = np.stack([y0 + gain[k] + noise * rng.standard_normal((S, 1)) + 0.0 * rng.standard_normal((S, W))
+                      for k in range(K)])
+        return np.concatenate([y0[..., None], np.moveaxis(y, 0, -1)], axis=-1)      # [S, W, 1 + K]
+    return arm(cam_gain, cam_noise), arm(x_gain, x_noise)
+
+
+def test_seed_level_rule_verdicts_floor_and_reported_spread():
+    """D6-109 decision on synthetic per-seed curves: FASTER without the seed rule, the agreement condition, the
+    sign-flip floor against m*, NO DIFFERENT through the checkpoint TOSTs, per-seed spread with every verdict."""
+    m = 0.15
+    cam, ppo = _seed_case((0.2, 0.3, 0.35, 0.4), (0.0, 0.0, 0.0, 0.0), cam_noise=0.01, x_noise=0.005, seed=1)
+    _, icm = _seed_case((0, 0, 0, 0), (0.2, 0.3, 0.35, 0.4), x_noise=0.01, seed=2)
+    _, wm = _seed_case((0, 0, 0, 0), (0.2, 0.3, 0.35, 0.4), x_noise=0.01, seed=3)
+    out = CT.evaluate_family({"intake": {"cam": cam, "ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}}, m)
+    r = out["intake/cam-vs-ppo"]
+    assert r["verdict"] == "FASTER" and r["p_two"] == 2 / 924 and r["agreement_lo"] > 0
+    assert r["p_two_holm"] == 3 * 2 / 924 and "ci95_lo" not in r and "k1:cam_lo" not in r
+    assert len(r["per_seed"]["cam"]["auc"]["per_seed"]) == 6 and r["per_seed"]["cam"]["auc"]["sd"] > 0
+    assert r["learns_cam"] and not r["learns_x"] and r["k1:cam_signflip_p"] == 1 / 64
+    for k in ("intake/cam-vs-ppo_icm", "intake/cam-vs-wm_dreamer"):
+        assert out[k]["verdict"] in ("NO DIFFERENT", "FASTER (within the equivalence margin)",
+                                     "SLOWER (within the equivalence margin)") or out[k]["verdict"].startswith("NO")
+    # floor: a positive gain on every seed (sign-flip passes) but below m* -> not detectable; neither -> NOT ANSWERED
+    c2, p2 = _seed_case((0.05, 0.06, 0.07, 0.08), (0.0, 0.0, 0.0, 0.0), cam_noise=0.002, x_noise=0.002, seed=4)
+    o2 = CT.evaluate_family({"thermal": {"cam": c2, "ppo": p2}}, m)["thermal/cam-vs-ppo"]
+    assert o2["verdict"] == "NOT_ANSWERED" and o2["k1:cam_signflip_p"] == 1 / 64 and not o2["learns_cam"]
+    # a large mean gain carried by mixed-sign seeds fails the sign-flip test -> not detectable either
+    c3, p3 = _seed_case((0.2, 0.2, 0.2, 0.2), (0, 0, 0, 0), seed=5)
+    c3[:3, :, 1:] -= 0.35                                 # three seeds now lose 0.15, three gain 0.2
+    o3 = CT.evaluate_family({"mixing": {"cam": c3, "ppo": p3}}, m)["mixing/cam-vs-ppo"]
+    assert not o3["learns_cam"] and o3["verdict"] == "NOT_ANSWERED"
+    # a late-only difference: the AUC TOST passes, the 3e6 TOST does not -> never NO DIFFERENT
+    c4, p4 = _seed_case((0.2, 0.2, 0.2, 0.33), (0.2, 0.2, 0.2, 0.2), cam_noise=0.002, x_noise=0.002, seed=6)
+    o4 = CT.evaluate_family({"ignition": {"cam": c4, "ppo": p4}}, m)["ignition/cam-vs-ppo"]
+    assert o4["auc:p_tost"] < 0.05 and o4["k4:p_tost"] > 0.05 and "NO" not in o4["verdict"]
+
+
+def test_seed_rule_is_dropped_under_d6_109():
+    """FASTER with CAM above X's mean on only 3 of 6 seeds: the r2 rule refused it, D6-109 does not."""
+    c = {"agreement_interval": [0.01, 0.2], "floor": {"at_floor": False},
+         "seed_rule": {"applies": False, "cam_seeds_above_x": 3, "x_seeds_above_cam": 0, "required_cam": 5,
+                       "required_x": 5}}
+    assert CT.verdict(c, 0.01, 0.9) == "FASTER"
+    c["seed_rule"]["applies"] = True
+    assert CT.verdict(c, 0.01, 0.9) == "INCONCLUSIVE"
+    c2 = {"agreement_interval": [-0.01, 0.2], "floor": {"at_floor": False}, "seed_rule": {"applies": False}}
+    assert CT.verdict(c2, 0.001, 0.9) == "INCONCLUSIVE"     # the agreement condition binds (strict)

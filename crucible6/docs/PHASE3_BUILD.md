@@ -227,7 +227,7 @@ WS-STAT's module run live (read from the pinned commit until it is merged):
   lead rules which lambda the registry carries (`protocol.LAMBDA` or `protocol.LAMBDA_PRINTED`); the default here
   stays the exact one until then.
 
-**Pending change (D6-108).** WS-STAT round 3 found the drafted primary contrast anti-conservative: its FASTER /
+**Superseded by section 9 (D6-109).** WS-STAT round 3 found the drafted primary contrast anti-conservative: its FASTER /
 SLOWER size is about 12 % with kappa-4 seed heterogeneity, because the hierarchical bootstrap with 5 seeds per arm
 understates the between-seed variance. The inference will be redesigned around seed-level inference (for example
 an exact 5-vs-5 permutation test or Welch's t on per-seed AUC), chosen after WS-STAT's diagnostic and re-validated
@@ -289,3 +289,52 @@ cd crucible6 && CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_
   taskset -c <lane> /workspace/venvs/crucible/bin/python experiments/discovery/phase3/o2_equivalence.py run \
   --out /workspace/crucible6-runs/p3/o2-equivalence-<registration commit>
 ```
+
+## 9. Round 2, item 9: the final contrast rule (D6-109)
+
+The inference component is swapped for the lead's final rule, implemented from the lead's description and the
+draft (revision 3 to follow), without reading WS-STAT's code. It is the default of `contrast.analyse`,
+`contrast.evaluate_family` and `phase3_driver.py contrast` (`rule="d6-109"`, component `SeedPermutation`); the
+revision-2 method stays selectable (`rule="r2"`, `HierarchicalBootstrap`) only for the cross-test against WS-STAT's
+v1 fixtures, which still agree bit for bit (section 7).
+
+* **Per-seed data.** A_s = the mean over the shared worlds of the log-axis AUC gain over the arm's own initial
+  weights (fsum over checkpoints, ascending); G_{s,k} = the mean over worlds of the gain at claim checkpoint k.
+* **Directional.** The exact two-sided permutation test of the difference of the arms' mean A_s over all
+  C(2S, S) splits (S-generic: 252 at S = 5, 924 at the registered S = 6); p = the share of splits with
+  |T| >= |T_obs| (ties within 1e-12 counted). Holm within the family (F1: A2-intake, CAM vs 3; F2: the other four
+  types, over 12). The 4-of-5 seed rule is dropped.
+* **Agreement condition.** The permutation-inverted interval {delta : p_two(delta) >= 0.05} (CAM's per-seed values
+  shifted by -delta; endpoints found exactly from the splits' break points) must lie strictly on the verdict's side
+  of 0. Output field `agreement_interval`, labelled "the agreement condition only, never a 95% CI for delta"; no
+  delta CI95 is reported under this rule.
+* **NO DIFFERENT.** The permutation TOST of shifted data: p_le(-0.05) (H0 Delta <= -0.05; share of splits with
+  T >= T_obs after shifting CAM by +0.05) and p_ge(+0.05) (mirror), at the AUC AND every claim checkpoint; p_ND =
+  their maximum, Holm-adjusted within the family as in draft 1.4.4.
+* **Floor (d3).** An arm learns detectably iff at some claim checkpoint its per-seed gains pass the exact one-sided
+  sign-flip test (all 2^S sign patterns; p < 0.05; min p = 1/64 at S = 6) AND G_hat >= the type's measured m*
+  (`protocol.M_STAR_BY_TYPE`, a slot; the provisional 0.15 until it is filled). Neither arm -> NOT ANSWERED (floor).
+* **Report.** Every contrast carries each arm's per-seed AUC and per-checkpoint gains with their spread (`per_seed`).
+* **Design constant.** `protocol.PRIMARY_SEEDS` and `CONFIRM_SEEDS` now hold 6 seeds each (50-55, 60-65), the
+  registered S = 6 of D6-109 (`protocol_sha256` changed accordingly).
+
+Readings this build had to choose: the statistic is the difference of means (not studentized); the two-sided p
+counts |T| >= |T_obs| over all splits (not 2 x one-sided); p-values are exact shares of the enumerated splits (no
++1); the sign-flip floor test is one-sided (gain > 0); p_ND is Holm-adjusted like p_two; the per-seed spread's sd
+uses ddof 1.
+
+**Cross-test against WS-STAT's final rule** (`tests/test_phase3_contrast_cross.py`,
+`test_d6_109_rule_against_statval_fixtures_v3`; WS-STAT's `p3_contrast.evaluate_family` API v3 and its 8 fixture
+families at origin/c6/stat-1 801785793: 7 at S = 6, 1 at S = 5, every verdict, an F2 Holm-over-12 family with a
+per-type m*, a case where the floor overrides a passing directional test). Both transcriptions were written
+independently from the rule text. Result: **they agree on every family, against the fixtures and against WS-STAT's
+module run live**: every verdict, flag, S and p-value (directional, Holm, every TOST, p_ND) EXACTLY; of 621 compared
+fields 556 are bit-identical, and the rest are within 3.0e-12 (the agreement-interval bounds, which both sides
+locate at break points to within the 1e-12 tie tolerance) or 1.1e-16 (the AUC difference, summation order of the
+seed means). No reading differs: every choice listed above matches WS-STAT's.
+
+Tests: `test_seed_permutation_definitions_pinned_on_hand_made_seeds` (split counts, p-values, the sign-flip p, the
+agreement interval's endpoints, the TOST, S = 2), `test_seed_level_rule_verdicts_floor_and_reported_spread`
+(FASTER without the seed rule, Holm, the sign-flip floor below m* and with mixed-sign seeds, the late-only
+difference blocked by the checkpoint TOST, per-seed spread), `test_seed_rule_is_dropped_under_d6_109`,
+`test_the_inference_method_is_one_swappable_component` (default and r2).

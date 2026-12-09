@@ -45,8 +45,8 @@ COMPETITORS = ("ppo", "wm_dreamer", "ppo_icm")
 CAM_LABEL = "CAM-baseline, adapter 6.0"
 
 # ------------------------------------------------------------------------------------------------ seeds, budgets
-PRIMARY_SEEDS = (50, 51, 52, 53, 54)
-CONFIRM_SEEDS = (60, 61, 62, 63, 64)
+PRIMARY_SEEDS = (50, 51, 52, 53, 54, 55)               # S = 6 per arm (lead, D6-109: 924 permutation splits)
+CONFIRM_SEEDS = (60, 61, 62, 63, 64, 65)
 SMOKE_PRIMARY_SEEDS = (950, 951)                        # smoke runs never use the registered learner seeds
 SMOKE_CONFIRM_SEEDS = (960, 961)
 CLAIM_GRID = (100_000, 300_000, 1_000_000, 3_000_000)
@@ -144,7 +144,9 @@ ALPHA = 0.05
 TIE_TOL = 1e-12                                         # p-values count ties inclusively within 1e-12 (lead)
 MARGIN = 0.05                                           # equivalence margin = levels.margin("D3"), caused-rate units
 BOOTSTRAP = 10_000
-M_STAR_PROVISIONAL = 0.15                               # [[SLOT: m* at W 64, S 5, E 4 — WS-STAT round 2]]
+M_STAR_PROVISIONAL = 0.15                               # superseded by the per-type measured m* below
+M_STAR_BY_TYPE = None                                   # [[SLOT: per-type measured m* (D6-108: 0.18-0.25 at W 64)]]
+CONTRAST_RULE = "d6-109"                                # seed-level permutation rule (contrast.SeedPermutation)
 SEED_RULE = 4                                           # FASTER / SLOWER need >= 4 of 5 seeds
 EQUIV_DECADES = 0.5                                     # tau equivalence: CI90 inside (-0.5, +0.5) decades
 FAMILIES = {"F1": {"types": ("intake",), "competitors": COMPETITORS, "confirmatory": True},
@@ -168,7 +170,8 @@ def declaration() -> dict:
             "w_block": W_BLOCK, "familiar_per_type": FAMILIAR_PER_TYPE, "episodes_d3": EPISODES_D3,
             "episodes_secondary": EPISODES_SECONDARY, "salt_roles": SALT_ROLES, "mint_roles": MINT_ROLES,
             "train_role_mint": TRAIN_ROLE_MINT, "set_splits": SET_SPLITS, "lambda": LAMBDA, "alpha": ALPHA,
-            "margin": MARGIN, "tie_tolerance": TIE_TOL, "checkpoint_sums": "math.fsum, ascending checkpoints",
+            "margin": MARGIN, "tie_tolerance": TIE_TOL, "contrast_rule": CONTRAST_RULE,
+            "m_star_by_type": M_STAR_BY_TYPE, "checkpoint_sums": "math.fsum, ascending checkpoints",
             "bootstrap": BOOTSTRAP, "m_star_provisional": M_STAR_PROVISIONAL,
             "seed_rule": SEED_RULE, "equiv_decades": EQUIV_DECADES, "families": FAMILIES,
             "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV, "d1_d2": D1_D2,
