@@ -1,12 +1,12 @@
 {
  "workstream": "WS-STAT",
- "round": "5 (end-to-end validation at S 6, D6-109) DONE",
+ "round": "6 (bimodal disclosure numbers, D6-111) DONE",
  "branch": "c6/stat-1",
  "base": "origin/feat/crucible-6-universe 07375c725",
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T19:50Z",
+ "updated": "2026-12-09T20:20Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -175,5 +175,17 @@
   "e_api": "p3_contrast.evaluate_family = final rule, API v3, fixtures v3 (801785793)",
   "cpu_h": "about 2.0 against estimate 3.3 and HARD cap 4.0",
   "deviations": "none from the pre-specification"
+ },
+ "round6": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_R6.md",
+  "evidence": "crucible6/evidence/raw/STAT-P3-R6-20261209",
+  "family_directional_error": {
+   "control": "4.00 [3.41, 4.65]",
+   "cam_bimodal_q1_3": "11.10 [10.14, 12.11]",
+   "cam_bimodal_q1_4_near_mstar": "17.88 [16.70, 19.10]",
+   "competitors_bimodal_q1_3": "28.68 [27.28, 30.10]"
+  },
+  "cpu_h": 0.045
  }
 }

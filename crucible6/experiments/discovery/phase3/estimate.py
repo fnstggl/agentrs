@@ -5,7 +5,7 @@ existing numbers only.
 DRAFT - NOT REGISTERED. Nothing here builds a world, runs a learner or calls a verifier. Every measured constant is
 quoted from a committed document, named beside it. Power and size figures are QUOTED from WS-STAT rounds 2-4
 (STAT_C6SCI3_A2.md, STAT_PHASE3_CONTRASTS.md, STAT_PHASE3_R4.md); the values at the registered S = 6 come from WS-STAT
-round 5 (slots in docs/PHASE3_PREREG_DRAFT.md).
+round 5 (STAT_PHASE3_R5.md; quoted below, revision 4).
 
     cd crucible6
     taskset -c <lane> python -I experiments/discovery/phase3/estimate.py              # markdown tables
@@ -99,6 +99,12 @@ DISK_FREE_GB, DISK_RESERVE_GB = 24.0, 15.0       # RESUME.md section 6; D6-107 d
 # Quoted validation numbers (development data; S = 5 unless stated). Round 5 provides S = 6.
 # ----------------------------------------------------------------------------------------------------------------
 M_STAR_S5 = {"intake": 0.243, "thermal": 0.183, "ignition": 0.184, "mixing": 0.247, "catalysis": 0.228}  # round 3 (d)
+# WS-STAT round 5 (STAT_PHASE3_R5.md 9.2-9.4, c6/stat-1 bcd7673bc): the registered S = 6 values
+M_STAR_S6 = {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225, "catalysis": 0.216}
+R5_CONFIRMATION_S6 = {"fwer_per_arm_A4": "0/250 [0, 1.46%]", "fwer_per_arm_FH": "0.60% [0.22, 1.30]",
+                      "six_arm_upper_FH": "3.55%", "power_2x": "3.5-15.5%", "power_4x": "66.5-98.5%"}
+R5_F1_POWER_S6 = {"vs_nonlearner_2x_4x": (2.4, 34.3), "both_learn_2x_4x": (13.0, 57.8),
+                  "unequal_shape_family_dir_with_floor": (6.02, 6.20), "without_floor": (7.90, 10.67)}
 R4_S_TABLE = {  # STAT_PHASE3_R4 9.5: F1 intake, kappa 4; size a3 / a4 / a9 (no floor / d3); power no floor / d3
     5: {"size_a3_a4": (4.4, 3.5), "size_a9": (7.4, 5.0), "vs_nonlearner_2x_4x": ((46.1, 88.1), (2.1, 29.0)),
         "both_learn_2x_4x": ((16.2, 52.8), (8.9, 46.2))},
@@ -265,7 +271,8 @@ def report(out_json: Path | None = None) -> dict:
            "allowed_cuts": cuts, "wall_clock": {n: wall_clock(plan, n) for n in (10, 14, 22, 30)},
            "disk": disk_plan(),
            "tests": {S: permutation_properties(S) for S in (5, 6, 8)},
-           "quoted": {"m_star_S5_round3": M_STAR_S5, "r4_seed_table": R4_S_TABLE, "r4_F2_holm12": R4_F2_HOLM12,
+           "quoted": {"m_star_S6_round5": M_STAR_S6, "confirmation_S6_round5": R5_CONFIRMATION_S6,
+                      "f1_S6_round5": R5_F1_POWER_S6, "m_star_S5_round3": M_STAR_S5, "r4_seed_table": R4_S_TABLE, "r4_F2_holm12": R4_F2_HOLM12,
                       "dx_e2": E2_V3_A2, "confirmed_discovery_power_S5": CONFIRMED_DISCOVERY_POWER_S5}}
     del s5
     if out_json:
