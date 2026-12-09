@@ -1,7 +1,8 @@
 # SWM architecture specification (evidence-graded)
 
-Status: draft v0.4 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
-after the first full ServeLearnBench streams. v0.4 changes: §4.5–4.6 resolved, §4.7–4.8 added from run evidence.
+Status: draft v0.5 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+after the full ServeLearnBench streams on banking_l1 (development) and banking_l2 (held out, pre-registered).
+v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.
 
 Grades used for every claim:
 - **V (Verified):** shown in public source code, or stated directly by the authors (blog text or figure data).
@@ -124,3 +125,31 @@ Design decisions, each graded:
    tokens (rules + agenda + map). Consolidated notes oscillate between ≈1,200 and ≈3,100 tokens (append, then
    rewrite every 4 blocks). Hidden accuracy is equal (95.2 each, GLM builds and executes). Lower test-time tokens
    per task for the SWM is the only measured advantage so far (`figures/slb_banking_l1_glm-flash/`).
+   v0.5: with DeepSeek-Flash building, the final injected memory is again smaller for the SWM (1,669 / 1,620 vs
+   1,875 / 2,412 tokens). On banking_l2 the SWM ends larger than the notes (1,986 / 1,565 vs 1,429 / 1,327) because
+   its agenda grows with the number of open situations.
+9. **The agenda is unsafe as rendered (V, our runs; held-out banking_l2, `results/analysis/slb_b2_ds_heldout.md`).**
+   - Agenda items are free text ("When jewelry \$345.18, overseas merchant … try: escalate(daily_cap)"), and the
+     whole agenda is shown on every episode. The acting agent applies a suggestion far outside the situation it was
+     written for.
+   - On banking_l2, 43% and 67% of the SWM's fully specified test failures use a reason code an agenda suggestion
+     proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−20.1, −7.2] below
+     consolidated notes on fully specified tasks; notes are no worse than Blind there.
+   - The ServeLearnBench paper's finding (more distinct answers tried, higher Hidden reward) motivated the agenda.
+     It holds only if exploration stays inside the situation where the documented answer failed.
+   - **Required change (O, not yet implemented or tested):**
+     - situations become machine-checkable constraints over map fields (e.g. `category = jewelry ∧ region =
+       overseas`);
+     - `context()` renders only the agenda items and rules whose constraints match the current case;
+     - the "try next" list is generated from the map's vocabulary of (action, reason) pairs not yet tried, not from
+       free text. This also closes the banking_l1 gift-card gap (`results/analysis/slb_b1_ds_failures.md`): the one
+       untried pair was never proposed.
+10. **Documents first (O, from the same result).** The renderer currently says SUPPORTED rules override the
+    documents. Over-general supported rules caused most of the remaining fully specified failures. A rule should
+    override a document only for the situations where scored evidence contradicts that document, and should be
+    rendered with that scope.
+11. **Held-out verdict for this version (V).** With DeepSeek-Flash building and executing, the pre-registered banking_l2
+    comparison against consolidated notes is +3.0 [−4.6, 10.8] on Hidden test tasks: no difference. Both learners
+    gain only 8–11 points over Blind, far below the published CH and Prime. The +42.3 on banking_l1, the
+    development scenario, did not generalise. §4.9–4.10 are the design changes this points to. They are post hoc and
+    need a scenario that none of our analyses has touched.

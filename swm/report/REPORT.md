@@ -230,8 +230,10 @@ by about 51 points.
   - notes: +1% (GLM); +18%, +1% (DS).
   - No consistent decline, so F6 is **not supported** (`scripts/slb_learning_cost.py`).
 - **F7 (compression).**
-  - Injected memory at the end is smaller for SWM than for consolidated notes in all four comparisons: GLM 992 /
-    1196 vs 1641 tokens; DS 1669 / 1620 vs 1875 / 2412.
+  - banking_l1: injected memory at the end is smaller for SWM than for consolidated notes in all four comparisons
+    (GLM 992 / 1196 vs 1641 tokens; DS 1669 / 1620 vs 1875 / 2412).
+  - banking_l2 (held out): SWM is larger (1,986 / 1,565 vs 1,429 / 1,327), because its agenda grows with the number
+    of open situations.
   - Under GLM the SWM stays roughly flat, while the notes peak at 3,163 tokens.
   - No append-only ("raw") notes run exists, so the growth-rate half of F7 is untested.
 
@@ -244,7 +246,7 @@ by about 51 points.
 | F4 generalisation to unseen mechanisms | not tested | SLB test sets reuse the serving mechanisms; the exam varies amounts and categories only |
 | F5 retention | *[pending]* (chains resume 10:00 UTC) | §4.4 |
 | F6 learning gets cheaper | not supported | §4.8 |
-| F7 compression | passes on context size; growth-rate half untested | §4.8 |
+| F7 compression | mixed: smaller on banking_l1 (4 of 4), larger on banking_l2 (2 of 2); growth-rate half untested | §4.8 |
 | F8 executable skills | not tested | §4.7 |
 | F9 reliability (pass^4, perturbations) | not tested | — |
 | F10 less thinking needed | not tested | — |
