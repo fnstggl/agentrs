@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def window_memories(run: str, bundle) -> dict[int, str]:
     log = ROOT / "results" / "slb" / run / "memory" / "learning_log.jsonl"
     lines = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
-    ctx = [x.get("context_text", "") for x in lines if "block" in x]
+    ctx = [x.get("context_text", "") for x in lines if isinstance(x.get("block"), int)]  # skip error lines
     per_w: dict[int, int] = defaultdict(int)
     for t in bundle["serving"]:
         per_w[t.z["window"]] += 1

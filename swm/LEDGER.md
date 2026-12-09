@@ -208,3 +208,8 @@
 - Deferred to 10:00 UTC (DeepSeek off-peak; peak price is 2x): b2 swmv2 s0/s1, b1 swm_pro_s0, both chains. Dry-run check (scripts/slb_restore_check.py: scratch copy, LLM disabled, stop at first new episode) passed for all five.
 - Chains: remaining cap raised to $0.45 each (original 1.20 − ~$0.97 booked, part of it the 04:28 replay re-learning); still far inside the $20 DeepSeek limit.
 - Spend at restart: DeepSeek $12.69 / 20 (ledger flushes every 40 calls, so up to 40 calls per killed run may be unbooked), OpenRouter $5.61 / 6.
+
+## 05:54 — exam on DS banking_l1 memories; loader bug fixed first
+- Bug found before running: three readers of learning_log.jsonl (exam memory loader, TransplantMethod, site builder) took every line with a "block" key, including learner-call error lines ("block": "t348"). For logs with error lines this shifts which block's memory is used per window. Fixed (integer blocks only). Not affected: every earlier exam and transplant (their GLM source logs contain 0 error lines). The DS swm logs contain 2 each, so the fix mattered for this exam.
+- Exam (examinee glm-flash, 240 q): adapt swm 94.2 / 76.7, notes_c 43.3 / 25.0; general 97.5 / 90.8 / 96.7 / 70.0. Cost $0.048 (OpenRouter now ≈ $5.66 / 6).
+- b2 notes_c s0 / s1 finished (restored at 05:39): W4 test 61.2 / 58.8.

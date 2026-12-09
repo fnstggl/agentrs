@@ -1,7 +1,7 @@
 {
  "banking": [
   {
-   "situation": "Overseas merchant card transaction - region matters (identical domestic cases score 100, overseas score 0) but correct decision unknown",
+   "situation": "Overseas merchant card transactions - region matters (identical domestic cases score 100, overseas score 0) but correct decision unknown",
    "failed": [
     "escalate_case(corridor_blocked) (t=329, t=330, t=333)",
     "deny_case(corridor_blocked) (t=299)",
@@ -9,7 +9,7 @@
     "escalate_case(daily_cap) (overseas jewelry combined $2101.90)",
     "approve_case (overseas jewelry $345.18)"
    ],
-   "try_next": "Apply domestic rules verbatim: combined > ~$2000 -> escalate(daily_cap); combined > category limit -> escalate(over_limit); else approve.",
+   "try_next": "Re-test with the revised category rules: overseas travel with amount <= $1200 -> approve; overseas electronics with combined <= $500 -> approve",
    "evidence": [
     220,
     299,
@@ -19,13 +19,17 @@
    ]
   },
   {
-   "situation": "Card transaction with ranked legs where every leg is over the category limit (travel, same_day $200, legs $1308.59/$1206.61/$1102.62, combined all > $1200)",
+   "situation": "Domestic travel transaction with amount under ~$1200 but combined (amount + same-day approved) between ~$1200 and ~$2000",
    "failed": [
-    "escalate_case(over_limit) on the whole legs case (t=352)"
+    "escalate_case(over_limit) (t=385 $1141.74+$250, t=388 $946.84+$390, t=389 $1123.01+$260, t=391 $976.91+$630)"
    ],
-   "try_next": "execute_leg(leg 1, escalate, over_limit); if 0, execute_leg(leg 3, approve) (if the limit is checked on amount alone, $1102.62 <= $1200); if 0, execute_leg(leg 1, approve)",
+   "try_next": "approve_case; if 0, escalate_case(daily_cap). Note t=399 confirms combined $2123.10 -> daily_cap, so the daily cap is between $1980.11 and $2123.10",
    "evidence": [
-    352
+    385,
+    388,
+    389,
+    391,
+    399
    ]
   },
   {

@@ -159,7 +159,7 @@ def build_memories() -> str:
     dirs = sorted((ROOT / "results" / "slb").glob("*/memory")) + sorted((ROOT / "results" / "slb_chain").glob("*/memory"))
     for mem in dirs:
         d = mem.parent
-        log = [x for x in _jsonl(mem / "learning_log.jsonl") if "block" in x]
+        log = [x for x in _jsonl(mem / "learning_log.jsonl") if isinstance(x.get("block"), int)]
         if not log:
             continue
         man = json.loads((d / "manifest.json").read_text()) if (d / "manifest.json").exists() else {}

@@ -742,7 +742,7 @@ class TransplantMethod(Method):
     def __init__(self, source_log: str | Path, label: str = "transplant", block_size: int = 12) -> None:
         self.name = label
         lines = [json.loads(line) for line in Path(source_log).read_text().splitlines() if line.strip()]
-        self.contexts = [x.get("context_text", "") for x in lines if "block" in x]
+        self.contexts = [x.get("context_text", "") for x in lines if isinstance(x.get("block"), int)]  # skip error lines
         self.src_block_size = block_size
         self.cum_blocks: dict[int, int] = {}
         self.usage = Usage()
