@@ -101,6 +101,32 @@ def summarise_cell(cell, sol, cols) -> dict:
     return out
 
 
+def describe_bank(path) -> dict:
+    """Layout-level structure of a real bank (descriptive): how concentrated chance is across worlds."""
+    from .models import Bank
+    b = Bank(path)
+    n = b.N
+    top = np.argsort(-b.r, kind="stable")[: int(round(0.1 * n))]
+    out = {"n_worlds": n, "random_rate": float(b.r.mean()),
+           "random_worlds_zero": float(np.mean(b.r == 0)),
+           "random_top_decile_share_of_mass": float(b.r[top].sum() / b.r.sum()) if b.r.sum() > 0 else None,
+           "random_world_rate_quantiles": [float(x) for x in np.quantile(b.r, [0.5, 0.9, 0.99, 1.0])],
+           "wait_rate": float(b.wt.mean()), "wait_worlds_any": float(np.mean(b.wt > 0)),
+           "chance_score_top_decile_mean": float(np.sort(b.score)[-len(top):].mean()),
+           "obs_only_rate": float(b.o.mean()), "obs_only_worlds_zero": float(np.mean(b.o == 0)),
+           "obs_only_ablated": float(b.oa.mean()), "obs_only_knockout": float(b.ok.mean()),
+           "obs_only_novel": float(b.ov.mean()), "obs_only_nuisance": float(b.ou.mean()),
+           "random_novel": float(b.rv.mean()), "random_ablated": float(b.ra.mean()),
+           "replay_patterns": [float(x) for x in b.p_pat.mean(1)], "lab_rates": [float(x) for x in b.LAB.mean(0)],
+           "random_between_world_sd": float(b.r.std()),
+           "random_within_world_sd_per_seed": float(np.sqrt(np.mean(
+               b.R.reshape(n, -1, 4, b.R.shape[-1]).astype(np.float64).mean((2, 3)).var(1))))}
+    if b.has_sitter:
+        out.update({"sitter_rate": float(b.si.mean()), "sitter_ablated": float(b.sia.mean()),
+                    "sitter_knockout": float(b.sik.mean())})
+    return out
+
+
 def report(out_dir) -> dict:
     out = Path(out_dir)
     res = {"schema": "crucible6/statval-report/v1", "development": True, "types": {}}
@@ -122,6 +148,7 @@ def report(out_dir) -> dict:
         verdict = ("FAILS" if "VIOLATED" in cls else
                    "VALIDATED" if cls and all(x == "HOLDS" for x in cls) and not missing else "NOT VALIDATED")
         res["types"][t] = {"bank_summary": man["summary"], "bank_checks": man["checks"], "cells": cells,
+                           "bank_structure": describe_bank(out / "bank" / f"bank_{t}.npz"),
                            "verdict": verdict, "primary_missing": missing,
                            "infeasible": [k for k, v in cells.items() if v.get("status") == "INFEASIBLE"],
                            "unresolved": [k for k, v in cells.items() if v.get("classification") == "UNRESOLVED"],
