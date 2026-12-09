@@ -15,6 +15,11 @@ THE RULE (lead, D6-109; draft revision 3 to follow), the default (`rule="d6-109"
   test (2^S sign patterns, p < 0.05) AND its gain G_hat is at least the type's measured m*; neither arm -> NOT
   ANSWERED (floor);
 * every verdict carries each arm's per-seed AUC (and per-checkpoint gains) with their spread.
+D6-111 (lead, after REV_PHASE3_FINAL): FASTER / SLOWER are a DISTRIBUTIONAL claim (the exact test rejects that the
+arms' per-seed AUC-gain distributions are equal; the direction is the sign of the mean difference), recorded in each
+record's `claim_type` (protocol.CLAIM_TYPE); the shape-sensitive label is dropped; every record keeps each arm's six
+per-seed AUC gains with their SD and range (raw, `seed_auc_gain`); an INCOMPLETE or missing family member enters its
+family's Holm with p = 1 (protocol.HOLM_MISSING); tau is descriptive only, per arm and per seed (draft 1.5).
 Readings this build had to choose (cross-test candidates): the statistic is the mean difference; the two-sided p
 counts |T| >= |T_obs|; the sign-flip floor test is one-sided (gain > 0); p_ND is Holm-adjusted like p_two (draft
 1.4.4); p-values are exact shares of all splits (no +1); ties within 1e-12 count. The draft revision-2 method stays
@@ -39,7 +44,8 @@ initial weights, keyed '<arm>@init', identical at every k) and y_random [S, W].
     NO DIFFERENT iff Holm p_ND < .05 and neither ; both -> "<dir> (within the equivalence margin)" ; else INCONCLUSIVE
     Holm within F1 (intake x 3 competitors) and F2 (the other types x 3), separately for p_two and p_ND
     tau (1.5): excess over random e[a,k] reaches m* (log-linear interpolation on the grid; left-censored at g1,
-               right-censored at B_common); rho = L[CAM] - L[X]; stream + '/tau'; NOT ESTIMABLE if both censored
+               right-censored at B_common); rho = L[CAM] - L[X]; NOT ESTIMABLE if both censored (revision 2's
+               bootstrap verdict on rho is withdrawn: tau is descriptive, D6-111 R4)
 The seed rule is ceil(0.8 S) seeds (4 of 5 at the registered S = 5).
 
 Independence (lead, via the coordinator, 2026-12-09): this is the Phase 3 driver's OWN transcription of draft
@@ -52,8 +58,8 @@ second transcription could take differently (each is a candidate if the two disa
   (the stream of that (type, X)), so CAM's floor status is computed per contrast;
 * percentiles: numpy's default (linear interpolation) on the B replicates;
 * "at least 4 of 5 seeds": ceil(0.8 S) seeds whose mean over worlds of A exceeds the OTHER arm's point estimate;
-* Holm: evalx.l1a2.holm within F1 (3) and within F2 (12), separately for p_two and p_ND; a family with missing
-  members is adjusted over the members present.
+* Holm: evalx.l1a2.holm within F1 (3) and within F2 (12), separately for p_two and p_ND; a missing or INCOMPLETE
+  member counts as p = 1 (D6-111 R6; until then: adjusted over the members present).
 Lead's tie ruling (2026-12-09, also for the registry): every weighted sum over checkpoints is correctly rounded
 (math.fsum, ascending checkpoints: `checkpoint_sum`), and bootstrap p-values count ties inclusively within an
 absolute 1e-12 (q* <= c + 1e-12; q* >= c - 1e-12).
@@ -68,6 +74,7 @@ import numpy as np
 import protocol as PR
 
 
+R2_BOOTSTRAP = 10_000    # rule "r2" only (WS-STAT v1 / v2 fixtures); not a registered constant (D6-111 R8)
 TIE_TOL = 1e-12          # lead's tie ruling (2026-12-09): ties count inclusively within an absolute 1e-12
 
 
@@ -177,7 +184,7 @@ class HierarchicalBootstrap:
     p_le / p_ge with the lead's 1e-12 tie rule."""
     name = "hierarchical-bootstrap/v1 (PHASE3_PREREG_DRAFT r2 1.4.2; D6-108: to be replaced by a seed-level method)"
 
-    def __init__(self, n_boot: int = PR.BOOTSTRAP):
+    def __init__(self, n_boot: int = R2_BOOTSTRAP):
         self.n_boot = int(n_boot)
 
     def compare(self, cam_m, x_m, stream: str) -> BootstrapComparison:
@@ -300,8 +307,8 @@ DEFAULT_RULE = "d6-109"
 
 def _spread(v) -> dict:
     v = np.asarray(v, np.float64)
-    return {"per_seed": v.tolist(), "min": float(v.min()), "max": float(v.max()), "sd": float(v.std(ddof=1))
-            if v.size > 1 else 0.0}
+    return {"per_seed": v.tolist(), "min": float(v.min()), "max": float(v.max()),
+            "range": float(v.max() - v.min()), "sd": float(v.std(ddof=1)) if v.size > 1 else 0.0}
 
 
 def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, lam, margin=PR.MARGIN,
@@ -393,20 +400,18 @@ def verdict(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> str:
     return decision(c, p_two_adj, p_nd_adj, alpha)["verdict"]
 
 
-def shape_label(c: dict) -> dict:
-    """The shape-sensitive LABEL (lead, D6-110): the arms' per-seed AUC SD ratio, larger over smaller (WS-STAT
-    STAT_PHASE3_R5 9.4: the per-seed AUC spread of CAM and of the competitor), and shape_sensitive = ratio > 1.4: the
-    exact permutation test is exact for equal distributions, and its size exceeds 5% when the seed distributions
-    differ in shape (STAT round 5: 6.0-6.2% in F1 at ratio about 1.6). A label only: it is computed after the verdict
-    and never read by the decision. Both SDs 0: ratio 1; one SD 0: ratio inf."""
-    sc, sx = c["per_seed"]["cam"]["auc"]["sd"], c["per_seed"]["x"]["auc"]["sd"]
-    hi, lo = max(sc, sx), min(sc, sx)
-    ratio = 1.0 if hi == 0 else (float("inf") if lo == 0 else hi / lo)
-    lab = {"spread_ratio": ratio, "shape_sensitive": bool(ratio > PR.SHAPE_RATIO),
-           "degenerate_spread": bool(sc == 0 or sx == 0),    # why a label may carry ratio inf (lead, D6-110)
-           "cam_seed_sd": sc, "x_seed_sd": sx}
-    c.update(lab)
-    return lab
+def seed_record(c: dict, verdict_text: str) -> dict:
+    """What a verdict claims and the raw per-seed values to read it beside (lead D6-111 R1; replaces D6-110's shape
+    label): `claim_type` (protocol.CLAIM_TYPE: FASTER / SLOWER are distributional, direction by the mean difference)
+    and `seed_auc_gain` = each arm's per-seed AUC gains (S values, seed order) with their SD (ddof 1) and range
+    (max - min, with min and max), raw. Computed after the verdict; never read by the decision."""
+    rec = {"claim_type": PR.CLAIM_TYPE[verdict_text],
+           "seed_auc_gain": {a: {k: c["per_seed"][a]["auc"][k] for k in ("per_seed", "sd", "range", "min", "max")}
+                             for a in ("cam", "x")}}
+    if verdict_text.startswith(("FASTER", "SLOWER")):
+        rec["directional_claim"] = PR.DIRECTIONAL_CLAIM
+    c.update(rec)
+    return rec
 
 
 # ------------------------------------------------------------------------------------------------ tau
@@ -432,40 +437,53 @@ def tau_log10(e: np.ndarray, grid, m_star: float, b_common: float) -> tuple:
     return np.minimum(L, math.log10(b_common)), cens
 
 
-def tau_contrast(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, grid, b_common) -> dict:
-    from crucible6.evalx.l1a2 import hierarchical_replicates
+def excess_over_random(t: dict) -> np.ndarray:
+    """g'[s, k] = fsum_w (y[s, w, k] - y_random[s, w]) / W (draft 1.5): the arm's excess over random on the same worlds,
+    random's seeds paired by position; worlds with a missing value are left out of that seed's mean."""
+    y, yr = np.asarray(t["y"], np.float64), np.asarray(t["yr"], np.float64)        # [K, S, W], [S, W]
+    K, S = y.shape[0], y.shape[1]
+    out = np.full((S, K), np.nan)
+    for s in range(S):
+        for k in range(K):
+            d = y[k, s] - yr[s]
+            d = d[np.isfinite(d)]
+            if d.size:
+                out[s, k] = math.fsum(d.tolist()) / d.size
+    return out
+
+
+def tau_contrast(cam: dict, x: dict, m_star: float, grid, b_common) -> dict:
+    """Draft 1.5 (key secondary, DESCRIPTIVE): tau per arm from e[a, k] = mean_s g'[a, s, k] and per seed from
+    g'[a, s, .]; L = log10 min(tau, B_common); rho = L[CAM] - L[X] with both arms' per-seed tau; NOT ESTIMABLE when
+    both arms are censored. No inferential verdict: revision 2's bootstrap verdict on rho is withdrawn (D6-108;
+    D6-111 R4)."""
     if not np.array_equal(cam["yr"], x["yr"], equal_nan=True):
         raise ValueError("the random tables of the two arms differ (seeds or worlds differ)")
-    K = len(grid)
-    e_c = np.array([np.nanmean(cam["y"][k]) - np.nanmean(cam["yr"]) for k in range(K)])
-    e_x = np.array([np.nanmean(x["y"][k]) - np.nanmean(x["yr"]) for k in range(K)])
-    Lc, cc = tau_log10(e_c, grid, m_star, b_common)
-    Lx, cx = tau_log10(e_x, grid, m_star, b_common)
-    reps = [hierarchical_replicates({"cam": cam["y"][k], "x": x["y"][k], "random": cam["yr"]}, n_boot,
-                                    stream + "/tau") for k in range(K)]
-    ec = np.stack([r["cam"] - r["random"] for r in reps], -1)
-    ex = np.stack([r["x"] - r["random"] for r in reps], -1)
-    rho = tau_log10(ec, grid, m_star, b_common)[0] - tau_log10(ex, grid, m_star, b_common)[0]
-    out = {"L_cam": float(Lc), "L_x": float(Lx), "censored_cam": bool(cc), "censored_x": bool(cx),
-           "excess_cam": e_c.tolist(), "excess_x": e_x.tolist(), "rho": float(Lc - Lx),
-           "rho_ci95": ci(rho, 2.5, 97.5), "rho_ci90": ci(rho, 5, 95)}
-    if cc and cx:
-        out["verdict"] = "NOT ESTIMABLE"
-    elif out["rho_ci95"][1] < 0:
-        out["verdict"] = "CAM faster"
-    elif out["rho_ci95"][0] > 0:
-        out["verdict"] = "CAM slower"
-    elif -PR.EQUIV_DECADES < out["rho_ci90"][0] and out["rho_ci90"][1] < PR.EQUIV_DECADES:
-        out["verdict"] = "equivalent"
-    else:
-        out["verdict"] = "inconclusive"
-    return out
+    arms = {}
+    for name, t in (("cam", cam), ("x", x)):
+        g = excess_over_random(t)                                          # [S, K]
+        e = np.array([math.fsum(g[:, k].tolist()) / g.shape[0] for k in range(g.shape[1])])
+        L, cens = tau_log10(e, grid, m_star, b_common)
+        Ls, cs = tau_log10(g, grid, m_star, b_common)
+        arms[name] = {"excess": e.tolist(), "L": float(L), "tau": float(10 ** L), "censored": bool(cens),
+                      "per_seed": {"excess": g.tolist(), "L": Ls.tolist(), "tau": (10 ** Ls).tolist(),
+                                   "censored": cs.tolist()}}
+    both = arms["cam"]["censored"] and arms["x"]["censored"]
+    return {"descriptive": True, "inference": "none (draft 1.5: no inferential verdict)", "m_star": float(m_star),
+            "b_common": float(b_common), "cam": arms["cam"], "x": arms["x"],
+            "rho": None if both else arms["cam"]["L"] - arms["x"]["L"],
+            "status": "NOT ESTIMABLE" if both else "estimable"}
 
 
 # ------------------------------------------------------------------------------------------------ the analysis
 def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seeds=PR.PRIMARY_SEEDS,
-            n_boot: int = PR.BOOTSTRAP, m_star=None, competitors=PR.COMPETITORS,
+            n_boot: int = R2_BOOTSTRAP, m_star=None, competitors=PR.COMPETITORS,
             inference=None, rule: str | None = None, label: bool = True) -> dict:
+    """Every (type, X) contrast of the analysis scope (`types` x `competitors`), Holm within each family over its
+    DECLARED members in scope: a member whose tables are missing or INCOMPLETE (draft 6.4: a contrast needs every
+    declared seed of both arms) enters its family's Holm with p = protocol.HOLM_MISSING = 1 for both p_two and
+    p_ND (D6-111 R6), so a missing member never shrinks the family. `label` adds `claim_type` and the raw per-seed
+    AUC gains (seed_record; D6-111 R1) to each answered contrast."""
     from crucible6.evalx.l1a2 import holm
     lam = PR.trapezoid_log_weights(grid)
     b_common = float(max(grid))
@@ -481,34 +499,50 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
                 missing.append(f"{X}/{t}")
                 continue
             if cam["seeds"] != list(seeds) or x["seeds"] != list(seeds):
-                res[(t, X)] = {"status": "INCOMPLETE", "reason": "a contrast needs every declared seed of both arms"}
+                res[(t, X)] = {"status": "INCOMPLETE", "verdict": "INCOMPLETE",
+                               "claim_type": PR.CLAIM_TYPE["INCOMPLETE"],
+                               "reason": "a contrast needs every declared seed of both arms (draft 6.4)",
+                               "seeds": {"cam": cam["seeds"], "x": x["seeds"], "declared": list(seeds)}}
                 continue
             st = PR.contrast_stream(experiment_id, t, X)
             ms = PR.m_star(t, m_star)
             c = contrast_one(cam, x, st, n_boot, ms, lam, inference=inference, rule=rule)
-            c["tau"] = tau_contrast(cam, x, st, n_boot, ms, grid, b_common)
+            c["tau"] = tau_contrast(cam, x, ms, grid, b_common)
             c["stream"] = st
             res[(t, X)] = c
     fams = {}
     for fname, fam in PR.FAMILIES.items():
-        keys = [(t, X) for t in fam["types"] for X in fam["competitors"] if (t, X) in res and "delta" in res[(t, X)]]
-        h2 = holm({f"{t}|{X}": res[(t, X)]["p_two"] for t, X in keys}, PR.ALPHA)
-        hn = holm({f"{t}|{X}": res[(t, X)]["p_nd"] for t, X in keys}, PR.ALPHA)
-        for t, X in keys:
+        declared = [(t, X) for t in fam["types"] if t in types for X in fam["competitors"] if X in competitors]
+        answered = [k for k in declared if k in res and "delta" in res[k]]
+        absent = [k for k in declared if k not in answered]
+        h2 = holm({f"{t}|{X}": (res[(t, X)]["p_two"] if (t, X) in answered else PR.HOLM_MISSING)
+                   for t, X in declared}, PR.ALPHA) if declared else {}
+        hn = holm({f"{t}|{X}": (res[(t, X)]["p_nd"] if (t, X) in answered else PR.HOLM_MISSING)
+                   for t, X in declared}, PR.ALPHA) if declared else {}
+        for t, X in declared:
+            if (t, X) in res:
+                res[(t, X)]["family"] = fname
+                res[(t, X)]["confirmatory"] = fam["confirmatory"]
+        for t, X in answered:
             c = res[(t, X)]
-            c["family"] = fname
-            c["confirmatory"] = fam["confirmatory"]
             c["p_two_holm"], c["p_nd_holm"] = h2[f"{t}|{X}"][0], hn[f"{t}|{X}"][0]
             c["verdict"] = verdict(c, c["p_two_holm"], c["p_nd_holm"])
-            if label and c["rule"] != "r2":             # the label belongs to the final rule (D6-110)
-                shape_label(c)
+            if label and c["rule"] != "r2":             # D6-111: claim type + raw per-seed values (final rule only)
+                seed_record(c, c["verdict"])
             if not fam["confirmatory"]:
                 c["label"] = ("reported, objective-limited, not confirmatory: CAM-baseline has no declared drive "
                               "toward this type under the intake signal")
-        fams[fname] = {"members": [f"{t}|{X}" for t, X in keys], "holm_p_two": h2, "holm_p_nd": hn}
-    return {"schema": "crucible6/phase3-contrast/v1", "experiment_id": experiment_id, "lambda": list(lam),
-            "grid": list(grid), "m_star": m_star, "bootstrap": n_boot, "families": fams,
-            "contrasts": {f"{t}|{X}": v for (t, X), v in res.items()}, "missing": missing}
+        fams[fname] = {"members": [f"{t}|{X}" for t, X in declared],
+                       "answered": [f"{t}|{X}" for t, X in answered],
+                       "missing_or_incomplete": [f"{t}|{X}" for t, X in absent],
+                       "holm_missing_member_p": PR.HOLM_MISSING, "holm_p_two": h2, "holm_p_nd": hn}
+    out = {"schema": "crucible6/phase3-contrast/v2", "experiment_id": experiment_id, "lambda": list(lam),
+           "grid": list(grid), "m_star": m_star, "families": fams, "rule": rule or getattr(inference, "rule", None)
+           or DEFAULT_RULE, "holm_missing_member_p": PR.HOLM_MISSING, "tau": PR.TAU,
+           "contrasts": {f"{t}|{X}": v for (t, X), v in res.items()}, "missing": missing}
+    if out["rule"] == "r2":
+        out["bootstrap"] = n_boot
+    return out
 
 
 def discovery_readout(primary_rows: list, confirm_rows: list, grid=PR.CLAIM_GRID) -> dict:
@@ -588,14 +622,16 @@ VERDICT_CODE = {"NOT ANSWERED (floor)": "NOT_ANSWERED", "FASTER": "FASTER", "SLO
                 "SLOWER (within the equivalence margin)": "SLOWER_WITHIN"}
 
 
-def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
+def evaluate_family(y: dict, m_star, *, resamples: int = R2_BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
                     experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None, rule: str | None = None,
-                    label: bool = True) -> dict:
+                    label: bool = True, declared=None) -> dict:
     """The cross-test API agreed through the lead (2026-12-09), on THIS transcription: y = {type: {arm: [S, W, 1 + K]
     caused rates (the initial weights, then the claim checkpoints ascending)}}, arm "cam" plus competitors; every
     (type, competitor) pair of y is ONE Holm family (the caller passes F1 or F2); m_star a float or {type: float}.
     Returns {"<type>/cam-vs-<X>": record} with the shared record fields (estimates, CIs, p-values, the floor, the
-    conditions and the verdict code)."""
+    conditions and the verdict code). `declared` (optional): the family's declared member keys; a declared member
+    that y does not answer is INCOMPLETE and enters the Holm adjustment with p = 1 (protocol.HOLM_MISSING; D6-111
+    R6). Without it the family is the pairs of y (WS-STAT's API)."""
     from crucible6.evalx.l1a2 import holm
     lam = PR.LAMBDA if lam is None else tuple(lam)        # default: the exact trapezoid weights (this reading)
     raw = {}
@@ -608,9 +644,11 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
         for X in sorted(a for a in y[t] if a != "cam"):
             raw[f"{t}/cam-vs-{X}"] = contrast_one(cam, tab(X), PR.contrast_stream(experiment_id, t, X) + suffix,
                                                   int(resamples), ms, lam, inference=inference, rule=rule)
-    h2 = holm({k: c["p_two"] for k, c in raw.items()}, alpha)
-    hn = holm({k: c["p_nd"] for k, c in raw.items()}, alpha)
-    out = {}
+    keys = list(raw) + [k for k in (declared or ()) if k not in raw]
+    h2 = holm({k: raw[k]["p_two"] if k in raw else PR.HOLM_MISSING for k in keys}, alpha)
+    hn = holm({k: raw[k]["p_nd"] if k in raw else PR.HOLM_MISSING for k in keys}, alpha)
+    out = {k: {"verdict": "INCOMPLETE", "claim_type": PR.CLAIM_TYPE["INCOMPLETE"], "holm_input_p": PR.HOLM_MISSING}
+           for k in keys if k not in raw}
     for k, c in raw.items():
         d = decision(c, h2[k][0], hn[k][0], alpha)
         side = c["agreement_interval"] if "agreement_interval" in c else c["delta_ci95"]
@@ -634,7 +672,7 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
                       f"k{i + 1}:x_g": c["floor"]["arms"]["x"]["G_hat"][i]})
         if c["rule"] != "r2":
             r["per_seed"] = c["per_seed"]
-        if label and c["rule"] != "r2":
-            r.update(shape_label(c))
+        if label and c["rule"] != "r2":             # D6-111 R1: the claim type and the raw per-seed AUC gains
+            r.update(seed_record(c, d["verdict"]))
         out[k] = r
     return out

@@ -1,4 +1,5 @@
-"""Phase 3 protocol module (PHASE3_PREREG_DRAFT revision 2; build item 9g). Standard library only: the training
+"""Phase 3 protocol module (PHASE3_PREREG_DRAFT revision 4 with the lead's D6-109 to D6-111 rulings; build item 9g).
+Standard library only: the training
 launcher, the sealing script, the scorer and the analysis read their constants from here, and `protocol_sha256()`
 is the hash the registry entry records ([[SLOT: protocol_sha256]]).
 
@@ -16,6 +17,13 @@ SMOKE_EXPERIMENT_ID = "c6-phase3-smoke"                 # draft 6.5: smoke runs 
 SEALED_ROOT = "/root/.crucible6_sealed"                 # the O1-approved sealed root (never touched by smoke or tests)
 SMOKE_ROOT = "/workspace/crucible6-runs/p3b/smoke"     # WS-P3B smoke runs (the draft names .../p3/smoke)
 RUNS_ROOT = "/workspace/crucible6-runs/p3"
+O2_EVIDENCE_ROOT = "/workspace/crucible6-runs/p3/o2-evidence"   # <commit>/: outside the pinned trees (D6-111 R5)
+# the registry whose entry carries the salt commitments the registered mint and scorer check (D6-111 R5); tests replace
+# it with a temporary file
+EXPERIMENT_REGISTRY = str(Path(__file__).resolve().parents[3] / "docs" / "EXPERIMENT_REGISTRY.json")
+REGISTRY_SALT_FIELDS = {"train": ("seeds", "train_world_seeds", "salt_commitment"),
+                        "eval": ("seeds", "sealed_eval_world_seeds", "sha256_commitment"),
+                        "confirm": ("seeds", "sealed_confirmation_world_seeds", "sha256_commitment")}
 
 TYPES = ("intake", "thermal", "ignition", "mixing", "catalysis")
 TYPE_FAMILY = {t: f"A2-{t}" for t in TYPES}
@@ -58,6 +66,10 @@ LOG_TARGETS = (1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000, 3_000_
 # state, its initial checkpoint regenerated from the seed (sha256 recorded at run start and checked)
 KEEP_FUSED = (0,) + LOG_TARGETS
 KEEP_CAM = CLAIM_GRID
+# CAM resume states between claim checkpoints (D6-111 item 8): a checkpoint every CAM_RESUME_EVERY transitions that is
+# not a log target, pruned when the next checkpoint is written, so a crash costs at most this many transitions (CAM
+# had none between 1e6 and 3e6: up to 2e6 lost). Saving a checkpoint does not change training (tested)
+CAM_RESUME_EVERY = 250_000
 EXTENDED = {"ppo": (10_000_000,), "ppo_icm": (10_000_000,)}   # descriptive only (draft 1.6 item 7)
 
 # ------------------------------------------------------------------------------------------------ worlds
@@ -136,21 +148,34 @@ def trapezoid_log_weights(grid=CLAIM_GRID) -> tuple:
 
 
 LAMBDA = trapezoid_log_weights()                       # (0.1615, 0.3385, 0.3385, 0.1615) to 4 decimals
-# the vector as PRINTED in draft 1.4 (rounded to 4 decimals). Not used by default: this build reads "lambda is the
-# trapezoid rule on log10(n) ... normalised to sum 1" as the exact weights. WS-STAT's transcription uses the printed
-# vector; the lead rules which one the registry carries (cross-test, tests/test_phase3_contrast_cross.py)
+# the registered lambda is the exact trapezoid weights (lead's ruling; WS-STAT's v2 / v3 fixtures use them too). The
+# vector as PRINTED in draft revision 2 (4 decimals) is kept only for the r2 cross-test against WS-STAT's v1 fixtures
 LAMBDA_PRINTED = (0.1615, 0.3385, 0.3385, 0.1615)
 ALPHA = 0.05
 TIE_TOL = 1e-12                                         # p-values count ties inclusively within 1e-12 (lead)
 MARGIN = 0.05                                           # equivalence margin = levels.margin("D3"), caused-rate units
-BOOTSTRAP = 10_000
 # m* per type: the D3 verdict's measured minimum detectable effect at S = 6, W = 64, E = 4 (WS-STAT round 5,
 # c6/stat-1 bcd7673bc, STAT_PHASE3_R5 9.2; lead D6-110). No fallback: a type without m* is an error
 M_STAR_BY_TYPE = {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225, "catalysis": 0.216}
-SHAPE_RATIO = 1.4                                       # label: shape_sensitive iff the per-seed SD ratio > 1.4
 CONTRAST_RULE = "d6-109"                                # seed-level permutation rule (contrast.SeedPermutation)
-SEED_RULE = 4                                           # FASTER / SLOWER need >= 4 of 5 seeds
-EQUIV_DECADES = 0.5                                     # tau equivalence: CI90 inside (-0.5, +0.5) decades
+# what each verdict claims (lead D6-111 R1: FASTER / SLOWER are a DISTRIBUTIONAL claim; the shape label is dropped).
+# Every directional record also carries each arm's per-seed AUC gains with their SD and range (raw)
+CLAIM_TYPE = {
+    "FASTER": "distributional, direction by mean difference",
+    "SLOWER": "distributional, direction by mean difference",
+    "FASTER (within the equivalence margin)": "distributional, direction by mean difference; mean AUC gain and "
+                                              "every checkpoint gain also within the equivalence margin",
+    "SLOWER (within the equivalence margin)": "distributional, direction by mean difference; mean AUC gain and "
+                                              "every checkpoint gain also within the equivalence margin",
+    "NO DIFFERENT": "equivalence: mean AUC gain and every checkpoint gain within the margin (permutation TOST)",
+    "INCONCLUSIVE": "none",
+    "NOT ANSWERED (floor)": "none (neither arm learns detectably)",
+    "INCOMPLETE": "none (a declared seed of an arm is missing)"}
+DIRECTIONAL_CLAIM = ("the exact permutation test rejects that the two arms' per-seed AUC-gain distributions are equal "
+                     "(Holm within the family); the direction is the sign of the mean difference; a mean-speed reading "
+                     "additionally assumes similar seed-distribution shapes")
+HOLM_MISSING = 1.0                      # an INCOMPLETE or missing family member enters its family's Holm with p = 1
+TAU = "descriptive only (draft 1.5): per arm and per seed, no inferential verdict"
 FAMILIES = {"F1": {"types": ("intake",), "competitors": COMPETITORS, "confirmatory": True},
             "F2": {"types": ("thermal", "ignition", "mixing", "catalysis"), "competitors": COMPETITORS,
                    "confirmatory": False}}
@@ -174,8 +199,9 @@ def declaration() -> dict:
             "train_role_mint": TRAIN_ROLE_MINT, "set_splits": SET_SPLITS, "lambda": LAMBDA, "alpha": ALPHA,
             "margin": MARGIN, "tie_tolerance": TIE_TOL, "contrast_rule": CONTRAST_RULE,
             "m_star_by_type": M_STAR_BY_TYPE, "checkpoint_sums": "math.fsum, ascending checkpoints",
-            "bootstrap": BOOTSTRAP, "shape_ratio": SHAPE_RATIO,
-            "seed_rule": SEED_RULE, "equiv_decades": EQUIV_DECADES, "families": FAMILIES,
+            "claim_type": CLAIM_TYPE, "directional_claim": DIRECTIONAL_CLAIM,
+            "holm_missing_member_p": HOLM_MISSING, "tau": TAU, "cam_resume_every": CAM_RESUME_EVERY,
+            "families": FAMILIES,
             "disc_d3_v3_sha256": DISC_D3_V3_SHA256, "numeric_env": NUMERIC_ENV, "d1_d2": D1_D2,
             "labels": {"salt_commitment": salt_commitment_label("<exp>", "<role>"),
                        "seed": seed_label("<exp>", "<role>", "<family>", "<split>", "<salt>", 0)[:-1] + "<i>",

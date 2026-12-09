@@ -5,7 +5,10 @@ REGISTERED: nothing here has been run against the real sealed root.
     p3_seal.py init-salts       [--sealed-root R]                     # three salts, commitments only in the receipt
     p3_seal.py build-train-pool  --runs-root DIR [--workers N]         # world side, from the train salt
     p3_seal.py mint --role eval|confirm --runs-root DIR --manifest FILE --repo DIR   # registered: pushed manifest
-    p3_seal.py verify --role eval|confirm [--registered-commitment HEX]
+    p3_seal.py verify --role eval|confirm
+Registered mode (the registered experiment id): the mint and every verified load (the scorer's) check the role's
+salt against the commitment in the REGISTRY entry (docs/EXPERIMENT_REGISTRY.json; protocol.REGISTRY_SALT_FIELDS),
+not only against its own receipt, and refuse --n / --types (test configurations are for smoke runs; D6-111).
 
 Sealed directory (`<sealed root>/disc/<experiment id>/`, every directory 0700, every file 0600):
 
@@ -30,12 +33,16 @@ Mint refusals (O1, D6-106): a salt-like environment variable; a live Phase 3 tra
 decides; this role's blocks or receipt already present (never re-minted); the salt not matching its committed
 receipt; the checkpoint manifest of that role's runs not committed in git (tracked and clean; with
 --require-pushed, contained in a remote branch), not covering every declared run, a run not finished, or a kept
-checkpoint whose bytes differ from the manifest. Only counts and public digests are ever printed.
+checkpoint whose bytes differ from the manifest; registered: no registry entry, an unfilled salt-commitment slot or
+a receipt / salt that differs from the registered commitment (checked on the public receipt before the MINTING marker,
+and on the salt itself after it). Control arms (random / frozen) never train and are no expected runs (D6-111 R7).
+Only counts and public digests are ever printed.
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import re
 import datetime as _dt
 import hashlib
 import json
@@ -138,6 +145,28 @@ def init_salts(root, experiment_id: str = PR.EXPERIMENT_ID) -> dict:
                "salt": "secrets.token_hex(32) per role, stored only in the sealed directory (0600)"}
     _write_private(sdir / "salts-receipt.json", json.dumps(receipt, indent=1, sort_keys=True).encode())
     return receipt
+
+
+def registered_salt_commitment(experiment_id: str, role: str, registry=None) -> str:
+    """The role's salt commitment as REGISTERED: the entry `experiment_id` of the experiment registry (default
+    protocol.EXPERIMENT_REGISTRY), field protocol.REGISTRY_SALT_FIELDS[role]. Refuses when the entry is absent or
+    duplicated, or the field is not a filled 64-hex commitment (an open [[SLOT ...]] included)."""
+    path = Path(registry or PR.EXPERIMENT_REGISTRY)
+    try:
+        d = json.loads(path.read_bytes())
+    except (OSError, ValueError) as e:
+        raise SealError(f"the experiment registry {path} cannot be read ({type(e).__name__})") from None
+    entries = [e for e in d.get("experiments", []) if isinstance(e, dict) and e.get("id") == experiment_id]
+    if len(entries) != 1:
+        raise SealError(f"the experiment registry holds {len(entries)} entries {experiment_id!r}; registered work needs "
+                        "exactly one (the registration commit)")
+    v = entries[0]
+    for k in PR.REGISTRY_SALT_FIELDS[role]:
+        v = v.get(k) if isinstance(v, dict) else None
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v):
+        raise SealError(f"the registry entry's {role} salt commitment ({'/'.join(PR.REGISTRY_SALT_FIELDS[role])}) is "
+                        "not a filled sha256")
+    return v
 
 
 def read_salt(sdir: Path, experiment_id: str, role: str, registered: str | None = None) -> str:
@@ -397,7 +426,12 @@ def check_checkpoint_manifest(manifest_file, repo, mint_role: str, runs_root, ex
     if man.get("experiment_id") != experiment_id or man.get("role") != train_role:
         raise SealError(f"the manifest is for {man.get('experiment_id')}/{man.get('role')}, not "
                         f"{experiment_id}/{train_role}")
-    want = expected_runs(train_role, smoke, man.get("arms") if train_role == "confirm" else None)
+    arms = None
+    if train_role == "confirm":               # the runs of the plan's TRAINING arms; a control has none (R7)
+        arms = [a for a in man.get("arms", []) if a in PR.LEARNING_ARMS + tuple(PR.OPTIONAL_ARMS)]
+        if not arms:
+            raise SealError("the confirmation manifest names no training arm")
+    want = expected_runs(train_role, smoke, arms)
     missing = [r for r in want if r not in man["runs"]]
     if missing:
         raise SealError(f"the manifest lacks runs {missing}")
@@ -436,6 +470,12 @@ def mint(root, mint_role: str, runs_root, manifest_file, repo, experiment_id: st
     if (out / "receipt.json").exists() or (out / "sets").exists() or (out / G.MARKER).exists():
         raise SealError(f"the {mint_role} blocks exist already or a mint was started (minted once, never re-minted)")
     ck = check_checkpoint_manifest(manifest_file, repo, mint_role, runs_root, experiment_id, smoke, require_pushed)
+    registered = None
+    if not smoke:            # the PUBLIC receipt against the registry first: a mismatch refuses before the marker (R5)
+        registered = registered_salt_commitment(experiment_id, mint_role)
+        rec = json.loads((sdir / "salts-receipt.json").read_bytes())
+        if rec["commitments"].get(mint_role) != registered:
+            raise SealError(f"the {mint_role} salt receipt does not match the registered commitment")
     # O1: the marker closes the role's training BEFORE any salt is read; a training process re-checks it after taking
     # its lock, and the mint checks the locks after writing the marker, so one of the two always sees the other
     _mkdir_private(sdir)
@@ -445,7 +485,7 @@ def mint(root, mint_role: str, runs_root, manifest_file, repo, experiment_id: st
     if live:
         os.remove(out / G.MARKER)
         raise SealError(f"refusing to mint: training of the role is alive ({', '.join(live)})")
-    salt = read_salt(sdir, experiment_id, mint_role)
+    salt = read_salt(sdir, experiment_id, mint_role, registered)
     other = "confirm" if mint_role == "eval" else "eval"
     excluded = {**train_pool_seeds(runs_root), **own_sets(sdir, other), **other_sealed_sets(root, sdir),
                 **scan_pool_manifests(scan_roots, skip=[runs_root])}
@@ -532,6 +572,11 @@ def load_verified(root, mint_role: str, experiment_id: str = PR.EXPERIMENT_ID, r
     receipt = json.loads((sdir / mint_role / "receipt.json").read_bytes())
     if receipt.get("test_config") and not allow_test:
         raise SealError("a test-configuration block")
+    if experiment_id == PR.EXPERIMENT_ID:         # registered: always against the registry's commitment (R5)
+        reg = registered_salt_commitment(experiment_id, mint_role)
+        if registered is not None and registered != reg:
+            raise SealError(f"the {mint_role} commitment passed differs from the registered one")
+        registered = reg
     salt = read_salt(sdir, experiment_id, mint_role, registered)
     out, rep = {}, {"permissions": perms, "sets": {}}
     for name, pub in receipt["sets"].items():
@@ -608,14 +653,16 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--scan-root", action="append", default=[])
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--registered-commitment")
-    ap.add_argument("--n", type=int)
-    ap.add_argument("--types")
+    ap.add_argument("--n", type=int, help="smoke only")
+    ap.add_argument("--types", help="smoke only")
     a = ap.parse_args(argv)
     try:
         G.check_root(a.sealed_root, a.smoke)
     except G.RefusedError as e:
         raise SystemExit(str(e))
+    if not a.smoke and (a.n is not None or a.types is not None):
+        raise SystemExit("refused: --n / --types make a test configuration (smoke only); a registered mint or pool "
+                         "uses the declared sizes and every type (D6-111)")
 
     def log(*x):
         print(*x, file=sys.stderr, flush=True)
@@ -629,8 +676,7 @@ def main(argv=None):
                  types=tuple(a.types.split(",")) if a.types else PR.TYPES, workers=a.workers, smoke=a.smoke,
                  require_pushed=a.require_pushed, scan_roots=a.scan_root, log=log)
     else:
-        _, r = load_verified(a.sealed_root, a.role, a.experiment_id, a.registered_commitment, log=log,
-                             allow_test=a.smoke)
+        _, r = load_verified(a.sealed_root, a.role, a.experiment_id, log=log, allow_test=a.smoke)
     print(json.dumps(r, indent=1, sort_keys=True, default=str))
 
 

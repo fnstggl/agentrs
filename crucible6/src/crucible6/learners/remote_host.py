@@ -69,10 +69,14 @@ def read_set(src: str) -> list:
 
 # seccomp (the construction of crucible6.iso.jail's filter, reduced to the learner process's channels; jail.py runs as a
 # script, so its code cannot be imported): every socket family, the connection / send / receive calls of sockets,
-# signals to any other process, tracing and other processes' memory and descriptors
+# signals to any other process, tracing and other processes' memory and descriptors, and System V IPC (message queues,
+# shared memory, semaphores: a channel to other local processes that Landlock does not cover; WS-REV2 D2, D6-111).
+# The SysV ids are global in the IPC namespace and usable without the *get call, so every operation is denied too
+SECCOMP_SYSV = ("msgget", "msgsnd", "msgrcv", "msgctl", "shmget", "shmat", "shmdt", "shmctl", "semget", "semop",
+                "semtimedop", "semctl")
 SECCOMP_DENY = ("socket", "socketpair", "connect", "bind", "listen", "accept", "accept4", "sendto", "sendmsg",
                 "sendmmsg", "recvfrom", "recvmsg", "recvmmsg", "ptrace", "process_vm_readv", "process_vm_writev",
-                "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "kcmp")
+                "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "kcmp") + SECCOMP_SYSV
 SECCOMP_SELF_ONLY = ("kill", "tkill", "tgkill", "rt_sigqueueinfo", "rt_tgsigqueueinfo")   # first argument == own pid
 
 
@@ -376,16 +380,51 @@ def main(argv=None) -> None:
     serve(int(opts["--fd-in"]), int(opts["--fd-out"]), abi)
 
 
+def _sysv_probe(what: str) -> None:
+    """One System V IPC call (selftest only): msgget / shmget / semget KEY (an existing object, flags 0), msgsnd /
+    shmat / semop ID (an operation on an existing object by its global id). Raises OSError on failure."""
+    libc = ctypes.CDLL(None, use_errno=True)                    # libc is loaded already (no ldconfig lookup)
+    op, arg = what.split(":", 1)
+    n = int(arg)
+    if op == "msgget":
+        r = libc.msgget(ctypes.c_int(n), ctypes.c_int(0))
+    elif op == "shmget":
+        r = libc.shmget(ctypes.c_int(n), ctypes.c_size_t(0), ctypes.c_int(0))
+    elif op == "semget":
+        r = libc.semget(ctypes.c_int(n), ctypes.c_int(0), ctypes.c_int(0))
+    elif op == "msgsnd":
+        class MsgBuf(ctypes.Structure):
+            _fields_ = [("mtype", ctypes.c_long), ("mtext", ctypes.c_char * 8)]
+        r = libc.msgsnd(ctypes.c_int(n), ctypes.byref(MsgBuf(1, b"probe")), ctypes.c_size_t(5),
+                        ctypes.c_int(0o4000))                                          # IPC_NOWAIT
+    elif op == "shmat":
+        libc.shmat.restype = ctypes.c_void_p
+        addr = libc.shmat(ctypes.c_int(n), None, ctypes.c_int(0o10000))                # SHM_RDONLY
+        r = -1 if addr in (None, ctypes.c_void_p(-1).value) else 0
+        if r == 0:
+            libc.shmdt(ctypes.c_void_p(addr))
+    elif op == "semop":
+        class SemBuf(ctypes.Structure):
+            _fields_ = [("sem_num", ctypes.c_ushort), ("sem_op", ctypes.c_short), ("sem_flg", ctypes.c_short)]
+        r = libc.semop(ctypes.c_int(n), ctypes.byref(SemBuf(0, 0, 0o4000)), ctypes.c_size_t(1))   # wait-for-zero
+    else:
+        raise ValueError(op)
+    if r == -1:
+        e = ctypes.get_errno()
+        raise OSError(e, os.strerror(e))
+
+
 def selftest(argv: list, abi: int) -> None:
     """After the restriction: try to read every `--read PATH`, list every `--list PATH`, connect to every
-    `--connect PORT` on 127.0.0.1; print one JSON line {target: "ok" | "denied: <errno name>"} and exit. Started
-    only on the command line by a test, never reachable through the protocol."""
+    `--connect PORT` on 127.0.0.1, ... and every `--sysv OP:N` System V IPC call; print one JSON line
+    {target: "ok" | "denied: <errno name>"} and exit. Started only on the command line by a test, never reachable
+    through the protocol."""
     import errno
     import json
     import socket
     out = {"landlock_abi": abi}
     for i, a in enumerate(argv):
-        if a not in ("--read", "--list", "--connect", "--unix", "--abstract", "--udp", "--kill"):
+        if a not in ("--read", "--list", "--connect", "--unix", "--abstract", "--udp", "--kill", "--sysv"):
             continue
         t = argv[i + 1]
         try:
@@ -404,6 +443,8 @@ def selftest(argv: list, abi: int) -> None:
                 s.close()
             elif a == "--udp":
                 socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"probe", ("127.0.0.1", int(t)))
+            elif a == "--sysv":
+                _sysv_probe(t)
             else:
                 os.kill(int(t), 0)
             out[f"{a[2:]}:{t}"] = "ok"
