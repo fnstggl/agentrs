@@ -4,34 +4,31 @@
    "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (approve scored 0)",
    "failed": [
     "approve_case at $683.79 (t=249)",
-    "approve worked at $640.83 earlier"
+    "approve worked at $640.83 earlier and at $466.77/$514.11 (t=266,t=268)"
    ],
-   "try_next": "escalate_case(over_limit) at $683.79 and at ~$660 to pin the ceiling inside (640.83, 683.79]",
+   "try_next": "escalate_case(over_limit) at $683.79 and ~$660 to pin ceiling inside (640.83, 683.79]",
    "evidence": [
-    249
+    252,
+    263
    ]
   },
   {
-   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above ~$730.39 (verified approvals only up to $237.74; basic denied verification_required at $424.94)",
+   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above $600.18",
    "failed": [],
-   "try_next": "approve_case; if 0, try escalate_case(over_limit), suggesting a hidden gift-card ceiling",
+   "try_next": "approve_case; if 0, escalate_case(over_limit) suggesting a hidden gift-card ceiling",
    "evidence": []
   },
   {
-   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $707.41 (overseas always deny corridor_blocked)",
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $707.41",
    "failed": [],
-   "try_next": "approve_case; if 0, try escalate_case(over_limit) with a hidden jewelry cap",
-   "evidence": [
-    247
-   ]
+   "try_next": "approve_case; if 0, escalate_case(over_limit) with a hidden jewelry cap",
+   "evidence": []
   },
   {
    "situation": "card_transaction, category=travel, merchant.region=overseas, amount above $886.83",
    "failed": [],
-   "try_next": "approve_case; if 0, try escalate_case(over_limit) suggesting a hidden travel cap",
-   "evidence": [
-    209
-   ]
+   "try_next": "approve_case; if 0, escalate_case(over_limit) suggesting a hidden travel cap",
+   "evidence": []
   }
  ]
 }
