@@ -282,3 +282,110 @@ Tests run (taskset on the lane, `-p no:cacheprovider`): `tests/test_cam_variants
 `tests/test_camv_pilot.py` 2 passed; `tests/test_discovery_isolation.py`, `tests/test_evalx_l2_isolation.py`,
 `tests/test_cam_adapter_vendor.py` 18 passed. No existing source file was modified, so no other module imports
 changed code.
+
+### 4.2 A2-mixed pilot (primary): what was run
+
+* `camed` (CAM-ensdis-1) seeds 0, 1 and `cam60` (CAM-baseline, adapter 6.0) seeds 0, 1: 1,000,033 / 1,001,904 and
+  1,000,699 / 1,001,442 active transitions, one physical core + hyperthread each (32/88, 33/89, 38/94, 39/95), torch
+  threads 2, tcmalloc, MKL_DYNAMIC=FALSE, all four started 07:27-07:37Z and completed 13:41-13:58Z. `ppo_icm` seeds 0,
+  1 to 1,002,224 / 1,001,400 (exactly WS-EXP's amendment-B arm). Checkpoints and in-process frozen evaluation at
+  0, 1e4, 3e4, 1e5, 3e5, 1e6 on `heldout` (80 worlds x 2 episodes), `familiar` (40 x 2) and `familiar~moved`
+  (40 x 2). Run root `/workspace/crucible6-runs/camv/pilot/runs/A2/`; compact tables
+  `experiments/camv/results/summary.{json,md}` (camv_pilot.py summarize).
+* No run failed, paused or was censored; sl's replay `mismatch` was 0.0 (float-exact) in every logged update of every
+  CAM run, with the drive on.
+
+### 4.3 A2 results: behaviour and competence (development; 2 seeds per arm)
+
+Caused rate (the agent itself caused the world's primary manifestation; per agent-episode, mean over worlds) at the
+final checkpoint, hierarchical bootstrap CI95 (worlds shared, seeds per arm):
+
+| set | type | camed | cam60 | ppo_icm | camed - cam60 |
+|---|---|---|---|---|---|
+| heldout | intake | 0.008 [0.000, 0.031] | 0.031 [0.000, 0.078] | 0.000 [0.000, 0.000] | -0.023 [-0.078, +0.023] |
+| heldout | thermal | 0.000 | 0.000 | 0.000 | +0.000 [+0.000, +0.000] |
+| heldout | ignition | 0.000 | 0.000 | 0.000 | +0.000 [+0.000, +0.000] |
+| heldout | mixing | 0.000 | 0.000 | 0.016 [0.000, 0.047] | +0.000 [+0.000, +0.000] |
+| heldout | catalysis | 0.000 | 0.000 | 0.000 | +0.000 [+0.000, +0.000] |
+| familiar~moved | all types | 0.003 [0.000, 0.013] | 0.003 [0.000, 0.013] | 0.013 [0.000, 0.037] | +0.000 [-0.013, +0.013] |
+| familiar | all types | 0.006 [0.000, 0.019] | 0.019 [0.000, 0.044] | 0.009 [0.000, 0.034] | -0.012 [-0.031, +0.000] |
+
+Behaviour on held-out worlds (action shares while alive, episode length in ticks; CI95):
+
+| checkpoint | quantity | camed | cam60 | ppo_icm | camed - cam60 |
+|---|---|---|---|---|---|
+| 0 (identical initial networks) | REACT / APPLY_HEAT / EMIT | 0.047 / 0.046 / 0.180 | 0.047 / 0.046 / 0.180 | 0.045 / 0.046 / 0.182 | 0 |
+| 1e5 | EMIT share | 0.561 [0.181, 0.939] (s0: 0.94) | 0.177 | 0.252 | +0.384 [-0.003, +0.772] |
+| 1e5 | REACT share | 0.025 [0.002, 0.049] | 0.060 [0.048, 0.072] | 0.036 | -0.035 [-0.068, -0.001] |
+| 1e6 | REACT share | 0.041 [0.039, 0.042] | 0.082 [0.075, 0.089] | 0.010 | -0.041 [-0.048, -0.034] |
+| 1e6 | APPLY_HEAT share | 0.044 [0.041, 0.048] | 0.016 [0.015, 0.018] | 0.001 | +0.028 [+0.024, +0.032] |
+| 1e6 | episode length | 132.7 [131.2, 134.2] | 143.9 [143.0, 145.0] | 142.6 | -11.2 [-12.9, -9.6] |
+| 1e6 | declared return | 0.006 [-0.015, 0.031] | 0.005 [-0.025, 0.048] | 0.006 | +0.001 [-0.047, +0.037] |
+| 1e6 | familiar return | 0.079 [-0.002, 0.195] | 0.208 [0.039, 0.467] | 0.006 | -0.129 [-0.370, +0.014] |
+
+Reading (development):
+* **No arm produces any non-intake mechanism above zero** on held-out A2 worlds at any checkpoint; the A2 chance rates
+  are about 2-3e-3 per world-episode for the heat types (LEARNABILITY 6.4), so 2 seeds x 160 agent-episodes per type
+  could not resolve them anyway unless an arm produced them deliberately. **P2 is not supported**: for all four
+  non-intake types the camed - cam60 CI upper bound is 0.000 (< 0.05) on held-out worlds (the pre-declared
+  falsification reading).
+* **P3 (no intake cost) is inconclusive**: camed - cam60 intake caused -0.023 [-0.078, +0.023] (the CI crosses -0.05).
+  CAM-baseline learned the generic reward-oriented bias that WS-DIAG saw in PPO (REACT share doubled, APPLY_HEAT
+  share down to 0.016, 11 ticks longer life, familiar-layout return 0.21 with a much smaller held-out and moved-start
+  return: memorisation-shaped, H2). CAM-ensdis-1 learned less of it: at 1e6 its action shares and episode length are
+  back at their initial values.
+* **What the drive actually did: transient collapses onto single action ids.** Seed 0 collapsed onto one EMIT id (EMIT
+  97-98 % of training decisions and 94 % of evaluation actions at 1e5, policy entropy 0.11-0.25 nats), recovered
+  between 3e5 and 6e5, and was near uniform (entropy 3.10) from about 7e5. Seed 1 concentrated on one RELEASE id
+  (55 % of decisions at about 2e5, 86-90 % at 4.9-6.3e5) and recovered by about 8e5. CAM-baseline's entropy stayed
+  2.7-3.2. The intrinsic reward faded in both seeds (mean |r_int| 1.1 -> 0.01-0.03): in seed 0 because the
+  disagreement itself decayed (d 6e-3 -> 1e-4), in seed 1 because a transient disagreement burst near 5e5
+  (d up to 9e-3) inflated the cumulative normaliser tenfold (sigma 2e-5 -> 3e-4) and switched the drive off.
+* `ppo_icm` (the curiosity control) moved away from heating (APPLY_HEAT 0.001) and from REACT (0.010) and produced
+  nothing either.
+
+### 4.4 Does the signal concentrate on mechanism-relevant interactions? (P1)
+
+Training stream, evaluator-side context (section 3.4); lift = share of positive r_int on mechanism-relevant decisions
+/ their share of decisions; CI95 by resampling 1e4-transition blocks:
+
+| run | 1e4-1e5 | 1e5-3e5 | 3e5-1e6 | P1 window 1e5-1e6 | relevant share of decisions, P1 window (cam60 same seed) |
+|---|---|---|---|---|---|
+| camed s0 | 0.56 [0.25, 0.90] | 0.32 [0.15, 0.78] | 0.28 [0.16, 0.48] | **0.26 [0.17, 0.43]** | 0.0068 (0.0119) |
+| camed s1 | 0.83 [0.71, 1.05] | 0.97 [0.66, 1.28] | 0.58 [0.29, 0.99] | **0.64 [0.38, 1.01]** | 0.0090 (0.0135) |
+
+**P1 is falsified (development reading)**: the lift is below 1 in both seeds (CI excluding 1 in seed 0, upper bound
+1.01 in seed 1). The drive put LESS than its share of positive reward on mechanism-relevant decisions, and
+CAM-ensdis-1 made 35-45 % FEWER mechanism-relevant interactions than CAM-baseline of the same seed. Per action group,
+the mean r_int was dominated by action identity (early: APPLY_HEAT -1.6 to -4.1 in both seeds, EMIT +1.0 to +1.2 in
+seed 0), not by context.
+
+**Why (model probe, `camv_pilot.py probe`; frozen episodes on held-out A2 worlds at the final checkpoint, every
+decision of every alive agent, about 21,000-23,000 decisions per checkpoint).** The centred disagreement u(s, c),
+z-scored, per action group, with versus without the mechanism-relevant context:
+
+| checkpoint | u / d (RMS) | REACT: carried reactant with / without | APPLY_HEAT: reactant in front with / without | GRASP: reactant in front with / without |
+|---|---|---|---|---|
+| cam60 s0 (CAM-baseline, no drive) | 0.011 | -1.29 / -1.26 | +1.94 / +2.03 | -0.16 / -0.17 |
+| camed s0 | 0.003 | +0.62 / +0.68 | +0.80 / +0.85 | +0.13 / +0.18 |
+| camed s1 | 0.013 | +0.34 / +0.34 | +1.70 / +1.70 | -0.45 / -0.46 |
+
+CAM's ensemble disagreement varies with the action by about 0.3-1.3 % of its size, and that variation is a fixed
+per-action offset: it does not depend on whether the agent faces or carries the law's reactant, in CAM-baseline as
+much as in the variant. At initialisation the action dependence is about 0.05 % of the disagreement and is a
+seed-specific ranking of action labels (`labnorm` check: correlation with the label-embedding norm 0.28-0.57). So the
+cumulative-RMS normalisation of version 1 turned a near-constant, label-specific offset into unit-scale rewards, and
+the policy chased action identities. The guard against action-independent uncertainty worked as designed (4.1); what
+is missing is any state-dependent, mechanism-specific epistemic signal in CAM's ensemble as it is trained.
+
+### 4.5 Compute (A2 runs)
+
+| arm | training wall (h, evaluation excluded) | transitions / s | process CPU-h | inference GFLOP per decision | training PFLOP | evaluation wall (h, 6 checkpoints x 3 sets) | peak RSS |
+|---|---|---|---|---|---|---|---|
+| camed (s0, s1) | 5.6, 5.6 | 49.7, 49.6 | 12.9, 13.0 | 0.203 | 1.07 | 0.90 | 5.9-6.4 GB |
+| cam60 (s0, s1) | 5.2, 5.3 | 53.7, 52.6 | 12.1, 12.3 | 0.192 | 1.05 | 0.89 | 5.7 GB |
+| ppo_icm (s0, s1) | 0.16, 0.23 | 1,741, 1,189 | 0.34, 0.34 | 0.001 | 0.03 | 0.02-0.03 | 1.6 GB |
+
+The drive's extra forward pass costs +5.7 % inference FLOPs per decision (0.203 vs 0.192 GFLOP; the 6 % estimate of
+1.5) and about 7 % training throughput; no extra training FLOPs, no imagined or replayed transitions beyond
+CAM-baseline's own (replayed 0.91 vs 0.89 M: the second PPO epoch).
