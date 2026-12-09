@@ -316,6 +316,13 @@ Peak RSS is 4.1-4.4 GB per run, so four runs need about 17 GB.
    update remains a valid (partly off-policy) PPO update, but (a) `mismatch` stops being a test of exact replay after
    the first deaths, (b) KL early stopping (target 0.05) sees the staleness, and (c) this differs from sl's lock-step
    segments. Identical in both implementations.
+   **Resolved on c6/cam-4 (WS-CAM, defect C6-CAM-1):** that behaviour is now adapter 5.0, selectable only to
+   reproduce the Phase 2 pilot. The default adapter 6.0 collects epoch-aligned segments, and sl's replay is exact at
+   every update (CAM_ADAPTER.md 3.5).
+   * The measurements in this document ran 5.0's collection. On these runs it is identical to 6.0 up to the first
+     death.
+   * fast == reference holds under 6.0 as well (tests/test_cam_perf.py now runs 6.0;
+     tests/test_cam_adapter_chunks.py adds forced deaths).
 2. Two tests of `tests/test_discovery_disc.py` (`test_capability_predictor_reports_unavailable`,
    `test_object_path_runs_frozen_and_counts_no_learning`) fail on the base commit 4ae05cd9c itself (a test double
    lacks `set_evaluation_mode`); the newer feat passes them. Not related to CAM.
