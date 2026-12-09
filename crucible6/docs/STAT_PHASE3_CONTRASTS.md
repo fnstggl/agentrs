@@ -222,8 +222,11 @@ rule.
   * Against the old fixtures, every verdict, flag, seed count and p-value is identical.
   * The AUC estimate moves by at most 6.5e-7 and a CI bound by at most 8.1e-7.
 * **Round-3 cells stand as computed.** The round-3 runs used the printed lambda (code e43ed56cc, and 59b39cce5 for the
-  diagnostic). The weights differ by at most 3.8e-6, which moves an AUC by less than 1e-6 caused-rate units. That
-  cannot change a size or power classification. Every interval bar is at least a whole Clopper-Pearson step away.
+  diagnostic). The weights differ by at most 3.8e-6, which moves an AUC value by less than 1e-6 caused-rate units.
+  * A verdict could change only where an AUC bootstrap replicate or CI bound lies within 1e-6 of 0 or +-0.05. On the
+    fixtures this never happened.
+  * Even a few such flips per 1,000 experiments could not move a classification. The VIOLATED cells sit at
+    11.5-18.1% against the 5% bar. The HOLDS cells are at most 0.2%, with an upper bound of at most 0.72%.
 
 ## 3d. The lead's ruling during the run, and a POST-HOC DIAGNOSTIC (recorded before its results exist)
 
