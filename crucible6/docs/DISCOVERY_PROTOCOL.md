@@ -845,3 +845,41 @@ Proposal (not built; about 6-10 CPU-hours on this lane):
 * O10. **C6-SCI-3 empirical size** of the D3 rule on real banks: proposed in section 12, not run.
 * O11. **Metabolic-heat passive path** in Family A thermal / ignition (section 4.4): a WS-FAM admission question
   (admission D1 removes agents); the verifier handles it with the learner-level ablation.
+
+## 14. Amendments for confirmatory use (lead, D6-111, 2026-12-09)
+
+These amend the sections named. The earlier text stays as written for development use and for reproducing earlier
+outputs.
+
+* **A1 (section 9, discovery time).** A D3 verdict needs at least two learner seeds and is a statement about an ARM,
+  so a per-seed time to first verified D3 does not exist. For confirmatory use, the discovery time is the arm's
+  first VERIFIED checkpoint on the declared checkpoint grid, interval-censored between grid points and right-censored
+  at the budget. A discovery claim stands only if the arm, re-trained from scratch with fresh seeds to that
+  checkpoint, is VERIFIED again on an independent sealed confirmation block (D6-106 rulings 1-2). The per-seed
+  Kaplan-Meier of section 9 remains a descriptive development tool.
+* **A2 (O1, sealed sets and order).**
+  * Salt commitments are made before any run.
+  * Evaluation blocks are minted only after primary training ends and every kept checkpoint's hash is committed in a
+    pushed manifest. Confirmation blocks are minted only after confirmation re-training.
+  * Training is refused once a role's minting marker or receipt exists, and a mint is refused while any training
+    lock of that role is held.
+  * The scorer checks every scored checkpoint against the manifest recorded in the mint receipt, and every salt
+    against the registered commitment.
+  * Implemented in `experiments/discovery/phase3/guards.py` and `p3_seal.py` (D6-106, D6-108, D6-110, D6-111).
+* **A3 (O2, isolated verification) is resolved for confirmatory use.**
+  * During verification and frozen evaluation, learner code runs in a separate process: a fresh `python -I`
+    interpreter (never a fork) with a whitelisted environment, restricted by Landlock and by seccomp (no sockets, no
+    signals to other processes, no ptrace, no SysV IPC).
+  * It receives only LEARNER_BATCH_KEYS observations, the per-tick sampling subkey, checkpoint bytes, the training
+    configuration and its own arm spec.
+  * The path is bit-equivalent to in-process verification (D6-108, D6-110; 0 mismatches in every configuration
+    tested, including a VERIFIED verdict). The equivalence evidence is regenerated at the registration commit, and
+    registration is refused without it.
+  * Residual, disclosed: `stat()` of a guessed path reveals existence, not content. Implemented in
+    `discovery/o2.py` and `learners/remote_*.py`.
+* **A4 (DISC_D3 version).** Confirmatory D3 scoring uses DISC_D3 v3 (sha 0c94adfd…, section 8.10). In lead numbering,
+  v1 is the declaration whose own string reads "disc-d3/v2 (R1)" (D6-102, D6-106).
+* **O10** is CLOSED for the Phase 3 scope (D6-107, D6-110): WS-STAT rounds 2 and 5, independently reviewed, at
+  W = 64 with S = 5 and S = 6. It stays open for other families and designs.
+* **O11:** under DISC_D3 v2/v3 the heat attribution credits no passive heating (D6-102), and Family A v2 removes the
+  passive heat path in the worlds (D6-101).

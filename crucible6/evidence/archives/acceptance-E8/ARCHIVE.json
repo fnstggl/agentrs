@@ -1,0 +1,84 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/acceptance/E8",
+ "reason": "D6-109/D6-111 disk plan for Phase 3; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked after",
+ "manifests": "kept beside the archives on disk (<run>.MANIFEST.sha256; too large to commit); integrity anchored by manifest_sha256 below",
+ "restore": "mkdir -p /workspace/crucible6-runs/acceptance/E8 && zstd -dc /workspace/crucible6-runs/acceptance/E8.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/acceptance/E8 && (cd /workspace/crucible6-runs/acceptance/E8 && sha256sum -c --quiet /workspace/crucible6-runs/acceptance/E8.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "20261206T225151Z-78d24fbd2",
+   "files": 65297,
+   "manifest_sha256": "f664b3633dfced907342b7a3730ab84faa06f4b2317c9f066291f310271cf9a6",
+   "archive": "E8.archives/20261206T225151Z-78d24fbd2.tar.zst",
+   "archive_sha256": "0dd8d061dce68755ef41d748cc9314ae8548e29e09814f80bbacac9ccf336e09",
+   "archive_bytes": 6423525,
+   "archived_utc": "2026-12-09T20:38:41Z"
+  },
+  {
+   "run": "pilot-20261206T174030Z-a2bba51f6",
+   "files": 53121,
+   "manifest_sha256": "d73866113ab151aec22f0500990b8ba4859f9892ba8d943d82ff7f3b7cce2f95",
+   "archive": "E8.archives/pilot-20261206T174030Z-a2bba51f6.tar.zst",
+   "archive_sha256": "c7050ca761caab940055fb8551f94dd0af37c43d18c0264b9a9294be39a40e29",
+   "archive_bytes": 5711628,
+   "archived_utc": "2026-12-09T20:38:52Z"
+  },
+  {
+   "run": "pilot-20261206T181837Z-a58796220",
+   "files": 65863,
+   "manifest_sha256": "87618ad6dd8f4bf5e55e98ef429f9fb5ed7dedd250666f3175ba866cc0077be2",
+   "archive": "E8.archives/pilot-20261206T181837Z-a58796220.tar.zst",
+   "archive_sha256": "04d51ad48ece68bce278fa66acea43f2c839b6244b01796ef86d467bf5850396",
+   "archive_bytes": 6480855,
+   "archived_utc": "2026-12-09T20:39:05Z"
+  },
+  {
+   "run": "pilot-20261206T184827Z-6432a4c4d",
+   "files": 65863,
+   "manifest_sha256": "2493f264b2b0020645c86d1e424440db1c3f3e625ea242327ec334edca4bfbbb",
+   "archive": "E8.archives/pilot-20261206T184827Z-6432a4c4d.tar.zst",
+   "archive_sha256": "38259c22e83a64e442c25403c9e325a67c06a765d7cbd221e9f8e06dc5b860b8",
+   "archive_bytes": 6483198,
+   "archived_utc": "2026-12-09T20:39:18Z"
+  },
+  {
+   "run": "pilot-20261206T191813Z-9df88f780",
+   "files": 65863,
+   "manifest_sha256": "42ff1caf29afcf7cbb205d37706b4cc204abb0dde6da418138f9ef71e3b64fbb",
+   "archive": "E8.archives/pilot-20261206T191813Z-9df88f780.tar.zst",
+   "archive_sha256": "f5ab3ac08560ac713d4d1982fc77526f20f82173b458d93a1e5a82ecbc4170d0",
+   "archive_bytes": 6483502,
+   "archived_utc": "2026-12-09T20:39:32Z"
+  },
+  {
+   "run": "pilot-20261206T210759Z-60adf8b23",
+   "files": 65863,
+   "manifest_sha256": "0b417c6f1af60f5f28a9e7c043b49a6b3c7e16b8a4fc362246ed0a84e4fd4519",
+   "archive": "E8.archives/pilot-20261206T210759Z-60adf8b23.tar.zst",
+   "archive_sha256": "5713d2e007a6e308d7287427f192cce5c9fbb0b8debfd00fc9474838307f5363",
+   "archive_bytes": 6476675,
+   "archived_utc": "2026-12-09T20:39:47Z"
+  },
+  {
+   "run": "pilot-20261206T213244Z-4080937f7",
+   "files": 65863,
+   "manifest_sha256": "679b31996938bd1a89e8bc255d6523c654ef2970bd93730e1cfd4b29dd4ac0c4",
+   "archive": "E8.archives/pilot-20261206T213244Z-4080937f7.tar.zst",
+   "archive_sha256": "c1714613dd2d4f15620a6c36e4474e066f12b940c4107ea090f6cb621a33a9b5",
+   "archive_bytes": 6480369,
+   "archived_utc": "2026-12-09T20:40:00Z"
+  },
+  {
+   "run": "pilot-20261206T215128Z-b6e34e58e",
+   "files": 65863,
+   "manifest_sha256": "521e189ec183ca14d0473295289ce2e182e9691c5038514044745cd72555deb9",
+   "archive": "E8.archives/pilot-20261206T215128Z-b6e34e58e.tar.zst",
+   "archive_sha256": "9c4c4fc7e9647a0128464af19eb504187545a7463e3d4645a1467e74d4295b08",
+   "archive_bytes": 6480642,
+   "archived_utc": "2026-12-09T20:40:14Z"
+  }
+ ],
+ "total_files": 513596
+}

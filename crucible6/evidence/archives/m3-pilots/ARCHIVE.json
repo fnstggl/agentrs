@@ -1,0 +1,138 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/m3-pilots",
+ "reason": "D6-109/D6-111 disk plan for Phase 3; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked after",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/m3-pilots && zstd -dc /workspace/crucible6-runs/m3-pilots.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/m3-pilots && (cd /workspace/crucible6-runs/m3-pilots && sha256sum -c --quiet /workspace/crucible6-runs/m3-pilots.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "bc",
+   "files": 61,
+   "manifest_sha256": "6a57aa1b0b211c9064af661ecb101a18e3cd24d3a5a6aa8c840479c6139865d7",
+   "archive": "m3-pilots.archives/bc.tar.zst",
+   "archive_sha256": "4827bc7d7330a51a930c14be779ff82b502fab2f9cfbef0ed435cb32f3664a8b",
+   "archive_bytes": 35211399,
+   "archived_utc": "2026-12-09T20:40:33Z"
+  },
+  {
+   "run": "curriculum",
+   "files": 62,
+   "manifest_sha256": "407d5892f3d9bc16a36bf7ebdee62d4bce74e2668e265e321dd082d45c063523",
+   "archive": "m3-pilots.archives/curriculum.tar.zst",
+   "archive_sha256": "d85ccd1a8df36abbb9022141d0e92107d82283317ddd19c5013c092c01184513",
+   "archive_bytes": 179844118,
+   "archived_utc": "2026-12-09T20:40:34Z"
+  },
+  {
+   "run": "diag",
+   "files": 193,
+   "manifest_sha256": "23aa7933318f896ebd0cc42cd570d3e861c3d8de09f7be37862862ca8e00e24d",
+   "archive": "m3-pilots.archives/diag.tar.zst",
+   "archive_sha256": "c73229ca550c3273cd836c5649e544926afca8b88ebf34e5de285d5a225f544e",
+   "archive_bytes": 826414014,
+   "archived_utc": "2026-12-09T20:40:41Z"
+  },
+  {
+   "run": "l1i",
+   "files": 272,
+   "manifest_sha256": "3aa3fbbd50e615a2e9d4564f1c735c71fe04889b3b482bb6e50a32c04a56a0b5",
+   "archive": "m3-pilots.archives/l1i.tar.zst",
+   "archive_sha256": "7ba3916ae7f11b89acf407545dfe2553e9bc77cfa5a0ad260e7d4ebbefe8a8a3",
+   "archive_bytes": 1323368908,
+   "archived_utc": "2026-12-09T20:40:52Z"
+  },
+  {
+   "run": "l1ir_cb",
+   "files": 40,
+   "manifest_sha256": "16a8faca300124e7e7732ce306fdff99c22996ab622eb9e8715f1dbee1c3ceba",
+   "archive": "m3-pilots.archives/l1ir_cb.tar.zst",
+   "archive_sha256": "9727e926a165335c2a5db71c7f1a78cf6f42285340336fd26714fbe642113cb4",
+   "archive_bytes": 151963710,
+   "archived_utc": "2026-12-09T20:40:54Z"
+  },
+  {
+   "run": "l1ir_feas",
+   "files": 39,
+   "manifest_sha256": "eb58090aae9029089eb82b7cfc848af073f3e53f52347f010efd20e39bfd2f18",
+   "archive": "m3-pilots.archives/l1ir_feas.tar.zst",
+   "archive_sha256": "b2f6097a859b6ede812480fd8d8a24b7ff767650dda165345e4d658d67b9c0c7",
+   "archive_bytes": 150629095,
+   "archived_utc": "2026-12-09T20:40:55Z"
+  },
+  {
+   "run": "l1ir_gates",
+   "files": 1,
+   "manifest_sha256": "8d7d2f0b4398df109910043cb1f955cd8dd384ccfd530bb7f6525309b541a910",
+   "archive": "m3-pilots.archives/l1ir_gates.tar.zst",
+   "archive_sha256": "f27ca6c627c36cc135544beba48dabbb9c94f729254c983de89f7fd92bd12407",
+   "archive_bytes": 762,
+   "archived_utc": "2026-12-09T20:40:55Z"
+  },
+  {
+   "run": "logs",
+   "files": 16,
+   "manifest_sha256": "c95e878f7c2f8bba674d220131736ac6b559ccdcf82643f0d5ee1280585f2eba",
+   "archive": "m3-pilots.archives/logs.tar.zst",
+   "archive_sha256": "dd41a6b535484d718352471f3e889c6b6f892dd6962701bbdfdc82ab96e82716",
+   "archive_bytes": 17469,
+   "archived_utc": "2026-12-09T20:40:55Z"
+  },
+  {
+   "run": "pools",
+   "files": 22,
+   "manifest_sha256": "0bac7b356dc031b4b5b31172cf62e677825557e806d00477da7a4c26d150dee2",
+   "archive": "m3-pilots.archives/pools.tar.zst",
+   "archive_sha256": "b70fa44d7078c248d8a38fc30d915c7291a259bd44a137acadca41044b01d515",
+   "archive_bytes": 7506603,
+   "archived_utc": "2026-12-09T20:40:56Z"
+  },
+  {
+   "run": "positive_control",
+   "files": 6,
+   "manifest_sha256": "b33796c6f8da166ad48824d9d56fcc985e143a26320f0ed862b3a068c4a555fd",
+   "archive": "m3-pilots.archives/positive_control.tar.zst",
+   "archive_sha256": "01ebc1e618a80c301fdb5d9670e09053340e2754f7b6c57b2afc67bd20153be6",
+   "archive_bytes": 5767,
+   "archived_utc": "2026-12-09T20:40:56Z"
+  },
+  {
+   "run": "runs",
+   "files": 244,
+   "manifest_sha256": "1d9f5a09b437c2010897cdd985eee43d7f0b992b6aef07908c078f939c43b7e9",
+   "archive": "m3-pilots.archives/runs.tar.zst",
+   "archive_sha256": "9ddb0544b90d183b1da8b9969a4fddfa7ecb66f2d352c94be31227bd4e3e4b43",
+   "archive_bytes": 993683638,
+   "archived_utc": "2026-12-09T20:41:04Z"
+  },
+  {
+   "run": "smoke",
+   "files": 17,
+   "manifest_sha256": "185799b3b62bde351bf1e9276ea378f73e1e7f59c10a26f1e93c5b45ea178541",
+   "archive": "m3-pilots.archives/smoke.tar.zst",
+   "archive_sha256": "587ddc16e9d96dfba2a97febd93e36225a43ee8340182b747a9542438d8643ba",
+   "archive_bytes": 44309380,
+   "archived_utc": "2026-12-09T20:41:04Z"
+  },
+  {
+   "run": "step0",
+   "files": 16,
+   "manifest_sha256": "fbfa8001b14974bf92e5503d672afdc8afc1ad687a0064770dca91ddd798df96",
+   "archive": "m3-pilots.archives/step0.tar.zst",
+   "archive_sha256": "4cd4425c4edf53b5e91eb7c844d06715472581cef61cf38099eaca2cd81aeeff",
+   "archive_bytes": 62481500,
+   "archived_utc": "2026-12-09T20:41:05Z"
+  },
+  {
+   "run": "trackd",
+   "files": 2,
+   "manifest_sha256": "b35391b79f72f19fdc3ac32bbee645ac0876addd1364f773b1e585a054c51603",
+   "archive": "m3-pilots.archives/trackd.tar.zst",
+   "archive_sha256": "2c9911626f40fe73fd5b3921afa3c9de81bc60a0f33d664246579b21906835bf",
+   "archive_bytes": 733,
+   "archived_utc": "2026-12-09T20:41:05Z"
+  }
+ ],
+ "total_files": 991
+}
