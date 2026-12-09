@@ -2663,3 +2663,55 @@ seeing results.
 * The verified-skill count stays 0. Applying v1.2 retroactively would have produced two false positives.
 
 **Suite (24-27,80-83, -n 7, 45 min): 1921 passed, 27 skipped, 8 xfailed, 0 failed.**
+
+## D6-101 Phase 2 failure diagnosis (WS-DIAG); rulings for Phase 3 and the first CAM-improved variant (2026-12-09)
+
+**WS-DIAG (c6/diag-1 b3612b6fa; docs/DIAGNOSIS_PHASE2.md). All of it is development data.** The instrumented
+evaluator reproduces WS-EXP's held-out pilot numbers exactly.
+
+Recurrent PPO at 1e7 is close to random on held-out worlds:
+* entropy is 0.98-0.99 of uniform;
+* KL to its initial weights is 0.02-0.05 nats;
+* 96% of its REACTs carry nothing.
+
+Its training-pool return gain is +0.249 [+0.065, +0.473] against random. That gain vanishes when the start cell
+moves (+0.005 [-0.033, +0.035]) and survives species relabelling (+0.174): it is a memorised route.
+
+Ranked diagnosis:
+1. **H1, objective.** This is the primary cause for thermal, ignition, mixing and catalysis.
+   * The declared intake signal rewards REACTs only in intake and ignition worlds, punishes thermal REACTs, and
+     gives 0-1 rewarded events per 1e5 transitions in mixing and catalysis.
+   * BC of a competent experimenter followed by PPO on the declared signal unlearns heating in 3/3 runs: thermal
+     caused -0.344, ignition -0.391.
+2. **H2, no abstraction (memorisation).** This is the primary cause for intake.
+3. **H7, entropy 0.05.** Contributing, not sufficient.
+4. **H8, planning.** Secondary, for mixing and catalysis only.
+
+Rejected or not supported: observation, credit assignment, and exploration for the rewarded type.
+
+Reachability without privilege: a type-blind observation-only experimenter reaches caused rates of 0.91, 0.88,
+0.88, 0.36 and 0.27 (intake, thermal, ignition, mixing, catalysis). Capacity check: a BC clone in the pilot network
+reaches 0.48, 0.61, 0.58, 0.07 and 0.02.
+
+One environment defect, metric only (H11): body heat lets WAIT-only "cause" heat-type firings at about 0.1.
+
+**Rulings:**
+1. **Objective scope.** In every Phase 2 and Phase 3 report, thermal, ignition, mixing and catalysis are marked "not
+   reward-driven under the declared intake signal". A reward-only learner's failure on them is reported as
+   objective-limited, never as "cannot discover". On those types, learner comparisons are interpretable only for
+   learners with a declared intrinsic or experimentation drive. Results are always reported per type.
+2. **Family version for Phase 3.** The confirmatory Phase 3 entry uses Family A v2 (A2-mixed) for every type. The
+   reason is environment-level and independent of any learner's result: the passive heat path in v1 (WS-DX D6-94,
+   WS-FAM D6-97/98, WS-DIAG H11) inflates the heat-type chance baseline to about 0.1. The DISC_D3 attribution change
+   E1 (a heat-type firing counts only if the agent heated that cell) is assigned to WS-DX as a versioned DISC_D3
+   change. It needs its own calibration and a DECISION_LOG entry before any use.
+3. **Generalisation reporting.** Every learning result reports familiar-layout, start-cell-moved and held-out
+   performance side by side (proposal E2). A training-pool gain alone is never reported as learning a mechanism.
+4. **Declared conditions only.** Curricula (E3), an energy price (O3) and any own-effect signal (O2) are separate
+   declared experimental conditions in Mode A, registered as such and never mixed in silently. O2 additionally
+   needs a ruling that its content is derived only from what the agent senses.
+5. **CAM-improved variant #1 is approved for implementation** (registration still only after CAM-baseline's Phase 2
+   numbers, D6-90 ruling 3). CAM-baseline has no intrinsic drive, and its 3-member world-model ensemble's
+   disagreement is computed but unused (CAM_AUDIT). The first variant adds an experimentation drive from CAM's OWN
+   ensemble disagreement, with CAM's network, backbone and hyperparameters otherwise unchanged. It is named and
+   versioned separately: CAM-baseline stays immutable.
