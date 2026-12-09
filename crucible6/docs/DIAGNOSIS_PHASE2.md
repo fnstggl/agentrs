@@ -414,7 +414,59 @@ Reading:
 
 ### 4.7 Learner-side and objective-side tests of the diagnosis
 
-[[FIXES]]
+One seed each (development). "Final minus initial" pairs the run's last checkpoint with its own initial weights on
+the same worlds, with the world bootstrap. Random is the pilot's random arm (3 seeds, same worlds; for
+`d3-fresh-intake`, `evals/pilot-d3/`). Table: `results/summary-fixes.json`.
+
+**(a) Entropy coefficient 0.01 (proposal L3; `intL-e01-s0/s1`, `mixL-e01-s0`, 3e6 each).**
+
+| run | policy entropy (training, end) | training-stream rewarded intake / 1e5 (start -> end) | d3-fresh-intake caused: final (init) | final minus random [95% CI] | held-out return: final (init) |
+|---|---|---|---|---|---|
+| intL (ent 0.05, reference) | 2.95 | 23 -> 27 | 0.027 (0.004) | -0.001 [-0.026, +0.020] | 0.026 (0.014) |
+| intL-e01-s0 | 2.53 | 24 -> 39-47 | 0.027 (0.004) | -0.001 [-0.039, +0.044] | 0.075 (0.014) |
+| intL-e01-s1 | 2.48 | 6 -> 25-31 | 0.012 (0.016) | -0.017 [-0.039, +0.004] | 0.036 (0.041) |
+| mixL-e01-s0 | 2.61 | 0 -> 25 (intake worlds) | - | held-out intake caused +0.013 [-0.005, +0.036] | 0.018 (0.014) |
+
+* Lowering the entropy bonus lets the policy commit (entropy 2.3-2.6 instead of 2.95-3.0).
+* With intake-only worlds, the training-stream reward rate rises by about 1.5x, and the d3-fresh-intake return rises
+  (0.280 and 0.211 against 0.143 at 0.05). But the caused rate on unseen worlds does not move in either seed.
+* In mixed worlds, the first thing the committed policy learns is to stop REACTing:
+  * punished thermal REACTs fall from about 20 to 5-7 per 1e5;
+  * intake events fall from 21 to 0-10 per 1e5 at the same time;
+  * held-out thermal caused falls to 0.047 against random 0.117 (-0.070 [-0.117, -0.026]).
+  The sign conflict of REACT across types (WM_LEARNERS 2.1 found the same on L0) is visible as soon as the policy can
+  move.
+
+**(b) Species-equivariant network (proposal L1; `eq-intL-s0`, entropy 0.05, 3e6).**
+* Training-stream intake rate is flat (24 -> 31-33 per 1e5). d3-fresh-intake caused is 0.023 (init 0.008), final
+  minus random -0.005 [-0.033, +0.025]. Held-out intake return is 0.000.
+* The inductive bias alone, at the pilot's entropy setting, does not make the rule learnable in 3e6.
+* [[EQMORE]]
+
+**(c) Behaviour-cloned initialisation, then PPO with the declared signal (proposal L2; `bcrl-mixL-s0`, pilot
+hyperparameters, 2e6 on `mixL`).** Held-out, by checkpoint:
+
+| transitions | entropy | APPLY_HEAT share | EMIT share | failed actions | return | intake caused | thermal caused | ignition caused | mixing / catalysis caused |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 (the clone) | 0.40 | 0.139 | 0.000 | 0.06 | 1.11 | 0.523 | 0.531 | 0.492 | 0.094 / 0.047 |
+| 1.1e5 | 2.32 | 0.017 | 0.004 | 0.67 | 1.20 | 0.297 | 0.133 | 0.180 | 0.055 / 0.016 |
+| 3.1e5 | 2.63 | 0.004 | 0.159 | 0.56 | 2.25 | 0.516 | 0.180 | 0.195 | 0.109 / 0.062 |
+| 1.0e6 | 2.60 | 0.008 | 0.175 | 0.43 | 2.06 | 0.516 | 0.219 | 0.281 | 0.148 / 0.164 |
+| 2.0e6 | 2.86 | 0.026 | 0.187 | 0.57 | 1.38 | 0.336 | 0.172 | 0.188 | 0.094 / 0.047 |
+
+Final minus initial (held-out): thermal caused -0.359 [-0.406, -0.312], ignition -0.305 [-0.438, -0.180], intake
+-0.188 [-0.352, -0.039]. Return +0.266 [-0.219, +0.790]; intake-world return rose from 2.41 to 4.80 at 3e5 before
+falling to 3.25.
+
+* **H1 confirmed directly.** Within 1e5 transitions of RL on the declared signal, the competent but unrewarded
+  heating is unlearned (APPLY_HEAT 13.9% -> 1.7%). Thermal / ignition caused rates fall to near chance. Meanwhile
+  the rewarded intake behaviour is first exploited: return x2 at 3e5, intake caused kept at 0.52.
+* **The entropy bonus 0.05 actively destroys competence (H7).** It drives a sharp policy (0.40 nats) back toward
+  uniform (2.86): EMIT returns to 19% of actions, failed actions from 6% to 57%. By 2e6 even the rewarded intake
+  competence decays (caused 0.52 -> 0.34; return falls from its 3e5 peak). With weak, sparse advantages the
+  entropy term dominates the update wherever reward is absent.
+* Mixing / catalysis caused rose transiently (to 0.15 / 0.16 at 1e6). REACT carrying X and Y (or X and C) is credited
+  >= 0 there, so those secondary REACTs are rewarded.
 
 ## 5. Hypotheses: evidence for and against, and the ranked diagnosis
 
@@ -423,13 +475,13 @@ section numbers refer to this file.
 
 | # | hypothesis (RD section 23) | predicts | evidence | verdict |
 |---|---|---|---|---|
-| H1 | **Uninformative objective** | the declared signal does not reward the D3 events | `intake` credits only the agent's own REACT. Thermal REACT is PUNISHED, the ignition / mixing / catalysis primaries are never credited, and ignition's credited REACT consumes the fuel that could ignite (4.2). Training streams: positive events only in intake and ignition worlds (4.2). tiny8: learning the rewarded ignition REACT cut attributed ignition firings from 957 to 6 per 1e5 (4.3). [[H1BCRL]] | **SUPPORTED: primary cause for thermal, ignition, mixing and catalysis.** By design (PROTOCOL 3 says so), not a learner limitation. A reward-maximiser is not expected to pass these 4 D3 claims at any budget |
+| H1 | **Uninformative objective** | the declared signal does not reward the D3 events | `intake` credits only the agent's own REACT. Thermal REACT is PUNISHED, the ignition / mixing / catalysis primaries are never credited, and ignition's credited REACT consumes the fuel that could ignite (4.2). Training streams: positive events only in intake and ignition worlds (4.2). tiny8: learning the rewarded ignition REACT cut attributed ignition firings from 957 to 6 per 1e5 (4.3). BC -> PPO: starting from a competent clone, RL on the declared signal unlearns the heating within 1e5 transitions (APPLY_HEAT 13.9% -> 1.7%; thermal caused -0.359 [-0.406, -0.312], ignition -0.305 [-0.438, -0.180]) while it exploits intake (4.7c) | **SUPPORTED: primary cause for thermal, ignition, mixing and catalysis.** By design (PROTOCOL 3 says so), not a learner limitation. A reward-maximiser is not expected to pass these 4 D3 claims at any budget |
 | H2 | **Poor causal representation / missing abstraction**: PPO fits layout-specific associations instead of the world-invariant rule ("the species in front may be fuel; try it; repeat what paid") | training-world gains without held-out gains; gains concentrated on easy layouts; gains that vanish when the start state is perturbed; no gain when the pool is too large to memorise | Pilot: training-pool return +0.249 [+0.065, +0.473] against held-out +0.019 [-0.015, +0.057] (3.2). Gains concentrated in 3-9 short-chain worlds (4.3). tiny8: 30x on its own worlds, flat held-out (4.3). intL: with 3,000 intake-only worlds (no memorisation, no dilution) PPO learns NOTHING in 3e6 (4.5). The same network can represent the rule: BC clone 0.48 / 0.61 / 0.58 intake / thermal / ignition caused on fresh worlds (4.4); a memoryless reflex earns 26x PPO's held-out return (4.1). Moving the agents to another start cell of the same training worlds erases the pilot's gain (+0.005 [-0.033, +0.035] against +0.245 [+0.067, +0.477]); relabelling species keeps about 70% of it (4.3) | **SUPPORTED: primary cause for intake** (the one type the signal rewards). It is a learning (sample-efficiency / inductive-bias) failure, not a capacity or information failure |
 | H3 | Model capacity | the network cannot express a competent policy | The BC clone with the SAME network expresses one for intake, thermal and ignition (4.4). It does not reproduce mixing / catalysis (0.02-0.07 against the teacher's 0.30-0.47) | **NOT SUPPORTED for intake / thermal / ignition. OPEN for mixing / catalysis** (also consistent with too little cloning data / epochs) |
 | H4 | Observation limitations | no observation-only policy succeeds | Type-blind, observation-only experimenter in one life: 0.27-0.91 caused (4.1). A reflex on the current observation alone reaches 0.47 on intake. LEARNABILITY: 152 / 160 worlds observable in one life | **NOT SUPPORTED** |
 | H5 | Insufficient exploration | rewarded events too rare to learn from | 63 (initial policy) to 403 rewarded events per 1e6 transitions in training (4.2); tiny8 memorised after about 1e2 events. Random manifests intake every 5.6e3 transitions (LEARNABILITY 6.1). Mixing / catalysis manifest every 5-9e4 under random play, but they are unrewarded (H1). WS-EXP's PPO+ICM arm (3 seeds @1e6; its run records read-only, held-out set, minus random): return -0.021 [-0.056, +0.001], intake caused -0.005 [-0.026, +0.008], thermal caused +0.096 [-0.042, +0.229], ignition -0.031 [-0.112, +0.042]. The curiosity bonus moves behaviour away from intake and (not significantly) toward thermal firings; it does not fix intake | **NOT SUPPORTED for the rewarded type.** Exploration matters for mixing / catalysis only after H1 is addressed |
 | H6 | Long-horizon credit assignment | rewards too delayed for gamma 0.99 / lambda 0.95 | Load-to-rewarded-REACT delay: median 5-16 ticks, p90 22-50 (4.6). tiny8 learned the GRASP-REACT chain within 1e5 transitions (4.3) | **NOT SUPPORTED** for intake. The heat types' cause-effect delays (2-11 heats) are moot under H1 |
-| H7 | Optimisation configuration (entropy 0.05, no lr annealing) | entropy pins the policy near uniform and blocks learning | Entropy stayed at 0.95-0.99 of uniform for 1e7. But tiny8 memorised at that entropy, and L1-C passed with ent_coef 0.05 at 50M steps on level-0 worlds. [[H7E01]] | [[H7VERDICT]] |
+| H7 | Optimisation configuration (entropy 0.05, no lr annealing) | entropy pins the policy near uniform and blocks learning | Entropy stayed at 0.95-0.99 of uniform for 1e7. But tiny8 memorised at that entropy, and L1-C passed with ent_coef 0.05 at 50M steps on level-0 worlds. ent 0.01 (2 seeds intake-only, 1 mixed, 3e6): the policy commits (entropy 2.3-2.6) and the training reward rate rises about 1.5x, but unseen-world intake caused does not move (4.7a). From a competent clone, ent 0.05 re-randomises the policy (0.40 -> 2.86 nats; EMIT 0 -> 19%; failed actions 6% -> 57%) and erodes even the rewarded competence by 2e6 (4.7c) | **CONTRIBUTING, NOT SUFFICIENT.** 0.05 is mismatched to this sparse signal: it holds the policy near uniform and destroys competence it is given. Lowering it alone does not produce generalisation in 3e6 |
 | H8 | Weak planning / missing hierarchical abstraction | competent behaviour needs multi-stage plans | Intake needs none: the memoryless reflex reaches 0.47. Mixing / catalysis need carry-to-another-deposit sequences: the planning experimenter reaches 0.27-0.47 there, while the clone (0.02-0.07) and the reflex (0.00) do not | **SUPPORTED as a SECONDARY factor for mixing / catalysis only**, behind H1 |
 | H9 | Catastrophic forgetting | performance on earlier-learned worlds lost later | Training is i.i.d. over a fixed pool; there is no task sequence. Within-mix interference was seen: tiny8 intake events fell from 35 to 11 per 1e5 while ignition was being learned, then rose to 686. The pilot's training-pool return is non-monotone | **NOT A CAUSE** of the held-out failure (interference observed, development note) |
 | H10 | Inefficient knowledge consolidation | - | PPO has no consolidation stage; CAM-specific | **NOT APPLICABLE** to PPO (CAM arms are WS-EXP's) |
@@ -445,7 +497,9 @@ section numbers refer to this file.
    * established by tiny8, the pilot's training / held-out gap, the start-pose perturbation and the null result on
      3,000-world pools;
    * information and capacity are ruled out by the reflex and the BC clone.
-3. **H7, optimisation configuration.** [[H7RANK]]
+3. **H7, optimisation configuration (entropy 0.05).** Contributing: it keeps policies near uniform and erodes
+   given competence (BC -> PPO). It is not sufficient: 0.01 alone does not fix intake generalisation in 3e6
+   (2 seeds).
 4. **H8, planning / multi-stage behaviour.** Secondary, for mixing and catalysis only. It becomes binding once H1
    is addressed for those types.
 5. **H11, environment.** No blocking defect. The metabolic-heat attribution defect costs D3 power on heat types;
@@ -481,8 +535,8 @@ registrations are the lead's.
 | id | proposal | why | predicts | test |
 |---|---|---|---|---|
 | L1 | Species-equivariant policy and per-species recurrent memory (`experiments/diagnosis/phase2/eqnet.py`, a declared architectural prior: species ids are interchangeable labels) | the competent intake rule is species-equivariant (grasp what is in front; remember which species paid), but the pilot's network must learn it separately for 6 ids, each rewarded only in the worlds where that id is fuel | intake caused on fresh worlds rises above random within 3e6 on `intL` / `mixL`, where the plain network learns nothing (4.5) | `eq-intL-s0`, `eq-mixL-s0` (4.7); [[L1RESULT]] |
-| L2 | Behaviour-cloned initialisation, then RL (BC -> PPO), as an upper-bound diagnostic (not Track A evidence) | the network can represent competence (4.4) | under H1, RL from the clone keeps or raises intake and ERODES the unrewarded thermal / ignition heating; if instead everything improves, H1 is weaker than claimed | `bcrl-mixL-s0`: PPO (pilot hyperparameters) from the clone, 2e6 on `mixL` (4.7); [[L2RESULT]] |
-| L3 | Entropy coefficient 0.01, or a decaying schedule | entropy stays at 0.95-0.99 of uniform | if entropy pinning blocks learning, ent_coef 0.01 learns intake on unseen worlds where 0.05 does not | `intL-e01-s0/s1`, `mixL-e01-s0` (4.7); [[L3RESULT]] |
+| L2 | Behaviour-cloned initialisation, then RL (BC -> PPO), as an upper-bound diagnostic (not Track A evidence) | the network can represent competence (4.4) | under H1, RL from the clone keeps or raises intake and ERODES the unrewarded thermal / ignition heating; if instead everything improves, H1 is weaker than claimed | `bcrl-mixL-s0`: PPO (pilot hyperparameters) from the clone, 2e6 on `mixL` (4.7c). RESULT (1 seed): as predicted under H1. Heating is unlearned within 1e5 (thermal / ignition caused -0.36 / -0.31), intake is exploited (return x2 at 3e5), and ent 0.05 then erodes everything |
+| L3 | Entropy coefficient 0.01, or a decaying schedule | entropy stays at 0.95-0.99 of uniform | if entropy pinning blocks learning, ent_coef 0.01 learns intake on unseen worlds where 0.05 does not | `intL-e01-s0/s1`, `mixL-e01-s0` (4.7a). RESULT: NOT confirmed. Entropy falls and training reward rises about 1.5x, but unseen-world intake caused is unchanged in 2 / 2 seeds. Still recommended for any run that starts from competence (4.7c) |
 | L4 | In-context identification (meta-RL): many fresh worlds, recurrent policy, an explicit outcome-of-own-REACT input. A per-species memory (L1) is the minimal version | intake's last factor of 2 (reflex 0.45 vs experimenter 0.94) needs remembering which species paid | P(a second rewarded REACT in the episode, given a first) on held-out worlds rises above random's (0.0-0.4 with too few events today; 0.56-0.85 for PPO on its training worlds, where it is memorised) | the in-context probe of `diag.py delays` on held-out worlds |
 
 ## 7. Representative failure trajectories (for the Observatory's failure pages)
