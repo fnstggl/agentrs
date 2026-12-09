@@ -94,9 +94,11 @@ def tok_cost(t: dict | None) -> float:
     return ((inp - hit) * pr["miss"] + hit * pr["hit"] + out * pr["out"]) / 1e6
 
 
-def load(scenario: str, prefix: str, include_truncated: bool, exec_model: str = "ds-flash") -> list[dict]:
+def load(scenario: str, prefix: str | list[str], include_truncated: bool, exec_model: str = "ds-flash") -> list[dict]:
     runs = []
-    for d in sorted((ROOT / "results" / "slb").glob(f"{prefix}*")):
+    prefixes = [prefix] if isinstance(prefix, str) else list(prefix)
+    dirs = sorted({d for pre in prefixes for d in (ROOT / "results" / "slb").glob(f"{pre}*")})
+    for d in dirs:
         mf, rf, rz = d / "manifest.json", d / "rows.jsonl", d / "rows.jsonl.gz"
         if not (mf.exists() and (rf.exists() or rz.exists())):
             continue
@@ -343,7 +345,8 @@ def fig_pareto(table, out: Path):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--scenario", default="banking_l1")
-    p.add_argument("--prefix", default="slb_")
+    p.add_argument("--prefix", nargs="+", default=["slb_"],
+                   help="run-directory prefixes to include, e.g. slb_b2eq_ slb_b2_blind slb_b2_oracle")
     p.add_argument("--out", default="")
     p.add_argument("--include-truncated", action="store_true")
     p.add_argument("--exec", default="ds-flash", choices=sorted(PRICES))
