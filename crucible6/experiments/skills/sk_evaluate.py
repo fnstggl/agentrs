@@ -34,9 +34,9 @@ def utc():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def checkpoints(run: str) -> list:
+def checkpoints(run: str, run_dir: Path | None = None) -> list:
     out = []
-    for line in open(ROOT / "runs" / run / "run_record.jsonl"):
+    for line in open((run_dir or ROOT / "runs" / run) / "run_record.jsonl"):
         r = json.loads(line)
         if r["record_type"] == "checkpoint":
             out.append({"transitions": int(r["agent_environment_transitions"]), "path": r["path"],
@@ -66,9 +66,15 @@ def cmd_run(a):
     from crucible6.skills.records import SkillRegistry, close_skill_run, dumps, open_skill_run, write_skill_stats
     from crucible6.evalx.l2.isolation import private_dir
     run = a.run
-    st = json.loads((ROOT / "runs" / run / "state.json").read_text())
-    arm, fam, seed = st["arm"], st["family"], int(st["seed"])
-    start, cks = checkpoints(run)
+    if a.external:                          # another workstream's run (read only): arm / family / seed given
+        run_dir = Path(a.external)
+        arm, fam, seed = a.arm, a.family, int(a.seed)
+        run = f"ext-{run_dir.parent.parent.name}-{run_dir.name}" if run is None else run
+    else:
+        run_dir = ROOT / "runs" / run
+        st = json.loads((run_dir / "state.json").read_text())
+        arm, fam, seed = st["arm"], st["family"], int(st["seed"])
+    start, cks = checkpoints(run, run_dir)
     sel = select(cks, a.at)
     if sel[0]["transitions"] != 0:
         sel = [cks[0]] + sel
@@ -160,7 +166,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run")
-    p.add_argument("run")
+    p.add_argument("run", nargs="?", default=None)
+    p.add_argument("--external", default=None, help="a run directory of another workstream (read only)")
+    p.add_argument("--arm", default=None)
+    p.add_argument("--family", default=None)
+    p.add_argument("--seed", default=None)
     p.add_argument("--at", default="0,1e5,3e5,1e6,final")
     sub.add_parser("summary")
     a = ap.parse_args(argv)
