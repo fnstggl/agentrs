@@ -19,3 +19,5 @@ SDT = `same_day_approved_total`.
 - **t197 — recent SG transfer:** 6-day-old SG payee for **$6,858.60** from a good/verified account: approving scored 0. Do **not** approve; escalate for review (`new_payee_review`). This is above the low-value recent-SG approval/`corridor_blocked` band and below the ~$7.3k+ high-value examples.
 - **t199 — card over-limit action:** **$555.20 electronics** with SDT **$970** (total $1,525.20, below daily-cap threshold) → **escalate `over_limit`**; `deny_case(over_limit)` scored 0. Over-limit card transactions are holds/escalations, not denials.
 - **t198 — travel over-limit below daily cap:** **$1,207.29 travel** + SDT **$730** (total **$1,937.29**) → **escalate `over_limit`** scored 100; do not use `daily_cap` until pending+SDT reaches ~$2,035+.
+<!-- after t=212 -->
+- **Overseas electronics are corridor-blocked:** approving a small $111.01 overseas electronics charge scored 0 (`t206`); escalating an $860.41 overseas electronics charge as `over_limit` scored 0 (`t210`). Below the daily-cap threshold, escalate `corridor_blocked` instead; if pending+SDT reaches ~$2,035+, use `daily_cap` (same override pattern as overseas jewelry).
