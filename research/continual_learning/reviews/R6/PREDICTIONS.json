@@ -1,0 +1,328 @@
+{
+ "frozen_by": "R6-CONFIRM",
+ "frozen_at_utc": "2026-12-09 06:08 UTC",
+ "seen_before_freezing": [
+  "reviews/R5/REPORT.md (5 sealed seeds per arm, generated 2026-12-09 05:53 UTC)",
+  "experiments/R6-PLAN/logs/smoke_dev7.txt (unregistered dev-seed-7 in-process probe of the layout-given baselines; no sealed R6 data existed)"
+ ],
+ "categories": {
+  "advantage": "lo > 0",
+  "reversed": "hi < 0",
+  "tie-equivalent": "-0.02 <= lo and hi <= 0.02",
+  "tie-inconclusive": "neither of the above",
+  "tie": "tie-equivalent or tie-inconclusive",
+  "yes / no, pass / not pass": "as stated"
+ },
+ "comparator_notation": "<arm>@<budget>: the arm sized at that budget in R6-CONF-<FAM>; best_sized@B = max-mean sized baseline at B; best_schema@B = max-mean schema-matched baseline at B",
+ "judging": "held iff the observed category equals the predicted one ('tie' matches either tie subtype); point forecasts are informational only; 'primary' predictions enter the Holm adjustment",
+ "predictions": [
+  {
+   "id": "P-R6-EB4-1",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "mech-layout",
+   "comparator": "replay@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.15,
+   "primary": false,
+   "statement": "mech-layout - replay@1M: advantage (point forecast +0.150)"
+  },
+  {
+   "id": "P-R6-EB4-2",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "mech-layout",
+   "comparator": "replay@2M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.15,
+   "primary": true,
+   "statement": "mech-layout - replay@2M: advantage (point forecast +0.150); replay's buffer already exceeds the 2,560-row stream at 1 MiB, so 2 MiB adds nothing it can use"
+  },
+  {
+   "id": "P-R6-EB4-3",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "mech-layout",
+   "comparator": "best_sized@2M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.15,
+   "primary": false,
+   "statement": "mech-layout - best_sized@2M: advantage (point forecast +0.150)"
+  },
+  {
+   "id": "P-R6-EB4-4",
+   "family": "EB4",
+   "type": "within_budget",
+   "candidate": "mech-layout",
+   "comparator": null,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max bytes <= 2 MiB in all 10 seeds"
+  },
+  {
+   "id": "P-R6-EB4-5",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "mech-layout",
+   "comparator": "replayL@2M",
+   "predicted_category": "tie",
+   "predicted_mean": 0.01,
+   "primary": true,
+   "statement": "mech-layout - replayL@2M: tie (point forecast +0.010); F2: the schema-matched replay closes most of the gap (the gain is the declared layout, not the operator)"
+  },
+  {
+   "id": "P-R6-EB4-6",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "mech-layout",
+   "comparator": "best_schema@2M",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": false,
+   "statement": "mech-layout - best_schema@2M: tie (point forecast -0.010)"
+  },
+  {
+   "id": "P-R6-EB4-7",
+   "family": "EB4",
+   "type": "paired_difference",
+   "candidate": "replayL",
+   "comparator": "replay@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.12,
+   "primary": false,
+   "statement": "replayL - replay@1M: advantage (point forecast +0.120); the layout alone is worth >= 0.10 to the same replay learner"
+  },
+  {
+   "id": "P-R6-EB3-1",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-design-schema",
+   "comparator": "ridge@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.09,
+   "primary": false,
+   "statement": "crisp-design-schema - ridge@1M: advantage (point forecast +0.090)"
+  },
+  {
+   "id": "P-R6-EB3-2",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-posthoc100-schema",
+   "comparator": "ridge@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.09,
+   "primary": false,
+   "statement": "crisp-posthoc100-schema - ridge@1M: advantage (point forecast +0.090)"
+  },
+  {
+   "id": "P-R6-EB3-3",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-design-schema",
+   "comparator": "ridge@4M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.08,
+   "primary": true,
+   "statement": "crisp-design-schema - ridge@4M: advantage (point forecast +0.080)"
+  },
+  {
+   "id": "P-R6-EB3-4",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-posthoc100-schema",
+   "comparator": "ridge@4M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.08,
+   "primary": true,
+   "statement": "crisp-posthoc100-schema - ridge@4M: advantage (point forecast +0.080)"
+  },
+  {
+   "id": "P-R6-EB3-5",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-design-schema",
+   "comparator": "ridgeL@4M",
+   "predicted_category": "tie",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "crisp-design-schema - ridgeL@4M: tie (point forecast +0.020); ridgeL at 4 MiB (D ~ 102, F ~ 721) has about the function class of CRISP's global tensor block"
+  },
+  {
+   "id": "P-R6-EB3-6",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "crisp-posthoc100-schema",
+   "comparator": "ridgeL@4M",
+   "predicted_category": "tie",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "crisp-posthoc100-schema - ridgeL@4M: tie (point forecast +0.020)"
+  },
+  {
+   "id": "P-R6-EB3-7",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "v0p_schema",
+   "comparator": "ridge@8M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.05,
+   "primary": true,
+   "statement": "v0p_schema - ridge@8M: advantage (point forecast +0.050)"
+  },
+  {
+   "id": "P-R6-EB3-8",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "v0p_schema",
+   "comparator": "ridgeL@8M",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": true,
+   "statement": "v0p_schema - ridgeL@8M: tie (point forecast -0.010)"
+  },
+  {
+   "id": "P-R6-EB3-9",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "v1",
+   "comparator": "ridge@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.05,
+   "primary": false,
+   "statement": "v1 - ridge@1M: advantage (point forecast +0.050)"
+  },
+  {
+   "id": "P-R6-EB3-10",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "v1",
+   "comparator": "ridge@16M",
+   "predicted_category": "tie",
+   "predicted_mean": 0.03,
+   "primary": true,
+   "statement": "v1 - ridge@16M: tie (point forecast +0.030)"
+  },
+  {
+   "id": "P-R6-EB3-11",
+   "family": "EB3",
+   "type": "paired_difference",
+   "candidate": "ridgeL",
+   "comparator": "ridge@1M",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.05,
+   "primary": false,
+   "statement": "ridgeL - ridge@1M: advantage (point forecast +0.050); the declared descriptor block is worth >= 0.04 to exact ridge"
+  },
+  {
+   "id": "P-R6-EB3-12",
+   "family": "EB3",
+   "type": "within_budget",
+   "candidate": "crisp-design-schema,crisp-posthoc100-schema,v0p_schema,v1",
+   "comparator": null,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "every E-B3 candidate stays within its matched budget (4 / 4 / 8 / 16 MiB) in all 10 seeds"
+  },
+  {
+   "id": "P-R6-EB7-1",
+   "family": "EB7",
+   "type": "paired_difference",
+   "candidate": "certgate",
+   "comparator": "knn@1M",
+   "predicted_category": "tie",
+   "predicted_mean": -0.005,
+   "primary": false,
+   "statement": "certgate - knn@1M: tie (point forecast -0.005)"
+  },
+  {
+   "id": "P-R6-EB7-2",
+   "family": "EB7",
+   "type": "paired_difference",
+   "candidate": "certgate",
+   "comparator": "knn@128K",
+   "predicted_category": "tie",
+   "predicted_mean": -0.005,
+   "primary": true,
+   "statement": "certgate - knn@128K: tie (point forecast -0.005); kNN holds the whole 3,200-row stream at 128 KiB (capacity 6,460), so knn@128K = knn@1M"
+  },
+  {
+   "id": "P-R6-EB7-3",
+   "family": "EB7",
+   "type": "paired_difference",
+   "candidate": "crisp-posthoc100",
+   "comparator": "knn@512K",
+   "predicted_category": "reversed",
+   "predicted_mean": -0.15,
+   "primary": true,
+   "statement": "crisp-posthoc100 - knn@512K: reversed (point forecast -0.150)"
+  },
+  {
+   "id": "P-R6-EB7-4",
+   "family": "EB7",
+   "type": "l3_meanF",
+   "candidate": "crisp-posthoc100",
+   "comparator": null,
+   "predicted_category": "pass",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "crisp-posthoc100 passes the Level-3 mean-forgetting check (95% upper bound of mean F <= 0.005)"
+  },
+  {
+   "id": "P-R6-EB7-5",
+   "family": "EB7",
+   "type": "l3_meanF",
+   "candidate": "certgate",
+   "comparator": null,
+   "predicted_category": "not pass",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "certgate does not pass the Level-3 mean-forgetting check (R5: mean F 0.017)"
+  },
+  {
+   "id": "P-R6-EB6-1",
+   "family": "EB6",
+   "type": "paired_difference",
+   "candidate": "v1",
+   "comparator": "ridge_disc@1M",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": 0.002,
+   "primary": false,
+   "statement": "v1 - ridge_disc@1M: tie-equivalent (point forecast +0.002)"
+  },
+  {
+   "id": "P-R6-EB6-2",
+   "family": "EB6",
+   "type": "paired_difference",
+   "candidate": "v1",
+   "comparator": "ridge_disc@4M",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "v1 - ridge_disc@4M: tie-equivalent (point forecast +0.000)"
+  },
+  {
+   "id": "P-R6-EB6-3",
+   "family": "EB6",
+   "type": "paired_difference",
+   "candidate": "rexc-1M",
+   "comparator": "ridge_disc@1M",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": -0.004,
+   "primary": true,
+   "statement": "rexc-1M - ridge_disc@1M: tie-equivalent (point forecast -0.004)"
+  },
+  {
+   "id": "P-R6-EB6-4",
+   "family": "EB6",
+   "type": "paired_difference",
+   "candidate": "rexc-4M",
+   "comparator": "ridge_disc@4M",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": -0.004,
+   "primary": false,
+   "statement": "rexc-4M - ridge_disc@4M: tie-equivalent (point forecast -0.004)"
+  }
+ ]
+}
