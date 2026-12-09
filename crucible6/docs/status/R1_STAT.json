@@ -1,0 +1,21 @@
+{
+ "workstream": "WS-STAT",
+ "round": "R1 (C6-SCI-3 empirical size validation of the Family A D3 rule)",
+ "branch": "c6/stat-1",
+ "base": "origin/feat/crucible-6-universe 07375c725",
+ "worktree": "/workspace/agentrs-wt-c6-stat",
+ "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
+ "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
+ "updated": "2026-12-09",
+ "done": [
+  "pre-specification docs/STAT_C6SCI3.md written before any bank rollout or size evaluation (plumbing/timing only on blocks 40000-40031 and 41000-41007, excluded from the bank)"
+ ],
+ "in_progress": [
+  "harness crucible6.statval (bank, models, rule, evaluate, report) + tests"
+ ],
+ "next_exact_step": "implement src/crucible6/statval and tests/test_statval.py; run the equivalence test; commit; then launch the bank build (section 10 of docs/STAT_C6SCI3.md)",
+ "runs": [],
+ "disk_used": "< 1 MB",
+ "cpu_h": "about 0.1 (timing and plumbing)",
+ "proposals_for_lead": []
+}
