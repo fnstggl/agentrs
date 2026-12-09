@@ -1,0 +1,135 @@
+{
+ "task": "recurring",
+ "seed": 0,
+ "n_transitions": 623,
+ "per_var": [
+  {
+   "var": 0,
+   "n_confirmed": 1,
+   "n_versions": 2,
+   "parent_sets": [
+    [
+     1
+    ]
+   ],
+   "max_nonself_indegree": 1,
+   "activations": [
+    6
+   ]
+  },
+  {
+   "var": 1,
+   "n_confirmed": 2,
+   "n_versions": 2,
+   "parent_sets": [
+    [
+     3,
+     5
+    ],
+    [
+     2,
+     3,
+     5
+    ]
+   ],
+   "max_nonself_indegree": 3,
+   "activations": [
+    2,
+    2
+   ]
+  },
+  {
+   "var": 2,
+   "n_confirmed": 1,
+   "n_versions": 1,
+   "parent_sets": [
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   "max_nonself_indegree": 3,
+   "activations": [
+    1
+   ]
+  },
+  {
+   "var": 3,
+   "n_confirmed": 2,
+   "n_versions": 3,
+   "parent_sets": [
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     2,
+     3
+    ]
+   ],
+   "max_nonself_indegree": 3,
+   "activations": [
+    16,
+    16
+   ]
+  }
+ ],
+ "counts": {
+  "spawn": 4,
+  "switch": 41,
+  "revise": 0,
+  "reliability": 3,
+  "confirm": 6,
+  "retract": 0,
+  "merge": 0,
+  "resplit": 0,
+  "struct_change": 15,
+  "tests": 2183
+ },
+ "sparse_indegree": true,
+ "recurring_versions": true,
+ "pass": true,
+ "truth": {
+  "parents_x": [
+   [
+    0,
+    1,
+    3,
+    4
+   ],
+   [
+    1,
+    2,
+    3,
+    5
+   ],
+   [
+    0,
+    1,
+    2,
+    3
+   ],
+   [
+    0,
+    1,
+    2,
+    3
+   ]
+  ],
+  "true_nonself_indegree": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "regime_switches": 3,
+  "n_regimes": 2,
+  "delay": 0
+ },
+ "_seconds": 7.313199996948242
+}

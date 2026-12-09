@@ -1,0 +1,80 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "calib-fresh",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B6"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 1,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "boundaries",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-SCREEN-EB6",
+ "git": [
+  "d353481da0acece46ad149f6df21c44da3e2212d",
+  true
+ ],
+ "label": "calib-fresh__sealed4",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "fresh",
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.003,
+   "seed": 4,
+   "steps_per_batch": 4
+  }
+ },
+ "manifest_sha256": "cfc3bac86d6a7966cb276d2a5a046136d5f2b1bf36da9ab31816c07366824687",
+ "negative_control": false,
+ "seed": {
+  "commitment": "6cc4382f62a9814469b349331db3bcc5bd054171a54f2b853dc7833bd065dd03",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 4,
+  "kind": "sealed",
+  "namespace": "R5-SCREEN-EB6",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "calib/fresh",
+  "path": "results/R5/tuning/EB6/SELECTION.json",
+  "selection": "cfg5",
+  "sha256": "802f0336f888d63c347ca9d99566baf90fba5bd56f0791f9b80c122a3915d198"
+ }
+}

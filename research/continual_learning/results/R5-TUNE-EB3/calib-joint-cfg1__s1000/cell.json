@@ -1,0 +1,70 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "calib-joint-cfg1",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B3"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": null,
+  "canaries_per_row": 4,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "final",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [],
+  "prequential_every": 0,
+  "purity_probe": 8,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "boundaries",
+  "single_per_cap": 0,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-TUNE-EB3",
+ "git": [
+  "d353481da0acece46ad149f6df21c44da3e2212d",
+  true
+ ],
+ "label": "calib-joint-cfg1__s1000",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "joint",
+   "hidden": [
+    128,
+    128
+   ],
+   "joint_batch": 64,
+   "joint_epochs": 2,
+   "lr": 0.001,
+   "retrain_every": 1,
+   "seed": 1000
+  }
+ },
+ "manifest_sha256": "a5d3d5d26d6a97014f3b4b83002f8683380e7b25a9039904e560a8b6a42888a7",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "kind": "dev",
+  "seed": 1000
+ },
+ "tuned_from": null
+}

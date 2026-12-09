@@ -1,0 +1,98 @@
+[done] CAM-REHAB-C1 markov/cam_live seed0 179s
+[skip] CAM-REHAB-C1 markov/rex seed0 (DONE)
+[fail] CAM-REHAB-C1 markov/retrieval seed0 attempt 0
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/ckit.py", line 84, in run_cell
+    res = fn(d)
+          ^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/c1_usefulness.py", line 116, in fn
+    out["resources"] = h.call("resources", {})
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 96, in call
+    raise RuntimeError(f"learner call {method} failed:\n{res}")
+RuntimeError: learner call resources failed:
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 56, in _child
+    res = getattr(agent, method)(payload)
+          ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RetrievalAgent' object has no attribute 'resources'
+
+
+[fail] CAM-REHAB-C1 markov/retrieval seed0 attempt 1
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/ckit.py", line 84, in run_cell
+    res = fn(d)
+          ^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/c1_usefulness.py", line 116, in fn
+    out["resources"] = h.call("resources", {})
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 96, in call
+    raise RuntimeError(f"learner call {method} failed:\n{res}")
+RuntimeError: learner call resources failed:
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 56, in _child
+    res = getattr(agent, method)(payload)
+          ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RetrievalAgent' object has no attribute 'resources'
+
+
+[busy] CAM-REHAB-C1 markov/rehab seed0 (pid 2136618)
+[busy] CAM-REHAB-C1 markov/rehab_off seed0 (pid 2136617)
+[skip] CAM-REHAB-C1 markov/cam_frozen seed0 (DONE)
+[busy] CAM-REHAB-C1 recurring/cam_live seed0 (pid 2136619)
+[done] CAM-REHAB-C1 recurring/rex seed0 39s
+[fail] CAM-REHAB-C1 recurring/retrieval seed0 attempt 0
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/ckit.py", line 84, in run_cell
+    res = fn(d)
+          ^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/c1_usefulness.py", line 116, in fn
+    out["resources"] = h.call("resources", {})
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 96, in call
+    raise RuntimeError(f"learner call {method} failed:\n{res}")
+RuntimeError: learner call resources failed:
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 56, in _child
+    res = getattr(agent, method)(payload)
+          ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RetrievalAgent' object has no attribute 'resources'
+
+
+[fail] CAM-REHAB-C1 recurring/retrieval seed0 attempt 1
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/ckit.py", line 84, in run_cell
+    res = fn(d)
+          ^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/scripts/c1_usefulness.py", line 116, in fn
+    out["resources"] = h.call("resources", {})
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 96, in call
+    raise RuntimeError(f"learner call {method} failed:\n{res}")
+RuntimeError: learner call resources failed:
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 56, in _child
+    res = getattr(agent, method)(payload)
+          ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RetrievalAgent' object has no attribute 'resources'
+
+
+[done] CAM-REHAB-C1 recurring/rehab seed0 472s
+[busy] CAM-REHAB-C1 recurring/rehab_off seed0 (pid 2136619)
+[skip] CAM-REHAB-C1 recurring/cam_frozen seed0 (DONE)
+[skip] CAM-REHAB-C1 recurring/mech seed0 (DONE)
+[skip] CAM-REHAB-C1 recurring/mech_gated seed0 (DONE)
+[busy] CAM-REHAB-C1 delayed/cam_live seed0 (pid 2136617)
+[busy] CAM-REHAB-C1 delayed/rex seed0 (pid 2136618)
+[done] CAM-REHAB-C1 delayed/retrieval seed0 7s
+[done] CAM-REHAB-C1 delayed/rehab seed0 468s
+[skip] CAM-REHAB-C1 delayed/rehab_off seed0 (DONE)
+[skip] CAM-REHAB-C1 delayed/cam_frozen seed0 (DONE)
+[skip] CAM-REHAB-C1 delayed/mech seed0 (DONE)
+[skip] CAM-REHAB-C1 delayed/mech_gated seed0 (DONE)
+[busy] CAM-REHAB-C1 markov/cam_live seed1 (pid 2136617)
+[skip] CAM-REHAB-C1 markov/rex seed1 (DONE)
+[skip] CAM-REHAB-C1 markov/retrieval seed1 (DONE)
+[busy] CAM-REHAB-C1 markov/rehab seed1 (pid 2136619)
+[busy] CAM-REHAB-C1 markov/rehab_off seed1 (pid 2136618)
+[done] CAM-REHAB-C1 markov/cam_frozen seed1 47s

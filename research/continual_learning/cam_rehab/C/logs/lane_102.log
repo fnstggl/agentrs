@@ -1,0 +1,56 @@
+[busy] CAM-REHAB-C1 markov/cam_live seed0 (pid 2136616)
+[busy] CAM-REHAB-C1 markov/rex seed0 (pid 2136619)
+[busy] CAM-REHAB-C1 markov/retrieval seed0 (pid 2136617)
+[done] CAM-REHAB-C1 markov/rehab seed0 466s
+[busy] CAM-REHAB-C1 markov/rehab_off seed0 (pid 2136617)
+[skip] CAM-REHAB-C1 markov/cam_frozen seed0 (DONE)
+[skip] CAM-REHAB-C1 recurring/cam_live seed0 (DONE)
+[skip] CAM-REHAB-C1 recurring/rex seed0 (DONE)
+[skip] CAM-REHAB-C1 recurring/retrieval seed0 (DONE)
+[busy] CAM-REHAB-C1 recurring/rehab seed0 (pid 2136616)
+[busy] CAM-REHAB-C1 recurring/rehab_off seed0 (pid 2136619)
+[done] CAM-REHAB-C1 recurring/cam_frozen seed0 40s
+[busy] CAM-REHAB-C1 recurring/mech seed0 (pid 2136617)
+[done] CAM-REHAB-C1 recurring/mech_gated seed0 187s
+[busy] CAM-REHAB-C1 delayed/cam_live seed0 (pid 2136617)
+[done] CAM-REHAB-C1 delayed/rex seed0 38s
+[skip] CAM-REHAB-C1 delayed/retrieval seed0 (DONE)
+[busy] CAM-REHAB-C1 delayed/rehab seed0 (pid 2136616)
+[done] CAM-REHAB-C1 delayed/rehab_off seed0 450s
+[skip] CAM-REHAB-C1 delayed/cam_frozen seed0 (DONE)
+[skip] CAM-REHAB-C1 delayed/mech seed0 (DONE)
+[skip] CAM-REHAB-C1 delayed/mech_gated seed0 (DONE)
+[busy] CAM-REHAB-C1 markov/cam_live seed1 (pid 2136617)
+[skip] CAM-REHAB-C1 markov/rex seed1 (DONE)
+[skip] CAM-REHAB-C1 markov/retrieval seed1 (DONE)
+[busy] CAM-REHAB-C1 markov/rehab seed1 (pid 2136619)
+Process SpawnProcess-7:
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 57, in _child
+    conn.send(("ok", res))
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 206, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/workspace/agentrs-wt-clr/research/continual_learning/cam_rehab/C/rehab_c/harness_c.py", line 59, in _child
+    conn.send(("error", traceback.format_exc()))
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 206, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/workspace/venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe

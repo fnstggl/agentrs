@@ -1,0 +1,85 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "h1000-fresh",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "delay_min": 100,
+    "n_new_mech": 8,
+    "n_shifts": 1000,
+    "p_new": 0.01
+   },
+   "family": "E-B8"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 2,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "boundaries",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-SCREEN-EB8",
+ "git": [
+  "d353481da0acece46ad149f6df21c44da3e2212d",
+  true
+ ],
+ "label": "h1000-fresh__sealed2",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "fresh",
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.003,
+   "seed": 2,
+   "steps_per_batch": 4
+  }
+ },
+ "manifest_sha256": "8b9b297ed5ff63ef2da588d49d1f240ba56c53f887c1bdecbaac6def2b1ce304",
+ "negative_control": false,
+ "seed": {
+  "commitment": "51f7ba086e0df87fb3c67719e5fab200df5648e9a098d5bd1d8073061ba9a079",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 2,
+  "kind": "sealed",
+  "namespace": "R5-SCREEN-EB8",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "h1000/fresh",
+  "path": "results/R5/tuning/EB8/SELECTION.json",
+  "selection": "cfg5",
+  "sha256": "66d7e60e6592ba8af4cb47530ac50b8e596d9db79880ffb371bcd3acad42f9b9"
+ }
+}

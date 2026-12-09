@@ -1,0 +1,82 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "64K-ridge",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {
+    "base": "E-B4",
+    "base_config": {
+     "n_tasks": 480
+    }
+   },
+   "family": "E-B12"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 65536,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 2,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R5-SCREEN-EB12",
+ "git": [
+  "d353481da0acece46ad149f6df21c44da3e2212d",
+  true
+ ],
+ "label": "64K-ridge__sealed0",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "ridge",
+   "lam": 1.0,
+   "scale": 0.5,
+   "seed": 0,
+   "width": 87
+  }
+ },
+ "manifest_sha256": "f6cd607c0d634ccf89328a6067f7c810cb456db52d686a4c2508888dda7ea7c2",
+ "negative_control": false,
+ "seed": {
+  "commitment": "f43c9c05da83eddbd4bd86fdf0516781dff22706aea58e6d74794b37397eef45",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 0,
+  "kind": "sealed",
+  "namespace": "R5-SCREEN-EB12",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "calib/ridge",
+  "path": "results/R5/tuning/EB4/SELECTION.json",
+  "selection": "cfg5",
+  "sha256": "2a1c101371ada8d2a30ce45a082cdcf11ffdaac2189413c0f5eb2dc4f8ddbff7"
+ }
+}
