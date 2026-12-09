@@ -19,11 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+PHASE = "test"  # --phase serving pairs served episodes instead (online performance while learning)
+
+
 def _per_task(text: str) -> dict[str, dict]:
     per_task: dict[str, dict] = {}
     for line in text.splitlines():
         r = json.loads(line)
-        if r.get("phase") == "test":
+        if r.get("phase") == PHASE:
             per_task[r["task_id"]] = {"reward": r["reward"], "category": r["category"], "window": r["window"]}
     return per_task
 
@@ -124,9 +127,19 @@ def main() -> None:
     p.add_argument("--out", default="")
     p.add_argument("--include-chains", action="store_true",
                    help="also count complete first phases of retention chains (results/slb_chain)")
+    p.add_argument("--phase", default="test", choices=["test", "serving"],
+                   help="serving: pair the served episodes (same stream for every method) = online performance")
+    p.add_argument("--merge", nargs="*", default=[],
+                   help="FROM=INTO: count group FROM as runs of INTO (e.g. scoped and unscoped notes are the same "
+                        "method on a single-scenario stream)")
     a = p.parse_args()
+    global PHASE
+    PHASE = a.phase
     groups = load_runs(a.scenario, a.exec, a.include_chains)
-    res: dict = {"scenario": a.scenario, "exec": a.exec, "groups": {k: len(v) for k, v in groups.items()},
+    for m in a.merge:
+        src, dst = m.split("=")
+        groups[dst] = groups.get(dst, []) + groups.pop(src, [])
+    res: dict = {"scenario": a.scenario, "exec": a.exec, "phase": a.phase, "groups": {k: len(v) for k, v in groups.items()},
                  "between_run_sd_hidden": {k: between_run_sd(v, "hidden") for k, v in groups.items()},
                  "pairs": {}}
     for pr in a.pairs:

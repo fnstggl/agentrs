@@ -151,3 +151,15 @@
   96.8) vs consolidated notes 95.2, 95.2 (scoped). Retention (F5) moves to DeepSeek: SWM vs unscoped consolidated notes,
   with a shorter interference phase. OpenRouter spend $3.50 at 03:32; remaining committed: GLM RAG (≈$0.4) and the
   GLM-executor half of the DS-Pro builder run (≈$0.3).
+- 2026-12-09 03:40 UTC — **Post-hoc finding on banking_l1 (GLM builds and executes), and a pre-registered secondary
+  metric.** Test scores tie (SWM 96.8 over 3 runs vs consolidated notes 95.2 over 2; paired Hidden diff +1.6, 95% CI
+  [−4.0, 7.1]). Performance *while serving* differs: mean reward over the 114 hidden-dependent served episodes is
+  SWM 89.5 vs notes 78.5, paired per served episode (the same stream for every method): +11.0 [4.5, 18.4]. On the 222
+  fully specified served episodes: +7.8 [3.5, 12.3] (`scripts/slb_stats.py --phase serving --include-chains
+  --merge notes_consolidated_scoped@glm-flash=notes_consolidated@glm-flash`; scoped and unscoped notes are the same
+  method on a one-scenario stream). Most of the gap is in W0 (SWM 68–77 vs notes 32–50, `scripts/slb_serving.py`):
+  the SWM adapts faster. Notes also lose fully specified served cases, i.e. their notes sometimes override correct
+  documentation. I found this after seeing the data, so on banking_l1 it is exploratory. **Pre-registered now, before
+  any banking_l2 or DeepSeek banking_l1 result exists:** secondary metric = served-episode mean reward (hidden,
+  fully specified), paired per served episode, seeds pooled. "SWM adapts faster online" is claimed only where its CI
+  excludes 0. The primary metric is unchanged (test Hidden).
