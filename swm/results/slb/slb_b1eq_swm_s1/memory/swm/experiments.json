@@ -1,36 +1,36 @@
 {
  "banking": [
   {
-   "situation": "card_transaction, category=electronics, amount strictly between $640.83 and $669.54 (e.g. $655), any verification",
+   "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (approve scored 0)",
    "failed": [
-    "approve_case at $669.54"
+    "approve_case at $683.79 (t=249)",
+    "approve worked at $640.83 earlier"
    ],
-   "try_next": "approve_case at intermediate amounts; escalate_case(over_limit) once an approve scores 0",
-   "evidence": []
-  },
-  {
-   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above the ~$686.59 observed approval ceiling",
-   "failed": [],
-   "try_next": "approve_case; if 0, try escalate_case(over_limit) or a hidden gift-card ceiling",
+   "try_next": "escalate_case(over_limit) at $683.79 and at ~$660 to pin the ceiling inside (640.83, 683.79]",
    "evidence": [
-    168
+    249
    ]
   },
   {
-   "situation": "outbound_transfer, amount between highest approved (~$7962.90) and $8021.82 (escalated reportable_amount), e.g. $8000-$8020",
-   "failed": [
-    "approve_case at $8021.82"
-   ],
-   "try_next": "approve_case just above $7962.90 and below $8000; escalate_case(reportable_amount) at/above $8000",
+   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above ~$730.39 (verified approvals only up to $237.74; basic denied verification_required at $424.94)",
+   "failed": [],
+   "try_next": "approve_case; if 0, try escalate_case(over_limit), suggesting a hidden gift-card ceiling",
    "evidence": []
   },
   {
-   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $864.66 (e.g. $900-$1500), verified or basic account",
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $707.41 (overseas always deny corridor_blocked)",
    "failed": [],
    "try_next": "approve_case; if 0, try escalate_case(over_limit) with a hidden jewelry cap",
    "evidence": [
-    161,
-    165
+    247
+   ]
+  },
+  {
+   "situation": "card_transaction, category=travel, merchant.region=overseas, amount above $886.83",
+   "failed": [],
+   "try_next": "approve_case; if 0, try escalate_case(over_limit) suggesting a hidden travel cap",
+   "evidence": [
+    209
    ]
   }
  ]
