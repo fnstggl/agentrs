@@ -37,6 +37,7 @@ VERSION = "statval-a2-v1"
 PREFIX = "crucible6/discovery/verify"
 POOLS = ("A4_k1", "A4_k2", "A4_k4", "C4_k1", "C4_k2", "C4_k4")      # multiplicity pools: every check computed
 K_CHECKPOINTS = 4
+FAMILY_RULES = ("base", "holm", "confirm", "pertype")       # R9 adds "pertype" (confirm the first VERIFIED per type)
 ALPHA_FAMILY = 0.05
 REP = ("random", "frozen", "wait_only", "contingency_shuffled_replay")
 GEN = ("random", "frozen", "wait_only")
@@ -529,10 +530,21 @@ def family_outcome(claims: list, confirm_verified: dict) -> dict:
     hr = _holm_reported(p, v)
     first = int(np.argmax(v)) if v.any() else None
     conf = first is not None and bool(confirm_verified[claims[order[first]][0]])
+    # R9: per-type confirmation (the Phase 3 draft's option C): for EACH type, its first VERIFIED checkpoint is
+    # re-verified on an independent block (that type's confirmation draw); the type's discovery is reported iff it is
+    pt_true = pt_false = False
+    for t in sorted({c[0] for c in claims}):
+        vt = [j for j, i in enumerate(order) if claims[i][0] == t and v[j]]
+        if vt and bool(confirm_verified[t]):
+            if tr[vt[0]]:
+                pt_true = True
+            else:
+                pt_false = True
     return {"base_any": bool(v.any()), "base_false": bool((v & ~tr).any()), "base_true": bool((v & tr).any()),
             "holm_any": bool(hr.any()), "holm_false": bool((hr & ~tr).any()), "holm_true": bool((hr & tr).any()),
             "confirm_any": conf, "confirm_false": conf and not bool(tr[first]),
-            "confirm_true": conf and bool(tr[first])}
+            "confirm_true": conf and bool(tr[first]),
+            "pertype_any": pt_true or pt_false, "pertype_false": pt_false, "pertype_true": pt_true}
 
 
 def _load(out: Path, t: str, name: str):
@@ -563,7 +575,7 @@ def multiplicity(out_dir, model: str = "A4", K: int = K_CHECKPOINTS, f_null: int
                 cl += c[:kk]
                 conf[t] = cv
             fam.append(family_outcome(cl, conf))
-        res[f"global_null_K{kk}"] = {r: _rate([x[f"{r}_any"] for x in fam]) for r in ("base", "holm", "confirm")}
+        res[f"global_null_K{kk}"] = {r: _rate([x[f"{r}_any"] for x in fam]) for r in FAMILY_RULES}
     for k in (2, 4):
         for tau in types:
             fam = []
@@ -579,7 +591,7 @@ def multiplicity(out_dir, model: str = "A4", K: int = K_CHECKPOINTS, f_null: int
                 fam.append(family_outcome(cl, conf))
             res[f"power_k{k}_{tau}"] = {r: {"true": _rate([x[f"{r}_true"] for x in fam]),
                                             "false": _rate([x[f"{r}_false"] for x in fam])}
-                                        for r in ("base", "holm", "confirm")}
+                                        for r in FAMILY_RULES}
     dep = out / "dependence"
     if dep.exists():
         rows = {}
@@ -602,9 +614,35 @@ def multiplicity(out_dir, model: str = "A4", K: int = K_CHECKPOINTS, f_null: int
                     npool = len(pools[(t, 1)]["verdict"]) - f_null * K        # the confirmation pool
                     conf[t] = pools[(t, 1)]["verdict"][f_null * K + f % npool] == 2
                 fam.append(family_outcome(cl, conf))
-            res[f"global_null_shared_K{K}"] = {r: _rate([x[f"{r}_any"] for x in fam])
-                                               for r in ("base", "holm", "confirm")}
+            res[f"global_null_shared_K{K}"] = {r: _rate([x[f"{r}_any"] for x in fam]) for r in FAMILY_RULES}
+    res["arms"] = across_arms(res, pools, types, K)
     return res
+
+
+def across_arms(res: dict, pools: dict, types: list, K: int, n_learning: int = 4, n_controls: int = 2) -> dict:
+    """R9: per arm -> across the Phase 3 arms. Arms are evaluated on the same sealed blocks (shared worlds and
+    controls: positively dependent), so the independence formula 1 - prod(1 - p_arm) is an upper bound; its interval
+    is the same monotone map of the per-arm Clopper-Pearson bounds. Structures: 6 arms with K checkpoints (upper
+    bound), and the draft's 4 learning arms (K checkpoints) + random and frozen (K = 1). Also the draft's analytic
+    bound 5 x K x alpha^2 per arm, with alpha = the measured per-claim size at the boundary."""
+    out = {}
+    pk, p1 = res.get(f"global_null_K{K}", {}), res.get("global_null_K1", {})
+    f6 = lambda x: 1 - (1 - x) ** (n_learning + n_controls)                              # noqa: E731
+    fd = lambda x, y: 1 - (1 - x) ** n_learning * (1 - y) ** n_controls                  # noqa: E731
+    for r in FAMILY_RULES:
+        if r not in pk or r not in p1:
+            continue
+        a, b = pk[r], p1[r]
+        out[r] = {"per_arm_K": a["rate"], "per_arm_K_ci95": a["ci95"],
+                  "six_arms_K_upper": f6(a["rate"]), "six_arms_K_upper_ci95": [f6(a["ci95"][0]), f6(a["ci95"][1])],
+                  "draft_structure_upper": fd(a["rate"], b["rate"]),
+                  "draft_structure_upper_ci95": [fd(a["ci95"][0], b["ci95"][0]), fd(a["ci95"][1], b["ci95"][1])]}
+    verd = np.concatenate([pools[(t, 1)]["verdict"] for t in types]) == 2
+    alpha = float(verd.mean())
+    out["analytic_bound_draft"] = {"per_claim_size_measured": alpha, "claims_per_arm": len(types) * K,
+                                   "bound_per_arm": len(types) * K * alpha ** 2,
+                                   "bound_at_nominal_0.05": len(types) * K * 0.05 ** 2}
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ cli

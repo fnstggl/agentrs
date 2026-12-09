@@ -152,6 +152,14 @@ def test_family_outcome_rules():
     cl2 = [(T[1], 1, True, 0.001, True), (T[0], 0, True, 0.001, False)]
     o = family_outcome(cl2, {T[0]: True, T[1]: True})
     assert o["confirm_false"] and not o["confirm_true"] and o["holm_true"] and o["holm_false"]
+    # R9 per-type confirmation: each type's first VERIFIED is confirmed on its own draw (both types assessed)
+    assert o["pertype_true"] and o["pertype_false"]
+    o = family_outcome(cl2, {T[0]: False, T[1]: True})
+    assert o["pertype_true"] and not o["pertype_false"] and not o["confirm_any"]
+    # within a type only the FIRST VERIFIED checkpoint is confirmed (no second attempt)
+    cl3 = [(T[0], 0, True, 0.01, False), (T[0], 1, True, 0.01, True)]
+    o = family_outcome(cl3, {T[0]: True})
+    assert o["pertype_false"] and not o["pertype_true"]
 
 
 def test_fixed_worlds_share_worlds(tmp_path):
@@ -183,13 +191,16 @@ def test_multiplicity_plumbing(tmp_path):
         _pool(tmp_path, t, "A4_k4", 1000, 2, 1e-4)
     m = multiplicity(tmp_path, "A4")
     assert m["types"] == ["intake", "mixing"]
-    for r in ("base", "holm", "confirm"):
+    assert set(m["arms"]) >= {"pertype", "holm", "analytic_bound_draft"}
+    assert m["arms"]["analytic_bound_draft"]["claims_per_arm"] == 8
+    for r in ("base", "holm", "confirm", "pertype"):
         assert m["global_null_K4"][r]["k"] == 0 and m["global_null_K4"][r]["n"] == 250
         assert m["power_k2_intake"][r]["true"]["rate"] == 1.0 and m["power_k2_intake"][r]["false"]["k"] == 0
     for t in ("intake", "mixing"):
         _pool(tmp_path, t, "A4_k1", 1250, 2, 1e-4)
     m = multiplicity(tmp_path, "A4")
-    assert all(m["global_null_K4"][r]["rate"] == 1.0 for r in ("base", "holm", "confirm"))
+    assert all(m["global_null_K4"][r]["rate"] == 1.0 for r in ("base", "holm", "confirm", "pertype"))
+    assert m["arms"]["pertype"]["six_arms_K_upper"] == 1.0
 
 
 # ------------------------------------------------------------------------------------------------ v3 equivalence
