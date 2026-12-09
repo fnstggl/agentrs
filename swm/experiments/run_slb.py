@@ -137,6 +137,14 @@ class TruncRunner(slb_runner.Runner):
             self.bundle["test_set"] = test_set
 
 
+def _git_commit() -> str:
+    import subprocess
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def build_method(a, out_dir: Path, run_id: str):
     if a.method in METHODS:
         return METHODS[a.method](), None
@@ -161,6 +169,8 @@ def build_method(a, out_dir: Path, run_id: str):
         return NotesMethod(learn, store), learn
     if a.method == "notes_consolidated":
         return NotesMethod(learn, store, consolidate_every=4), learn
+    if a.method == "notes_consolidated_scoped":
+        return NotesMethod(learn, store, consolidate_every=4, scoped=True), learn
     raise SystemExit(f"unknown method {a.method}")
 
 
@@ -209,7 +219,8 @@ def main() -> None:
                 "learn_model": a.learn if learn else None, "windows": windows, "truncated": truncated,
                 "serving_per_window": a.serving_per_window, "test_per_window": a.test_per_window,
                 "seed": a.seed, "cap_usd": a.cap, "started": dt.datetime.now(dt.timezone.utc).isoformat(),
-                "upstream": "Infini-AI-Lab/ServeLearnBench@57aa919", "official_runner": True}
+                "upstream": "Infini-AI-Lab/ServeLearnBench@57aa919", "official_runner": True,
+                "git_commit": _git_commit()}
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=1))
     rows_path = str(out_dir / "rows.jsonl")
     kw = dict(workers=a.workers, resume=a.resume, windows=windows,

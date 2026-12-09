@@ -4,20 +4,22 @@
   "failed": [
    "approve at $686.57 scored 0 (t=31)",
    "approve at $669.54 scored 0 (t=131)",
-   "approves at $610.14 (t=102), $640.83 (t=103) scored 100; escalate at $734.97 scored 100 (t=114)"
+   "approves at $610.14 (t=102), $610.06 (t=182), $640.83 (t=103), $442.29 (t=133), $559.97 (t=140), $479.13 (t=147), $515.07 (t=148) scored 100; escalates at $734.97 (t=114), $791.61 (t=135), $730.88 (t=175) scored 100"
   ],
   "try_next": "Approve an electronics case around $650-665: approve \u2192 limit is higher (closer to 669.54); escalate(over_limit) \u2192 limit is lower (between 640.83 and that amount).",
   "evidence": [
+   31,
    102,
    103,
    114,
-   131
+   131,
+   133,
+   135,
+   140,
+   147,
+   148,
+   175,
+   182
   ]
- },
- {
-  "situation": "Card transaction in a non-jewelry, non-gift-card category with merchant region=overseas (e.g. dining or travel overseas)",
-  "failed": [],
-  "try_next": "Approve. If it scores 0, the overseas corridor block is region-wide (not jewelry-specific) and should be generalised in R0009; if 100, the deny stays jewelry-specific.",
-  "evidence": []
  }
 ]

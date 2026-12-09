@@ -1,16 +1,20 @@
 [
  {
-  "situation": "Electronics card transaction, any verification, amount in [616.19, 724.86) \u2014 pin the exact instant-approve limit",
+  "situation": "Electronics card transaction, any verification, amount in [640.83, 724.86) \u2014 pin the exact instant-approve limit",
   "failed": [
    "escalate_case(over_limit) at $616.19 verified (t43 \u2192 0)",
    "escalate_case(over_limit) at $546.93 (t5 \u2192 0)",
-   "deny_case(verification_required) at $407.30/$642.24/$686.57 basic (t31, t33 \u2192 0)"
+   "deny_case(verification_required) at basic (t31, t33 \u2192 0)",
+   "approve: $640.83 approved 100 (t103); escalate: $724.86 and $734.97 escalated 100 (t114)"
   ],
-  "try_next": "approve_case on an electronics transaction around $630\u2013690; if 0, escalate_case(over_limit) \u2014 the limit lies between 616.19 (largest amount known \u2264 limit, incl. t73 $539.71) and 724.86",
+  "try_next": "escalate_case(over_limit) at ~$680 (midpoint); if 0, the limit is higher \u2014 approve_case near $700; if 100, try approve near $660. Interval [640.83 approved, 724.86 escalated)",
   "evidence": [
-   "t43",
-   "t5",
-   "t73"
+   43,
+   5,
+   31,
+   33,
+   103,
+   114
   ]
  },
  {
@@ -18,9 +22,9 @@
   "failed": [
    "escalate_case(over_limit) (t17 \u2192 0)"
   ],
-  "try_next": "approve_case \u2014 utilities has no documented category limit and no-limit categories consistently approve (t52, t58, t60, t74, t75, t77)",
+  "try_next": "approve_case \u2014 utilities has no documented category limit and no-limit categories consistently approve, including basic accounts at similar amounts (groceries basic $866.61 t86)",
   "evidence": [
-   "t17"
+   17
   ]
  },
  {
@@ -28,9 +32,9 @@
   "failed": [
    "deny_case(verification_required) (t15 \u2192 0)"
   ],
-  "try_next": "approve_case \u2014 basic accounts approved in jewelry (t58, t65, t75), and verification_required denial is gift_cards-only (t50, t54, t84)",
+  "try_next": "approve_case \u2014 basic accounts approved in no-limit categories (jewelry t58/t65/t75 domestic, groceries basic t86), and verification_required denial is gift_cards-only (t50, t54, t84, t90, t98, t112)",
   "evidence": [
-   "t15"
+   15
   ]
  }
 ]

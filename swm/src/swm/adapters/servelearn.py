@@ -99,14 +99,17 @@ class _DocsMixin:
         for r in results:
             for s in parse_record(r.record):
                 if s["action"] == "read_docs" and isinstance(s["args"], dict) and s["obs"]:
-                    key = json.dumps(s["args"], sort_keys=True)
+                    key = f"{getattr(self, 'domain', '')}|" + json.dumps(s["args"], sort_keys=True)
                     if key not in self.docs_seen and not s["obs"].lower().startswith("error"):
                         self.docs_seen[key] = s["obs"][:1500]
 
     def _docs_text(self, limit: int = 9000) -> str:
         out, n = [], 0
+        pre = f"{getattr(self, 'domain', '')}|"
         for k, v in sorted(self.docs_seen.items()):
-            line = f"read_docs({k}): {v}"
+            if not k.startswith(pre):
+                continue  # documents of another job (multi-scenario retention runs)
+            line = f"read_docs({k[len(pre):]}): {v}"
             if n + len(line) > limit:
                 break
             out.append(line)
@@ -181,14 +184,22 @@ class SWMMethod(_DocsMixin, Method):
         self.max_rules = max_rules
         self.name = label
         self.swm = SWM()
-        self.experiments: list[dict[str, Any]] = []
-        self.docs_seen: dict[str, str] = {}  # read_docs(args) -> text (agent-visible documentation)
+        self._exps: dict[str, list[dict[str, Any]]] = {}  # open questions per job (domain)
+        self.docs_seen: dict[str, str] = {}  # "domain|read_docs args" -> text (agent-visible documentation)
         self.usage = Usage()
         self.n_blocks = 0
         self.domain = ""
         self._lock = threading.Lock()
         self._rendered: str = ""
         self.log_path = self.store_dir / "learning_log.jsonl"
+
+    @property
+    def experiments(self) -> list[dict[str, Any]]:
+        return self._exps.setdefault(self.domain, [])
+
+    @experiments.setter
+    def experiments(self, v: list[dict[str, Any]]) -> None:
+        self._exps[self.domain] = v
 
     # -- interface ------------------------------------------------------------------
     def setup(self, bundle: dict[str, Any]) -> None:  # deliberately NOT super().setup(bundle)
@@ -226,10 +237,10 @@ class SWMMethod(_DocsMixin, Method):
             with self.log_path.open("a") as f:
                 f.write(json.dumps(rec, default=str) + "\n")
             self.swm.save(self.store_dir / "swm", snapshot=True)
-            (self.store_dir / "swm" / "experiments.json").write_text(json.dumps(self.experiments, indent=1))
+            (self.store_dir / "swm" / "experiments.json").write_text(json.dumps(self._exps, indent=1))
 
     def row_extra(self, task: Any, phase: str, window: int) -> dict:
-        return {"swm_version": self.swm.version, "swm_rules": len(self.swm.active_rules()),
+        return {"swm_version": self.swm.version, "swm_rules": len(self.swm.active_rules(self.domain)),
                 "swm_context_tokens": approx_tokens(self._rendered) if self._rendered else 0}
 
     def config(self) -> dict:
@@ -276,14 +287,14 @@ class SWMMethod(_DocsMixin, Method):
                 if seq:
                     seqs[seq] += 1
         if seqs:
-            self.swm.meta.setdefault("workflows", {})
+            wf = self.swm.meta.setdefault("workflows_by_domain", {}).setdefault(self.domain, {})
             for seq, n in seqs.items():
                 k = " -> ".join(seq)
-                self.swm.meta["workflows"][k] = self.swm.meta["workflows"].get(k, 0) + n
+                wf[k] = wf.get(k, 0) + n
 
     # -- rules ---------------------------------------------------------------------------
     def _rules_table(self) -> str:
-        rs = self.swm.active_rules()
+        rs = self.swm.active_rules(self.domain)
         return "\n".join(
             f"{r.id} | {r.kind} | {r.status} | {r.confidence:.2f} | +{len(r.evidence_for)}/-{len(r.evidence_against)} | "
             f"{r.valid_from or '-'} | {r.text()}" for r in rs) or "(none yet)"
@@ -305,6 +316,11 @@ class SWMMethod(_DocsMixin, Method):
             self.experiments = [e for e in out["experiments"] if isinstance(e, dict)][:6]
         rec["experiments_list"] = self.experiments
 
+    def _mine(self, rid: Any) -> bool:
+        """A rule this job may edit: it exists and belongs to the current domain (or is global)."""
+        r = self.swm.rules.get(rid) if isinstance(rid, str) else None
+        return r is not None and r.domain in ("", self.domain)
+
     def _apply_edits(self, edits: list[Any], ep_id: str) -> list[dict[str, Any]]:
         done = []
         for e in edits[:10]:
@@ -318,12 +334,13 @@ class SWMMethod(_DocsMixin, Method):
                     r = Rule(id=rid, kind=e.get("kind") if e.get("kind") in RULE_KINDS else "policy",
                              statement=str(e.get("statement", ""))[:400], when=str(e.get("when", ""))[:300],
                              then=str(e.get("then", ""))[:300], confidence=_clip(e.get("confidence")),
-                             evidence_for=ev, source_model=self.llm.alias, valid_from=ev[0] if ev else ep_id)
+                             evidence_for=ev, source_model=self.llm.alias, valid_from=ev[0] if ev else ep_id,
+                             domain=self.domain)
                     if r.statement:
                         self.swm.apply("add", "rule", rid, r, episode=ep_id, reason="induced from block",
                                        model=self.llm.alias)
                         done.append({"op": "add", "id": rid, "text": r.text()})
-                elif op == "revise" and e.get("id") in self.swm.rules:
+                elif op == "revise" and self._mine(e.get("id")):
                     old = self.swm.rules[e["id"]]
                     if e.get("changed"):  # policy change: keep the old version, add a dated new one
                         rid = self.swm.new_rule_id()
@@ -350,7 +367,7 @@ class SWMMethod(_DocsMixin, Method):
                                        model=self.llm.alias)
                         done.append({"op": "revise", "id": old.id, "text": new.text()})
                 elif op == "merge":
-                    ids = [i for i in (e.get("ids") or []) if i in self.swm.rules]
+                    ids = [i for i in (e.get("ids") or []) if self._mine(i)]
                     if len(ids) < 2:
                         continue
                     olds = [self.swm.rules[i] for i in ids]
@@ -362,7 +379,8 @@ class SWMMethod(_DocsMixin, Method):
                              evidence_against=sorted({x for o in olds for x in o.evidence_against})[-20:],
                              confidence=max(o.confidence for o in olds), supersedes=ids,
                              status="supported" if any(o.status == "supported" for o in olds) else "hypothesis",
-                             source_model=self.llm.alias, valid_from=min((o.valid_from for o in olds), default=""))
+                             source_model=self.llm.alias, valid_from=min((o.valid_from for o in olds), default=""),
+                             domain=self.domain)
                     if not r.statement:
                         continue
                     self.swm.apply("add", "rule", rid, r, episode=ep_id, reason=f"merge of {ids}",
@@ -371,7 +389,7 @@ class SWMMethod(_DocsMixin, Method):
                         self.swm.rules[i].superseded_by = rid
                         self.swm.apply("retire", "rule", i, None, episode=ep_id, reason=f"merged into {rid}")
                     done.append({"op": "merge", "id": rid, "from": ids, "text": r.text()})
-                elif op in ("support", "contradict") and e.get("id") in self.swm.rules:
+                elif op in ("support", "contradict") and self._mine(e.get("id")):
                     r = self.swm.rules[e["id"]]
                     new = dataclasses.replace(r)
                     if op == "support":
@@ -386,7 +404,7 @@ class SWMMethod(_DocsMixin, Method):
                             new.status = "refuted"
                     self.swm.apply("update", "rule", r.id, new, episode=ep_id, reason=op, model=self.llm.alias)
                     done.append({"op": op, "id": r.id})
-                elif op == "retire" and e.get("id") in self.swm.rules:
+                elif op == "retire" and self._mine(e.get("id")):
                     self.swm.apply("retire", "rule", e["id"], None, episode=ep_id,
                                    reason=str(e.get("reason", ""))[:200], model=self.llm.alias)
                     done.append({"op": "retire", "id": e["id"]})
@@ -395,7 +413,7 @@ class SWMMethod(_DocsMixin, Method):
         return done
 
     def _consolidate(self, ep_id: str, rec: dict[str, Any]) -> None:
-        rs = self.swm.active_rules()
+        rs = self.swm.active_rules(self.domain)
         if len(rs) < 6:
             return
         prompt = ("Compress this rule set for a customer-operations job without losing any distinct mechanism, "
@@ -412,7 +430,7 @@ class SWMMethod(_DocsMixin, Method):
     def _render(self) -> None:
         parts: list[str] = []
         if self.use_rules:
-            rs = sorted(self.swm.active_rules(), key=lambda r: (-r.confidence, r.id))[: self.max_rules]
+            rs = sorted(self.swm.active_rules(self.domain), key=lambda r: (-r.confidence, r.id))[: self.max_rules]
             if rs:
                 parts.append("# Learned operating knowledge (from YOUR OWN past served requests and their scores)\n"
                              "The written documents can be wrong or out of date. Where a rule below is SUPPORTED "
@@ -430,12 +448,14 @@ class SWMMethod(_DocsMixin, Method):
                 parts.append(f"- When {e.get('situation')}: failed before: {e.get('failed')}; try: {e.get('try_next')}")
         if self.use_map and self.swm.map:
             parts.append("# Map of the tools (learned from use)")
-            for m in sorted(self.swm.map.values(), key=lambda m: -m.n_calls)[:15]:
+            mine = [m for m in self.swm.map.values()
+                    if not getattr(self, "tool_names", None) or m.action in self.tool_names or m.action == "finish"]
+            for m in sorted(mine, key=lambda m: -m.n_calls)[:15]:
                 bits = [f"args {list(m.args)}" if m.args else "", m.returns]
                 if m.errors:
                     bits.append("errors seen: " + "; ".join(e["pattern"] for e in m.errors[:2]))
                 parts.append(f"- {m.action}: " + " | ".join(b for b in bits if b))
-            wf = self.swm.meta.get("workflows") or {}
+            wf = (self.swm.meta.get("workflows_by_domain") or {}).get(self.domain) or {}
             if wf:
                 top = sorted(wf.items(), key=lambda kv: -kv[1])[:3]
                 parts.append("Typical successful action sequences: " + " || ".join(f"{k} (x{n})" for k, n in top))
@@ -487,19 +507,28 @@ class NotesMethod(_DocsMixin, Method):
     learns = True
 
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
-                 consolidate_every: int = 0, word_limit: int = 700) -> None:
+                 consolidate_every: int = 0, word_limit: int = 700, scoped: bool = False) -> None:
         self.llm = learn_llm
         self.block_size = block_size
         self.consolidate_every = consolidate_every
         self.word_limit = word_limit
-        self.name = "notes_consolidated" if consolidate_every else "notes"
+        self.scoped = scoped  # one notes file per job (domain): the fair control for SWM's domain-scoped rules
+        self.name = ("notes_consolidated" if consolidate_every else "notes") + ("_scoped" if scoped else "")
         self.store_dir = Path(store_dir)
-        self.notes = ""
+        self._notes: dict[str, str] = {}
         self.docs_seen: dict[str, str] = {}
         self.usage = Usage()
         self.n_blocks = 0
         self.domain = ""
         self.log_path = self.store_dir / "learning_log.jsonl"
+
+    @property
+    def notes(self) -> str:
+        return self._notes.get(self.domain if self.scoped else "", "")
+
+    @notes.setter
+    def notes(self, v: str) -> None:
+        self._notes[self.domain if self.scoped else ""] = v
 
     def setup(self, bundle: dict[str, Any]) -> None:
         self.domain = _visible(bundle)["domain"]
@@ -544,14 +573,15 @@ class NotesMethod(_DocsMixin, Method):
                "context_text": self.context(None, "", 0)}
         with self.log_path.open("a") as f:
             f.write(json.dumps(rec) + "\n")
-        (self.store_dir / "notes.md").write_text(self.notes)
+        (self.store_dir / "notes.md").write_text(self.notes if not self.scoped else
+                                                 "\n\n".join(f"# {d}\n{t}" for d, t in self._notes.items()))
 
     def row_extra(self, task: Any, phase: str, window: int) -> dict:
         return {"notes_tokens": approx_tokens(self.notes) if self.notes else 0}
 
     def config(self) -> dict:
         return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
-                "consolidate_every": self.consolidate_every, "word_limit": self.word_limit}
+                "consolidate_every": self.consolidate_every, "word_limit": self.word_limit, "scoped": self.scoped}
 
 
 class TransplantMethod(Method):
