@@ -1,6 +1,6 @@
 # NEXT_SESSION — exact resume state (coordinator keeps this current)
 
-Last update: 2026-12-09 ~00:45 UTC, session 2.
+Last update: 2026-12-09 ~02:40 UTC, session 2.
 
 State: Rounds 1-4 complete (R2 digest reviews/R2/SUMMARY.md, R4 digest reviews/R4/SUMMARY.md); research
 workstreams RES-E/F/G, E-A1b, REPRO-1/2, CAM REHAB-A/B done; Phase 5 running (reviews/R5/PLAN.md: EVAL-P5 scores,
@@ -12,6 +12,16 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 (src/clr/bench, registered designs). Observatory v1 (observatory/, rebuild `PYTHONPATH=src python -m observatory.build`).
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
+
+## Round 5 in flight (read first)
+EVAL-P5's 10 `drive.py work` workers (CPUs 48-52, 54-55, 97-99) run the registered tuning + sealed screening cells
+(~1,750 at 02:25 UTC, est. 4-6 h). Status: `cd research/continual_learning && PYTHONPATH=src python
+experiments/R5-PLAN/drive.py status $(cat experiments/R5-PLAN/ORDER.txt)`. If the workers died: relaunch with
+`CLR_SEALED_DIR=<sealed dir, see coordinator memory> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5 bash
+experiments/R5-PLAN/launch_workers.sh` (resumable). When all cells are terminal: `drive.py finalize $(cat
+experiments/R5-PLAN/ORDER.txt)`, then `PYTHONPATH=src python reviews/R5/make_report.py` and `PYTHONPATH=src python -m
+observatory.build`; commit (tuning detail is gitignored; screening results committed except items.npz); then update
+REPORT.md (currently INTERIM) from reviews/R5/REPORT.md. REHAB-C (CPUs 100-103) is building integrated CAM variants.
 
 Resume steps:
 1. `git fetch origin research/cam-continual-learning`; worktree `/workspace/agentrs-wt-clr`; `git status` — commit any
