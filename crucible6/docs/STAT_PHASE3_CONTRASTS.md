@@ -208,6 +208,46 @@ rule.
 
 **Budget after the additions:** 5.9 + 0.3 = about 6.2 CPU-h; the hard stop stays 7.0.
 
+## 3d. The lead's ruling during the run, and a POST-HOC DIAGNOSTIC (recorded before its results exist)
+
+**What triggered it.** The first completed pre-specified cells classified the directional size VIOLATED under kappa 4:
+* intake a2 (F1): 12.0% [10.1, 14.2] per family;
+* thermal a3p: 11.6% [9.7, 13.8];
+* ignition a3p: 11.9%.
+
+These cells and their VIOLATED verdicts are reported exactly as they come out.
+
+**The lead's ruling** (recorded by the lead): the drafted primary contrast (the hierarchical bootstrap with 5 seeds per
+arm) is NOT fit for registration. The Phase 3 contrast will be redesigned around seed-level inference:
+* seeds are the independent replication unit for a learning-speed comparison;
+* worlds are shared, fixed design points.
+
+The redesign is pre-specified in the draft and re-validated by WS-STAT (round 4) before registration. The hand-back
+recommends which test to adopt, with reasons: size, power, the minimum attainable p under Holm over 3, and robustness
+to the FH structure.
+
+**POST-HOC DIAGNOSTIC: outside the pre-specification. It informs a redesign and validates nothing.** Approved by the
+lead (about 0.3 CPU-h within the 7.0 hard stop). Module `statval/p3_remedy.py`.
+* Each experiment of a chosen cell is regenerated exactly from its deterministic label. This is generation only; the
+  regenerated AUC estimate must equal the stored one bit for bit.
+* The regenerated data are joined to the stored bootstrap statistics.
+* Variants of the directional decision (no floor):
+  * the drafted rule;
+  * the drafted rule with 5 of 5 seeds;
+  * the drafted rule with Holm at alpha 0.01;
+  * an exact two-sided permutation test over the 252 seed re-assignments of the per-seed, world-averaged AUC, with
+    and without the 4-of-5 seed rule;
+  * Welch's t on the same 5 + 5 values, with and without the seed rule;
+  * an APPROXIMATE few-seed-corrected bootstrap: stored CI half-width / 1.96 x sqrt(5/4), with t on the
+    Welch-Satterthwaite df.
+* Cells:
+  * size: intake a2, a3, a4, a5 (a4 and a5 are the FH structures) and a3p for thermal, ignition, mixing, catalysis;
+  * power: every kappa-4 power cell.
+* (b), (c) and (d) still run as pre-specified. They are not moot:
+  * (b) tests the checkpoint-TOST structure, which any redesign keeps;
+  * (c) is the power baseline the diagnostic compares against;
+  * (d) concerns the D3 confirmation, not the contrast.
+
 ## 4. Decision rules
 
 * **Primary cells** (a1-a8, a3', a6', a7', and (b) at d >= 0.05) are classified by Clopper-Pearson 95% against their

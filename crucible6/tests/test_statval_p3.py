@@ -402,3 +402,23 @@ def test_seed_level_permutation_and_welch():
     from scipy import stats
     a, b = np.asarray([0.3, 0.1, 0.5, 0.2, 0.4]), np.asarray([0.1, 0.0, 0.2, 0.15, 0.05])
     assert RM.seed_tests(a, b)["p_welch"] == pytest.approx(stats.ttest_ind(a, b, equal_var=False).pvalue)
+
+
+def test_post_hoc_remedy_rows_join_and_decide():
+    from crucible6.statval import p3_report as R
+    cols = _fake_cols(n=30, nj=3)
+    cols["auc:est"] = np.linspace(-0.1, 0.1, len(cols["i"]))
+    rm = {"i": cols["i"].copy(), "j": cols["j"].copy(), "auc_est": cols["auc:est"].copy(), "d_obs": cols["auc:est"],
+          "p_perm": np.full(len(cols["i"]), 2 / 252), "p_welch": np.full(len(cols["i"]), 0.5)}
+    for s in range(5):
+        rm[f"a_cam_s{s}"] = np.full(len(cols["i"]), 0.1 * s)
+        rm[f"a_x_s{s}"] = np.full(len(cols["i"]), 0.05 * s)
+    dec = R.remedy_rows(cols, rm)
+    assert set(dec) == set(R.REMEDY_VARIANTS)
+    sign = np.sign(cols["auc:est"]).reshape(-1, 3)
+    np.testing.assert_array_equal(dec["perm_no_seed_rule"], sign.astype(int))         # 3 x 2/252 < 0.05: all pass
+    assert not dec["welch_no_seed_rule"].any()
+    bad = dict(rm)
+    bad["auc_est"] = rm["auc_est"] + 1e-15
+    with pytest.raises(RuntimeError):
+        R.remedy_rows(cols, bad)

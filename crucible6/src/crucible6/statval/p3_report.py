@@ -200,6 +200,8 @@ def cpu_accounting(out: Path, dev_cpu_h: float) -> dict:
         parts["dpower"] += json.loads(str(np.load(f)["meta"]))["cpu_s"]
     for f in (out / "fh_family").glob("*/block_*.npz"):
         parts["fh_family"] += json.loads(str(np.load(f)["meta"]))["cpu_s"]
+    parts["post_hoc_diagnostic"] = sum(json.loads(str(np.load(f)["meta"]))["cpu_s"]
+                                       for f in (out / "remedy").glob("*/*.npz"))
     parts = {k: v / 3600 for k, v in parts.items()}
     total = sum(parts.values()) + DISCARDED_CPU_H + dev_cpu_h
     return {"runs_cpu_h": parts, "discarded_pre_tie_ruling_cpu_h": DISCARDED_CPU_H, "tests_dev_cpu_h": dev_cpu_h,
@@ -242,6 +244,8 @@ def report(out: Path, r2: Path, evidence=None, dev_cpu_h: float = 0.35) -> dict:
                                   "NOT VALIDATED" if violated else "UNRESOLVED")}
     res["confirmation_design"] = confirmation_design(curve, r2_results)
     res["fh_family"] = a2_fh.outcomes(out)
+    if (out / "remedy").exists():
+        res["post_hoc_seed_level_diagnostic"] = remedy_summary(out)
     res["cpu"] = cpu_accounting(out, dev_cpu_h)
     rp = out / "report"
     rp.mkdir(parents=True, exist_ok=True)
@@ -249,6 +253,91 @@ def report(out: Path, r2: Path, evidence=None, dev_cpu_h: float = 0.35) -> dict:
     (rp / "p3_results.md").write_text(markdown(res))
     if evidence:
         res["evidence"] = export_evidence(out, Path(evidence))
+    return res
+
+
+# ------------------------------------------------------------------------------------------------ post-hoc diagnostic
+REMEDY_VARIANTS = ("drafted", "drafted_5of5", "drafted_alpha_0.01", "perm", "perm_no_seed_rule", "welch",
+                   "welch_no_seed_rule", "boot_corrected_approx")
+
+
+def _holm_rows(p: np.ndarray, alpha: float) -> np.ndarray:
+    """p [n, nj] -> Holm rejections within each row (one family per experiment)."""
+    from ..evalx.l1a2 import holm
+    out = np.zeros(p.shape, bool)
+    for e in range(p.shape[0]):
+        h = holm({f"c{j}": float(p[e, j]) for j in range(p.shape[1])}, alpha)
+        out[e] = [h[f"c{j}"][1] for j in range(p.shape[1])]
+    return out
+
+
+def remedy_rows(cols: dict, rm: dict) -> dict:
+    """POST-HOC DIAGNOSTIC (lead-approved, outside the pre-specification): directional decisions [n, nj] with sign
+    (+1 FASTER, -1 SLOWER, 0 none) under the drafted rule and seed-level alternatives. Joined by (i, j); the
+    regenerated AUC estimate must equal the stored one exactly."""
+    from scipy import stats
+    if not (np.array_equal(cols["i"], rm["i"]) and np.array_equal(cols["j"], rm["j"])):
+        raise RuntimeError("remedy rows do not align with the stored contrast rows")
+    if not np.array_equal(cols["auc:est"], rm["auc_est"]):
+        raise RuntimeError("regenerated data differ from the stored experiment")
+    nj = int(cols["j"].max()) + 1
+    sh = (-1, nj)
+    g = lambda a: np.asarray(a, float).reshape(sh)                          # noqa: E731
+    sc, sx, lo, hi = g(cols["seeds_cam_above"]), g(cols["seeds_x_above"]), g(cols["ci95_lo"]), g(cols["ci95_hi"])
+    d = g(rm["d_obs"])
+    out = {}
+    h = _holm_rows(g(cols["p_two"]), 0.05)
+    out["drafted"] = np.where(h & (lo > 0) & (sc >= 4), 1, np.where(h & (hi < 0) & (sx >= 4), -1, 0))
+    out["drafted_5of5"] = np.where(h & (lo > 0) & (sc >= 5), 1, np.where(h & (hi < 0) & (sx >= 5), -1, 0))
+    h1 = _holm_rows(g(cols["p_two"]), 0.01)
+    out["drafted_alpha_0.01"] = np.where(h1 & (lo > 0) & (sc >= 4), 1, np.where(h1 & (hi < 0) & (sx >= 4), -1, 0))
+    ac = np.stack([rm[f"a_cam_s{s}"] for s in range(5)], 1)
+    ax = np.stack([rm[f"a_x_s{s}"] for s in range(5)], 1)
+    vc, vx = ac.var(1, ddof=1) / 5, ax.var(1, ddof=1) / 5
+    df = np.where(vc + vx > 0, (vc + vx) ** 2 / np.maximum(vc ** 2 / 4 + vx ** 2 / 4, 1e-300), 8.0)
+    se = (hi - lo).ravel() / (2 * 1.959964) * math.sqrt(5 / 4)                 # stored CI -> few-seed-corrected SE
+    z = np.where(se > 0, np.asarray(cols["auc:est"]) / np.where(se > 0, se, 1), 0.0)
+    p_corr = 2 * stats.t.sf(np.abs(z), df)
+    for name, pv in (("perm", rm["p_perm"]), ("welch", rm["p_welch"]), ("boot_corrected_approx", p_corr)):
+        hh = _holm_rows(g(pv), 0.05)
+        out[name] = np.where(hh & (d > 0) & (sc >= 4), 1, np.where(hh & (d < 0) & (sx >= 4), -1, 0))
+        if name != "boot_corrected_approx":
+            out[f"{name}_no_seed_rule"] = np.where(hh & (d > 0), 1, np.where(hh & (d < 0), -1, 0))
+    return out
+
+
+def remedy_summary(out: Path) -> dict:
+    res = {"label": "POST-HOC DIAGNOSTIC, outside the pre-specification (lead-approved); informs a redesign and "
+                    "validates nothing", "variants": {
+        "drafted": "draft 1.4.4 directional rule (Holm p_two, CI side, 4 of 5 seeds), without the floor",
+        "drafted_5of5": "as drafted with 5 of 5 seeds", "drafted_alpha_0.01": "as drafted with Holm at alpha 0.01",
+        "perm": "exact two-sided permutation test over the 252 seed re-assignments of the per-seed (world-averaged) "
+                "AUC; Holm 0.05 in the family; direction from the estimate; 4 of 5 seeds",
+        "perm_no_seed_rule": "perm without the seed rule",
+        "welch": "Welch's t on the per-seed AUC (5 + 5); Holm 0.05; direction from the estimate; 4 of 5 seeds",
+        "welch_no_seed_rule": "welch without the seed rule",
+        "boot_corrected_approx": "APPROXIMATION from the stored CI: SE = half-width / 1.96 x sqrt(5/4), t with the "
+                                 "Welch-Satterthwaite df of the seed values; Holm 0.05; 4 of 5 seeds"},
+           "min_attainable": {"perm_two_sided": 2 / 252, "perm_holm_3_smallest_adjusted": 3 * 2 / 252}, "cells": {}}
+    for f in sorted((out / "remedy").glob("*/*.npz")):
+        t, name = f.parent.name, f.stem
+        spec, cols, _ = load_contrast(out, t, name)
+        if cols is None:
+            continue
+        z = np.load(f)
+        rm = {k: z[k] for k in z.files if k != "meta"}
+        order = np.lexsort((rm["j"], rm["i"]))
+        rm = {k: v[order] for k, v in rm.items()}
+        if len(rm["i"]) != len(cols["i"]):
+            res["cells"][f"{t}/{name}"] = {"state": "incomplete"}
+            continue
+        dec = remedy_rows(cols, rm)
+        row = {"truth_x0": spec["truth"]["x0"], "role": spec["cell"]["role"],
+               "cpu_s": json.loads(str(z["meta"]))["cpu_s"]}
+        for v, a in dec.items():
+            row[v] = {"directional_family": _rate((a != 0).any(1)), "directional_x0": _rate(a[:, 0] != 0),
+                      "faster_x0": _rate(a[:, 0] > 0), "slower_x0": _rate(a[:, 0] < 0)}
+        res["cells"][f"{t}/{name}"] = row
     return res
 
 
@@ -347,6 +436,24 @@ def export_evidence(out: Path, dest: Path) -> dict:
             fh[f"{t}/{fp.stem}|meta"] = np.asarray(str(z["meta"]))
     _zip(dest / "records_fh.npz", fh)
     files.append("records_fh.npz")
+    rmd = {}
+    for f in sorted((out / "remedy").glob("*/*.npz")):
+        t, name = f.parent.name, f.stem
+        _, cols, _ = load_contrast(out, t, name)
+        z = np.load(f)
+        rm = {k: z[k] for k in z.files if k != "meta"}
+        order = np.lexsort((rm["j"], rm["i"]))
+        rm = {k: v[order] for k, v in rm.items()}
+        if cols is None or len(rm["i"]) != len(cols["i"]):
+            continue
+        for v, a in remedy_rows(cols, rm).items():
+            rmd[f"{t}/{name}|decision:{v}"] = a.astype(np.int8)
+        rmd[f"{t}/{name}|p_perm_count"] = np.rint(rm["p_perm"] * 252).astype(np.int16)
+        rmd[f"{t}/{name}|p_welch"] = rm["p_welch"].astype(np.float32)
+        rmd[f"{t}/{name}|meta"] = np.asarray(str(z["meta"]))
+    if rmd:
+        _zip(dest / "records_post_hoc_diagnostic.npz", rmd)
+        files.append("records_post_hoc_diagnostic.npz")
     (dest / "cells.json").write_text(json.dumps(specs, indent=1, sort_keys=True, default=str))
     files.append("cells.json")
     for name in ("p3_results.json", "p3_results.md"):
