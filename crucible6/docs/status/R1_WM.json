@@ -2,32 +2,27 @@
   "workstream": "WS-WM",
   "round": "R1",
   "branch": "c6/wm-1",
-  "head": "51487011d (pushed: c5c56e00f; later commits pushed at the next milestone)",
+  "head": "see git log origin/c6/wm-1 (this file is committed with the head it describes)",
   "lane": "taskset -c 36-37,92-93",
   "done": [
-    "merged origin/c6/integ-d692 (fast-forward to 4ae05cd9c)",
-    "audit: wm_dreamer / wm_mpc genuinely model-based; ppo_icm a real ICM learner; ppo_rnd = learn.rnd under a numerics-preserving accounting wrapper (docs/WM_LEARNERS.md section 1)",
-    "fixes WM-R1-1..7 (evaluation mode + knowledge_state, counter-based fused accounting (now WS-LI FusedRunner), scoreable predictions, compressed checkpoints, meta, frozen control, one-call factories)",
-    "tests/test_wm_v5_acceptance.py (Phase-1 acceptance on a real small world for wm_dreamer, wm_dreamer(head both), wm_mpc, ppo_icm, ppo_rnd)",
-    "L0 diagnosis: reward of a REACT set by hidden per-world chemistry (not predictable from the current observation; consistent within an episode); c0138fd20 world model predicts ~0 reward at events and tracks own energy / carry worse than persistence (docs/WM_LEARNERS.md section 2)",
-    "offline world-model sweep A-D on L0 random data (/workspace/crucible6-runs/wm/diag2/fit_*.json): head_input both + vec_coef 25 brings carry tracking near persistence; no configuration predicts L0 REACT reward from the current state",
-    "A-intake pilots: ppo_rnn 2.05M agent-steps, wm_dreamer default 2.05M agent-steps (/workspace/crucible6-runs/wm/pilots-r1)"
+    "merged origin/c6/integ-d692 (fast-forward to 4ae05cd9c) and origin/c6/li-1 60268de42 (conflicts in learners/world_model_adapter.py resolved keeping WS-LI's semantics)",
+    "audit (docs/WM_LEARNERS.md section 1): wm_dreamer / wm_mpc genuinely model-based; ppo_icm a real ICM learner; ppo_rnd = learn.rnd under a numerics-preserving accounting wrapper",
+    "fixes WM-R1-1..8 (evaluation mode + knowledge_state, counter-based fused accounting (now in WS-LI's FusedRunner), scoreable predictions, compressed checkpoints, experience meta, frozen control, one-call factories + seed adoption, competence)",
+    "Dreamer options: head_input (current / next / both), repval_coef (DreamerV3 replay value loss); PHASE2_HP = head both, vec_coef 25, repval 0.3, rew_event_weight 30",
+    "tests: tests/test_v5_conformance.py + tests/test_wm_{v5_acceptance,adapters,dreamer,icm,predict}.py 69 passed after the li-1 merge; test_phase2_factories 1 passed",
+    "diagnosis (section 2): L0 REACT reward set by hidden per-world chemistry; c0138fd20 model predicted ~0 reward at events, tracked own energy / carry worse than persistence; actor stayed uniform",
+    "competence (section 3, development, 1 seed): A-intake 2M real: random 1.1, PPO 5.9, wm_dreamer defaults 1.2, R1 1.7, R2 (PHASE2_HP) 5.1, R3 (event weight only) 1.1; L0 2.5-3M: PPO 15-22, ICM 12-14, every wm_dreamer config within the random range",
+    "held-out world-model prediction vs persistence (section 3.3)",
+    "dedicated throughput (section 4)"
   ],
-  "in_progress": [
-    "A-intake wm_dreamer R1 config (head_input both, vec_coef 25, repval_coef 0.3), CPUs 36,92",
-    "L0 wm_dreamer R1 config, 2.5M agent-steps, CPUs 37,93",
-    "random-policy reference curves (scripts/wm_report.py random) for A-intake and L0",
-    "own test modules (tests/test_wm_*.py) at nice 19"
-  ],
-  "next_exact_step": "when the R1 pilots finish: scripts/wm_report.py curves (real-transition axis) for A-intake and L0; dedicated throughput runs on the full lane; fill docs/WM_LEARNERS.md __RESULTS__; choose the Phase 2 factory configuration; rerun own tests; commit; push",
+  "in_progress": [],
+  "next_exact_step": "lead: decide whether wm_dreamer (PHASE2_HP, with wm_dreamer_frozen) joins Phase 2 as the model-based arm labelled 'A-intake learned, L0 not'; WS-WM next: second and third seeds of A-intake R2; L0 failure needs within-episode identification in the model (e.g. replay ratio > 1 at higher CPU cost, longer sequences)",
   "runs": [
-    {"path": "/workspace/crucible6-runs/wm/pilots-r1/A-wm_dreamer-R1-s0", "state": "running", "resume": "cd /workspace/crucible6-runs/wm/pilots-r1 && HELDOUT_DATA=/workspace/crucible6-runs/wm/diagA SANITY_ARGS=\"--family A-intake --n-worlds 128 --n-train-worlds 256\" ./run.sh 36,92 A-wm_dreamer-R1-s0 2000000 wm_dreamer head_input=both vec_coef=25 repval_coef=0.3"},
-    {"path": "/workspace/crucible6-runs/wm/pilots-r1/L0-wm_dreamer-R1-s0", "state": "running", "resume": "cd /workspace/crucible6-runs/wm/pilots-r1 && ./run.sh 37,93 L0-wm_dreamer-R1-s0 2500000 wm_dreamer head_input=both vec_coef=25 repval_coef=0.3"},
-    {"path": "/workspace/crucible6-runs/wm/pilots-r1/A-ppo_rnn-s0", "state": "done", "resume": null},
-    {"path": "/workspace/crucible6-runs/wm/pilots-r1/A-wm_dreamer-default-s0", "state": "done", "resume": null},
-    {"path": "/workspace/crucible6-runs/wm/diag2", "state": "done (L0 random data, offline fits A-D)", "resume": null},
-    {"path": "/workspace/crucible6-runs/wm/diagA", "state": "done (A-intake random data)", "resume": null}
+    {"path": "/workspace/crucible6-runs/wm/pilots-r1", "state": "done (A-* / L0-* pilots, tp-* throughput)", "resume": "cd /workspace/crucible6-runs/wm/pilots-r1 && [HELDOUT_DATA=... SANITY_ARGS=...] ./run.sh <cpus> <name> <agent_steps> <learner> [hp k=v ...] (resumes from <name>/ckpt while it exists)"},
+    {"path": "/workspace/crucible6-runs/wm/diag2", "state": "done (L0 random-behaviour data, offline fits A-D, held-out evaluations)", "resume": null},
+    {"path": "/workspace/crucible6-runs/wm/diagA", "state": "done (A-intake random-behaviour data, held-out evaluations)", "resume": null},
+    {"path": "/workspace/crucible6-runs/wm/report", "state": "done (random references, curve tables)", "resume": null}
   ],
-  "disk_used": "about 0.5 GB under /workspace/crucible6-runs/wm (cap 2 GB)",
-  "cpu_h": "about 8 CPU-h so far (4 logical CPUs, ~2 h)"
+  "disk_used": "about 0.4 GB under /workspace/crucible6-runs/wm (cap 2 GB)",
+  "cpu_h": "about 13 CPU-h this round (lane of 4 logical CPUs, ~3.3 h wall)"
 }

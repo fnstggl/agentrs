@@ -8,7 +8,27 @@ INTERFACE_CONTRACTS_v5; DISCOVERY_DIRECTIVE Part III).
 Everything measured here is DEVELOPMENT data (learnability-ladder level-0 training pool, never sealed, one learner seed
 per arm, not registered). A passing test is software evidence only.
 
-__RESULTS__
+## Summary
+
+* **Audit.** `wm_dreamer` is genuinely model-based (recurrent latent dynamics trained on replayed real transitions;
+  actor and critic trained only on imagined rollouts of that model; imagined, replayed and real transitions are
+  separate exact counters). `wm_mpc` plans with CEM over the same learned model. `ppo_icm` is a real ICM learner.
+  `ppo_rnd` is the existing PPO + RND under a numerics-preserving accounting wrapper. None is PPO renamed.
+* **Fixed** (section 1.5): evaluation-mode violations, the fused harness's PPO-only accounting, missing scoreable
+  prediction keys for WS-DX, oversized checkpoints, lost lifetime-experience meta, no frozen control, two-call
+  construction. After merging c6/li-1 (60268de42) the adapters keep WS-LI's evaluation / seed / knowledge-state
+  semantics.
+* **Competence** (development, one seed per arm; section 3): with the R2 configuration (`PHASE2_HP`) wm_dreamer learns
+  Family A intake about as fast as recurrent PPO (5.1 vs 5.9 credited energy per episode at 2M real transitions;
+  random 1.1). It does not learn L0 intake within 2.5M (PPO 15-22, PPO + ICM 12-14). The c0138fd20 defaults learned
+  neither. Diagnosis (section 2): rare rewards were invisible to the reward head at replay ratio 1; on L0 the reward
+  sign is per-world hidden chemistry that a model would have to identify within the episode.
+* **Cost** (section 4): wm_dreamer (PHASE2_HP) 2,783 real transitions/s (22,685 imagined/s) on 2 physical cores,
+  99 CPU-s per 1e5 real, about 6 min and 0.28 CPU-h per 1e6 real, which is about the cost of recurrent PPO (88 CPU-s
+  per 1e5 real). ppo_icm 120 CPU-s per 1e5 real. wm_mpc costs 4x more.
+* **Readiness** (section 5): `ppo_icm` ready; `wm_dreamer` (PHASE2_HP, with its frozen control) software-ready,
+  competent on A-intake only. Exact factory calls are in 5.1.
+
 
 ## 1. Audit (code read line by line, tests run, behaviour measured)
 
@@ -142,11 +162,12 @@ buckets are within run-to-run noise (the random arm alone moves by 0.3-0.6).
 | wm_dreamer c0138fd20 defaults | 1.20 (133) | 1.43 (133) | 1.10 (133) | 1.11 (133) | 1.18 (133) |
 | wm_dreamer R1 (head both, vec_coef 25, repval 0.3) | 0.83 (133) | 1.05 (133) | 1.23 (133) | 1.57 (133) | 1.66 (134) |
 | wm_dreamer R2 = R1 + rew_event_weight 30 (PHASE2_HP) | 1.29 (134) | 2.00 (144) | 3.40 (145) | 4.01 (146) | 5.12 (147) |
+| wm_dreamer R3 = c0138fd20 defaults + rew_event_weight 30 (attribution) | 1.17 (133) | 0.97 (135) | 1.41 (143) | 0.99 (146) | 1.13 (145) |
 
 Recurrent PPO and wm_dreamer R2 both learn A-intake (5.9 and 5.1 at 2M real transitions against 1.1 for random); the
 c0138fd20 defaults and R1 do not (R1 marginally). R2's reward head predicts the rewarded events on its own replay
 (mean prediction at events 0.99-1.31 at updates 91-111) and its actor leaves uniform (entropy 3.09 -> 0.7-2.9,
-unstable). Its episodes are longer than PPO's (147 vs 136 steps). __A_R3__
+unstable). Its episodes are longer than PPO's (147 vs 136 steps). Attribution run R3 = the c0138fd20 defaults + rew_event_weight 30 only: 1.17 / 0.97 / 1.41 / 0.99 / 1.13 per 0.4M bucket (no intake learning; episodes lengthen to 145 steps as with R2): the event weighting alone is not enough, the R1 changes alone are not enough, their combination learns A-intake in this seed.
 
 ### 3.2 Learnability-ladder level 0 intake (256-world training pool; 64 world slots x 4 agents; horizon 512)
 
@@ -189,3 +210,93 @@ events (R2's model learnt rewards in the states its own policy visits; 29 held-o
 more), and episode ends are rarely predicted. These are the learner's own predictions (predict_future /
 predict_action_effect use the same model): WS-DX should expect them to beat persistence on changed entries and the
 internal vector, and should not expect calibrated reward predictions on off-policy states.
+
+## 4. Throughput and cost (dedicated measurement, whole lane)
+
+`/workspace/crucible6-runs/wm/pilots-r1/throughput.sh`: L0 intake, 64 world slots x 4 agents = 256 actors, rollout 64,
+chunk 5, 15 updates, taskset 36-37,92-93 (2 physical cores, 4 logical; nothing else on the lane), XLA intra-op
+threads 4, one host device. Steady state = updates 6-15 (after the compiling first chunk); CPU = process user + system
+over the same updates (`scripts/wm_throughput.py`). FLOPs: XLA cost analysis x the learner's exact counters (a
+gradient step = 3 x forward).
+
+| learner | real transitions / s | imagined / s | CPU-s per 1e5 real | wall per 1e6 real | CPU-h per 1e6 real | training / planning / inference FLOPs per real transition | parameters | peak RSS |
+|---|---|---|---|---|---|---|---|---|
+| wm_dreamer, PHASE2_HP | 2,783 | 22,685 | 99 | 6.0 min | 0.28 | 1.87e+07 / 0 / 1.34e+06 | 804,347 | 2.31 GB |
+| wm_dreamer, c0138fd20 defaults | 2,973 | 24,198 | 91 | 5.6 min | 0.25 | 1.54e+07 / 0 / 1.34e+06 | 755,195 | 2.22 GB |
+| wm_mpc, PHASE2_HP (CEM 2 x 16 x 5 per step) | 702 | 5,787 | 427 | 23.7 min | 1.19 | 1.89e+07 / 1.07e+08 / 1.35e+06 | 804,347 | 2.37 GB |
+| ppo_icm (L1 PPO + ICM) | 2,428 | 0 | 120 | 6.9 min | 0.33 | 2.84e+07 / 0 / 1.08e+06 | 582,878 | 1.87 GB |
+| ppo_rnd (L1 PPO + RND) | 2,556 | 0 | 113 | 6.5 min | 0.31 | 2.49e+07 / 0 / 1.09e+06 | 587,720 | 1.69 GB |
+| recurrent PPO (same harness, reference) | 2,821 | 0 | 88 | 5.9 min | 0.25 | 1.31e+07 / 0 / 1.1e+06 | 266,951 | 1.43 GB |
+
+The model-based learner costs about the same per real transition as recurrent PPO here because it trains its world model on each real transition about once (replay ratio 1) and imagines 8 x 1,024 x 15 = 122,880 latent transitions per 16,384 real ones (7.5 per real transition); CEM acting (wm_mpc) multiplies the cost by about 4. First-chunk wall times including XLA compilation: 37-50 s (wm_mpc 131 s). Source: /workspace/crucible6-runs/wm/report/throughput.json.
+
+Pilot runs on 2 logical CPUs with a second run on the sibling core reached 1,100-2,100 real transitions/s (manifests in
+/workspace/crucible6-runs/wm/pilots-r1/*/manifest.json); the dedicated numbers above are the reference.
+
+## 5. Readiness for Phase 2 (for WS-EXP)
+
+All four learners pass Phase-1 acceptance as software (tests below). Competence on the development sanity worlds:
+
+| learner | software | competence (development, one seed) | recommendation |
+|---|---|---|---|
+| `ppo_icm` | ready | learns L0 intake (6.4 at 2M, 14.4 at 3M real; PPO 12-17 / 19-23) | add as the curiosity arm |
+| `ppo_rnd` | ready | L0 viability (ladder records, viability signal): episode length 285 vs random 129; no intake run this round | optional second curiosity arm |
+| `wm_dreamer` (PHASE2_HP) | ready | learns A-intake (5.1 at 2M real; PPO 5.9, random 1.1); does not learn L0 intake within 2.5M | add as the model-based arm WITH its frozen control (`wm_dreamer_frozen`) and the label "development competence: Family A intake yes (1 seed), L0 intake no"; its learning is less stable than PPO's (actor entropy oscillates) |
+| `wm_mpc` | ready | not run to competence (same learning as wm_dreamer; acting by CEM costs 24 min and 1.2 CPU-h per 1e6 real transitions, 4x wm_dreamer) | not for Phase 2 at this budget |
+
+### 5.1 Exact calls
+
+```python
+from crucible6.benchmarks.runner import FusedRunner, FrozenEvaluator, RunConfig, L1_PPO
+from crucible6.learn import PPOHParams
+from crucible6.learners.world_model_adapter import make_wm_learner
+from crucible6.learners.curiosity_adapter import make_curiosity_learner
+
+# model-based arm (learn.wm.dreamer.PHASE2_HP) and its matched untrained control
+make_wm = lambda: make_wm_learner("wm_dreamer", cfg, seed)               # cfg: the Family A WorldConfig (pool.cfg)
+make_wm_frozen = lambda: make_wm_learner("wm_dreamer_frozen", cfg, seed)
+# curiosity arm: the SAME PPOHParams object as the recurrent-PPO arm (only the learner's own bonus differs)
+ppo_hp = PPOHParams(**L1_PPO)
+make_icm = lambda: make_curiosity_learner("ppo_icm", cfg, seed, ppo_hp)
+
+rc = RunConfig(run_id=..., out_dir=..., experiment_id=..., world_id=..., max_transitions=10**6, chunk=5)
+# rollout_steps: leave None (= hp.n_steps = 64; the Dreamer replay sequence length must equal the rollout length)
+res = FusedRunner(make_wm(), fe_train, rc, evaluator=FrozenEvaluator(fe_eval, make_wm)).run()
+```
+
+* FusedRunner takes gradient updates, replayed and imagined transitions and FLOPs from the learner's exact counters
+  (`core.accounting`) and checks its real-transition count against the harness's. Imagined and replayed transitions
+  are ledger entries of their own, never experience.
+* The object path (`ObjectRunner`) works too (one jitted act per step; updates every 64 steps).
+* Constraints: v1 / v2 observation layouts (Family A, ladder); in v3 parallel worlds the adapters emit silent symbols
+  (no symbol heads; declared). The replay buffer of 256 actors holds 131,072 transitions in float16 (about 229 MB of
+  RAM); v5 checkpoints carry it zlib-compressed (`checkpoint_replay=False` drops it, declared in the header).
+* Expected cost per 1e6 real transitions on this lane (2 physical cores): see section 4 (wm_dreamer PHASE2_HP about
+  6 min wall, 0.28 CPU-h; ppo_icm about 6.9 min wall, 0.33 CPU-h; recurrent PPO 5.9 min, 0.25 CPU-h). FLOPs per real transition (training / inference) in the table.
+* D1 / D2 (WS-DX): `capabilities()` = predict_future, predict_action_effect, plan; the predictions carry a scoreable
+  `reward` and `next_observation` (+ std). Section 3.3 says what to expect of them.
+
+## 6. Tests (software evidence only)
+
+| module | what it shows |
+|---|---|
+| `tests/test_wm_v5_acceptance.py` (new) | on a real small world, for wm_dreamer, wm_dreamer (head both), wm_mpc, ppo_icm, ppo_rnd: only LEARNER_BATCH_KEYS reach the core; actions valid against the configuration's ids (validated every step); learner state independent of the evaluator side; byte-identical checkpoint round trip and identical continuation (also when loaded into a learner built with another seed); header mismatches refused; replay-free checkpoints smaller and declared; parameters change under update (every component of the model-based learner); the frozen control never changes and buffers nothing; FrozenView changes episode state only; FrozenEvaluator object and fused paths; FusedRunner ledger = the core's exact counters (real, gradient, replayed, imagined; FLOPs; planning only for wm_mpc), lifetime experience carried by the checkpoint; ObjectRunner ledger = UpdateReports; predict_action_effect as WS-DX's scorer calls it (ok, scoreable reward, knowledge unchanged, invalid ids fail); the Phase 2 factories |
+| `tests/test_v5_conformance.py` (WS-LI) | the cross-adapter conformance of every adapter, WS-WM's four included |
+| `tests/test_wm_{adapters,dreamer,icm,predict}.py` | the c0138fd20 learner tests (learning a contextual bandit, exact counters, isolation, ICM properties, predictions, CEM) |
+
+Run after the li-1 merge: `pytest -n 2 tests/test_v5_conformance.py tests/test_wm_v5_acceptance.py tests/test_wm_adapters.py
+tests/test_wm_dreamer.py tests/test_wm_icm.py tests/test_wm_predict.py`: 69 passed; `test_phase2_factories`: 1 passed.
+
+## 7. Open issues
+
+* One learner seed per arm everywhere; the A-intake result of R2 needs seeds 1-2 before it is more than a pilot, and
+  R2's actor entropy oscillates (0.7-2.9) where PPO's declines smoothly.
+* L0 intake is not learned by any model-based configuration. Candidate remedies, untested: replay ratio > 1 (more model
+  training per real transition: CPU cost grows about linearly in the world-model share), longer replay sequences so
+  the model sees earlier REACT outcomes of the same episode, explicit within-episode memory in the model state.
+* The held-out reward predictions of every model on random-behaviour data are poor (section 3.3); WS-DX's D1 / D2
+  scoring of these learners should expect weak reward predictions off-policy.
+* `PHASE2_HP` was chosen on development pilots of the same worlds it was then evaluated on (A-intake train split,
+  L0 training pool); no sealed or held-out-world competence claim is made.
+* The fused PPO-family arms here use the L1 hyperparameters with learning-rate annealing over the run's updates; the
+  harness's `L1_PPO` has no annealing; WS-EXP should give the curiosity arm exactly the PPO arm's PPOHParams.
