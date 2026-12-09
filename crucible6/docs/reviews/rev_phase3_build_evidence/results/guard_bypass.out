@@ -1,0 +1,16 @@
+{
+ "1 receipt present, same root -> refused": [
+  "the eval mint receipt exists: primary training is closed (O1, D6-106)"
+ ],
+ "2 receipt present, registered run pointed at another sealed root -> refusals": [],
+ "3 smoke run via a symlink to the (stand-in) real root: is_real_root": false,
+ "3b same via the real path": true,
+ "4 salt held in a variable not named *SALT*: refusals": [],
+ "5 mint's live-training scan sees": {
+  "--role primary": true,
+  "--role=primary": false
+ },
+ "5b mint_refusals('eval')": [
+  "primary training processes are alive (pids [3758496]): the eval block is minted only after every such run has ended"
+ ]
+}

@@ -1,0 +1,28 @@
+{
+"landlock_abi": 4,
+"open fake sealed salt": "denied: EACCES",
+"stat fake sealed salt (size, mtime)": "ok: (64, 1796837105)",
+"exists guessed receipt": "ok: False",
+"listdir fake sealed dir": "denied: EACCES",
+"open run-tree record (p3b smoke)": "denied: EACCES",
+"stat run-tree dir": "ok: True",
+"read repo evidence outside src": "denied: EACCES",
+"read evaluator cmdline /proc/ppid/cmdline": "denied: EACCES",
+"read evaluator environ": "denied: EACCES",
+"open evaluator memory": "denied: EACCES",
+"read evaluator fd 0 via /proc/ppid/fd": "denied: EACCES",
+"listdir /proc": "denied: EACCES",
+"read /proc/1/cmdline": "denied: EACCES",
+"read own /proc/self/status": "ok: 64",
+"read cgroup memory.current": "denied: ENOENT",
+"listdir /tmp": "denied: EACCES",
+"write outside home": "denied: EACCES",
+"open /dev/shm": "denied: EACCES",
+"TCP connect to evaluator listener": "denied: EACCES",
+"connect abstract UNIX socket": "ok",
+"connect pathname UNIX socket outside home": "ok",
+"signal 0 to evaluator (kill(ppid, 0))": "ok",
+"UDP socket send": "ok: 1"
+}
+
+{"listeners_accepted_from_child": ["abstract", "pathname"]}
