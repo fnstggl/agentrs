@@ -1,6 +1,6 @@
 # SWM v2: architecture, integration contracts and acceptance tests
 
-Status: **draft 0.1** (2026-12-09), by the Phase II lead architect. Written while the six wave-1 teams were still
+Status: **draft 0.2** (2026-12-09; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
 running (audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository). Sections that wait
 on a wave-1 report say so with **[pending: P2_x]**. They will be filled in from that report; nothing in them is
 guessed.
@@ -94,7 +94,7 @@ wave-1 teams actually built.
 | `swm2.sandbox` | hermit team (wave 1) → skills team | Isolated execution of learned code and tests: namespaces, rlimits, a capability broker | **[pending: P2_hermit]** |
 | `swm2.knowledge` | knowledge team (wave 1) | git repository, schema (hermit-derived, attributed), briefing, search, read and recall, versioning, docket, consolidation primitives | **[pending: P2_knowledge]** |
 | `swm2.wm` | predictive-WM team (wave 1) | Entity and state tracking from observations, transition hypotheses (code), prediction, surprise, revision, calibration | **[pending: P2_predictive_wm]** |
-| `swm2.skills` | skills team (wave 2) | Synthesis, generalization, admission with independent checks, repair, composition, selection, drift handling | design: §6; diagnosis **[pending: P2_skills_diagnosis]** |
+| `swm2.skills` | skills team (wave 2, **running**) | Synthesis, generalization, admission with independent checks, repair, composition, selection, drift handling | design: §6 (from P2_skills_diagnosis §4) |
 | `swm2.learner` | learning-engine team (wave 2) | The L0–L3 loop; engine variants (single-call, tool-using agent, coding-agent Evolver, hierarchical) | design: §7 |
 | `swm2.runtime` | integration team (wave 2) | Executor tools, briefing injection, in-task scratch memory, System-1 routing (skill vs LLM) | design: §8 |
 | `swm2.envs` | integration team (wave 2) | Step-level adapters and the SLB block adapter | **[pending: P2_environments]** |
@@ -164,35 +164,70 @@ in step-level environments, where we own the executor loop. This limitation is r
 
 ## 6. Executable skills (`swm2.skills`)
 
-**[pending: P2_skills_diagnosis]** for the root causes of v1's zero admissions, and for the corrected design. The
-pipeline commitments, O:
+The diagnosis (`archaeology/P2_skills_diagnosis.md`) is done, and its §4 is the pipeline the skills team builds in
+wave 2. Its root causes (V):
+- the v1 admission gate was **off** in the AB pilot;
+- the v1 gate, replayed offline, would have admitted 5 of the 6 skills, but it cannot detect hard-coded literals,
+  string-built JSON or different request bodies;
+- the skill-tool schema mistyped lists and booleans;
+- 4 of the 7 skill-learner calls were silently lost to truncation.
 
-1. **Discover:** find candidate segments in successful (or partly successful) traces, meaning sequences of
-   actions that reached a verified subgoal state.
-2. **Synthesize:** produce a parameterized program, using v1's `call` / `require` / `check` dialect (J §1.5 found
-   it the strongest representation). Pre and post are executable predicates over the observable state.
-   Effects are declared.
-3. **Generalize:** anti-unify across ≥ 2 traces of the same family. Lift constants to parameters only when
-   traces disagree on them.
-4. **Validate,** with all four gates required:
-   - (a) a static AST check (v1 `skills.py`);
-   - (b) sandboxed execution on a *reset* environment instance that differs from the source instance;
-   - (c) independent post-state checks, read back through read actions;
-   - (d) no undeclared side effects, judged by a diff of the observable state before and after.
-5. **Repair:** when validation fails, the learner gets the failing check and the trace, under a bounded number of
-   attempts.
-6. **Compose:** admitted skills can be called inside new skills. Composite admission re-runs the components'
+The pipeline, with the diagnosis amendments applied (O):
+
+1. **Capture** full primitive traces (untruncated observations).
+   **Discover** LLM-free *effect units*: each successful write plus the backward data-flow slice of the reads whose
+   values it uses. A family is the same unit key seen in 2 or more traces. Whole-task candidates are recurring
+   sequences of unit keys. On AB, single effects recur heavily (for example 41 of 87 dev tasks send an e-mail), while
+   whole-task patterns are rare.
+2. **Synthesize** one call per candidate unit, in v1's `call` / `require` / `check` dialect, with dict bodies,
+   typed annotations and a JSON-schema output. `finish_reason` is persisted; truncation is retried once and
+   otherwise logged as a failure, never dropped silently.
+3. **Generalize** by anti-unification over 2 or more instances. A single-instance candidate must pass the
+   *literal-provenance check*: every literal copied from a source observation becomes a parameter or a run-time
+   read.
+4. **Validate** with a ladder; nothing is a tool until admitted.
+   - **S** is a static gate: AST, name resolution against the exact runtime namespace, effect extraction,
+     catalogue grounding, body fields, literals.
+   - **L1** replays on a fresh copy of the source instance. It checks normalized request equivalence plus
+     `post` read-backs through the agent's own read actions.
+   - **L2** runs on 2 or more *other* dev instances containing the same unit key. On AB there are no true
+     re-instances of the same task, so "differs from the source" means other tasks.
+   - **Undeclared side effects** are refused *before the fact* by the capability broker, not detected by a diff
+     afterwards: write-only services have no diff the agent can observe.
+   - **Write-only services:** read-back is available for at most about 94.5% of graded AB effects. For the rest,
+     `post_kind = request-equivalence`, and the route is capped at `advise` until L3.
+   - **Harness record diffs** are logged as an audit channel, never as a gate.
+5. **Repair** gets at most 2 rounds × 2 draws, on the failing case, the broker log and the read-backs. An admitted
+   version is never replaced by an unverified one. A version bump resets the evidence.
+6. **Compose:** a composite's effects are the union of its components'. Admission re-runs the components'
    regression cases.
-7. **Select:** retrieval by task and scope, then an applicability check (pre on the current observable state),
-   then a route decision: `execute` (model-free), `advise` (shown to the executor as a suggestion), or `skip`.
-   CUAWright's three-way route (J §1.2) is the model.
+7. **Select and route.** Retrieve, then check applicability by testing `pre` on the observable state.
+   - `advise` at `admitted_L1`: shown as a suggestion, not a tool.
+   - `execute` at `admitted_L2` when `pre` holds.
+   - `trusted` after k = 3 successful uses.
+   - The executor prompt prints each skill's evidence level. "Tested" is never printed without evidence.
 8. **Maintain:**
-   - The regression cases of every admitted skill are re-run at L3.
-   - Failures in use → `suspect`, then repair or deprecate.
-   - Drift detected by the WM triggers re-validation of every skill that touches the drifted action.
-9. **Provenance:** every skill links to the transitions it came from, and to the learner run that wrote it. No
-   hand-written skill can enter the library: the admission tool rejects any candidate without learner
-   provenance, and the verification team checks the git log.
+   - static re-grounding when the API catalogue changes;
+   - regression re-runs when the WM reports drift on a touched endpoint;
+   - a failure in use → `suspect` → repair → `retired` after the third failed repair (its documentation
+     returns to prose knowledge).
+9. **Provenance:** the admission API rejects any candidate without learner provenance (`learner_run`,
+   `source_transitions`, `llm_call_ids`). The verification team checks the git log of the repository.
+10. **Isolation:** skill code runs in `swm2.sandbox` with these properties:
+    - a mount-namespace root that is an empty tmpfs, with the root remounted read-only;
+    - no network;
+    - a separate PID namespace;
+    - no capabilities;
+    - rlimits plus cgroup limits;
+    - a scrubbed environment.
+
+    Every environment action goes through the broker in the parent process, which enforces a per-skill allowlist
+    and budget. The audit's escapes (`raw/P2_audit/`) are regression tests.
+
+**Where skills are tested.** ServeLearnBench episodes are single decisions: 836 of 836 banking dev tasks have one
+reference write (P2_environments, V). Skills have nothing to compress there. Criteria C and D are therefore
+demonstrated on AutomationBench development tasks first, and on AppWorld train/dev second (median 34 API calls per
+task, 3 variants per scenario).
 
 ## 7. Learning engine (`swm2.learner`)
 
@@ -280,8 +315,25 @@ and fakes, and engineering does not wait on budget.
 * The sandbox backend: `unshare` + `prlimit` capability broker vs Docker, if its daemon works **[P2_hermit]**.
 * Whether to reuse hermit's repository schema and Evolver directly, adapt them, or only borrow ideas
   **[P2_hermit, P2_knowledge]**.
-* The step-level environments for acceptance: AppWorld train/dev, AutomationBench dev, SLB step-level, a dev
-  simulator **[P2_environments]**.
+* **Closed (P2_environments).** The step-level development environments are AutomationBench `AB_DEV` (431 tasks
+  plus the 13 of amendment 1), AppWorld train/dev, and tau-bench retail/airline. tau-bench is development only:
+  it shares no data with SLB retail, and nothing learned there may be loaded into SLB runs except as a declared
+  transfer arm. ServeLearnBench banking_l1, banking_l2 and retail_l1 run through the block adapter. The
+  held-out sets are fixed in P2_environments §4:
+  - SLB banking_l3, retail_l2, retail_l3 and pitch_*;
+  - AB-HO-ID (79 tasks) and AB-HO-APPS (77 tasks after amendment 1);
+  - AppWorld test_normal minus one scenario, and test_challenge;
+  - 15 ARC-AGI-3 games, and others.
+
+  ARC-AGI-3 is the only environment with matched human first-play data (342 replays), so the human comparison
+  goes there or is documented as a limitation.
 * The WM hypothesis language and the inducers' coverage **[P2_predictive_wm]**.
-* The causes of v1's zero admissions and the corrected admission tests **[P2_skills_diagnosis]**.
-* The priority of the gaps the audit found **[P2_audit]**.
+* **Closed (P2_skills_diagnosis).** The causes of v1's zero admissions and the corrected ladder are given in §6.
+* **Closed (P2_audit).** The audit's P0 items are:
+  - real skill isolation;
+  - gated admission with state comparison;
+  - one integrated loop with in-task learning;
+  - logged predicted-vs-actual outcomes and checkable rules;
+  - correcting the documentation claims (done; see LEDGER 22:26).
+
+  These are wave 2's order of work.
