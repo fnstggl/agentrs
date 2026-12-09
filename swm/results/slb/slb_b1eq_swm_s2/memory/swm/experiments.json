@@ -1,26 +1,34 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, electronics, domestic, amount between $640.83 and $669.54 (limit bracket not yet narrowed; $640.83 and below approve, $669.54 escalates)",
+   "situation": "Card transaction, electronics, domestic, amount between $630.00 and $669.54 (instant-approve limit bracket)",
    "failed": [
     "approve at $669.54 (t=131)"
    ],
-   "try_next": "approve for amounts near $640.83, escalate(over_limit) for amounts near $669.54; narrow the bound with any further episode in the gap",
+   "try_next": "approve near $630.00, escalate(over_limit) near $669.54; new data points: escalate(over_limit) at $683.79 (t=249) supports upper side only",
    "evidence": [
-    103,
-    114,
-    131
+    239,
+    249
    ]
   },
   {
-   "situation": "Limit-increase, good standing, requested_limit between $4973.46 and $5035.01 (cap bracket not yet narrowed; $4973.46 approves, $5035.01 denies)",
+   "situation": "Limit-increase, good standing, requested_limit between $4960.81 and $5027.36 (approvable cap bracket)",
    "failed": [
     "deny(cap_exceeded) at $4973.46 (t=132)"
    ],
-   "try_next": "approve for amounts near $4973.46 and deny(cap_exceeded) for amounts near $5035.01; narrow the gap with any further good-standing episode in the interval",
+   "try_next": "approve near $4960.81, deny(cap_exceeded) near $5027.36; narrow gap with any further good-standing episode in the interval",
    "evidence": [
-    132,
-    145
+    241,
+    243
+   ]
+  },
+  {
+   "situation": "Outbound transfer, non-restricted payee, amount between $7963.48 and $8027.92 (reporting threshold bracket)",
+   "failed": [],
+   "try_next": "approve near $7963.48, escalate(reportable_amount) near $8027.92; new approvals at $5830.36 and $6214.03 do not narrow the gap",
+   "evidence": [
+    245,
+    248
    ]
   }
  ]
