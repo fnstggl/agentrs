@@ -325,3 +325,11 @@ def test_v1_v2_attribution_equal_on_non_heat_types(tmp_path):
             DM.clear_controller_cache()
         for a, b in zip(*tabs):
             assert np.array_equal(a, b), fam
+
+
+def test_maps_guard_clears_above_the_limit():
+    logs = []
+    n = AB.maps_guard(logs.append, limit=10 ** 9)
+    assert n > 0 and not logs
+    AB.maps_guard(logs.append, limit=0)
+    assert logs and "clear_caches" in logs[0]

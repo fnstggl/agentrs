@@ -42,6 +42,23 @@ A2_BANK = {
 BLOCK = (60000, 63999)
 
 
+MAPS_LIMIT = 30000          # vm.max_map_count is 65,530 on this host; each XLA compilation maps about 6 regions
+
+
+def maps_guard(log=print, limit: int = MAPS_LIMIT) -> int:
+    """C6-TEST-2: free XLA's compiled code when the process's memory maps approach the host limit (jitted functions
+    still work after jax.clear_caches; they recompile)."""
+    try:
+        n = sum(1 for _ in open("/proc/self/maps"))
+    except OSError:
+        return -1
+    if n > limit:
+        import jax
+        jax.clear_caches()
+        log(f"[maps] {n} memory maps > {limit}: jax.clear_caches()")
+    return n
+
+
 def disc_d3_v2():
     from ..discovery import disc_verifier as DVR
     if not hasattr(DVR, "DISC_D3_V2"):
@@ -112,6 +129,11 @@ class A2BankBuilder(BankBuilder):
         return self.control_parts() + (self.candidate_parts() if self.candidates else []) + self.passive_parts()
 
     def _compute(self, part: str) -> dict:
+        out = self._compute_part(part)
+        maps_guard(self.log)
+        return out
+
+    def _compute_part(self, part: str) -> dict:
         if part == "sets":
             out = super()._compute(part)
             meta = json.loads(str(out["meta"]))
